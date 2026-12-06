@@ -40,6 +40,7 @@ export function assignEmployee(state, projectId, employeeId) {
   const assignedElsewhere = state.projects.some(item => item.id !== projectId && item.stage !== "Released" && item.assignedEmployeeIds.includes(employeeId));
   if (assignedElsewhere) return { ok: false, reason: "That employee is already assigned to another active project." };
   if (project.assignedEmployeeIds.includes(employeeId)) return { ok: false, reason: "That employee is already on this project." };
+  if (!["development", "art", "audio"].includes(employee.departmentId)) return { ok: false, reason: "Only production specialists can be assigned." };
   project.assignedEmployeeIds.push(employeeId);
   log(state, `${employee.name} assigned to ${project.name}.`, "project");
   return { ok: true };
@@ -63,10 +64,11 @@ export function advanceProductionMonth(state) {
       continue;
     }
     const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5)));
-    const monthlySpend = Math.min(project.budget - project.spent, Math.round(project.budget / (SCOPES[project.scope].baseMonths)));
+    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity));
+    const work = Math.min(100 - project.stageProgress, increment);
+    const monthlySpend = Math.max(0, Math.min(project.budget - project.spent, Math.round(project.budget * work / 400)));
     project.monthsInDevelopment += 1;
     project.spent += monthlySpend;
-    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity));
     project.stageProgress = Math.min(100, project.stageProgress + increment);
     project.overallProgress = Math.min(100, Math.round((STAGES.indexOf(project.stage) + project.stageProgress / 100) / 4 * 100));
     if (project.stageProgress >= 100) {
