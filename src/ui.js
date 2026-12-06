@@ -294,11 +294,9 @@ function overviewTasks() {
     }
     if (phase === 3) {
       for (const [key, job] of Object.entries(state.jobs)) {
-        if (key.startsWith('i:') || key.startsWith('u:')) {
-          const update = key.startsWith('u:') ? state.updates?.find(item => item.id === Number(key.slice(2))) : null;
-          rows.push(overviewPipeline(key, job, update ? 'Update: ' + update.name :
-            'Aspect improvement: ' + (ASP.find(([id]) => id === key.slice(2))?.[1] || key.slice(2)),
-            key.startsWith('i:') ? key.slice(2) : 'updates'));
+        if (key.startsWith('u:')) {
+          const update = state.updates?.find(item => item.id === Number(key.slice(2)));
+          rows.push(overviewPipeline(key, job, update ? 'Update: ' + update.name : 'Live update #' + key.slice(2), 'updates'));
         }
       }
       for (const plan of state.releasePlans || []) {
