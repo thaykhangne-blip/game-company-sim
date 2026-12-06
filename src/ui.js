@@ -63,8 +63,9 @@ function mc(index) {
   }
 }
 function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
-function setup(){modal('Create your game','<p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p>Genre <select id="gg">'+GENRES.map(g=>'<option>'+g+'</option>').join('')+'</select></p><p>Monetization <select id="gm">'+MON.map((m,i)=>'<option value="'+i+'" '+(i==1?'selected':'')+'>'+m[0]+': '+m[3]+'</option>').join('')+'</select></p>',
- [['Create game',()=>{const nme=($('#gn').value||'').replace(/[<>&"]/g,'').trim()||'Untitled Game';
+function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game','<p class="mu">Starting studio funds: <b>'+$f(C.cash)+'</b>.</p><p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p>Genre <select id="gg">'+GENRES.map(g=>'<option>'+g+'</option>').join('')+'</select></p><p>Monetization <select id="gm">'+MON.map((m,i)=>'<option value="'+i+'" '+(i==1?'selected':'')+'>'+m[0]+': '+m[3]+'</option>').join('')+'</select></p>',
+ [['Create game',()=>{if(runtime.S.g||runtime.S.ph!==0)return false;const nme=($('#gn').value||'').replace(/[<>&"]/g,'').trim()||'Untitled Game';
+  runtime.S.cash=C.cash;
   runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,genre:$('#gg').value,mon:+$('#gm').value};
   news('🎮 '+nme+' ('+runtime.S.g.genre+') enters pre-production.');R();hud()}],['Cancel',()=>{}]])}
 function feedModal(){selectTab('social')}
@@ -237,7 +238,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',ban:'🎟 Banners',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.13 · Research and live releases</p><p>Plan, build, launch and run your own gacha game.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.14 · Starting funds and roster randomization</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   normalizeNavigation();
   const active = document.activeElement;

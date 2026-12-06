@@ -294,6 +294,88 @@
   margin-bottom: 0;
 }
 
+/* Roster draft helpers keep random controls beside the field they change. */
+.roster-field-heading,
+.roster-feature-heading,
+.roster-random-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roster-field-heading label {
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.roster-random-button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.roster-random-toolbar {
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px solid var(--brand);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--brand) 10%, var(--pn));
+}
+
+.roster-random-toolbar > div {
+  flex: 1 1 250px;
+}
+
+.roster-random-toolbar p {
+  color: var(--mu);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 5px 0 0;
+}
+
+.roster-random-all {
+  min-height: 48px;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.roster-feature-heading {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.roster-feature-heading .config-caption {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.roster-draft .design-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
+.roster-feature-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.roster-feature-option .design-option {
+  align-self: stretch;
+}
+
+.roster-feature-option .design-option-body {
+  padding: 12px 36px 12px 12px;
+}
+
 @media (max-width: 600px) {
   .design-options,
   .config-fields {
@@ -311,6 +393,19 @@
   .design-dialog .modal-actions {
     bottom: -16px;
     margin-bottom: -16px;
+  }
+
+  .roster-random-toolbar {
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .roster-random-toolbar > div {
+    flex-basis: 100%;
+  }
+
+  .roster-random-all {
+    width: 100%;
   }
 }
 

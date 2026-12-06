@@ -1,0 +1,374 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
+import { runtime, init } from '../src/state.js';
+import { addItem, randomizeRosterField, randomizeRoster } from '../src/roster.js';
+import { modal, mc, mclose, setup } from '../src/ui.js';
+import { load } from '../src/storage.js';
+import { esc, $f } from '../src/utils.js';
+
+const FRAMEWORK = {
+  elements: ['Solar  "Flare" & Spark', 'Moon   <Shade>'],
+  roles: ['Burst  "DPS" & Aid', 'Ward   <Keeper>'],
+  types: ['Twin  "Blade" & Guard', 'Focus   <Core>'],
+  functions: ['Restore  "Energy" & Health', 'Pierce   <Armor>']
+};
+const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
+  ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
+
+function attributes(source) {
+  const result = {};
+  for (const match of source.matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+    result[match[1]] = decode(match[2] ?? match[3] ?? match[4] ?? '');
+  }
+  return result;
+}
+
+function surfaces(t) {
+  const originalGlobals = ['document', 'matchMedia', 'localStorage'].map(key =>
+    [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const before = { S: runtime.S, tab: runtime.tab, modalOpen: runtime.modalOpen, MB: runtime.MB,
+    mem: runtime.mem, timer: runtime.timer, speed: runtime.speed };
+  const fields = new Map();
+  let modalNodes = new Set(), buttons = [];
+  const textOf = html => decode(html.replace(/<[^>]*>/g, ''));
+  const lookup = selector => {
+    if (fields.has(selector)) return fields.get(selector);
+    const checked = /^input\[name=([^\]]+)\]:checked$/.exec(selector);
+    if (checked) return [...modalNodes].find(node => node.tagName === 'INPUT' && node.name === checked[1] && node.checked) ?? null;
+    return null;
+  };
+  const node = (tag = 'div', attrs = {}) => {
+    let html = '', value = attrs.value ?? '';
+    const element = {
+      tagName: tag.toUpperCase(), id: attrs.id || '', name: attrs.name || '', type: attrs.type || '',
+      attributes: attrs, dataset: Object.fromEntries(Object.entries(attrs).filter(([key]) => key.startsWith('data-'))
+        .map(([key, value]) => [key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), value])),
+      checked: Object.hasOwn(attrs, 'checked'), disabled: Object.hasOwn(attrs, 'disabled'),
+      hidden: false, style: {}, textContent: '', isConnected: true, options: [],
+      getAttribute: name => attrs[name] ?? null,
+      querySelector: selector => lookup(selector),
+      querySelectorAll: () => [],
+      contains: child => modalNodes.has(child),
+      focus() { document.activeElement = this; },
+      get innerHTML() { return html; }, set innerHTML(next) { html = String(next); },
+      get value() { return value; },
+      set value(next) {
+        const candidate = String(next);
+        value = this.tagName === 'SELECT' && !this.options.some(option => option.value === candidate) ? '' : candidate;
+      }
+    };
+    return element;
+  };
+  for (const selector of ['#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint']) fields.set(selector, node());
+  const container = node();
+  let modalHTML = '';
+  Object.defineProperty(container, 'innerHTML', {
+    get: () => modalHTML,
+    set: html => {
+      modalHTML = String(html);
+      for (const old of modalNodes) {
+        old.isConnected = false;
+        if (old.id && fields.get('#' + old.id) === old) fields.delete('#' + old.id);
+      }
+      modalNodes = new Set();
+      buttons = [];
+      const register = element => {
+        modalNodes.add(element);
+        if (element.id) fields.set('#' + element.id, element);
+        return element;
+      };
+      for (const match of modalHTML.matchAll(/<(div|p|fieldset|form)\b([^>]*)>/g)) {
+        const attrs = attributes(match[2]);
+        if (attrs.id) register(node(match[1], attrs));
+      }
+      for (const match of modalHTML.matchAll(/<input\b([^>]*)>/g)) register(node('input', attributes(match[1])));
+      for (const match of modalHTML.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/g)) {
+        const element = register(node('select', attributes(match[1])));
+        element.options = [...match[2].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/g)].map(option => {
+          const attrs = attributes(option[1]);
+          // Without a value attribute, browsers collapse ASCII whitespace in the
+          // option text. Explicit values must preserve custom framework labels.
+          const fallback = textOf(option[2]).replace(/[\t\n\f\r ]+/g, ' ').replace(/^ | $/g, '');
+          return { value: attrs.value ?? fallback, selected: Object.hasOwn(attrs, 'selected') };
+        });
+        element.value = (element.options.find(option => option.selected) || element.options[0])?.value || '';
+      }
+      for (const match of modalHTML.matchAll(/<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/g)) {
+        const element = register(node('textarea', attributes(match[1])));
+        element.value = decode(match[2]);
+      }
+      for (const match of modalHTML.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+        const element = register(node('button', attributes(match[1])));
+        element.textContent = textOf(match[2]);
+        buttons.push(element);
+      }
+    }
+  });
+  fields.set('#md', container);
+  const stored = new Map();
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    activeElement: null, hidden: false, querySelector: lookup, querySelectorAll: () => [],
+    documentElement: { style: { setProperty() {} }, setAttribute() {} }
+  } });
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    setItem: (key, value) => stored.set(key, value), getItem: key => stored.get(key) ?? null
+  } });
+  init();
+  const state = runtime.S;
+  Object.assign(state, { ph: 1, rs: 1234,
+    g: { n: 'Random roster test', logo: '⭐', col: '#7c5cff', genre: 'Fantasy RPG', mon: 1 },
+    st: { des: 1, art: 1, eng: 1, cm: 1 },
+    inv: Object.fromEntries(ASP.map(([key]) => [key, 1])),
+    q: Object.fromEntries(ASP.map(([key]) => [key, 3])),
+    framework: structuredClone(FRAMEWORK), ui: { tab: 'dev', devTab: 'roster' }
+  });
+  runtime.tab = 'dev';
+  runtime.modalOpen = false;
+  runtime.speed = 0;
+  t.after(() => {
+    clearInterval(runtime.timer);
+    for (const [key, descriptor] of originalGlobals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+    Object.assign(runtime, before);
+  });
+  return { fields, state, stored, container, buttons: () => buttons,
+    token: () => fields.get('#roster-draft')?.dataset.rosterSession };
+}
+
+function draft(fields) {
+  return {
+    name: fields.get('#rn').value, style: fields.get('#rs').value, lore: fields.get('#rl').value,
+    role: fields.get('#rr').value, weaponType: fields.get('#rt').value, complexity: +fields.get('#rc').value,
+    features: FEATURES.flatMap((_, index) => fields.get('#rf' + index)?.checked ? [index] : []),
+    ...(fields.has('#re') ? { element: fields.get('#re').value } : {})
+  };
+}
+
+function restoreDraft(fields, value) {
+  for (const [key, id] of Object.entries({ name: 'rn', style: 'rs', lore: 'rl', role: 'rr', weaponType: 'rt', complexity: 'rc', element: 're' })) {
+    if (fields.has('#' + id)) fields.get('#' + id).value = value[key] ?? '';
+  }
+  FEATURES.forEach((_, index) => { fields.get('#rf' + index).checked = value.features.includes(index); });
+}
+
+function ledger(state = runtime.S) {
+  return structuredClone({ cash: state.cash, items: state.items, jobs: state.jobs, iid: state.iid,
+    bans: state.bans, research: state.research, ph: state.ph, d: state.d });
+}
+
+function assertValidDraft(value, state, weapon) {
+  assert.ok(value.name.length > 0 && value.name.length <= 40);
+  assert.ok(value.lore.length > 0 && value.lore.length <= 300);
+  assert.ok(STYLES.includes(value.style));
+  assert.ok((weapon ? state.framework.functions : state.framework.roles).includes(value.role));
+  assert.ok(state.framework.types.includes(value.weaponType));
+  assert.ok([0, 1, 2].includes(value.complexity));
+  assert.equal(new Set(value.features).size, value.features.length);
+  assert.ok(value.features.every(index => Number.isInteger(index) && index >= 0 && index < FEATURES.length));
+  if (weapon) assert.equal(Object.hasOwn(value, 'element'), false);
+  else assert.ok(state.framework.elements.includes(value.element));
+}
+
+function quote(type, value) {
+  const features = value.features.map(index => FEATURES[index]);
+  return {
+    cost: RO[type][2] * (1 + value.complexity * .5) + features.reduce((sum, feature) => sum + feature[1], 0),
+    need: RO[type][3] * (1 + value.complexity * .5) + features.reduce((sum, feature) => sum + feature[2], 0)
+  };
+}
+
+test('a new studio starts with $10 million while importing an existing game preserves its balance', t => {
+  surfaces(t);
+  init();
+  assert.equal(C.cash, 10000000);
+  assert.equal(runtime.S.cash, 10000000);
+  const existing = structuredClone(runtime.S);
+  existing.cash = 432100;
+  existing.g = { n: 'Existing studio', logo: '⭐', col: '#7c5cff', genre: 'Fantasy RPG', mon: 1 };
+  assert.equal(load(JSON.stringify(existing)), true);
+  assert.equal(runtime.S.cash, 432100);
+  assert.equal(runtime.S.g.n, 'Existing studio');
+});
+
+test('creating a game from an older empty save grants the new starting fund through the real setup action', t => {
+  const { fields } = surfaces(t);
+  init();
+  runtime.S.cash = 500000;
+  assert.equal(load(JSON.stringify(runtime.S)), true);
+  assert.equal(runtime.S.cash, 500000, 'import alone preserves even an older empty save');
+  setup();
+  fields.get('#gn').value = 'New funded studio';
+  mc(0);
+  assert.equal(runtime.S.g.n, 'New funded studio');
+  assert.equal(runtime.S.cash, 10000000);
+});
+
+for (const type of ['4c', '5w']) test(`${type} draft exposes accessible reroll controls for each applicable field`, t => {
+  const { fields, container, buttons, token } = surfaces(t);
+  addItem(type);
+  assert.equal(runtime.modalOpen, true);
+  assert.ok(token());
+  const keys = ['name', 'style', 'lore', 'role', 'weaponType', 'complexity', 'features',
+    ...FEATURES.map((_, index) => 'feature:' + index), ...(type[1] === 'w' ? [] : ['element'])];
+  for (const key of keys) {
+    const button = buttons().find(button => (button.getAttribute('onclick') || '').includes("randomizeRosterField('" + type + "','" + key + "'"));
+    assert.ok(button, 'reroll control for ' + key);
+    assert.equal(button.getAttribute('type'), 'button');
+    assert.match(button.getAttribute('aria-label') || button.textContent, /random/i);
+    assert.ok((button.getAttribute('aria-label') || button.textContent).length > 8);
+  }
+  const all = buttons().find(button => (button.getAttribute('onclick') || '').includes("randomizeRoster('" + type + "'"));
+  assert.ok(all);
+  assert.equal(all.getAttribute('type'), 'button');
+  assert.match(all.getAttribute('aria-label') || all.textContent, /random.*all|all.*random/i);
+  for (const id of ['rn', 'rs', 'rl', 'rr', 'rt', 'rc', ...(type[1] === 'w' ? [] : ['re'])]) {
+    assert.ok(fields.has('#' + id));
+    assert.match(container.innerHTML, new RegExp('<label[^>]+for="' + id + '"'));
+  }
+  assert.doesNotMatch(container.innerHTML, /<Shade>|<Keeper>|<Core>|<Armor>/);
+  if (type[1] === 'w') {
+    assert.equal(fields.has('#re'), false);
+    assert.ok(!buttons().some(button => (button.getAttribute('onclick') || '').includes(",'element'")));
+  } else assert.equal(fields.get('#rr').value, '', 'manual character creation still requires choosing a combat role');
+});
+
+test('a field reroll changes only its own draft field, refreshes the quote, and spends no funds', t => {
+  const { fields, state, token } = surfaces(t);
+  addItem('4c');
+  fields.get('#rn').value = 'Handwritten name';
+  fields.get('#rl').value = 'Keep this concept when another field changes.';
+  const originalLedger = ledger(state);
+  for (const key of ['name', 'style', 'lore', 'role', 'element', 'weaponType', 'complexity', 'features', 'feature:0']) {
+    const before = draft(fields);
+    fields.get('#rq').innerHTML = 'stale quote';
+    assert.equal(randomizeRosterField('4c', key, token()), true, key);
+    const after = draft(fields);
+    for (const field of Object.keys(before)) {
+      if (field === key || (key.startsWith('feature:') && field === 'features')) continue;
+      assert.deepEqual(after[field], before[field], key + ' preserves ' + field);
+    }
+    if (key === 'feature:0') assert.deepEqual(after.features.filter(index => index !== 0), before.features.filter(index => index !== 0));
+    assert.doesNotMatch(fields.get('#rq').innerHTML, /stale quote/);
+    const expected = quote('4c', after);
+    assert.match(fields.get('#rq').innerHTML, new RegExp(esc($f(expected.cost)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.ok(fields.get('#rq').innerHTML.includes(expected.need + ' pts'));
+    assert.deepEqual(ledger(state), originalLedger);
+  }
+});
+
+for (const type of ['5c', '5w']) test(`${type} full reroll is deterministic, valid for custom categories and commissions exactly the reviewed draft`, t => {
+  const { fields, state, token } = surfaces(t);
+  addItem(type);
+  const initial = draft(fields), before = ledger(state);
+  state.rs = 81927;
+  assert.equal(randomizeRoster(type, token()), true);
+  const generated = draft(fields);
+  assertValidDraft(generated, state, type[1] === 'w');
+  assert.notDeepEqual(generated, initial);
+  assert.deepEqual(ledger(state), before);
+  restoreDraft(fields, initial);
+  state.rs = 81927;
+  assert.equal(randomizeRoster(type, token()), true);
+  assert.deepEqual(draft(fields), generated);
+  assert.deepEqual(ledger(state), before);
+  const expected = quote(type, generated);
+  mc(0);
+  assert.equal(runtime.modalOpen, false);
+  assert.equal(state.items.length, 1);
+  const item = state.items[0];
+  assert.equal(item.n, generated.name);
+  assert.equal(item.style, generated.style);
+  assert.equal(item.lore, generated.lore);
+  assert.equal(item.role, generated.role);
+  assert.equal(item.type, generated.weaponType);
+  assert.equal(item.element, generated.element);
+  assert.equal(item.complexity, generated.complexity);
+  assert.deepEqual(item.features, generated.features.map(index => FEATURES[index][0]));
+  assert.equal(item.cost, expected.cost);
+  assert.equal(item.need, expected.need);
+  assert.equal(state.cash, before.cash - expected.cost);
+  assert.equal(state.jobs['r:' + item.id].stages.length, type[1] === 'w' ? 6 : 8);
+  assert.equal(state.jobs['r:' + item.id].prog, 0);
+  const saved = JSON.stringify(state);
+  assert.equal(load(saved), true);
+  assert.deepEqual(runtime.S.items[0], JSON.parse(saved).items[0]);
+  assert.equal(runtime.S.cash, before.cash - expected.cost);
+  assert.equal(runtime.S.jobs['r:' + item.id].need, expected.need);
+});
+
+test('rerolling a name avoids existing names case-insensitively and leaves the rest of the draft intact', t => {
+  const { fields, state, token } = surfaces(t);
+  addItem('4c');
+  fields.get('#rn').value = 'Handwritten name';
+  state.rs = 5421;
+  assert.equal(randomizeRosterField('4c', 'name', token()), true);
+  const occupied = fields.get('#rn').value;
+  state.items.push({ id: 1, t: '4c', r: 4, n: occupied.toUpperCase(), need: 8, done: 1, pw: 60 });
+  state.iid = 1;
+  fields.get('#rn').value = 'Handwritten name';
+  const before = draft(fields), beforeLedger = ledger(state);
+  state.rs = 5421;
+  assert.equal(randomizeRosterField('4c', 'name', token()), true);
+  assert.notEqual(fields.get('#rn').value.toLowerCase(), occupied.toLowerCase());
+  assert.notEqual(fields.get('#rn').value, 'Handwritten name');
+  const after = draft(fields);
+  delete before.name;
+  delete after.name;
+  assert.deepEqual(after, before);
+  assert.deepEqual(ledger(state), beforeLedger);
+});
+
+test('a character still needs a combat role and an invalid commission keeps the randomizer draft usable', t => {
+  const { fields, state, token } = surfaces(t);
+  addItem('4c');
+  const before = ledger(state);
+  assert.equal(fields.get('#rr').value, '');
+  randomizeRosterField('4c', 'name', token());
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.deepEqual(ledger(state), before);
+  assert.match(fields.get('#roster-commission-error').textContent, /valid categories|combat role/i);
+  assert.equal(randomizeRosterField('4c', 'role', token()), true);
+  assert.ok(state.framework.roles.includes(fields.get('#rr').value));
+  mc(0);
+  assert.equal(runtime.modalOpen, false);
+  assert.equal(state.items.length, 1);
+});
+
+test('closed, replaced, wrong-type and obsolete-state roster forms cannot reroll or mutate the game', t => {
+  const { fields, state, token } = surfaces(t);
+  addItem('4c');
+  let activeToken = token();
+  const unchanged = action => {
+    const beforeDraft = draft(fields), beforeState = structuredClone(runtime.S);
+    const quoteBefore = fields.get('#rq').innerHTML;
+    assert.equal(action(), false);
+    assert.deepEqual(draft(fields), beforeDraft);
+    assert.deepEqual(runtime.S, beforeState, 'rejection does not even advance the random seed');
+    assert.equal(fields.get('#rq').innerHTML, quoteBefore);
+  };
+  unchanged(() => randomizeRoster('5w', activeToken));
+  unchanged(() => randomizeRosterField('4c', 'unknown', activeToken));
+  mclose();
+  unchanged(() => randomizeRoster('4c', activeToken));
+  addItem('4c');
+  const staleToken = activeToken;
+  activeToken = token();
+  assert.notEqual(activeToken, staleToken);
+  unchanged(() => randomizeRoster('4c', staleToken));
+  state.framework = structuredClone(state.framework);
+  unchanged(() => randomizeRosterField('4c', 'name', activeToken));
+  addItem('4c');
+  activeToken = token();
+  init();
+  unchanged(() => randomizeRoster('4c', activeToken));
+  const replacement = runtime.S;
+  modal('Unrelated dialog', '<p>This is not a roster draft.</p>', [['Close', () => {}]]);
+  const before = structuredClone(replacement);
+  assert.equal(randomizeRoster('4c', activeToken), false);
+  assert.deepEqual(replacement, before);
+});

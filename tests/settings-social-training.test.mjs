@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASP } from '../src/config.js';
+import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
 import { esc } from '../src/utils.js';
 import { save, load } from '../src/storage.js';
@@ -339,7 +339,7 @@ test('failed browser writes report failure and keep the latest memory backup ahe
   assert.equal(manualSave(), false);
   assert.match(fields.get('#settings-status').textContent, /Browser storage is unavailable/);
   assert.equal(JSON.parse(runtime.mem).cash, 420000);
-  assert.equal(JSON.parse(stored.get('gachaTycoon080')).cash, 500000);
+  assert.equal(JSON.parse(stored.get('gachaTycoon080')).cash, C.cash);
   assert.equal(load(), true);
   assert.equal(runtime.S.cash, 420000);
   localStorage.setItem = originalWrite;
