@@ -1,3 +1,5 @@
+import { ADVANCED_FEATURES } from './research-progression.js';
+
 const C={cash:10_000_000,sal:800,fee:2000,pts:4,maxRole:5,server:.2,lose:-2e4,bannerCost:3e3,tick:[0,700,230,70]};
 const ASP=[['gameplay','Gameplay','🎮','des'],['story','Story','📖','des'],['art','Art and animation','🎨','art'],['audio','Audio and music','🎵','art'],['tech','Tech and servers','🖥','eng'],['comm','Community and support','💬','cm']];
 const ASPECT_STAGES={"gameplay":[["Core mechanics","des",20],["Playable prototype","eng",20],["Combat and progression","des",30],["Implementation","eng",20],["Playtesting and balance","des",10]],"story":[["World and lore","des",20],["Narrative outline","des",20],["Dialogue and quests","des",35],["Script integration","eng",15],["Narrative review","des",10]],"art":[["Visual direction","art",15],["Concept art","art",20],["Asset production","art",35],["Animation and effects","art",20],["Asset integration","eng",10]],"audio":[["Sound direction","art",15],["Music composition","art",30],["Sound effects","art",25],["Audio integration","eng",20],["Mix and review","art",10]],"tech":[["Architecture","eng",15],["Core systems","eng",30],["Backend and servers","eng",25],["Optimization","eng",20],["Stability testing","eng",10]],"comm":[["Audience research","cm",20],["Community channels","cm",20],["Support workflows","cm",25],["Launch communications","cm",25],["Readiness review","cm",10]]};
@@ -29,7 +31,8 @@ const LIVE_FEATURES=[
  {id:'team-loadouts',name:'Team loadouts',description:'Let players save teams and equipment sets for different challenges.'},
  {id:'challenge-tower',name:'Challenge tower',description:'Add a repeatable ladder of encounters that rewards different team strategies.'},
  {id:'photo-mode',name:'Photo mode',description:'Give players tools to pose, capture and share their favorite characters.'},
- {id:'guild-missions',name:'Guild missions',description:'Introduce shared goals that let a community contribute over several sessions.'}
+ {id:'guild-missions',name:'Guild missions',description:'Introduce shared goals that let a community contribute over several sessions.'},
+ ...ADVANCED_FEATURES
 ];
 
 export { C, ASP, ASPECT_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, BAD, GOOD, NM, ELEMENTS, ICONS, TYPES, PACKAGES, FRAME_FIELDS, STYLES, FEATURES, GACHA_STAGES, UPDATE_TYPES, LIVE_FEATURES, COLS };

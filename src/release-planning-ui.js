@@ -1,6 +1,7 @@
 import { runtime, wk } from './state.js';
 import { $, esc } from './utils.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
+import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
 import {
   availableReleaseContent, releaseReadiness,
@@ -58,7 +59,8 @@ function planCard(plan) {
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
     '<p class="mu">' + (readiness.qaPassed ? 'QA is complete. Changing selected content, linked banners, or a linked banner’s pool, type or rate restarts this gate.' :
       qa.status === 'running' ? work(qa.prog) + ' / ' + work(qa.need) + ' engineer work points. Engineers share capacity with other active work.' :
-        'Finish all selected content, then run release QA. Required workload: ' + (8 + 2 * plan.contentKeys.length) + ' engineer work points.') + '</p>' +
+        'Finish all selected content, then run release QA. Required workload: ' + work(qa.need) + ' engineer work points.') + '</p>' +
+    (qa.workMultiplier < 1 ? '<p class="ok">Release QA automation: 10% less base QA work. This workload is saved when QA starts.</p>' : '') +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit plan</button>' +
@@ -201,10 +203,12 @@ function refreshReleasePlanEditor(token) {
   const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0);
   const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0);
   const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) || !sameSelection(draft.bannerIds, session.plan.bannerIds));
+  const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
+    researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
   const preview = $('#release-plan-preview');
   if (preview) preview.innerHTML = '<h3>Release scope</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
-    (8 + 2 * selected.length) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div></div>' +
+    work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div></div>' +
     '<p class="mu">' + (draft.targetWeek == null ? 'Release week can be chosen after the draft is saved.' : 'Target: week ' + draft.targetWeek + '. Publication remains manual.') + '</p>' +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ? 'Saving these content or banner selection changes will reset release QA.' :
       'Changing selected content, linked banners, or a linked banner’s pool, type or rate resets release QA. Editing notes, name or target week keeps completed QA.') + '</p>';

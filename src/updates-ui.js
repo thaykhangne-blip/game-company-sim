@@ -1,7 +1,8 @@
 import { UPDATE_TYPES, LIVE_FEATURES } from './config.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
-import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
+import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
@@ -20,25 +21,34 @@ function researchRequirement(type) {
 
 function updateCard(type) {
   const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type);
+  const quote = researchProductionQuote(state, type, update.cost, update.need);
   return '<section class="c workspace-panel"><h3>' + esc(update.name) + '</h3><p class="mu">' +
-    UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(update.cost) + '</b> · ' + update.need +
-    ' base work points · ' + update.stages.length + ' stages</p><p class="ok">Release reward: +' +
+    UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
+    ' work points · ' + update.stages.length + ' stages</p>' +
+    (quote.sources.length ? '<p class="ok">Research applied: ' + (quote.workMultiplier < 1 ? '5% less work' : '') +
+      (quote.workMultiplier < 1 && quote.costMultiplier < 1 ? ' · ' : '') + (quote.costMultiplier < 1 ? '10% lower commission cost' : '') + '.</p>' : '') +
+    '<p class="ok">Release reward: +' +
     RELEASE_REWARDS[type] + ' RP</p>' + (!allowed ? researchRequirement(type) : '') +
     '<button class="bt on" onclick="commissionUpdate(\'' + type + '\')"' +
-    (!allowed || state.cash < update.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
-    '</button>' + (allowed && state.cash < update.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
+    (!allowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
+    '</button>' + (allowed && state.cash < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
 }
 
 function featureCards() {
   const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature');
+  const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
   return '<section class="c workspace-panel"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
     (!allowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
+      const featureAllowed = canDevelopFeature(state, feature.id), research = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
       return '<article class="research-card"><h4>' + esc(feature.name) + '</h4><p class="mu">' + esc(feature.description) +
-        '</p><p>' + $f(update.cost) + ' · ' + update.need + ' base work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
+        '</p><p>' + $f(quote.cost) + ' · ' + quote.need + ' work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
+        (feature.stages ? '<p class="mu">' + feature.stages.map(([name]) => esc(name)).join(' → ') + '</p>' : '') +
+        (research && !featureAllowed && !existing ? '<p class="workspace-notice">Requires <b>' + esc(research.name) + '</b> · ' + research.cost +
+          ' RP after its prerequisites. <button class="bt" onclick="selectTab(\'training\')">Open Training</button></p>' : '') +
         (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
-          (!allowed || state.cash < update.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
+          (!featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
     }).join('') + '</div></section>';
 }
 

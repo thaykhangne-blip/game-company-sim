@@ -4,7 +4,8 @@ import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
-import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
+import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
 import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning } from './release-planning.js';
 import { activeBanners, availableBannerPool } from './banners.js';
@@ -197,30 +198,35 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runtime.S.d%7==0){week();R()}hud()}
 function setSpeed(s){if(![0,1,2,3].includes(s))return;runtime.speed=s;clearInterval(runtime.timer);if(s)runtime.timer=setInterval(tick,C.tick[s]);hud()}
 function commissionUpdate(type, featureId) {
-  const update = UPDATE_TYPES[type];
+  const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;
   runtime.S.ui ??= {};
   let error = '';
   const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
+  const quote = update ? researchProductionQuote(runtime.S, type, update.cost, update.need) : null;
   if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
   else if (!canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (feature && !canDevelopFeature(runtime.S, feature.id)) {
+    const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
+    error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
+  }
   else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id)) {
     error = 'This feature is already in development or released.';
-  } else if (runtime.S.cash < update.cost) error = 'The studio cannot afford this update.';
+  } else if (!quote || runtime.S.cash < quote.cost) error = 'The studio cannot afford this update.';
   if (error) { runtime.S.ui.updateError = error; R(); return false; }
   delete runtime.S.ui.updateError;
   runtime.S.updates ??= [];
   const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
   const name = feature ? feature.name : update.name;
-  runtime.S.cash -= update.cost;
-  runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false,
+  runtime.S.cash -= quote.cost;
+  runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false, researchSnapshot: { ...quote, sources: [...quote.sources] },
     ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
   runtime.S.jobs['u:' + id] = {
-    need: update.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true,
-    stages: update.stages.map(([name, role, weight]) => ({
-      name, role, need: update.need * weight / 100, baseNeed: update.need * weight / 100
+    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, researchSnapshot: quote,
+    stages: (feature?.stages || update.stages).map(([name, role, weight]) => ({
+      name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100
     }))
   };
   R(); hud();

@@ -10,6 +10,7 @@ import { BANNER_TYPES, migrateBannerState, activeBanners } from './banners.js';
 import { validReleasePlanningState, migrateReleasePlanning, reconcileReleasePlanning } from './release-planning.js';
 import { migratePlayerEconomy, validatePlayerEconomyState } from './player-economy.js';
 import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
+import { validResearchProductionSnapshot } from './research-progression.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -32,7 +33,8 @@ function validProduction(production) {
 
 function validJob(job, key) {
   if (!record(job) || !nonnegative(job.need) || !nonnegative(job.prog)) return false;
-  if (!optional(job.releaseManaged, flag) || !optional(job.releaseReady, flag)) return false;
+  if (!optional(job.releaseManaged, flag) || !optional(job.releaseReady, flag) ||
+      !optional(job.researchSnapshot, validResearchProductionSnapshot)) return false;
   // An empty shared queue was valid before characters had individual pipelines.
   if (job.need === 0) return key === 'roster' && job.prog === 0 && job.stages == null &&
     Array.isArray(job.roles) && job.roles.every(hasRole);
@@ -67,7 +69,8 @@ function validCoreState(state) {
       !['logo', 'genre', 'col'].every(key => optional(state.g[key], value => typeof value === 'string'))) return false;
   if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
-      optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production))) return false;
+      optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
+      optional(item.researchSnapshot, validResearchProductionSnapshot))) return false;
   if (!state.bans.every(validBanner) ||
       !state.hist.every(record) || !state.posts.every(post => record(post) && typeof post.t === 'string')) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
@@ -85,7 +88,8 @@ function validCoreState(state) {
   if (!optional(state.updates, updates => Array.isArray(updates) && updates.every(update =>
       record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
-      optional(update.done, flag) && validProduction(update.production)))) return false;
+      optional(update.done, flag) && validProduction(update.production) &&
+      optional(update.researchSnapshot, validResearchProductionSnapshot)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state);
 }
 
