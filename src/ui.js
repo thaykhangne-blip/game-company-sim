@@ -238,7 +238,7 @@ function overviewPipeline(key, job, label, tab) {
     '</button></div>' + (Array.isArray(job?.stages) ? stageView(job, key) :
       '<p class="mu">This older job has no saved stage breakdown.</p>') + '</div></details>';
 }
-function overviewTasks() {
+function overviewTasks({ embedded = false } = {}) {
   const state = runtime.S, phase = state.ph, rows = [];
   if (phase === 0) {
     for (const role of ['des', 'art', 'eng']) rows.push(overviewTask(
@@ -312,10 +312,13 @@ function overviewTasks() {
         'Commission an update, improve an aspect, or recruit another roster member.', false, 'updates'));
     }
   }
+  const taskRows = '<div class="overview-tasks">' + rows.join('') + '</div>';
+  if (embedded) return '<div class="overview-embedded-tasks" role="group" aria-label="Production tasks">' +
+    '<div class="workspace-header"><h4>Production tasks</h4><span class="research-status">' +
+    rows.length + ' tasks</span></div>' + taskRows + '</div>';
   return '<section class="c overview-task-list"><div class="workspace-header"><div><h3>Detailed task list</h3>' +
     '<p class="mu">Open an area for changes, or expand an active pipeline to review and configure individual stages.</p>' +
-    '</div><span class="research-status">' + rows.length + ' tasks</span></div>' +
-    '<div class="overview-tasks">' + rows.join('') + '</div></section>';
+    '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
 function developmentNav() {
   const ui = normalizeNavigation();
@@ -336,7 +339,7 @@ function developmentSummary() {
 function developmentOverview(){
  if(runtime.S.ph==0){const ok1=!missing().length,ok2=invSet(),ok4=runtime.S.cash>=planCost();
   return stepper()+overviewTasks()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'Hire the core team')+chk(ok2,'Choose an investment in each aspect’s sub-tab')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">Set your budgets in Gameplay, Story, Art, Audio, Technology and Community. Roster production opens when you begin production. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+developmentSummary()+team()}
- if(runtime.S.ph==1){const j=rosterTotals();return stepper()+overviewTasks()+'<div class="c"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open gacha system</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></div>'+developmentSummary()+team()}
+ if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<section class="c production-readiness" data-overview-section="production-readiness"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+overviewTasks({embedded:true})+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open gacha system</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></section>'+developmentSummary()+team()}
  if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+overviewTasks()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
   marketingScreen()+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
