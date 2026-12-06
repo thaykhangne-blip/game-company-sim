@@ -38,7 +38,19 @@ function gachaConfig() {
   $('#ga').value = g.access;
 }
 function saveGacha(){const g={currency:$('#gc').value.trim(),access:$('#ga').value,cost:+$('#gp').value,rate:+$('#gr').value,mid:+$('#gm').value,pity:+$('#gh').value,featured:+$('#gf').value,carry:$('#gy').checked,featuredGuarantee:$('#gg')?.checked===true};if(!g.currency||!Number.isInteger(g.cost)||g.cost<1||g.cost>10000||!(g.rate>=.3&&g.rate<=2&&g.mid>=1&&g.mid<=30&&g.featured>=1&&g.featured<=100)||!Number.isInteger(g.pity)||g.pity<0||g.pity>200){alert('Invalid gacha settings. Check the displayed ranges.');return;}if(runtime.S.ph!==1||runtime.S.gacha||runtime.S.cash<15000){alert('Gacha design requires production and $15,000.');return;}runtime.S.cash-=15000;runtime.S.gacha=g;runtime.S.jobs.gacha={need:30,prog:0,roles:[],qualityManaged:true,lb:'Gacha system',stages:GACHA_STAGES.map(([name,role,w])=>({name,role,need:30*w/100,baseNeed:30*w/100}))};R();hud();}
-function gachaCard(){const g=runtime.S.gacha,j=runtime.S.jobs.gacha;return '<div class="c"><h3>Gacha system</h3>'+(g?'<p>'+esc(g.currency)+' · '+esc(g.access)+' · '+g.cost+' per pull</p><p>5★ '+g.rate+'% · 4★ '+g.mid+'% · 3★ '+(100-g.rate-g.mid).toFixed(1)+'% · Pity '+(g.pity||'None')+' · Featured '+g.featured+'% · Carryover '+(g.carry?'Yes':'No')+' · Featured after miss '+(g.featuredGuarantee?'Guaranteed':'Not guaranteed')+'</p>'+(j?bars(j.prog,j.need,'gacha')+stageView(j,'gacha'):'<p>System complete</p>'):runtime.S.ph===1?'<button class="bt" onclick="gachaConfig()">Design gacha system ($15,000)</button>':'<p>Legacy system</p>')+'</div>';}
+function gachaCard(embedded = false) {
+  const g = runtime.S.gacha, j = runtime.S.jobs.gacha;
+  const content = g ? '<p>' + esc(g.currency) + ' · ' + esc(g.access) + ' · ' + g.cost + ' per pull</p>' +
+    '<p>5★ ' + g.rate + '% · 4★ ' + g.mid + '% · 3★ ' + (100 - g.rate - g.mid).toFixed(1) +
+    '% · Pity ' + (g.pity || 'None') + ' · Featured ' + g.featured + '% · Carryover ' +
+    (g.carry ? 'Yes' : 'No') + ' · Featured after miss ' +
+    (g.featuredGuarantee ? 'Guaranteed' : 'Not guaranteed') + '</p>' +
+    (j ? bars(j.prog, j.need, 'gacha') + stageView(j, 'gacha') : '<p>System complete · rules locked</p>') :
+    runtime.S.ph === 1 ?
+      '<button class="bt on" onclick="gachaConfig()">Configure Gacha pull cost and rates · $15,000</button>' :
+      '<p class="mu">Gacha design is available after production begins.</p>';
+  return embedded ? content : '<div class="c"><h3>Gacha system</h3>' + content + '</div>';
+}
 // Compatibility actions use the same planning gates as the Development editor.
 function schedBan(){const item=runtime.S.items.find(entry=>entry.id===+$('#bi')?.value);
  const s=+$('#bs')?.value,w=+$('#bw')?.value;
