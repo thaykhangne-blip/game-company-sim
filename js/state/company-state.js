@@ -6,13 +6,13 @@ import { syncDepartments } from "../systems/people.js";
 
 export function createCompany(setup) {
   const state = {
-    version: 3,
+    version: 4,
     company: { ...setup },
     calendar: { year: setup.foundingYear, month: 1, monthCount: 0 },
     finance: {
       cash: STARTING_CASH, companyValue: 2_400_000,
       revenueThisMonth: 0, expensesThisMonth: 0,
-      totalRevenue: 0, totalExpenses: 0,
+      totalRevenue: 0, totalExpenses: 0, history: [], profitThisMonth: 0,
       monthlyOverhead: MONTHLY_OVERHEAD
     },
     reputation: STARTING_REPUTATION,
@@ -48,7 +48,9 @@ export function loadState() {
         if (!state.office) state.office = { upgrades: [] };
         if (!state.location) state.location = { id: "home", name: "Home Office", monthlyCost: 0, capacity: 3 };
         if (!Array.isArray(state.projects)) state.projects = state.project ? [{ id: "legacy-project", name: state.project.name || "Legacy Project", genre: "Action RPG", platform: "PC", scope: "medium", stage: state.project.progress >= 100 ? "Ready to Release" : "Production", stageProgress: state.project.progress || 0, overallProgress: state.project.progress || 0, budget: state.project.allocatedBudget || 220000, spent: state.project.spent || 0, quality: 50, assignedEmployeeIds: state.employees.filter(e => e.departmentId === "development").map(e => e.id), monthsInDevelopment: 0, qaScore: null }] : [];
-        state.version = 3;
+        state.version = 4;
+        state.finance.history ??= [];
+        state.finance.profitThisMonth ??= state.finance.revenueThisMonth - state.finance.expensesThisMonth;
         syncDepartments(state);
         return state;
       }
