@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runtime, init } from '../src/state.js';
+import { stagedJob } from '../src/development.js';
+import { R, TABS } from '../src/ui.js';
+import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
+
+function workspace(t, { game = true, reducedMotion = false } = {}) {
+  const originalRuntime = { ...runtime };
+  const originals = new Map(['document', 'matchMedia'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const elements = new Map(['#side', '#wrap', '#nav', '#feed', '#main', '#top', '#hint', '#md'].map(key =>
+    [key, { innerHTML: '', hidden: false, style: {}, scrollTop: 0 }]));
+  const attributes = {};
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    querySelector: selector => elements.get(selector) ?? null,
+    querySelectorAll: () => [],
+    documentElement: { style: { setProperty() {} }, setAttribute(key, value) { attributes[key] = value; } }
+  } });
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: reducedMotion }) });
+  init();
+  runtime.tab = 'dev';
+  runtime.speed = 0;
+  if (game) runtime.S.g = { n: 'Navigation test', genre: 'RPG', logo: '⭐', col: '#7c5cff', mon: 1 };
+  t.after(() => {
+    Object.assign(runtime, originalRuntime);
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  return { elements, attributes, main: () => elements.get('#main').innerHTML };
+}
+
+test('old saved navigation destinations migrate into the new workspace', () => {
+  for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'social', 'overview']]) {
+    const state = { ui: { tab: old } }, target = { tab: 'dev' };
+    const ui = normalizeNavigation(state, target);
+    assert.equal(ui.tab, tab);
+    assert.equal(target.tab, tab);
+    assert.equal(ui.devTab, subtab);
+    assert.equal(ui.socialTab, 'media');
+  }
+  assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
+    { tab: 'dev', devTab: 'overview', socialTab: 'media' });
+});
+
+test('loading another save restores its destination and direct old routes still work', () => {
+  const target = { tab: 'dev' }, state = { ui: { tab: 'social', devTab: 'story', socialTab: 'history' } };
+  normalizeNavigation(state, target);
+  assert.equal(target.tab, 'social');
+  target.tab = 'ros';
+  normalizeNavigation(state, target);
+  assert.equal(target.tab, 'dev');
+  assert.equal(state.ui.devTab, 'roster');
+  const loaded = { ui: { tab: 'settings', devTab: 'audio', socialTab: 'reviews' } };
+  normalizeNavigation(loaded, target);
+  assert.equal(target.tab, 'settings');
+  assert.equal(loaded.ui.devTab, 'audio');
+  assert.equal(loaded.ui.socialTab, 'reviews');
+});
+
+test('Development shows the selected aspect investment and a compact overview', t => {
+  const view = workspace(t);
+  selectDevelopmentTab('gameplay');
+  assert.match(view.main(), /runtime\.S\.inv\['gameplay'\]/);
+  assert.doesNotMatch(view.main(), /runtime\.S\.inv\['story'\]/);
+  assert.match(view.main(), /Core mechanics/);
+  assert.doesNotMatch(view.main(), /World and lore/);
+  selectDevelopmentTab('overview');
+  assert.match(view.main(), /Pre-production checklist/);
+  assert.match(view.main(), /Aspect summary/);
+  assert.doesNotMatch(view.main(), /runtime\.S\.inv\[/);
+  assert.doesNotMatch(view.main(), /Core mechanics/);
+});
+
+test('each aspect sub-tab contains only its own active development stages', t => {
+  const view = workspace(t);
+  runtime.S.ph = 1;
+  runtime.S.jobs['a:gameplay'] = stagedJob('gameplay', 40, 'Gameplay');
+  runtime.S.jobs['a:story'] = stagedJob('story', 40, 'Story');
+  selectDevelopmentTab('story');
+  assert.match(view.main(), /World and lore/);
+  assert.doesNotMatch(view.main(), /Core mechanics/);
+  assert.match(view.main(), /configureStage\('a:story',0\)/);
+  selectDevelopmentTab('gameplay');
+  assert.match(view.main(), /Core mechanics/);
+  assert.doesNotMatch(view.main(), /World and lore/);
+});
+
+test('Roster moves into Development, old shortcuts work and the workspace has no sidebar', t => {
+  const view = workspace(t);
+  runtime.S.ph = 1;
+  R();
+  runtime.tab = 'ros';
+  R();
+  assert.equal(runtime.tab, 'dev');
+  assert.equal(runtime.S.ui.devTab, 'roster');
+  assert.match(view.main(), /Combat framework/);
+  assert.match(view.main(), /Commission more/);
+  assert.deepEqual(Object.keys(TABS), ['dev', 'ban', 'social', 'training', 'settings']);
+  assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
+  assert.equal(view.elements.get('#side').hidden, true);
+  assert.equal(view.elements.get('#feed').innerHTML, '');
+  assert.equal(view.elements.get('#wrap').style.gridTemplateColumns, 'minmax(0,1fr)');
+});
+
+test('Settings remains available before a game is created', t => {
+  const view = workspace(t, { game: false });
+  selectTab('settings');
+  assert.match(view.main(), /Preferences/);
+  assert.match(view.main(), /Save now/);
+  assert.match(view.main(), /Import backup/);
+  assert.doesNotMatch(view.main(), /MAKE A GAME/);
+  assert.equal(runtime.S.ui.tab, 'settings');
+});
+
+test('refreshing a running game preserves backup editor focus and selection', t => {
+  const view = workspace(t);
+  selectTab('settings');
+  const oldEditor = { id: 'settings-save', selectionStart: 4, selectionEnd: 17,
+    selectionDirection: 'backward', scrollTop: 80, scrollLeft: 12 };
+  document.activeElement = oldEditor;
+  let restoredSelection;
+  const replacement = { id: 'settings-save', scrollTop: 0, scrollLeft: 0,
+    focus() { document.activeElement = this; },
+    setSelectionRange(...range) { restoredSelection = range; }
+  };
+  const main = view.elements.get('#main');
+  let html = main.innerHTML;
+  Object.defineProperty(main, 'innerHTML', { configurable: true,
+    get: () => html,
+    set(value) { html = value; view.elements.set('#settings-save', replacement); }
+  });
+  R();
+  assert.equal(document.activeElement, replacement);
+  assert.deepEqual(restoredSelection, [4, 17, 'backward']);
+  assert.equal(replacement.scrollTop, 80);
+  assert.equal(replacement.scrollLeft, 12);
+});
+
+test('Development and Social remember separate sub-tabs while moving between top tabs', t => {
+  const view = workspace(t);
+  selectDevelopmentTab('audio');
+  selectSocialTab('history');
+  assert.match(view.main(), /Version history/);
+  assert.match(view.main(), /No releases yet/);
+  assert.equal(runtime.S.ui.socialTab, 'history');
+  selectTab('dev');
+  assert.equal(runtime.S.ui.devTab, 'audio');
+  assert.match(view.main(), /Sound direction/);
+  selectTab('social');
+  assert.equal(runtime.S.ui.socialTab, 'history');
+  assert.match(view.main(), /No releases yet/);
+  selectTab('not-a-real-tab');
+  assert.equal(runtime.tab, 'dev');
+});
+
+test('live roster commissioning explains and respects the research unlock', t => {
+  const view = workspace(t);
+  runtime.S.ph = 3;
+  runtime.S.research = { points: 40, earned: 40, unlocked: {} };
+  selectDevelopmentTab('roster');
+  assert.match(view.main(), /Roster expansion required/);
+  assert.match(view.main(), /Open Training/);
+  assert.match(view.main(), /onclick="addItem\('5c'\)" disabled/);
+  runtime.S.research.unlocked['roster-expansion'] = true;
+  R();
+  assert.doesNotMatch(view.main(), /Roster expansion required/);
+  assert.doesNotMatch(view.main(), /onclick="addItem\('5c'\)" disabled/);
+});
+
+test('the workspace honors both the game and device reduced motion settings', t => {
+  const view = workspace(t);
+  runtime.S.settings = { reducedMotion: true };
+  R();
+  assert.equal(view.attributes['data-reduced-motion'], 'true');
+  runtime.S.settings.reducedMotion = false;
+  R();
+  assert.equal(view.attributes['data-reduced-motion'], 'false');
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+  R();
+  assert.equal(view.attributes['data-reduced-motion'], 'true');
+});

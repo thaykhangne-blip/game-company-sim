@@ -1,0 +1,86 @@
+import { UPDATE_TYPES, LIVE_FEATURES } from './config.js';
+import { runtime } from './state.js';
+import { esc, $f } from './utils.js';
+import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
+import { bars, stageView } from './ui.js';
+
+const UPDATE_DESCRIPTIONS = {
+  patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
+  event: 'Build a seasonal event with its own design, assets, implementation and testing.',
+  chapter: 'Expand the story through narrative, art production, integration and testing.'
+};
+
+function researchRequirement(type) {
+  const topic = RESEARCH.find(item => item.id === requiredResearch(type));
+  return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + topic.cost +
+    ' RP. <button class="bt" onclick="selectTab(\'training\')">Open Training</button></p>' : '';
+}
+
+function updateCard(type) {
+  const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type);
+  return '<section class="c workspace-panel"><h3>' + esc(update.name) + '</h3><p class="mu">' +
+    UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(update.cost) + '</b> · ' + update.need +
+    ' base work points · ' + update.stages.length + ' stages</p><p class="ok">Release reward: +' +
+    RELEASE_REWARDS[type] + ' RP</p>' + (!allowed ? researchRequirement(type) : '') +
+    '<button class="bt on" onclick="commissionUpdate(\'' + type + '\')"' +
+    (!allowed || state.cash < update.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
+    '</button>' + (allowed && state.cash < update.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
+}
+
+function featureCards() {
+  const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature');
+  return '<section class="c workspace-panel"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
+    (!allowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
+      const existing = state.updates?.find(item => item.featureId === feature.id);
+      return '<article class="research-card"><h4>' + esc(feature.name) + '</h4><p class="mu">' + esc(feature.description) +
+        '</p><p>' + $f(update.cost) + ' · ' + update.need + ' base work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
+        (existing ? '<span class="research-status">' + (existing.done ? 'Released' : 'In development') + '</span>' :
+          '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
+          (!allowed || state.cash < update.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
+    }).join('') + '</div></section>';
+}
+
+function updatePipeline(update) {
+  const job = runtime.S.jobs['u:' + update.id];
+  const completedJob = update.production?.stages ? { ...update.production, prog: update.production.need,
+    designGroup: 'update:' + update.type } : null;
+  const pipeline = job || completedJob;
+  return '<section class="c workspace-panel release-card"><div class="workspace-header"><h3>' + esc(update.name) +
+    '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : 'In development') +
+    '</span></div>' + (pipeline ? '<p class="mu">' + Number(pipeline.prog.toFixed(2)) + ' / ' +
+      Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Completed stages are locked.' :
+        '+' + (RELEASE_REWARDS[update.type] || 0) + ' RP when the complete pipeline ships.') + '</p>' +
+      bars(pipeline.prog, pipeline.need, 'update:' + update.id) + (update.done ? '<details><summary>Production history</summary>' : '') +
+      stageView(pipeline, 'update:' + update.id) + (update.done ? '</details>' : '') :
+      '<p class="mu">' + (update.done ? 'This update was released before detailed pipeline history was recorded.' :
+        'No active production stages are available for this update.') + '</p>') + '</section>';
+}
+
+function updatesScreen() {
+  const state = runtime.S;
+  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
+  if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
+    '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in Training to unlock roster expansion, events, story chapters and features.</p>' +
+    '<p>Quality patches and aspect improvements are available immediately after launch, so there is always a way to earn more research points.</p>' +
+    '<button class="bt" onclick="selectTab(\'training\')">Preview research</button></section>';
+  const updates = Array.isArray(state.updates) ? state.updates : [];
+  const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
+  const rosterAllowed = canDevelopLive(state, 'roster');
+  return header + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
+    esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
+    ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
+    '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'training\')">Open Training</button>' +
+    '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button></div>' +
+    (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
+    '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
+    '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
+    '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
+    (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open Roster</button></section></div>' +
+    featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
+    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No update is in production. Choose a project above to create its pipeline. Roster members and aspect improvements are managed in their Development sub-tabs.</p></section>') +
+    (completed.length ? '<header class="workspace-header"><h3>Released updates</h3></header>' + completed.map(updatePipeline).join('') : '');
+}
+
+export { updatesScreen };

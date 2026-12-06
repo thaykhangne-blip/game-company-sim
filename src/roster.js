@@ -3,6 +3,8 @@ import { runtime, nm } from './state.js';
 import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
+import { canDevelopLive } from './research.js';
+import { selectTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
 
@@ -115,6 +117,11 @@ function rosterQuote(type) {
 function addItem(type) {
   if (!RO[type] || !runtime.S.g || runtime.S.ph < 1) return;
   const weapon = type[1] === 'w';
+  if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
+    modal('Roster expansion research required', '<p>Complete <b>Roster expansion</b> in Training for 20 research points to develop new characters and weapons after launch. Existing production can still finish.</p>',
+      [['Open Training', () => selectTab('training')], ['Close', () => {}]]);
+    return;
+  }
   if (!frameworkReady(weapon)) { frameworkEditor(); return; }
   const body = '<div class="config-form"><p class="design-brief">Shape your ' + (weapon ? 'weapon' : 'character') +
     ', choose its production scope and review the commission before work begins.</p>' +
@@ -154,6 +161,11 @@ function addItem(type) {
 }
 function commission(t) {
   if (!RO[t] || !runtime.S.g || runtime.S.ph < 1) return false;
+  if (!canDevelopLive(runtime.S, t[1] === 'w' ? 'weapon' : 'character')) {
+    const message = $('#roster-commission-error');
+    if (message) message.textContent = 'Complete Roster expansion research in Training before commissioning new live characters or weapons.';
+    return false;
+  }
   const weapon = t[1] === 'w', quote = rosterSpec(t);
   const name = $('#rn')?.value.trim(), element = weapon ? undefined : $('#re')?.value;
   const role = $('#rr')?.value, type = $('#rt')?.value, style = $('#rs')?.value;

@@ -56,7 +56,7 @@ test('every production, gacha, QA and update stage has six usable predefined app
   expected.push(...GACHA_STAGES.map((_, index) => `gacha:${index}`), 'qa:0');
   for (const [type, update] of Object.entries(UPDATE_TYPES)) expected.push(...update.stages.map((_, index) => `update:${type}:${index}`));
   assert.deepEqual(Object.keys(STAGE_DESIGNS).sort(), expected.sort());
-  assert.equal(expected.length, 47);
+  assert.equal(expected.length, 51);
   for (const [key, entry] of Object.entries(STAGE_DESIGNS)) {
     assert.ok(entry.brief.trim(), `${key} needs a design brief`);
     assert.equal(entry.options.length, 6, key);

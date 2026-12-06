@@ -1,42 +1,133 @@
-import { runtime, init } from './state.js';
-import { $ } from './utils.js';
+import { runtime } from './state.js';
+import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
-import { modal, hud, R } from './ui.js';
+import { migrateReleaseState } from './releases.js';
+import { normalizeSettings } from './settings.js';
+import { normalizeNavigation, selectTab } from './navigation.js';
 
-function save() {
+const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const nonnegative = value => finite(value) && value >= 0;
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const flag = value => value === true || value === false || value === 0 || value === 1;
+const optional = (value, validate) => value == null || validate(value);
+const hasRole = role => typeof role === 'string' && Object.hasOwn(ROLE, role);
+
+function validStages(stages) {
+  return Array.isArray(stages) && stages.length > 0 && stages.every(stage => record(stage) &&
+    typeof stage.name === 'string' && hasRole(stage.role) && finite(stage.need) && stage.need > 0 &&
+    optional(stage.baseNeed, value => finite(value) && value > 0));
+}
+
+function validProduction(production) {
+  return optional(production, value => record(value) && (value.stages == null ||
+    (validStages(value.stages) && finite(value.need) && value.need > 0)));
+}
+
+function validJob(job, key) {
+  if (!record(job) || !nonnegative(job.need) || !nonnegative(job.prog)) return false;
+  // An empty shared queue was valid before characters had individual pipelines.
+  if (job.need === 0) return key === 'roster' && job.prog === 0 && job.stages == null &&
+    Array.isArray(job.roles) && job.roles.every(hasRole);
+  if (job.stages != null) return validStages(job.stages);
+  // Earlier versions used role-based jobs, including the shared roster queue.
+  return Array.isArray(job.roles) && job.roles.every(hasRole);
+}
+
+function validCoreState(state) {
+  if (!record(state) || !Number.isInteger(state.ph) || state.ph < 0 || state.ph > 3 ||
+      !finite(state.cash) || !Number.isSafeInteger(state.rs) || !integer(state.d) ||
+      !nonnegative(state.mau) || !finite(state.sat) || state.sat < 0 || state.sat > 100) return false;
+  if (!['st', 'inv', 'jobs', 'q', 'cmp'].every(key => record(state[key])) ||
+      !['items', 'bans', 'hist', 'posts'].every(key => Array.isArray(state[key]))) return false;
+  if (!Object.keys(ROLE).every(role => integer(state.st[role])) ||
+      !Object.values(state.inv).every(value => integer(value) && value < INV.length) ||
+      !Object.values(state.q).every(value => nonnegative(value) && value <= 5) ||
+      !Object.values(state.cmp).every(nonnegative) || !Object.entries(state.jobs).every(([key, job]) => validJob(job, key))) return false;
+  if (state.g == null ? state.ph !== 0 : !record(state.g) || typeof state.g.n !== 'string' ||
+      !integer(state.g.mon) || state.g.mon >= MON.length ||
+      !['logo', 'genre', 'col'].every(key => optional(state.g[key], value => typeof value === 'string'))) return false;
+  if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
+      Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
+      optional(item.done, flag) && validProduction(item.production))) return false;
+  if (!state.bans.every(banner => record(banner) && integer(banner.id) && banner.id > 0 &&
+      integer(banner.item) && banner.item > 0 && integer(banner.s) && banner.s > 0 &&
+      integer(banner.w) && banner.w > 0 && finite(banner.rate) && banner.rate > 0 && banner.rate <= 100) ||
+      !state.hist.every(record) || !state.posts.every(post => record(post) && typeof post.t === 'string')) return false;
+  if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
+      !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
+      !optional(state.mk, value => integer(value) && value < MK.length) ||
+      !optional(state.qa, flag) || !optional(state.over, flag)) return false;
+  if (!optional(state.framework, framework => record(framework) &&
+      ['elements', 'roles', 'types', 'functions'].every(key => optional(framework[key], value =>
+        Array.isArray(value) && value.every(entry => typeof entry === 'string'))))) return false;
+  if (!optional(state.gacha, gacha => record(gacha) &&
+      ['currency', 'access'].every(key => optional(gacha[key], value => typeof value === 'string')) &&
+      ['cost', 'rate'].every(key => optional(gacha[key], value => finite(value) && value > 0)) &&
+      ['mid', 'pity', 'featured'].every(key => optional(gacha[key], nonnegative)) && optional(gacha.carry, flag))) return false;
+  if (!optional(state.updates, updates => Array.isArray(updates) && updates.every(update =>
+      record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
+      typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
+      optional(update.done, flag) && validProduction(update.production)))) return false;
+  return true;
+}
+
+function normalizeLegacyFields(state) {
+  // These counters predate the workspace, but some early backups omitted zeroes.
+  for (const key of ['act', 'iid', 'bid', 'lw', 'hype', 'drev', 'wr', 'lr', 'lc', 'qa', 'over']) state[key] ??= 0;
+  state.mk ??= null;
+  if (state.gacha) {
+    const defaults = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
+      rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };
+    for (const [key, value] of Object.entries(defaults)) state.gacha[key] ??= value;
+  }
+  for (const update of state.updates || []) update.bonus ??= UPDATE_TYPES[update.type].bonus;
+}
+
+function save(options = {}) {
+  if (!runtime.S || (runtime.S.settings?.autoSave === false && options?.force !== true)) return false;
   const json = JSON.stringify(runtime.S);
   try { localStorage.setItem('gachaTycoon080', json); }
-  catch { runtime.mem = json; }
+  catch { runtime.mem = json; return false; }
+  runtime.mem = null;
+  return true;
 }
 
 function load(json) {
   const previous = runtime.S;
+  const previousTab = runtime.tab;
   try {
-    const text = json || (() => {
+    if (json !== undefined && typeof json !== 'string') return false;
+    const text = json !== undefined ? json : runtime.mem || (() => {
       try { return localStorage.getItem('gachaTycoon080'); }
-      catch { return runtime.mem; }
+      catch { return null; }
     })();
     if (!text) return false;
     const state = JSON.parse(text);
-    if (!state || !Number.isInteger(state.ph) || state.ph < 0 || state.ph > 3 ||
-        !state.st || !state.jobs || !Array.isArray(state.items)) return false;
+    if (!validCoreState(state)) return false;
+    normalizeLegacyFields(state);
     runtime.S = state;
     migrateStages();
     migrateDesignState(state);
     migrateRosterState(state);
+    normalizeSettings(state);
+    migrateReleaseState(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };
     }
+    normalizeNavigation(state);
     return true;
   } catch {
     runtime.S = previous;
+    runtime.tab = previousTab;
     return false;
   }
 }
 
-function dataModal(){modal('Save data','<p class="mu">Copy this text to back up, or paste a save and press Import.</p><textarea id="sv" rows="6" style="width:100%">'+JSON.stringify(runtime.S).replace(/</g,'&lt;')+'</textarea>',[['Import',()=>{if(load($('#sv').value)){R();hud()}}],['Save now',save],['Reset game',()=>{init();R();hud()}],['Close',()=>{}]])}
+// Keep the old entry point for saves/bookmarks while the controls live in Settings.
+function dataModal(){selectTab('settings')}
 
 export { save, load, dataModal };

@@ -18,6 +18,7 @@ import { commission } from '../src/roster.js';
 import { saveGacha, schedBan } from '../src/gacha.js';
 import { configureRosterStage, refreshRosterStageQuote } from '../src/roster-production-ui.js';
 import { mc, stageView } from '../src/ui.js';
+import { unlockResearch } from '../src/research.js';
 
 const neutralQuality = { visuals: 60, identity: 60, combat: 60, polish: 60 };
 const closeTo = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-8,
@@ -545,6 +546,7 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   for (let day = 0; day < 8 && state.ph !== 3; day++) tick();
   assert.equal(state.ph, 3);
   assert.ok(state.cash > 0, 'baseline presets should leave an affordable launch runway');
+  assert.equal(unlockResearch(state, 'roster-expansion').ok, true);
   runtime.modalOpen = false;
   fields.set('#bi', { value: String(state.items[0].id) });
   fields.set('#bs', { value: String(wk()) });
