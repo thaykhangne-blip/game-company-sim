@@ -23,17 +23,38 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.12 | Confirmation before editing an established framework, with immediate roster/job/banner reset and no refunds; replacement roster requirement before launch; shared locks for completed sub-stages and full jobs; revision of current unfinished configurations with preserved progress, explicit charges and added rework after work starts; cost/work/time previews and saved revision history; character-role revisions until concept completion; framework-reset and configuration-revision regressions |
 | 0.8.13 | Development sub-tabs for individual aspects, Gacha, Roster and Updates; separate Settings, Social and Training tabs; persisted navigation and legacy routes; working preferences and save/import/export/reset controls; app-store-style saved reviews and version history; launch/update RP rewards, research costs and prerequisites, live-content gates, four predefined feature pipelines with 24 new approaches; completed update histories, legacy live starter allowance and no repeated rewards; navigation, settings, research and full live-release regressions |
 
-## Remaining work
+## Current checkpoint
+
+**v0.8.13 is merged into `main` in [PR #27](https://github.com/thaykhangne-blip/game-company-sim/pull/27).** The automated suite has 112 passing tests, and GitHub CI passed its syntax and regression checks. Browser verification of full flows, mobile layout, keyboard interaction and animations remains outstanding.
+
+The live-development foundation is working: release content, earn research points, unlock additional production options, and keep saved reviews and release history. Research purchases unlock capabilities immediately, and completed content currently ships automatically. Explicit release planning and a deeper player economy are the next major gaps.
+
+## Proposed next stages
+
+These are planning priorities, not implemented features or fixed release commitments. Complete browser verification alongside the next increment before treating its interface as validated.
+
+| Order | Stage | Scope | Completion target |
+|---|---|---|---|
+| 1 | Live release planning | Draft an update, choose its content, review workload and readiness, run a release QA gate, then choose a release week and publish it with notes. Start by coordinating existing pipelines. | Finished content can wait for a planned release; its effects, history and RP apply once when published. |
+| 2 | Player currency and spending | Model earned and purchased currency, recurring rewards and pull costs, with separate player spending profiles. | Currency supply and spending influence banner demand and satisfaction. |
+| 3 | Gacha outcomes and guarantees | Connect rarity rates, featured chances, pity and carryover to the player economy; add duplicate outcomes and banner-result reporting. | Configured gacha rules affect simulated acquisitions, spending and reception beyond aggregate revenue multipliers. |
+| 4 | Research progression | Expand prerequisite branches, add advanced production unlocks, and balance RP income against costs across repeated releases. | Research offers sustained choices across several update cycles without blocking all affordable development. |
+| 5 | Quality and balance | Add quality failures and testing feedback, improve roster composition and marketing decisions, and tune payroll, retention and development pacing over long simulations. | Development tradeoffs stay meaningful and an affordable studio can sustain several releases. |
+| 6 | Staff development and studio growth | Introduce individual skills, recruitment and employee training, then expand facilities and operating roles. | Staff choices affect production capacity, quality and cost. Multi-title management and competitors follow after the single-game loop is balanced. |
+
+## Delivery checklist
 
 ### Reliability and architecture
 
-- [ ] Expand regression coverage across creation, production, launch, banners, live updates and save import.
+- [x] Establish regression coverage across production, launch, banners, research, live updates, settings and save import; 112 tests pass in v0.8.13.
+- [x] Validate required save fields and job/update structures before importing; preserve the current game on invalid input and migrate supported legacy saves.
+- [ ] Extend regression coverage for each new subsystem, including long-running saves, duplicate IDs, record references, stage/workload consistency and future migration versions.
 - [ ] Verify full gameplay flows, mobile layout, keyboard access and reduced-motion behavior in browsers.
-- [ ] Strengthen save validation and migration coverage for existing v0.8.x saves.
 - [ ] Replace inline event handlers with module-owned listeners and reduce circular dependencies between UI, simulation and storage.
 
 ### Development and roster
 
+- [x] Organize Development into aspect, Gacha, Roster and Updates sub-tabs, with separate Social, Training and Settings workspaces.
 - [x] Allow deliberate reconfiguration of unfinished stages with progress preservation, added rework and completed-stage locks.
 - [ ] Add quality gates, testing feedback and rework triggered by quality failures to individual development steps.
 - [x] Give characters and weapons individual production stages, approvals and release quality reports.
@@ -45,9 +66,12 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 - [x] Introduce research-funded live development with new roster members, patches, events, chapters and features.
 - [x] Separate social media, reviews and version history, and keep release rewards and feedback persistent.
+- [ ] Add release drafts, content readiness, release QA and scheduled publication for live updates.
+- [ ] Expand research branches and balance unlock costs against completed-release rewards.
 - [ ] Implement individual pull outcomes, rarity rates, pity, featured guarantees and carryover.
 - [ ] Connect currency acquisition and pull costs to the economy.
-- [ ] Expand the banner calendar, update scheduling, community tools and analytics.
+- [ ] Coordinate update and roster release timing with the banner calendar.
+- [ ] Expand community tools and analytics.
 
 ### Studio management and balance
 
