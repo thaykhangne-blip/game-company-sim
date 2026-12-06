@@ -1,3 +1,4 @@
+import { corporateBenefits } from "../systems/people.js";
 import { SKILLS, requirements, teamSkills, skillProfile } from "../systems/talent.js";
 import { RESEARCH, FEATURES } from "../systems/growth.js";
 import { calculatePayroll, getCurrentPeriodLabel } from "../systems/economy.js";
@@ -20,7 +21,7 @@ export function renderDashboard(state) {
   const allProjects=state.projects??[];
   const projectList = allProjects.filter(p=>p.stage!=="Released");
   document.getElementById("research-list").innerHTML=Object.entries(RESEARCH).map(([id,r])=>`<div class="upgrade-row"><div><strong>${r.name}</strong><small>${r.months} months · ${money(r.cost)} · ${state.research?.[id]?state.research[id].remaining===0?"Completed":state.research[id].remaining+" months left":"Available"}</small></div><button class="secondary" data-research="${id}" ${state.research?.[id]?"disabled":""}>Research</button></div>`).join("");
-  document.getElementById("training-list").innerHTML=state.employees.map(e=>`<div class="upgrade-row"><div><strong>${escapeHTML(e.name)}</strong><small>Skill ${e.skill}/100 · ${e.trainingRemaining>0?e.trainingRemaining+" months left":"Available"}</small></div><button class="secondary" data-train="${escapeHTML(e.id)}" ${e.trainingRemaining>0||e.skill>=100?"disabled":""}>Train · $5,000</button></div>`).join("");
+  const benefits=corporateBenefits(state);document.getElementById("corporate-benefits").textContent=`Corporate bonuses: overhead −${Math.round(benefits.overheadDiscount*100)}% · morale +${benefits.moraleBonus}/month · training −${Math.round(benefits.trainingDiscount*100)}% · candidate skill +${benefits.candidateBonus}`;
   document.getElementById("marketing-list").innerHTML=projectList.map(p=>`<div class="production-card"><h3>${escapeHTML(p.name)}</h3><p>Hype: ${p.hype??0}/100 · Spent: ${money(p.marketingSpend??0)}</p>${[10000,25000,50000].map(a=>`<button class="secondary" data-campaign="${escapeHTML(p.id)}" data-amount="${a}">${money(a)}</button>`).join(" ")}</div>`).join("")||"<p>No active projects.</p>";
   document.getElementById("portfolio-list").innerHTML=allProjects.filter(p=>p.stage==="Released").map(p=>`<div class="production-card"><h3>${escapeHTML(p.name)}</h3><p>Quality: ${p.quality}/100 · Active players: ${p.players??"Legacy title"} · Lifetime revenue: ${money(p.lifetimeRevenue??0)}</p></div>`).join("")||"<p>No released games yet.</p>";
 
@@ -52,6 +53,7 @@ export function renderDashboard(state) {
         <div class="employee-main"><span class="avatar">${escapeHTML(employee.name.slice(0,1).toUpperCase())}</span><div><strong>${escapeHTML(employee.name)}</strong><small>${escapeHTML(employee.role)} · ${escapeHTML(departmentName(state,employee.departmentId))}</small></div></div>
         <div class="employee-stats"><span>SKILL <b>${employee.skill}</b></span><span>MORALE <b>${employee.morale}</b></span><span>EXP <b>${employee.experience}mo</b></span></div>
         ${skillGrid(employee.skills??skillProfile(employee.role,employee.skill))}<div class="employee-pay">${money(employee.salary)}<small>/month</small></div>
+        <button class="secondary" data-train="${escapeHTML(employee.id)}" ${employee.trainingRemaining>0?"disabled":""}>${employee.trainingRemaining>0?"Training · "+employee.trainingRemaining+"mo":"Train"}</button>${employee.role!=="Founder & CEO"?`<button class="secondary" data-promote="${escapeHTML(employee.id)}">Promote · rank ${employee.rank??0}</button>`:""}
         ${employee.role === "Founder & CEO" ? '<span class="ceo-lock" title="Founder role">★</span>' : `<button class="fire-button" type="button" data-fire-employee="${escapeHTML(employee.id)}" aria-label="Dismiss ${escapeHTML(employee.name)}">×</button>`}
       </div>`).join("");
 
