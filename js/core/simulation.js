@@ -1,3 +1,4 @@
+import { advanceGacha } from "../systems/gacha.js";
 import { advanceGrowth, gameRevenue } from "../systems/growth.js";
 import { advanceIndustry } from "../systems/industry.js";
 import { addLog } from "../state/company-state.js";
@@ -31,7 +32,8 @@ function closeMonth(state) {
   const production = advanceProductionMonth(state);
   const developmentSpend = production.reduce((sum, item) => sum + item.spend, 0);
   const expenses = payroll + overhead + developmentSpend + programSpend;
-  const revenue = state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + gameRevenue(p,Math.max(0,(state.calendar.year-(p.releaseYear ?? state.calendar.year))*12+state.calendar.month-(p.releaseMonth ?? state.calendar.month))), 0);
+  const bannerRevenue=advanceGacha(state);
+  const revenue = bannerRevenue + state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + gameRevenue(p,Math.max(0,(state.calendar.year-(p.releaseYear ?? state.calendar.year))*12+state.calendar.month-(p.releaseMonth ?? state.calendar.month))), 0);
 
   state.finance.revenueThisMonth = revenue;
   state.finance.expensesThisMonth = expenses;

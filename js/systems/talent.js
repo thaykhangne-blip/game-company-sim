@@ -8,3 +8,7 @@ export function generateCandidates(s,roles,getDepartment,getSalary,bonus=0){ensu
 export function requirements(p){const factor={small:1,medium:2,large:3}[p.scope]??1;const base=[45,55,25,30,45,20];const result=Object.fromEntries(SKILLS.map((k,i)=>[k,Math.round(base[i]*factor*(p.platform==="Multiplatform"?1.3:1))]));for(const f of p.features??[]){const k={combat:"Engineering",exploration:"Art",story:"Writing",multiplayer:"Engineering",endgame:"Design"}[f];if(k)result[k]+=20;}return result;}
 export function teamSkills(s,p){return Object.fromEntries(SKILLS.map(k=>[k,s.employees.filter(e=>p.assignedEmployeeIds.includes(e.id)).reduce((n,e)=>n+(e.skills??skillProfile(e.role,e.skill))[k],0)]));}
 export function ready(s,p){const totals=teamSkills(s,p),needs=requirements(p);return SKILLS.every(k=>totals[k]>=needs[k]);}
+
+export const PHASES=[{name:"Concept",weight:10,skills:[.25,.15,.8,.1,1,.5]},{name:"Pre-production",weight:15,skills:[.65,.75,.5,.25,1,.3]},{name:"Production",weight:40,skills:[1,1,1,.5,1,.3]},{name:"Alpha",weight:15,skills:[.65,1,.5,1,.75,.3]},{name:"Beta",weight:15,skills:[.4,.8,.3,1,.65,.6]},{name:"Launch preparation",weight:5,skills:[.3,.5,.25,.75,.4,1]}];
+export function phaseRequirements(p){const base=requirements(p),phase=PHASES.find(x=>x.name===p.stage)||PHASES.find(x=>x.name==="Beta");return Object.fromEntries(SKILLS.map((k,i)=>[k,Math.ceil(base[k]*phase.skills[i])]));}
+export function phaseReady(s,p){const have=teamSkills(s,p),need=phaseRequirements(p);return SKILLS.every(k=>have[k]>=need[k]);}

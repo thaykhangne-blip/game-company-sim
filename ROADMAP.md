@@ -1,6 +1,6 @@
 # Gacha Studio Simulator — Rework roadmap
 
-Current version: 0.6.4. Merge completed increments into main. Update this roadmap with each increment.
+Current version: 0.7.0. Merge completed increments into main. Update this roadmap with each increment.
 
 ## Phase 1 — Foundation (in progress)
 - [x] Initial recurring revenue, monthly profit, save v4 migration
@@ -30,7 +30,10 @@ Current version: 0.6.4. Merge completed increments into main. Update this roadma
 - [x] Astral menu transitions, circular color-coded skill indicators and training preview (v0.6.4; visual verification pending)
 
 ## Phase 3 — Gacha and characters
-- [ ] Character pipeline, rarity, banners, player acquisition and monetization
+- [x] Initial character pipeline, rarity, elements, roles, banners and aggregate monetization (v0.7.0)
+- [x] Six weighted production phases and phase-specific staffing requirements
+- [ ] Individual pull/pity simulation, deeper character production, launch roster balancing and quality gates
+- [ ] Verify regression execution and browser gameplay
 
 ## Phase 4 — Live service
 - [ ] Updates, events, retention, community and player trust
