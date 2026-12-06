@@ -189,3 +189,11 @@ html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,ht
   .overview-task-row>.bt{margin-left:36px}
   .overview-task-pipeline>summary{align-items:flex-start}
   .overview-task-chevron{display:none}}
+
+/* Reuse the detailed Overview tasks inside the single production-readiness card. */
+.production-readiness .overview-embedded-tasks{margin:18px 0 14px;padding:16px 0;
+  border-top:1px solid var(--pn2);border-bottom:1px solid var(--pn2)}
+.production-readiness .overview-embedded-tasks>.workspace-header{align-items:center;margin-bottom:12px}
+.production-readiness .overview-embedded-tasks h4{font-size:16px;margin:0}
+.production-readiness>.workspace-actions{margin-top:16px}
+@media(max-width:580px){.production-readiness .overview-embedded-tasks>.workspace-header{flex-wrap:wrap}}

@@ -22,7 +22,9 @@ test('pending marks follow only the current unfinished stage, including a not-ye
   assert.match(fields.get('#nav').innerHTML, /Development: design approval required/);
   assert.match(fields.get('#main').innerHTML, /Story: design approval required/);
   assert.match(fields.get('#main').innerHTML, /Gacha: design approval required/);
-  assert.match(fields.get('#main').innerHTML, /Detailed task list/);
+  assert.match(fields.get('#main').innerHTML, /Production readiness/);
+  assert.match(fields.get('#main').innerHTML, /Production tasks/);
+  assert.doesNotMatch(fields.get('#main').innerHTML, /Detailed task list/);
   assert.match(fields.get('#main').innerHTML, /World and lore/);
   assert.match(fields.get('#main').innerHTML, /Stage 1 of 5: World and lore/);
   assert.match(fields.get('#main').innerHTML, /Awaiting design approval/);
@@ -37,6 +39,40 @@ test('pending marks follow only the current unfinished stage, including a not-ye
   assert.deepEqual(pendingDesignTabs(state), {});
   R();
   assert.doesNotMatch(fields.get('#nav').innerHTML, /pending-design-mark/);
+});
+
+test('Production readiness contains the full task list and transition controls in one section', t => {
+  const { state, fields } = gameFixture(t, 1);
+  state.ui.devTab = 'overview';
+  const story = stagedJob('story', 20, 'Story');
+  state.jobs['a:story'] = story;
+  state.jobs.gacha = { need: 30, prog: 0, lb: 'Gacha',
+    stages: [{ name: 'Core design', role: 'des', need: 30, approved: false }] };
+  state.items = [{ id: 1, t: '5c', r: 5, n: 'Mira', need: 16, done: 0 }];
+  state.jobs['r:1'] = createRosterJob(state.items[0]);
+  R();
+  const html = fields.get('#main').innerHTML;
+  const readiness = 'data-overview-section="production-readiness"';
+  assert.equal(html.split(readiness).length - 1, 1, 'one production readiness container');
+  assert.equal(html.split('class="overview-tasks"').length - 1, 1, 'no duplicated task list');
+  assert.doesNotMatch(html, /<section class="c overview-task-list">|Detailed task list/);
+  const start = html.indexOf(readiness), end = html.indexOf('</section>', start);
+  assert.ok(end > start, 'production readiness ends after embedded tasks');
+  const section = html.slice(start, end);
+  for (const part of [
+    'Gacha system complete', 'All game aspects complete', 'Roster:', 'Production tasks',
+    'Story development', 'Stage 1 of 5: World and lore', 'Core design',
+    'Character: Mira', 'Move to post-production', 'Open roster production', 'Open gacha system'
+  ]) assert.ok(section.includes(part), 'missing in unified section: ' + part);
+  assert.match(section, /role="group" aria-label="Production tasks"/);
+  assert.match(section, /onclick="toPost\(\)" disabled/, 'production transition remains gated');
+
+  story.stages[0].approved = true;
+  R();
+  const approvedHtml = fields.get('#main').innerHTML;
+  assert.match(approvedHtml, /Story development/);
+  assert.doesNotMatch(approvedHtml.match(/data-detail-key="overview:a:story"[\s\S]*?<\/details>/)?.[0] || '',
+    /Awaiting design approval/, 'approved current stage should no longer warn');
 });
 
 test('roster and live updates show separate pending marks without marking unrelated tabs', t => {
