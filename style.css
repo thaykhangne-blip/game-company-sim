@@ -25,3 +25,5 @@
 .management-tabs button:focus-visible { outline:2px solid #c4b5fd; outline-offset:2px; }
 [data-screen="development"], [data-screen="financial"], [data-screen="overview"].lower, [data-screen="organization"].detail-grid { grid-template-columns:minmax(0,1fr); }
 @media(max-width:600px){ .management-tabs button { flex-basis:40%; } }
+
+.news-item,.trend-row{padding:12px 0;border-bottom:1px solid #34384b}.trend-track{height:7px;background:#292d40;border-radius:4px;margin:5px 0 10px}.trend-track i{display:block;height:100%;background:#a78bfa;border-radius:4px}.compact-mode .panel{padding:12px}.management-tabs button{flex-basis:90px}

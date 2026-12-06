@@ -7,6 +7,13 @@ const money = value => new Intl.NumberFormat("en-US", { style: "currency", curre
 
 export function renderDashboard(state) {
   const payroll = calculatePayroll(state.departments);
+  document.getElementById("rival-list").innerHTML = (state.industry?.rivals ?? []).slice().sort((a,b)=>b.revenue-a.revenue).map(r=>`<div class="finance-row"><span>${escapeHTML(r.name)} · reputation ${r.reputation}/100</span><b>${money(r.revenue)}/mo</b></div>`).join("");
+  document.getElementById("industry-news").innerHTML = (state.industry?.news ?? []).map(n=>`<section class="news-item"><small>${escapeHTML(n.period)}</small><h3>${escapeHTML(n.headline)}</h3><p>${escapeHTML(n.detail)}</p></section>`).join("") || "<p>Advance a month to generate industry news.</p>";
+  const rows=(state.finance.history ?? []).slice(-12);
+  const max=Math.max(1,...rows.flatMap(r=>[Math.abs(r.cash),Math.abs(r.revenue),Math.abs(r.expenses)]));
+  document.getElementById("trend-chart").innerHTML=rows.map(r=>`<section class="trend-row"><strong>${escapeHTML(r.monthName)} ${r.year}</strong>${[["Cash",r.cash],["Revenue",r.revenue],["Expenses",r.expenses]].map(([label,value])=>`<div><span>${label}: ${money(value)}</span><div class="trend-track"><i style="width:${Math.abs(value)/max*100}%"></i></div></div>`).join("")}</section>`).join("") || "<p>No monthly history yet.</p>";
+  document.getElementById("compact-mode").checked=!!state.settings?.compact;
+  document.getElementById("dashboard").classList.toggle("compact-mode",!!state.settings?.compact);
   const projectList = Array.isArray(state.projects) ? state.projects : [];
   document.getElementById("dash-name").textContent = state.company.companyName;
   document.getElementById("dash-subtitle").textContent = `Founded in ${state.company.foundingYear} · ${state.company.ceoName}, Founder & CEO`;
@@ -25,7 +32,7 @@ export function renderDashboard(state) {
   document.getElementById("stat-payroll").textContent = money(payroll);
   document.getElementById("stat-overhead").textContent = money(state.finance.monthlyOverhead);
 
-  document.getElementById("finance-history").innerHTML = (state.finance.history ?? []).slice(-6).reverse().map(row => `<div class="finance-row"><span>${escapeHTML(row.monthName)} ${row.year}</span><b>${money(row.revenue - row.expenses)}</b></div>`).join("") || "<p>No closed months yet.</p>";
+  document.getElementById("finance-history").innerHTML = (state.finance.history ?? []).slice(-6).reverse().map(row => `<div class="finance-row"><span>${escapeHTML(row.monthName)} ${row.year}</span><b>${money(row.revenue - row.expenses - (row.capitalSpend ?? 0))}</b></div>`).join("") || "<p>No closed months yet.</p>";
   document.getElementById("department-list").innerHTML = state.departments.map(department => `
     <div class="department-row"><span>${escapeHTML(department.name)}</span><b>${department.headcount} staff</b><small>${money(department.monthlyPayroll)}/mo · skill ${department.averageSkill || 0}</small></div>`).join("");
 
