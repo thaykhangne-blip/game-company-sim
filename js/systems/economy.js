@@ -16,7 +16,7 @@ export function runMonth(state) {
   const production = advanceProductionMonth(state);
   const developmentSpend = production.reduce((sum, item) => sum + item.spend, 0);
   const expenses = payroll + overhead + developmentSpend;
-  const revenue = state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + Math.round(18000 * (p.quality / 50) * Math.pow(0.97, Math.max(0,(state.calendar.year-p.releaseYear)*12+state.calendar.month-p.releaseMonth))), 0);
+  const revenue = state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + Math.round(18000 * (p.quality / 50) * Math.pow(0.97, Math.max(0,(state.calendar.year-(p.releaseYear ?? state.calendar.year))*12+state.calendar.month-(p.releaseMonth ?? state.calendar.month)))), 0);
 
   state.finance.revenueThisMonth = revenue;
   state.finance.expensesThisMonth = expenses;
