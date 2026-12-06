@@ -177,7 +177,7 @@ function economyScreen() {
     '<details class="c economy-reports" data-detail-key="economy:reports"><summary><b>Automatic player simulation and reports</b> <span class="mu">· read-only</span></summary>' +
     '<p class="mu">Rewards and player spending profiles are fixed simulation assumptions, not player-configurable settings. ' +
     'Legacy saves retain their previously selected reward policy (' + esc(summary.policy.name) + '). ' +
-    'Reports use ' + summary.sampleSize + ' representative wallets weighted to the player population.</p>' +
+    'Reports use ' + summary.sampleSize + ' representative player wallets weighted to the population.</p>' +
     '<div class="workspace-stats">' + metric('Representative wallets', count(summary.sampleSize)) +
     metric('Game population represented', count(summary.population, 1)) +
     metric('Purchase revenue recorded', dollars(summary.totals.revenue)) +
