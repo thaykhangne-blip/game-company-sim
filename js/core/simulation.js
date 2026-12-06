@@ -2,7 +2,7 @@ import { advanceGrowth, gameRevenue } from "../systems/growth.js";
 import { advanceIndustry } from "../systems/industry.js";
 import { addLog } from "../state/company-state.js";
 import { advanceCalendar, getCurrentPeriod } from "../systems/calendar.js";
-import { syncDepartments } from "../systems/people.js";
+import { syncDepartments, corporateBenefits } from "../systems/people.js";
 import { applyMonthlyWorkforceEffects } from "../systems/operations.js";
 import { advanceProductionMonth } from "../systems/production.js";
 
@@ -26,7 +26,8 @@ function closeMonth(state) {
   const openingCash = state.finance.cash + capitalSpend + programSpend;
   syncDepartments(state);
   const payroll = calculatePayroll(state.departments);
-  const overhead = state.finance.monthlyOverhead;
+  const benefits=corporateBenefits(state);
+  const overhead = Math.round(state.finance.monthlyOverhead*(1-benefits.overheadDiscount));
   const production = advanceProductionMonth(state);
   const developmentSpend = production.reduce((sum, item) => sum + item.spend, 0);
   const expenses = payroll + overhead + developmentSpend + programSpend;
@@ -44,6 +45,7 @@ function closeMonth(state) {
   state.finance.pendingProgramSpend=0;
   advanceGrowth(state);
   applyMonthlyWorkforceEffects(state);
+  for(const e of state.employees)e.morale=Math.min(100,e.morale+benefits.moraleBonus);
   syncDepartments(state);
   state.finance.companyValue = Math.max(0, Math.round(
     2_400_000 + state.finance.cash * 0.35 + state.reputation * 18_000
