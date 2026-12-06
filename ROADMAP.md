@@ -1,6 +1,6 @@
 # Gacha Studio Simulator — Rework roadmap
 
-Current version: 0.6.0. Merge completed increments into main. Update this roadmap with each increment.
+Current version: 0.6.0a. Merge completed increments into main. Update this roadmap with each increment.
 
 ## Phase 1 — Foundation (in progress)
 - [x] Initial recurring revenue, monthly profit, save v4 migration
@@ -18,6 +18,7 @@ Current version: 0.6.0. Merge completed increments into main. Update this roadma
 - [x] Game concept choices, investment levels and multiplatform development
 - [x] Department-based quality breakdown
 - [x] Subtab navigation and taller content viewport
+- [x] Original fantasy RPG-inspired colorful UI skin (v0.6.0a; visual verification pending)
 - [ ] Game features, deeper production requirements and launch strategy
 - [ ] Business model-specific revenue and player acquisition
 
