@@ -70,10 +70,10 @@ function mc(index) {
   }
 }
 function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
-function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game','<p class="mu">Starting studio funds: <b>'+$f(C.cash)+'</b>.</p><p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p>Genre <select id="gg">'+GENRES.map(g=>'<option>'+g+'</option>').join('')+'</select></p><p>Monetization <select id="gm">'+MON.map((m,i)=>'<option value="'+i+'" '+(i==1?'selected':'')+'>'+m[0]+': '+m[3]+'</option>').join('')+'</select></p>',
+function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game','<p class="mu">Starting studio funds: <b>'+$f(C.cash)+'</b>.</p><p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p>Genre <select id="gg">'+GENRES.map(g=>'<option>'+g+'</option>').join('')+'</select></p>',
  [['Create game',()=>{if(runtime.S.g||runtime.S.ph!==0)return false;const nme=($('#gn').value||'').replace(/[<>&"]/g,'').trim()||'Untitled Game';
   runtime.S.cash=C.cash;
-  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,genre:$('#gg').value,mon:+$('#gm').value};
+  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,genre:$('#gg').value,mon:1};
   news('🎮 '+nme+' ('+runtime.S.g.genre+') enters pre-production.');R();hud()}],['Cancel',()=>{}]])}
 function feedModal(){selectTab('social')}
 function hint(){const ms=missing();let t;
@@ -307,7 +307,10 @@ function overviewTasks() {
           'Status: ' + (plan.status || 'draft') + (plan.targetWeek ? ' · Target week ' + plan.targetWeek : ' · Choose a release week') +
           ' · Review linked content and release QA in Updates.', false, 'updates'));
       }
-      if (!rows.length) rows.push(overviewTask('Plan the next live release',
+      const activeLiveWork = Object.entries(state.jobs).some(([key, job]) =>
+        (key.startsWith('i:') || key.startsWith('u:') || key.startsWith('r:')) && job.prog < job.need - 1e-8) ||
+        (state.releasePlans || []).some(plan => !['published', 'cancelled'].includes(plan.status));
+      if (!activeLiveWork) rows.push(overviewTask('Plan the next live release',
         'Commission an update, improve an aspect, or recruit another roster member.', false, 'updates'));
     }
   }
