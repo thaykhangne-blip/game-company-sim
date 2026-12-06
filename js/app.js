@@ -43,10 +43,12 @@ function handleCreateProject(event) {
     name: document.getElementById("project-name").value,
     genre: document.getElementById("project-genre").value,
     platform: document.getElementById("project-platform").value,
-    scope: document.getElementById("project-scope").value
+    scope: document.getElementById("project-scope").value,
+    theme:document.getElementById("project-theme").value, art:document.getElementById("project-art").value, audience:document.getElementById("project-audience").value, model:document.getElementById("project-model").value, investment:Number(document.getElementById("project-investment").value)
   });
   if (!result.ok) { window.alert(result.reason); return; }
   document.getElementById("project-create-form").reset();
+  selectManagementTab("development","Projects");
   persistAndRender();
 }
 
@@ -155,9 +157,14 @@ syncDepartmentSelect();
 if(state){renderDashboard(state);showDashboard();}else{showSetup();}
 
 // Keep all panels mounted so existing forms and event handlers remain intact.
-function selectManagementTab(tab) {
+function selectManagementTab(tab,sub) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
-  for (const panel of document.querySelectorAll("[data-screen]")) panel.hidden = panel.dataset.screen !== tab;
+  const panels=[...document.querySelectorAll("[data-screen]")];
+  const subs=[...new Set(panels.filter(p=>p.dataset.screen===tab).map(p=>p.dataset.sub).filter(Boolean))];
+  sub=subs.includes(sub)?sub:subs[0];
+  const nav=document.getElementById("management-subtabs");nav.replaceChildren();nav.hidden=subs.length<2;
+  for(const name of subs){const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(name===sub));b.addEventListener("click",()=>selectManagementTab(tab,name));nav.append(b);}
+  for(const panel of panels)panel.hidden=panel.dataset.screen!==tab || (!!panel.dataset.sub && panel.dataset.sub!==sub);
   document.getElementById("management-content").scrollTop=0;
 }
 for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => selectManagementTab(button.dataset.tab));
