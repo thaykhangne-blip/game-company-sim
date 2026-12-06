@@ -425,7 +425,8 @@ function readinessProduction() {
 function readinessQA() {
   const state = runtime.S, qaJob = state.jobs.qa;
   const progress = state.qa ? 100 : qaJob ? Math.round(cl(qaJob.need ? qaJob.prog / qaJob.need * 100 : 0)) : 0;
-  const status = state.qa ? 'Passed · locked' : qaJob ? 'In progress' : 'Not started';
+  const waitingDesign = !!qaJob && !state.qa && !!pendingDesignTabs(state).overview;
+  const status = state.qa ? 'Passed · locked' : waitingDesign ? '! Design approval needed' : qaJob ? 'In progress' : 'Not started';
   return '<section class="c dashboard-compact" data-overview-section="launch-qa">' +
     '<div class="workspace-header"><div><h3>QA &amp; polish</h3><p class="mu">Complete and approve the final QA stage before launch.</p></div>' +
     '<span class="research-status">' + status + ' · ' + progress + '%</span></div>' +
