@@ -7,6 +7,9 @@ import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { economyScreen, openEconomyPacks, addEconomyPack, removeEconomyPack, saveEconomyPacks, refreshEconomyPacksQuote } from '../src/economy-ui.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { gachaConfig, saveGacha } from '../src/gacha.js';
+import { R } from '../src/ui.js';
+import { pendingDesignTabs } from '../src/navigation.js';
 
 function shopGame() {
   return { rs: 48121, d: 0, ph: 3, g: { n: 'Shop test', mon: 1 }, mau: 10000, sat: 70,
@@ -249,4 +252,47 @@ test('pack editor can add and remove named offers without saving intermediate ch
   assert.equal(state.economyPacks.packs.length, 4);
   assert.equal(state.economyPacks.nextId, 2);
   assert.equal(removeEconomyPack('starter'), false, 'closed editor cannot change saved packs');
+});
+
+test('Gacha rates, cost and production stages can be approved and managed inside Economy', t => {
+  const { state, fields } = gameFixture(t, 1);
+  state.ui.devTab = 'economy';
+  state.gacha = null;
+  fields.set('#ga', { value: '' });
+  R();
+  let html = fields.get('#main').innerHTML;
+  assert.match(html, /Gacha pull cost, rates and development/);
+  assert.match(html, /Configure Gacha pull cost and rates/);
+  assert.equal(pendingDesignTabs(state).economy, 1);
+  assert.equal(pendingDesignTabs(state).gacha, undefined);
+  gachaConfig();
+  assert.match(fields.get('#md').innerHTML, /Currency per pull/);
+  assert.match(fields.get('#md').innerHTML, /5-star rate/);
+  fields.set('#gc', { value: 'Orbs' });
+  fields.set('#ga', { value: 'Earned and purchased' });
+  fields.set('#gp', { value: '200' });
+  fields.set('#gr', { value: '1.2' });
+  fields.set('#gm', { value: '7' });
+  fields.set('#gh', { value: '80' });
+  fields.set('#gf', { value: '55' });
+  fields.set('#gy', { checked: true });
+  fields.set('#gg', { checked: true });
+  const before = state.cash;
+  saveGacha();
+  assert.equal(state.cash, before - 15000);
+  assert.equal(state.gacha.cost, 200);
+  assert.equal(state.gacha.rate, 1.2);
+  assert.equal(state.gacha.mid, 7);
+  assert.equal(state.gacha.featured, 55);
+  assert.equal(state.jobs.gacha.stages.length, 5);
+  html = fields.get('#main').innerHTML;
+  assert.match(html, /Orbs · Earned and purchased · 200 per pull/);
+  assert.match(html, /configureStage\('gacha',0\)/);
+  assert.equal(pendingDesignTabs(state).economy, 1, 'next design task is shown in Economy');
+  state.jobs.gacha.stages[0].approved = true;
+  assert.equal(pendingDesignTabs(state).economy, undefined);
+  state.jobs.gacha.prog = state.jobs.gacha.need;
+  R();
+  assert.match(fields.get('#main').innerHTML, /System complete · rules locked/);
+  assert.equal(pendingDesignTabs(state).economy, undefined);
 });
