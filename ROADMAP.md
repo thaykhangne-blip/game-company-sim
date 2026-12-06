@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn
 
-Current version: 0.8.4.
+Current version: 0.8.5.
 
 ## Real-time rework
 - [x] Prototype-based interface and daily clock, pause/1x/3x/10x
@@ -75,3 +75,5 @@ Current version: 0.7.0. Merge completed increments into main. Update this roadma
 - [ ] Individual roster production stages and browser verification
 
 - [x] v0.8.4 top-level lifecycle progress and live workload tracker
+
+- [x] v0.8.5 custom combat framework and editable gacha-inspired packages; element-free new weapons
