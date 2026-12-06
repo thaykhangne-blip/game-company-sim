@@ -1,6 +1,7 @@
 import { UPDATE_TYPES } from './config.js';
 import { releaseDesigns } from './design.js';
 import { recordRelease } from './releases.js';
+import { qualityJobReady } from './quality.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const clamp = value => Math.max(0, Math.min(100, value));
@@ -9,7 +10,7 @@ const clamp = value => Math.max(0, Math.min(100, value));
 // planner applies a bundle without recording individual versions, then records
 // its one publication after all included content has reached players.
 function deliverContent(state, key, job, { record = true } = {}) {
-  if (state?.ph !== 3 || typeof key !== 'string') return null;
+  if (state?.ph !== 3 || typeof key !== 'string' || job?.qualityManaged === true && !qualityJobReady(job)) return null;
   let release;
   const week = Math.floor(state.d / 7) + 1;
   if (key.startsWith('r:')) {

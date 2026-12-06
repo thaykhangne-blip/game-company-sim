@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.19 — Research progression.** Training now groups twelve research topics into four branches, displays complete prerequisite budgets and unlocks four advanced feature pipelines. Production research changes the cost or work of future commissions using saved quotes, while ongoing projects keep their existing commitments.
+**Current version: v0.8.20 — Quality and balance.** New production pipelines now run saved quality tests and add bounded repair work when defects are found. Development shows testing feedback and roster category coverage, while launch campaigns quote audience fit and save their reach. Repeated-release simulations verify payroll, spending, retention and save continuity.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
 - **Framework changes:** first-time setup defines the roster categories. Later edits require confirmation because they remove all planned, in-progress and completed roster members, their production jobs and their banners.
 - **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share, an optional featured guarantee and carryover. Complete the gacha production stages before moving to post-production.
-- **Launch and live operation:** complete QA, choose marketing and schedule launch. Run banners, improve game aspects, research new production capabilities, and commission events, chapters, patches and features through their own configurable pipelines.
+- **Launch and live operation:** complete QA, choose a predefined audience/creative/channel campaign with a fitted reach quote, and schedule launch. Run banners, improve game aspects, research new production capabilities, and commission events, chapters, patches and features through their own configurable pipelines.
 - **Banner lineup:** plan optional launch banners in post-production and reopen planning whenever live content is in development. Different banner types can run together, with separate revenue and combined income.
 - **Cash feedback:** sales, payroll and other balance changes show temporary signed green or red amounts next to total funds. Notifications also expire while paused and respect reduced motion.
 - **Research and releases:** earn research points after the initial launch and every completed live release. Spend them in Training to unlock new roster members, events, chapters and features. Each release records a game version, notes and a player-response snapshot.
@@ -143,7 +143,7 @@ Commissioning, approving or revising a stage does not award points. New live con
 
 **Development → Updates** contains patches, events and chapters, plus eight predefined features. **Team loadouts, Challenge tower, Photo mode and Guild missions** require Feature laboratory. **Bond stories, Branching quests, Cooperative raids and Endless expeditions** each require their advanced research topic as well. Features use four stages for design, prototyping, implementation and verification, with names matching the feature and six approaches/four priorities per stage. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.19** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.20** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
 
@@ -221,6 +221,34 @@ In **Development → Roster**, choose a character or weapon rarity to open its c
 Character roles and elements come from the saved framework. Weapons select a function and type without adding an element. Both use the defined weapon types and available visual styles. Full-draft generation creates concept text from the selected identity and profile. Generated names are unique against existing roster members, including case-only matches, and remain within the normal name limit.
 
 Each field can still be edited manually, and individual rerolls preserve the other draft fields. Complexity and optional-feature changes immediately refresh the cost, work and appeal preview. Randomizing a draft spends no cash and creates no production job; **Commission** submits the final draft through the existing validation and payment rules. The selected rarity is retained, and each commissioned item follows its normal production pipeline.
+
+## Quality testing and repairs
+
+Newly started aspects, gacha development, roster members, improvements, updates, launch QA and release QA use quality gates. Testing is included in the approved work and runs when the current stage reaches its boundary, before it can deliver content or advance. Existing pipelines imported from before this version keep their original completion rules.
+
+| Delivery priority | Testing policy | Base defect risk | Repair work on failure |
+|---|---|---:|---:|
+| Fast delivery | Smoke tests | 30% | 35% of base stage work |
+| Balanced / Collector | Standard tests | 15% | 25% of base stage work |
+| Player care / Quality focus | Thorough tests | 5% | 15% of base stage work |
+
+Repair work is bounded to **0.25–6 work points** for one approval. It preserves all earned progress and adds no second approval fee; payroll continues while specialists complete the repair. Completing it passes the saved test, so the same approval cannot fail repeatedly. Revising an unfinished stage retains prior work and findings, adds the existing revision workload, and receives one test for the revised approval. A completed stage remains locked.
+
+Development Overview shows active repairs and up to 200 retained test reports. Stage cards, configuration previews and completed production history show testing policy, findings, added work and verification. Saved results survive reload without rerolling. Imports with inconsistent completed managed stages or malformed retained tests are rejected. Release QA uses its research-adjusted committed base plus any repair work, and publication requires a passed test.
+
+### Roster composition
+
+Development → Roster reports coverage of character roles, elements and weapon types, plus weapon functions and types. It averages coverage across the categories defined in the saved framework. Completed, published members count; unfinished or held content does not. More copies of an already represented category do not stack coverage.
+
+At 50% average coverage the effect is neutral. The fictional roster-breadth adjustment is capped at **±3 satisfaction points** and **±5% future purchase interest**. These enter the satisfaction target and pre-purchase demand alongside the existing design, roster-quality and gacha-outcome effects; they do not multiply purchased revenue afterward.
+
+### Launch campaigns
+
+Post-production offers **Organic launch**, **Community preview**, **Creator showcase** and **Launch spotlight**. The paid packages cost $15,000, $40,000 and $90,000 with base reaches of 3,000, 8,000 and 18,000 players. Each explains its audience, creative and channel, plus which completed game aspects influence its fit.
+
+Fit is `0.75 + 0.30 × relevant quality / 5 + 0.15 × roster coverage + 0.10 for a matching genre`, capped at 0.75–1.25. The quoted campaign reach is rounded base reach times fit. Missing framework coverage uses a neutral 50%. Organic launch adds no paid reach and preserves the normal base launch audience.
+
+Committing pays once and freezes the reach quote. Later roster or quality changes do not rewrite it. The committed campaign cannot be changed or refunded. Older saves with only the previous marketing tier keep that tier's original launch reach without another charge.
 
 ## Individual roster production
 
@@ -314,6 +342,10 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/economy-ui.js` | Reward policies, profile/balance cards, sample versus estimated reports and spending history |
 | `src/economy.css` | Responsive economy cards and horizontally scrollable report tables |
 | `src/cash-feedback.js` | Cash-change observation, explicit transaction reports, notification lifetime and HUD rendering |
+| `src/quality.js` | Priority-based tests, bounded repair work, completion guards, saved reports and published roster coverage |
+| `src/quality-ui.js` | Test previews, stage/history feedback, repair overview and roster composition |
+| `src/marketing.js` | Predefined campaigns, fit/reach quotes, single-charge commitments and legacy marketing compatibility |
+| `src/marketing-ui.js` | Framed campaign choices, reach explanations and commit actions |
 | `src/simulation.js` | Clock, weekly work, finances, reception and live updates |
 | `src/storage.js` | Validated save/load, autosave policy, v0.8.x migrations and compatibility route to Settings |
 | `src/navigation.js` | Persisted top-level/sub-tab routes, legacy aliases and navigation callbacks |
@@ -355,6 +387,11 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/gacha-pulls.test.mjs` | Funding integrity, exact pity, featured guarantees, type-specific carryover, duplicate/material outcomes, feedback bounds and deterministic saves |
 | `tests/gacha-results-ui.test.mjs` | Outcome labels, escaping, empty states, response explanations and read-only reporting |
 | `tests/gacha-live.test.mjs` | Real funded-day integration, one-time cash, delayed reception, saved continuation, guarantee configuration and persistent disclosures |
+| `tests/quality.test.mjs` | Testing policies, repair bounds, saved findings, revisions, composition and report rendering |
+| `tests/quality-live.test.mjs` | Actual stage/QA failure and repair, delivery guards, malformed history, campaign launch and three-release operation |
+| `tests/quality-research.test.mjs` | Decimal research-adjusted QA scopes plus repairs across import and bundled publication |
+| `tests/marketing.test.mjs` | Fit bounds, frozen quotes, one-time payments, legacy reach and campaign actions |
+| `tests/balance-live.test.mjs` | Four real-clock releases, exact cash ledgers, weekly salaries, funded purchases, retention and deterministic save continuation |
 | `tests/cash-feedback.test.mjs` | Notification reconciliation, fixed lifetimes, paused cleanup, reset baselines, reduced motion and actual HUD replacement |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
 | `.github/workflows/js-syntax.yml` | CI syntax checks and regression test execution |
@@ -373,8 +410,14 @@ No `npm install` is needed. The package declares native ES modules and runs Node
 
 CI checks JavaScript syntax in the active source and tests, and runs the current tests on pushes and pull requests to `main`. The suite exercises domain behavior and UI actions with small DOM stubs, including approval charges, save migration, quality effects and a production-to-launch scenario. These are not browser tests and do not replace browser verification of interactive flows, responsive layout and animations.
 
+### Longer balance checks
+
+Two automated gameplay scenarios exercise several gated releases while payroll, player purchases and retention continue. The larger scenario starts with a **$250,000 post-production reserve**, hires two staff in each production role, launches a permanent banner and publishes patch/event/patch/event bundles, followed by 28 retention days. It checks exact daily and cumulative cash reconciliation, bounded purchase allowances, once-only research and publication, and uninterrupted versus reloaded continuation.
+
+In the v0.8.20 run, the four versions published on days 56, 98, 147 and 196. After 224 simulated days, minimum cash was $223,000, final cash $979,896, population 18,516 and satisfaction 72.10. Payroll plus servers totaled $278,002; currency/ticket purchases totaled $640,310. These are deterministic scenario observations, not a promise that every staffing or monetization strategy is profitable. Repair-work limits and conservative budgets leave room for deliberate faster or more expensive choices.
+
 ## Current limits and roadmap
 
-Player wallets spend configured currency or tickets, and funded purchases determine paid banner revenue. Those funded pulls now resolve acquisitions, materials and duplicates using the configured rarity, pity, featured and carryover rules. Reports describe 64 representative wallets and weighted population estimates, rather than separately simulating every audience member. Research now supports longer prerequisite paths and benefits for future production. Quality testing and individual staff progression are the next roadmap stages.
+Player wallets spend configured currency or tickets, and funded purchases determine paid banner revenue. Those funded pulls now resolve acquisitions, materials and duplicates using the configured rarity, pity, featured and carryover rules. Reports describe 64 representative wallets and weighted population estimates, rather than separately simulating every audience member. Research supports longer prerequisite paths and future production benefits. Quality gates, composition and launch-fit decisions are implemented; individual staff progression is the next roadmap stage. Broader strategy balancing can build on the retained multi-release scenarios.
 
 See [ROADMAP.md](ROADMAP.md) for completed increments and remaining work, including deeper production choices, gacha simulation, staffing and multi-title management.

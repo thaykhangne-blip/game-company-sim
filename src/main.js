@@ -13,10 +13,11 @@ import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, se
 import { researchTopic } from './training-ui.js';
 import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from './banner-ui.js';
 import { setEconomyPolicy } from './economy-ui.js';
+import { selectMarketingCampaign } from './marketing-ui.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{runtime,$,R,hud,setup,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
-Object.assign(window,{setEconomyPolicy,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
+Object.assign(window,{setEconomyPolicy,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
 if(!load())init();
 normalizeNavigation();

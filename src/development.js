@@ -4,6 +4,8 @@ import { designImpact } from './design.js';
 import { initialLaunchRelease } from './releases.js';
 import { rescheduleLaunchBanners } from './banners.js';
 import { researchProductionQuote } from './research-progression.js';
+import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
+import { rosterComposition } from './quality.js';
 import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
@@ -20,12 +22,12 @@ const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtim
 const launchRosterReady=()=>runtime.S.items.some(item=>item.done);
 function hire(r,v){if(v>0){if(runtime.S.cash<C.fee||runtime.S.st[r]>=C.maxRole)return;runtime.S.cash-=C.fee;runtime.S.st[r]++}else if(runtime.S.st[r]>0)runtime.S.st[r]--;R();hud()}
 function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
- ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]=stagedJob(a[0],INV[i][2],a[1]);else runtime.S.q[a[0]]=0});
+ ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
-function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
-function setMk(i){if(runtime.S.ph!=2||runtime.S.mk!=null||runtime.S.cash<MK[i][1])return;runtime.S.cash-=MK[i][1];runtime.S.mk=i;news('📣 Pre-launch marketing: '+MK[i][0]+'.');R();hud()}
+function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
+function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Number.isSafeInteger(w)||!(w>wk()))return;rescheduleLaunchBanners(runtime.S,runtime.S.lw,w);runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
-function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
+function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
  const release=initialLaunchRelease(runtime.S);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
  modal('🚀 Launch day','<b>'+esc(runtime.S.g.logo)+' '+esc(runtime.S.g.n)+'</b> is live with '+n(runtime.S.mau)+' players. You earned <b>'+(release?.researchPoints||0)+' research points</b>. Spend them in Training to unlock new content, develop updates in Development, and follow reviews in Social.',[['Let\'s go',()=>{}]]);return true}
@@ -37,6 +39,6 @@ function improvementQuote(state, aspect) {
 function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;
  const job=runtime.S.jobs['i:'+a]=stagedJob(a,quote.need,A[1]);job.researchSnapshot=quote;
  runtime.S.improvementId=(runtime.S.improvementId||0)+1;
- job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;R();hud();return true}
+ job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;job.qualityManaged=true;R();hud();return true}
 
 export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, improvementQuote, invSet };

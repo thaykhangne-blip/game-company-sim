@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.8.19 — Research progression**.
+Current version: **0.8.20 — Quality and balance**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -28,12 +28,15 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.17 | Development → Economy; 64 persistent representative wallets with earned/paid currency and tickets, daily rewards, four spending profiles and seven-day allowance caps; three reward policies with satisfaction effects; funded pull orders, actual purchase-based banner revenue, once-per-day processing and saved RNG; per-banner/profile reports and bounded history with sample/estimated labels; migration and import validation |
 | 0.8.18 | Funded rarity rolls, hard pity, featured chances and optional guarantees, same-type carryover and per-wallet ownership/duplicates; explicit universal-material fallback; saved RNG and one-time resolution; Economy outcome/receipt/pity reports with persistent disclosures; bounded seven-day outcome feedback affecting next-day reception and purchase intent |
 | 0.8.19 | Twelve research topics in four branches, prerequisite path costs and advanced gates; four new feature pipelines; saved commission cost/workload benefits, immutable running-project and QA scope, adjusted production previews; repeated-release RP progression and research snapshot validation |
+| 0.8.20 | Saved production and release-QA tests, priority-based defect risk, bounded repairs with preserved progress and once-per-approval findings; direct delivery/import guards and archived feedback; published roster composition with bounded reception/demand; fitted predefined launch campaigns; real-clock multi-release cash, payroll, retention and save-continuation checks |
 
 ## Current checkpoint
 
-**v0.8.19 expands research into sustained production and content choices.** All 278 automated tests and syntax checks for 67 JavaScript files pass. Twelve topics span four branches; Training displays prerequisite paths, total remaining costs and concrete benefits. Four advanced features have their own gated pipelines. Discounts and workload reductions are quoted once and saved, preserving old projects and already-running QA.
+**v0.8.20 makes testing, roster breadth and launch planning affect the development loop.** All 310 automated tests and syntax checks for 76 JavaScript files pass. New pipelines can require bounded repair work, while completed work and saved findings remain stable. QA automation composes with repair work. Roster coverage influences reception and future demand, and campaign fit determines saved launch reach.
 
-The first three requested increments are merged in [PR #31](https://github.com/thaykhangne-blip/game-company-sim/pull/31), [PR #32](https://github.com/thaykhangne-blip/game-company-sim/pull/32) and [PR #33](https://github.com/thaykhangne-blip/game-company-sim/pull/33). Quality and balance, then staff development and studio growth, remain in this six-update sequence. Browser verification remains blocked because the local Chromium launcher and Playwright cache have no browser binary.
+Four requested increments are merged in PRs [#31](https://github.com/thaykhangne-blip/game-company-sim/pull/31), [#32](https://github.com/thaykhangne-blip/game-company-sim/pull/32), [#33](https://github.com/thaykhangne-blip/game-company-sim/pull/33) and [#34](https://github.com/thaykhangne-blip/game-company-sim/pull/34). The remaining requested stage is staff development and studio growth. Browser verification remains blocked because the local Chromium launcher and Playwright cache have no browser binary.
+
+Two multi-release simulations verify affordable operation. The four-release, real-clock scenario begins with a $250,000 post-production reserve and runs 224 days, retaining at least $223,000 and ending with $979,896 after $278,002 in payroll/server costs. It also verifies exact purchase ledgers, 96 RP earned once, and deterministic save continuation. Wider strategy balancing remains ongoing.
 
 ## Proposed next stages
 
@@ -41,7 +44,6 @@ These are planning priorities, not implemented features or fixed release commitm
 
 | Order | Stage | Scope | Completion target |
 |---|---|---|---|
-| 5 | Quality and balance | Add quality failures and testing feedback, improve roster composition and marketing decisions, and tune payroll, retention and development pacing over long simulations. | Development tradeoffs stay meaningful and an affordable studio can sustain several releases. |
 | 6 | Staff development and studio growth | Introduce individual skills, recruitment and employee training, then expand facilities and operating roles. | Staff choices affect production capacity, quality and cost. Multi-title management and competitors follow after the single-game loop is balanced. |
 
 ## Delivery checklist
@@ -58,11 +60,11 @@ These are planning priorities, not implemented features or fixed release commitm
 
 - [x] Organize Development into aspect, Gacha, Roster, Banners and Updates sub-tabs, with separate Social, Training and Settings workspaces.
 - [x] Allow deliberate reconfiguration of unfinished stages with progress preservation, added rework and completed-stage locks.
-- [ ] Add quality gates, testing feedback and rework triggered by quality failures to individual development steps.
+- [x] Add quality gates, testing feedback and bounded rework triggered by quality failures to individual development steps.
 - [x] Give characters and weapons individual production stages, approvals and release quality reports.
 - [x] Add per-field and full-draft random generation for character/weapon creation, using the saved framework and showing updated costs before commission.
-- [ ] Improve launch roster balancing across roles, elements, weapon types and release timing.
-- [ ] Deepen QA, marketing and launch readiness.
+- [x] Show completed roster coverage across roles, elements, weapon types and functions, with bounded reception/demand effects and publication timing.
+- [x] Deepen QA, predefined campaign fit and launch readiness.
 - [ ] Balance the expanded design catalog across affordable, player-focused and sales-focused strategies.
 
 ### Gacha and live operation
@@ -83,7 +85,8 @@ These are planning priorities, not implemented features or fixed release commitm
 - [x] Show signed green/red cash changes beside total funds, with fixed animation lifetimes, separate sales/payroll events and reduced-motion support.
 - [ ] Add individual recruitment, staff skills, employee training, non-development roles and facilities to the current engine. The current Training tab hosts game research.
 - [ ] Add multi-title studio management, competitors and market dynamics.
-- [ ] Balance development pacing, payroll, revenue, retention and long-running saves.
+- [x] Verify affordable development pacing, payroll, revenue, retention and save continuation across three- and four-release scenarios.
+- [ ] Extend balance coverage across more staffing, monetization and release strategies.
 
 ## Current implementation boundaries
 
@@ -99,6 +102,8 @@ These are planning priorities, not implemented features or fixed release commitm
 - Team loadouts, Challenge tower, Photo mode, Guild missions, Bond stories, Branching quests, Cooperative raids and Endless expeditions each have a four-stage feature pipeline and can be developed once per game. They affect the management simulation through release bonuses and stage choices; separate playable implementations of these systems are outside the current game. Completed update choices remain in locked production history.
 - New live commissions snapshot research benefits: generic production work ×0.95, roster work another ×0.92, event base cost ×0.90, and release QA work separately ×0.90. Existing jobs and running/passed QA keep their committed workload; stage fees and revisions do not reapply discounts.
 - Each release records notes, version, week, players, satisfaction and RP. Initial game version 1.0.0 is separate from the application version; patches/improvements increment patch, other content increments minor. Reviews are simulated from saved game state, generated after releases and once per version/week, and capped at 200 displayed records. Framework resets preserve historical release names, reviews and research.
+- New pipelines use smoke/standard/thorough tests at 30%/15%/5% base defect risk. A finding adds 0.25–6 work points once per approval; completing the repair passes. Revisions retain prior repairs and test history. Legacy active jobs are not opted into tests retroactively. New release QA requires a saved passed result, and malformed completed managed stages cannot be imported.
+- Published roster category coverage adds at most ±3 satisfaction and ±5% future purchase interest; duplicates in the same category do not stack. Predefined launch campaigns save one paid reach quote based on relevant quality, genre and coverage, bounded to 0.75–1.25 of their original reach. Older marketing tiers retain their original values.
 - Individual quality begins at 60/100 for visual appeal, identity, combat quality and polish, bounded to 0–100. Completed featured-item visual appeal and identity modify paid banner sales by up to ±25%; combat quality and polish modify the satisfaction target by up to ±6 points after seven live banner days and while that banner remains active. Effects and power are averaged across a banner's pool; reception averages across active banners. These modifiers remain separate from global development effects, and adding pool members does not stack their quality bonuses.
 - Banner planning requires a launch date in post-production, then reopens while live work, completed unpublished content or an active release plan remains. Standard pools are permanent; limited characters, featured weapons and beginner pools run 1–12 weeks. Different types can overlap; the same type cannot. New plans cost $3,000, eligible edits are free, and removing an unstarted plan refunds once. Live/ended finite banners are locked; active standard edits preserve timing, rate and runtime state. Only finished members are eligible. Banners are optional for launch and retain their relative dates when launch is rescheduled or delayed. New finished live content waits for a release plan and QA. Reserved banners activate only after explicit publication; legacy active jobs retain automatic shipping.
 - Paid banner revenue comes from weighted currency/ticket purchases by 64 representative wallets. Designs and averaged roster quality shape purchase intent before spending, within bounded budgets; base revenue is counted once. The cash HUD shows signed amounts for 1.8 seconds, with sales/payroll kept separate, at most five events, reduced-motion feedback and paused cleanup. Notifications are not saved and do not replay starting or imported balances.

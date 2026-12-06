@@ -9,6 +9,7 @@ import {
   startReleaseQA as beginQA, publishReleasePlan as publishPlan
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
+import { stageQualityFeedback } from './quality-ui.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement' };
@@ -61,6 +62,7 @@ function planCard(plan) {
       qa.status === 'running' ? work(qa.prog) + ' / ' + work(qa.need) + ' engineer work points. Engineers share capacity with other active work.' :
         'Finish all selected content, then run release QA. Required workload: ' + work(qa.need) + ' engineer work points.') + '</p>' +
     (qa.workMultiplier < 1 ? '<p class="ok">Release QA automation: 10% less base QA work. This workload is saved when QA starts.</p>' : '') +
+    stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit plan</button>' +

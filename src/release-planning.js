@@ -4,6 +4,7 @@ import { applyCompletedContent } from './content-delivery.js';
 import { RELEASE_REWARDS, recordRelease } from './releases.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
+import { qualityJobReady } from './quality.js';
 
 const EPSILON = 1e-8;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -50,7 +51,7 @@ function qaRework(test) {
 
 function finishedJob(job) {
   return validJob(job) && job.prog >= job.need - EPSILON &&
-    (!job.stages || job.stages.every(stage => stage.approved === true || stage.approved === 1));
+    (!job.stages || job.stages.every(stage => stage.approved === true || stage.approved === 1)) && qualityJobReady(job);
 }
 
 function source(state, key, job, held = false) {
@@ -162,7 +163,8 @@ function releaseReadiness(state, idOrPlan) {
   const qaMatches = !!committed && contentReady && signature === plan.qa?.signature;
   const scope = ['running', 'passed'].includes(plan.qa?.status) && qaMatches ? committed : projected;
   const expectedQA = scope.need + qaRework(currentQA?.qualityTest);
-  const qaPassed = qaMatches && plan.qa?.status === 'passed' && Number.isFinite(qaRework(plan.qa.quality));
+  const qaPassed = qaMatches && plan.qa?.status === 'passed' && Number.isFinite(qaRework(plan.qa.quality)) &&
+    (plan.qa.qualityManaged !== true && !plan.qa.quality || qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality }));
   const running = qaMatches && plan.qa?.status === 'running' && validJob(currentQA) &&
     Math.abs(currentQA.need - expectedQA) < EPSILON && currentQA.planId === plan.id &&
     (!currentQA.researchSnapshot || currentQA.researchSnapshot.need === committed.need);
@@ -309,8 +311,8 @@ function startReleaseQA(state, id) {
   const snapshot = researchProductionQuote(state, 'release-qa', 0, 8 + 2 * plan.contentKeys.length);
   const { need, baseNeed, workMultiplier, sources } = snapshot;
   state.jobs ||= {};
-  state.jobs[qaKey(id)] = { need, prog: 0, roles: ['eng'], lb: 'Release QA: ' + plan.name, planId: id, researchSnapshot: snapshot };
-  plan.qa = { status: 'running', need, baseNeed, workMultiplier, sources: [...sources],
+  state.jobs[qaKey(id)] = { need, prog: 0, roles: ['eng'], lb: 'Release QA: ' + plan.name, planId: id, researchSnapshot: snapshot, qualityManaged: true };
+  plan.qa = { status: 'running', qualityManaged: true, need, baseNeed, workMultiplier, sources: [...sources],
     signature: qaSignature(state, plan), startedDay: dayOf(state) };
   plan.status = 'qa';
   return { ok: true, plan };
@@ -319,7 +321,8 @@ function startReleaseQA(state, id) {
 function completeReleaseQA(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id), job = state?.jobs?.[qaKey(id)];
   if (!plan || !activePlan(plan) || !readiness.contentReady || readiness.qa.status !== 'running' ||
-      !finishedJob(job) || ((job.qualityManaged === true || job.qualityTest) && job.qualityTest?.status !== 'passed')) return fail('Release QA is unfinished or its scope has changed.');
+      !finishedJob(job) || Math.abs(job.need - plan.qa.need - (job.qualityTest?.reworkWork || 0)) > EPSILON ||
+      (job.qualityManaged === true || job.qualityTest) && job.qualityTest?.status !== 'passed') return fail('Release QA is unfinished or its scope has changed.');
   plan.qa.status = 'passed'; plan.qa.passedDay = dayOf(state); plan.status = 'ready';
   if (job.qualityTest) plan.qa.quality = clone(job.qualityTest);
   delete state.jobs[qaKey(id)];
@@ -387,6 +390,9 @@ function validReleasePlanningState(state) {
         !(plan.targetWeek === null || positive(plan.targetWeek)) || !integer(plan.createdDay) ||
         !record(plan.qa) || !['idle', 'running', 'passed'].includes(plan.qa.status) ||
         !committedQA(plan) ||
+        (plan.qa.qualityManaged !== undefined && typeof plan.qa.qualityManaged !== 'boolean') ||
+        (plan.qa.status === 'passed' && (plan.qa.qualityManaged === true || plan.qa.quality) &&
+          !qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality })) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;

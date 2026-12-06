@@ -20,6 +20,8 @@ import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
+import { marketingScreen } from './marketing-ui.js';
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
@@ -42,6 +44,7 @@ function stageView(job, key) {
       '<small>' + ROLE[stage.role] + ' · ' + status + '</small>' + bars(progress, 100, key + ':' + index) +
       (stage.choice ? '<small>' + esc(stage.choice) + '</small>' +
         (roster ? rosterStageSummary(stage, job, index) : stageDesignSummary(stage)) : '') +
+      stageQualityFeedback(job, index) +
       (edit.editable && catalog ? '<button class="bt" onclick="' +
         (roster ? 'configureRosterStage(' + job.itemId + ',' + index + ')' : 'configureStage(\'' + jobKey + '\',' + index + ')') +
         '">' + (stage.approved ? 'Reconfigure stage' : 'Configure design') + '</button>' : '') +
@@ -190,14 +193,14 @@ function developmentOverview(){
   return stepper()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'Hire the core team')+chk(ok2,'Choose an investment in each aspect’s sub-tab')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">Set your budgets in Gameplay, Story, Art, Audio, Technology and Community. Roster production opens when you begin production. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+developmentSummary()+team()}
  if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<div class="c"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open gacha system</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></div>'+developmentSummary()+team()}
  if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
-  '<div class="c"><h3>Pre-launch marketing</h3>'+(runtime.S.mk==null?MK.map((m,i)=>'<button class="bt" onclick="setMk('+i+')" '+(runtime.S.cash<m[1]?'disabled':'')+'>'+m[0]+(m[1]?' '+$f(m[1]):'')+'</button>').join('')+'<p class="mu">More marketing means more players on launch day.</p>':'<b>'+MK[runtime.S.mk][0]+'</b>')+'</div>'+
+  marketingScreen()+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
  return stepper()+'<div class="c"><h3>Live operations</h3><p class="mu">Follow player reception in Social, develop content in Updates, and spend release research points in Training.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div><div><span class="mu">Research points</span><b>'+n(runtime.S.research?.points||0)+' RP</b></div></div><div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Develop an update</button><button class="bt" onclick="selectTab(\'training\')">Open Training</button><button class="bt" onclick="selectTab(\'social\')">View player reception</button></div></div>'+developmentSummary()+team();
 }
 function developmentScreen() {
   const { devTab } = normalizeNavigation();
   let content;
-  if (devTab === 'overview') content = developmentOverview();
+  if (devTab === 'overview') content = developmentOverview() + (runtime.S.ph >= 1 ? qualityOverview() : '') + (runtime.S.ph === 3 ? marketingScreen() : '');
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
@@ -208,7 +211,7 @@ function developmentScreen() {
 }
 const V={
 dev:developmentScreen,
-ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
+ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
 ban:bannerScreen,
 social:socialScreen,
 training:trainingScreen,
@@ -216,7 +219,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.19 · Research progression</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.20 · Quality and balance</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));

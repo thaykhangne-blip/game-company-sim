@@ -181,8 +181,9 @@ test('a feature uses four configured stages, locks completed work and cannot be 
   assert.equal(approveDesign(state, key, 1, futureOption.id, 'balanced').ok, false);
   approveCurrent(state, key);
   const oldOption = job.stages[0].design.optionId;
-  work();
+  for (let attempt = 0; currentStage(job)?.index === 0 && attempt < 5; attempt++) work();
   assert.equal(currentStage(job).index, 1);
+  assert.equal(job.stages[0].qualityTest.status, 'passed');
   const progress = job.prog;
   cash = state.cash;
   assert.equal(approveDesign(state, key, 0, oldOption, 'player-care').ok, false);
