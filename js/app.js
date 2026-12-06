@@ -146,6 +146,7 @@ function selectManagementTab(tab,sub) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
   const panels=[...document.querySelectorAll("[data-screen]")];
   const subs=[...new Set(panels.filter(p=>p.dataset.screen===tab).map(p=>p.dataset.sub).filter(Boolean))];
+  if(tab==="organization"){const order=["Departments","Recruitment","HR","Finance","Headquarters","Facilities"];subs.sort((a,b)=>order.indexOf(a)-order.indexOf(b));}
   sub=subs.includes(sub)?sub:subs[0];
   const nav=document.getElementById("management-subtabs");nav.replaceChildren();nav.hidden=subs.length<2;
   for(const name of subs){const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(name===sub));b.addEventListener("click",()=>selectManagementTab(tab,name));nav.append(b);}
