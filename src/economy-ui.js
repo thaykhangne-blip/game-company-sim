@@ -81,9 +81,9 @@ function readEconomyPacks() {
   return PACK_TIERS.map(tier => {
     const price = document.querySelector('#pack-' + tier.id + '-price')?.value?.trim() || '',
       units = document.querySelector('#pack-' + tier.id + '-units')?.value?.trim() || '';
-    const cents = /^\\d+(?:\\.\\d{1,2})?$/.test(price) ? Math.round(Number(price) * 100) : NaN;
+    const cents = /^[0-9]+(?:[.][0-9]{1,2})?$/.test(price) ? Math.round(Number(price) * 100) : NaN;
     return { id: tier.id, priceCents: cents,
-      units: /^\\d+$/.test(units) ? Number(units) : NaN,
+      units: /^[0-9]+$/.test(units) ? Number(units) : NaN,
       enabled: document.querySelector('#pack-' + tier.id + '-enabled')?.checked === true };
   });
 }
