@@ -1,3 +1,4 @@
+import { startResearch, startTraining, campaign } from "./systems/growth.js";
 import { createCompany, loadState, saveState, clearState, addLog, normalizeSave } from "./state/company-state.js";
 import { runMonth } from "./systems/economy.js";
 import { renderDashboard, showDashboard, showSetup, showLoading } from "./ui/render.js";
@@ -44,7 +45,7 @@ function handleCreateProject(event) {
     genre: document.getElementById("project-genre").value,
     platform: document.getElementById("project-platform").value,
     scope: document.getElementById("project-scope").value,
-    theme:document.getElementById("project-theme").value, art:document.getElementById("project-art").value, audience:document.getElementById("project-audience").value, model:document.getElementById("project-model").value, investment:Number(document.getElementById("project-investment").value)
+    theme:document.getElementById("project-theme").value, art:document.getElementById("project-art").value, audience:document.getElementById("project-audience").value, model:document.getElementById("project-model").value, investment:Number(document.getElementById("project-investment").value),features:[...document.querySelectorAll("input[name=feature]:checked")].map(e=>e.value)
   });
   if (!result.ok) { window.alert(result.reason); return; }
   document.getElementById("project-create-form").reset();
@@ -174,3 +175,5 @@ document.getElementById("compact-mode").addEventListener("change",event=>{if(!st
 document.getElementById("export-save").addEventListener("click",()=>{if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="gacha-studio-save.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
 document.getElementById("import-save").addEventListener("change",async event=>{const file=event.target.files[0];try{if(!file)return;if(file.size>5000000)throw Error("Save exceeds 5 MB");const candidate=normalizeSave(JSON.parse(await file.text()));if(!window.confirm("Replace current company with this backup?"))return;if(!saveState(candidate))throw Error("Unable to store backup");state=candidate;renderDashboard(state);showDashboard();}catch(error){window.alert("Import failed: "+error.message);}finally{event.target.value="";}});
+
+for(const [id,attr,action] of [["research-list","research",b=>startResearch(state,b.dataset.research)],["training-list","train",b=>startTraining(state,b.dataset.train)],["marketing-list","campaign",b=>campaign(state,b.dataset.campaign,Number(b.dataset.amount))]])document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("[data-"+attr+"]");if(!b||!state)return;const r=action(b);if(!r.ok)window.alert(r.reason);else persistAndRender();});
