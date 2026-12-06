@@ -1,0 +1,12 @@
+import { runtime, init } from './state.js';
+import { $ } from './utils.js';
+import { configureStage, hire, beginProd, toPost, setMk, setLaunch, improve } from './development.js';
+import { frameworkEditor, loadFrameworkPackage, rosterQuote, addItem, rosterDetails, delItem } from './roster.js';
+import { gachaConfig, schedBan, cancelBan } from './gacha.js';
+import { setSpeed, commissionUpdate } from './simulation.js';
+import { save, load, dataModal } from './storage.js';
+import { mc, setup, feedModal, hud, R } from './ui.js';
+Object.assign(window,{runtime,$,R,hud,setup,setSpeed,mc,hire,configureStage,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal});
+if(!load())init();
+window.addEventListener('pagehide',save);
+R();hud();
