@@ -143,6 +143,17 @@ function bannerReport(summary) {
     '<p class="mu">Sample pulls count actions performed by the representative wallets. Estimated population pulls and purchases apply profile weights; they are not separately simulated players.</p></section>';
 }
 
+function shopSalesReport(summary) {
+  const rows = summary.today?.packSales || [];
+  if (!rows.length) return '';
+  return '<section class="c"><h3>Latest microtransaction pack sales</h3><div class="economy-ledger-wrap">' +
+    '<table class="economy-ledger"><caption>Estimated population purchases; wallet sample sales are weighted to actual players</caption>' +
+    '<thead><tr><th scope="col">Pack</th><th scope="col">Estimated purchases</th><th scope="col">Revenue</th><th scope="col">Currency granted</th><th scope="col">Tickets granted</th></tr></thead><tbody>' +
+    rows.map(row => '<tr><th scope="row">' + esc(PACK_TIERS.find(tier => tier.id === row.id)?.name || row.id) +
+      '</th><td>' + count(row.purchases, 1) + '</td><td>' + dollars(row.revenue) +
+      '</td><td>' + count(row.units, 1) + '</td><td>' + count(row.tickets, 1) + '</td></tr>').join('') +
+    '</tbody></table></div></section>';
+}
 function economyHistory(summary) {
   const history = [...summary.history].reverse();
   return '<section class="c"><h3>Spending history</h3><div class="workspace-stats">' + metric('Purchase revenue recorded', dollars(summary.totals.revenue)) +
@@ -176,7 +187,7 @@ function economyScreen() {
     metric('Purchased ' + currency, count(summary.balance.paid, 1)) +
     metric('Earned tickets', count(summary.balance.earnedTickets, 1)) +
     metric('Purchased tickets', count(summary.balance.paidTickets, 1)) + '</div></section>' +
-    bannerReport(summary) + gachaResultsScreen() + profileCards(summary, currency) + economyHistory(summary) + '</details>';
+    bannerReport(summary) + shopSalesReport(summary) + gachaResultsScreen() + profileCards(summary, currency) + economyHistory(summary) + '</details>';
 }
 ts">' +
     metric('Currency / pull', count(g.cost) + ' ' + esc(g.currency)) +
