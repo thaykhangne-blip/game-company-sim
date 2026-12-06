@@ -1,6 +1,6 @@
 import { generateCandidates } from "./systems/talent.js";
-import { hireCandidate } from "./systems/people.js";
-import { startResearch, startTraining, campaign } from "./systems/growth.js";
+import { hireCandidate, corporateBenefits, promoteEmployee } from "./systems/people.js";
+import { startResearch, startTraining, trainingCost, campaign } from "./systems/growth.js";
 import { createCompany, loadState, saveState, clearState, addLog, normalizeSave } from "./state/company-state.js";
 import { runMonth } from "./systems/economy.js";
 import { renderDashboard, showDashboard, showSetup, showLoading } from "./ui/render.js";
@@ -66,6 +66,8 @@ function handleAdvanceMonth() {
 
 
 function handleEmployeeAction(event) {
+  const train=event.target.closest("[data-train]");if(train){const e=state.employees.find(x=>x.id===train.dataset.train);if(!e)return;const dialog=document.getElementById("training-dialog");dialog.dataset.employee=e.id;document.getElementById("training-title").textContent="Train "+e.name;document.getElementById("training-details").textContent="2 months · $"+trainingCost(state).toLocaleString()+" · +8 selected skill (general improves overall skill).";document.getElementById("training-error").textContent="";document.getElementById("training-course").value="general";dialog.showModal();return;}
+  const promote=event.target.closest("[data-promote]");if(promote){if(!confirm("Promote employee with a 10% salary increase?"))return;const r=promoteEmployee(state,promote.dataset.promote);if(!r.ok)alert(r.reason);else persistAndRender();return;}
   const button=event.target.closest("[data-fire-employee]");
   if(!button)return;
   const employee=state.employees.find(item=>item.id===button.dataset.fireEmployee);
@@ -144,6 +146,7 @@ function selectManagementTab(tab,sub) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
   const panels=[...document.querySelectorAll("[data-screen]")];
   const subs=[...new Set(panels.filter(p=>p.dataset.screen===tab).map(p=>p.dataset.sub).filter(Boolean))];
+  if(tab==="organization"){const order=["Departments","Recruitment","HR","Finance","Headquarters","Facilities"];subs.sort((a,b)=>order.indexOf(a)-order.indexOf(b));}
   sub=subs.includes(sub)?sub:subs[0];
   const nav=document.getElementById("management-subtabs");nav.replaceChildren();nav.hidden=subs.length<2;
   for(const name of subs){const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(name===sub));b.addEventListener("click",()=>selectManagementTab(tab,name));nav.append(b);}
@@ -158,8 +161,10 @@ document.getElementById("export-save").addEventListener("click",()=>{if(!state)r
 
 document.getElementById("import-save").addEventListener("change",async event=>{const file=event.target.files[0];try{if(!file)return;if(file.size>5000000)throw Error("Save exceeds 5 MB");const candidate=normalizeSave(JSON.parse(await file.text()));if(!window.confirm("Replace current company with this backup?"))return;if(!saveState(candidate))throw Error("Unable to store backup");state=candidate;renderDashboard(state);showDashboard();}catch(error){window.alert("Import failed: "+error.message);}finally{event.target.value="";}});
 
-for(const [id,attr,action] of [["research-list","research",b=>startResearch(state,b.dataset.research)],["training-list","train",b=>startTraining(state,b.dataset.train)],["marketing-list","campaign",b=>campaign(state,b.dataset.campaign,Number(b.dataset.amount))]])document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("[data-"+attr+"]");if(!b||!state)return;const r=action(b);if(!r.ok)window.alert(r.reason);else persistAndRender();});
+for(const [id,attr,action] of [["research-list","research",b=>startResearch(state,b.dataset.research)],["marketing-list","campaign",b=>campaign(state,b.dataset.campaign,Number(b.dataset.amount))]])document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("[data-"+attr+"]");if(!b||!state)return;const r=action(b);if(!r.ok)window.alert(r.reason);else persistAndRender();});
 
 for(const role of HIRABLE_ROLES){const o=document.createElement("option");o.value=role;o.textContent=role;document.getElementById("candidate-role").append(o);}
-document.getElementById("generate-candidates").addEventListener("click",()=>{if(!state)return;const role=document.getElementById("candidate-role").value;generateCandidates(state,role?[role]:HIRABLE_ROLES,getRoleDepartment,getRoleSalary);persistAndRender();});
+document.getElementById("generate-candidates").addEventListener("click",()=>{if(!state)return;const role=document.getElementById("candidate-role").value;generateCandidates(state,role?[role]:HIRABLE_ROLES,getRoleDepartment,getRoleSalary,corporateBenefits(state).candidateBonus);persistAndRender();});
 document.getElementById("candidate-list").addEventListener("click",e=>{const b=e.target.closest("[data-hire-candidate]");if(!b||!state)return;const r=hireCandidate(state,b.dataset.hireCandidate);document.getElementById("hire-error").textContent=r.ok?"":r.reason;if(r.ok)persistAndRender();});
+
+document.getElementById("training-cancel").addEventListener("click",()=>document.getElementById("training-dialog").close());document.getElementById("training-confirm").addEventListener("click",()=>{const d=document.getElementById("training-dialog");const r=startTraining(state,d.dataset.employee,document.getElementById("training-course").value);if(!r.ok){document.getElementById("training-error").textContent=r.reason;return;}d.close();persistAndRender();});

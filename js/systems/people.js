@@ -137,3 +137,6 @@ function log(state, message, type = "system") {
 }
 
 export function hireCandidate(s,id){const c=s.candidates?.find(c=>c.id===id);if(!c)return {ok:false,reason:"Candidate unavailable."};if(s.finance.cash<c.salary)return {ok:false,reason:"Insufficient cash for salary."};const r=hireEmployee(s,c);if(!r.ok)return r;Object.assign(r.employee,{skill:c.skill,skills:{...c.skills},salary:c.salary});s.candidates=s.candidates.filter(x=>x.id!==id);syncDepartments(s);return r;}
+
+export function corporateBenefits(s){const strength=id=>s.employees.filter(e=>e.departmentId===id).reduce((n,e)=>n+e.skill/100,0);return {overheadDiscount:Math.min(.2,strength("finance")*.1),moraleBonus:Math.min(4,Math.round(strength("admin")*2)),trainingDiscount:Math.min(.3,strength("hr")*.15),candidateBonus:Math.min(15,Math.round(strength("hr")*8))};}
+export function promoteEmployee(s,id){const e=s.employees.find(e=>e.id===id);if(!e||e.role==="Founder & CEO"||e.experience<6||e.skill<60||(e.lastPromotion??-6)+6>e.experience)return {ok:false,reason:"Promotion requires skill 60 and six months of experience since hiring or last promotion."};e.rank=(e.rank??0)+1;e.lastPromotion=e.experience;e.salary=Math.round(e.salary*1.1);e.morale=Math.min(100,e.morale+8);syncDepartments(s);return {ok:true};}
