@@ -263,10 +263,10 @@ function overviewTasks({ embedded = false } = {}) {
     }
     if (phase === 1) {
       if (!state.gacha) rows.push(overviewTask('Design the Gacha system',
-        'Pull cost and rarity rates have not been approved. Open Gacha or Economy to configure.', false, 'gacha'));
-      else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'gacha'));
-      else rows.push(overviewTask('Gacha system', 'System commissioned and all stages finished.', true, 'gacha'));
-    } else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'gacha'));
+        'Pull cost and rarity rates have not been approved. Configure them in Economy.', false, 'economy'));
+      else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'economy'));
+      else rows.push(overviewTask('Gacha system', 'System commissioned and all stages finished.', true, 'economy'));
+    } else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'economy'));
     if (!state.items.length && phase <= 2) rows.push(overviewTask('Commission a roster member',
       'At least one finished character or weapon is required for launch.', false, 'roster'));
     for (const item of state.items) {
@@ -339,7 +339,7 @@ function developmentSummary() {
 function developmentOverview(){
  if(runtime.S.ph==0){const ok1=!missing().length,ok2=invSet(),ok4=runtime.S.cash>=planCost();
   return stepper()+overviewTasks()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'Hire the core team')+chk(ok2,'Choose an investment in each aspect’s sub-tab')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">Set your budgets in Gameplay, Story, Art, Audio, Technology and Community. Roster production opens when you begin production. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+developmentSummary()+team()}
- if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<section class="c production-readiness" data-overview-section="production-readiness"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+overviewTasks({embedded:true})+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open gacha system</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></section>'+developmentSummary()+team()}
+ if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<section class="c production-readiness" data-overview-section="production-readiness"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+overviewTasks({embedded:true})+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'economy\')">Open Economy &amp; Gacha</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></section>'+developmentSummary()+team()}
  if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+overviewTasks()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
   marketingScreen()+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
@@ -353,7 +353,6 @@ function developmentScreen() {
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'updates') content = liveWorkspace();
-  else if (devTab === 'gacha') content = runtime.S.ph === 0 ? '<div class="c empty-state"><h3>Gacha development opens in production</h3><p>Begin production from Overview, then choose pull access, currency, rates, guarantees and the delivery approach for each gacha stage.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></div>' : gachaCard();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
   return '<header class="workspace-header"><div><h2>Development</h2><p class="mu">Plan each aspect, configure its stages, and build your next release.</p></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
@@ -367,7 +366,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.23 · Unified production readiness</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.24 · Economy and Gacha integration</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
