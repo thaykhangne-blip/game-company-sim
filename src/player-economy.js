@@ -1,5 +1,6 @@
 import { activeBanners, availableBannerPool } from './banners.js';
 import { rosterImpact } from './roster-production.js';
+import { PACK_TIERS, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
 
 const DEFAULT_PLAYER_ECONOMY = Object.freeze({ policy: 'balanced', currencyPerDollar: 80,
   welcomeCurrency: 800, welcomeTickets: 5, samplesPerProfile: 16 });
@@ -92,7 +93,10 @@ function validDayReport(report) {
     Array.isArray(report.byBanner) && report.byBanner.every(row => record(row) && positiveInteger(row.id) && finiteCounters(row)) &&
     Array.isArray(report.profiles) && report.profiles.length === SPENDING_PROFILES.length &&
     report.profiles.every(row => record(row) && !!profileById(row.id) && finiteCounters(row)) &&
-    !!policyById(report.policy) && finite(report.satisfactionDelta);
+    !!policyById(report.policy) && finite(report.satisfactionDelta) &&
+    (report.packSales == null || (Array.isArray(report.packSales) && report.packSales.length === PACK_TIERS.length &&
+      report.packSales.every((row, i) => record(row) && row.id === PACK_TIERS[i].id &&
+        ['purchases', 'revenue', 'units', 'tickets'].every(key => nonnegative(row[key])))));
 }
 
 function validatePlayerEconomyState(state) {
@@ -201,17 +205,20 @@ function selectBanner(banners, random) {
   return banners.at(-1);
 }
 
-function fundPull(wallet, rules) {
-  const funding = { ...emptyFunding(), purchaseCents: 0, purchasedCurrency: 0, purchasedTickets: 0 };
+function fundPull(state, wallet, rules, profileId) {
+  const funding = { ...emptyFunding(), purchaseCents: 0, purchasedCurrency: 0,
+    purchasedTickets: 0, packId: null };
   if (rules.access === 'Tickets only') {
     if (wallet.earnedTickets + wallet.paidTickets < 1) {
-      const cents = Math.ceil(rules.cost * 100 / DEFAULT_PLAYER_ECONOMY.currencyPerDollar);
-      if (wallet.budgetCents < cents) return null;
-      wallet.budgetCents -= cents;
-      wallet.spentCents += cents;
-      wallet.paidTickets++;
-      funding.purchaseCents = cents;
-      funding.purchasedTickets = 1;
+      const pack = chooseEconomyPack(state, { budgetCents: wallet.budgetCents,
+        shortage: 1, pullCost: rules.cost, access: rules.access, profileId });
+      if (!pack) return null;
+      wallet.budgetCents -= pack.priceCents;
+      wallet.spentCents += pack.priceCents;
+      wallet.paidTickets += pack.tickets;
+      funding.purchaseCents = pack.priceCents;
+      funding.purchasedTickets = pack.tickets;
+      funding.packId = pack.id;
     }
     if (wallet.earnedTickets > 0) { wallet.earnedTickets--; funding.earnedTicketsSpent = 1; }
     else { wallet.paidTickets--; funding.paidTicketsSpent = 1; }
@@ -221,15 +228,15 @@ function fundPull(wallet, rules) {
   const available = wallet.earned + (paidAllowed ? wallet.paid : 0);
   if (available < rules.cost) {
     if (!paidAllowed) return null;
-    const cents = Math.ceil((rules.cost - available) * 100 / DEFAULT_PLAYER_ECONOMY.currencyPerDollar);
-    if (wallet.budgetCents < cents) return null;
-    const units = Math.floor(cents * DEFAULT_PLAYER_ECONOMY.currencyPerDollar / 100);
-    if (available + units < rules.cost) return null;
-    wallet.budgetCents -= cents;
-    wallet.spentCents += cents;
-    wallet.paid += units;
-    funding.purchaseCents = cents;
-    funding.purchasedCurrency = units;
+    const pack = chooseEconomyPack(state, { budgetCents: wallet.budgetCents,
+      shortage: rules.cost - available, pullCost: rules.cost, access: rules.access, profileId });
+    if (!pack) return null;
+    wallet.budgetCents -= pack.priceCents;
+    wallet.spentCents += pack.priceCents;
+    wallet.paid += pack.units;
+    funding.purchaseCents = pack.priceCents;
+    funding.purchasedCurrency = pack.units;
+    funding.packId = pack.id;
   }
   funding.earnedSpent = Math.min(wallet.earned, rules.cost);
   funding.paidSpent = rules.cost - funding.earnedSpent;
@@ -245,7 +252,8 @@ function increment(target, values) {
 function daySummary(report) {
   return { day: report.day, policy: report.policy, population: report.population, sampleSize: report.sampleSize,
     ...Object.fromEntries(COUNTERS.map(key => [key, report[key]])),
-    byBanner: report.byBanner.map(banner => ({ ...banner })), profiles: report.profiles.map(profile => ({ ...profile })) };
+    byBanner: report.byBanner.map(banner => ({ ...banner })), profiles: report.profiles.map(profile => ({ ...profile })),
+    ...(report.packSales ? { packSales: report.packSales.map(pack => ({ ...pack })) } : {}) };
 }
 
 function skipped(day, reason) {
@@ -256,6 +264,7 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   const day = dayOf(state);
   if (state?.ph !== 3 || !state.g) return skipped(day, 'Player spending starts after launch.');
   const economy = migratePlayerEconomy(state);
+  migrateEconomyPacks(state);
   if (economy.lastDay !== null && day <= economy.lastDay) return skipped(day, 'This day has already been simulated.');
   const population = populationOf(state), policy = policyById(economy.policy), draw = randomSource(economy, random);
   const banners = snapshotBanners(state);
@@ -265,6 +274,7 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   const report = { processed: true, day, population, sampleSize, policy: policy.id, satisfactionDelta: policy.satisfaction,
     ...emptyCounters(), orders: [], banners, byBanner: banners.map(banner => ({ id: banner.id, name: banner.name, kind: banner.kind,
       ...emptyCounters(), ...emptyFunding() })),
+    packSales: PACK_TIERS.map(pack => ({ id: pack.id, purchases: 0, revenue: 0, units: 0, tickets: 0 })),
     profiles: SPENDING_PROFILES.map(profile => ({ id: profile.id, name: profile.name,
       representedPlayers: population * profile.share, sampleWallets: DEFAULT_PLAYER_ECONOMY.samplesPerProfile,
       activeWallets: 0, dailyBudgetAccrual: profile.dailyBudget, weeklyBudgetCap: profile.weeklyBudgetCap,
@@ -299,13 +309,22 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
     if (!banners.length) continue;
     const target = clamp(Math.round(profile.dailyPulls * demand * (.75 + draw() * .5)), 1, MAX_DAILY_PULLS);
     for (let pull = 0; pull < target; pull++) {
-      const banner = selectBanner(banners, draw), funding = fundPull(wallet, banner.rules);
+      const banner = selectBanner(banners, draw), funding = fundPull(state, wallet, banner.rules, profile.id);
       if (!funding) break;
       const revenue = rounded(funding.purchaseCents / 100 * weight);
       const values = { revenue, pulls: weight, samplePulls: 1,
         purchasedCurrency: funding.purchasedCurrency * weight, purchasedTickets: funding.purchasedTickets * weight };
       increment(report, values);
       increment(row, values);
+      if (funding.packId) {
+        const packRow = report.packSales.find(pack => pack.id === funding.packId);
+        if (packRow) {
+          packRow.purchases += weight;
+          packRow.revenue += revenue;
+          packRow.units += funding.purchasedCurrency * weight;
+          packRow.tickets += funding.purchasedTickets * weight;
+        }
+      }
       const bannerRow = bannerRows.get(banner.id);
       increment(bannerRow, values);
       const key = day + ':' + wallet.id + ':' + banner.id;
@@ -324,7 +343,7 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   }
   report.orders = [...orders.values()];
   report.revenue = rounded(report.revenue);
-  for (const row of [...report.byBanner, ...report.profiles]) row.revenue = rounded(row.revenue);
+  for (const row of [...report.byBanner, ...report.profiles, ...report.packSales]) row.revenue = rounded(row.revenue);
   increment(economy.totals, report);
   economy.totals.revenue = rounded(economy.totals.revenue);
   economy.lastDay = day;
@@ -355,6 +374,7 @@ function playerEconomySummary(state) {
       today: economy.lastReport?.profiles?.find(row => row.id === profile.id) || { ...emptyCounters() } };
   });
   return { policy: { ...policy }, policies: PLAYER_ECONOMY_POLICIES.map(entry => ({ ...entry })),
+    packs: economyPacksOf(state).packs.map(pack => ({ ...pack })),
     currencyPerDollar: DEFAULT_PLAYER_ECONOMY.currencyPerDollar, sampleSize, population, profiles, balance,
     today: economy.lastReport || null, totals: { ...emptyCounters(), ...(economy.totals || {}) },
     history: Array.isArray(economy.history) ? economy.history.map(day => ({ ...day })) : [],
