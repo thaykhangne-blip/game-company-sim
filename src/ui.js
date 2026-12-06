@@ -477,7 +477,10 @@ function readinessLive() {
     '<div><span class="mu">Research</span><b>' + n(state.research?.points || 0) + ' RP</b></div></div>' +
     '<div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Manage updates &amp; release QA</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Research</button>' +
-    '<button class="bt" onclick="selectTab(\'social\')">Player reviews</button></div></section>';
+    '<button class="bt" onclick="selectTab(\'social\')">Player reviews</button></div>' +
+    (state.mk != null ? '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:campaign-history">' +
+      '<summary><span><b>Launch campaign history</b><small>Review the committed audience contribution and campaign cost</small></span>' +
+      '<span class="mu">View campaign</span></summary>' + marketingScreen() + '</details>' : '') + '</section>';
 }
 function developmentOverview() {
   const phase = runtime.S.ph;
