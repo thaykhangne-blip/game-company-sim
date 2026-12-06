@@ -11,6 +11,7 @@ import { canDevelopLive, unlockResearch } from '../src/research.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { researchTopic } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
+import { publishReadyContent } from './helpers/release-workflow.mjs';
 
 function fixture(t, phase = 3) {
   const originals = Object.fromEntries(['document', 'matchMedia', 'localStorage'].map(key =>
@@ -71,11 +72,12 @@ function approveCurrent(state, key) {
 }
 
 function finish(state, key) {
-  for (let step = 0; state.jobs[key] && step < 100; step++) {
+  for (let step = 0; state.jobs[key] && !state.jobs[key].releaseReady && step < 100; step++) {
     approveCurrent(state, key);
     state.d += 7;
     work();
   }
+  publishReadyContent(state, key);
   assert.equal(state.jobs[key], undefined, key + ' should finish through its approved stages');
 }
 
@@ -120,7 +122,7 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(hero.production.stages.length, 8);
   assert.equal(state.research.points, 30);
   assert.equal(state.research.earned, 70);
-  assert.deepEqual(state.releases.map(release => release.key), ['launch', 'update:' + event.id, 'roster:' + hero.id]);
+  assert.deepEqual(state.releases.map(release => release.key), ['launch', 'plan:1', 'plan:2']);
   assert.deepEqual(state.releases.map(release => release.version), ['1.0.0', '1.1.0', '1.2.0']);
   const completed = ledger(state);
   work();

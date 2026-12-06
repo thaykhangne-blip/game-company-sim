@@ -212,7 +212,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.15 · Banner planning and cash feedback</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.16 · Live release planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   normalizeNavigation();
   const active = document.activeElement;
