@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { playerEconomySummary, setPlayerEconomyPolicy } from './player-economy.js';
 import { R, hud } from './ui.js';
+import { gachaResultsScreen } from './gacha-results-ui.js';
 
 const number = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const count = (value, digits = 0) => number(value).toLocaleString('en-US', { maximumFractionDigits: digits });
@@ -86,7 +87,7 @@ function economyScreen() {
     policyCards(summary, currency) + '<section class="c"><h3>Estimated population wallet balances</h3><p class="mu">Earned rewards and paid purchases remain separate. Balances are weighted estimates across the represented population.</p><div class="workspace-stats">' +
     metric('Earned ' + currency, count(summary.balance.earned, 1)) + metric('Purchased ' + currency, count(summary.balance.paid, 1)) +
     metric('Earned tickets', count(summary.balance.earnedTickets, 1)) + metric('Purchased tickets', count(summary.balance.paidTickets, 1)) + '</div></section>' +
-    bannerReport(summary) + profileCards(summary, currency) + economyHistory(summary);
+    bannerReport(summary) + gachaResultsScreen() + profileCards(summary, currency) + economyHistory(summary);
 }
 
 function setEconomyPolicy(id) {

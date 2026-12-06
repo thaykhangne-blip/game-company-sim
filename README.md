@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.17 — Player currency and spending.** Development → Economy now models earned and purchased currency, tickets, recurring login rewards and four spending profiles. Banner revenue comes from funded wallet purchases, with actual sample actions separated from population-weighted estimates. Explicit release planning, banner lineups, roster randomization and $10 million starting funds remain available.
+**Current version: v0.8.18 — Gacha outcomes and guarantees.** Funded wallet pulls now resolve rarity, rewards, hard pity, featured chances, optional featured guarantees, carryover and duplicates. Development → Economy reports outcomes and their bounded effect on future satisfaction and purchase interest. Explicit release planning, banner lineups, roster randomization and $10 million starting funds remain available.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Quick roster generation:** reroll individual draft fields or use Randomize all to generate a complete editable character or weapon. Generated names avoid existing roster names, and the cost/work preview updates immediately as complexity and optional features change.
 - **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
 - **Framework changes:** first-time setup defines the roster categories. Later edits require confirmation because they remove all planned, in-progress and completed roster members, their production jobs and their banners.
-- **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share and carryover. Complete the gacha production stages before moving to post-production.
+- **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share, an optional featured guarantee and carryover. Complete the gacha production stages before moving to post-production.
 - **Launch and live operation:** complete QA, choose marketing and schedule launch. Run banners, improve game aspects, research new production capabilities, and commission events, chapters, patches and features through their own configurable pipelines.
 - **Banner lineup:** plan optional launch banners in post-production and reopen planning whenever live content is in development. Different banner types can run together, with separate revenue and combined income.
 - **Cash feedback:** sales, payroll and other balance changes show temporary signed green or red amounts next to total funds. Notifications also expire while paused and respect reduced motion.
@@ -89,7 +89,17 @@ The active access model determines whether logins award currency or tickets. A w
 
 Choosing a reward policy changes future logins without rewriting existing balances or replaying welcome rewards. Each day can be processed once; loading and repeated calls do not repay studio income. Purchase revenue enters studio funds once, while the existing non-gacha base game revenue remains separate. The economy screen shows per-banner spending, profile balances and up to 90 saved daily reports. New wallet state in an older save starts without changing its saved studio cash.
 
-This increment records funded pulls. Individual rarity outcomes, pity, featured guarantees and duplicate reports follow in the next roadmap update.
+## Gacha outcomes and guarantees
+
+Every funded pull now produces a saved result without charging the wallet or studio again. The banner's saved 5-star rate, the configured 4-star rate and the remaining 3-star probability determine rarity. A positive hard-pity setting guarantees a 5-star result on that numbered pull since the previous 5-star; zero disables hard pity. The 5-star result resets that pity counter.
+
+Limited-character and weapon banners use the configured featured share when an eligible reward of the rolled rarity exists. **Guarantee featured after a miss** is an explicit option: losing a 5-star featured chance makes the next 5-star featured. It defaults to off in older saves. Carryover shares pity and the guarantee between successive banners of the same type; character and weapon tracks remain separate. With carryover off, each banner has its own track. Standard and beginner banners draw from their eligible configured pools.
+
+Only completed, published roster members can become rewards. If a rolled rarity has no eligible authored reward, the result is explicitly labeled **universal materials** at that rarity; the engine does not invent a character or silently change the rarity odds. Ownership is tracked per representative wallet, and another copy is recorded as a duplicate.
+
+Economy includes actual sample counts, weighted population estimates, per-banner totals, pity summaries and recent reward receipts. Rarity rows partition the pulls; featured, pity, guarantee and duplicate flags can overlap. It retains 90 daily aggregates and the latest 40 receipts. Expanded report sections retain their open/closed state during workspace refreshes.
+
+A fictional seven-day response rule uses the recorded rates of new rewards, new 5-star/featured rewards, pity, guarantees, duplicates and high-rarity material fallbacks. Its satisfaction-target adjustment is capped at **±4 points**, scaled by evidence up to 100 sample pulls; its future purchase-interest multiplier is limited to **0.90–1.10**. Today's results first affect the following day's simulation. This never changes pull odds, multiplies money after a purchase, or adds an accumulating satisfaction reward. The screen explains the formula. Saved RNG, ownership, pity and once-per-day guards preserve deterministic continuation and prevent repeated rolls after import.
 
 ## Cash feedback
 
@@ -125,7 +135,7 @@ Commissioning, approving or revising a stage does not award points. New live con
 
 **Development → Updates** contains patches, events and chapters, plus four predefined features: **Team loadouts, Challenge tower, Photo mode and Guild missions**. Every feature uses specification, prototype, implementation and verification stages, each with six approaches and four priorities. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.17** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.18** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
 
@@ -283,6 +293,8 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/banners.js` | Banner types, planning gates, pools, overlap rules, edits/refunds and migration |
 | `src/banner-ui.js` | Banner calendar, type cards and framed pool/schedule editor |
 | `src/player-economy.js` | Representative wallets, rewards, spending allowances, funded pulls, purchase reports and migration |
+| `src/gacha-pulls.js` | Funded pull resolution, rarity, pity, featured guarantees, ownership, duplicates, saved RNG and bounded player response |
+| `src/gacha-results-ui.js` | Sample versus estimated outcome reports, recent receipts, pity summaries and response explanations |
 | `src/economy-ui.js` | Reward policies, profile/balance cards, sample versus estimated reports and spending history |
 | `src/economy.css` | Responsive economy cards and horizontally scrollable report tables |
 | `src/cash-feedback.js` | Cash-change observation, explicit transaction reports, notification lifetime and HUD rendering |
@@ -321,6 +333,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/player-economy.test.mjs` | Rewards, wallet budgets, real purchases, funding guards, deterministic saves and validators |
 | `tests/economy-ui.test.mjs` | Policy controls, reporting units, profile budgets, history and read-only rendering |
 | `tests/player-economy-live.test.mjs` | One-time cash integration, policy reception, unpublished roster guards, import rejection and Economy navigation |
+| `tests/gacha-pulls.test.mjs` | Funding integrity, exact pity, featured guarantees, type-specific carryover, duplicate/material outcomes, feedback bounds and deterministic saves |
+| `tests/gacha-results-ui.test.mjs` | Outcome labels, escaping, empty states, response explanations and read-only reporting |
+| `tests/gacha-live.test.mjs` | Real funded-day integration, one-time cash, delayed reception, saved continuation, guarantee configuration and persistent disclosures |
 | `tests/cash-feedback.test.mjs` | Notification reconciliation, fixed lifetimes, paused cleanup, reset baselines, reduced motion and actual HUD replacement |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
 | `.github/workflows/js-syntax.yml` | CI syntax checks and regression test execution |
@@ -341,6 +356,6 @@ CI checks JavaScript syntax in the active source and tests, and runs the current
 
 ## Current limits and roadmap
 
-Player wallets now spend configured currency or tickets, and funded purchases determine paid banner revenue. Rarity rates, pity, featured share and carryover remain stored for the upcoming pull-outcome engine; this increment does not yet resolve acquisitions. Shipped designs and roster appeal affect purchase intent, while reward policies and completed roster quality affect reception.
+Player wallets spend configured currency or tickets, and funded purchases determine paid banner revenue. Those funded pulls now resolve acquisitions, materials and duplicates using the configured rarity, pity, featured and carryover rules. Reports describe 64 representative wallets and weighted population estimates, rather than separately simulating every audience member. Broader research, quality testing and individual staff progression remain the next roadmap stages.
 
 See [ROADMAP.md](ROADMAP.md) for completed increments and remaining work, including deeper production choices, gacha simulation, staffing and multi-title management.
