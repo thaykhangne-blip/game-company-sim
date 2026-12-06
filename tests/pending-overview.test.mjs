@@ -27,8 +27,8 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
   assert.match(html, /Stage 1\/5 needs design/);
   assert.match(html, /2 active design approvals required/);
-  assert.equal(html.split('class="readiness-circle-tile has-pending"').length, 1,
-    'pending circles include their completion class before the pending marker');
+  assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 2,
+    'both waiting designs show a red marker on their circle');
   assert.doesNotMatch(html, /Detailed task list|Production tasks|World and lore/);
   story.stages[0].approved = true;
   assert.equal(pendingDesignTabs(state).story, undefined, 'approval clears the warning');
