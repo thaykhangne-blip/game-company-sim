@@ -46,18 +46,7 @@ export function loadState() {
     if (raw) {
       const state = JSON.parse(raw);
       if (state?.company && state?.finance && state?.calendar) {
-        if (!Array.isArray(state.employees)) state.employees = [{ id: "ceo-founder", name: state.company.ceoName, role: "Founder & CEO", departmentId: "management", salary: 0, skill: 65, morale: 85, experience: 0 }];
-        if (!state.office) state.office = { upgrades: [] };
-        if (!state.location) state.location = { id: "home", name: "Home Office", monthlyCost: 0, capacity: 3 };
-        if (!Array.isArray(state.projects)) state.projects = state.project ? [{ id: "legacy-project", name: state.project.name || "Legacy Project", genre: "Action RPG", platform: "PC", scope: "medium", stage: state.project.progress >= 100 ? "Ready to Release" : "Production", stageProgress: state.project.progress || 0, overallProgress: state.project.progress || 0, budget: state.project.allocatedBudget || 220000, spent: state.project.spent || 0, quality: 50, assignedEmployeeIds: state.employees.filter(e => e.departmentId === "development").map(e => e.id), monthsInDevelopment: 0, qaScore: null }] : [];
-        state.version = 5;
-        state.finance.pendingCapitalSpend ??= 0;
-        state.finance.totalCapitalSpend ??= 0;
-        ensureIndustry(state);
-        state.finance.history ??= [];
-        state.finance.profitThisMonth ??= state.finance.revenueThisMonth - state.finance.expensesThisMonth;
-        syncDepartments(state);
-        return state;
+        return normalizeSave(state);
       }
     }
 
@@ -90,4 +79,26 @@ export function clearState() {
 export function addLog(state, message, type = "system") {
   state.log.unshift({ type, message });
   state.log = state.log.slice(0, 12);
+}
+
+export function normalizeSave(input) {
+ const state=JSON.parse(JSON.stringify(input));
+ if (!state?.company || !state.finance || !state.calendar || !Number.isFinite(state.finance.cash) || !Number.isInteger(state.calendar.year) || !Number.isInteger(state.calendar.month) || state.calendar.month<1 || state.calendar.month>12 || (state.version??0)>5) throw new Error("Invalid or unsupported save");
+ state.departments ??= STARTING_DEPARTMENTS.map(d=>({...d}));
+ state.log ??= [];
+ state.calendar.monthCount ??= 0;
+ for(const key of ["revenueThisMonth","expensesThisMonth","totalRevenue","totalExpenses"]) state.finance[key] ??= 0;
+ state.finance.monthlyOverhead ??= MONTHLY_OVERHEAD;
+        if (!Array.isArray(state.employees)) state.employees = [{ id: "ceo-founder", name: state.company.ceoName, role: "Founder & CEO", departmentId: "management", salary: 0, skill: 65, morale: 85, experience: 0 }];
+        if (!state.office) state.office = { upgrades: [] };
+        if (!state.location) state.location = { id: "home", name: "Home Office", monthlyCost: 0, capacity: 3 };
+        if (!Array.isArray(state.projects)) state.projects = state.project ? [{ id: "legacy-project", name: state.project.name || "Legacy Project", genre: "Action RPG", platform: "PC", scope: "medium", stage: state.project.progress >= 100 ? "Ready to Release" : "Production", stageProgress: state.project.progress || 0, overallProgress: state.project.progress || 0, budget: state.project.allocatedBudget || 220000, spent: state.project.spent || 0, quality: 50, assignedEmployeeIds: state.employees.filter(e => e.departmentId === "development").map(e => e.id), monthsInDevelopment: 0, qaScore: null }] : [];
+        state.version = 5;
+        state.finance.pendingCapitalSpend ??= 0;
+        state.finance.totalCapitalSpend ??= 0;
+        ensureIndustry(state);
+        state.finance.history ??= [];
+        state.finance.profitThisMonth ??= state.finance.revenueThisMonth - state.finance.expensesThisMonth;
+        syncDepartments(state);
+        return state;
 }
