@@ -1,15 +1,15 @@
-import { ready } from "./talent.js";
+import { PHASES, phaseReady, teamSkills, phaseRequirements } from "./talent.js";
 import { FEATURES, initializeLaunch } from "./growth.js";
 
 
 export const GENRES = ["Action RPG", "Turn-Based RPG", "Strategy", "Simulation", "Platformer", "Visual Novel"];
 export const PLATFORMS = ["PC", "Mobile", "Console", "Multiplatform"];
 export const SCOPES = {
-  small: { label: "Small", budget: 90_000, baseMonths: 3, quality: 0 },
-  medium: { label: "Medium", budget: 220_000, baseMonths: 6, quality: 8 },
-  large: { label: "Large", budget: 480_000, baseMonths: 10, quality: 16 }
+  small: { label: "Small", budget: 90_000, baseMonths: 8, quality: 0 },
+  medium: { label: "Medium", budget: 220_000, baseMonths: 14, quality: 8 },
+  large: { label: "Large", budget: 480_000, baseMonths: 24, quality: 16 }
 };
-export const STAGES = ["Concept", "Pre-production", "Production", "Quality Assurance", "Ready to Release", "Released"];
+export const STAGES = [...PHASES.map(p=>p.name), "Ready to Release", "Released"];
 
 export function createProject(state, input) {
   const name = String(input.name || "").trim();
@@ -46,7 +46,7 @@ export function assignEmployee(state, projectId, employeeId) {
   const employee = state.employees.find(item => item.id === employeeId);
   if (!project || !employee) return { ok: false, reason: "Project or employee not found." };
   if (["Ready to Release", "Released"].includes(project.stage)) return { ok: false, reason: "Projects in QA-complete or released status cannot be reassigned." };
-  const assignedElsewhere = state.projects.some(item => item.id !== projectId && item.stage !== "Released" && item.assignedEmployeeIds.includes(employeeId));
+  const assignedElsewhere = state.projects.some(item => item.id !== projectId && item.assignedEmployeeIds.includes(employeeId));
   if (assignedElsewhere) return { ok: false, reason: "That employee is already assigned to another active project." };
   if (project.assignedEmployeeIds.includes(employeeId)) return { ok: false, reason: "That employee is already on this project." };
   if (!["development", "art", "audio", "publishing"].includes(employee.departmentId)) return { ok: false, reason: "Only production specialists can be assigned." };
@@ -72,31 +72,33 @@ export function advanceProductionMonth(state) {
       log(state, `${project.name} is stalled. Assign a development, art or audio specialist to continue.`, "warning");
       continue;
     }
-    if(!ready(state,project)){log(state,project.name+": team skill requirements not met.","warning");continue;}
+    if(project.stage==="Quality Assurance"){project.stage="Beta";}
+    if(!phaseReady(state,project)){log(state,project.name+": team skill requirements not met.","warning");continue;}
     const missing=(project.features??[]).filter(id=>!devTeam.some(e=>e.departmentId===FEATURES[id]?.dept));
-    if(missing.length){log(state,project.name+": missing feature specialists.","warning");continue;}
+    if(project.stage==="Production"&&missing.length){log(state,project.name+": missing feature specialists.","warning");continue;}
     const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5)));
-    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity * (state.research?.tools?.remaining===0?1.15:1) / (project.platform==="Multiplatform"?1.4:1)));
+    const phase=PHASES.find(x=>x.name===project.stage);if(!phase)continue;
+    const increment=Math.max(1,Math.round(10000/(SCOPES[project.scope].baseMonths*phase.weight)*capacity*(state.research?.tools?.remaining===0?1.15:1)/(project.platform==="Multiplatform"?1.4:1)));
+    const prior=PHASES.slice(0,PHASES.indexOf(phase)).reduce((n,x)=>n+x.weight,0);
     const work = Math.min(100 - project.stageProgress, increment);
-    const monthlySpend = Math.max(0, Math.min(project.budget - project.spent, Math.round(project.budget * work / 400)));
+    const monthlySpend = Math.max(0, Math.min(project.budget - project.spent, Math.round(project.budget * work * phase.weight / 10000)));
     project.monthsInDevelopment += 1;
     project.spent += monthlySpend;
     project.stageProgress = Math.min(100, project.stageProgress + increment);
-    project.overallProgress = Math.min(100, Math.round((STAGES.indexOf(project.stage) + project.stageProgress / 100) / 4 * 100));
+    project.overallProgress = Math.min(100, Math.round(prior+phase.weight*project.stageProgress/100));
     if (project.stageProgress >= 100) {
       const previous = project.stage;
       const index = STAGES.indexOf(project.stage);
       project.stage = STAGES[Math.min(index + 1, STAGES.length - 1)];
       project.stageProgress = 0;
-      if (previous === "Quality Assurance") {
+      if (previous === "Beta") {
         project.qaScore = Math.max(20, Math.min(100, Math.round(project.quality + (team.length ? team.reduce((s,e)=>s+e.skill,0)/team.length : 35) / 5 - 10)));
         const avg=dept=>{const staff=team.filter(e=>e.departmentId===dept);return staff.length?staff.reduce((n,e)=>n+e.skill,0)/staff.length:25;};
         project.qualityBreakdown={gameplay:Math.round(avg("development")),visuals:Math.round(avg("art")),audio:Math.round(avg("audio")),story:project.qaScore,stability:Math.round(avg("development"))};
         project.quality = Math.min(100,Math.round((project.qaScore+Object.values(project.qualityBreakdown).reduce((a,b)=>a+b,0)/5)/2)+(state.research?.pipeline?.remaining===0?5:0));
-        project.stage = "Ready to Release";
-        project.overallProgress = 100;
+        project.defects=Math.max(0,100-project.qaScore);
       }
-      if (project.stage === "Released") project.overallProgress = 100;
+      if(project.stage==="Ready to Release"){project.overallProgress=100;const remainder=Math.max(0,project.budget-project.spent);project.spent+=remainder;results.push({id:project.id,spend:remainder});}
       log(state, `${project.name} moved into ${project.stage}.`, "project");
     } else {
       log(state, `${project.name}: ${project.stage} ${project.stageProgress}%.`, "project");
@@ -109,6 +111,7 @@ export function advanceProductionMonth(state) {
 export function releaseProject(state, projectId) {
   const project = state.projects.find(item => item.id === projectId);
   if (!project || project.stage !== "Ready to Release") return { ok: false, reason: "The project must pass QA before release." };
+  if(project.design?.model==="Gacha"&&!(project.characters??[]).some(c=>c.remaining===0))return {ok:false,reason:"Complete at least one launch character before release."};
   initializeLaunch(state,project);
   project.stage = "Released";
   project.assignedEmployeeIds = [];
