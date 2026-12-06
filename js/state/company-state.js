@@ -1,3 +1,4 @@
+import { ensureTalent } from "../systems/talent.js";
 import { ensureIndustry } from "../systems/industry.js";
 import {
   SAVE_KEY, STARTING_CASH, STARTING_REPUTATION,
@@ -26,6 +27,8 @@ export function createCompany(setup) {
     log: [{ type: "system", message: "Company established. The founder is the only employee. Operations begin from a home office." }]
   };
   ensureIndustry(state);
+  ensureTalent(state);
+  for(const d of STARTING_DEPARTMENTS)if(!state.departments.some(x=>x.id===d.id))state.departments.push({...d});
   syncDepartments(state);
   return state;
 }
@@ -97,6 +100,8 @@ export function normalizeSave(input) {
         state.finance.pendingCapitalSpend ??= 0;
         state.finance.totalCapitalSpend ??= 0;
         ensureIndustry(state);
+  ensureTalent(state);
+  for(const d of STARTING_DEPARTMENTS)if(!state.departments.some(x=>x.id===d.id))state.departments.push({...d});
         state.finance.history ??= [];
         state.finance.profitThisMonth ??= state.finance.revenueThisMonth - state.finance.expensesThisMonth;
         syncDepartments(state);

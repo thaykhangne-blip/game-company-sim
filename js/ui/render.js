@@ -1,3 +1,4 @@
+import { SKILLS, requirements, teamSkills, skillProfile } from "../systems/talent.js";
 import { RESEARCH, FEATURES } from "../systems/growth.js";
 import { calculatePayroll, getCurrentPeriodLabel } from "../systems/economy.js";
 import { OFFICE_UPGRADES } from "../systems/operations.js";
@@ -7,6 +8,7 @@ import { SCOPES } from "../systems/production.js";
 const money = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 
 export function renderDashboard(state) {
+  document.getElementById("candidate-list").innerHTML=(state.candidates??[]).map(c=>`<section class="production-card"><h3>${escapeHTML(c.name)}</h3><p>${escapeHTML(c.role)} · ${money(c.salary)}/mo</p>${skillGrid(c.skills)}<button class="secondary" data-hire-candidate="${escapeHTML(c.id)}">Hire candidate</button></section>`).join("")||"<p>Search to discover six candidates.</p>";
   const payroll = calculatePayroll(state.departments);
   document.getElementById("rival-list").innerHTML = (state.industry?.rivals ?? []).slice().sort((a,b)=>b.revenue-a.revenue).map(r=>`<div class="finance-row"><span>${escapeHTML(r.name)} · reputation ${r.reputation}/100</span><b>${money(r.revenue)}/mo</b></div>`).join("");
   document.getElementById("industry-news").innerHTML = (state.industry?.news ?? []).map(n=>`<section class="news-item"><small>${escapeHTML(n.period)}</small><h3>${escapeHTML(n.headline)}</h3><p>${escapeHTML(n.detail)}</p></section>`).join("") || "<p>Advance a month to generate industry news.</p>";
@@ -49,16 +51,16 @@ export function renderDashboard(state) {
       <div class="employee-row">
         <div class="employee-main"><span class="avatar">${escapeHTML(employee.name.slice(0,1).toUpperCase())}</span><div><strong>${escapeHTML(employee.name)}</strong><small>${escapeHTML(employee.role)} · ${escapeHTML(departmentName(state,employee.departmentId))}</small></div></div>
         <div class="employee-stats"><span>SKILL <b>${employee.skill}</b></span><span>MORALE <b>${employee.morale}</b></span><span>EXP <b>${employee.experience}mo</b></span></div>
-        <div class="employee-pay">${money(employee.salary)}<small>/month</small></div>
+        ${skillGrid(employee.skills??skillProfile(employee.role,employee.skill))}<div class="employee-pay">${money(employee.salary)}<small>/month</small></div>
         ${employee.role === "Founder & CEO" ? '<span class="ceo-lock" title="Founder role">★</span>' : `<button class="fire-button" type="button" data-fire-employee="${escapeHTML(employee.id)}" aria-label="Dismiss ${escapeHTML(employee.name)}">×</button>`}
       </div>`).join("");
 
   document.getElementById("project-panel").innerHTML = projectList.length ? projectList.map(project => {
-    const available = state.employees.filter(employee => ["development","art","audio"].includes(employee.departmentId) && !projectList.some(other => other.id !== project.id && other.stage !== "Released" && other.assignedEmployeeIds.includes(employee.id)) && !project.assignedEmployeeIds.includes(employee.id));
+    const available = state.employees.filter(employee => ["development","art","audio","publishing"].includes(employee.departmentId) && !projectList.some(other => other.id !== project.id && other.stage !== "Released" && other.assignedEmployeeIds.includes(employee.id)) && !project.assignedEmployeeIds.includes(employee.id));
     const assigned = state.employees.filter(employee => project.assignedEmployeeIds.includes(employee.id));
     return `<section class="production-card">
       <div class="project-title"><span class="project-symbol">✦</span><div><strong>${escapeHTML(project.name)}</strong><small>${escapeHTML(project.genre)} · ${escapeHTML(project.platform)} · ${escapeHTML(SCOPES[project.scope]?.label || project.scope)} scope</small></div><span class="stage-pill">${escapeHTML(project.stage)}</span></div>
-      <div class="progress-track"><span style="width:${project.overallProgress}%"></span></div>
+      <div class="progress-track"><span style="width:${project.overallProgress}%"></span></div>${requirementGrid(state,project)}
       <div class="project-meta"><span>${project.overallProgress}% overall</span><span>${money(project.spent)} / ${money(project.budget)}</span></div>
       <div class="project-meta"><span>Stage progress</span><b>${project.stageProgress}%</b></div>
       ${project.design?`<div class="project-meta"><span>${escapeHTML(project.design.theme)} · ${escapeHTML(project.design.art)} · ${escapeHTML(project.design.audience)} · ${escapeHTML(project.design.model)}</span></div>`:""}${project.qualityBreakdown?`<div class="project-meta">${Object.entries(project.qualityBreakdown).map(([k,v])=>`<span>${escapeHTML(k)}: ${v}/100</span>`).join("")}</div>`:""}${project.features?.length?`<p>Features: ${project.features.map(id=>escapeHTML(FEATURES[id]?.name??id)).join(", ")}</p>`:""}<div class="assigned-list"><span>TEAM: ${assigned.length ? assigned.map(e=>`<button type="button" class="assigned-chip" data-unassign-project="${project.id}" data-employee-id="${e.id}">${escapeHTML(e.name)} ×</button>`).join("") : "No specialists assigned"}</span></div>
@@ -78,7 +80,7 @@ export function renderDashboard(state) {
   const nextLocation = getNextLocation(state);
   document.getElementById("location-panel").innerHTML = `<div class="location-current"><strong>${escapeHTML(state.location.name)}</strong><span>Capacity: ${state.location.capacity} staff</span><small>${money(state.location.monthlyCost)}/month premises cost</small></div>${nextLocation ? `<div class="location-next"><div><b>Next: ${escapeHTML(nextLocation.name)}</b><small>${escapeHTML(nextLocation.description)}</small><small>${money(nextLocation.cost)} upfront · ${money(nextLocation.monthlyCost)}/mo</small></div><button class="secondary" data-location-upgrade="${nextLocation.id}" ${state.finance.cash<nextLocation.cost?"disabled":""}>UPGRADE</button></div>` : '<p class="empty-project">You have reached the largest available headquarters.</p>'}`;
   document.getElementById("bankruptcy-warning").classList.toggle("hidden",state.finance.cash>=0);
-  document.getElementById("hire-submit").disabled = state.finance.cash < 0;
+
 }
 
 function departmentName(state,id){return state.departments.find(d=>d.id===id)?.name||"Unassigned";}
@@ -87,3 +89,6 @@ function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
 export function showDashboard(){document.getElementById("setup").classList.add("hidden");document.getElementById("loading-screen").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");}
 export function showSetup(){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loading-screen").classList.add("hidden");document.getElementById("setup").classList.remove("hidden");}
 export function showLoading(message="Preparing your company headquarters..."){document.getElementById("setup").classList.add("hidden");document.getElementById("dashboard").classList.add("hidden");document.getElementById("loading-message").textContent=message;document.getElementById("loading-screen").classList.remove("hidden");}
+
+function skillGrid(skills){return '<div class="skill-grid">'+SKILLS.map(k=>'<div><small>'+k+'</small><b>'+Number(skills[k]??0)+'</b></div>').join("")+'</div>';}
+function requirementGrid(s,p){const have=teamSkills(s,p),need=requirements(p);return '<div class="skill-grid">'+SKILLS.map(k=>'<div><small>'+k+'</small><b>'+have[k]+' / '+need[k]+'</b><div class="trend-track"><i style="width:'+Math.min(100,have[k]/need[k]*100)+'%;background:'+(have[k]>=need[k]?'#83d8b0':'#e4b17c')+'"></i></div></div>').join("")+'</div>';}

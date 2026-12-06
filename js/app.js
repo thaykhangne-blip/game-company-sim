@@ -1,3 +1,5 @@
+import { generateCandidates } from "./systems/talent.js";
+import { hireCandidate } from "./systems/people.js";
 import { startResearch, startTraining, campaign } from "./systems/growth.js";
 import { createCompany, loadState, saveState, clearState, addLog, normalizeSave } from "./state/company-state.js";
 import { runMonth } from "./systems/economy.js";
@@ -61,20 +63,7 @@ function handleAdvanceMonth() {
   persistAndRender();
 }
 
-function handleHire(event) {
-  event.preventDefault();
-  const error = document.getElementById("hire-error");
-  const result = hireEmployee(state,{
-    name:document.getElementById("hire-name").value,
-    role:document.getElementById("hire-role").value,
-    departmentId:document.getElementById("hire-department").value
-  });
-  if (!result.ok) { error.textContent=result.reason; return; }
-  error.textContent="";
-  document.getElementById("hire-form").reset();
-  syncDepartmentSelect();
-  persistAndRender();
-}
+
 
 function handleEmployeeAction(event) {
   const button=event.target.closest("[data-fire-employee]");
@@ -127,10 +116,7 @@ function handleLocationUpgrade(event) {
   persistAndRender();
 }
 
-function syncDepartmentSelect() {
-  const department=getRoleDepartment(document.getElementById("hire-role").value);
-  if(department)document.getElementById("hire-department").value=department;
-}
+
 
 function handleReset() {
   if(!window.confirm("Start a new company? This will erase the current saved simulation."))return;
@@ -143,18 +129,14 @@ document.getElementById("company-form").addEventListener("submit",beginCompany);
 document.getElementById("advance-month").addEventListener("click",handleAdvanceMonth);
 document.getElementById("project-create-form").addEventListener("submit",handleCreateProject);
 document.getElementById("reset").addEventListener("click",handleReset);
-document.getElementById("hire-form").addEventListener("submit",handleHire);
 document.getElementById("employee-list").addEventListener("click",handleEmployeeAction);
 document.getElementById("office-upgrades").addEventListener("click",handleUpgrade);
 document.getElementById("project-panel").addEventListener("click",handleProductionAction);
 document.getElementById("location-panel").addEventListener("click",handleLocationUpgrade);
-document.getElementById("hire-role").addEventListener("change",syncDepartmentSelect);
 
 const yearSelect=document.getElementById("founding-year");
 const currentYear=new Date().getFullYear();
 for(let year=currentYear;year>=1998;year-=1){const option=document.createElement("option");option.value=String(year);option.textContent=String(year);yearSelect.appendChild(option);}
-HIRABLE_ROLES.forEach(role=>{const option=document.createElement("option");option.value=role;option.textContent=`${role} · $${getRoleSalary(role).toLocaleString("en-US")}/mo`;document.getElementById("hire-role").appendChild(option);});
-syncDepartmentSelect();
 if(state){renderDashboard(state);showDashboard();}else{showSetup();}
 
 // Keep all panels mounted so existing forms and event handlers remain intact.
@@ -177,3 +159,7 @@ document.getElementById("export-save").addEventListener("click",()=>{if(!state)r
 document.getElementById("import-save").addEventListener("change",async event=>{const file=event.target.files[0];try{if(!file)return;if(file.size>5000000)throw Error("Save exceeds 5 MB");const candidate=normalizeSave(JSON.parse(await file.text()));if(!window.confirm("Replace current company with this backup?"))return;if(!saveState(candidate))throw Error("Unable to store backup");state=candidate;renderDashboard(state);showDashboard();}catch(error){window.alert("Import failed: "+error.message);}finally{event.target.value="";}});
 
 for(const [id,attr,action] of [["research-list","research",b=>startResearch(state,b.dataset.research)],["training-list","train",b=>startTraining(state,b.dataset.train)],["marketing-list","campaign",b=>campaign(state,b.dataset.campaign,Number(b.dataset.amount))]])document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("[data-"+attr+"]");if(!b||!state)return;const r=action(b);if(!r.ok)window.alert(r.reason);else persistAndRender();});
+
+for(const role of HIRABLE_ROLES){const o=document.createElement("option");o.value=role;o.textContent=role;document.getElementById("candidate-role").append(o);}
+document.getElementById("generate-candidates").addEventListener("click",()=>{if(!state)return;const role=document.getElementById("candidate-role").value;generateCandidates(state,role?[role]:HIRABLE_ROLES,getRoleDepartment,getRoleSalary);persistAndRender();});
+document.getElementById("candidate-list").addEventListener("click",e=>{const b=e.target.closest("[data-hire-candidate]");if(!b||!state)return;const r=hireCandidate(state,b.dataset.hireCandidate);document.getElementById("hire-error").textContent=r.ok?"":r.reason;if(r.ok)persistAndRender();});

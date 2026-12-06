@@ -68,3 +68,5 @@ input,select{background:#132e48;color:#fff6e1;border-color:#a6c8d35c;font-size:1
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .management-tabs button[data-tab=hr]{--nav-icon:"✿"} .feature-options{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px}.feature-options legend{color:var(--accent)}#dashboard .feature-options label{display:flex;align-items:center;gap:4px;font-size:11px;letter-spacing:0}.employee-list{max-height:none;overflow:visible}.management-tabs button{min-width:0}
+
+.skill-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}.skill-grid>div{background:#142e48;border:1px solid #a6c8d344;border-radius:6px;padding:6px;display:grid;gap:4px}.skill-grid small{color:#b5cddd;font-size:10px}.skill-grid b{color:#fff0ce;font-size:12px}.employee-row{flex-wrap:wrap}.employee-row .skill-grid{flex-basis:100%;order:5}@media(max-width:700px){.skill-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
