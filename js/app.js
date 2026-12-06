@@ -66,7 +66,7 @@ function handleAdvanceMonth() {
 
 
 function handleEmployeeAction(event) {
-  const train=event.target.closest("[data-train]");if(train){const e=state.employees.find(x=>x.id===train.dataset.train);if(!e)return;const dialog=document.getElementById("training-dialog");dialog.dataset.employee=e.id;document.getElementById("training-title").textContent="Train "+e.name;document.getElementById("training-details").textContent="2 months · $"+trainingCost(state).toLocaleString()+" · +8 selected skill (general improves overall skill).";document.getElementById("training-error").textContent="";document.getElementById("training-course").value="general";dialog.showModal();return;}
+  const train=event.target.closest("[data-train]");if(train){const e=state.employees.find(x=>x.id===train.dataset.train);if(!e)return;const dialog=document.getElementById("training-dialog");dialog.dataset.employee=e.id;document.getElementById("training-title").textContent="Train "+e.name;document.getElementById("training-details").textContent="2 months · $"+trainingCost(state).toLocaleString()+" · +8 selected skill (general improves overall skill).";document.getElementById("training-error").textContent="";document.getElementById("training-course").value="general";updateTrainingSkill();dialog.showModal();return;}
   const promote=event.target.closest("[data-promote]");if(promote){if(!confirm("Promote employee with a 10% salary increase?"))return;const r=promoteEmployee(state,promote.dataset.promote);if(!r.ok)alert(r.reason);else persistAndRender();return;}
   const button=event.target.closest("[data-fire-employee]");
   if(!button)return;
@@ -142,16 +142,21 @@ for(let year=currentYear;year>=1998;year-=1){const option=document.createElement
 if(state){renderDashboard(state);showDashboard();}else{showSetup();}
 
 // Keep all panels mounted so existing forms and event handlers remain intact.
+let activeMenu="";
+let menuTransition;
 function selectManagementTab(tab,sub) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
   const panels=[...document.querySelectorAll("[data-screen]")];
   const subs=[...new Set(panels.filter(p=>p.dataset.screen===tab).map(p=>p.dataset.sub).filter(Boolean))];
   if(tab==="organization"){const order=["Departments","Recruitment","HR","Finance","Headquarters","Facilities"];subs.sort((a,b)=>order.indexOf(a)-order.indexOf(b));}
   sub=subs.includes(sub)?sub:subs[0];
+  const key=tab+":"+sub;const changed=key!==activeMenu;activeMenu=key;
   const nav=document.getElementById("management-subtabs");nav.replaceChildren();nav.hidden=subs.length<2;
   for(const name of subs){const b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",String(name===sub));b.addEventListener("click",()=>selectManagementTab(tab,name));nav.append(b);}
   for(const panel of panels)panel.hidden=panel.dataset.screen!==tab || (!!panel.dataset.sub && panel.dataset.sub!==sub);
-  document.getElementById("management-content").scrollTop=0;
+  const content=document.getElementById("management-content");
+  if(changed){content.scrollTop=0;menuTransition?.cancel();if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&content.animate){menuTransition=content.animate([{opacity:.35,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],{duration:220,easing:"cubic-bezier(.2,.75,.25,1)"});}}
+
 }
 for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => selectManagementTab(button.dataset.tab));
 selectManagementTab("overview");
@@ -168,3 +173,6 @@ document.getElementById("generate-candidates").addEventListener("click",()=>{if(
 document.getElementById("candidate-list").addEventListener("click",e=>{const b=e.target.closest("[data-hire-candidate]");if(!b||!state)return;const r=hireCandidate(state,b.dataset.hireCandidate);document.getElementById("hire-error").textContent=r.ok?"":r.reason;if(r.ok)persistAndRender();});
 
 document.getElementById("training-cancel").addEventListener("click",()=>document.getElementById("training-dialog").close());document.getElementById("training-confirm").addEventListener("click",()=>{const d=document.getElementById("training-dialog");const r=startTraining(state,d.dataset.employee,document.getElementById("training-course").value);if(!r.ok){document.getElementById("training-error").textContent=r.reason;return;}d.close();persistAndRender();});
+
+function updateTrainingSkill(){const d=document.getElementById("training-dialog"),k=document.getElementById("training-course").value,e=state?.employees.find(x=>x.id===d.dataset.employee);const preview=document.getElementById("training-skill-preview");const v=k==="general"?e?.skill:e?.skills?.[k];preview.className="training-skill skill-"+k.toLowerCase();preview.textContent=k+": "+(v??0)+" → "+Math.min(100,(v??0)+8);}
+document.getElementById("training-course").addEventListener("change",updateTrainingSkill);
