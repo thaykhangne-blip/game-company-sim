@@ -10,6 +10,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 
 test('pending marks follow only the current unfinished stage, including a not-yet-designed gacha', t => {
   const { state, fields } = gameFixture(t, 1);
+  state.ui.devTab = 'overview';
   state.gacha = null;
   const story = stagedJob('story', 20, 'Story');
   state.jobs['a:story'] = story;
