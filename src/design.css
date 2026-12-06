@@ -1,0 +1,206 @@
+/* Development choices and their delivered impact share the game's theme. */
+#md > .design-dialog {
+  max-width: 960px;
+}
+
+.stage-config fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 20px 0;
+  border: 0;
+}
+
+.stage-config legend {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.design-brief {
+  color: var(--mu);
+  line-height: 1.5;
+}
+
+.design-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.design-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.design-option input {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.design-option-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 38px 14px 14px;
+  border: 2px solid var(--pn2);
+  border-radius: 14px;
+  background: #ffffff04;
+  transition: border-color .18s, background .18s;
+}
+
+.design-option:hover .design-option-body {
+  background: #ffffff09;
+}
+
+.design-option input:checked + .design-option-body {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, var(--pn));
+}
+
+.design-option input:focus-visible + .design-option-body {
+  outline: 2px solid var(--g);
+  outline-offset: 3px;
+}
+
+.design-description {
+  color: var(--mu);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.design-effects {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.design-effect {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #ffffff08;
+  font-size: 12px;
+}
+
+.design-resources {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--g);
+}
+
+.design-quote {
+  padding: 16px;
+  border: 1px solid var(--brand);
+  border-radius: 14px;
+  background: var(--pn2);
+}
+
+.design-quote h3 {
+  margin: 0 0 10px;
+}
+
+.design-quote-metrics,
+.design-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.design-quote-metrics > div,
+.design-impact-grid > div {
+  padding: 10px;
+  border-radius: 10px;
+  background: #ffffff07;
+}
+
+.design-quote-metrics span,
+.design-impact-grid span {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.design-quote-metrics strong,
+.design-impact-grid b {
+  display: block;
+  margin-top: 4px;
+  font-size: 21px;
+}
+
+.design-quote-metrics small {
+  display: block;
+  color: var(--mu);
+  margin-top: 3px;
+}
+
+.design-forecast {
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 10px;
+  background: #ffffff06;
+  font-size: 13px;
+}
+
+.design-history summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.design-history > div {
+  max-height: 340px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.design-history article {
+  padding: 10px 0;
+  border-top: 1px solid #ffffff12;
+  font-size: 13px;
+}
+
+.design-history p {
+  margin: 5px 0;
+  color: var(--mu);
+}
+
+.stage-design-effects .design-effect {
+  font-size: 11px;
+}
+
+.design-dialog .modal-actions {
+  position: sticky;
+  bottom: -20px;
+  padding: 12px 0;
+  margin: 12px 0 -20px;
+  background: var(--pn);
+  border-top: 1px solid var(--pn2);
+}
+
+.design-dialog .modal-actions button {
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .design-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #md > .design-dialog {
+    padding: 16px;
+  }
+
+  .design-dialog .modal-actions {
+    bottom: -16px;
+    margin-bottom: -16px;
+  }
+}

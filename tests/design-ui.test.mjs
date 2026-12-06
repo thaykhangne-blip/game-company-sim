@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runtime, init } from '../src/state.js';
+import { ASP, UPDATE_TYPES } from '../src/config.js';
+import { stagedJob } from '../src/development.js';
+import { stageCatalog, quoteDesign } from '../src/design.js';
+import { configureStage, refreshDesignQuote, designImpactCard } from '../src/design-ui.js';
+import { mc, stageView, V } from '../src/ui.js';
+
+function interfaceFixture(t) {
+  const originals = ['document', 'matchMedia'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const previousRuntime = { tab: runtime.tab, modalOpen: runtime.modalOpen, MB: runtime.MB };
+  const elements = new Map(['#md', '#main', '#top', '#nav', '#side', '#wrap', '#feed', '#hint', '#stage-quote', '#stage-error']
+    .map(key => [key, { innerHTML: '', textContent: '', hidden: true, style: {} }]));
+  elements.set('#stage-config', { dataset: { jobKey: 'a:gameplay', stageIndex: '0' } });
+  elements.set('#md .modal-actions button', { disabled: false });
+  const selection = { approach: '', priority: 'balanced' };
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    querySelector(selector) {
+      if (selector === 'input[name="stage-approach"]:checked') return { value: selection.approach };
+      if (selector === 'input[name="stage-priority"]:checked') return { value: selection.priority };
+      return elements.get(selector) ?? null;
+    },
+    querySelectorAll: () => [],
+    documentElement: { style: { setProperty() {} } }
+  } });
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+  t.after(() => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+    Object.assign(runtime, previousRuntime);
+  });
+  init();
+  runtime.tab = 'dev';
+  runtime.S.ph = 1;
+  runtime.S.g = { n: 'UI Test', logo: '⭐', col: '#7c5cff', mon: 1 };
+  runtime.S.inv = Object.fromEntries(ASP.map(([key]) => [key, 1]));
+  const job = runtime.S.jobs['a:gameplay'] = stagedJob('gameplay', 20, 'Gameplay');
+  selection.approach = stageCatalog('a:gameplay', job, 0).options.find(option => option.cost === 0).id;
+  return { elements, selection, job };
+}
+
+test('configuration presents six approaches and four priorities with no custom text field', t => {
+  const { elements } = interfaceFixture(t);
+  configureStage('a:gameplay', 0);
+  const html = elements.get('#md').innerHTML;
+  assert.equal((html.match(/name="stage-approach"/g) || []).length, 6);
+  assert.equal((html.match(/name="stage-priority"/g) || []).length, 4);
+  assert.doesNotMatch(html, /stage-custom|Custom approach|type="text"/);
+  assert.match(html, /design-dialog/);
+  assert.match(elements.get('#stage-quote').innerHTML, /Stage workload/);
+  assert.match(elements.get('#stage-quote').innerHTML, /Satisfaction/);
+  assert.match(elements.get('#stage-quote').innerHTML, /Banner sales/);
+  assert.equal(elements.get('#md').hidden, false);
+});
+
+test('the configuration action applies the current preview and closes its modal', t => {
+  const { elements, selection, job } = interfaceFixture(t);
+  configureStage('a:gameplay', 0);
+  selection.priority = 'collector-focus';
+  refreshDesignQuote();
+  const quote = quoteDesign(runtime.S, 'a:gameplay', 0, selection.approach, selection.priority);
+  const before = runtime.S.cash;
+  mc(0);
+  assert.equal(runtime.S.cash, before - quote.cost);
+  assert.equal(job.stages[0].need, quote.need);
+  assert.equal(job.stages[0].design.priorityId, selection.priority);
+  assert.equal(elements.get('#md').hidden, true);
+});
+
+test('unaffordable configuration stays open with an explanation and no charge', t => {
+  const { elements, selection, job } = interfaceFixture(t);
+  configureStage('a:gameplay', 0);
+  runtime.S.cash = 0;
+  selection.priority = 'collector-focus';
+  refreshDesignQuote();
+  assert.equal(elements.get('#md .modal-actions button').disabled, true);
+  mc(0);
+  assert.equal(runtime.S.cash, 0);
+  assert.equal(job.stages[0].approved, undefined);
+  assert.equal(elements.get('#md').hidden, false);
+  assert.match(elements.get('#stage-error').textContent, /cannot afford/);
+  assert.match(elements.get('#stage-quote').innerHTML, /more to approve/);
+});
+
+test('live update and QA configuration buttons address their real jobs', () => {
+  init();
+  const event = { need: 24, prog: 0, lb: 'Seasonal event', designGroup: 'update:event',
+    stages: UPDATE_TYPES.event.stages.map(([name, role, weight]) => ({ name, role, need: 24 * weight / 100 })) };
+  event.prog = event.stages[0].need + event.stages[1].need;
+  const html = stageView(event, 'update:7');
+  assert.match(html, /configureStage\('u:7',2\)/);
+  assert.doesNotMatch(html, /configureStage\('update:7'/);
+  const qa = { need: 30, prog: 0, stages: [{ name: 'QA and polish', role: 'eng', need: 30 }] };
+  assert.match(stageView(qa, 'qa'), /configureStage\('qa',0\)/);
+});
+
+test('overlapping update plans are clearly provisional in the impact card', () => {
+  init();
+  runtime.S.ph = 3;
+  for (const id of [1, 2]) {
+    const job = runtime.S.jobs['u:' + id] = { need: 24, prog: 0, lb: 'Seasonal event', designGroup: 'update:event',
+      stages: UPDATE_TYPES.event.stages.map(([name, role, weight]) => ({ name, role, need: 24 * weight / 100 })) };
+    const option = stageCatalog('u:' + id, job, 0).options[id - 1];
+    job.stages[0].approved = true;
+    job.stages[0].design = { catalogKey: 'update:event:0', optionId: option.id, priorityId: 'balanced' };
+  }
+  const html = designImpactCard();
+  assert.match(html, /Projected impact/);
+  assert.match(html, /Updates of the same type overlap/);
+  assert.match(html, /last update to finish determines/);
+  assert.doesNotMatch(html, /After queued work finishes/);
+});
+
+test('banner editor displays the configured rate used by the sales system', () => {
+  init();
+  runtime.S.ph = 2;
+  runtime.S.lw = 3;
+  runtime.S.gacha = { rate: 1.2, access: 'Earned and purchased' };
+  runtime.S.items = [{ id: 1, n: 'Test hero', e: '✦', r: 5, done: 1 }];
+  const html = V.ban();
+  assert.match(html, /5★ rate: <b>1.2%<\/b>/);
+  assert.doesNotMatch(html, /id="br"/);
+  assert.match(html, /Completed development choices modify paid banner sales/);
+});
