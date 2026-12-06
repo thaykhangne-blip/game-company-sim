@@ -1,3 +1,4 @@
+import { ensureIndustry } from "../systems/industry.js";
 import {
   SAVE_KEY, STARTING_CASH, STARTING_REPUTATION,
   STARTING_DEPARTMENTS, MONTHLY_OVERHEAD
@@ -6,13 +7,13 @@ import { syncDepartments } from "../systems/people.js";
 
 export function createCompany(setup) {
   const state = {
-    version: 4,
+    version: 5,
     company: { ...setup },
     calendar: { year: setup.foundingYear, month: 1, monthCount: 0 },
     finance: {
       cash: STARTING_CASH, companyValue: 2_400_000,
       revenueThisMonth: 0, expensesThisMonth: 0,
-      totalRevenue: 0, totalExpenses: 0, history: [], profitThisMonth: 0,
+      totalRevenue: 0, totalExpenses: 0, history: [], profitThisMonth: 0, pendingCapitalSpend: 0, totalCapitalSpend: 0,
       monthlyOverhead: MONTHLY_OVERHEAD
     },
     reputation: STARTING_REPUTATION,
@@ -24,6 +25,7 @@ export function createCompany(setup) {
     project: null,
     log: [{ type: "system", message: "Company established. The founder is the only employee. Operations begin from a home office." }]
   };
+  ensureIndustry(state);
   syncDepartments(state);
   return state;
 }
@@ -48,7 +50,10 @@ export function loadState() {
         if (!state.office) state.office = { upgrades: [] };
         if (!state.location) state.location = { id: "home", name: "Home Office", monthlyCost: 0, capacity: 3 };
         if (!Array.isArray(state.projects)) state.projects = state.project ? [{ id: "legacy-project", name: state.project.name || "Legacy Project", genre: "Action RPG", platform: "PC", scope: "medium", stage: state.project.progress >= 100 ? "Ready to Release" : "Production", stageProgress: state.project.progress || 0, overallProgress: state.project.progress || 0, budget: state.project.allocatedBudget || 220000, spent: state.project.spent || 0, quality: 50, assignedEmployeeIds: state.employees.filter(e => e.departmentId === "development").map(e => e.id), monthsInDevelopment: 0, qaScore: null }] : [];
-        state.version = 4;
+        state.version = 5;
+        state.finance.pendingCapitalSpend ??= 0;
+        state.finance.totalCapitalSpend ??= 0;
+        ensureIndustry(state);
         state.finance.history ??= [];
         state.finance.profitThisMonth ??= state.finance.revenueThisMonth - state.finance.expensesThisMonth;
         syncDepartments(state);
