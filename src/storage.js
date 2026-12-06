@@ -11,6 +11,8 @@ import { validReleasePlanningState, migrateReleasePlanning, reconcileReleasePlan
 import { migratePlayerEconomy, validatePlayerEconomyState } from './player-economy.js';
 import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
 import { validResearchProductionSnapshot } from './research-progression.js';
+import { migrateQuality, validateQualityState } from './quality.js';
+import { migrateMarketingState, validateMarketingState } from './marketing.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -90,7 +92,8 @@ function validCoreState(state) {
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production) &&
       optional(update.researchSnapshot, validResearchProductionSnapshot)))) return false;
-  return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state);
+  return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state) &&
+    validateQualityState(state) && validateMarketingState(state);
 }
 
 function normalizeLegacyFields(state) {
@@ -139,6 +142,8 @@ function load(json) {
     reconcileReleasePlanning(state);
     migratePlayerEconomy(state);
     migrateGachaPulls(state);
+    migrateQuality(state);
+    migrateMarketingState(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };

@@ -1,5 +1,6 @@
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
+import { qualityJobReady } from './quality.js';
 
 const EPSILON = 1e-8;
 const round = (value, digits = 2) => Number(value.toFixed(digits));
@@ -130,7 +131,7 @@ function approveDesign(state, jobKey, index, optionId, priorityId = 'balanced') 
 
 function releaseDesigns(state, jobKey, job) {
   if (!Array.isArray(job?.stages) || !Number.isFinite(job.prog) || !Number.isFinite(job.need) ||
-      job.need <= 0 || job.prog < job.need - EPSILON) return 0;
+      job.need <= 0 || job.prog < job.need - EPSILON || !qualityJobReady(job)) return 0;
   if (!isRecord(state.designDelivered)) state.designDelivered = {};
   let changed = 0;
   for (const [index, stage] of job.stages.entries()) {

@@ -5,6 +5,7 @@ import { createRosterJob } from '../src/roster-production.js';
 import { stageCatalog } from '../src/design.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
+import { finishReleaseQATest } from '../src/quality.js';
 import { availableReleaseContent, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
   completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
   reconcileReleasePlanning, validReleasePlanningState } from '../src/release-planning.js';
@@ -64,6 +65,7 @@ function passQA(state, plan) {
   assert.equal(started.ok, true, started.error);
   const job = state.jobs['releaseqa:' + plan.id];
   job.prog = job.need;
+  assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
   assert.equal(completeReleaseQA(state, plan.id).ok, true);
 }
 
@@ -149,7 +151,10 @@ test('release QA is finite engineer work and cannot be passed early, restarted o
   assert.equal(startReleaseQA(state, plan.id).ok, false);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   assert.equal(JSON.stringify(state), before);
-  qa.prog = qa.need; assert.equal(completeReleaseQA(state, plan.id).ok, true);
+  qa.prog = qa.need;
+  assert.equal(completeReleaseQA(state, plan.id).ok, false, 'work alone cannot bypass the saved testing gate');
+  assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
+  assert.equal(completeReleaseQA(state, plan.id).ok, true);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
   const passed = JSON.stringify(state);
   assert.equal(completeReleaseQA(state, plan.id).ok, false);

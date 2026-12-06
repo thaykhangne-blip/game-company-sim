@@ -12,6 +12,7 @@ import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
+import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -46,15 +47,28 @@ function work() {
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
+  // Use the stage captured before work was allocated. A failed boundary test
+  // extends that stage before completion can release its designs or content.
+  for (const [key, current] of Object.entries(active)) {
+    const job = runtime.S.jobs[key];
+    if (!job || job.qualityManaged !== true || !current) continue;
+    const result = finishStageTest(runtime.S, key, current.index);
+    if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
+    else if (result.changed && result.record?.defects > 0) news('✔ ' + esc(job.lb) + ': ' + esc(result.feedback));
+  }
   for (const key of Object.keys(runtime.S.jobs)) {
     const job = runtime.S.jobs[key];
     if (job.prog < job.need) continue;
     if (job.releaseReady) continue;
     if (key.startsWith('releaseqa:')) {
+      const quality = finishReleaseQATest(runtime.S, Number(key.slice(10)));
+      if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
+      if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
       if (result.ok) news('✔ Release QA passed. Choose a release week and publish from Development → Updates.');
       continue;
     }
+    if (!qualityJobReady(job)) continue;
     if (runtime.S.ph === 3 && job.releaseManaged === true) {
       if (completeReleaseContent(runtime.S, key, job, { roll: rnd() })) {
         news('✔ ' + esc(job.lb) + ' development finished. Add it to a release plan in Development → Updates.');
@@ -135,6 +149,7 @@ function live() {
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
+  const composition = rosterComposition(runtime.S);
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125);
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
@@ -164,7 +179,7 @@ function live() {
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
   const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier *
-    (banners.length ? poolAppeal / banners.length : 1) });
+    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);
@@ -184,7 +199,7 @@ function live() {
   runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta);
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
@@ -224,7 +239,7 @@ function commissionUpdate(type, featureId) {
   runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false, researchSnapshot: { ...quote, sources: [...quote.sources] },
     ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
   runtime.S.jobs['u:' + id] = {
-    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, researchSnapshot: quote,
+    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, qualityManaged: true, researchSnapshot: quote,
     stages: (feature?.stages || update.stages).map(([name, role, weight]) => ({
       name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100
     }))

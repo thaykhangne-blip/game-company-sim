@@ -287,6 +287,7 @@ function commission(t) {
   runtime.S.cash -= quote.cost;
   runtime.S.items.push(item);
   runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
+  runtime.S.jobs[rosterJobKey(item.id)].qualityManaged = true;
   if (runtime.S.ph === 3) {
     const job = runtime.S.jobs[rosterJobKey(item.id)];
     job.releaseManaged = true;

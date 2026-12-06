@@ -5,6 +5,7 @@ import { runtime, init } from '../src/state.js';
 import { mc, mclose } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 import { saveReleasePlan, availableReleaseContent, releaseReadiness, completeReleaseContent, completeReleaseQA } from '../src/release-planning.js';
+import { finishReleaseQATest } from '../src/quality.js';
 import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
 
@@ -86,6 +87,7 @@ function passQA(state, release) {
   const job = state.jobs['releaseqa:' + release.id];
   assert.ok(job);
   job.prog = job.need;
+  assert.equal(finishReleaseQATest(state, release.id, { roll: 1 }).status, 'passed');
   const result = completeReleaseQA(state, release.id);
   assert.equal(result.ok, true, result.error);
   assert.equal(releaseReadiness(state, release).qaPassed, true);

@@ -8,6 +8,7 @@ import {
 } from './roster-production.js';
 import { stageReconfigurationSummary } from './design-ui.js';
 import { modal, hud, R, bars } from './ui.js';
+import { qualityPriorityPreview, stageQualityFeedback } from './quality-ui.js';
 
 const amount = value => Math.round(value * 100) / 100;
 const signed = value => (value > 0 ? '+' : '') + amount(value);
@@ -110,6 +111,7 @@ function refreshRosterStageQuote(clearError = true) {
     '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - cost) :
       'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
+    qualityPriorityPreview(runtime.S.jobs[rosterJobKey(id)], quote.priorityId) +
     (!staff ? '<p class="bad">No production specialist is available for this stage. Hire staff in Development before it can progress.</p>' : '') +
     '<p class="mu">Baseline approaches are included in the commission. Staff share weekly capacity with other jobs, and each stage needs its own approval.</p>' +
     rosterQualityPanel(item, { quality: quote.projectedQuality, planned: true, characterRole: quote.characterRole });
@@ -185,6 +187,7 @@ function rosterCard(item) {
       'Production specialist: ' + esc(ROLE[active.role]) + '<br>' + amount(progress.prog) + ' / ' + amount(progress.need) + ' pts</p>' :
       '<p class="mu">Power ' + amount(item.pw || 0) + ' · ' + amount(progress.need) + ' work points delivered</p>') +
     (item.done ? '<div class="design-effects">' + effectChips(impact) + '</div>' : '') +
+    (active?.qualityTest?.status === 'rework' ? stageQualityFeedback(runtime.S.jobs[rosterJobKey(item.id)], progress.index) : '') +
     (item.releasePending ? '<p class="mu">Add this completed member to a release plan in Updates. Banner sales begin after publication.</p><button class="bt" onclick="selectDevelopmentTab(\'updates\')">Plan release</button>' : '') +
     '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
       '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="configureRosterStage(' + item.id + ',' + progress.index + ')">' +

@@ -1,6 +1,7 @@
 import { RO } from './config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from './roster-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
+import { qualityJobReady } from './quality.js';
 
 const EPSILON = 1e-8;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -177,7 +178,7 @@ function completeRosterJob(state, key, roll = .5) {
   if (!item || item.done || !job || job.itemId !== item.id ||
       !Number.isFinite(job.need) || !Number.isFinite(job.prog) || job.need <= 0 ||
       job.prog < job.need - EPSILON || !job.stages?.length ||
-      job.stages.some(stage => !stage.approved)) return null;
+      job.stages.some(stage => !stage.approved) || !qualityJobReady(job)) return null;
   item.quality = rosterQuality(state, item);
   item.done = 1;
   item.need = job.need;

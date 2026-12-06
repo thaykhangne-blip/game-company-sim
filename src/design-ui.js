@@ -4,6 +4,7 @@ import { ASP, ASPECT_STAGES, GACHA_STAGES, UPDATE_TYPES } from './config.js';
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageCatalog, stageDesignKey, quoteDesign, approveDesign, designImpact, canConfigureDesign } from './design.js';
 import { modal, hud, R } from './ui.js';
+import { qualityPriorityPreview } from './quality-ui.js';
 
 const amount = value => Math.round(value * 100) / 100;
 const signed = value => (value > 0 ? '+' : '') + amount(value);
@@ -95,6 +96,7 @@ function refreshDesignQuote(clearError = true) {
     '<p class="design-effects">' + effectChips(quote.satisfaction, quote.sales) + '</p>' +
     '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
+    qualityPriorityPreview(runtime.S.jobs[key], quote.priorityId) +
     '<p class="mu">These effects activate when ' + esc(runtime.S.jobs[key].lb) + ' finishes. Approach and priority work multipliers combine.</p>' +
     '<div class="design-forecast"><b>Projection with this choice and approved work</b><div class="design-effects">' + effectChips(forecast.satisfaction, forecast.sales) + '</div>' +
     (overlappingUpdates() ? '<p class="mu">Updates of the same type overlap. This projection includes the choice you are viewing; the last update to finish determines that type’s released effects.</p>' : '') +
