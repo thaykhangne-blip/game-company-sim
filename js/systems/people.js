@@ -1,5 +1,7 @@
+import { skillProfile } from "./talent.js";
 
 const ROLE_PAY = {
+  "Narrative Writer":4800,"Finance Analyst":5200,"Office Administrator":3500,"HR Specialist":4500,
   "Software Engineer": 6500,
   "Game Designer": 5600,
   "Producer": 6200,
@@ -13,6 +15,7 @@ const ROLE_PAY = {
 };
 
 const ROLE_DEPARTMENT = {
+  "Narrative Writer":"development","Finance Analyst":"finance","Office Administrator":"admin","HR Specialist":"hr",
   "Software Engineer": "development",
   "Game Designer": "development",
   "Producer": "development",
@@ -93,7 +96,7 @@ export function hireEmployee(state, { name, role, departmentId }) {
   const employee = {
     id: `staff-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
     name: cleanName, role, departmentId,
-    salary: ROLE_PAY[role], skill: 55, morale: 75, experience: 0
+    salary: ROLE_PAY[role], skills:skillProfile(role,55), skill: 55, morale: 75, experience: 0
   };
   state.employees.push(employee);
   syncDepartments(state);
@@ -132,3 +135,5 @@ function log(state, message, type = "system") {
   state.log.unshift({ type, message });
   state.log = state.log.slice(0, 12);
 }
+
+export function hireCandidate(s,id){const c=s.candidates?.find(c=>c.id===id);if(!c)return {ok:false,reason:"Candidate unavailable."};if(s.finance.cash<c.salary)return {ok:false,reason:"Insufficient cash for salary."};const r=hireEmployee(s,c);if(!r.ok)return r;Object.assign(r.employee,{skill:c.skill,skills:{...c.skills},salary:c.salary});s.candidates=s.candidates.filter(x=>x.id!==id);syncDepartments(s);return r;}
