@@ -189,23 +189,6 @@ function economyScreen() {
     metric('Purchased tickets', count(summary.balance.paidTickets, 1)) + '</div></section>' +
     bannerReport(summary) + shopSalesReport(summary) + gachaResultsScreen() + profileCards(summary, currency) + economyHistory(summary) + '</details>';
 }
-ts">' +
-    metric('Currency / pull', count(g.cost) + ' ' + esc(g.currency)) +
-    metric('5★ base rate', count(g.rate, 2) + '%') +
-    metric('4★ base rate', count(g.mid, 2) + '%') +
-    metric('Hard pity', g.pity ? count(g.pity) + ' pulls' : 'None') + '</div>' +
-    '<p class="mu">Featured share: ' + count(g.featured, 1) + '%. Pull access: ' + esc(g.access) +
-    '. These values are shared directly with the Gacha pipeline and live player wallets.</p>' :
-    '<p class="mu">Choose currency, pull cost, rarity rates and guarantees together when designing the Gacha system.</p>';
-  const action = production && !configured ?
-    '<button class="bt on" onclick="gachaConfig()">Configure pull cost and rates in Gacha</button>' :
-    '<button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open Gacha development</button>';
-  const locking = configured ? '<p class="mu">Core gacha rules are locked after system approval, just like completed development stages. The shop packs remain editable.</p>' :
-    state.ph === 0 ? '<p class="mu">Gacha design unlocks when production begins.</p>' : '';
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>2. Pull cost and rarity rates</h3>' +
-    '<p class="mu">One source of truth: the Gacha design also controls Economy pricing and banner outcomes.</p></div>' +
-    action + '</div>' + summary + locking + '</section>';
-}
 
 function setEconomyPolicy(id) {
   const result = setPlayerEconomyPolicy(runtime.S, id);
