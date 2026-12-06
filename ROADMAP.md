@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.8.10**.
+Current version: **0.8.11 — Advanced roster production**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -19,6 +19,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.8 | Remove the previous project's source, stylesheet and tests; replace stale documentation; declare native ES modules and provide `npm test`; target CI at the active application; restore the missing roster icon import/export |
 | 0.8.9 | Six predefined approaches and four delivery priorities across 47 development steps; cost/work/effect previews; approval gates for gacha, QA and live updates; shipped choices affect satisfaction and paid banner sales; capped effects, replacement rules, save migration and design regression coverage; banner editor uses the approved gacha-system rate |
 | 0.8.10 | Align gacha, roster creation and framework dialogs with the mechanics modal: numbered frames, stacked labels, responsive field rows, optional-feature cards and consistent production summaries |
+| 0.8.11 | Individual eight-stage character and six-stage weapon pipelines; 84 predefined approaches and four roster priorities; character combat-role selection at commission and concept approval, retained through production and quality reports; specialist capacity sharing, approval quotes, animated progress, release readiness and retained quality reports; bounded featured-item sales and delayed reception effects; shared-queue migration preserving old progress, costs and completed items; roster and launch/live regression coverage |
 
 ## Remaining work
 
@@ -32,7 +33,8 @@ Merge completed increments into `main` and update this roadmap with each increme
 ### Development and roster
 
 - [ ] Add quality gates, feedback and rework to individual development steps.
-- [ ] Give roster items individual production stages and improve launch roster balancing.
+- [x] Give characters and weapons individual production stages, approvals and release quality reports.
+- [ ] Improve launch roster balancing across roles, elements, weapon types and release timing.
 - [ ] Deepen QA, marketing and launch readiness.
 - [ ] Balance the expanded design catalog across affordable, player-focused and sales-focused strategies.
 
@@ -51,9 +53,11 @@ Merge completed increments into `main` and update this roadmap with each increme
 ## Current implementation boundaries
 
 - The active application is `index.html` plus `src/`, using vanilla HTML, CSS and JavaScript. It simulates days automatically at the selected speed and processes shared work and payroll weekly.
-- One game is managed at a time. Staff are role counts, and commissioned roster items share a work queue.
-- Stage approaches are predefined. Approval charges the displayed extra cost and updates workload; effects activate when the whole job is delivered. Aspect improvements and later updates of the same type replace earlier design effects. Aggregate limits are ±20 satisfaction points and ±50% paid banner sales.
-- Gacha settings are stored, but revenue remains an aggregate model. The 5-star rate, access choice and delivered designs affect banners; individual pulls, currency spending, pity and featured guarantees are not simulated yet. Design multipliers affect the paid banner component, with no paid banner sales for earned-only access or no active banner.
-- The `gachaTycoon080` save namespace is unchanged. Earlier v0.8.x stages preserve their started progress, and legacy custom labels remain neutral. Saves from the previous monthly simulation are not migrated.
+- One game is managed at a time. Staff are role counts. Each commissioned character or weapon has its own `r:<item id>` job, and all eligible jobs share the studio's weekly specialist capacity. Each sequential roster stage needs approval and at least one weekly work cycle.
+- The 47 game development catalogs and 14 roster catalogs each offer six predefined approaches. Approval charges the displayed extra cost once and updates workload; every roster stage includes a free baseline within its existing commission budget. Character pipelines have eight stages, weapon pipelines six. Cards and dialogs show progress, readiness, committed cost, quality forecasts and completed production history.
+- Global development effects activate when the whole job is delivered. Aspect improvements and later updates of the same type replace earlier design effects. Aggregate global limits remain ±20 satisfaction points and ±50% paid banner sales.
+- Individual quality begins at 60/100 for visual appeal, identity, combat quality and polish, bounded to 0–100. Completed featured-item visual appeal and identity modify paid banner sales by up to ±25%; combat quality and polish modify the satisfaction target by up to ±6 points after seven live banner days and while that banner remains active. These modifiers are separate from global development effects and do not stack across unfeatured roster items. Rarity and commissioned feature effects on power/hype remain unchanged.
+- Gacha settings are stored, but revenue remains an aggregate model. The 5-star rate, access choice, delivered designs and finished featured-item quality affect banners; individual pulls, currency spending, pity and featured guarantees are not simulated yet. Sales multipliers affect only the paid banner component, with no paid banner sales for earned-only access or no active banner. Unfinished roster quality has no live effect.
+- The `gachaTycoon080` save namespace is unchanged. Earlier shared roster progress is mapped to individual items in order, started stages are preserved without retroactive charges, and completed legacy items retain their power and banner readiness with neutral new quality effects. Repeated migration preserves these results. Earlier custom development labels remain neutral. Saves from the previous monthly simulation are not migrated.
 - The previous monthly game's code and roadmap remain available in Git history. Its office, employee and multi-project systems are not part of the current application.
-- Existing module checks are a starting point. Test results and browser verification should be reported separately from feature completion.
+- Domain tests and UI action checks with DOM stubs cover approvals, capacity sharing, release timing, migration and a launch/live scenario. They are not browser tests. Test results and browser verification should be reported separately from feature completion.

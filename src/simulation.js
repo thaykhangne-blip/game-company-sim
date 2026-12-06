@@ -3,6 +3,7 @@ import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame } from './development.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
+import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -11,6 +12,7 @@ function post(t,s,a){runtime.S.posts.unshift({t:'"'+t+'" - @'+pick(NM),s,a});run
 function work() {
   if (runtime.S.ph < 1) return;
   migrateStages();
+  if (runtime.S.rosterVersion !== 1 || runtime.S.jobs.roster) migrateRosterState(runtime.S);
   const active = Object.fromEntries(Object.entries(runtime.S.jobs).map(([key, job]) =>
     [key, job.stages ? currentStage(job) : null]));
   for (const role of ['des', 'art', 'eng', 'cm']) {
@@ -25,6 +27,7 @@ function work() {
       const current = active[key];
       if (!current || current.stage.role !== role) return false;
       const index = current.index ?? job.stages.indexOf(current.stage);
+      if (key.startsWith('r:')) return !!rosterCatalog(job, index) && current.stage.approved;
       return !stageCatalog(key, job, index) || current.stage.approved;
     });
     for (const key of eligible) {
@@ -37,6 +40,12 @@ function work() {
   for (const key of Object.keys(runtime.S.jobs)) {
     const job = runtime.S.jobs[key];
     if (job.prog < job.need) continue;
+    if (key.startsWith('r:')) {
+      const item = completeRosterJob(runtime.S, key, rnd());
+      if (item) news('✔ Finished ' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ ' +
+        (item.t[1] === 'w' ? 'weapon' : 'character') + '). Production quality is ready to review in Roster.');
+      continue;
+    }
     // Choices reach players only when the whole aspect, system or update ships.
     if (key !== 'qa' || !runtime.S.qa) releaseDesigns(runtime.S, key, job);
     if (key.startsWith('a:')) {
@@ -67,20 +76,6 @@ function work() {
       news('✔ QA and polish finished.');
     }
   }
-  const roster = runtime.S.jobs.roster;
-  if (roster) {
-    let cumulative = 0;
-    for (const item of runtime.S.items) {
-      cumulative += item.need;
-      if (!item.done && roster.prog >= cumulative) {
-        item.done = 1;
-        item.pw = Math.min(100, Math.round((item.r === 5 ? 60 : 40) + rnd() * 8 +
-          ((runtime.S.q.gameplay || 0) + (runtime.S.q.art || 0)) * 2 + (item.appeal || 0)));
-        news('✔ Designed ' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ ' +
-          (item.t[1] === 'w' ? 'weapon' : 'character') + ').');
-      }
-    }
-  }
 }
 function social(){
  if(runtime.S.ph==2&&runtime.S.mk>0)post('so hyped for '+runtime.S.g.n+', wishlisted!',1);
@@ -88,25 +83,36 @@ function social(){
  const rec=ASP.map(a=>[a[0],(runtime.S.q[a[0]]||0)*20]).sort((x,y)=>x[1]-y[1]);
  rec.slice(0,2).forEach(r=>{if(r[1]<65){runtime.S.cmp[r[0]]=(runtime.S.cmp[r[0]]||0)+Math.round(runtime.S.mau/400*(65-r[1])/65)+1;post(BAD[r[0]],-1,r[0])}});
  const b=rec[rec.length-1];if(b[1]>=70)post(GOOD[b[0]],1,b[0]);
- const ab=runtime.S.bans.find(x=>x.id==runtime.S.act);if(ab)post(ab.rate<.6?'these banner rates are brutal':'fair rates on this banner, thank you',ab.rate<.6?-1:1)}
+ const ab=runtime.S.bans.find(x=>x.id==runtime.S.act);
+ if(ab){
+  post(ab.rate<.6?'these banner rates are brutal':'fair rates on this banner, thank you',ab.rate<.6?-1:1);
+  const item=runtime.S.items.find(item=>item.id===ab.item),impact=rosterImpact(item);
+  if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(impact.satisfaction)>=1)
+   post(esc(item.n)+(impact.satisfaction>0?' feels well balanced and polished':' needs more combat tuning and polish'),impact.satisfaction>0?1:-1,'roster');
+ }
+}
 function live() {
-  const banner = runtime.S.bans.find(item => wk() >= item.s && wk() < item.s + item.w);
+  const banner = runtime.S.bans.find(banner => wk() >= banner.s && wk() < banner.s + banner.w &&
+    runtime.S.items.some(item => item.id === banner.item && item.done));
+  const featured = banner ? runtime.S.items.find(item => item.id === banner.item) : null;
   if (banner && runtime.S.act !== banner.id) {
     runtime.S.act = banner.id;
-    const item = runtime.S.items.find(item => item.id === banner.item);
-    runtime.S.hype = 25 + item.pw * .8;
-    news('🎟 Banner live: ' + item.e + ' ' + esc(item.n) + ' (' + banner.rate + '% 5★ rate).');
+    runtime.S.hype = 25 + featured.pw * .8;
+    news('🎟 Banner live: ' + featured.e + ' ' + esc(featured.n) + ' (' + banner.rate + '% 5★ rate).');
   }
+  if (banner && !Number.isFinite(banner.startedDay)) banner.startedDay = runtime.S.d;
   if (!banner) { runtime.S.act = 0; runtime.S.hype = 0; }
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
+  const roster = rosterImpact(featured);
+  const reception = banner && runtime.S.d - banner.startedDay >= 7 ? roster.satisfaction : 0;
   const paidAccess = runtime.S.gacha?.access === 'Earned only' ? 0
     : runtime.S.gacha?.access === 'Tickets only' ? .65 : 1;
   const bannerDemand = banner ? runtime.S.hype / 40 * (.4 / banner.rate + .4) * paidAccess : 0;
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125);
   // The sales modifier affects paid banner demand, not baseline daily revenue.
-  runtime.S.bannerRevenue = baseRevenue * bannerDemand * impact.multiplier;
+  runtime.S.bannerRevenue = baseRevenue * bannerDemand * impact.multiplier * roster.multiplier;
   const revenue = baseRevenue + runtime.S.bannerRevenue;
   runtime.S.drev = revenue;
   runtime.S.cash += revenue;
@@ -117,7 +123,7 @@ function live() {
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
   runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
-    (banner ? 4 : 0) - (banner && banner.rate < .6 ? 3 : 0));
+    (banner ? 4 : 0) - (banner && banner.rate < .6 ? 3 : 0) + reception);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){const k=pay();runtime.S.cash-=k;runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);

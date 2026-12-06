@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.10 — Configuration layouts.** Gacha, roster creation and combat-framework setup use numbered frames, aligned fields and summaries that match the development mechanics dialog. The active application uses `index.html` and `src/`.
+**Current version: v0.8.11 — Advanced roster production.** Characters and weapons now have individual, configurable production pipelines, specialist workloads, animated progress, and release quality that influences their featured banner sales and reception. The active application uses `index.html` and `src/`.
 
 ## Run locally
 
@@ -19,18 +19,19 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open or the page is hidden.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
 - **Specialist production:** choose investment levels for gameplay, story, art, audio, technology and community. Each aspect has five sequential stages, with work shared among eligible jobs for each staff role.
-- **Stage design:** choose among six approaches written for each step and four delivery priorities. The configuration preview shows added cost, workload and satisfaction/banner sales effects before approval. Free-text custom stage approaches have been removed.
+- **Stage design:** choose among six approaches written for each step and four delivery priorities. The configuration preview shows added cost, workload and projected effects before approval. Free-text custom stage approaches have been removed.
 - **Detailed roster:** create 4-star or 5-star characters and weapons with names, styles, concepts, complexity and optional features. Characters require defined elements, combat roles and weapon types; weapons require functions and weapon types, with no element. Editable packages inspired by Genshin Impact, Honkai: Star Rail and Wuthering Waves provide starting categories.
+- **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
 - **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share and carryover. Complete the gacha production stages before moving to post-production.
 - **Launch and live operation:** complete QA, choose marketing and schedule launch. Run banners, improve game aspects, commission seasonal events, story chapters and quality patches, and monitor revenue, audience size and reception.
 
-The simulation currently manages one game. Roster items share a production queue, and staff are hired as role counts rather than individual employees.
+The simulation currently manages one game. Roster items have separate production queues; staff are hired as role counts rather than individual employees.
 
 Gacha configuration groups currency/access, rarity rates, and guarantees/featured rewards into separate frames. Roster creation groups identity/concept, combat profile, production scope and optional features. Related fields share aligned columns on wider screens and stack into individual rows on phones. Both dialogs use the mechanics modal's action footer and show their production cost and workload before approval. Framework setup uses the same layout for packages, character categories and weapon categories.
 
-## Development decisions
+## Game development decisions
 
-There are **47 configurable steps**, each with six predefined approaches: 30 aspect stages, five gacha stages, one QA stage, and 11 stages across seasonal events, story chapters and quality patches. An approach describes what the team builds; its price, work multiplier and effects create tradeoffs between player experience, commercial appeal and production speed.
+There are **47 game development steps**, each with six predefined approaches: 30 aspect stages, five gacha stages, one QA stage, and 11 stages across seasonal events, story chapters and quality patches. Their effects apply to the game as a whole. The 14 roster stage catalogs described below are separate and affect individual items. An approach describes what the team builds; its price, work multiplier and effects create tradeoffs between player experience, commercial appeal and production speed.
 
 Choose a delivery priority alongside the approach:
 
@@ -49,11 +50,58 @@ An improved aspect replaces that aspect's earlier design effects. A new update r
 
 If updates of the same type overlap, their final effects depend on which update finishes last. The impact card flags that uncertainty and previews the newer update's approved choices. The configuration preview also includes the choice currently being considered.
 
+## Individual roster production
+
+Commissioning reserves the existing base budget, complexity and optional feature costs. It creates an individual `r:<item id>` job whose workload is divided across the appropriate pipeline. Every stage has six predefined approaches and four roster delivery priorities: **84 approaches across 14 stage catalogs**. The baseline approach and balanced priority add no charge beyond the commission budget. Enhanced approaches show their extra cost before approval.
+
+| Stage | Character pipeline | Specialist | Weapon pipeline | Specialist |
+|---|---|---|---|---|
+| 1 | Character concept | Designers | Weapon concept | Designers |
+| 2 | Visual design | Artists | Weapon visual design | Artists |
+| 3 | Model creation | Artists | Weapon asset creation | Artists |
+| 4 | Combat kit design | Designers | Weapon function implementation | Engineers |
+| 5 | Animation and effects | Artists | Weapon balancing | Designers |
+| 6 | Voice and audio recording | Artists | Weapon quality assurance | Engineers |
+| 7 | Combat balancing | Designers | — | — |
+| 8 | Character quality assurance | Engineers | — | — |
+
+Voice and audio work follows the commissioned scope: voice acting produces voiced performance, while a scope without voice acting still needs its sound cues. Weapons continue to use a function and type without an element.
+
+Choose a **character combat role** when commissioning a character, using the roles defined in your combat framework or its selected package. You can revise that role in the first character-concept configuration before approval. Concept approval saves and locks the role for the remaining pipeline. Later stage dialogs, roster cards, quality reports and production history display the selected role separately from the staff specialist. Editing the framework preserves existing characters' saved roles; weapons keep their separate function. Role selection defines the character's combat profile; the selected production approaches and priorities determine the quality modifiers.
+
+Configure the current stage to let its specialist work. Approval charges once and adjusts that stage's workload and the item's total. Other items, game aspects, gacha work and updates compete for the same weekly specialist capacity; creating a separate queue does not create extra staff capacity. Work stops at each stage boundary, so every stage takes at least one weekly work cycle and needs a separate approval. A new character therefore needs at least eight work cycles, and a weapon at least six; staffing and competing work can lengthen that time.
+
+The roster cards show each item's current stage, assigned role, waiting or production status, and animated progress. The pipeline dialog retains completed choices, total committed budget and delivered work. Final QA completes the item automatically, preserves its production history and makes it eligible for banners. New roster work can continue through post-production and live operation.
+
+### Quality and featured banner response
+
+Each item starts with **60/100** in visual appeal, identity, combat quality and polish. Approved approach and priority changes add to those scores, bounded to 0–100. Unfinished items show a forecast based on approved choices; a configuration preview also includes the option currently being considered. Later unconfigured stages use baseline quality in that forecast.
+
+| Roster priority | Extra cost | Work multiplier | Quality changes |
+|---|---:|---:|---|
+| Balanced delivery | $0 | ×1.00 | None |
+| Quality focus | $500 | ×1.15 | Combat +1, polish +2 |
+| Collector focus | $500 | ×1.15 | Visual appeal +2, identity +1, combat −1 |
+| Fast delivery | $0 | ×0.80 | Combat −1, polish −2 |
+
+Approach and priority costs add, quality changes add, and their work multipliers multiply. Existing rarity, game quality, complexity and optional features still determine the item's power and initial hype. The new quality scores are evaluated separately, so they do not also add to power.
+
+Finished quality has two effects while that item is featured in an active banner:
+
+- **Paid sales:** visual appeal and identity produce a multiplier bounded to **−25% to +25%**. This multiplies only the paid banner revenue component, alongside the game's existing design multiplier. It does not change base revenue, pay out before completion, benefit an unfeatured item, or create paid sales without an active banner or under **Earned only** access.
+- **Player reception:** combat quality and polish change the satisfaction target by **−6 to +6 points**, beginning after **seven live days from that banner's activation** and only while the banner remains active. Satisfaction then moves toward the target through the existing daily simulation. Reception can still matter for earned-only access.
+
+Only the featured item's completed quality is used. Stockpiling finished roster items does not stack these modifiers, and roster choices do not enter the game's global design bonus ledger. The limits above are separate from the global development limits. These are fictional balance values for the simulation.
+
 ## Saves
 
 The game saves to browser `localStorage` under `gachaTycoon080`. The **Save data** dialog supports copying a backup, importing a save and resetting the game. Saves belong to the browser and site origin, so use the same host and port when returning to a local game.
 
-The v0.8.x save key is preserved. Older free-text stage choices retain their labels and carry no new design bonus. Already-started stages keep their progress; later stages use the new approval system. Reloading does not charge approved choices again. Saves from the earlier monthly simulation are not migrated. If browser storage is unavailable, the game falls back to memory for the current page session; export a backup before closing it.
+The v0.8.x save key is preserved. Older free-text stage choices retain their labels and carry no new design bonus. Already-started stages keep their progress; later stages use the new approval system. Reloading does not charge approved choices again.
+
+For earlier shared roster queues, migration assigns cumulative work to the corresponding items in their original order, including work already attributed to completed items. Started stages retain their earned progress and are approved without a retroactive charge; later stages use the new configuration flow. Completed legacy items keep their original power and banner readiness with neutral new quality modifiers. Repeated loading preserves the migrated state, approved choices and costs.
+
+Saves from the earlier monthly simulation are not migrated. If browser storage is unavailable, the game falls back to memory for the current page session; export a backup before closing it.
 
 ## Architecture
 
@@ -71,6 +119,9 @@ The v0.8.x save key is preserved. Older free-text stage choices retain their lab
 | `src/utils.js` | DOM lookup, formatting, escaping and small helpers |
 | `src/development.js` | Staffing, investment, staged production and launch rules |
 | `src/roster.js` | Combat framework, roster design, commissioning and details |
+| `src/roster-catalog.js` | Eight character and six weapon stage catalogs, quality dimensions and roster priorities |
+| `src/roster-production.js` | Individual jobs, quotes, approvals, completion, quality effects and shared-queue migration |
+| `src/roster-production-ui.js` | Roster stage configuration, item progress cards and quality reports |
 | `src/gacha.js` | Gacha configuration, development summary and banner scheduling |
 | `src/simulation.js` | Clock, weekly work, finances, reception and live updates |
 | `src/storage.js` | Save/load, v0.8.x migration helpers and save dialog |
@@ -78,6 +129,7 @@ The v0.8.x save key is preserved. Older free-text stage choices retain their lab
 | `tests/reborn-modules.test.mjs` | Automated checks for the current game modules |
 | `tests/development-design.test.mjs` | Design approvals, delivery timing, sales/satisfaction effects and save regressions |
 | `tests/design-ui.test.mjs` | Configuration previews, validation, stage buttons and impact display checks |
+| `tests/roster-production.test.mjs` | Roster queues, specialist capacity, approvals, quality timing, migration, UI actions and launch/live regressions |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
 | `.github/workflows/js-syntax.yml` | CI syntax checks and regression test execution |
 
@@ -93,10 +145,10 @@ npm test
 
 No `npm install` is needed. The package declares native ES modules and runs Node's built-in test runner.
 
-CI checks JavaScript syntax in the active source and tests, and runs the current tests on pushes and pull requests to `main`. Automated checks do not replace browser verification of interactive flows, responsive layout and animations.
+CI checks JavaScript syntax in the active source and tests, and runs the current tests on pushes and pull requests to `main`. The suite exercises domain behavior and UI actions with small DOM stubs, including approval charges, save migration, quality effects and a production-to-launch scenario. These are not browser tests and do not replace browser verification of interactive flows, responsive layout and animations.
 
 ## Current limits and roadmap
 
-Gacha settings are saved, but the economy uses aggregate banner revenue rather than individual pulls. The configured 5-star rate, access model and shipped development decisions affect that revenue; pull cost, 4-star rate, pity, featured share and carryover do not yet drive a complete pull simulation. Stage choices about guarantee explanations or reward presentation do not replace those configured rates. The banner editor displays the approved gacha-system rate, and new banners use that rate.
+Gacha settings are saved, but the economy uses aggregate banner revenue rather than individual pulls. The configured 5-star rate, access model, shipped game development decisions and completed featured-item quality affect that revenue; pull cost, 4-star rate, pity, featured share and carryover do not yet drive a complete pull simulation. Stage choices about guarantee explanations or reward presentation do not replace those configured rates. The banner editor displays the approved gacha-system rate, and new banners use that rate.
 
 See [ROADMAP.md](ROADMAP.md) for completed increments and remaining work, including deeper production choices, gacha simulation, staffing and multi-title management.
