@@ -153,3 +153,11 @@ for(let year=currentYear;year>=1998;year-=1){const option=document.createElement
 HIRABLE_ROLES.forEach(role=>{const option=document.createElement("option");option.value=role;option.textContent=`${role} · $${getRoleSalary(role).toLocaleString("en-US")}/mo`;document.getElementById("hire-role").appendChild(option);});
 syncDepartmentSelect();
 if(state){renderDashboard(state);showDashboard();}else{showSetup();}
+
+// Keep all panels mounted so existing forms and event handlers remain intact.
+function selectManagementTab(tab) {
+  for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
+  for (const panel of document.querySelectorAll("[data-screen]")) panel.hidden = panel.dataset.screen !== tab;
+}
+for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => selectManagementTab(button.dataset.tab));
+selectManagementTab("overview");
