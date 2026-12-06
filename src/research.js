@@ -1,3 +1,6 @@
+import { LIVE_FEATURES } from './config.js';
+import { ADVANCED_RESEARCH } from './research-progression.js';
+
 // One-time research unlocks. The balance values belong to the simulation.
 const RESEARCH = [
   { id: 'roster-expansion', name: 'Roster expansion', cost: 20, requires: [],
@@ -11,7 +14,8 @@ const RESEARCH = [
     unlocks: ['chapter'] },
   { id: 'feature-lab', name: 'Feature laboratory', cost: 35, requires: ['events'],
     description: 'Develop new game features through specification, prototyping, implementation and verification.',
-    unlocks: ['feature'] }
+    unlocks: ['feature'] },
+  ...ADVANCED_RESEARCH
 ];
 
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -65,4 +69,10 @@ function canDevelopLive(state, kind) {
   return !!required && unlockedTopics(state)[required] === true;
 }
 
-export { RESEARCH, migrateResearchState, researchStatus, unlockResearch, requiredResearch, canDevelopLive };
+function canDevelopFeature(state, featureId) {
+  const feature = typeof featureId === 'string' ? LIVE_FEATURES.find(feature => feature.id === featureId) : null;
+  return !!feature && canDevelopLive(state, 'feature') &&
+    (feature.requires || []).every(id => unlockedTopics(state)[id] === true);
+}
+
+export { RESEARCH, migrateResearchState, researchStatus, unlockResearch, requiredResearch, canDevelopLive, canDevelopFeature };

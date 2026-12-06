@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.18 — Gacha outcomes and guarantees.** Funded wallet pulls now resolve rarity, rewards, hard pity, featured chances, optional featured guarantees, carryover and duplicates. Development → Economy reports outcomes and their bounded effect on future satisfaction and purchase interest. Explicit release planning, banner lineups, roster randomization and $10 million starting funds remain available.
+**Current version: v0.8.19 — Research progression.** Training now groups twelve research topics into four branches, displays complete prerequisite budgets and unlocks four advanced feature pipelines. Production research changes the cost or work of future commissions using saved quotes, while ongoing projects keep their existing commitments.
 
 ## Run locally
 
@@ -42,7 +42,7 @@ Gacha configuration groups currency/access, rarity rates, and guarantees/feature
 |---|---|
 | Development | Overview, Gameplay, Story, Art, Audio, Technology, Community, Gacha, Roster, Banners, Economy and Updates sub-tabs |
 | Social | Social media posts, saved reviews with rating distribution, and version history |
-| Training | Research balance, unlock costs, prerequisites and completed research |
+| Training | Four research branches, twelve topics, prerequisite paths and budgets, production benefits and advanced feature unlocks |
 | Settings | Autosave, pause while hidden, reduced motion, manual saves, backup export/import and confirmed reset |
 
 Each aspect sub-tab contains only that aspect's investment choices, stages, progress and live improvement work. Overview retains lifecycle progress, readiness, a compact aspect summary and staffing. The old social sidebar has been removed. Top-level and sub-tab selections persist in saves, and earlier Roster/Banners/Data/Feed destinations map to their new locations. Settings is available before creating a game.
@@ -117,8 +117,16 @@ The initial launch awards **40 research points (RP)**. New live content requires
 | Live event development | 20 RP | None | Seasonal events |
 | World expansion | 30 RP | None | Story chapters |
 | Feature laboratory | 35 RP | Live event development | New game features |
+| Production tooling | 35 RP | None | New live production needs 5% less work |
+| Roster production tools | 45 RP | Roster expansion + Production tooling | Another 8% less new roster work; 12.6% combined |
+| Event production methods | 45 RP | Live event development | New seasonal event base commissions cost 10% less |
+| Release QA automation | 55 RP | Production tooling | New release QA needs 10% less engineer work |
+| Character relationship systems | 50 RP | Roster production tools + Feature laboratory | Bond stories |
+| Branching narrative systems | 60 RP | World expansion + Feature laboratory | Branching quests |
+| Cooperative live content | 65 RP | Event production methods + Feature laboratory | Cooperative raids |
+| Repeatable encounter systems | 75 RP | Production tooling + Feature laboratory | Endless expeditions |
 
-Research spends points once and immediately unlocks the capability. Prelaunch roster production stays available without research. After launch, quality patches and aspect improvements are always available, allowing the studio to earn more points even when other content is locked. Jobs already in progress in an older save can finish without buying a newly required unlock.
+Research spends points once and immediately unlocks the capability. Training groups topics into **Production methods, Roster development, Live operations, and Game systems and stories**. Each topic shows its own price, the cost of unowned prerequisites, a nonduplicated purchase order and the remaining RP shortfall. Purchases remain individual, so the displayed path never spends points automatically. Prelaunch roster production stays available without research. After launch, quality patches and aspect improvements are always available, allowing the studio to earn more points even when other content is locked. Jobs already in progress in an older save can finish without buying a newly required unlock.
 
 | Completed release | Research reward |
 |---|---:|
@@ -133,11 +141,19 @@ Research spends points once and immediately unlocks the capability. Prelaunch ro
 
 Commissioning, approving or revising a stage does not award points. New live content awards points once when its release plan is published, after production and release QA. Rendering, loading and later work ticks never repeat those rewards. Characters and weapons completed before launch belong to the initial release and do not award separate live-content rewards.
 
-**Development → Updates** contains patches, events and chapters, plus four predefined features: **Team loadouts, Challenge tower, Photo mode and Guild missions**. Every feature uses specification, prototype, implementation and verification stages, each with six approaches and four priorities. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
+**Development → Updates** contains patches, events and chapters, plus eight predefined features. **Team loadouts, Challenge tower, Photo mode and Guild missions** require Feature laboratory. **Bond stories, Branching quests, Cooperative raids and Endless expeditions** each require their advanced research topic as well. Features use four stages for design, prototyping, implementation and verification, with names matching the feature and six approaches/four priorities per stage. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.18** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.19** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
+
+### Production benefits and progression
+
+Research benefits are calculated in the displayed commission quote and saved when the project starts. Production tooling reduces new live patch, event, chapter, feature, improvement and roster workload to 95% of its base. Roster tools multiply that by 92%, giving 87.4% of base roster work. Event production methods reduce an event's $18,000 base commission to $16,200. These benefits do not discount later stage approach fees or replay on approval, revision or load.
+
+Release QA automation separately reduces newly started QA to 90% of its base engineer work; it does not also receive the generic production reduction. Running or passed QA keeps its saved workload, including legacy QA that predates the snapshot fields. Research never resizes an already commissioned project or creates progress retroactively.
+
+Launch provides 40 RP. For example, buying Production tooling leaves 5 RP; six published 10-RP patches can fund Roster expansion and Roster production tools over successive releases. Patches and improvements remain available with zero RP, so a studio with enough cash can always develop content toward its next research purchase. The original release rewards are unchanged.
 
 ## Live release planning
 
@@ -145,7 +161,7 @@ In **Development → Updates**, commission content and create a release draft. A
 
 New live content finishes production without immediately reaching players. Completed characters and weapons remain marked **Developed · awaiting publication**; they can be selected for banner planning, but contribute no banner sales until published. Ready updates retain their locked production history, and improvements keep the previous live quality until release. Only fully developed roster members appear in the banner editor.
 
-Once every selected content pipeline is ready, start **Release QA**. Engineers spend `8 + 2 × content count` work points, sharing their normal weekly capacity with other engineering work. QA requires no separate upfront fee; ongoing payroll still applies. Changing selected content or linked banners invalidates its approval. Publication requires all content, valid linked banners and passed QA.
+Once every selected content pipeline is ready, start **Release QA**. The base engineer workload is `8 + 2 × content count` work points, reduced by 10% if Release QA automation was researched before QA started. Engineers share their normal weekly capacity with other engineering work. QA requires no separate upfront fee; ongoing payroll still applies. Changing selected content or linked banners invalidates its approval. Publication requires all content, valid linked banners and passed QA.
 
 Choose a target week, then use **Publish release** on or after that week. Publication is explicit: time advancing alone does not ship the draft. One bundle creates one game version, one release review and the sum of its content's research rewards. Designs, quality and update bonuses activate together. Repeated publication is rejected. Linked banners remain scheduled until publication and move to preserve their intended duration if the release is late.
 
@@ -302,6 +318,7 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/storage.js` | Validated save/load, autosave policy, v0.8.x migrations and compatibility route to Settings |
 | `src/navigation.js` | Persisted top-level/sub-tab routes, legacy aliases and navigation callbacks |
 | `src/settings.js` | Preferences, backup draft, explicit save/import/export actions and confirmed reset |
+| `src/research-progression.js` | Advanced branches/features, prerequisite budgets, bounded production benefits and validated commission snapshots |
 | `src/research.js` | Research catalog, prerequisites, point spending and live-production gates |
 | `src/release-planning.js` | Release drafts, content reservations, readiness, engineer QA, linked banners, publication and migration |
 | `src/release-planning-ui.js` | Draft/content selection, QA and scheduling dialogs, release status and guarded publication actions |
@@ -321,6 +338,8 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/configuration-revisions.test.mjs` | Completed-stage locks, revision charges, progress preservation, rework and save regressions |
 | `tests/framework-reset.test.mjs` | Framework confirmation, reset cleanup, cancellation, save guards and launch readiness |
 | `tests/research-releases.test.mjs` | Research gates, prerequisite spending, release/review idempotence and legacy migration |
+| `tests/research-progression.test.mjs` | Branch graph, nonduplicated path budgets and bounded research modifiers |
+| `tests/research-progression-live.test.mjs` | Real research-gated commissions, discount previews, immutable running work/QA, repeated publication funding and saved snapshots |
 | `tests/release-planning.test.mjs` | Release planning domain rules, reservations, QA, publication and migration |
 | `tests/release-planning-ui.test.mjs` | Draft editor, validation, QA controls, scheduling and publication actions |
 | `tests/release-workflow.test.mjs` | Real production-to-publication, pending roster sales, bundled rewards, save persistence and framework resets |
@@ -356,6 +375,6 @@ CI checks JavaScript syntax in the active source and tests, and runs the current
 
 ## Current limits and roadmap
 
-Player wallets spend configured currency or tickets, and funded purchases determine paid banner revenue. Those funded pulls now resolve acquisitions, materials and duplicates using the configured rarity, pity, featured and carryover rules. Reports describe 64 representative wallets and weighted population estimates, rather than separately simulating every audience member. Broader research, quality testing and individual staff progression remain the next roadmap stages.
+Player wallets spend configured currency or tickets, and funded purchases determine paid banner revenue. Those funded pulls now resolve acquisitions, materials and duplicates using the configured rarity, pity, featured and carryover rules. Reports describe 64 representative wallets and weighted population estimates, rather than separately simulating every audience member. Research now supports longer prerequisite paths and benefits for future production. Quality testing and individual staff progression are the next roadmap stages.
 
 See [ROADMAP.md](ROADMAP.md) for completed increments and remaining work, including deeper production choices, gacha simulation, staffing and multi-title management.

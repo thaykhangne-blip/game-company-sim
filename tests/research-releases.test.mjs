@@ -204,5 +204,5 @@ test('malformed optional counters and containers normalize without losing unrela
   assert.equal(other.research.earned, 25);
   assert.equal(other.research.unlocked.events, false);
   assert.equal(other.research.unlocked.extra, true);
-  assert.equal(RESEARCH.length, 4);
+  assert.equal(RESEARCH.length, 12);
 });

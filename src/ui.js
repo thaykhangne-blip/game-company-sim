@@ -1,7 +1,7 @@
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { $, n, esc, cl, $f } from './utils.js';
-import { currentStage, need, missing, planCost, pay, prodDone, invSet, launchRosterReady } from './development.js';
+import { currentStage, need, missing, planCost, pay, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
 import { gachaCard } from './gacha.js';
 import { news } from './simulation.js';
@@ -157,10 +157,12 @@ function aspectContent(aspect) {
   let body;
   if (job) body = '<p>In development: ' + job.prog.toFixed(0) + ' / ' + Number(job.need.toFixed(2)) + ' work points</p>' + bars(job.prog, job.need, 'aspect:' + key) + stageView(job, 'aspect:' + key);
   else if (quality != null) {
-    const reception = quality * 20, cost = 12000 * (1 + Math.floor(quality));
+    const reception = quality * 20, quote = improvementQuote(runtime.S, key), cost = quote?.cost ?? 12000 * (1 + Math.floor(quality));
     body = '<p><b>Quality ' + quality.toFixed(1) + '/5</b>' + (runtime.S.ph === 3 ? ' · reception ' + Math.floor(reception) + '%' : ' · initial production complete') + '</p>' + bars(reception, 100, 'quality:' + key) +
       (improvement ? '<p>Improvement: ' + improvement.prog.toFixed(0) + ' / ' + Number(improvement.need.toFixed(2)) + ' work points</p>' + bars(improvement.prog, improvement.need, 'improve:' + key) + stageView(improvement, 'improve:' + key) :
-        runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Develop an improvement through its own stages. The completed release raises this aspect’s quality and earns research points.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (runtime.S.cash < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
+        runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Develop an improvement through its own stages. The completed release raises this aspect’s quality and earns research points.</p><p>' + quote.need +
+          ' work points' + (quote.workMultiplier < 1 ? ' · research reduces the original ' + quote.baseNeed + ' points by 5%' : '') +
+          '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (runtime.S.cash < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
           '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Completed stages are locked. Improvements unlock after launch.') + '</p>');
   } else body = '<p class="mu">Choose an investment level above. The pipeline starts when you begin production from Overview.</p><div class="pipeline-preview">' + ASPECT_STAGES[key].map(([label], index) => '<div><span class="stage-number">' + (index + 1) + '</span><span>' + label + '</span></div>').join('') + '</div>';
   return '<div class="c"><h3>' + icon + ' ' + name + '</h3><p class="mu">Investment: ' + (runtime.S.inv[key] != null ? INV[runtime.S.inv[key]][0] : 'Not selected') + '</p>' + body + '</div>';
@@ -214,7 +216,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.18 · Gacha outcomes and guarantees</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.19 · Research progression</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));

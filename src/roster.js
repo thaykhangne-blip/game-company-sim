@@ -4,6 +4,7 @@ import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
+import { researchProductionQuote } from './research-progression.js';
 import { selectTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
@@ -95,11 +96,14 @@ function rosterSpec(t) {
   const base = Object.hasOwn(RO, t) ? RO[t] : null, complexity = Number($('#rc')?.value);
   if (!base || ![0, 1, 2].includes(complexity)) return null;
   const features = FEATURES.filter((feature, index) => $('#rf' + index)?.checked);
+  const snapshot = researchProductionQuote(runtime.S, t[1] === 'w' ? 'weapon' : 'character',
+    base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5,
+    base[3] + features.reduce((total, feature) => total + feature[2], 0) + complexity * base[3] * .5);
   return {
-    cost: base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5,
-    need: base[3] + features.reduce((total, feature) => total + feature[2], 0) + complexity * base[3] * .5,
+    cost: snapshot.cost, need: snapshot.need,
     appeal: features.reduce((total, feature) => total + feature[3], 0) + complexity * 4,
-    features: features.map(feature => feature[0]), complexity
+    features: features.map(feature => feature[0]), complexity,
+    ...(runtime.S.ph === 3 ? { researchSnapshot: snapshot } : {})
   };
 }
 function rosterQuote(type) {
@@ -115,6 +119,8 @@ function rosterQuote(type) {
     '<p class="' + (affordable ? 'ok' : 'bad') + '">' +
     (affordable ? 'Affordable · cash after commission: ' + $f(runtime.S.cash - quote.cost) :
       'Insufficient cash · ' + $f(quote.cost - runtime.S.cash) + ' more needed') + '</p>' +
+    (quote.researchSnapshot?.sources.length ? '<p class="ok">Research reduces this commission from ' +
+      quote.researchSnapshot.baseNeed + ' to ' + quote.need + ' work points. This workload is saved when commissioned.</p>' : '') +
     '<p class="mu">Includes the selected complexity, optional features and baseline production approaches. This ' +
     (type[1] === 'w' ? 'weapon follows six' : 'character follows eight') + ' individual stages. Configure each stage when it becomes ready; enhanced approaches can add cost and workload.</p>';
 }
@@ -281,7 +287,11 @@ function commission(t) {
   runtime.S.cash -= quote.cost;
   runtime.S.items.push(item);
   runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
-  if (runtime.S.ph === 3) runtime.S.jobs[rosterJobKey(item.id)].releaseManaged = true;
+  if (runtime.S.ph === 3) {
+    const job = runtime.S.jobs[rosterJobKey(item.id)];
+    job.releaseManaged = true;
+    job.researchSnapshot = { ...quote.researchSnapshot, sources: [...quote.researchSnapshot.sources] };
+  }
   rosterDraftSession = null;
   R(); hud();
 }

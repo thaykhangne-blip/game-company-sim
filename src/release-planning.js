@@ -3,6 +3,7 @@ import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { RELEASE_REWARDS, recordRelease } from './releases.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
+import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 
 const EPSILON = 1e-8;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -25,8 +26,26 @@ const qaKey = id => 'releaseqa:' + id;
 
 function validJob(job) {
   return record(job) && finite(job.need) && job.need > 0 && finite(job.prog) && job.prog >= 0 &&
+    (job.researchSnapshot == null || validResearchProductionSnapshot(job.researchSnapshot)) &&
     (job.stages == null || Array.isArray(job.stages) && job.stages.length > 0 && job.stages.every(stage =>
       record(stage) && finite(stage.need) && stage.need > 0 && typeof stage.name === 'string'));
+}
+
+function committedQA(plan) {
+  const baseNeed = 8 + 2 * plan.contentKeys.length, qa = plan.qa;
+  if (!record(qa)) return null;
+  // Earlier QA saves have their original workload but no research snapshot.
+  // They remain fixed even if automation is researched after loading them.
+  if (qa.baseNeed === undefined && qa.workMultiplier === undefined && qa.sources === undefined) {
+    return qa.need === baseNeed ? { baseNeed, need: baseNeed, workMultiplier: 1, sources: [] } : null;
+  }
+  const snapshot = { version: 1, kind: 'release-qa', baseCost: 0, cost: 0, costMultiplier: 1,
+    baseNeed: qa.baseNeed, need: qa.need, workMultiplier: qa.workMultiplier, sources: qa.sources };
+  return qa.baseNeed === baseNeed && validResearchProductionSnapshot(snapshot) ? snapshot : null;
+}
+
+function qaRework(test) {
+  return test?.reworkWork === undefined ? 0 : finite(test.reworkWork) && test.reworkWork >= 0 ? test.reworkWork : NaN;
 }
 
 function finishedJob(job) {
@@ -138,13 +157,19 @@ function releaseReadiness(state, idOrPlan) {
   const contentReady = plan.contentKeys.length > 0 && !missing.length && !unfinished.length;
   const need = content.reduce((sum, item) => sum + item.need, 0), prog = content.reduce((sum, item) => sum + item.prog, 0);
   const signature = contentReady ? qaSignature(state, plan) : null;
-  const currentQA = state.jobs?.[qaKey(plan.id)], expectedQA = 8 + 2 * plan.contentKeys.length;
-  const qaMatches = contentReady && signature === plan.qa?.signature;
-  const qaPassed = qaMatches && plan.qa?.status === 'passed';
+  const currentQA = state.jobs?.[qaKey(plan.id)], committed = committedQA(plan);
+  const projected = researchProductionQuote(state, 'release-qa', 0, 8 + 2 * plan.contentKeys.length);
+  const qaMatches = !!committed && contentReady && signature === plan.qa?.signature;
+  const scope = ['running', 'passed'].includes(plan.qa?.status) && qaMatches ? committed : projected;
+  const expectedQA = scope.need + qaRework(currentQA?.qualityTest);
+  const qaPassed = qaMatches && plan.qa?.status === 'passed' && Number.isFinite(qaRework(plan.qa.quality));
   const running = qaMatches && plan.qa?.status === 'running' && validJob(currentQA) &&
-    currentQA.need === expectedQA && currentQA.planId === plan.id;
-  const qa = { status: qaPassed ? 'passed' : running ? 'running' : 'idle', need: expectedQA,
-    prog: qaPassed ? expectedQA : running ? Math.min(expectedQA, currentQA.prog) : 0 };
+    Math.abs(currentQA.need - expectedQA) < EPSILON && currentQA.planId === plan.id &&
+    (!currentQA.researchSnapshot || currentQA.researchSnapshot.need === committed.need);
+  const totalQA = qaPassed ? committed.need + qaRework(plan.qa.quality) : running ? expectedQA : projected.need;
+  const qa = { status: qaPassed ? 'passed' : running ? 'running' : 'idle', need: totalQA,
+    baseNeed: scope.baseNeed, workMultiplier: scope.workMultiplier, sources: [...scope.sources],
+    prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
   const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
   const reason = missing.length ? 'Selected content or a linked banner is unavailable. Edit the release plan to replace it.' :
     unfinished.length ? 'Finish all selected production pipelines before release QA.' :
@@ -281,10 +306,12 @@ function startReleaseQA(state, id) {
   if (!plan || !activePlan(plan) || !readiness.contentReady) return fail(readiness.reason || 'Finish the selected content before starting QA.');
   if (readiness.qaPassed) return fail('This release has already passed QA.');
   if (readiness.qa.status === 'running') return fail('Release QA is already in progress.');
-  const need = 8 + 2 * plan.contentKeys.length;
+  const snapshot = researchProductionQuote(state, 'release-qa', 0, 8 + 2 * plan.contentKeys.length);
+  const { need, baseNeed, workMultiplier, sources } = snapshot;
   state.jobs ||= {};
-  state.jobs[qaKey(id)] = { need, prog: 0, roles: ['eng'], lb: 'Release QA: ' + plan.name, planId: id };
-  plan.qa = { status: 'running', need, signature: qaSignature(state, plan), startedDay: dayOf(state) };
+  state.jobs[qaKey(id)] = { need, prog: 0, roles: ['eng'], lb: 'Release QA: ' + plan.name, planId: id, researchSnapshot: snapshot };
+  plan.qa = { status: 'running', need, baseNeed, workMultiplier, sources: [...sources],
+    signature: qaSignature(state, plan), startedDay: dayOf(state) };
   plan.status = 'qa';
   return { ok: true, plan };
 }
@@ -292,8 +319,9 @@ function startReleaseQA(state, id) {
 function completeReleaseQA(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id), job = state?.jobs?.[qaKey(id)];
   if (!plan || !activePlan(plan) || !readiness.contentReady || readiness.qa.status !== 'running' ||
-      !finishedJob(job) || job.need !== 8 + 2 * plan.contentKeys.length) return fail('Release QA is unfinished or its scope has changed.');
+      !finishedJob(job) || ((job.qualityManaged === true || job.qualityTest) && job.qualityTest?.status !== 'passed')) return fail('Release QA is unfinished or its scope has changed.');
   plan.qa.status = 'passed'; plan.qa.passedDay = dayOf(state); plan.status = 'ready';
+  if (job.qualityTest) plan.qa.quality = clone(job.qualityTest);
   delete state.jobs[qaKey(id)];
   return { ok: true, plan };
 }
@@ -358,7 +386,7 @@ function validReleasePlanningState(state) {
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||
         !(plan.targetWeek === null || positive(plan.targetWeek)) || !integer(plan.createdDay) ||
         !record(plan.qa) || !['idle', 'running', 'passed'].includes(plan.qa.status) ||
-        !positive(plan.qa.need) || plan.qa.need !== 8 + 2 * plan.contentKeys.length ||
+        !committedQA(plan) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;

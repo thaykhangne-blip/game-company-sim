@@ -3,13 +3,14 @@ import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
 import { initialLaunchRelease } from './releases.js';
 import { rescheduleLaunchBanners } from './banners.js';
+import { researchProductionQuote } from './research-progression.js';
 import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
 
 function stagedJob(key,need,lb,progress=0){const stages=ASPECT_STAGES[key].map(([name,role,weight])=>({name,role,need:need*weight/100,baseNeed:need*weight/100}));return {need,prog:Math.min(need,progress),lb,stages,roles:[]};}
 function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()){const start=end;end+=stage.need;if(j.prog<end-1e-8)return {stage,start,end,index};}return null;}
-function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])runtime.S.jobs[k]=stagedJob(k.slice(2),j.need,j.lb,j.prog);}}
+function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])runtime.S.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>!runtime.S.st[r]);
 const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
@@ -28,9 +29,14 @@ function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.
  const release=initialLaunchRelease(runtime.S);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
  modal('🚀 Launch day','<b>'+esc(runtime.S.g.logo)+' '+esc(runtime.S.g.n)+'</b> is live with '+n(runtime.S.mau)+' players. You earned <b>'+(release?.researchPoints||0)+' research points</b>. Spend them in Training to unlock new content, develop updates in Development, and follow reviews in Social.',[['Let\'s go',()=>{}]]);return true}
-function improve(a){const A=ASP.find(x=>x[0]===a);if(!A||runtime.S.ph!==3||runtime.S.jobs['i:'+a]||!Number.isFinite(runtime.S.q[a])||runtime.S.q[a]>=5)return false;const c=12e3*(1+Math.floor(runtime.S.q[a]));if(runtime.S.cash<c)return false;runtime.S.cash-=c;
- const job=runtime.S.jobs['i:'+a]=stagedJob(a,20+Math.round(runtime.S.q[a])*10,A[1]);
+function improvementQuote(state, aspect) {
+  const quality = state?.q?.[aspect];
+  return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5
+    ? researchProductionQuote(state, 'improvement', 12000 * (1 + Math.floor(quality)), 20 + Math.round(quality) * 10) : null;
+}
+function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;
+ const job=runtime.S.jobs['i:'+a]=stagedJob(a,quote.need,A[1]);job.researchSnapshot=quote;
  runtime.S.improvementId=(runtime.S.improvementId||0)+1;
  job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;R();hud();return true}
 
-export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, invSet };
+export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, improvementQuote, invSet };
