@@ -7,6 +7,7 @@ const DEVELOPMENT_TABS = [
   ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['banners', 'Banners'], ['economy', 'Economy'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
+const TRAINING_TABS = [['research', 'Research'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 
@@ -21,7 +22,7 @@ function route(key) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media' };
+  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
@@ -30,6 +31,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   state.ui.devTab = destination.devTab ?? state.ui.devTab;
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
+  if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
   return state.ui;
@@ -61,7 +63,13 @@ function selectSocialTab(key) {
   selectTab('social');
 }
 
+function selectTrainingTab(key) {
+  const ui = normalizeNavigation();
+  ui.trainingTab = TRAINING_TABS.some(([id]) => id === key) ? key : 'research';
+  selectTab('training');
+}
+
 export {
-  TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, normalizeNavigation,
-  setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab
+  TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, normalizeNavigation,
+  setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab
 };

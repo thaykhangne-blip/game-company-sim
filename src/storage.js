@@ -13,6 +13,7 @@ import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
 import { validResearchProductionSnapshot } from './research-progression.js';
 import { migrateQuality, validateQualityState } from './quality.js';
 import { migrateMarketingState, validateMarketingState } from './marketing.js';
+import { migrateStaffState, validStaffState } from './studio-staff.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -76,6 +77,7 @@ function validCoreState(state) {
   if (!state.bans.every(validBanner) ||
       !state.hist.every(record) || !state.posts.every(post => record(post) && typeof post.t === 'string')) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
+      !optional(state.lastProcessedWeek, value => integer(value) && value <= Math.floor(state.d / 7) + 1) ||
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
       !optional(state.mk, value => integer(value) && value < MK.length) ||
       !optional(state.qa, flag) || !optional(state.over, flag)) return false;
@@ -93,7 +95,7 @@ function validCoreState(state) {
       optional(update.done, flag) && validProduction(update.production) &&
       optional(update.researchSnapshot, validResearchProductionSnapshot)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state);
+    validateQualityState(state) && validateMarketingState(state) && validStaffState(state);
 }
 
 function normalizeLegacyFields(state) {
@@ -144,6 +146,7 @@ function load(json) {
     migrateGachaPulls(state);
     migrateQuality(state);
     migrateMarketingState(state);
+    migrateStaffState(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };

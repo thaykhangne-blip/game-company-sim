@@ -1,7 +1,7 @@
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { $, n, esc, cl, $f } from './utils.js';
-import { currentStage, need, missing, planCost, pay, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
+import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
 import { gachaCard } from './gacha.js';
 import { news } from './simulation.js';
@@ -22,6 +22,7 @@ import { updateCashFeedback } from './cash-feedback.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
+import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
@@ -133,7 +134,42 @@ function phaseProgress(index) {
 function stepper(){return '<div class="lifecycle">'+PHASES.map((p,i)=>{const v=phaseProgress(i),active=i===runtime.S.ph,done=i<runtime.S.ph,live=i===3&&active;return '<div class="life-stage '+(done?'life-done':active?'life-active':'')+'"><div class="life-title"><b>'+(done?'✓ ':live?'● ':'')+p+'</b><span>'+(live?'Ongoing':Math.floor(v)+'%')+'</span></div>'+bars(v,100,'phase:'+i)+'<small>'+(done?'Completed':live?'Continuous development':active?(v>=100?'Ready':'In progress'):'Upcoming')+'</small></div>'}).join('')+'</div>'+(runtime.S.ph>=1?designImpactCard():'')+(runtime.S.ph===3?liveCycle():'');}
 function liveCycle(){const jobs=Object.entries(runtime.S.jobs).filter(([k,j])=>(k.startsWith('i:')||k.startsWith('u:')||k.startsWith('r:'))&&j.prog<j.need);const total=jobs.reduce((n,[k,j])=>n+j.need,0),done=jobs.reduce((n,[k,j])=>n+j.prog,0);return '<div class="live-cycle"><b>Live-service cycle</b><div class="live-loop"><span>Feedback</span><span>Planning</span><span>Development</span><span>Release</span></div><div class="life-title"><span>Active content workload · '+jobs.length+' jobs</span><b>'+(total?Math.floor(100*done/total)+'%':'Idle')+'</b></div>'+bars(done,total,'live:workload')+'<small>Updates, individual roster pipelines and aspect improvements continue after launch.</small></div>';}
 
-function team(){const nd=need();return'<div class="c"><h3>Team ('+$f(pay())+'/week)</h3>'+Object.keys(ROLE).map(r=>'<p><button class="bt" onclick="hire(\''+r+'\',-1)" aria-label="Dismiss one '+ROLE[r]+'">−</button> <b>'+ROLE[r]+': '+runtime.S.st[r]+'</b> <button class="bt" onclick="hire(\''+r+'\',1)" '+(runtime.S.cash<C.fee||runtime.S.st[r]>=C.maxRole?'disabled':'')+'>+ Hire '+$f(C.fee)+'</button><br><span class="mu">'+(nd[r]?'Required. ':'')+'Works on '+RD[r]+'.</span></p>').join('')+'</div>'}
+function team() {
+  const state = runtime.S, summary = staffSummary(state), required = need();
+  const valid = validStaffState(state), full = summary.headcount >= summary.headcountLimit;
+  const canPay = Number.isFinite(state.cash) && state.cash >= C.fee;
+  const amount = value => Number(value.toFixed(2));
+  return '<section class="c workspace-panel"><div class="workspace-header"><h3>Team</h3><div class="workspace-actions">' +
+    '<button class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button>' +
+    '<button class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></div>' +
+    '<div class="m workspace-stats"><div><span class="mu">Studio headcount</span><b>' + summary.headcount + ' / ' + summary.headcountLimit +
+    '</b></div><div><span class="mu">Weekly salaries</span><b>' + $f(summary.payroll) + '</b></div>' +
+    '<div><span class="mu">Weekly facility upkeep</span><b>' + $f(summary.facilityUpkeep) + '</b></div>' +
+    '<div><span class="mu">Weekly staff and facilities</span><b>' + $f(summary.weeklyCost) + '</b></div></div>' +
+    '<p class="mu">Office level ' + summary.facilities.office + ' · up to ' + summary.roleLimit + ' employees in each role. ' +
+    'Quick hires start at skill 1 with an $800 weekly salary. Live server costs are additional.</p>' +
+    (!valid ? '<p class="bad" role="alert">The saved staff records are invalid. Load a valid backup in Settings to continue.</p>' : '') +
+    (state.ui?.staffError ? '<p class="bad" role="alert">' + esc(state.ui.staffError) + '</p>' : '') +
+    (state.ui?.staffMessage ? '<p class="ok" role="status">' + esc(state.ui.staffMessage) + '</p>' : '') +
+    '<div class="workspace-grid">' + STAFF_ROLES.map(role => {
+      const employee = summary.employees.filter(employee => employee.role === role.id).at(-1);
+      const atLimit = summary.counts[role.id] >= summary.roleLimit;
+      const available = !!state.g && valid && canPay && !full && !atLimit;
+      const impact = role.production ? amount(summary.capacity[role.id]) + ' work points / week' : role.id === 'ops' ?
+        amount((1 - summary.effects.serverCostMultiplier) * 100) + '% server-cost saving' :
+        '+' + amount((summary.effects.marketingMultiplier - 1) * 100) + '% player acquisition';
+      return '<article class="config-frame" data-staff-role="' + role.id + '"><h4>' + esc(role.name) + ': ' +
+        summary.counts[role.id] + ' / ' + summary.roleLimit + '</h4><p><b>' + impact + '</b></p><p class="mu">' +
+        (required[role.id] ? 'Required. ' : '') + esc(role.production ? 'Works on ' + RD[role.id] + '.' : role.description) + '</p>' +
+        '<div class="workspace-actions"><button class="bt" onclick="hire(\'' + role.id + '\',1)"' +
+        (available ? '' : ' disabled') + '>+ Hire ' + $f(C.fee) + '</button>' +
+        (employee ? '<button class="bt" onclick="confirmDismissStaff(' + employee.id + ')" aria-label="Dismiss ' + esc(employee.name) +
+          '">Dismiss ' + esc(employee.name) + '</button>' : '') + '</div>' +
+        (full || atLimit ? '<p class="mu">' + (full ? 'Studio is full.' : 'Role limit reached.') + ' Upgrade the office to hire more.</p>' : '') +
+        '</article>';
+    }).join('') + '</div><p class="mu">Capacity includes skills and the reduced contribution of employees in training. ' +
+    'Open Staff to choose an employee, review their salary or start training.</p></section>';
+}
 function invCard(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
   return '<div class="c"><h3>Investment plan</h3><p class="mu">Higher investment raises potential quality and adds development work. Choose each aspect’s budget before production begins.</p>' +
@@ -146,7 +182,7 @@ function invCard(aspectKey) {
 function rosterCtl() {
   const allowed = runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in Training for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTab(\'training\')">Open Training</button></div>' : '') +
+  return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in Training for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></div>' : '') +
     Object.keys(RO).map(type => {
       const option = RO[type], count = runtime.S.items.filter(item => item.t === type).length;
       return '<div class="roster-commission-row"><div><b>' + option[0] + '</b><small class="mu">' + count + ' in roster · ' + option[3] + ' base work points</small></div><div>' +
@@ -195,7 +231,7 @@ function developmentOverview(){
  if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
   marketingScreen()+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
- return stepper()+'<div class="c"><h3>Live operations</h3><p class="mu">Follow player reception in Social, develop content in Updates, and spend release research points in Training.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div><div><span class="mu">Research points</span><b>'+n(runtime.S.research?.points||0)+' RP</b></div></div><div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Develop an update</button><button class="bt" onclick="selectTab(\'training\')">Open Training</button><button class="bt" onclick="selectTab(\'social\')">View player reception</button></div></div>'+developmentSummary()+team();
+ return stepper()+'<div class="c"><h3>Live operations</h3><p class="mu">Follow player reception in Social, develop content in Updates, and spend release research points in Training.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div><div><span class="mu">Research points</span><b>'+n(runtime.S.research?.points||0)+' RP</b></div></div><div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Develop an update</button><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button><button class="bt" onclick="selectTab(\'social\')">View player reception</button></div></div>'+developmentSummary()+team();
 }
 function developmentScreen() {
   const { devTab } = normalizeNavigation();
@@ -219,7 +255,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.20 · Quality and balance</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.21 · Staff and studio growth</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));

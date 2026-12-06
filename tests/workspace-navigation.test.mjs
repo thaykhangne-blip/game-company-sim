@@ -41,7 +41,7 @@ test('old saved navigation destinations migrate into the new workspace', () => {
     assert.equal(ui.socialTab, 'media');
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
-    { tab: 'dev', devTab: 'overview', socialTab: 'media' });
+    { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research' });
 });
 
 test('loading another save restores its destination and direct old routes still work', () => {

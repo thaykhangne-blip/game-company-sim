@@ -8,9 +8,11 @@ import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
 import { save, load, dataModal } from './storage.js';
 import { mc, setup, feedModal, hud, R } from './ui.js';
-import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from './navigation.js';
+import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab } from './navigation.js';
 import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft } from './settings.js';
 import { researchTopic } from './training-ui.js';
+import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
+  confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
 import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from './banner-ui.js';
 import { setEconomyPolicy } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
@@ -19,6 +21,8 @@ import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
 Object.assign(window,{runtime,$,R,hud,setup,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
 Object.assign(window,{setEconomyPolicy,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
+Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
+  confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility});
 if(!load())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);

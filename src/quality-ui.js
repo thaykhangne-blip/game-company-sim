@@ -1,7 +1,8 @@
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { ROLE } from './config.js';
-import { qualityPolicyForPriority, qualitySummary, rosterComposition } from './quality.js';
+import { staffEffects } from './studio-staff.js';
+import { qualityPolicyForPriority, qualityRiskForPriority, qualitySummary, rosterComposition } from './quality.js';
 
 const count = (value, digits = 1) => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('en-US', { maximumFractionDigits: digits });
 const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
@@ -10,9 +11,11 @@ const week = day => Math.floor(day / 7) + 1;
 
 function qualityPriorityPreview(job, priorityId) {
   if (job?.qualityManaged !== true) return '';
-  const policy = qualityPolicyForPriority(priorityId);
-  return '<p class="mu"><b>Testing: ' + esc(policy.name) + '</b> · base defect risk ' + count(policy.risk * 100, 0) +
-    '%. This priority includes the review pass. A failed test can add up to 6 repair work points, with no extra approval charge.</p>';
+  const policy = qualityPolicyForPriority(priorityId), bonus = staffEffects(runtime.S).qualityBonus;
+  const risk = qualityRiskForPriority(priorityId, { qualityBonus: bonus / 100 });
+  return '<p class="mu"><b>Testing: ' + esc(policy.name) + '</b> · current defect risk <b>' + count(risk * 100, 0) +
+    '%</b> (base ' + count(policy.risk * 100, 0) + '%; QA lab reduction ' + count(bonus, 0) +
+    ' percentage points; 1% minimum). This priority includes the review pass. A failed test can add up to 6 repair work points, with no extra approval charge.</p>';
 }
 
 function stageQualityFeedback(job, index) {
@@ -22,8 +25,9 @@ function stageQualityFeedback(job, index) {
   if (!test) {
     if (!stage.approved && stage !== job) return '';
     const policy = qualityPolicyForPriority(stage.design?.priorityId);
+    const risk = qualityRiskForPriority(stage.design?.priorityId, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
     return '<div class="config-frame"><b>' + esc(policy.name) + '</b><p class="mu">' + esc(policy.description) +
-      ' Testing runs when this stage’s work finishes. A failed check adds bounded repair work and preserves completed progress.</p></div>';
+      ' Current defect risk: ' + count(risk * 100, 0) + '%. Testing runs when this stage’s work finishes. A failed check adds bounded repair work and preserves completed progress.</p></div>';
   }
   const policy = qualityPolicyForPriority(test.priorityId), repaired = test.status === 'passed' && test.defects > 0;
   return '<div class="config-frame"><div class="workspace-header"><b>' + esc(policy.name) + '</b><span class="' + (test.status === 'rework' ? 'bad' : 'ok') + '">' +
@@ -38,13 +42,13 @@ function stageQualityFeedback(job, index) {
 function qualityOverview() {
   const state = runtime.S;
   if (!state?.g) return '';
-  const summary = qualitySummary(state);
+  const summary = qualitySummary(state), bonus = staffEffects(state).qualityBonus;
   return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing</h3><p class="mu">New production stages are tested at their work boundary. Existing pipelines keep their original completion rules.</p></div></div>' +
     '<div class="workspace-stats">' + metric('Managed pipelines', count(summary.managedJobs, 0)) + metric('Retained test reports', count(summary.tested, 0)) +
     metric('Passed tests', count(summary.passed, 0)) + metric('Findings discovered', count(summary.findings, 0)) + metric('Added repair workload', count(summary.rework, 2) + ' pts') + '</div>' +
     '<div class="workspace-grid">' + summary.policies.map(policy => '<article class="config-frame"><h4>' + esc(policy.name) + '</h4><p class="mu">' +
-      esc(policy.description) + '</p><p>Base defect risk: <b>' + count(policy.risk * 100, 0) + '%</b>.</p></article>').join('') + '</div>' +
-    '<p class="mu">Testing follows each approved delivery priority. A failed check adds at most 6 repair points for that approval. Completing those repairs passes the saved test. Progress and prior spending remain intact.</p>' +
+      esc(policy.description) + '</p><p>Current defect risk: <b>' + count(qualityRiskForPriority(policy.id === 'smoke' ? 'fast-delivery' : policy.id === 'thorough' ? 'player-care' : 'balanced', { qualityBonus: bonus / 100 }) * 100, 0) + '%</b> · base ' + count(policy.risk * 100, 0) + '%.</p></article>').join('') + '</div>' +
+    '<p class="mu">QA lab reduction: ' + count(bonus, 0) + ' percentage points, with a 1% minimum defect risk. Testing follows each approved delivery priority. A failed check adds at most 6 repair points for that approval. Completing those repairs passes the saved test. Progress and prior spending remain intact.</p>' +
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
       ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' capacity is shared with other active work.</p></article>').join('') + '</div>' :

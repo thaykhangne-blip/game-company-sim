@@ -1,4 +1,5 @@
 import { C } from './config.js';
+import { roleCapacity } from './studio-staff.js';
 
 const EPSILON = 1e-8;
 const round = value => Number(value.toFixed(8));
@@ -26,18 +27,18 @@ function quoteStageEdit(state, job, index, scopeNeed, changed) {
   if (!status.editable || !Number.isFinite(scopeNeed) || scopeNeed <= 0) return null;
   const stage = job.stages[index];
   const revision = status.approved;
-  const staff = Math.max(0, Number.isFinite(state?.st?.[stage.role]) ? state.st[stage.role] : 0);
+  const capacity = roleCapacity(state, stage.role);
   const reworkWeeks = revision && changed && status.started ? 1 : 0;
   // Replanning adds a full current team's weekly workload. A missing specialist
   // still adds one person's week of work, to be done once that role is staffed.
-  const reworkWork = reworkWeeks * C.pts * Math.max(1, staff);
+  const reworkWork = reworkWeeks * (capacity > 0 ? capacity : C.pts);
   const need = revision && !changed ? stage.need : round(
     (revision && status.started ? Math.max(stage.need, scopeNeed) : scopeNeed) + reworkWork);
   const remainingNeed = round(need - status.worked);
   return { revision, changed: !!changed, started: status.started, scopeNeed,
     previousNeed: stage.need, need, remainingNeed, reworkWork, reworkWeeks,
     workDelta: round(need - stage.need), worked: status.worked,
-    estimatedWeeks: staff ? Math.max(1, Math.ceil((remainingNeed - EPSILON) / (staff * C.pts))) : null };
+    estimatedWeeks: capacity > 0 ? Math.max(1, Math.ceil((remainingNeed - EPSILON) / capacity)) : null };
 }
 
 function recordStageRevision(stage, quote, day) {

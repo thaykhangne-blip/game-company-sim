@@ -13,6 +13,7 @@ import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
+import { roleCapacity, staffEffects, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -26,8 +27,8 @@ function work() {
   const active = Object.fromEntries(Object.entries(runtime.S.jobs).map(([key, job]) =>
     [key, job.stages ? currentStage(job) : null]));
   for (const role of ['des', 'art', 'eng', 'cm']) {
-    const staff = runtime.S.st[role];
-    if (!staff) continue;
+    const capacity = roleCapacity(runtime.S, role);
+    if (capacity <= 0) continue;
     const eligible = Object.keys(runtime.S.jobs).filter(key => {
       const job = runtime.S.jobs[key];
       if (job.prog >= job.need) return false;
@@ -43,7 +44,7 @@ function work() {
     for (const key of eligible) {
       const job = runtime.S.jobs[key];
       const cap = active[key]?.end ?? job.need;
-      job.prog = Math.min(cap, job.prog + staff * C.pts / eligible.length);
+      job.prog = Math.min(cap, job.prog + capacity / eligible.length);
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
@@ -52,7 +53,7 @@ function work() {
   for (const [key, current] of Object.entries(active)) {
     const job = runtime.S.jobs[key];
     if (!job || job.qualityManaged !== true || !current) continue;
-    const result = finishStageTest(runtime.S, key, current.index);
+    const result = finishStageTest(runtime.S, key, current.index, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
     if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
     else if (result.changed && result.record?.defects > 0) news('✔ ' + esc(job.lb) + ': ' + esc(result.feedback));
   }
@@ -61,7 +62,7 @@ function work() {
     if (job.prog < job.need) continue;
     if (job.releaseReady) continue;
     if (key.startsWith('releaseqa:')) {
-      const quality = finishReleaseQATest(runtime.S, Number(key.slice(10)));
+      const quality = finishReleaseQATest(runtime.S, Number(key.slice(10)), { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
@@ -196,17 +197,25 @@ function live() {
   const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
     (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0);
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
-  runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
+  runtime.S.mau = Math.max(0, runtime.S.mau + organic * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
-function week(){const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
+function week(){
+ if(runtime.S.lastProcessedWeek>=wk())return false;
+ runtime.S.lastProcessedWeek=wk();
+ const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
+ // The elapsed week's salary and work use the pre-completion skill. Training
+ // ends after that work, so its higher capacity and salary begin next week.
  work();social();
+ migrateStaffState(runtime.S);
+ const staffWeek=advanceStaffWeek(runtime.S);
+ for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', $'+employee.salary+' per week.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, pick pre-launch marketing and complete at least one roster member.');
  save();
- if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}}
+ if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();

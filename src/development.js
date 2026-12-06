@@ -9,18 +9,32 @@ import { rosterComposition } from './quality.js';
 import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
+import { roleCapacity, staffPayroll, staffEffects, staffSummary, hireBaselineEmployee } from './studio-staff.js';
+import { confirmDismissStaff } from './staff-ui.js';
 
 function stagedJob(key,need,lb,progress=0){const stages=ASPECT_STAGES[key].map(([name,role,weight])=>({name,role,need:need*weight/100,baseNeed:need*weight/100}));return {need,prog:Math.min(need,progress),lb,stages,roles:[]};}
 function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()){const start=end;end+=stage.need;if(j.prog<end-1e-8)return {stage,start,end,index};}return null;}
 function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])runtime.S.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
-const missing=()=>Object.keys(need()).filter(r=>!runtime.S.st[r]);
+const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
 const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
-const pay=()=>Object.values(runtime.S.st).reduce((a,b)=>a+b,0)*C.sal+(runtime.S.ph==3?runtime.S.mau*C.server:0);
+const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+effects.facilityUpkeep+
+ (runtime.S.ph==3?runtime.S.mau*C.server*effects.serverCostMultiplier:0)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
 const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
 const launchRosterReady=()=>runtime.S.items.some(item=>item.done);
-function hire(r,v){if(v>0){if(runtime.S.cash<C.fee||runtime.S.st[r]>=C.maxRole)return;runtime.S.cash-=C.fee;runtime.S.st[r]++}else if(runtime.S.st[r]>0)runtime.S.st[r]--;R();hud()}
+function hire(role, change) {
+ if (change === -1) {
+  const employee = staffSummary(runtime.S).employees.filter(employee => employee.role === role).at(-1);
+  return employee ? confirmDismissStaff(employee.id) : false;
+ }
+ if (change !== 1) return false;
+ const result = hireBaselineEmployee(runtime.S, role);
+ runtime.S.ui ||= {};
+ runtime.S.ui.staffError = result.ok ? '' : result.error;
+ runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
+ R();hud();return result.ok;
+}
 function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}

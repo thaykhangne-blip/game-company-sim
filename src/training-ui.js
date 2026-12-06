@@ -3,6 +3,8 @@ import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget } from './research-progression.js';
 import { RELEASE_REWARDS } from './releases.js';
+import { TRAINING_TABS } from './navigation.js';
+import { staffScreen, facilitiesScreen } from './staff-ui.js';
 import { R, hud } from './ui.js';
 
 const UNLOCK_LABELS = {
@@ -70,7 +72,14 @@ function researchScreen() {
 }
 
 function trainingScreen() {
-  return '<header class="workspace-header"><div><h2>🎓 Training</h2><p class="mu">Turn experience from shipped releases into new development capabilities.</p></div></header>' + researchScreen();
+  const selected = runtime.S.ui?.trainingTab;
+  const tab = TRAINING_TABS.some(([key]) => key === selected) ? selected : 'research';
+  const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() : researchScreen();
+  return '<header class="workspace-header"><div><h2>🎓 Training</h2><p class="mu">Research new capabilities, develop your team and improve the studio.</p></div></header>' +
+    '<nav class="subnav training-subnav" aria-label="Training areas">' + TRAINING_TABS.map(([key, label]) =>
+      '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
+      'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
+    '<div class="training-content" id="training-' + tab + '">' + content + '</div>';
 }
 
 function researchTopic(id) {
