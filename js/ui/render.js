@@ -1,3 +1,4 @@
+import { RESEARCH, FEATURES } from "../systems/growth.js";
 import { calculatePayroll, getCurrentPeriodLabel } from "../systems/economy.js";
 import { OFFICE_UPGRADES } from "../systems/operations.js";
 import { LOCATIONS, getNextLocation } from "../systems/locations.js";
@@ -14,7 +15,13 @@ export function renderDashboard(state) {
   document.getElementById("trend-chart").innerHTML=rows.map(r=>`<section class="trend-row"><strong>${escapeHTML(r.monthName)} ${r.year}</strong>${[["Cash",r.cash],["Revenue",r.revenue],["Expenses",r.expenses]].map(([label,value])=>`<div><span>${label}: ${money(value)}</span><div class="trend-track"><i style="width:${Math.abs(value)/max*100}%"></i></div></div>`).join("")}</section>`).join("") || "<p>No monthly history yet.</p>";
   document.getElementById("compact-mode").checked=!!state.settings?.compact;
   document.getElementById("dashboard").classList.toggle("compact-mode",!!state.settings?.compact);
-  const projectList = Array.isArray(state.projects) ? state.projects : [];
+  const allProjects=state.projects??[];
+  const projectList = allProjects.filter(p=>p.stage!=="Released");
+  document.getElementById("research-list").innerHTML=Object.entries(RESEARCH).map(([id,r])=>`<div class="upgrade-row"><div><strong>${r.name}</strong><small>${r.months} months · ${money(r.cost)} · ${state.research?.[id]?state.research[id].remaining===0?"Completed":state.research[id].remaining+" months left":"Available"}</small></div><button class="secondary" data-research="${id}" ${state.research?.[id]?"disabled":""}>Research</button></div>`).join("");
+  document.getElementById("training-list").innerHTML=state.employees.map(e=>`<div class="upgrade-row"><div><strong>${escapeHTML(e.name)}</strong><small>Skill ${e.skill}/100 · ${e.trainingRemaining>0?e.trainingRemaining+" months left":"Available"}</small></div><button class="secondary" data-train="${escapeHTML(e.id)}" ${e.trainingRemaining>0||e.skill>=100?"disabled":""}>Train · $5,000</button></div>`).join("");
+  document.getElementById("marketing-list").innerHTML=projectList.map(p=>`<div class="production-card"><h3>${escapeHTML(p.name)}</h3><p>Hype: ${p.hype??0}/100 · Spent: ${money(p.marketingSpend??0)}</p>${[10000,25000,50000].map(a=>`<button class="secondary" data-campaign="${escapeHTML(p.id)}" data-amount="${a}">${money(a)}</button>`).join(" ")}</div>`).join("")||"<p>No active projects.</p>";
+  document.getElementById("portfolio-list").innerHTML=allProjects.filter(p=>p.stage==="Released").map(p=>`<div class="production-card"><h3>${escapeHTML(p.name)}</h3><p>Quality: ${p.quality}/100 · Active players: ${p.players??"Legacy title"} · Lifetime revenue: ${money(p.lifetimeRevenue??0)}</p></div>`).join("")||"<p>No released games yet.</p>";
+
   document.getElementById("dash-name").textContent = state.company.companyName;
   document.getElementById("dash-subtitle").textContent = `Founded in ${state.company.foundingYear} · ${state.company.ceoName}, Founder & CEO`;
   document.getElementById("profile-ceo").textContent = state.company.ceoName;
@@ -54,7 +61,7 @@ export function renderDashboard(state) {
       <div class="progress-track"><span style="width:${project.overallProgress}%"></span></div>
       <div class="project-meta"><span>${project.overallProgress}% overall</span><span>${money(project.spent)} / ${money(project.budget)}</span></div>
       <div class="project-meta"><span>Stage progress</span><b>${project.stageProgress}%</b></div>
-      ${project.design?`<div class="project-meta"><span>${escapeHTML(project.design.theme)} · ${escapeHTML(project.design.art)} · ${escapeHTML(project.design.audience)} · ${escapeHTML(project.design.model)}</span></div>`:""}${project.qualityBreakdown?`<div class="project-meta">${Object.entries(project.qualityBreakdown).map(([k,v])=>`<span>${escapeHTML(k)}: ${v}/100</span>`).join("")}</div>`:""}<div class="assigned-list"><span>TEAM: ${assigned.length ? assigned.map(e=>`<button type="button" class="assigned-chip" data-unassign-project="${project.id}" data-employee-id="${e.id}">${escapeHTML(e.name)} ×</button>`).join("") : "No specialists assigned"}</span></div>
+      ${project.design?`<div class="project-meta"><span>${escapeHTML(project.design.theme)} · ${escapeHTML(project.design.art)} · ${escapeHTML(project.design.audience)} · ${escapeHTML(project.design.model)}</span></div>`:""}${project.qualityBreakdown?`<div class="project-meta">${Object.entries(project.qualityBreakdown).map(([k,v])=>`<span>${escapeHTML(k)}: ${v}/100</span>`).join("")}</div>`:""}${project.features?.length?`<p>Features: ${project.features.map(id=>escapeHTML(FEATURES[id]?.name??id)).join(", ")}</p>`:""}<div class="assigned-list"><span>TEAM: ${assigned.length ? assigned.map(e=>`<button type="button" class="assigned-chip" data-unassign-project="${project.id}" data-employee-id="${e.id}">${escapeHTML(e.name)} ×</button>`).join("") : "No specialists assigned"}</span></div>
       ${project.stage === "Ready to Release" ? `<button class="secondary release-button" data-release-project="${project.id}">RELEASE GAME</button>` : project.stage === "Released" ? '<span class="released-label">LIVE IN THE MARKET</span>' : `<div class="assign-row"><select data-assign-select="${project.id}" aria-label="Choose project team member"><option value="">Assign a specialist...</option>${available.map(e=>`<option value="${e.id}">${escapeHTML(e.name)} · ${escapeHTML(e.role)}</option>`).join("")}</select><button class="secondary" data-assign-project="${project.id}">ASSIGN</button></div>`}
       ${project.qaScore !== null ? `<div class="project-meta"><span>QA score</span><b>${project.qaScore}/100</b></div>` : ""}
     </section>`;
