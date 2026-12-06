@@ -21,6 +21,7 @@ export function renderDashboard(state) {
   document.getElementById("stat-reputation").innerHTML = `${state.reputation}<span>/100</span>`;
   document.getElementById("stat-revenue").textContent = money(state.finance.revenueThisMonth);
   document.getElementById("stat-expenses").textContent = money(state.finance.expensesThisMonth);
+  document.getElementById("stat-profit").textContent = money(state.finance.profitThisMonth ?? 0);
   document.getElementById("stat-payroll").textContent = money(payroll);
   document.getElementById("stat-overhead").textContent = money(state.finance.monthlyOverhead);
 
@@ -32,7 +33,7 @@ export function renderDashboard(state) {
     .map(employee => `
       <div class="employee-row">
         <div class="employee-main"><span class="avatar">${escapeHTML(employee.name.slice(0,1).toUpperCase())}</span><div><strong>${escapeHTML(employee.name)}</strong><small>${escapeHTML(employee.role)} · ${escapeHTML(departmentName(state,employee.departmentId))}</small></div></div>
-        <div class="employee-stats"><span>SKILL <b>${employee.skill}</b></span><span>MORALE <b>${employee.morale}</b></span><span>EXP <b>${employee.experience}y</b></span></div>
+        <div class="employee-stats"><span>SKILL <b>${employee.skill}</b></span><span>MORALE <b>${employee.morale}</b></span><span>EXP <b>${employee.experience}mo</b></span></div>
         <div class="employee-pay">${money(employee.salary)}<small>/month</small></div>
         ${employee.role === "Founder & CEO" ? '<span class="ceo-lock" title="Founder role">★</span>' : `<button class="fire-button" type="button" data-fire-employee="${escapeHTML(employee.id)}" aria-label="Dismiss ${escapeHTML(employee.name)}">×</button>`}
       </div>`).join("");
