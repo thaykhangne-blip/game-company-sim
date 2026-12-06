@@ -5,7 +5,8 @@ import { pendingDesignTabs } from './navigation.js';
 // Read-only snapshot for Overview. The production engine remains the source of
 // truth for stage progress and transition gates; these are navigation previews.
 const fraction = (progress, need) => Number.isFinite(need) && need > 0
-  ? Math.max(0, Math.min(100, Math.round((Number.isFinite(progress) ? progress : 0) / need * 100)))
+  ? (Number.isFinite(progress) && progress >= need - 1e-8 ? 100 :
+    Math.max(0, Math.min(99, Math.floor((Number.isFinite(progress) ? progress : 0) / need * 100))))
   : 0;
 
 function activeStage(job) {
