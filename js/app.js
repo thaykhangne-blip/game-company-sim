@@ -161,3 +161,6 @@ function selectManagementTab(tab) {
 }
 for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => selectManagementTab(button.dataset.tab));
 selectManagementTab("overview");
+
+document.getElementById("compact-mode").addEventListener("change",event=>{if(!state)return;state.settings.compact=event.target.checked;persistAndRender();});
+document.getElementById("export-save").addEventListener("click",()=>{if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="gacha-studio-save.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
