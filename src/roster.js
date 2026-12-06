@@ -1,15 +1,19 @@
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
-import { runtime, nm } from './state.js';
+import { runtime, nm, rnd } from './state.js';
 import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
 import { selectTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
+import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
 let frameworkEditSession = null;
+let rosterDraftSession = null;
+let rosterDraftSequence = 0;
+const ROSTER_DRAFT_FIELDS = { name: 'rn', style: 'rs', lore: 'rl', role: 'rr', element: 're', weaponType: 'rt', complexity: 'rc' };
 const hasFramework = state => state.framework !== undefined && state.framework !== null;
 
 function frameworkEditor() {
@@ -88,7 +92,7 @@ function saveFramework() {
 }
 function frameworkCard(){const f=runtime.S.framework||{};return '<div class="c"><h3>Combat framework</h3><p class="mu">Define categories before commissioning roster items. Editing an existing framework resets all planned and completed characters and weapons after confirmation.</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+'<button class="bt on" onclick="frameworkEditor()">'+(hasFramework(runtime.S)?'Edit framework':'Configure framework')+'</button><p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
 function rosterSpec(t) {
-  const base = RO[t], complexity = Number($('#rc')?.value);
+  const base = Object.hasOwn(RO, t) ? RO[t] : null, complexity = Number($('#rc')?.value);
   if (!base || ![0, 1, 2].includes(complexity)) return null;
   const features = FEATURES.filter((feature, index) => $('#rf' + index)?.checked);
   return {
@@ -114,8 +118,79 @@ function rosterQuote(type) {
     '<p class="mu">Includes the selected complexity, optional features and baseline production approaches. This ' +
     (type[1] === 'w' ? 'weapon follows six' : 'character follows eight') + ' individual stages. Configure each stage when it becomes ready; enhanced approaches can add cost and workload.</p>';
 }
+function activeRosterDraft(type, token) {
+  const state = runtime.S, session = rosterDraftSession;
+  if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !session || session.type !== type || session.state !== state ||
+      session.framework !== state?.framework || !runtime.modalOpen || runtime.MB[0] !== session.submit ||
+      (token !== undefined && String(token) !== session.token) || !state.g || state.ph < 1 ||
+      !frameworkReady(type[1] === 'w') || !canDevelopLive(state, type[1] === 'w' ? 'weapon' : 'character')) return null;
+  const form = $('#roster-draft');
+  if (form?.dataset?.rosterType !== type || form.dataset.rosterSession !== session.token) return null;
+  const find = id => typeof form.querySelector === 'function' ? form.querySelector('#' + id) : $('#' + id);
+  const controls = {};
+  for (const [field, id] of Object.entries(ROSTER_DRAFT_FIELDS)) {
+    if (field === 'element' && type[1] === 'w') continue;
+    const input = find(id);
+    if (!input || typeof input.value !== 'string') return null;
+    controls[field] = input;
+  }
+  controls.features = FEATURES.map((_, index) => find('rf' + index));
+  if (controls.features.some(input => !input || typeof input.checked !== 'boolean') || !find('rq')) return null;
+  const draft = Object.fromEntries(Object.entries(controls).filter(([field]) => field !== 'features')
+    .map(([field, input]) => [field, field === 'complexity' ? Number(input.value) : input.value]));
+  draft.features = controls.features.flatMap((input, index) => input.checked ? [index] : []);
+  return { state, controls, draft };
+}
+
+function applyRosterDraftField(controls, field, value) {
+  if (field === 'features') {
+    if (!Array.isArray(value) || value.some(index => !Number.isInteger(index) || index < 0 || index >= FEATURES.length)) return false;
+    controls.features.forEach((input, index) => { input.checked = value.includes(index); });
+    return true;
+  }
+  if (/^feature:\d+$/.test(field)) {
+    const index = Number(field.slice(8));
+    if (!controls.features[index] || typeof value !== 'boolean') return false;
+    controls.features[index].checked = value;
+    return true;
+  }
+  if (!Object.hasOwn(ROSTER_DRAFT_FIELDS, field) || !controls[field] ||
+      (field === 'complexity' ? ![0, 1, 2].includes(value) : typeof value !== 'string')) return false;
+  controls[field].value = String(value);
+  return true;
+}
+
+function refreshRandomizedRoster(type) {
+  const error = $('#roster-commission-error');
+  if (error) error.textContent = '';
+  rosterQuote(type);
+  return true;
+}
+
+function randomizeRosterField(type, field, token) {
+  const active = activeRosterDraft(type, token);
+  if (!active || typeof field !== 'string') return false;
+  const value = generateRosterField(active.state, type, field, active.draft, rnd);
+  if (value === null || !applyRosterDraftField(active.controls, field, value)) return false;
+  return refreshRandomizedRoster(type);
+}
+
+function randomizeRoster(type, token) {
+  const active = activeRosterDraft(type, token);
+  if (!active) return false;
+  const draft = generateRosterDraft(active.state, type, active.draft, rnd);
+  if (!draft) return false;
+  for (const field of Object.keys(ROSTER_DRAFT_FIELDS)) {
+    if (field === 'element' && type[1] === 'w') continue;
+    applyRosterDraftField(active.controls, field, draft[field]);
+  }
+  applyRosterDraftField(active.controls, 'features', draft.features);
+  return refreshRandomizedRoster(type);
+}
+
 function addItem(type) {
-  if (!RO[type] || !runtime.S.g || runtime.S.ph < 1) return;
+  if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
+  rosterDraftSession = null;
   const weapon = type[1] === 'w';
   if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     modal('Roster expansion research required', '<p>Complete <b>Roster expansion</b> in Training for 20 research points to develop new characters and weapons after launch. Existing production can still finish.</p>',
@@ -123,44 +198,57 @@ function addItem(type) {
     return;
   }
   if (!frameworkReady(weapon)) { frameworkEditor(); return; }
-  const body = '<div class="config-form"><p class="design-brief">Shape your ' + (weapon ? 'weapon' : 'character') +
+  const session = { state: runtime.S, framework: runtime.S.framework, type, token: String(++rosterDraftSequence), submit: null };
+  session.submit = () => commission(type);
+  rosterDraftSession = session;
+  const randomButton = (field, label, text = '🎲 Random') => '<button type="button" class="bt roster-random-button" ' +
+    'aria-label="Randomize ' + esc(label) + '" title="Randomize ' + esc(label) + '" onclick="randomizeRosterField(\'' + type +
+    '\',\'' + field + '\',\'' + session.token + '\')">' + text + '</button>';
+  const field = (key, label, control, helper = '', wide = false) => '<div class="config-field' + (wide ? ' config-field-wide' : '') +
+    '"><div class="roster-field-heading"><label for="' + ROSTER_DRAFT_FIELDS[key] + '">' + label + '</label>' +
+    randomButton(key, label.toLowerCase()) + '</div>' + control + (helper ? '<small>' + helper + '</small>' : '') + '</div>';
+  const body = '<div id="roster-draft" class="config-form roster-draft" data-roster-type="' + type + '" data-roster-session="' + session.token +
+    '"><p class="design-brief">Shape your ' + (weapon ? 'weapon' : 'character') +
     ', choose its production scope and review the commission before work begins.</p>' +
+    '<div class="roster-random-toolbar"><div><b>Build a quick draft</b><p>Generate a complete design from your framework, then edit any detail and review its commission cost.</p></div>' +
+    '<button type="button" class="bt on roster-random-all" title="Fill every field with an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' + session.token + '\')">🎲 Randomize all</button></div>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and concept</legend><div class="config-fields">' +
-    '<label class="config-field"><span>Name</span><input id="rn" maxlength="40" value="' + esc(nm()) + '"></label>' +
-    '<label class="config-field"><span>Visual style</span><select id="rs">' + options(STYLES) + '</select></label>' +
-    '<label class="config-field config-field-wide"><span>' + (weapon ? 'Concept / lore' : 'Concept / backstory') +
-    '</span><textarea id="rl" maxlength="300" rows="4"></textarea><small>Describe the idea behind this design in up to 300 characters.</small></label>' +
+    field('name', 'Name', '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
+    field('style', 'Visual style', '<select id="rs">' + options(STYLES) + '</select>') +
+    field('lore', weapon ? 'Concept / lore' : 'Concept / backstory', '<textarea id="rl" maxlength="300" rows="4"></textarea>',
+      'Describe the idea behind this design in up to 300 characters.', true) +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Combat profile</legend>' +
     '<p class="config-caption">' + (weapon ? 'Choose the weapon’s function and type.' : 'Choose an element, combat role and weapon type from your framework.') +
     '</p><div class="config-fields">' +
-    '<label class="config-field' + (weapon ? '' : ' config-field-wide') + '"><span>' +
-    (weapon ? 'Weapon function' : 'Character combat role') + '</span><select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
+    field('role', weapon ? 'Weapon function' : 'Character combat role', '<select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
     (weapon ? '' : '<option value="">Choose a combat role</option>') +
-    options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>' +
-    (weapon ? '' : '<small>Choose the character’s job in combat from your framework. You can revise this choice while the concept stage is unfinished; completing that stage locks it for production.</small>') + '</label>' +
-    (weapon ? '' : '<label class="config-field"><span>Element</span><select id="re">' + options(runtime.S.framework.elements) + '</select></label>') +
-    '<label class="config-field"><span>Weapon type</span><select id="rt">' +
-    options(runtime.S.framework.types) + '</select></label></div></fieldset>' +
+    options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>',
+      weapon ? '' : 'Choose the character’s job in combat from your framework. You can revise this choice while the concept stage is unfinished; completing that stage locks it for production.', !weapon) +
+    (weapon ? '' : field('element', 'Element', '<select id="re">' + options(runtime.S.framework.elements) + '</select>')) +
+    field('weaponType', 'Weapon type', '<select id="rt">' + options(runtime.S.framework.types) + '</select>') + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Production scope</legend>' +
     '<p class="config-caption">Base design: ' + $f(RO[type][2]) + ' · ' + RO[type][3] + ' work points.</p>' +
-    '<div class="config-fields"><label class="config-field config-field-wide"><span>Complexity</span>' +
-    '<select id="rc" onchange="rosterQuote(\'' + type + '\')"><option value="0">Standard</option><option value="1">Advanced</option><option value="2">Flagship</option></select>' +
-    '<small>Advanced adds 50% of the base cost and work, plus 4 appeal. Flagship adds 100% of the base cost and work, plus 8 appeal.</small>' +
-    '</label></div></fieldset>' +
+    '<div class="config-fields">' + field('complexity', 'Complexity',
+      '<select id="rc" onchange="rosterQuote(\'' + type + '\')"><option value="0">Standard</option><option value="1">Advanced</option><option value="2">Flagship</option></select>',
+      'Advanced adds 50% of the base cost and work, plus 4 appeal. Flagship adds 100% of the base cost and work, plus 8 appeal.', true) + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">4</span> Optional features</legend>' +
-    '<p class="config-caption">Each feature adds its listed cost, work and appeal to the design.</p><div class="design-options">' +
-    FEATURES.map((feature, index) => '<label class="design-option"><input type="checkbox" id="rf' + index +
+    '<div class="roster-feature-heading"><p class="config-caption">Each feature adds its listed cost, work and appeal to the design.</p>' +
+    randomButton('features', 'all optional features', '🎲 Random features') + '</div><div class="design-options">' +
+    FEATURES.map((feature, index) => '<div class="roster-feature-option"><label class="design-option" for="rf' + index + '"><input type="checkbox" id="rf' + index +
       '" onchange="rosterQuote(\'' + type + '\')"><span class="design-option-body"><b>' + esc(feature[0]) +
       '</b><span class="design-resources">' + $f(feature[1]) + ' · +' + feature[2] + ' work points</span>' +
-      '<span class="design-description">+' + feature[3] + ' bonus appeal</span></span></label>').join('') +
+      '<span class="design-description">+' + feature[3] + ' bonus appeal</span></span></label>' +
+      randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>').join('') +
     '</div></fieldset><div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
-  modal('Design ' + RO[type][0], body, [['Commission', () => commission(type)], ['Cancel', () => {}]], 'design-dialog config-dialog');
+  modal('Design ' + RO[type][0], body, [['Commission', session.submit], ['Cancel', () => {
+    if (rosterDraftSession === session) rosterDraftSession = null;
+  }]], 'design-dialog config-dialog');
   rosterQuote(type);
 }
 function commission(t) {
-  if (!RO[t] || !runtime.S.g || runtime.S.ph < 1) return false;
+  if (typeof t !== 'string' || !Object.hasOwn(RO, t) || !runtime.S.g || runtime.S.ph < 1) return false;
   if (!canDevelopLive(runtime.S, t[1] === 'w' ? 'weapon' : 'character')) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = 'Complete Roster expansion research in Training before commissioning new live characters or weapons.';
@@ -193,6 +281,7 @@ function commission(t) {
   runtime.S.cash -= quote.cost;
   runtime.S.items.push(item);
   runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
+  rosterDraftSession = null;
   R(); hud();
 }
 
@@ -239,4 +328,4 @@ function delItem(t) {
   R(); hud();
 }
 
-export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard, rosterSpec, rosterQuote, addItem, commission, rosterDetails, delItem };
+export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard, rosterSpec, rosterQuote, randomizeRosterField, randomizeRoster, addItem, commission, rosterDetails, delItem };

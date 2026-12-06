@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.8.13 — Research and live releases**.
+Current version: **0.8.14 — Starting funds and roster randomization**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -22,10 +22,11 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.11 | Individual eight-stage character and six-stage weapon pipelines; 84 predefined approaches and four roster priorities; character combat-role selection at commission and concept approval, retained through production and quality reports; specialist capacity sharing, approval quotes, animated progress, release readiness and retained quality reports; bounded featured-item sales and delayed reception effects; shared-queue migration preserving old progress, costs and completed items; roster and launch/live regression coverage |
 | 0.8.12 | Confirmation before editing an established framework, with immediate roster/job/banner reset and no refunds; replacement roster requirement before launch; shared locks for completed sub-stages and full jobs; revision of current unfinished configurations with preserved progress, explicit charges and added rework after work starts; cost/work/time previews and saved revision history; character-role revisions until concept completion; framework-reset and configuration-revision regressions |
 | 0.8.13 | Development sub-tabs for individual aspects, Gacha, Roster and Updates; separate Settings, Social and Training tabs; persisted navigation and legacy routes; working preferences and save/import/export/reset controls; app-store-style saved reviews and version history; launch/update RP rewards, research costs and prerequisites, live-content gates, four predefined feature pipelines with 24 new approaches; completed update histories, legacy live starter allowance and no repeated rewards; navigation, settings, research and full live-release regressions |
+| 0.8.14 | $10 million starting funds for new games and resets, preserving existing game balances; per-field Random controls and Randomize all for character/weapon drafts; framework-constrained elements, roles, functions and weapon types; unique names, generated concepts, randomized scope/features and immediate cost/work previews; editable drafts with normal commission and production rules |
 
 ## Current checkpoint
 
-**v0.8.13 is merged into `main` in [PR #27](https://github.com/thaykhangne-blip/game-company-sim/pull/27).** The automated suite has 112 passing tests, and GitHub CI passed its syntax and regression checks. Browser verification of full flows, mobile layout, keyboard interaction and animations remains outstanding.
+**v0.8.14 adds a $10 million starting budget and faster roster creation** on top of the research/live-release foundation delivered in [PR #27](https://github.com/thaykhangne-blip/game-company-sim/pull/27). The automated suite has 132 passing tests, covering field/full-draft randomization, commissioning, save persistence and starting funds alongside the existing production and release regressions. Browser verification of full flows, mobile layout, keyboard interaction and animations remains outstanding.
 
 The live-development foundation is working: release content, earn research points, unlock additional production options, and keep saved reviews and release history. Research purchases unlock capabilities immediately, and completed content currently ships automatically. Explicit release planning and a deeper player economy are the next major gaps.
 
@@ -58,6 +59,7 @@ These are planning priorities, not implemented features or fixed release commitm
 - [x] Allow deliberate reconfiguration of unfinished stages with progress preservation, added rework and completed-stage locks.
 - [ ] Add quality gates, testing feedback and rework triggered by quality failures to individual development steps.
 - [x] Give characters and weapons individual production stages, approvals and release quality reports.
+- [x] Add per-field and full-draft random generation for character/weapon creation, using the saved framework and showing updated costs before commission.
 - [ ] Improve launch roster balancing across roles, elements, weapon types and release timing.
 - [ ] Deepen QA, marketing and launch readiness.
 - [ ] Balance the expanded design catalog across affordable, player-focused and sales-focused strategies.
@@ -75,6 +77,7 @@ These are planning priorities, not implemented features or fixed release commitm
 
 ### Studio management and balance
 
+- [x] Raise starting studio funds to $10 million for new games and resets while preserving loaded game balances.
 - [ ] Add individual recruitment, staff skills, employee training, non-development roles and facilities to the current engine. The current Training tab hosts game research.
 - [ ] Add multi-title studio management, competitors and market dynamics.
 - [ ] Balance development pacing, payroll, revenue, retention and long-running saves.
@@ -82,6 +85,7 @@ These are planning priorities, not implemented features or fixed release commitm
 ## Current implementation boundaries
 
 - The active application is `index.html` plus `src/`, using vanilla HTML, CSS and JavaScript. It simulates days automatically at the selected speed and processes shared work and payroll weekly.
+- Starting funds are $10 million for a fresh/reset studio and for a newly created game from an older empty save. Existing named games retain their saved cash. Roster randomization edits only the creation draft until Commission is chosen; it preserves rarity, respects the saved framework, keeps weapons element-free and does not skip research or production gates.
 - One game is managed at a time. Staff are role counts. Each commissioned character or weapon has its own `r:<item id>` job, and all eligible jobs share the studio's weekly specialist capacity. Each sequential roster stage needs approval and at least one weekly work cycle.
 - Development separates Overview, each aspect, Gacha, Roster and Updates into sub-tabs. Banners, Social, Training and Settings are top-level tabs. Social contains the saved media feed, simulated reviews and release history; its renderers never create feedback or rewards. Settings is accessible before game creation and controls autosave, hidden-page pausing, reduced motion, backups and confirmed reset.
 - The 51 game development catalogs and 14 roster catalogs each offer six predefined approaches. Initial approval and each actual revision charge the displayed selected approach and priority costs; unchanged submissions do not charge again and previous spending is not refunded. Every roster stage includes a free baseline within its existing commission budget. Character pipelines have eight stages, weapon pipelines six. Cards and dialogs show progress, readiness, committed cost, quality forecasts and completed production history.

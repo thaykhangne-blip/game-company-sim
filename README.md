@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.13 — Research and live releases.** Development now has a separate workspace for every aspect, gacha, roster and live updates. Settings hosts preferences and saves; Social hosts the feed, reviews and version history; Training unlocks new live production through research points earned on release. The active application uses `index.html` and `src/`.
+**Current version: v0.8.14 — Starting funds and roster randomization.** New studios start with $10 million. Roster creation includes a Random control beside each field and a Randomize all action for quickly generating editable character and weapon drafts from the saved combat framework. The active application uses `index.html` and `src/`.
 
 ## Run locally
 
@@ -16,11 +16,13 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 
 ## Current gameplay
 
+- **Starting funds:** new games and resets begin with **$10,000,000**. Creating a game from an older empty save also uses the new starting budget. Loading an existing named game preserves its cash balance.
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
 - **Specialist production:** choose investment levels for gameplay, story, art, audio, technology and community. Each aspect has five sequential stages, with work shared among eligible jobs for each staff role.
 - **Stage design:** choose among six approaches written for each step and four delivery priorities. Reconfigure the current unfinished stage with a preview of its new cost, remaining workload, rework and projected effects. Completed stages stay locked. Free-text custom stage approaches have been removed.
 - **Detailed roster:** create 4-star or 5-star characters and weapons with names, styles, concepts, complexity and optional features. Characters require defined elements, combat roles and weapon types; weapons require functions and weapon types, with no element. Editable packages inspired by Genshin Impact, Honkai: Star Rail and Wuthering Waves provide starting categories.
+- **Quick roster generation:** reroll individual draft fields or use Randomize all to generate a complete editable character or weapon. Generated names avoid existing roster names, and the cost/work preview updates immediately as complexity and optional features change.
 - **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
 - **Framework changes:** first-time setup defines the roster categories. Later edits require confirmation because they remove all planned, in-progress and completed roster members, their production jobs and their banners.
 - **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share and carryover. Complete the gacha production stages before moving to post-production.
@@ -72,7 +74,7 @@ Commissioning, approving or revising a stage does not award points. Rewards are 
 
 **Development → Updates** contains patches, events and chapters, plus four predefined features: **Team loadouts, Challenge tower, Photo mode and Guild missions**. Every feature uses specification, prototype, implementation and verification stages, each with six approaches and four priorities. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.13** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.14** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
 
@@ -122,6 +124,14 @@ The first framework setup opens directly. Every later edit—including an edit t
 Canceling the warning leaves the game untouched. After confirmation, the editor starts with the previous category values, but canceling that editor does not restore the removed roster. The studio's cash balance, staff, current lifecycle phase, game systems and unrelated production work remain in place.
 
 If the roster is reset during post-production, launch waits until at least one replacement character or weapon is finished, alongside the normal QA, marketing and launch-date requirements. A live game remains live while its replacement roster is produced.
+
+## Quick roster generation
+
+In **Development → Roster**, choose a character or weapon rarity to open its creation dialog. A **Random** button sits beside each name, style, concept/backstory, combat-role or weapon-function, element, weapon-type and complexity field. Optional features can be randomized together or individually. **Randomize all** fills the complete draft in one action, making it quicker to populate a larger roster for banners.
+
+Character roles and elements come from the saved framework. Weapons select a function and type without adding an element. Both use the defined weapon types and available visual styles. Full-draft generation creates concept text from the selected identity and profile. Generated names are unique against existing roster members, including case-only matches, and remain within the normal name limit.
+
+Each field can still be edited manually, and individual rerolls preserve the other draft fields. Complexity and optional-feature changes immediately refresh the cost, work and appeal preview. Randomizing a draft spends no cash and creates no production job; **Commission** submits the final draft through the existing validation and payment rules. The selected rarity is retained, and each commissioned item follows its normal production pipeline.
 
 ## Individual roster production
 
@@ -198,6 +208,7 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/utils.js` | DOM lookup, formatting, escaping and small helpers |
 | `src/development.js` | Staffing, investment, staged production and launch rules |
 | `src/roster.js` | Combat framework, roster design, commissioning and details |
+| `src/roster-random.js` | Framework-aware field and full-draft generation, unique names and character/weapon concept text |
 | `src/roster-framework.js` | Confirmed roster reset and cleanup of roster jobs, banners and active banner state |
 | `src/roster-catalog.js` | Eight character and six weapon stage catalogs, quality dimensions and roster priorities |
 | `src/roster-production.js` | Individual jobs, quotes, approvals, completion, quality effects and shared-queue migration |
@@ -217,6 +228,8 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/development-design.test.mjs` | Design approvals, delivery timing, sales/satisfaction effects and save regressions |
 | `tests/design-ui.test.mjs` | Configuration previews, validation, stage buttons and impact display checks |
 | `tests/roster-production.test.mjs` | Roster queues, specialist capacity, approvals, quality timing, migration, UI actions and launch/live regressions |
+| `tests/roster-random-model.test.mjs` | Deterministic draft generation, framework constraints, unique-name fallback and weapon isolation |
+| `tests/roster-random-ui.test.mjs` | Per-field and complete-draft controls, quotes, stale-form guards, commissioning, starting funds and save persistence |
 | `tests/character-role.test.mjs` | Character-role selection, revisions, persistence, escaping and weapon isolation |
 | `tests/configuration-revisions.test.mjs` | Completed-stage locks, revision charges, progress preservation, rework and save regressions |
 | `tests/framework-reset.test.mjs` | Framework confirmation, reset cleanup, cancellation, save guards and launch readiness |
