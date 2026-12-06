@@ -6,6 +6,7 @@ import { news, week } from './simulation.js';
 import { stageView, modal, hud, bars, R } from './ui.js';
 
 function gachaConfig() {
+  if (runtime.S.ph !== 1 || runtime.S.gacha) return;
   const g = runtime.S.gacha || { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
     rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };
   const affordable = runtime.S.cash >= 15000;

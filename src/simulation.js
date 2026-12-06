@@ -1,7 +1,7 @@
 import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
-import { currentStage, migrateStages, pay, avgQ, launchGame } from './development.js';
+import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
 import { save } from './storage.js';
@@ -128,11 +128,11 @@ function live() {
 }
 function week(){const k=pay();runtime.S.cash-=k;runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  work();social();
- if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null))news('⏳ Launch delayed: finish QA and pick pre-launch marketing.');
+ if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, pick pre-launch marketing and complete at least one roster member.');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||document.hidden)return;runtime.S.d++;
- if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&wk()>=runtime.S.lw)launchGame();
+ if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
  if(runtime.S.d%7==0){week();R()}hud()}
 function setSpeed(s){if(![0,1,2,3].includes(s))return;runtime.speed=s;clearInterval(runtime.timer);if(s)runtime.timer=setInterval(tick,C.tick[s]);hud()}

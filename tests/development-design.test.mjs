@@ -319,11 +319,18 @@ function renderSurfaces(t) {
 
 test('released development decisions affect satisfaction on launch day', t => {
   renderSurfaces(t);
-  fresh(2).mk = 0;
+  const readyForLaunch = () => {
+    const state = fresh(2);
+    state.mk = 0;
+    state.qa = 1;
+    state.lw = 1;
+    state.items = [{ id: 1, t: '5c', r: 5, n: 'Launch roster', need: 16, done: 1, pw: 70 }];
+    return state;
+  };
+  readyForLaunch();
   launchGame();
   const baseline = runtime.S.sat;
-  const state = fresh(2);
-  state.mk = 0;
+  const state = readyForLaunch();
   releaseDesigns(state, 'a:gameplay', completedJob('a:gameplay', 'player-care'));
   const impact = designImpact(state);
   assert.ok(impact.satisfaction > 0);

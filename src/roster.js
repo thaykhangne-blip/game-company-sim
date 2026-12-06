@@ -2,12 +2,36 @@ import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from '.
 import { runtime, nm } from './state.js';
 import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
+import { resetRosterForFramework } from './roster-framework.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
+let frameworkEditSession = null;
+const hasFramework = state => state.framework !== undefined && state.framework !== null;
+
 function frameworkEditor() {
-  const framework = runtime.S.framework || PACKAGES.custom;
+  const state = runtime.S;
+  frameworkEditSession = null;
+  if (!hasFramework(state)) { openFrameworkEditor(state); return; }
+  modal('Reset roster to edit the framework?',
+    '<div class="config-form"><p>Editing this framework will remove <b>all roster members</b>: planned, in-progress and completed characters and weapons.</p>' +
+    '<p>All roster production jobs will be removed and all banners featuring those items will be canceled, including the active banner. Spent commission, production and banner funds will not be refunded.</p>' +
+    '<p class="bad">The reset happens when you choose “Reset roster and edit”. Canceling the editor afterward will not restore the roster.</p></div>',
+    [['Reset roster and edit', () => {
+      if (runtime.S !== state) return;
+      resetRosterForFramework(state);
+      R(); hud();
+      openFrameworkEditor(state);
+    }], ['Cancel', () => { frameworkEditSession = null; }]], 'design-dialog config-dialog');
+}
+
+function openFrameworkEditor(state) {
+  if (runtime.S !== state) return;
+  const framework = state.framework || PACKAGES.custom;
+  const session = { state, framework: state.framework, save: null };
+  session.save = () => saveFramework();
+  frameworkEditSession = session;
   const field = (key, helper) => '<label class="config-field"><span>' + esc(FRAME_FIELDS[key]) + '</span>' +
     '<textarea id="fw-' + key + '" rows="4" maxlength="1200">' + esc((framework[key] || []).join(', ')) +
     '</textarea><small>' + helper + '</small></label>';
@@ -25,12 +49,42 @@ function frameworkEditor() {
     '<p class="config-caption">Weapon types are shared with characters. Weapons use a function and do not have an element.</p><div class="config-fields">' +
     field('types', 'These types appear in both character and weapon creation.') +
     field('functions', 'Define what a weapon does, such as damage, support or healing.') + '</div></fieldset>' +
-    '<p class="config-caption">Each list supports up to 30 categories, with 40 characters per name.</p></div>';
-  modal('Combat framework', body, [['Save framework', saveFramework], ['Cancel', () => {}]], 'design-dialog config-dialog');
+    '<p class="config-caption">Each list supports up to 30 categories, with 40 characters per name.</p>' +
+    '<p id="framework-error" class="bad" role="alert"></p></div>';
+  modal('Combat framework', body, [['Save framework', session.save], ['Cancel', () => {
+    if (frameworkEditSession === session) frameworkEditSession = null;
+  }]], 'design-dialog config-dialog');
 }
-function loadFrameworkPackage(key){const p=PACKAGES[key];if(p)for(const k of Object.keys(FRAME_FIELDS))$('#fw-'+k).value=p[k].join(', ');}
-function saveFramework(){const f={};for(const k of Object.keys(FRAME_FIELDS)){f[k]=[...new Set($('#fw-'+k).value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean))];if(f[k].length>30||f[k].some(x=>x.length>40)){alert('Maximum 30 categories per list, 40 characters per name.');return;}}runtime.S.framework=f;R();hud();}
-function frameworkCard(){const f=runtime.S.framework||{};return '<div class="c"><h3>Combat framework</h3><p class="mu">Define categories before commissioning roster items. Existing items retain their original attributes.</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+'<button class="bt on" onclick="frameworkEditor()">Configure framework</button><p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
+function loadFrameworkPackage(key) {
+  if (!Object.hasOwn(PACKAGES, key)) return;
+  for (const field of Object.keys(FRAME_FIELDS)) {
+    const input = $('#fw-' + field);
+    if (input) input.value = PACKAGES[key][field].join(', ');
+  }
+}
+function saveFramework() {
+  const state = runtime.S, session = frameworkEditSession;
+  const authorized = session?.state === state && session.framework === state.framework && runtime.MB[0] === session.save;
+  if (hasFramework(state) && !authorized) {
+    frameworkEditor();
+    return false;
+  }
+  const framework = {};
+  for (const key of Object.keys(FRAME_FIELDS)) {
+    const input = $('#fw-' + key);
+    if (!input || typeof input.value !== 'string') return false;
+    framework[key] = [...new Set(input.value.split(/[,\n]+/).map(value => value.trim()).filter(Boolean))];
+    if (framework[key].length > 30 || framework[key].some(value => value.length > 40)) {
+      const error = $('#framework-error');
+      if (error) error.textContent = 'Maximum 30 categories per list, with 40 characters per name.';
+      return false;
+    }
+  }
+  state.framework = framework;
+  frameworkEditSession = null;
+  R(); hud();
+}
+function frameworkCard(){const f=runtime.S.framework||{};return '<div class="c"><h3>Combat framework</h3><p class="mu">Define categories before commissioning roster items. Editing an existing framework resets all planned and completed characters and weapons after confirmation.</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+'<button class="bt on" onclick="frameworkEditor()">'+(hasFramework(runtime.S)?'Edit framework':'Configure framework')+'</button><p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
 function rosterSpec(t) {
   const base = RO[t], complexity = Number($('#rc')?.value);
   if (!base || ![0, 1, 2].includes(complexity)) return null;
@@ -77,7 +131,7 @@ function addItem(type) {
     (weapon ? 'Weapon function' : 'Character combat role') + '</span><select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
     (weapon ? '' : '<option value="">Choose a combat role</option>') +
     options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>' +
-    (weapon ? '' : '<small>Choose the character’s job in combat from your framework. You can revise this choice during the concept stage; approving that stage locks it for production.</small>') + '</label>' +
+    (weapon ? '' : '<small>Choose the character’s job in combat from your framework. You can revise this choice while the concept stage is unfinished; completing that stage locks it for production.</small>') + '</label>' +
     (weapon ? '' : '<label class="config-field"><span>Element</span><select id="re">' + options(runtime.S.framework.elements) + '</select></label>') +
     '<label class="config-field"><span>Weapon type</span><select id="rt">' +
     options(runtime.S.framework.types) + '</select></label></div></fieldset>' +

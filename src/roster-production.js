@@ -1,5 +1,6 @@
 import { RO } from './config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from './roster-catalog.js';
+import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
 
 const EPSILON = 1e-8;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -21,7 +22,7 @@ function characterRoleError(state, item, index, selectedRole) {
   // Older callers/saves can retain an unspecified role without losing earned work.
   if (selectedRole === undefined) return '';
   if (kindOf(item) !== 'character') return 'Character combat roles apply only to characters. Keep the weapon function.';
-  if (index !== 0 && selectedRole !== item.role) return 'The character combat role is locked after concept approval.';
+  if (index !== 0 && selectedRole !== item.role) return 'The character combat role is locked after concept completion.';
   if (!characterRoleOptions(state, item).includes(selectedRole)) return 'Choose a character combat role from your framework or keep the saved role.';
   return '';
 }
@@ -114,15 +115,27 @@ function quoteRosterStage(state, id, index, optionId, priorityId = 'balanced', c
   const baseNeed = stage.baseNeed ?? stage.need;
   if (!Number.isFinite(baseNeed) || baseNeed <= 0) return null;
   const { option, priority } = parts;
+  const selectedRole = characterRole ?? item.role;
+  const changed = stage.design?.optionId !== optionId || stage.design?.priorityId !== priorityId ||
+    (kindOf(item) === 'character' && selectedRole !== item.role);
+  const change = quoteStageEdit(state, job, index, Math.max(.01, round(baseNeed * option.work * priority.work, 4)), changed);
+  if (!change) return null;
   const quote = {
     stageIndex: index, optionId, priorityId, choice: option.label, priority: priority.label,
     description: option.description, cost: option.cost + priority.cost, baseNeed,
-    need: Math.max(.01, round(baseNeed * option.work * priority.work, 4)),
+    ...change,
     quality: qualityDelta(parts)
   };
   if (kindOf(item) === 'character') quote.characterRole = characterRole ?? item.role;
   quote.projectedQuality = rosterQuality(state, item, { extra: quote });
   return { ...quote, ...projectedRosterImpact(quote.projectedQuality) };
+}
+
+function canConfigureRoster(state, id, index) {
+  const item = state?.items?.find(item => item.id === id);
+  const job = state?.jobs?.[rosterJobKey(id)];
+  return !!item && !item.done && [1, 2, 3].includes(state.ph) && job?.itemId === id &&
+    !!rosterCatalog(job, index) && stageEditStatus(job, index).editable;
 }
 
 function approveRosterStage(state, id, index, optionId, priorityId = 'balanced', characterRole = undefined) {
@@ -134,18 +147,14 @@ function approveRosterStage(state, id, index, optionId, priorityId = 'balanced',
   const job = state.jobs[rosterJobKey(id)];
   const stage = job.stages[index];
   if (![1, 2, 3].includes(state.ph)) return { ok: false, error: 'Roster production is not available in this phase.' };
-  if (stage.approved) return { ok: false, error: 'This stage already has an approved design.' };
-  const active = currentRosterStage(job);
-  if (!Number.isFinite(job.need) || !Number.isFinite(job.prog) || job.prog < 0 ||
-      job.stages.some(stage => !Number.isFinite(stage.need) || stage.need <= 0) ||
-      !active || active.index !== index || Math.abs(job.prog - active.start) > EPSILON) {
-    return { ok: false, error: 'Configure the current unstarted stage after the previous stage finishes.' };
-  }
+  if (!canConfigureRoster(state, id, index)) return { ok: false, error: 'Only the current unfinished stage can be configured. Completed stages are locked.' };
+  if (quote.revision && !quote.changed) return { ok: false, error: 'This configuration is already approved. Choose a different role, approach or priority to reconfigure it.' };
   if (!Number.isFinite(state.cash) || state.cash < quote.cost) {
     return { ok: false, error: 'The studio cannot afford this approach. Choose a cheaper approach or priority.' };
   }
   // Validate first; one approval is one charge, and other items are unaffected.
   state.cash -= quote.cost;
+  recordStageRevision(stage, quote, state.d);
   item.productionCost = finite(item.productionCost, finite(item.cost)) + quote.cost;
   job.need = round(job.need + quote.need - stage.need, 8);
   item.need = job.need;
@@ -244,5 +253,5 @@ function migrateRosterState(state) {
 export {
   createRosterJob, rosterJobKey, currentRosterStage, rosterCatalog, rosterQuality,
   projectedRosterImpact, rosterImpact, quoteRosterStage, approveRosterStage,
-  completeRosterJob, rosterProgress, migrateRosterState, characterRoleOptions
+  completeRosterJob, rosterProgress, migrateRosterState, characterRoleOptions, canConfigureRoster
 };
