@@ -6,6 +6,8 @@ import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
+import { activeBanners, bannerPool } from './banners.js';
+import { recordCashChange } from './cash-feedback.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -99,51 +101,71 @@ function social(){
  const rec=ASP.map(a=>[a[0],(runtime.S.q[a[0]]||0)*20]).sort((x,y)=>x[1]-y[1]);
  rec.slice(0,2).forEach(r=>{if(r[1]<65){runtime.S.cmp[r[0]]=(runtime.S.cmp[r[0]]||0)+Math.round(runtime.S.mau/400*(65-r[1])/65)+1;post(BAD[r[0]],-1,r[0])}});
  const b=rec[rec.length-1];if(b[1]>=70)post(GOOD[b[0]],1,b[0]);
- const ab=runtime.S.bans.find(x=>x.id==runtime.S.act);
- if(ab){
+ for(const ab of activeBanners(runtime.S)){
   post(ab.rate<.6?'these banner rates are brutal':'fair rates on this banner, thank you',ab.rate<.6?-1:1);
-  const item=runtime.S.items.find(item=>item.id===ab.item),impact=rosterImpact(item);
-  if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(impact.satisfaction)>=1)
-   post(esc(item.n)+(impact.satisfaction>0?' feels well balanced and polished':' needs more combat tuning and polish'),impact.satisfaction>0?1:-1,'roster');
+  const pool=bannerPool(runtime.S,ab),reception=pool.reduce((sum,item)=>sum+rosterImpact(item).satisfaction,0)/(pool.length||1);
+  if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(reception)>=1){
+   const name=pool.length===1?pool[0].n:(ab.name||'The banner roster');
+   post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
+  }
  }
  recordPlayerReview(runtime.S);
 }
 function live() {
-  const banner = runtime.S.bans.find(banner => wk() >= banner.s && wk() < banner.s + banner.w &&
-    runtime.S.items.some(item => item.id === banner.item && item.done));
-  const featured = banner ? runtime.S.items.find(item => item.id === banner.item) : null;
-  if (banner && runtime.S.act !== banner.id) {
-    runtime.S.act = banner.id;
-    runtime.S.hype = 25 + featured.pw * .8;
-    news('🎟 Banner live: ' + featured.e + ' ' + esc(featured.n) + ' (' + banner.rate + '% 5★ rate).');
-  }
-  if (banner && !Number.isFinite(banner.startedDay)) banner.startedDay = runtime.S.d;
-  if (!banner) { runtime.S.act = 0; runtime.S.hype = 0; }
+  const banners = activeBanners(runtime.S);
+  const demandByKind = { standard: .45, limited: 1, weapon: .8, beginner: .6 };
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
-  const roster = rosterImpact(featured);
-  const reception = banner && runtime.S.d - banner.startedDay >= 7 ? roster.satisfaction : 0;
   const paidAccess = runtime.S.gacha?.access === 'Earned only' ? 0
     : runtime.S.gacha?.access === 'Tickets only' ? .65 : 1;
-  const bannerDemand = banner ? runtime.S.hype / 40 * (.4 / banner.rate + .4) * paidAccess : 0;
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125);
-  // The sales modifier affects paid banner demand, not baseline daily revenue.
-  runtime.S.bannerRevenue = baseRevenue * bannerDemand * impact.multiplier * roster.multiplier;
+  let reception = 0, hype = 0;
+  for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
+  for (const banner of banners) {
+    const pool = bannerPool(runtime.S, banner);
+    const power = pool.reduce((sum, item) => sum + (Number.isFinite(item.pw) ? item.pw : 0), 0) / pool.length;
+    const kind = banner.kind || (pool[0]?.t?.[1] === 'w' ? 'weapon' : 'limited');
+    if (!Number.isFinite(banner.hype)) {
+      banner.hype = runtime.S.act === banner.id && runtime.S.hype > 0 ? runtime.S.hype : 25 + power * .8;
+    }
+    if (!Number.isFinite(banner.startedDay)) {
+      banner.startedDay = runtime.S.d;
+      news('🎟 Banner live: ' + esc(banner.name || pool[0].n) + ' (' + banner.rate + '% 5★ rate).');
+    }
+    const quality = pool.reduce((sum, item) => {
+      const value = rosterImpact(item);
+      sum.multiplier += value.multiplier;
+      sum.satisfaction += value.satisfaction;
+      return sum;
+    }, { multiplier: 0, satisfaction: 0 });
+    const demand = banner.hype / 40 * (.4 / banner.rate + .4) * paidAccess * demandByKind[kind];
+    // Each banner earns its own share; baseline revenue is added only once.
+    // Pool quality is averaged so adding members cannot stack free bonuses.
+    banner.dailyRevenue = baseRevenue * demand * impact.multiplier * quality.multiplier / pool.length;
+    if (runtime.S.d - banner.startedDay >= 7) reception += quality.satisfaction / pool.length;
+    banner.hype = Math.max(kind === 'standard' ? 20 : 0, banner.hype * .97);
+    hype += banner.hype;
+  }
+  runtime.S.activeBannerIds = banners.map(banner => banner.id);
+  runtime.S.act = banners[0]?.id || 0;
+  runtime.S.hype = hype;
+  runtime.S.bannerRevenue = banners.reduce((sum, banner) => sum + banner.dailyRevenue, 0);
   const revenue = baseRevenue + runtime.S.bannerRevenue;
   runtime.S.drev = revenue;
   runtime.S.cash += revenue;
+  recordCashChange(runtime.S, revenue, 'Sales');
   runtime.S.wr += revenue;
-  runtime.S.hype *= .97;
   const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
-    (runtime.S.sat / 50) + 15 + (banner ? runtime.S.hype * runtime.S.mau * .00012 : 0);
+    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0);
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
   runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
-    (banner ? 4 : 0) - (banner && banner.rate < .6 ? 3 : 0) + reception);
+    (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
+    reception / (banners.length || 1));
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
-function week(){const k=pay();runtime.S.cash-=k;runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
+function week(){const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  work();social();
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, pick pre-launch marketing and complete at least one roster member.');
  save();

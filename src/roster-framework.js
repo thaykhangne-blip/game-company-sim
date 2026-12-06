@@ -15,9 +15,10 @@ function resetRosterForFramework(state) {
   }
   state.bans = [];
   state.act = 0;
+  state.activeBannerIds = [];
   state.hype = 0;
   state.bannerRevenue = 0;
-  if (state.ui) for (const key of ['err', 'bs', 'bi', 'bw', 'rosterError', 'rosterDraft']) delete state.ui[key];
+  if (state.ui) for (const key of ['err', 'bs', 'bi', 'bw', 'rosterError', 'rosterDraft', 'bannerError', 'bannerMessage']) delete state.ui[key];
   // IDs stay monotonic so old references cannot point to newly commissioned items.
   return removed;
 }

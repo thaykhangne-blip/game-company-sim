@@ -1,0 +1,386 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ASP, C } from '../src/config.js';
+import { runtime, init } from '../src/state.js';
+import { bannerScreen, openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
+import { saveBanner } from '../src/banners.js';
+import { normalizeNavigation, selectTab } from '../src/navigation.js';
+import { R, V, TABS, mc, mclose } from '../src/ui.js';
+import { resetCashFeedback } from '../src/cash-feedback.js';
+import { load } from '../src/storage.js';
+
+const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
+  ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
+
+function attributes(source) {
+  return Object.fromEntries([...source.matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)]
+    .map(match => [match[1], decode(match[2] ?? match[3] ?? match[4] ?? '')]));
+}
+
+function fixture(t, phase = 2) {
+  const originals = ['document', 'matchMedia', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const before = { ...runtime }, fields = new Map(), modalIds = new Set();
+  const lookup = selector => fields.get(selector) ?? null;
+  function node(tag = 'div', attrs = {}) {
+    let html = '', value = attrs.value ?? '';
+    return {
+      id: attrs.id || '', tagName: tag.toUpperCase(), options: [],
+      dataset: Object.fromEntries(Object.entries(attrs).filter(([key]) => key.startsWith('data-'))
+        .map(([key, value]) => [key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), value])),
+      checked: Object.hasOwn(attrs, 'checked'), disabled: Object.hasOwn(attrs, 'disabled'),
+      hidden: Object.hasOwn(attrs, 'hidden'), style: {}, textContent: '', scrollTop: 0,
+      querySelector: lookup, querySelectorAll: () => [],
+      get innerHTML() { return html; },
+      set innerHTML(next) {
+        html = String(next);
+        if (this.id === 'banner-editor-pool') {
+          for (const key of [...fields.keys()]) if (key === '#bi' || /^#banner-pool-\d+$/.test(key)) fields.delete(key);
+          parse(html);
+        }
+      },
+      get value() { return value; },
+      set value(next) {
+        const text = String(next);
+        value = this.tagName === 'SELECT' && !this.options.some(option => option.value === text) ? '' : text;
+      }
+    };
+  }
+  function parse(html) {
+    const register = element => {
+      if (element.id) { fields.set('#' + element.id, element); modalIds.add('#' + element.id); }
+      return element;
+    };
+    for (const match of html.matchAll(/<(div|p|fieldset|form|label)\b([^>]*)>/g)) {
+      const attrs = attributes(match[2]);
+      if (attrs.id) register(node(match[1], attrs));
+    }
+    for (const match of html.matchAll(/<input\b([^>]*)>/g)) register(node('input', attributes(match[1])));
+    for (const match of html.matchAll(/<select\b([^>]*)>([\s\S]*?)<\/select>/g)) {
+      const element = register(node('select', attributes(match[1])));
+      element.options = [...match[2].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/g)].map(option => {
+        const attrs = attributes(option[1]);
+        return { value: attrs.value ?? decode(option[2]), selected: Object.hasOwn(attrs, 'selected') };
+      });
+      element.value = (element.options.find(option => option.selected) || element.options[0])?.value || '';
+    }
+  }
+  for (const key of ['#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint']) fields.set(key, node());
+  const modal = node();
+  let modalHTML = '';
+  Object.defineProperty(modal, 'innerHTML', {
+    get: () => modalHTML,
+    set: html => {
+      modalHTML = String(html);
+      for (const key of modalIds) fields.delete(key);
+      modalIds.clear();
+      parse(modalHTML);
+    }
+  });
+  fields.set('#md', modal);
+  const stored = new Map();
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    activeElement: null, querySelector: lookup, querySelectorAll: () => [],
+    documentElement: { style: { setProperty() {} }, setAttribute() {} }
+  } });
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    setItem: (key, value) => stored.set(key, value), getItem: key => stored.get(key) ?? null
+  } });
+  init();
+  const state = runtime.S;
+  Object.assign(state, {
+    ph: phase, lw: 4, qa: 1, mk: 0,
+    g: { n: 'Banner test', logo: '⭐', genre: 'Fantasy RPG', col: '#7c5cff', mon: 1 },
+    st: { des: 1, art: 1, eng: 1, cm: 1 },
+    inv: Object.fromEntries(ASP.map(([key]) => [key, 1])), q: Object.fromEntries(ASP.map(([key]) => [key, 3])),
+    gacha: { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: 1.4, mid: 5, pity: 90, featured: 50, carry: true },
+    items: [
+      { id: 1, t: '5c', r: 5, n: 'Aster <Sun> & "Dawn"', e: '🔥', done: 1, role: 'Damage', type: 'Sword', pw: 90 },
+      { id: 2, t: '5w', r: 5, n: 'Star & "Vigil"', e: '⚔️', done: 1, role: 'Energy', type: 'Sword', pw: 70 },
+      { id: 3, t: '4c', r: 4, n: 'Unfinished hero', e: '✦', done: 0, role: 'Support', type: 'Sword', pw: 0 }
+    ], iid: 3, ui: { tab: 'dev', devTab: 'banners' }
+  });
+  runtime.tab = 'dev'; runtime.modalOpen = false; runtime.speed = 0;
+  resetCashFeedback();
+  t.after(() => {
+    resetCashFeedback();
+    Object.assign(runtime, before);
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  return { state, fields, modal, stored, token: () => fields.get('#banner-editor')?.dataset.bannerSession };
+}
+
+function plan(state, kind, pool, s = 4, w = kind === 'standard' ? null : 3) {
+  const result = saveBanner(state, { kind, name: kind + ' plan', pool, s, w });
+  assert.equal(result.ok, true, result.error);
+  return result.banner;
+}
+
+test('legacy banner routes resolve to Development and the compatibility renderer remains usable', t => {
+  const { fields } = fixture(t);
+  assert.deepEqual(Object.keys(TABS), ['dev', 'social', 'training', 'settings']);
+  const loaded = { ui: { tab: 'ban', devTab: 'story' } }, target = { tab: 'dev' };
+  normalizeNavigation(loaded, target);
+  assert.equal(target.tab, 'dev');
+  assert.equal(loaded.ui.devTab, 'banners');
+  selectTab('ban');
+  assert.equal(runtime.S.ui.devTab, 'banners');
+  assert.doesNotMatch(fields.get('#nav').innerHTML, /Banners/);
+  assert.match(fields.get('#main').innerHTML, /development-banners/);
+  assert.equal(V.ban(), bannerScreen());
+});
+
+test('planning explains production and launch-date gates without making banners a launch requirement', t => {
+  const { state } = fixture(t, 1);
+  assert.match(bannerScreen(), /opens in post-production/);
+  assert.equal(openBannerEditor(), false);
+  state.ph = 2; state.lw = 0;
+  assert.match(bannerScreen(), /Set launch date in Overview/);
+  assert.match(bannerScreen(), /Banners are optional/);
+  assert.equal(openBannerEditor(), false);
+  state.lw = 4;
+  const html = bannerScreen();
+  for (const label of ['Standard banner', 'Limited banner', 'Weapon banner', 'Beginner banner']) assert.ok(html.includes(label));
+  assert.match(html, /Planning window open/);
+  assert.equal(state.bans.length, 0);
+});
+
+test('a timed character form filters eligible members, preserves invalid drafts and charges exactly once', t => {
+  const { state, fields, modal } = fixture(t);
+  const balance = state.cash;
+  assert.equal(openBannerEditor(null, 'limited'), true);
+  assert.deepEqual(fields.get('#bi').options.map(option => option.value), ['', '1']);
+  assert.match(fields.get('#banner-editor-quote').innerHTML, /1\.4%/);
+  fields.get('#banner-name').value = 'First <festival>';
+  fields.get('#bi').value = '1';
+  fields.get('#bw').value = '0';
+  const submit = runtime.MB[0];
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.equal(modal.hidden, false);
+  assert.match(fields.get('#banner-editor-error').textContent, /1 to 12/);
+  assert.equal(fields.get('#banner-name').value, 'First <festival>');
+  assert.equal(state.cash, balance);
+  assert.equal(state.bans.length, 0);
+  fields.get('#bw').value = '3';
+  refreshBannerEditor();
+  assert.equal(fields.get('#banner-editor-error').textContent, '');
+  mc(0);
+  assert.equal(modal.hidden, true);
+  assert.equal(state.bans[0].kind, 'limited');
+  assert.deepEqual(state.bans[0].pool, [1]);
+  assert.equal(state.bans[0].rate, 1.4);
+  assert.equal(state.cash, balance - C.bannerCost);
+  submit();
+  assert.equal(state.bans.length, 1);
+  assert.equal(state.cash, balance - C.bannerCost);
+});
+
+test('a permanent multi-member pool stays editable in draft and survives a save reload', t => {
+  const { state, fields } = fixture(t);
+  openBannerEditor(null, 'standard');
+  assert.equal(fields.get('#banner-duration-field').hidden, true);
+  assert.equal(fields.get('#bw').disabled, true);
+  assert.equal(fields.has('#banner-pool-3'), false);
+  fields.get('#banner-pool-1').checked = true;
+  fields.get('#banner-pool-2').checked = true;
+  fields.get('#banner-name').value = 'Evergreen <pool> & "friends"';
+  const balance = state.cash;
+  refreshBannerEditor();
+  assert.equal(state.cash, balance);
+  assert.equal(state.bans.length, 0);
+  mc(0);
+  assert.deepEqual(state.bans[0].pool, [1, 2]);
+  assert.equal(state.bans[0].w, null);
+  assert.match(bannerScreen(), /Evergreen &lt;pool&gt; &amp; &quot;friends&quot;/);
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.deepEqual(runtime.S.bans[0].pool, [1, 2]);
+  assert.equal(runtime.S.bans[0].w, null);
+});
+
+test('changing banner type rebuilds only compatible pool controls and keeps typed identity and dates', t => {
+  const { state, fields } = fixture(t);
+  openBannerEditor(null, 'standard');
+  fields.get('#banner-name').value = 'My edited draft';
+  fields.get('#bs').value = '9';
+  fields.get('#banner-pool-1').checked = true;
+  fields.get('#banner-pool-2').checked = true;
+  fields.get('#banner-kind').value = 'weapon';
+  assert.equal(refreshBannerEditor(), true);
+  assert.deepEqual(fields.get('#bi').options.map(option => option.value), ['', '2']);
+  assert.equal(fields.get('#bi').value, '2');
+  assert.equal(fields.get('#banner-duration-field').hidden, false);
+  assert.equal(fields.get('#banner-name').value, 'My edited draft');
+  assert.equal(fields.get('#bs').value, '9');
+  fields.get('#banner-kind').value = 'beginner';
+  refreshBannerEditor();
+  assert.equal(fields.get('#banner-pool-2').checked, true);
+  assert.equal(fields.get('#banner-pool-1').checked, false);
+  assert.equal(state.bans.length, 0);
+});
+
+test('free banner edits remain available during a cash deficit while new banners stay unaffordable', t => {
+  const { state, fields } = fixture(t);
+  const banner = plan(state, 'standard', [1]);
+  state.cash = -500;
+  openBannerEditor(banner.id);
+  assert.match(fields.get('#banner-editor-quote').innerHTML, /class="ok"/);
+  assert.doesNotMatch(fields.get('#banner-editor-quote').innerHTML, /more to save/);
+  fields.get('#banner-name').value = 'Revised without spending';
+  mc(0);
+  assert.equal(banner.name, 'Revised without spending');
+  assert.equal(state.cash, -500);
+  openBannerEditor(null, 'weapon');
+  assert.match(fields.get('#banner-editor-quote').innerHTML, /more to save this banner/);
+  fields.get('#bi').value = '2';
+  mc(0);
+  assert.match(fields.get('#banner-editor-error').textContent, /cannot afford/);
+  assert.equal(state.cash, -500);
+  assert.equal(state.bans.length, 1);
+});
+
+test('same-kind overlap is shown in the open draft and another kind can run concurrently', t => {
+  const { state, fields } = fixture(t);
+  plan(state, 'limited', [1]);
+  const balance = state.cash;
+  openBannerEditor(null, 'limited');
+  fields.get('#bi').value = '1'; fields.get('#bs').value = '5';
+  fields.get('#banner-name').value = 'Keep my draft';
+  mc(0);
+  assert.match(fields.get('#banner-editor-error').textContent, /overlaps/);
+  assert.equal(fields.get('#banner-name').value, 'Keep my draft');
+  assert.equal(state.cash, balance);
+  fields.get('#banner-kind').value = 'weapon';
+  refreshBannerEditor();
+  fields.get('#bi').value = '2';
+  mc(0);
+  assert.equal(state.bans.length, 2);
+  assert.equal(state.bans[1].kind, 'weapon');
+  assert.equal(state.cash, balance - C.bannerCost);
+});
+
+test('live planning opens only for unfinished update, roster or aspect work', t => {
+  const { state } = fixture(t, 3);
+  assert.match(bannerScreen(), /Open Updates/);
+  assert.match(bannerScreen(), /Banner planning is locked/);
+  assert.equal(openBannerEditor(), false);
+  state.jobs.qa = { need: 10, prog: 0, roles: ['eng'] };
+  state.jobs['u:1'] = { need: 10, prog: 10, roles: ['eng'] };
+  assert.equal(openBannerEditor(), false);
+  state.jobs['u:1'].prog = 1;
+  assert.equal(openBannerEditor(), true);
+  mc(1);
+  delete state.jobs['u:1'];
+  state.jobs['i:story'] = { need: 10, prog: 0, roles: ['des'] };
+  assert.equal(openBannerEditor(), true);
+});
+
+test('active permanent banners allow free pool/name changes but retain schedule and runtime history', t => {
+  const { state, fields } = fixture(t);
+  const banner = plan(state, 'standard', [1]);
+  Object.assign(banner, { hype: 45, startedDay: 21, dailyRevenue: 432 });
+  state.ph = 3; state.d = 21;
+  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  const balance = state.cash;
+  assert.equal(openBannerEditor(banner.id), true);
+  assert.equal(fields.get('#banner-kind').disabled, true);
+  assert.equal(fields.get('#bs').disabled, true);
+  fields.get('#banner-name').value = 'Expanded evergreen';
+  fields.get('#banner-pool-2').checked = true;
+  fields.get('#bs').value = '5';
+  mc(0);
+  assert.match(fields.get('#banner-editor-error').textContent, /starting week stays fixed/);
+  assert.equal(banner.s, 4);
+  fields.get('#bs').value = '4';
+  mc(0);
+  assert.equal(banner.name, 'Expanded evergreen');
+  assert.deepEqual(banner.pool, [1, 2]);
+  assert.equal(state.cash, balance);
+  assert.equal(banner.startedDay, 21);
+  assert.equal(banner.hype, 45);
+  assert.equal(banner.dailyRevenue, 432);
+});
+
+test('active and ended timed banners stay locked while future banner removal refunds once', t => {
+  const { state } = fixture(t);
+  const active = plan(state, 'limited', [1]);
+  const future = plan(state, 'weapon', [2], 8);
+  state.ph = 3; state.d = 21;
+  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  assert.equal(openBannerEditor(active.id), false);
+  assert.match(bannerScreen(), /lineup and schedule are locked/);
+  const balance = state.cash;
+  assert.equal(deleteBanner(active.id), false);
+  assert.equal(state.cash, balance);
+  assert.equal(deleteBanner(future.id), true);
+  assert.equal(state.cash, balance + C.bannerCost);
+  assert.equal(deleteBanner(future.id), false);
+  assert.equal(state.cash, balance + C.bannerCost);
+  state.d = 49;
+  assert.equal(openBannerEditor(active.id), false);
+  assert.match(bannerScreen(), /history is locked/);
+});
+
+test('closing a live planning window rejects an open draft without erasing its fields', t => {
+  const { state, fields, modal } = fixture(t, 3);
+  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  openBannerEditor(null, 'limited');
+  fields.get('#banner-name').value = 'Pending live plan'; fields.get('#bi').value = '1';
+  delete state.jobs['u:1'];
+  const balance = state.cash;
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.equal(modal.hidden, false);
+  assert.equal(fields.get('#banner-name').value, 'Pending live plan');
+  assert.match(fields.get('#banner-editor-error').textContent, /Start a live update/);
+  assert.equal(state.cash, balance);
+  assert.equal(state.bans.length, 0);
+});
+
+test('canceled, replaced and imported editor sessions cannot commit or overwrite another draft', t => {
+  const { state, fields, token } = fixture(t);
+  openBannerEditor(null, 'limited');
+  fields.get('#bi').value = '1';
+  const oldSubmit = runtime.MB[0], oldToken = token();
+  mc(1);
+  assert.equal(saveBannerEditor(), false);
+  openBannerEditor(null, 'standard');
+  fields.get('#banner-name').value = 'Current draft';
+  oldSubmit();
+  assert.equal(refreshBannerEditor(oldToken), false);
+  assert.equal(fields.get('#banner-name').value, 'Current draft');
+  assert.equal(state.bans.length, 0);
+  mclose();
+  assert.equal(saveBannerEditor(), false);
+  openBannerEditor(null, 'standard');
+  fields.get('#banner-pool-1').checked = true;
+  const callback = runtime.MB[0];
+  const replacement = structuredClone(state);
+  runtime.S = replacement;
+  callback();
+  assert.equal(replacement.bans.length, 0);
+  assert.equal(replacement.cash, state.cash);
+});
+
+test('banner cards and modal values escape user text and rendering is read-only', t => {
+  const { state, modal, fields } = fixture(t);
+  const banner = plan(state, 'standard', [1, 2]);
+  banner.name = '<img src=x onerror="bad()"> & friends';
+  banner.dailyRevenue = 125;
+  const before = structuredClone(state);
+  const html = bannerScreen();
+  assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt; &amp; friends/);
+  assert.doesNotMatch(html, /<img\b/);
+  assert.match(html, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot;/);
+  assert.match(html, /\$125/);
+  assert.deepEqual(state, before);
+  openBannerEditor(banner.id);
+  assert.doesNotMatch(modal.innerHTML, /<img\b/);
+  assert.equal(fields.get('#banner-name').value, banner.name);
+  assert.equal(fields.get('#banner-pool-1').checked, true);
+  R();
+  assert.equal(fields.get('#banner-name').value, banner.name);
+});

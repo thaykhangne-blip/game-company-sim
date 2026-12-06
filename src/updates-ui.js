@@ -72,7 +72,9 @@ function updatesScreen() {
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'training\')">Open Training</button>' +
-    '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button></div>' +
+    '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button>' +
+    '<button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan banners</button></div>' +
+    '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
     '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +

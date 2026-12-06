@@ -1,10 +1,10 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'ban', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['updates', 'Updates']
+  ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
 const observedNavigation = new WeakMap();
@@ -12,6 +12,7 @@ let renderNavigation = () => {};
 
 function route(key) {
   if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
+  if (key === 'ban' || key === 'banners') return { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };

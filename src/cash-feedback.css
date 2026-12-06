@@ -1,0 +1,12 @@
+#cash-stat{position:relative;overflow:visible}
+#cash-stat .cash-feedback-stack{position:absolute;inset-inline-start:8px;top:calc(100% - 2px);z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;white-space:nowrap}
+#cash-stat .cash-feedback-item{display:flex;align-items:baseline;gap:7px;padding:5px 9px;border:1px solid currentColor;border-radius:9px;background:#17152eed;box-shadow:0 3px 12px #0003;font-size:13px;line-height:1.2;animation:cash-feedback-float 1.8s ease-out both;will-change:transform,opacity}
+#cash-stat .cash-feedback-item.is-income{color:var(--ok)}
+#cash-stat .cash-feedback-item.is-spending{color:var(--bad)}
+#cash-stat .cash-feedback-amount{font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;color:inherit}
+#cash-stat .cash-feedback-reason{max-width:145px;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:inherit;opacity:.82}
+#cash-stat .cash-feedback-item.is-reduced-motion{animation:none;transform:none;opacity:1;will-change:auto}
+@keyframes cash-feedback-float{0%{opacity:0;transform:translateY(7px)}10%,65%{opacity:1}100%{opacity:0;transform:translateY(-15px)}}
+@media(prefers-reduced-motion:reduce){#cash-stat .cash-feedback-item{animation:none;transform:none;opacity:1;will-change:auto}}
+html[data-reduced-motion="true"] #cash-stat .cash-feedback-item{animation:none;transform:none;opacity:1;will-change:auto}
+@media(max-width:700px){#cash-stat .cash-feedback-stack{inset-inline-start:3px}#cash-stat .cash-feedback-item{gap:5px;padding:4px 7px}#cash-stat .cash-feedback-reason{max-width:110px}}

@@ -114,14 +114,15 @@ test('overlapping update plans are clearly provisional in the impact card', () =
   assert.doesNotMatch(html, /After queued work finishes/);
 });
 
-test('banner editor displays the configured rate used by the sales system', () => {
+test('banner screen displays the configured rate used by the sales system', () => {
   init();
+  runtime.S.g = { n: 'Banner test', logo: '⭐', col: '#7c5cff', mon: 1 };
   runtime.S.ph = 2;
   runtime.S.lw = 3;
   runtime.S.gacha = { rate: 1.2, access: 'Earned and purchased' };
-  runtime.S.items = [{ id: 1, n: 'Test hero', e: '✦', r: 5, done: 1 }];
+  runtime.S.items = [{ id: 1, n: 'Test hero', e: '✦', t: '5c', r: 5, done: 1 }];
   const html = V.ban();
-  assert.match(html, /5★ rate: <b>1.2%<\/b>/);
+  assert.match(html, /5★ rate<\/span><b>1.2%<\/b>/);
   assert.doesNotMatch(html, /id="br"/);
-  assert.match(html, /Completed development choices modify paid banner sales/);
+  assert.match(html, /Rates use the approved gacha system/);
 });
