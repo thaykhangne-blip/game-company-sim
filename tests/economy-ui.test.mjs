@@ -55,7 +55,7 @@ test('prelaunch Economy offers only packs and shared Gacha configuration; wallet
   const before = structuredClone(state);
   const html = economyScreen();
   assert.match(html, /1\. Microtransaction packs/);
-  assert.match(html, /2\. Pull cost and rarity rates/);
+  assert.match(html, /2\. Gacha pull cost, rates and development/);
   assert.match(html, /openEconomyPacks\(\)/);
   assert.match(html, /Automatic player simulation and reports/);
   assert.match(html, /No spending report yet/);
