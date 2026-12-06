@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.16 — Live release planning.** Bundle completed live updates, roster additions and improvements into a release, run engineer QA, choose a week and publish one version with notes and research rewards. Linked banners wait for publication. Existing work from earlier saves keeps its automatic delivery behavior; newly commissioned live work uses explicit publication. The active application uses `index.html` and `src/`.
+**Current version: v0.8.17 — Player currency and spending.** Development → Economy now models earned and purchased currency, tickets, recurring login rewards and four spending profiles. Banner revenue comes from funded wallet purchases, with actual sample actions separated from population-weighted estimates. Explicit release planning, banner lineups, roster randomization and $10 million starting funds remain available.
 
 ## Run locally
 
@@ -40,7 +40,7 @@ Gacha configuration groups currency/access, rarity rates, and guarantees/feature
 
 | Tab | Contents |
 |---|---|
-| Development | Overview, Gameplay, Story, Art, Audio, Technology, Community, Gacha, Roster, Banners and Updates sub-tabs |
+| Development | Overview, Gameplay, Story, Art, Audio, Technology, Community, Gacha, Roster, Banners, Economy and Updates sub-tabs |
 | Social | Social media posts, saved reviews with rating distribution, and version history |
 | Training | Research balance, unlock costs, prerequisites and completed research |
 | Settings | Autosave, pause while hidden, reduced motion, manual saves, backup export/import and confirmed reset |
@@ -64,7 +64,32 @@ Each new banner costs **$3,000**. Editing an eligible banner is free. Removing a
 
 After launch, start an update, aspect improvement or roster production job to reopen planning. Planning remains open while live work, completed unpublished content or an active release plan remains. It closes after publication when no such work remains. Existing banners keep running and scheduled banners still start when planning is closed. The Updates screen links directly to Banners. Release drafts can reserve unstarted banners. Reserved banners wait for publication and move with the actual release week, retaining their relative start offsets and durations.
 
-Every active banner earns its own paid sales contribution. The cash total receives the sum of those contributions plus base game revenue **once** per day. The banner screen displays total banner revenue and each banner's daily revenue. Quality and power are averaged across a pool, so adding more members does not stack quality bonuses. The fictional demand factors are 0.45 for standard, 1.0 for limited, 0.8 for weapon and 0.6 for beginner banners; a standard banner retains a minimum hype of 20. Reception averages across active banners, with each pool's quality response starting after seven live days. Earned-only gacha access still produces no paid banner sales.
+Every active banner receives revenue attributed to actual currency or ticket purchases in the player-wallet simulation. Base game revenue is added once per day. Completed design choices and averaged pool quality shape purchase intent before spending, within wallet allowances; they do not multiply money after a purchase. Adding equivalent pool members does not stack quality bonuses. Standard banners retain a minimum hype of 20 for audience growth. Reception averages across active banners, with each pool's quality response starting after seven live days. Earned-only access produces no paid banner purchases.
+
+## Player currency and spending
+
+Open **Development → Economy** to choose login rewards and inspect player wallets. The simulation keeps **64 representative wallets**, 16 for each profile. Each wallet's results are weighted by that profile's share of the current audience. Sample pull counts are actual simulated actions; population balances, pull counts and revenue are estimates from those samples. These are fictional management-game presets.
+
+| Profile | Audience share | Daily purchase allowance | Maximum saved allowance |
+|---|---:|---:|---:|
+| Free players | 80% | $0 | $0 |
+| Light spenders | 15% | $0.50 | $3.50 |
+| Regular spenders | 4% | $2 | $14 |
+| Collectors | 1% | $10 | $70 |
+
+Unused purchase allowance carries forward up to seven days of that profile's daily budget. Login activity varies with profile, satisfaction and commercial appeal. Each representative wallet makes at most 20 funded pulls per simulated day, keeping runtime bounded as the audience grows.
+
+| Reward policy | Currency per login | Tickets per login | Satisfaction target |
+|---|---:|---:|---:|
+| Lean | 40 | One every two logins | −3 points |
+| Balanced | 80 | 1 | No change |
+| Generous | 120 | 2 | +3 points |
+
+The active access model determines whether logins award currency or tickets. A wallet receives 800 welcome currency or five welcome tickets on its first simulated login. Earned and purchased balances remain separate. Currency access spends earned units first; a player may purchase only an affordable shortfall. The configured pull cost determines the units consumed. **Earned only** prohibits purchases. **Tickets only** consumes one ticket per pull; a purchased ticket costs the configured currency pull cost divided by 80 units per dollar, rounded up to cents.
+
+Choosing a reward policy changes future logins without rewriting existing balances or replaying welcome rewards. Each day can be processed once; loading and repeated calls do not repay studio income. Purchase revenue enters studio funds once, while the existing non-gacha base game revenue remains separate. The economy screen shows per-banner spending, profile balances and up to 90 saved daily reports. New wallet state in an older save starts without changing its saved studio cash.
+
+This increment records funded pulls. Individual rarity outcomes, pity, featured guarantees and duplicate reports follow in the next roadmap update.
 
 ## Cash feedback
 
@@ -100,7 +125,7 @@ Commissioning, approving or revising a stage does not award points. New live con
 
 **Development → Updates** contains patches, events and chapters, plus four predefined features: **Team loadouts, Challenge tower, Photo mode and Guild missions**. Every feature uses specification, prototype, implementation and verification stages, each with six approaches and four priorities. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.16** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.17** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
 
@@ -131,7 +156,7 @@ Choose a delivery priority alongside the approach:
 
 These modifiers combine with the selected approach. Costs are charged when the current stage is approved, and the new workload updates the job's total. Approval is required before staff can work on that stage.
 
-**Effects activate when the complete aspect, gacha system or QA job finishes, or when managed live content is published.** Approving an unfinished design contributes to the plan preview, not to the live game. Shipped choices affect launch satisfaction and the satisfaction target during live operation. Commercial effects multiply the paid banner portion of revenue; they do not multiply base revenue or generate paid banner sales when there is no active banner or access is set to **Earned only**.
+**Effects activate when the complete aspect, gacha system or QA job finishes, or when managed live content is published.** Approving an unfinished design contributes to the plan preview, not to the live game. Shipped choices affect launch satisfaction and the satisfaction target during live operation. Commercial effects shape bounded player purchase intent before wallet spending; they do not multiply cash already spent, change base revenue or generate paid banner sales when there is no active banner or access is set to **Earned only**.
 
 An improved aspect replaces that aspect's earlier design effects. A new update replaces the previous design effects for its update type, so repeatedly commissioning the same content does not accumulate unlimited bonuses. Combined effects are capped at **−20 to +20 satisfaction points** and **−50% to +50% paid banner sales**. These are fictional simulation balance values, not predictions about real audiences or revenue.
 
@@ -209,7 +234,7 @@ Approach and priority costs add, quality changes add, and their work multipliers
 
 Finished quality has two effects while that item is featured in an active banner:
 
-- **Paid sales:** visual appeal and identity produce a multiplier bounded to **−25% to +25%**. This multiplies only the paid banner revenue component, alongside the game's existing design multiplier. It does not change base revenue, pay out before completion, benefit an unfeatured item, or create paid sales without an active banner or under **Earned only** access.
+- **Paid sales:** visual appeal and identity produce a multiplier bounded to **−25% to +25%**. This changes purchase appeal alongside the game's design modifier, within player wallet budgets. It does not change base revenue, pay out before completion, benefit an unfeatured item, or create paid sales without an active banner or under **Earned only** access.
 - **Player reception:** combat quality and polish change the satisfaction target by **−6 to +6 points**, beginning after **seven live days from that banner's activation** and only while the banner remains active. Satisfaction then moves toward the target through the existing daily simulation. Reception can still matter for earned-only access.
 
 Only the featured item's completed quality is used. Stockpiling finished roster items does not stack these modifiers, and roster choices do not enter the game's global design bonus ledger. The limits above are separate from the global development limits. These are fictional balance values for the simulation.
@@ -257,6 +282,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/gacha.js` | Gacha configuration, development summary and compatibility banner actions |
 | `src/banners.js` | Banner types, planning gates, pools, overlap rules, edits/refunds and migration |
 | `src/banner-ui.js` | Banner calendar, type cards and framed pool/schedule editor |
+| `src/player-economy.js` | Representative wallets, rewards, spending allowances, funded pulls, purchase reports and migration |
+| `src/economy-ui.js` | Reward policies, profile/balance cards, sample versus estimated reports and spending history |
+| `src/economy.css` | Responsive economy cards and horizontally scrollable report tables |
 | `src/cash-feedback.js` | Cash-change observation, explicit transaction reports, notification lifetime and HUD rendering |
 | `src/simulation.js` | Clock, weekly work, finances, reception and live updates |
 | `src/storage.js` | Validated save/load, autosave policy, v0.8.x migrations and compatibility route to Settings |
@@ -290,6 +318,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/banners.test.mjs` | Banner planning gates, type/pool validation, overlaps, active locks, costs/refunds and legacy migration |
 | `tests/banner-ui.test.mjs` | Banner navigation, configuration frames, pool changes, stale editor guards and UI actions |
 | `tests/banners-live.test.mjs` | Launch and update planning windows, concurrent sales, pool quality, date shifts, save compatibility and signed cash events |
+| `tests/player-economy.test.mjs` | Rewards, wallet budgets, real purchases, funding guards, deterministic saves and validators |
+| `tests/economy-ui.test.mjs` | Policy controls, reporting units, profile budgets, history and read-only rendering |
+| `tests/player-economy-live.test.mjs` | One-time cash integration, policy reception, unpublished roster guards, import rejection and Economy navigation |
 | `tests/cash-feedback.test.mjs` | Notification reconciliation, fixed lifetimes, paused cleanup, reset baselines, reduced motion and actual HUD replacement |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
 | `.github/workflows/js-syntax.yml` | CI syntax checks and regression test execution |
@@ -310,6 +341,6 @@ CI checks JavaScript syntax in the active source and tests, and runs the current
 
 ## Current limits and roadmap
 
-Gacha settings are saved, but the economy uses aggregate banner revenue rather than individual pulls. The configured 5-star rate, access model, shipped game development decisions and completed featured-item quality affect that revenue; pull cost, 4-star rate, pity, featured share and carryover do not yet drive a complete pull simulation. Stage choices about guarantee explanations or reward presentation do not replace those configured rates. The banner editor displays the approved gacha-system rate, and new banners use that rate.
+Player wallets now spend configured currency or tickets, and funded purchases determine paid banner revenue. Rarity rates, pity, featured share and carryover remain stored for the upcoming pull-outcome engine; this increment does not yet resolve acquisitions. Shipped designs and roster appeal affect purchase intent, while reward policies and completed roster quality affect reception.
 
 See [ROADMAP.md](ROADMAP.md) for completed increments and remaining work, including deeper production choices, gacha simulation, staffing and multi-title management.

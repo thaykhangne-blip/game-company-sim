@@ -319,7 +319,7 @@ function salesFixture(quality, { access = 'Earned and purchased', banner = true,
   state.d = day;
   state.mau = 10000;
   state.sat = 60;
-  state.gacha = { access, rate: .8 };
+  state.gacha = { access, rate: .8, cost: 160, mid: 5.1, pity: 90, featured: 50, carry: true };
   state.items = [{ id: 1, t: '5c', r: 5, n: 'Featured', e: '✦', pw: 70, done: 1, quality }];
   state.bans = banner ? [{ id: 1, item: 1, s: 1, w: 5, rate: .8 }] : [];
   return state;
@@ -333,7 +333,8 @@ test('completed visual appeal changes only featured paid banner revenue, within 
   live();
   assert.ok(improved.bannerRevenue > control.bannerRevenue);
   closeTo(improved.drev - improved.bannerRevenue, control.drev - control.bannerRevenue);
-  closeTo(improved.bannerRevenue / control.bannerRevenue, rosterImpact(improved.items[0]).multiplier);
+  closeTo(improved.bannerRevenue, improved.playerEconomy.lastReport.revenue, 'cash equals actual wallet purchases');
+  assert.ok(rosterImpact(improved.items[0]).multiplier <= 1.25);
   assert.equal(improved.sat, control.sat, 'visual improvements alone must not invent combat reception');
   for (const quality of [
     { visuals: 1000, identity: 1000, combat: 1000, polish: 1000 },

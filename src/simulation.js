@@ -9,6 +9,7 @@ import { recordRelease, recordPlayerReview } from './releases.js';
 import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning } from './release-planning.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
+import { runPlayerEconomyDay } from './player-economy.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -126,15 +127,13 @@ function social(){
  recordPlayerReview(runtime.S);
 }
 function live() {
+  if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
   const banners = activeBanners(runtime.S);
-  const demandByKind = { standard: .45, limited: 1, weapon: .8, beginner: .6 };
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
-  const paidAccess = runtime.S.gacha?.access === 'Earned only' ? 0
-    : runtime.S.gacha?.access === 'Tickets only' ? .65 : 1;
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125);
-  let reception = 0, hype = 0;
+  let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
     const pool = availableBannerPool(runtime.S, banner);
@@ -153,10 +152,7 @@ function live() {
       sum.satisfaction += value.satisfaction;
       return sum;
     }, { multiplier: 0, satisfaction: 0 });
-    const demand = banner.hype / 40 * (.4 / banner.rate + .4) * paidAccess * demandByKind[kind];
-    // Each banner earns its own share; baseline revenue is added only once.
-    // Pool quality is averaged so adding members cannot stack free bonuses.
-    banner.dailyRevenue = baseRevenue * demand * impact.multiplier * quality.multiplier / pool.length;
+    poolAppeal += quality.multiplier / pool.length;
     if (runtime.S.d - banner.startedDay >= 7) reception += quality.satisfaction / pool.length;
     banner.hype = Math.max(kind === 'standard' ? 20 : 0, banner.hype * .97);
     hype += banner.hype;
@@ -164,7 +160,15 @@ function live() {
   runtime.S.activeBannerIds = banners.map(banner => banner.id);
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
-  runtime.S.bannerRevenue = banners.reduce((sum, banner) => sum + banner.dailyRevenue, 0);
+  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] *
+    (banners.length ? poolAppeal / banners.length : 1) });
+  for (const row of economy.byBanner) {
+    const banner = runtime.S.bans.find(banner => banner.id === row.id);
+    if (banner) banner.dailyRevenue = row.revenue;
+  }
+  // Currency/ticket purchases are the paid banner revenue. Design and roster
+  // appeal affect demand before spending; purchased cash is never multiplied.
+  runtime.S.bannerRevenue = economy.revenue;
   const revenue = baseRevenue + runtime.S.bannerRevenue;
   runtime.S.drev = revenue;
   runtime.S.cash += revenue;
@@ -176,7 +180,7 @@ function live() {
   runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1));
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0));
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);

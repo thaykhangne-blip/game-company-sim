@@ -17,6 +17,7 @@ import { socialScreen } from './social-ui.js';
 import { trainingScreen } from './training-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
+import { economyScreen } from './economy-ui.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 
@@ -197,6 +198,7 @@ function developmentScreen() {
   if (devTab === 'overview') content = developmentOverview();
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
+  else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'updates') content = liveWorkspace();
   else if (devTab === 'gacha') content = runtime.S.ph === 0 ? '<div class="c empty-state"><h3>Gacha development opens in production</h3><p>Begin production from Overview, then choose pull access, currency, rates, guarantees and the delivery approach for each gacha stage.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></div>' : gachaCard();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
@@ -212,7 +214,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.16 · Live release planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.17 · Player currency and spending</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   normalizeNavigation();
   const active = document.activeElement;
