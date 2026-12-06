@@ -8,6 +8,7 @@ import { normalizeSettings } from './settings.js';
 import { normalizeNavigation, selectTab } from './navigation.js';
 import { BANNER_TYPES, migrateBannerState, activeBanners } from './banners.js';
 import { validReleasePlanningState, migrateReleasePlanning, reconcileReleasePlanning } from './release-planning.js';
+import { migratePlayerEconomy, validatePlayerEconomyState } from './player-economy.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -83,7 +84,7 @@ function validCoreState(state) {
       record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production)))) return false;
-  return validReleasePlanningState(state);
+  return validReleasePlanningState(state) && validatePlayerEconomyState(state);
 }
 
 function normalizeLegacyFields(state) {
@@ -130,6 +131,7 @@ function load(json) {
     migrateReleaseState(state);
     migrateReleasePlanning(state);
     reconcileReleasePlanning(state);
+    migratePlayerEconomy(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };

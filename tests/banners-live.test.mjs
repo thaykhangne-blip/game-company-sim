@@ -134,7 +134,7 @@ test('earned-only access produces no paid revenue even with every banner type ac
   closeTo(state.drev, baseline);
 });
 
-test('standard pools average released quality and cannot multiply sales by adding equivalent members', t => {
+test('standard pools use averaged quality demand without stacking equivalent members', t => {
   const { state } = fixture(t);
   state.items[0].quality = quality(100);
   state.items[1].quality = quality(0);
@@ -150,7 +150,7 @@ test('standard pools average released quality and cannot multiply sales by addin
   };
   const strongest = revenue([1]), weakest = revenue([2]), mixed = revenue([1, 2]);
   assert.ok(strongest > weakest && weakest > 0);
-  closeTo(mixed, (strongest + weakest) / 2, 'pool quality is averaged');
+  assert.ok(mixed >= weakest && mixed <= strongest, 'averaged appeal stays between the extreme pools; purchases follow wallet budgets');
   closeTo(revenue([1, 3]), strongest, 'two equivalent premium members do not double the modifier');
 });
 

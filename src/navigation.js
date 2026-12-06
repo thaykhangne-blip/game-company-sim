@@ -4,7 +4,7 @@ const TOP_TABS = ['dev', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
+  ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['banners', 'Banners'], ['economy', 'Economy'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
 const observedNavigation = new WeakMap();
