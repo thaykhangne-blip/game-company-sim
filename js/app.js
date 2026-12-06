@@ -1,3 +1,4 @@
+import { createCharacter, assignLiveStaff, startBanner } from "./systems/gacha.js";
 import { generateCandidates } from "./systems/talent.js";
 import { hireCandidate, corporateBenefits, promoteEmployee } from "./systems/people.js";
 import { startResearch, startTraining, trainingCost, campaign } from "./systems/growth.js";
@@ -176,3 +177,7 @@ document.getElementById("training-cancel").addEventListener("click",()=>document
 
 function updateTrainingSkill(){const d=document.getElementById("training-dialog"),k=document.getElementById("training-course").value,e=state?.employees.find(x=>x.id===d.dataset.employee);const preview=document.getElementById("training-skill-preview");const v=k==="general"?e?.skill:e?.skills?.[k];preview.className="training-skill skill-"+k.toLowerCase();preview.textContent=k+": "+(v??0)+" → "+Math.min(100,(v??0)+8);}
 document.getElementById("training-course").addEventListener("change",updateTrainingSkill);
+
+document.getElementById("character-workspace").addEventListener("submit",e=>{e.preventDefault();const f=e.target,data=Object.fromEntries(new FormData(f));const r=f.dataset.characterProject?createCharacter(state,f.dataset.characterProject,data):assignLiveStaff(state,f.dataset.liveProject,data.employee);if(!r.ok)alert(r.reason);else persistAndRender();});
+document.getElementById("character-workspace").addEventListener("click",e=>{const b=e.target.closest("[data-live-remove]");if(!b)return;const p=state.projects.find(x=>x.id===b.dataset.liveRemove);p.assignedEmployeeIds=p.assignedEmployeeIds.filter(id=>id!==b.dataset.employee);persistAndRender();});
+document.getElementById("banner-workspace").addEventListener("click",e=>{const b=e.target.closest("[data-banner-project]");if(!b)return;const r=startBanner(state,b.dataset.bannerProject,b.dataset.character);if(!r.ok)alert(r.reason);else persistAndRender();});
