@@ -39,3 +39,15 @@
 .economy-reports[open]>summary{margin-bottom:16px;border-bottom:1px solid var(--pn2);padding-bottom:16px}
 .economy-reports .c{margin-top:12px}
 @media(max-width:680px){.economy-pack-editor-grid{grid-template-columns:1fr}.economy-pack-card .workspace-header{flex-wrap:wrap}}
+
+/* Flexible custom pack editor and integrated Gacha development surface. */
+.economy-gacha .stage-list{margin-top:12px}
+.economy-gacha .stage-row{max-width:100%}
+.economy-pack-editor-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.economy-pack-editor .workspace-header{align-items:center;gap:10px}
+.economy-pack-editor .workspace-header .bt{flex-shrink:0}
+.economy-pack-editor>.config-field{margin-bottom:12px}
+.economy-pack-editor .config-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.economy-pack-editor .workspace-header h4{min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){.economy-pack-editor-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.economy-pack-editor .config-fields{grid-template-columns:1fr}}
