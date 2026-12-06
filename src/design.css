@@ -313,3 +313,139 @@
     margin-bottom: -16px;
   }
 }
+
+/* Individual roster production uses the same cards, frames and progress bars. */
+.g.roster-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+
+.roster-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  text-align: left;
+}
+
+.roster-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roster-card-heading > div {
+  min-width: 0;
+}
+
+.roster-card-heading h3 {
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+
+.roster-icon {
+  font-size: 32px;
+}
+
+.roster-profile {
+  min-height: 2.8em;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.roster-card-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.roster-waiting {
+  color: var(--g);
+}
+
+.roster-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.roster-card-actions button {
+  min-height: 44px;
+  margin: 0;
+}
+
+.roster-quality-panel h3 {
+  margin: 0 0 12px;
+}
+
+.roster-quality-panel {
+  margin-top: 12px;
+}
+
+.roster-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.roster-quality-grid > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ffffff14;
+  border-radius: 12px;
+  background: #ffffff06;
+}
+
+.roster-quality-grid span,
+.roster-detail-grid span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.roster-quality-grid b {
+  display: block;
+  font-size: 23px;
+}
+
+.roster-quality-grid small {
+  margin-left: 3px;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.roster-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.roster-detail-grid p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.roster-concept {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .roster-quality-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roster-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@ import { runtime, init } from './state.js';
 import { $ } from './utils.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
+import { migrateRosterState } from './roster-production.js';
 import { modal, hud, R } from './ui.js';
 
 function save() {
@@ -24,6 +25,7 @@ function load(json) {
     runtime.S = state;
     migrateStages();
     migrateDesignState(state);
+    migrateRosterState(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };

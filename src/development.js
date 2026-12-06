@@ -13,7 +13,7 @@ const missing=()=>Object.keys(need()).filter(r=>!runtime.S.st[r]);
 const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
 const pay=()=>Object.values(runtime.S.st).reduce((a,b)=>a+b,0)*C.sal+(runtime.S.ph==3?runtime.S.mau*C.server:0);
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
-const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k[0]=='a')&&runtime.S.items.length>0&&!!runtime.S.jobs.roster&&runtime.S.jobs.roster.prog>=runtime.S.jobs.roster.need;
+const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
 function hire(r,v){if(v>0){if(runtime.S.cash<C.fee||runtime.S.st[r]>=C.maxRole)return;runtime.S.cash-=C.fee;runtime.S.st[r]++}else if(runtime.S.st[r]>0)runtime.S.st[r]--;R();hud()}
 function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]=stagedJob(a[0],INV[i][2],a[1]);else runtime.S.q[a[0]]=0});

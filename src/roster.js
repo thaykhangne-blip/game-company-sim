@@ -1,10 +1,9 @@
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm } from './state.js';
-import { $, n, esc, options, $f } from './utils.js';
-import { need } from './development.js';
-import { work } from './simulation.js';
-import { load } from './storage.js';
-import { modal, hud, R } from './ui.js';
+import { $, esc, options, $f } from './utils.js';
+import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
+import { rosterQualityPanel } from './roster-production-ui.js';
+import { modal, hud, R, bars, stageView } from './ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
 function frameworkEditor() {
@@ -32,9 +31,20 @@ function frameworkEditor() {
 function loadFrameworkPackage(key){const p=PACKAGES[key];if(p)for(const k of Object.keys(FRAME_FIELDS))$('#fw-'+k).value=p[k].join(', ');}
 function saveFramework(){const f={};for(const k of Object.keys(FRAME_FIELDS)){f[k]=[...new Set($('#fw-'+k).value.split(/[,\n]+/).map(x=>x.trim()).filter(Boolean))];if(f[k].length>30||f[k].some(x=>x.length>40)){alert('Maximum 30 categories per list, 40 characters per name.');return;}}runtime.S.framework=f;R();hud();}
 function frameworkCard(){const f=runtime.S.framework||{};return '<div class="c"><h3>Combat framework</h3><p class="mu">Define categories before commissioning roster items. Existing items retain their original attributes.</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+'<button class="bt on" onclick="frameworkEditor()">Configure framework</button><p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
-function rosterSpec(t){const o=RO[t],features=FEATURES.filter((x,i)=>$('#rf'+i)?.checked),complexity=+$('#rc').value;return {cost:o[2]+features.reduce((n,x)=>n+x[1],0)+complexity*o[2]*.5,need:o[3]+features.reduce((n,x)=>n+x[2],0)+complexity*o[3]*.5,appeal:features.reduce((n,x)=>n+x[3],0)+complexity*4,features:features.map(x=>x[0]),complexity};}
+function rosterSpec(t) {
+  const base = RO[t], complexity = Number($('#rc')?.value);
+  if (!base || ![0, 1, 2].includes(complexity)) return null;
+  const features = FEATURES.filter((feature, index) => $('#rf' + index)?.checked);
+  return {
+    cost: base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5,
+    need: base[3] + features.reduce((total, feature) => total + feature[2], 0) + complexity * base[3] * .5,
+    appeal: features.reduce((total, feature) => total + feature[3], 0) + complexity * 4,
+    features: features.map(feature => feature[0]), complexity
+  };
+}
 function rosterQuote(type) {
   const quote = rosterSpec(type);
+  if (!quote) { $('#rq').textContent = 'Choose a valid production scope.'; return; }
   const affordable = runtime.S.cash >= quote.cost;
   $('#rq').innerHTML = '<h3>Commission summary</h3><div class="design-quote-metrics">' +
     '<div><span>Pay on commission</span><strong>' + $f(quote.cost) + '</strong></div>' +
@@ -43,7 +53,8 @@ function rosterQuote(type) {
     '<p class="' + (affordable ? 'ok' : 'bad') + '">' +
     (affordable ? 'Affordable · cash after commission: ' + $f(runtime.S.cash - quote.cost) :
       'Insufficient cash · ' + $f(quote.cost - runtime.S.cash) + ' more needed') + '</p>' +
-    '<p class="mu">Includes the selected complexity and optional features.</p>';
+    '<p class="mu">Includes the selected complexity, optional features and baseline production approaches. This ' +
+    (type[1] === 'w' ? 'weapon follows six' : 'character follows eight') + ' individual stages. Configure each stage when it becomes ready; enhanced approaches can add cost and workload.</p>';
 }
 function addItem(type) {
   if (!RO[type] || !runtime.S.g || runtime.S.ph < 1) return;
@@ -77,12 +88,84 @@ function addItem(type) {
       '" onchange="rosterQuote(\'' + type + '\')"><span class="design-option-body"><b>' + esc(feature[0]) +
       '</b><span class="design-resources">' + $f(feature[1]) + ' · +' + feature[2] + ' work points</span>' +
       '<span class="design-description">+' + feature[3] + ' bonus appeal</span></span></label>').join('') +
-    '</div></fieldset><div id="rq" class="design-quote config-summary" aria-live="polite"></div></div>';
+    '</div></fieldset><div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
+    '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
   modal('Design ' + RO[type][0], body, [['Commission', () => commission(type)], ['Cancel', () => {}]], 'design-dialog config-dialog');
   rosterQuote(type);
 }
-function commission(t){const name=$('#rn').value.trim(),q=rosterSpec(t),element=$('#re')?.value,role=$('#rr').value,type=$('#rt').value,style=$('#rs').value,lore=$('#rl').value.trim();if(!frameworkReady(t[1]==='w')||!runtime.S.framework.types.includes(type)||!(t[1]==='w'?runtime.S.framework.functions:runtime.S.framework.roles).includes(role)||(t[1]!=='w'&&!runtime.S.framework.elements.includes(element))||!name||runtime.S.items.some(i=>i.n.toLowerCase()===name.toLowerCase())||runtime.S.cash<q.cost){modal('Cannot commission','Enter a unique name and ensure the studio can afford the design.',[['Back',()=>addItem(t)]]);return;}runtime.S.cash-=q.cost;runtime.S.items.push({id:++runtime.S.iid,t,r:RO[t][1],e:t[1]==='w'?'⚔️':(ICONS[ELEMENTS.indexOf(element)]||'✦'),n:name,pw:0,need:q.need,done:0,element,role,type,style,lore,...q});const j=runtime.S.jobs.roster||(runtime.S.jobs.roster={roles:['art','des'],need:0,prog:0,lb:'Roster'});j.need+=q.need;R();hud();}
-function rosterDetails(id){const i=runtime.S.items.find(x=>x.id===id);if(!i)return;modal(esc(i.n),'<p>'+(i.t[1]==='w'?'':esc(i.element||'Unspecified')+' · ')+esc(i.role||'Unspecified')+' · '+esc(i.type||'Unspecified')+'</p><p>Style: '+esc(i.style||'Unspecified')+'</p><p>'+esc(i.lore||'No concept notes')+'</p><p>Features: '+esc((i.features||[]).join(', ')||'None')+'</p><p>Workload: '+i.need+' pts · Cost: '+$f(i.cost??RO[i.t][2])+'</p>',[['Close',()=>{}]]);}
-function delItem(t){if(!runtime.S.g||runtime.S.ph)return;const i=runtime.S.items.map(x=>x.t).lastIndexOf(t);if(i<0)return;const it=runtime.S.items[i];runtime.S.cash+=RO[t][2];runtime.S.items.splice(i,1);runtime.S.jobs.roster.need-=it.need;if(runtime.S.jobs.roster.need<=0)delete runtime.S.jobs.roster;R();hud()}
+function commission(t) {
+  if (!RO[t] || !runtime.S.g || runtime.S.ph < 1) return false;
+  const weapon = t[1] === 'w', quote = rosterSpec(t);
+  const name = $('#rn')?.value.trim(), element = weapon ? undefined : $('#re')?.value;
+  const role = $('#rr')?.value, type = $('#rt')?.value, style = $('#rs')?.value;
+  const lore = $('#rl')?.value.trim() || '';
+  let error = '';
+  if (!quote || !frameworkReady(weapon) || !runtime.S.framework.types.includes(type) ||
+      !(weapon ? runtime.S.framework.functions : runtime.S.framework.roles).includes(role) ||
+      (!weapon && !runtime.S.framework.elements.includes(element)) || !STYLES.includes(style)) {
+    error = 'Choose valid categories, a visual style and a production scope.';
+  } else if (!name || name.length > 40 || lore.length > 300 ||
+      runtime.S.items.some(item => item.n.toLowerCase() === name.toLowerCase())) {
+    error = 'Enter a unique name of up to 40 characters and keep concept notes within 300 characters.';
+  } else if (runtime.S.cash < quote.cost) {
+    error = 'The studio cannot afford this commission. Adjust its scope or optional features.';
+  }
+  if (error) {
+    const message = $('#roster-commission-error');
+    if (message) message.textContent = error;
+    return false;
+  }
+  const item = {
+    id: ++runtime.S.iid, t, r: RO[t][1], e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
+    n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote, productionCost: quote.cost
+  };
+  runtime.S.cash -= quote.cost;
+  runtime.S.items.push(item);
+  runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
+  R(); hud();
+}
+
+function rosterDetails(id) {
+  const item = runtime.S.items.find(entry => entry.id === id);
+  if (!item) return;
+  const progress = rosterProgress(runtime.S, item);
+  const job = runtime.S.jobs[rosterJobKey(id)] || (item.production?.stages ? {
+    itemId: id, kind: item.t?.[1] === 'w' ? 'weapon' : 'character',
+    need: progress.need, prog: progress.need, stages: item.production.stages
+  } : null);
+  const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
+    '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
+    (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(item.element || 'Unspecified') + '</b></p>') +
+    '<p><span>' + (item.t?.[1] === 'w' ? 'Function' : 'Combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
+    '<p><span>Weapon type</span><b>' + esc(item.type || 'Unspecified') + '</b></p>' +
+    '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div>' +
+    '<p class="roster-concept">' + esc(item.lore || 'No concept notes.') + '</p>' +
+    '<p class="mu">Features: ' + esc((item.features || []).join(' · ') || 'Standard production scope') + '</p></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Production overview</legend>' +
+    '<div class="design-quote-metrics"><div><span>Item budget committed</span><strong>' +
+    $f(item.productionCost ?? item.production?.cost ?? item.cost ?? RO[item.t]?.[2] ?? 0) + '</strong></div>' +
+    '<div><span>Work completed</span><strong>' + Math.round(progress.prog * 100) / 100 + ' / ' + Math.round(progress.need * 100) / 100 + '</strong><small>Work points</small></div>' +
+    '<div><span>Status</span><strong>' + (item.done ? 'Ready' : Math.floor(progress.percent) + '%') + '</strong>' +
+    (item.done ? '<small>Power ' + esc(item.pw) + (item.production?.completedWeek ? ' · Finished week ' + esc(item.production.completedWeek) : '') + '</small>' : '') +
+    '</div></div>' + bars(progress.percent, 100, 'roster-detail:' + id) +
+    '<p class="mu">Specialists share their weekly work with all eligible projects. Approval and staffing are required for each stage.</p></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">3</span> Quality and player response</legend>' +
+    rosterQualityPanel(item) + '</fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' + (item.done ? 'Production history' : 'Individual pipeline') + '</legend>' +
+    (job ? stageView(job, rosterJobKey(id)) : '<p class="mu">This item was completed before individual production stages were introduced. Its original release remains ready for banners.</p>') +
+    '</fieldset></div>';
+  modal(esc(item.n), body, [['Close', () => {}]], 'design-dialog config-dialog');
+}
+
+function delItem(t) {
+  if (!runtime.S.g || runtime.S.ph) return;
+  const index = runtime.S.items.map(item => item.t).lastIndexOf(t);
+  if (index < 0) return;
+  const item = runtime.S.items[index];
+  runtime.S.cash += item.productionCost ?? item.cost ?? RO[t][2];
+  runtime.S.items.splice(index, 1);
+  delete runtime.S.jobs[rosterJobKey(item.id)];
+  R(); hud();
+}
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard, rosterSpec, rosterQuote, addItem, commission, rosterDetails, delItem };

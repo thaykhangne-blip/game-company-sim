@@ -58,8 +58,12 @@ for (const [label, type, element, icon, cost, points] of [
     assert.equal(runtime.S.cash, 500000 - cost);
     assert.equal(runtime.S.items[0].e, icon);
     assert.equal(runtime.S.items[0].element, element);
-    assert.equal(runtime.S.jobs.roster.need, points);
-    assert.equal(runtime.S.jobs.roster.prog, 0);
+    const job = runtime.S.jobs['r:' + runtime.S.items[0].id];
+    assert.equal(job.need, points);
+    assert.equal(job.prog, 0);
+    assert.equal(job.stages.length, type[1] === 'w' ? 6 : 8);
+    assert.equal(runtime.S.jobs.roster, undefined);
+    assert.equal(runtime.S.items[0].productionCost, cost);
     assert.equal(runtime.S.items[0].done, 0);
   });
 }
