@@ -12,6 +12,9 @@ export const STARTING_DEPARTMENTS = [
   { id: "development", name: "Development", headcount: 0, monthlyPayroll: 0 },
   { id: "art", name: "Art & Design", headcount: 0, monthlyPayroll: 0 },
   { id: "audio", name: "Audio", headcount: 0, monthlyPayroll: 0 },
+  { id:"finance",name:"Finance",headcount:0,monthlyPayroll:0 },
+  { id:"admin",name:"Office Administration",headcount:0,monthlyPayroll:0 },
+  { id:"hr",name:"Human Resources",headcount:0,monthlyPayroll:0 },
   { id: "publishing", name: "Publishing", headcount: 0, monthlyPayroll: 0 }
 ];
 
