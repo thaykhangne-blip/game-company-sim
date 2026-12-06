@@ -281,6 +281,7 @@ function commission(t) {
   runtime.S.cash -= quote.cost;
   runtime.S.items.push(item);
   runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
+  if (runtime.S.ph === 3) runtime.S.jobs[rosterJobKey(item.id)].releaseManaged = true;
   rosterDraftSession = null;
   R(); hud();
 }

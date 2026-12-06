@@ -80,12 +80,17 @@ function recordRelease(state, options = {}) {
   ensureReleaseState(state);
   const day = Math.max(0, Math.floor(number(options.day, dayOf(state))));
   const legacy = options.legacy === true;
-  const researchPoints = legacy ? 0 : RELEASE_REWARDS[type];
+  const bundled = Number.isSafeInteger(options.planId) && options.planId > 0 &&
+    Array.isArray(options.contentKeys) && options.contentKeys.length > 0 &&
+    options.contentKeys.every(key => typeof key === 'string') &&
+    Number.isSafeInteger(options.researchPoints) && options.researchPoints >= 0;
+  const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type];
   const notes = (Array.isArray(options.notes) ? options.notes : [options.notes]).map(note => text(note, 300)).filter(Boolean).slice(0, 12);
   const release = { id: ++state.releaseId, key, version: nextVersion(state, type), type,
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
     researchPoints, satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
     ...(Number.isInteger(options.itemId) && options.itemId > 0 ? { itemId: options.itemId } : {}),
+    ...(bundled ? { planId: options.planId, contentKeys: [...options.contentKeys] } : {}),
     ...(legacy ? { legacy: true } : {}) };
   state.releases.push(release);
   state.research.points += researchPoints;

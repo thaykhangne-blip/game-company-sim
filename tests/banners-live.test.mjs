@@ -9,6 +9,7 @@ import { live, tick, work, commissionUpdate } from '../src/simulation.js';
 import { load } from '../src/storage.js';
 import { observeCash, resetCashFeedback } from '../src/cash-feedback.js';
 import { hud } from '../src/ui.js';
+import { publishReadyContent } from './helpers/release-workflow.mjs';
 
 const closeTo = (actual, expected, label = '') => assert.ok(Math.abs(actual - expected) < 1e-7,
   `${label}: ${actual} should equal ${expected}`);
@@ -77,7 +78,7 @@ function launch(state) {
 }
 
 function completeUpdate(state, key) {
-  for (let count = 0; state.jobs[key] && count < 50; count++) {
+  for (let count = 0; state.jobs[key] && !state.jobs[key].releaseReady && count < 50; count++) {
     const job = state.jobs[key], active = currentStage(job);
     assert.ok(active);
     if (!active.stage.approved) {
@@ -88,6 +89,7 @@ function completeUpdate(state, key) {
     state.d += 7;
     work();
   }
+  publishReadyContent(state, key);
   assert.equal(state.jobs[key], undefined);
 }
 

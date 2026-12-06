@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runtime } from '../src/state.js';
+import { currentStage, improve } from '../src/development.js';
+import { stageCatalog, approveDesign } from '../src/design.js';
+import { createRosterJob, rosterCatalog, approveRosterStage } from '../src/roster-production.js';
+import { work, commissionUpdate } from '../src/simulation.js';
+import { saveBanner, bannerPlanningStatus, activeBanners } from '../src/banners.js';
+import { saveReleasePlan, startReleaseQA, publishReleasePlan, availableReleaseContent } from '../src/release-planning.js';
+import { resetRosterForFramework } from '../src/roster-framework.js';
+import { load } from '../src/storage.js';
+import { gameFixture } from './helpers/game-fixture.mjs';
+
+const week = state => Math.floor(state.d / 7) + 1;
+function develop(state, key) {
+  for (let count = 0; state.jobs[key] && !state.jobs[key].releaseReady && count < 100; count++) {
+    const job = state.jobs[key], active = currentStage(job);
+    assert.ok(active);
+    if (!active.stage.approved) {
+      const roster = key.startsWith('r:');
+      const catalog = roster ? rosterCatalog(job, active.index) : stageCatalog(key, job, active.index);
+      const option = catalog.options.find(option => option.cost === 0);
+      const result = roster ? approveRosterStage(state, job.itemId, active.index, option.id, 'balanced') :
+        approveDesign(state, key, active.index, option.id, 'balanced');
+      assert.equal(result.ok, true, result.error);
+    }
+    state.d += 7; work();
+  }
+  assert.ok(!state.jobs[key] || state.jobs[key].releaseReady);
+}
+function qa(state, plan) {
+  const result = startReleaseQA(state, plan.id);
+  assert.equal(result.ok, true, result.error);
+  for (let count = 0; state.jobs['releaseqa:' + plan.id] && count < 100; count++) {
+    state.d += 7; work();
+  }
+  assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
+}
+function draft(state, contentKeys, extra = {}) {
+  const result = saveReleasePlan(state, { name: 'Coordinated release', notes: 'New content and fixes.',
+    contentKeys, targetWeek: week(state), ...extra });
+  assert.equal(result.ok, true, result.error);
+  return result.plan;
+}
+function readyHero(state) {
+  const item = { id: ++state.iid, t: '5c', r: 5, n: 'Aurora', e: '✦', role: 'Damage',
+    type: 'Sword', element: 'Flame', need: 16, cost: 14000, productionCost: 14000, done: 0 };
+  state.items.push(item);
+  state.jobs['r:' + item.id] = { ...createRosterJob(item), releaseManaged: true };
+  develop(state, 'r:' + item.id);
+  return item;
+}
+
+test('real update work holds effects and rewards until engineer QA and the chosen publication week', t => {
+  const { state } = gameFixture(t);
+  assert.equal(commissionUpdate('patch'), true);
+  const update = state.updates[0], before = { sat: state.sat, points: state.research.points,
+    designs: structuredClone(state.designDelivered), releases: state.releases.length };
+  develop(state, 'u:' + update.id);
+  assert.equal(update.ready, true);
+  assert.equal(update.done, false);
+  assert.deepEqual({ sat: state.sat, points: state.research.points, designs: state.designDelivered,
+    releases: state.releases.length }, before);
+  const plan = draft(state, ['u:' + update.id], { targetWeek: week(state) + 3 });
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  qa(state, plan);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false, 'QA does not bypass the chosen week');
+  state.d = (plan.targetWeek - 1) * 7;
+  assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  assert.equal(update.done, true);
+  assert.equal(state.research.points, before.points + 10);
+  assert.equal(state.releases.length, before.releases + 1);
+  assert.equal(state.reviews.length, 1);
+  const completed = JSON.stringify(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), completed);
+});
+
+test('a bundle publishes an improvement and developed hero once while linked banners wait', t => {
+  const { state } = gameFixture(t);
+  const hero = readyHero(state);
+  assert.equal(hero.done, 1);
+  assert.equal(hero.releasePending, true);
+  assert.equal(state.research.points, 0);
+  assert.equal(bannerPlanningStatus(state).editable, true);
+  assert.equal(improve('gameplay'), true);
+  develop(state, 'i:gameplay');
+  assert.equal(state.q.gameplay, 3, 'finished improvement has not reached players');
+  const content = availableReleaseContent(state).filter(content => content.ready);
+  const banner = saveBanner(state, { kind: 'limited', name: 'Aurora debut', pool: [hero.id], s: week(state) + 1, w: 3 });
+  assert.equal(banner.ok, true, banner.error);
+  const plan = draft(state, content.map(content => content.key), { bannerIds: [banner.banner.id], targetWeek: week(state) + 1 });
+  assert.equal(activeBanners(state).length, 0);
+  qa(state, plan);
+  assert.equal(activeBanners(state).length, 0, 'calendar advancement cannot publish roster content');
+  assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  assert.equal(state.q.gameplay, 4);
+  assert.equal(hero.releasePending, false);
+  assert.equal(state.research.points, 22);
+  assert.equal(state.releases.length, 1, 'one bundle makes one version');
+  assert.equal(state.releases[0].contentKeys.length, 2);
+  assert.equal(activeBanners(state).length, 1);
+  assert.equal(banner.banner.s, week(state), 'delayed publication preserves the banner run');
+  assert.equal(banner.banner.w, 3);
+});
+
+test('pending release content and QA survive loading without shipping or replaying rewards', t => {
+  const { state } = gameFixture(t);
+  commissionUpdate('patch'); develop(state, 'u:1');
+  const plan = draft(state, ['u:1']);
+  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  const balance = state.cash;
+  assert.equal(load(JSON.stringify(state)), true);
+  const restored = runtime.S;
+  assert.equal(restored.cash, balance);
+  assert.equal(restored.updates[0].done, false);
+  assert.equal(restored.research.points, 0);
+  restored.d += 7; work();
+  assert.equal(restored.releases.length, 0);
+  assert.equal(publishReleasePlan(restored, plan.id).ok, true);
+  const points = restored.research.points;
+  assert.equal(load(JSON.stringify(restored)), true);
+  work();
+  assert.equal(runtime.S.research.points, points);
+  assert.equal(runtime.S.releases.length, 1);
+});
+
+test('framework resets make affected release drafts unpublishable and retain a valid save', t => {
+  const { state } = gameFixture(t);
+  const hero = readyHero(state), plan = draft(state, ['r:' + hero.id]);
+  qa(state, plan);
+  resetRosterForFramework(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(state.releases.length, 0);
+  assert.equal(state.research.points, 0);
+  assert.equal(load(JSON.stringify(state)), true, 'a legitimate reset cannot corrupt its saved release drafts');
+});

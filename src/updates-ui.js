@@ -4,6 +4,7 @@ import { esc, $f } from './utils.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
+import { releasePlannerScreen } from './release-planning-ui.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -35,7 +36,7 @@ function featureCards() {
       const existing = state.updates?.find(item => item.featureId === feature.id);
       return '<article class="research-card"><h4>' + esc(feature.name) + '</h4><p class="mu">' + esc(feature.description) +
         '</p><p>' + $f(update.cost) + ' · ' + update.need + ' base work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
-        (existing ? '<span class="research-status">' + (existing.done ? 'Released' : 'In development') + '</span>' :
+        (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
           (!allowed || state.cash < update.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
     }).join('') + '</div></section>';
@@ -47,7 +48,7 @@ function updatePipeline(update) {
     designGroup: 'update:' + update.type } : null;
   const pipeline = job || completedJob;
   return '<section class="c workspace-panel release-card"><div class="workspace-header"><h3>' + esc(update.name) +
-    '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : 'In development') +
+    '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : update.ready ? 'Ready · awaiting publication' : 'In development') +
     '</span></div>' + (pipeline ? '<p class="mu">' + Number(pipeline.prog.toFixed(2)) + ' / ' +
       Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Completed stages are locked.' :
         '+' + (RELEASE_REWARDS[update.type] || 0) + ' RP when the complete pipeline ships.') + '</p>' +
@@ -76,7 +77,7 @@ function updatesScreen() {
     '<button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
-    '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
+    releasePlannerScreen() + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open Roster</button></section></div>' +

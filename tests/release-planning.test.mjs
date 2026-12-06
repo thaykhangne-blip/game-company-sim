@@ -1,0 +1,303 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ASP } from '../src/config.js';
+import { createRosterJob } from '../src/roster-production.js';
+import { stageCatalog } from '../src/design.js';
+import { initialLaunchRelease } from '../src/releases.js';
+import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
+import { availableReleaseContent, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
+  completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
+  reconcileReleasePlanning, validReleasePlanningState } from '../src/release-planning.js';
+
+function fixture() {
+  const state = { ph: 3, d: 14, cash: 100000, g: { n: 'Release fixture' }, sat: 60, mau: 1000,
+    jobs: {}, items: [], updates: [], bans: [], q: Object.fromEntries(ASP.map(([key]) => [key, 3])),
+    designDelivered: {}, research: { points: 0, earned: 0, unlocked: {} }, releases: [], reviews: [],
+    reviewKeys: {}, releaseVersion: 1 };
+  migrateReleasePlanning(state);
+  initialLaunchRelease(state);
+  return state;
+}
+
+function addUpdate(state, id = 1, type = 'patch', finished = true) {
+  state.updates.push({ id, type, name: type + ' ' + id, bonus: type === 'event' ? 5 : 3, done: false });
+  const job = { need: 10, prog: finished ? 10 : 2, roles: ['eng'], lb: type + ' ' + id,
+    designGroup: 'update:' + type, releaseManaged: true };
+  state.jobs['u:' + id] = job;
+  return job;
+}
+
+function addImprovement(state, aspect = 'gameplay', id = 1) {
+  const job = { need: 10, prog: 10, lb: aspect, roles: [], releaseManaged: true,
+    releaseKey: 'improvement:' + aspect + ':' + id,
+    stages: [{ name: 'Core mechanics', role: 'des', need: 10, approved: true }] };
+  const catalog = stageCatalog('i:' + aspect, job, 0);
+  job.stages[0].design = { catalogKey: aspect + ':0', optionId: catalog.options[0].id, priorityId: 'balanced' };
+  state.jobs['i:' + aspect] = job;
+  return job;
+}
+
+function addRoster(state, id = 1, type = '5c') {
+  const item = { id, t: type, r: type[0] === '5' ? 5 : 4, n: 'Roster ' + id, e: '🌟', role: 'Damage',
+    type: 'Sword', lore: 'A finished playable design.', need: 10, cost: 100, done: 0, appeal: 2 };
+  state.items.push(item);
+  const job = createRosterJob(item, 10);
+  job.stages.forEach(stage => { stage.approved = true; });
+  job.releaseManaged = true;
+  state.jobs['r:' + id] = job;
+  return { item, job };
+}
+
+function hold(state, key) {
+  assert.equal(completeReleaseContent(state, key, state.jobs[key]), true, key + ' should be held');
+}
+
+function draft(state, keys, extra = {}) {
+  const result = saveReleasePlan(state, { name: 'A measured update', notes: 'New content and fixes.',
+    contentKeys: keys, bannerIds: [], targetWeek: Math.floor(state.d / 7) + 1, ...extra });
+  assert.equal(result.ok, true, result.error);
+  return result.plan;
+}
+
+function passQA(state, plan) {
+  const started = startReleaseQA(state, plan.id);
+  assert.equal(started.ok, true, started.error);
+  const job = state.jobs['releaseqa:' + plan.id];
+  job.prog = job.need;
+  assert.equal(completeReleaseQA(state, plan.id).ok, true);
+}
+
+function ledger(state) {
+  return structuredClone({ q: state.q, sat: state.sat, updateBoost: state.updateBoost,
+    design: state.designDelivered, research: state.research, releases: state.releases, reviews: state.reviews, cash: state.cash });
+}
+
+test('managed roster, update and improvement production waits without applying live effects', () => {
+  const state = fixture(), before = ledger(state), update = addUpdate(state), improvement = addImprovement(state);
+  const { item, job } = addRoster(state);
+  hold(state, 'u:1'); hold(state, 'i:gameplay'); hold(state, 'r:1');
+  assert.deepEqual(ledger(state), before);
+  assert.equal(item.done, 1);
+  assert.equal(item.releasePending, true);
+  assert.ok(item.quality);
+  assert.ok(item.production.stages.length);
+  assert.equal(state.jobs['r:1'], undefined);
+  assert.equal(update.releaseReady, true);
+  assert.equal(improvement.releaseReady, true);
+  assert.equal(state.updates[0].done, false);
+  assert.equal(state.updates[0].ready, true);
+  assert.deepEqual(availableReleaseContent(state).map(item => [item.key, item.ready]).sort(),
+    [['improvement:gameplay:1', true], ['r:1', true], ['u:1', true]]);
+  const serialized = JSON.stringify(state);
+  assert.equal(completeReleaseContent(state, 'r:1', job), true);
+  assert.equal(completeReleaseContent(state, 'u:1', update), true);
+  assert.equal(JSON.stringify(state), serialized, 'repeated completion does not recalculate quality or award rewards');
+});
+
+test('legacy jobs and launch production are never captured by migration or the live planner', () => {
+  const state = fixture(), legacy = addUpdate(state);
+  delete legacy.releaseManaged;
+  const before = JSON.stringify(state);
+  assert.equal(completeReleaseContent(state, 'u:1', legacy), false);
+  assert.deepEqual(availableReleaseContent(state), []);
+  migrateReleasePlanning(state); migrateReleasePlanning(state);
+  assert.equal(JSON.stringify(state), before);
+  legacy.releaseManaged = true; state.ph = 2;
+  const prelaunch = JSON.stringify(state);
+  assert.equal(completeReleaseContent(state, 'u:1', legacy), false);
+  assert.equal(saveReleasePlan(state, { name: 'Early', contentKeys: ['u:1'] }).ok, false);
+  assert.equal(JSON.stringify(state), prelaunch);
+});
+
+test('unfinished scopes can be reserved, but duplicate reservations and malformed drafts are atomic failures', () => {
+  const state = fixture(); addUpdate(state, 1, 'event', false); addUpdate(state, 2, 'patch', false);
+  const plan = draft(state, ['u:1'], { targetWeek: null });
+  const readiness = releaseReadiness(state, plan);
+  assert.equal(readiness.remaining, 8);
+  assert.deepEqual(readiness.unfinished, ['u:1']);
+  assert.equal(readiness.contentReady, false);
+  const before = JSON.stringify(state);
+  const bad = [
+    { name: 'Duplicate reservation', contentKeys: ['u:1'] },
+    { name: 'Duplicates', contentKeys: ['u:2', 'u:2'] },
+    { name: 'Missing', contentKeys: ['u:999'] },
+    { name: 'Wrong week', contentKeys: ['u:2'], targetWeek: '4' },
+    { name: 'Past', contentKeys: ['u:2'], targetWeek: 1 },
+    { name: new String('wrapped'), contentKeys: ['u:2'] },
+    { name: 'Wrong notes', contentKeys: ['u:2'], notes: {} },
+    { name: 'Unknown banner', contentKeys: ['u:2'], bannerIds: [19] },
+    { name: 'No content', contentKeys: [] }
+  ];
+  for (const input of bad) {
+    assert.equal(saveReleasePlan(state, input).ok, false);
+    assert.equal(JSON.stringify(state), before);
+  }
+  assert.equal(startReleaseQA(state, plan.id).ok, false);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), before);
+});
+
+test('release QA is finite engineer work and cannot be passed early, restarted or reused after scope edits', () => {
+  const state = fixture(); addUpdate(state); addUpdate(state, 2); hold(state, 'u:1'); hold(state, 'u:2');
+  const plan = draft(state, ['u:1']);
+  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  const qa = state.jobs['releaseqa:' + plan.id];
+  assert.equal(qa.need, 10); assert.deepEqual(qa.roles, ['eng']);
+  qa.prog = 5;
+  const before = JSON.stringify(state);
+  assert.equal(completeReleaseQA(state, plan.id).ok, false);
+  assert.equal(startReleaseQA(state, plan.id).ok, false);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), before);
+  qa.prog = qa.need; assert.equal(completeReleaseQA(state, plan.id).ok, true);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  const passed = JSON.stringify(state);
+  assert.equal(completeReleaseQA(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), passed);
+  const edited = saveReleasePlan(state, { ...plan, name: 'Renamed', targetWeek: 5 }, plan.id);
+  assert.equal(edited.plan, plan, 'editor keeps object identity');
+  assert.equal(releaseReadiness(state, plan).qaPassed, true, 'metadata and date edits preserve QA');
+  assert.equal(saveReleasePlan(state, { ...plan, contentKeys: ['u:1', 'u:2'] }, plan.id).ok, true);
+  assert.equal(plan.qa.status, 'idle'); assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
+  assert.equal(releaseReadiness(state, plan).qaPassed, false);
+  passQA(state, plan); assert.equal(plan.qa.need, 12);
+});
+
+test('a mixed publication applies content once, earns one summed reward and creates one game version', () => {
+  const state = fixture(); addUpdate(state, 1, 'event'); addImprovement(state); const { item } = addRoster(state);
+  hold(state, 'u:1'); hold(state, 'i:gameplay'); hold(state, 'r:1');
+  const plan = draft(state, ['u:1', 'improvement:gameplay:1', 'r:1'], { notes: 'A'.repeat(1200) });
+  const before = ledger(state); passQA(state, plan);
+  assert.deepEqual(ledger(state), before, 'QA consumes work without releasing content');
+  const published = publishReleasePlan(state, plan.id);
+  assert.equal(published.ok, true, published.error);
+  assert.equal(published.release.version, '1.1.0');
+  assert.equal(published.release.researchPoints, 18 + 10 + 12);
+  assert.equal(state.research.points, 80); assert.equal(state.releases.length, 2); assert.equal(state.reviews.length, 2);
+  assert.deepEqual(published.release.contentKeys, plan.contentKeys);
+  assert.equal(published.release.notes.join(''), plan.notes, 'long release notes are retained in the version history');
+  assert.equal(state.q.gameplay, 4); assert.equal(state.sat, 65);
+  assert.ok(state.designDelivered['gameplay:0']);
+  assert.equal(item.releasePending, false); assert.equal(item.releasedWeek, 3);
+  assert.equal(state.updates[0].done, true); assert.equal(state.updates[0].releasePending, false);
+  assert.deepEqual(state.jobs, {}); assert.deepEqual(availableReleaseContent(state), []);
+  assert.equal(validReleasePlanningState(state), true);
+  const saved = JSON.stringify(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(saveReleasePlan(state, { ...plan, name: 'Rewrite history' }, plan.id).ok, false);
+  assert.equal(cancelReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), saved);
+  const restored = JSON.parse(saved); migrateReleasePlanning(restored);
+  assert.equal(publishReleasePlan(restored, plan.id).ok, false);
+  assert.equal(JSON.stringify(restored), saved);
+});
+
+test('manual publication waits for target week and late delivery shifts linked banners with offsets', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1');
+  state.items = [{ id: 1, t: '5c', n: 'Released hero', done: 1 }, { id: 2, t: '5w', n: 'Released weapon', done: 1 }];
+  state.bans = [{ id: 1, kind: 'limited', name: 'Hero', pool: [1], item: 1, s: 5, w: 2, rate: .8 },
+    { id: 2, kind: 'weapon', name: 'Weapon', pool: [2], item: 2, s: 7, w: 3, rate: .8 }];
+  const plan = draft(state, ['u:1'], { targetWeek: 8, bannerIds: [1, 2] });
+  assert.deepEqual(state.bans.map(banner => [banner.s, banner.w]), [[8, 2], [10, 3]]);
+  passQA(state, plan);
+  const before = JSON.stringify(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), before);
+  state.d = 70;
+  assert.equal(activeBanners(state).length, 0, 'missed release week cannot start an unpublished banner');
+  assert.equal(plan.status, 'ready', 'publication is explicit, even after the date');
+  assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  assert.deepEqual(state.bans.map(banner => [banner.s, banner.w]), [[11, 2], [13, 3]]);
+  assert.equal(activeBanners(state).length, 1);
+});
+
+test('linked pool edits invalidate QA, and a pending member must belong to the selected release', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1');
+  const { item } = addRoster(state); hold(state, 'r:1');
+  state.items.push({ id: 2, t: '4c', n: 'Original hero', done: 1 });
+  state.bans.push({ id: 1, kind: 'standard', name: 'Pool', pool: [item.id], item: item.id, s: 5, w: null, rate: .8 });
+  const before = JSON.stringify(state);
+  assert.equal(saveReleasePlan(state, { name: 'Missing hero', contentKeys: ['u:1'], bannerIds: [1] }).ok, false);
+  assert.equal(JSON.stringify(state), before);
+  const plan = draft(state, ['r:1', 'u:1'], { bannerIds: [1], targetWeek: 5 });
+  passQA(state, plan);
+  state.bans[0].pool.push(2);
+  assert.equal(releaseReadiness(state, plan).qaPassed, false);
+  assert.equal(releaseReadiness(state, plan).qa.status, 'idle');
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  passQA(state, plan);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+});
+
+test('cancelling keeps developed work and banners on hold, and a later plan can claim both', () => {
+  const state = fixture(); const { item } = addRoster(state); hold(state, 'r:1');
+  state.bans = [{ id: 1, kind: 'limited', name: 'New hero', pool: [item.id], item: item.id, s: 5, w: 2, rate: .8 }];
+  const plan = draft(state, ['r:1'], { bannerIds: [1], targetWeek: 5 });
+  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  const before = ledger(state);
+  assert.equal(cancelReleasePlan(state, plan.id).ok, true);
+  assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
+  assert.equal(item.done, 1); assert.equal(item.releasePending, true);
+  assert.deepEqual(ledger(state), before);
+  assert.equal(availableReleaseContent(state)[0].reservedBy, null);
+  assert.equal(state.bans[0].releasePlanId, plan.id);
+  state.d = 70; assert.deepEqual(activeBanners(state), []);
+  assert.equal(bannerPlanningStatus(state).editable, true);
+  const replacement = draft(state, ['r:1'], { bannerIds: [1], targetWeek: 12 });
+  assert.equal(state.bans[0].releasePlanId, replacement.id);
+  assert.equal(state.bans[0].s, 12);
+  assert.equal(validReleasePlanningState(state), true);
+});
+
+test('framework reset invalidates missing selected sources but preserves historical publication', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1'); addRoster(state); hold(state, 'r:1');
+  const plan = draft(state, ['r:1']); passQA(state, plan);
+  state.items = []; delete state.releaseContent['r:1'];
+  reconcileReleasePlanning(state);
+  assert.equal(plan.qa.status, 'idle');
+  assert.deepEqual(releaseReadiness(state, plan).missing, ['r:1']);
+  const before = ledger(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false); assert.deepEqual(ledger(state), before);
+  assert.equal(saveReleasePlan(state, { ...plan, contentKeys: ['u:1'] }, plan.id).ok, true);
+  passQA(state, plan); assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  state.updates = []; state.releaseContent = {};
+  assert.equal(validReleasePlanningState(state), true, 'archived plans do not require live source rows');
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+});
+
+test('missing sources or banner scheduling conflicts fail before any partial delivery', () => {
+  const state = fixture(); addUpdate(state); addImprovement(state); hold(state, 'u:1'); hold(state, 'i:gameplay');
+  const plan = draft(state, ['u:1', 'improvement:gameplay:1']); passQA(state, plan);
+  delete state.jobs['i:gameplay'];
+  const before = JSON.stringify(state);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(JSON.stringify(state), before);
+  assert.equal(state.updates[0].done, false);
+
+  const other = fixture(); addUpdate(other); hold(other, 'u:1');
+  other.items = [{ id: 1, t: '5c', n: 'Hero', done: 1 }];
+  other.bans = [{ id: 1, kind: 'limited', pool: [1], item: 1, s: 5, w: 2, rate: .8 },
+    { id: 2, kind: 'limited', pool: [1], item: 1, s: 10, w: 2, rate: .8 }];
+  const linked = draft(other, ['u:1'], { bannerIds: [1], targetWeek: 5 }); passQA(other, linked);
+  other.d = 63;
+  const unchanged = JSON.stringify(other);
+  assert.equal(publishReleasePlan(other, linked.id).ok, false);
+  assert.equal(JSON.stringify(other), unchanged);
+});
+
+test('validation rejects corrupt planner data while old saves and historical missing references remain valid', () => {
+  assert.equal(validReleasePlanningState({}), true);
+  const state = fixture(); addUpdate(state); hold(state, 'u:1'); const plan = draft(state, ['u:1']); passQA(state, plan);
+  assert.equal(validReleasePlanningState(state), true);
+  const badStates = [
+    { releasePlans: {} }, { releaseContent: [] }, { releasePlanId: '1' }, { releasePlanningVersion: 7 },
+    { releasePlans: [null] }, { releasePlans: [plan, null] }, { releasePlans: [{ ...plan, contentKeys: ['u:1', 'u:1'] }] },
+    { releasePlans: [{ ...plan, targetWeek: NaN }] }, { releasePlans: [{ ...plan, qa: { status: 'passed', need: 10 } }] },
+    { releasePlans: [plan, { ...plan, id: 2 }] },
+    { releaseContent: { 'u:1': { ...state.releaseContent['u:1'], job: { need: 10, prog: 1, releaseManaged: true } } } }
+  ];
+  for (const bad of badStates) assert.equal(validReleasePlanningState({ ...state, ...bad }), false);
+  const before = JSON.stringify(state);
+  availableReleaseContent(state); releaseReadiness(state, plan); validReleasePlanningState(state);
+  assert.equal(JSON.stringify(state), before, 'render-time helpers are read-only');
+});

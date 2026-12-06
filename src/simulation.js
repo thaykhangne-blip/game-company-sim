@@ -6,7 +6,8 @@ import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { activeBanners, bannerPool } from './banners.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning } from './release-planning.js';
+import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
@@ -15,6 +16,7 @@ function news(t){runtime.S.posts.unshift({t,s:0,sys:1});runtime.S.posts=runtime.
 function post(t,s,a){runtime.S.posts.unshift({t:'"'+t+'" - @'+pick(NM),s,a});runtime.S.posts=runtime.S.posts.slice(0,60)}
 function work() {
   if (runtime.S.ph < 1) return;
+  reconcileReleasePlanning(runtime.S);
   migrateStages();
   if (runtime.S.rosterVersion !== 1 || runtime.S.jobs.roster) migrateRosterState(runtime.S);
   const active = Object.fromEntries(Object.entries(runtime.S.jobs).map(([key, job]) =>
@@ -44,6 +46,18 @@ function work() {
   for (const key of Object.keys(runtime.S.jobs)) {
     const job = runtime.S.jobs[key];
     if (job.prog < job.need) continue;
+    if (job.releaseReady) continue;
+    if (key.startsWith('releaseqa:')) {
+      const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
+      if (result.ok) news('✔ Release QA passed. Choose a release week and publish from Development → Updates.');
+      continue;
+    }
+    if (runtime.S.ph === 3 && job.releaseManaged === true) {
+      if (completeReleaseContent(runtime.S, key, job, { roll: rnd() })) {
+        news('✔ ' + esc(job.lb) + ' development finished. Add it to a release plan in Development → Updates.');
+      }
+      continue;
+    }
     if (key.startsWith('r:')) {
       const item = completeRosterJob(runtime.S, key, rnd());
       if (item) {
@@ -103,7 +117,7 @@ function social(){
  const b=rec[rec.length-1];if(b[1]>=70)post(GOOD[b[0]],1,b[0]);
  for(const ab of activeBanners(runtime.S)){
   post(ab.rate<.6?'these banner rates are brutal':'fair rates on this banner, thank you',ab.rate<.6?-1:1);
-  const pool=bannerPool(runtime.S,ab),reception=pool.reduce((sum,item)=>sum+rosterImpact(item).satisfaction,0)/(pool.length||1);
+  const pool=availableBannerPool(runtime.S,ab),reception=pool.reduce((sum,item)=>sum+rosterImpact(item).satisfaction,0)/(pool.length||1);
   if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(reception)>=1){
    const name=pool.length===1?pool[0].n:(ab.name||'The banner roster');
    post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
@@ -123,7 +137,7 @@ function live() {
   let reception = 0, hype = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
-    const pool = bannerPool(runtime.S, banner);
+    const pool = availableBannerPool(runtime.S, banner);
     const power = pool.reduce((sum, item) => sum + (Number.isFinite(item.pw) ? item.pw : 0), 0) / pool.length;
     const kind = banner.kind || (pool[0]?.t?.[1] === 'w' ? 'weapon' : 'limited');
     if (!Number.isFinite(banner.hype)) {
@@ -197,7 +211,7 @@ function commissionUpdate(type, featureId) {
   runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false,
     ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
   runtime.S.jobs['u:' + id] = {
-    need: update.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [],
+    need: update.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true,
     stages: update.stages.map(([name, role, weight]) => ({
       name, role, need: update.need * weight / 100, baseNeed: update.need * weight / 100
     }))

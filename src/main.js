@@ -12,7 +12,11 @@ import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab }
 import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft } from './settings.js';
 import { researchTopic } from './training-ui.js';
 import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from './banner-ui.js';
+import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
+  openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{runtime,$,R,hud,setup,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
+Object.assign(window,{openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
+  openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
 if(!load())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);

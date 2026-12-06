@@ -48,8 +48,9 @@ function bannerCard(banner, planning) {
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>Banner revenue today <b>' + $f(revenue) + '</b></span></div>' +
     '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
-      esc(item.n) + ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') + '</small></span>').join('') :
+      esc(item.n) + ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') + (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No completed roster members are available in this pool.</p>') + '</div>' +
+    (banner.releasePlanId ? '<p class="mu">Linked to release plan #' + banner.releasePlanId + '. Starts after that release is published.</p>' : '') +
     (quality ? '<p class="mu">Featured quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
       ' reception pts after seven live banner days.</p>' : '') +
     '<div class="workspace-actions"><button class="bt" onclick="openBannerEditor(' + banner.id + ')"' + (editable ? '' : ' disabled') +
@@ -122,10 +123,10 @@ function poolMarkup(session, type, draft) {
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
   if (!type.multiMember) return '<label class="config-field" for="bi"><span>Featured ' + type.itemKind + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
-      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★</option>').join('') + '</select></label>';
+      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★' + (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
   return '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
     item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + esc(item.n) +
-    '</b><small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') + '</small></span></label>').join('') + '</div>';
+    '</b><small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') + (item.releasePending ? ' · awaiting publication' : '') + '</small></span></label>').join('') + '</div>';
 }
 
 function refreshBannerEditor(token) {

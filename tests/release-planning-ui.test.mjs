@@ -1,0 +1,301 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ASP } from '../src/config.js';
+import { runtime, init } from '../src/state.js';
+import { mc, mclose } from '../src/ui.js';
+import { resetCashFeedback } from '../src/cash-feedback.js';
+import { saveReleasePlan, availableReleaseContent, releaseReadiness, completeReleaseContent, completeReleaseQA } from '../src/release-planning.js';
+import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
+  startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
+
+const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
+  ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
+const attributes = source => Object.fromEntries([...source.matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)]
+  .map(match => [match[1], decode(match[2] ?? match[3] ?? match[4] ?? '')]));
+
+function fixture(t) {
+  const before = { ...runtime }, fields = new Map(), modalIds = new Set();
+  const originals = ['document', 'matchMedia', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  const node = (attrs = {}) => ({ innerHTML: '', textContent: '', value: attrs.value || '', hidden: false, style: {}, scrollTop: 0,
+    checked: Object.hasOwn(attrs, 'checked'), disabled: Object.hasOwn(attrs, 'disabled'),
+    dataset: Object.fromEntries(Object.entries(attrs).filter(([key]) => key.startsWith('data-'))
+      .map(([key, value]) => [key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), value])) });
+  for (const id of ['#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint']) fields.set(id, node());
+  const modal = node();
+  let html = '';
+  Object.defineProperty(modal, 'innerHTML', {
+    get: () => html,
+    set: value => {
+      html = String(value);
+      for (const id of modalIds) fields.delete(id);
+      modalIds.clear();
+      for (const match of html.matchAll(/<(?:div|p|input|textarea)\b([^>]*)>/g)) {
+        const attrs = attributes(match[1]);
+        if (!attrs.id) continue;
+        fields.set('#' + attrs.id, node(attrs)); modalIds.add('#' + attrs.id);
+      }
+      for (const match of html.matchAll(/<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/g)) {
+        const attrs = attributes(match[1]);
+        if (attrs.id) fields.get('#' + attrs.id).value = decode(match[2]);
+      }
+    }
+  });
+  fields.set('#md', modal);
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+    activeElement: null, querySelector: selector => fields.get(selector) ?? null, querySelectorAll: () => [],
+    documentElement: { style: { setProperty() {} }, setAttribute() {} }
+  } });
+  Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { setItem() {}, getItem: () => null } });
+  init();
+  const state = runtime.S;
+  Object.assign(state, { ph: 3, g: { n: 'Release test', logo: '⭐', genre: 'RPG', col: '#7c5cff', mon: 1 },
+    st: { des: 1, art: 1, eng: 1, cm: 1 }, q: Object.fromEntries(ASP.map(([key]) => [key, 3])),
+    inv: Object.fromEntries(ASP.map(([key]) => [key, 1])), updates: [],
+    gacha: { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: .8, mid: 5, pity: 90, featured: 50, carry: true },
+    releasePlanningVersion: 1, releasePlans: [], releasePlanId: 0, releaseContent: {},
+    ui: { tab: 'dev', devTab: 'updates' } });
+  runtime.tab = 'dev'; runtime.modalOpen = false; runtime.speed = 0;
+  resetCashFeedback();
+  t.after(() => {
+    resetCashFeedback(); Object.assign(runtime, before);
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  return { state, fields, modal, token: () => fields.get('#release-plan-editor')?.dataset.releaseSession };
+}
+
+function content(state, id = 1, ready = false) {
+  const key = 'u:' + id;
+  state.updates.push({ id, type: 'patch', name: 'Patch <' + id + '> & "notes"', bonus: 2, done: false });
+  state.jobs[key] = { need: 10, prog: ready ? 10 : 3, roles: ['eng'], lb: 'Patch ' + id, releaseManaged: true };
+  if (ready) assert.equal(completeReleaseContent(state, key, state.jobs[key]), true);
+  return key;
+}
+
+function plan(state, contentKeys, extra = {}) {
+  const result = saveReleasePlan(state, { name: 'Release draft', notes: 'A planned update.', contentKeys, bannerIds: [], targetWeek: null, ...extra });
+  assert.equal(result.ok, true, result.error);
+  return result.plan;
+}
+
+function passQA(state, release) {
+  assert.equal(startReleasePlanQA(release.id), true);
+  const job = state.jobs['releaseqa:' + release.id];
+  assert.ok(job);
+  job.prog = job.need;
+  const result = completeReleaseQA(state, release.id);
+  assert.equal(result.ok, true, result.error);
+  assert.equal(releaseReadiness(state, release).qaPassed, true);
+}
+
+test('release planner has a prelaunch explanation and renders live readiness without mutating state', t => {
+  const { state } = fixture(t);
+  state.ph = 2;
+  assert.match(releasePlannerScreen(), /opens after launch/);
+  assert.equal(openReleasePlanEditor(), false);
+  state.ph = 3;
+  content(state, 1, false);
+  content(state, 2, true);
+  const before = structuredClone(state);
+  const html = releasePlannerScreen();
+  assert.match(html, /Draft a release/);
+  assert.match(html, /Ready and unassigned/);
+  assert.match(html, /publish explicitly/);
+  assert.deepEqual(state, before);
+});
+
+test('draft validation keeps entered fields and saving reserves content without changing production', t => {
+  const { state, fields, modal } = fixture(t);
+  const key = content(state);
+  const balance = state.cash, progress = state.jobs[key].prog;
+  openReleasePlanEditor();
+  fields.get('#rp-name').value = 'New <chapter> & fixes';
+  fields.get('#rp-notes').value = 'Keep these typed release notes.';
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.equal(modal.hidden, false);
+  assert.ok(fields.get('#release-plan-error').textContent);
+  assert.equal(fields.get('#rp-name').value, 'New <chapter> & fixes');
+  assert.equal(fields.get('#rp-notes').value, 'Keep these typed release notes.');
+  assert.equal(state.releasePlans.length, 0);
+  fields.get('#rp-content-0').checked = true;
+  refreshReleasePlanEditor();
+  assert.equal(fields.get('#release-plan-error').textContent, '');
+  assert.match(fields.get('#release-plan-preview').innerHTML, /10 pts/);
+  mc(0);
+  assert.equal(modal.hidden, true);
+  assert.deepEqual(state.releasePlans[0].contentKeys, [key]);
+  assert.equal(state.jobs[key].prog, progress);
+  assert.equal(state.cash, balance);
+  assert.equal(availableReleaseContent(state)[0].reservedBy, state.releasePlans[0].id);
+});
+
+test('content reserved by another plan remains visible and cannot be reassigned by a forged checkbox', t => {
+  const { state, fields } = fixture(t);
+  const first = content(state, 1), second = content(state, 2);
+  const existing = plan(state, [first]);
+  openReleasePlanEditor();
+  assert.equal(fields.get('#rp-content-0').disabled, true);
+  assert.equal(fields.get('#rp-content-1').disabled, false);
+  fields.get('#rp-content-0').checked = true;
+  mc(0);
+  assert.ok(fields.get('#release-plan-error').textContent);
+  assert.equal(state.releasePlans.length, 1);
+  fields.get('#rp-content-0').checked = false;
+  fields.get('#rp-content-1').checked = true;
+  mc(0);
+  assert.equal(state.releasePlans.length, 2);
+  assert.deepEqual(existing.contentKeys, [first]);
+  assert.deepEqual(state.releasePlans[1].contentKeys, [second]);
+  openReleasePlanEditor(existing.id);
+  assert.equal(fields.get('#rp-content-0').disabled, false);
+  assert.equal(fields.get('#rp-content-0').checked, true);
+});
+
+test('release QA waits for completed content and its progress is visible in the planner', t => {
+  const { state } = fixture(t);
+  const key = content(state), release = plan(state, [key]);
+  assert.equal(startReleasePlanQA(release.id), false);
+  assert.equal(state.jobs['releaseqa:' + release.id], undefined);
+  state.jobs[key].prog = state.jobs[key].need;
+  assert.equal(completeReleaseContent(state, key, state.jobs[key]), true);
+  assert.equal(startReleasePlanQA(release.id), true);
+  const qa = state.jobs['releaseqa:' + release.id];
+  assert.equal(qa.need, 10);
+  qa.prog = 4;
+  const html = releasePlannerScreen();
+  assert.match(html, /4 \/ 10 engineer work points/);
+  assert.match(html, /release-plan:1:qa/);
+  assert.match(html, /Publish release<\/button>/);
+  assert.match(html, /onclick="publishReleasePlanNow\(1\)" disabled/);
+});
+
+test('metadata edits preserve passed QA while selecting more content visibly resets it', t => {
+  const { state, fields } = fixture(t);
+  const first = content(state, 1, true), second = content(state, 2, true);
+  const release = plan(state, [first]);
+  passQA(state, release);
+  openReleasePlanEditor(release.id);
+  fields.get('#rp-name').value = 'Renamed release';
+  fields.get('#rp-notes').value = 'Updated notes';
+  fields.get('#rp-week').value = '3';
+  mc(0);
+  assert.equal(releaseReadiness(state, release).qaPassed, true);
+  openReleasePlanEditor(release.id);
+  fields.get('#rp-content-1').checked = true;
+  refreshReleasePlanEditor();
+  assert.match(fields.get('#release-plan-preview').innerHTML, /will reset release QA/);
+  mc(0);
+  assert.deepEqual(release.contentKeys, [first, second]);
+  assert.equal(releaseReadiness(state, release).qaPassed, false);
+});
+
+test('schedule validation preserves the modal and publication waits for its week and pays once', t => {
+  const { state, fields, modal } = fixture(t);
+  const release = plan(state, [content(state, 1, true)]);
+  passQA(state, release);
+  openReleaseSchedule(release.id);
+  fields.get('#release-target-week').value = '1.5';
+  mc(0);
+  assert.equal(modal.hidden, false);
+  assert.ok(fields.get('#release-plan-error').textContent);
+  assert.equal(fields.get('#release-target-week').value, '1.5');
+  fields.get('#release-target-week').value = '3';
+  mc(0);
+  assert.equal(release.targetWeek, 3);
+  assert.equal(releaseReadiness(state, release).qaPassed, true);
+  assert.match(releasePlannerScreen(), /Scheduled/);
+  assert.equal(publishReleasePlanNow(release.id), false);
+  assert.equal(state.releases.length, 0);
+  state.d = 14;
+  assert.equal(publishReleasePlanNow(release.id), true);
+  const rewards = state.research.points, records = state.releases.length;
+  assert.ok(rewards > 0);
+  assert.equal(state.updates[0].done, true);
+  assert.equal(publishReleasePlanNow(release.id), false);
+  assert.equal(state.research.points, rewards);
+  assert.equal(state.releases.length, records);
+  assert.equal(openReleasePlanEditor(release.id), false);
+});
+
+test('canceling a plan unlocks completed content and preserves unfinished work', t => {
+  const { state } = fixture(t);
+  const completed = content(state, 1, true), unfinished = content(state, 2, false);
+  const release = plan(state, [completed, unfinished]);
+  const progress = state.jobs[unfinished].prog;
+  assert.equal(cancelReleasePlanDraft(release.id), true);
+  assert.equal(release.status, 'cancelled');
+  assert.equal(state.jobs[unfinished].prog, progress);
+  const available = availableReleaseContent(state);
+  assert.equal(available.find(item => item.key === completed).ready, true);
+  assert.ok(available.every(item => item.reservedBy == null));
+  assert.equal(state.releases.length, 0);
+  assert.equal(state.research.points, 0);
+});
+
+test('linked unstarted banners can be selected and held canceled banners can be reassigned', t => {
+  const { state, fields } = fixture(t);
+  const key = content(state, 1, true);
+  state.items = [{ id: 1, t: '5c', r: 5, n: 'Hero', done: 1, pw: 90 }];
+  state.bans = [{ id: 1, kind: 'limited', name: 'Hero <return>', pool: [1], item: 1, s: 2, w: 3, rate: .8 }];
+  state.bid = 1;
+  openReleasePlanEditor();
+  fields.get('#rp-content-0').checked = true;
+  fields.get('#rp-banner-1').checked = true;
+  fields.get('#rp-week').value = '3';
+  mc(0);
+  const release = state.releasePlans[0];
+  assert.deepEqual(release.contentKeys, [key]);
+  assert.deepEqual(release.bannerIds, [1]);
+  assert.equal(state.bans[0].s, 3);
+  assert.equal(cancelReleasePlanDraft(release.id), true);
+  state.d = 28;
+  openReleasePlanEditor();
+  assert.ok(fields.has('#rp-banner-1'));
+  assert.equal(fields.get('#rp-banner-1').disabled, false);
+});
+
+test('closed, replaced and imported modal sessions cannot save or overwrite a current draft', t => {
+  const { state, fields, token } = fixture(t);
+  content(state);
+  openReleasePlanEditor();
+  const oldCallback = runtime.MB[0], oldToken = token();
+  mc(1);
+  assert.equal(saveReleasePlanEditor(), false);
+  openReleasePlanEditor();
+  fields.get('#rp-name').value = 'Current text';
+  oldCallback();
+  assert.equal(refreshReleasePlanEditor(oldToken), false);
+  assert.equal(fields.get('#rp-name').value, 'Current text');
+  mclose();
+  assert.equal(saveReleasePlanEditor(), false);
+  openReleasePlanEditor();
+  fields.get('#rp-content-0').checked = true;
+  const callback = runtime.MB[0];
+  const replacement = structuredClone(state);
+  runtime.S = replacement;
+  callback();
+  assert.equal(replacement.releasePlans.length, 0);
+  assert.equal(saveReleaseSchedule(), false);
+});
+
+test('release names, notes and content labels are escaped in both cards and edit controls', t => {
+  const { state, fields, modal } = fixture(t);
+  const key = content(state, 1, true);
+  const name = '<img src=x onerror="bad()"> & release';
+  const notes = 'New <feature> & "quests"\nSecond line.';
+  const release = plan(state, [key], { name, notes });
+  const before = structuredClone(state);
+  const html = releasePlannerScreen();
+  assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt; &amp; release/);
+  assert.match(html, /Patch &lt;1&gt; &amp; &quot;notes&quot;/);
+  assert.doesNotMatch(html, /<img\b/);
+  assert.deepEqual(state, before);
+  openReleasePlanEditor(release.id);
+  assert.doesNotMatch(modal.innerHTML, /<img\b/);
+  assert.equal(fields.get('#rp-name').value, name);
+  assert.equal(fields.get('#rp-notes').value, notes);
+});

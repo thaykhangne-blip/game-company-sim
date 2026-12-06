@@ -170,7 +170,7 @@ function rosterStageSummary(stage, job, index) {
 function rosterCard(item) {
   const progress = rosterProgress(runtime.S, item);
   const active = progress.stage;
-  const status = item.done ? 'Ready for banners' : active ? (active.approved ?
+  const status = item.done ? (item.releasePending ? 'Developed · awaiting publication' : 'Ready for banners') : active ? (active.approved ?
     (runtime.S.st[active.role] ? 'In production' : 'Waiting for ' + ROLE[active.role]) : 'Awaiting configuration') : 'In production';
   const impact = rosterImpact(item);
   return '<article class="ch roster-card r' + item.r + '" style="background:linear-gradient(160deg,hsl(' +
@@ -185,6 +185,7 @@ function rosterCard(item) {
       'Production specialist: ' + esc(ROLE[active.role]) + '<br>' + amount(progress.prog) + ' / ' + amount(progress.need) + ' pts</p>' :
       '<p class="mu">Power ' + amount(item.pw || 0) + ' · ' + amount(progress.need) + ' work points delivered</p>') +
     (item.done ? '<div class="design-effects">' + effectChips(impact) + '</div>' : '') +
+    (item.releasePending ? '<p class="mu">Add this completed member to a release plan in Updates. Banner sales begin after publication.</p><button class="bt" onclick="selectDevelopmentTab(\'updates\')">Plan release</button>' : '') +
     '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
       '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="configureRosterStage(' + item.id + ',' + progress.index + ')">' +
       (active.approved ? 'Reconfigure stage' : 'Configure stage') + '</button>' : '') +

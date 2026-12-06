@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.15 — Banner planning and cash feedback.** Development now includes a Banners sub-tab for permanent standard pools and timed limited, weapon and beginner banners. Plan a launch lineup in post-production, then revise it while developing live content. Income and spending show signed green/red amounts beside the studio's cash total and fade away. New studios still start with $10 million, and roster creation retains per-field Random controls and Randomize all. The active application uses `index.html` and `src/`.
+**Current version: v0.8.16 — Live release planning.** Bundle completed live updates, roster additions and improvements into a release, run engineer QA, choose a week and publish one version with notes and research rewards. Linked banners wait for publication. Existing work from earlier saves keeps its automatic delivery behavior; newly commissioned live work uses explicit publication. The active application uses `index.html` and `src/`.
 
 ## Run locally
 
@@ -62,7 +62,7 @@ The editor groups banner identity, roster pool and schedule into the same number
 
 Each new banner costs **$3,000**. Editing an eligible banner is free. Removing an unstarted banner refunds its $3,000 setup cost once. A live or ended timed banner is locked; a live standard banner can change its name and pool during a planning window, while retaining its original start date, rate and accumulated runtime state.
 
-After launch, start an update, aspect improvement or roster production job to reopen planning. Planning remains open while at least one of those jobs is unfinished, and closes when all such work finishes. Existing banners keep running and scheduled banners still start when planning is closed. The Updates screen links directly to Banners. This calendar currently uses game weeks; it does not hold finished update content for a later publication date.
+After launch, start an update, aspect improvement or roster production job to reopen planning. Planning remains open while live work, completed unpublished content or an active release plan remains. It closes after publication when no such work remains. Existing banners keep running and scheduled banners still start when planning is closed. The Updates screen links directly to Banners. Release drafts can reserve unstarted banners. Reserved banners wait for publication and move with the actual release week, retaining their relative start offsets and durations.
 
 Every active banner earns its own paid sales contribution. The cash total receives the sum of those contributions plus base game revenue **once** per day. The banner screen displays total banner revenue and each banner's daily revenue. Quality and power are averaged across a pool, so adding more members does not stack quality bonuses. The fictional demand factors are 0.45 for standard, 1.0 for limited, 0.8 for weapon and 0.6 for beginner banners; a standard banner retains a minimum hype of 20. Reception averages across active banners, with each pool's quality response starting after seven live days. Earned-only gacha access still produces no paid banner sales.
 
@@ -96,13 +96,25 @@ Research spends points once and immediately unlocks the capability. Prelaunch ro
 | New live weapon | 8 RP |
 | Aspect improvement | 10 RP |
 
-Commissioning, approving or revising a stage does not award points. Rewards are recorded once when the full pipeline finishes and do not repeat on render, reload or later work ticks. Characters and weapons completed before launch belong to the initial release and do not award separate live-content rewards.
+Commissioning, approving or revising a stage does not award points. New live content awards points once when its release plan is published, after production and release QA. Rendering, loading and later work ticks never repeat those rewards. Characters and weapons completed before launch belong to the initial release and do not award separate live-content rewards.
 
 **Development → Updates** contains patches, events and chapters, plus four predefined features: **Team loadouts, Challenge tower, Photo mode and Guild missions**. Every feature uses specification, prototype, implementation and verification stages, each with six approaches and four priorities. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
-Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.15** version.
+Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.16** version.
 
 Reviews are generated from the current simulation state after a release and at most once per game version per live week. The review page shows up to 200 saved reviews, their average, rating distribution and version labels. Opening or refreshing Social does not generate feedback or change rewards.
+
+## Live release planning
+
+In **Development → Updates**, commission content and create a release draft. A draft can select updates, finished or developing roster members, and aspect improvements. Each content item can belong to one active plan. Name the version, write release notes and optionally link unstarted banners. The planner displays completed content, outstanding work, missing references and QA readiness.
+
+New live content finishes production without immediately reaching players. Completed characters and weapons remain marked **Developed · awaiting publication**; they can be selected for banner planning, but contribute no banner sales until published. Ready updates retain their locked production history, and improvements keep the previous live quality until release. Only fully developed roster members appear in the banner editor.
+
+Once every selected content pipeline is ready, start **Release QA**. Engineers spend `8 + 2 × content count` work points, sharing their normal weekly capacity with other engineering work. QA requires no separate upfront fee; ongoing payroll still applies. Changing selected content or linked banners invalidates its approval. Publication requires all content, valid linked banners and passed QA.
+
+Choose a target week, then use **Publish release** on or after that week. Publication is explicit: time advancing alone does not ship the draft. One bundle creates one game version, one release review and the sum of its content's research rewards. Designs, quality and update bonuses activate together. Repeated publication is rejected. Linked banners remain scheduled until publication and move to preserve their intended duration if the release is late.
+
+Canceling a draft preserves completed development. Its content can be assigned to another draft; linked banners remain held until reassigned, so cancellation does not accidentally start a banner. Framework resets remove affected roster content and banners, making old draft references require repair before publication. Already active work imported from versions before this planner can finish under its original automatic delivery rules.
 
 ## Game development decisions
 
@@ -119,7 +131,7 @@ Choose a delivery priority alongside the approach:
 
 These modifiers combine with the selected approach. Costs are charged when the current stage is approved, and the new workload updates the job's total. Approval is required before staff can work on that stage.
 
-**Effects activate when the complete aspect, gacha system, QA job or content update finishes.** Approving an unfinished design contributes to the plan preview, not to the live game. Shipped choices affect launch satisfaction and the satisfaction target during live operation. Commercial effects multiply the paid banner portion of revenue; they do not multiply base revenue or generate paid banner sales when there is no active banner or access is set to **Earned only**.
+**Effects activate when the complete aspect, gacha system or QA job finishes, or when managed live content is published.** Approving an unfinished design contributes to the plan preview, not to the live game. Shipped choices affect launch satisfaction and the satisfaction target during live operation. Commercial effects multiply the paid banner portion of revenue; they do not multiply base revenue or generate paid banner sales when there is no active banner or access is set to **Earned only**.
 
 An improved aspect replaces that aspect's earlier design effects. A new update replaces the previous design effects for its update type, so repeatedly commissioning the same content does not accumulate unlimited bonuses. Combined effects are capped at **−20 to +20 satisfaction points** and **−50% to +50% paid banner sales**. These are fictional simulation balance values, not predictions about real audiences or revenue.
 
@@ -251,6 +263,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/navigation.js` | Persisted top-level/sub-tab routes, legacy aliases and navigation callbacks |
 | `src/settings.js` | Preferences, backup draft, explicit save/import/export actions and confirmed reset |
 | `src/research.js` | Research catalog, prerequisites, point spending and live-production gates |
+| `src/release-planning.js` | Release drafts, content reservations, readiness, engineer QA, linked banners, publication and migration |
+| `src/release-planning-ui.js` | Draft/content selection, QA and scheduling dialogs, release status and guarded publication actions |
+| `src/content-delivery.js` | Publication of prepared content effects and release descriptors |
 | `src/releases.js` | Release versions, one-time RP rewards, saved simulated reviews and migration |
 | `src/social-ui.js` | Media feed, review page and version-history rendering |
 | `src/training-ui.js` | Research status, purchase controls and unlock feedback |
@@ -266,6 +281,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/configuration-revisions.test.mjs` | Completed-stage locks, revision charges, progress preservation, rework and save regressions |
 | `tests/framework-reset.test.mjs` | Framework confirmation, reset cleanup, cancellation, save guards and launch readiness |
 | `tests/research-releases.test.mjs` | Research gates, prerequisite spending, release/review idempotence and legacy migration |
+| `tests/release-planning.test.mjs` | Release planning domain rules, reservations, QA, publication and migration |
+| `tests/release-planning-ui.test.mjs` | Draft editor, validation, QA controls, scheduling and publication actions |
+| `tests/release-workflow.test.mjs` | Real production-to-publication, pending roster sales, bundled rewards, save persistence and framework resets |
 | `tests/live-releases.test.mjs` | Launch-to-research-to-update flows, live roster rewards, feature locks and old active work |
 | `tests/settings-social-training.test.mjs` | Preferences, validated imports, reset confirmation, read-only social rendering and research actions |
 | `tests/workspace-navigation.test.mjs` | Scoped sub-tabs, legacy routes, saved destinations, motion preferences and backup editor continuity |

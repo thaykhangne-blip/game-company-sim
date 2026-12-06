@@ -31,6 +31,6 @@ function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.
 function improve(a){const A=ASP.find(x=>x[0]===a);if(!A||runtime.S.ph!==3||runtime.S.jobs['i:'+a]||!Number.isFinite(runtime.S.q[a])||runtime.S.q[a]>=5)return false;const c=12e3*(1+Math.floor(runtime.S.q[a]));if(runtime.S.cash<c)return false;runtime.S.cash-=c;
  const job=runtime.S.jobs['i:'+a]=stagedJob(a,20+Math.round(runtime.S.q[a])*10,A[1]);
  runtime.S.improvementId=(runtime.S.improvementId||0)+1;
- job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;R();hud();return true}
+ job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;R();hud();return true}
 
 export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, invSet };

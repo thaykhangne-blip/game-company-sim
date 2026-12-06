@@ -54,7 +54,9 @@ function bannerPlanningStatus(state) {
   }
   if (state?.ph === 3) {
     const jobs = isRecord(state.jobs) ? state.jobs : {};
-    if (Object.entries(jobs).some(([key, job]) => liveJob(key, job))) {
+    const hasReleasePlan = state.releasePlans?.some(plan => ['draft', 'qa', 'ready'].includes(plan.status));
+    const hasReadyContent = Object.values(state.releaseContent || {}).some(content => !content.publishedPlanId);
+    if (hasReleasePlan || hasReadyContent || Object.entries(jobs).some(([key, job]) => liveJob(key, job))) {
       return { editable: true, minWeek: currentWeek(state), reason: '' };
     }
     return { editable: false, minWeek: currentWeek(state),
@@ -67,6 +69,7 @@ function bannerState(state, banner) {
   const type = typeOf(kindOf(state, banner));
   if (!type || !positiveInteger(banner?.s) || (!type.persistent && !positiveInteger(banner.w)) ||
       ![2, 3].includes(state?.ph)) return 'invalid';
+  if (banner.releasePlanId && !state.releasePlans?.some(plan => plan.id === banner.releasePlanId && plan.status === 'published')) return 'scheduled';
   // A delayed launch has not started any banner yet. Launch scheduling shifts
   // these dates together before the game enters its live phase.
   if (state.ph === 2 || currentWeek(state) < banner.s) return 'scheduled';
@@ -86,7 +89,11 @@ function bannerPool(state, banner) {
 }
 
 function activeBanners(state) {
-  return bannersOf(state).filter(banner => bannerState(state, banner) === 'active' && bannerPool(state, banner).length > 0);
+  return bannersOf(state).filter(banner => bannerState(state, banner) === 'active' && availableBannerPool(state, banner).length > 0);
+}
+
+function availableBannerPool(state, banner) {
+  return bannerPool(state, banner).filter(item => item.releasePending !== true);
 }
 
 function intervalEnd(state, banner) {
@@ -230,5 +237,5 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
   return changed;
 }
 
-export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners,
+export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
   saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners };
