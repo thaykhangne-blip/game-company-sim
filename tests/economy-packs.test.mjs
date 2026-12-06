@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PACK_TIERS, defaultEconomyPacks, economyPacksOf, validEconomyPacksState,
+import { PACK_TIERS, MAX_PACKS, defaultEconomyPacks, economyPacksOf, validEconomyPacksState,
   migrateEconomyPacks, configureEconomyPacks, availablePacks, chooseEconomyPack } from '../src/economy-packs.js';
 import { runPlayerEconomyDay, validatePlayerEconomyState } from '../src/player-economy.js';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
-import { economyScreen, openEconomyPacks, saveEconomyPacks, refreshEconomyPacksQuote } from '../src/economy-ui.js';
+import { economyScreen, openEconomyPacks, addEconomyPack, removeEconomyPack, saveEconomyPacks, refreshEconomyPacksQuote } from '../src/economy-ui.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
 function shopGame() {
@@ -144,4 +144,109 @@ test('economy editor frames are editable and reject bad inputs before replacing 
   assert.equal(state.economyPacks.packs[0].priceCents, 129);
   assert.equal(state.economyPacks.packs[0].units, 320);
   assert.equal(state.cash, balance);
+});
+
+test('v0.8.23 four-pack saves migrate without changing prices, wallets or income', () => {
+  const state = shopGame(), old = { version: 1, packs: PACK_TIERS.map(pack => ({
+    id: pack.id, priceCents: pack.priceCents, units: pack.units, enabled: true
+  })) };
+  state.economyPacks = old;
+  const before = structuredClone({ cash: state.cash, items: state.items, bans: state.bans });
+  assert.equal(validEconomyPacksState(state), true);
+  assert.equal(economyPacksOf(state).packs[0].name, 'Starter pack', 'read-only preview supplies names');
+  const after = migrateEconomyPacks(state);
+  assert.equal(after.version, 2);
+  assert.equal(after.nextId, 1);
+  assert.deepEqual(after.packs.map(({ id, priceCents, units, enabled }) =>
+    ({ id, priceCents, units, enabled })), old.packs);
+  assert.deepEqual({ cash: state.cash, items: state.items, bans: state.bans }, before);
+  assert.strictEqual(migrateEconomyPacks(state), after);
+});
+
+test('custom packs can be commissioned and removed while existing sales history stays intact', () => {
+  const state = shopGame();
+  const custom = { id: 'custom-1', name: 'Moonlight supply', priceCents: 99, units: 960, enabled: true };
+  assert.equal(configureEconomyPacks(state, [custom]).ok, true);
+  assert.equal(state.economyPacks.nextId, 2);
+  assert.equal(chooseEconomyPack(state, { budgetCents: 100, shortage: 500, pullCost: 160,
+    access: 'Earned and purchased', profileId: 'regular' }).id, custom.id);
+  const report = runPlayerEconomyDay(state, { random: () => 0 });
+  assert.equal(report.packSales.length, 1);
+  assert.equal(report.packSales[0].name, custom.name);
+  assert.ok(report.packSales[0].purchases > 0);
+  assert.ok(Math.abs(report.packSales[0].revenue - report.revenue) < .01);
+  assert.equal(validatePlayerEconomyState(state), true);
+  const cash = state.cash, historical = structuredClone(state.playerEconomy.lastReport);
+  assert.equal(configureEconomyPacks(state, defaultEconomyPacks().packs).ok, true);
+  assert.equal(state.economyPacks.nextId, 2, 'removed IDs are not recycled');
+  assert.deepEqual(state.playerEconomy.lastReport, historical);
+  assert.equal(state.cash, cash);
+  state.d = 1;
+  const next = runPlayerEconomyDay(state, { random: () => 0 });
+  assert.ok(!next.packSales.some(pack => pack.id === custom.id));
+  assert.equal(state.playerEconomy.history[0].packSales[0].name, custom.name);
+  assert.equal(validatePlayerEconomyState(state), true);
+});
+
+test('custom pack validation rejects duplicate names, IDs, over-limit lists and corrupted imports', t => {
+  const { state } = gameFixture(t);
+  const original = structuredClone(state.economyPacks), cash = state.cash;
+  const first = { id: 'custom-1', name: 'Premium treats', priceCents: 199, units: 320, enabled: true };
+  const second = { ...first, id: 'custom-2' };
+  assert.equal(configureEconomyPacks(state, [first, second]).ok, false, 'duplicate display names');
+  assert.equal(configureEconomyPacks(state, [first, { ...first }]).ok, false, 'duplicate identifiers');
+  assert.equal(configureEconomyPacks(state, [{ ...first, name: ' ' }]).ok, false);
+  assert.deepEqual(state.economyPacks, original);
+  assert.equal(state.cash, cash);
+  const many = Array.from({ length: MAX_PACKS + 1 }, (_, i) =>
+    ({ id: 'custom-' + (i + 1), name: 'Pack ' + (i + 1), priceCents: 199,
+      units: 400, enabled: true }));
+  assert.equal(configureEconomyPacks(state, many).ok, false);
+  const broken = structuredClone(state);
+  broken.economyPacks = { version: 2, nextId: 3, packs: [first, second] };
+  assert.equal(validEconomyPacksState(broken), false);
+  const runtimeBefore = runtime.S;
+  assert.equal(load(JSON.stringify(broken)), false);
+  assert.strictEqual(runtime.S, runtimeBefore, 'import rejection is atomic');
+  const legitimate = structuredClone(state);
+  legitimate.economyPacks = { version: 1, packs: PACK_TIERS.map(tier =>
+    ({ id: tier.id, priceCents: tier.priceCents, units: tier.units, enabled: true })) };
+  assert.equal(load(JSON.stringify(legitimate)), true);
+  assert.equal(runtime.S.economyPacks.version, 2);
+  assert.equal(runtime.S.cash, cash);
+});
+
+test('pack editor can add and remove named offers without saving intermediate changes', t => {
+  const { state, fields } = gameFixture(t, 1);
+  const initial = structuredClone(state.economyPacks), cash = state.cash;
+  assert.equal(openEconomyPacks(), true);
+  assert.match(fields.get('#md').innerHTML, /Add microtransaction pack/);
+  assert.equal(addEconomyPack(), true);
+  assert.deepEqual(state.economyPacks, initial, 'adding only affects modal draft');
+  assert.match(fields.get('#md').innerHTML, /pack-custom-1-name/);
+  fields.set('#pack-custom-1-name', { value: 'Festival savings' });
+  fields.set('#pack-custom-1-price', { value: '2.49' });
+  fields.set('#pack-custom-1-units', { value: '640' });
+  fields.set('#pack-custom-1-enabled', { checked: true });
+  for (const tier of PACK_TIERS) {
+    fields.set('#pack-' + tier.id + '-name', { value: tier.name });
+    fields.set('#pack-' + tier.id + '-price', { value: (tier.priceCents / 100).toFixed(2) });
+    fields.set('#pack-' + tier.id + '-units', { value: String(tier.units) });
+    fields.set('#pack-' + tier.id + '-enabled', { checked: true });
+  }
+  fields.set('#economy-pack-preview', { textContent: '', className: '' });
+  fields.set('#economy-pack-error', { hidden: true, textContent: '' });
+  assert.equal(saveEconomyPacks(), true);
+  assert.equal(state.economyPacks.packs.length, 5);
+  assert.equal(state.economyPacks.packs[4].name, 'Festival savings');
+  assert.equal(state.economyPacks.packs[4].priceCents, 249);
+  assert.equal(state.economyPacks.nextId, 2);
+  assert.equal(state.cash, cash);
+  assert.equal(openEconomyPacks(), true);
+  assert.equal(removeEconomyPack('custom-1'), true);
+  assert.equal(state.economyPacks.packs.length, 5, 'removal is unsaved');
+  assert.equal(saveEconomyPacks(), true);
+  assert.equal(state.economyPacks.packs.length, 4);
+  assert.equal(state.economyPacks.nextId, 2);
+  assert.equal(removeEconomyPack('starter'), false, 'closed editor cannot change saved packs');
 });
