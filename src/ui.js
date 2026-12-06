@@ -149,7 +149,7 @@ ban() {
 };
 
 const TABS={dev:'🛠 Development',ros:'🧑‍🎤 Roster',ban:'🎟 Banners'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.9 · Reborn</p><p>Plan, build, launch and run your own gacha game.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.10 · Reborn</p><p>Plan, build, launch and run your own gacha game.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R(){
  const previous=new Map([...document.querySelectorAll('#main [data-progress]')].map(e=>[e.dataset.progress,e.querySelector('i')?.getBoundingClientRect().width/(e.getBoundingClientRect().width||1)*100]));
  save();

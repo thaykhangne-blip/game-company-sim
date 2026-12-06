@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.9 — Development decisions.** Configure each production step with predefined approaches and delivery priorities that affect workload, player satisfaction and paid banner sales. The active application uses `index.html` and `src/`.
+**Current version: v0.8.10 — Configuration layouts.** Gacha, roster creation and combat-framework setup use numbered frames, aligned fields and summaries that match the development mechanics dialog. The active application uses `index.html` and `src/`.
 
 ## Run locally
 
@@ -25,6 +25,8 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Launch and live operation:** complete QA, choose marketing and schedule launch. Run banners, improve game aspects, commission seasonal events, story chapters and quality patches, and monitor revenue, audience size and reception.
 
 The simulation currently manages one game. Roster items share a production queue, and staff are hired as role counts rather than individual employees.
+
+Gacha configuration groups currency/access, rarity rates, and guarantees/featured rewards into separate frames. Roster creation groups identity/concept, combat profile, production scope and optional features. Related fields share aligned columns on wider screens and stack into individual rows on phones. Both dialogs use the mechanics modal's action footer and show their production cost and workload before approval. Framework setup uses the same layout for packages, character categories and weapon categories.
 
 ## Development decisions
 
@@ -59,7 +61,7 @@ The v0.8.x save key is preserved. Older free-text stage choices retain their lab
 |---|---|
 | `index.html` | Page shell, stylesheet reference and module entry point |
 | `src/style.css` | Layout, styling, progress animations and reduced-motion rules |
-| `src/design.css` | Responsive preset cards, design dialog, effect previews and summaries |
+| `src/design.css` | Shared configuration frames, responsive fields, preset cards, dialog summaries and action footers |
 | `src/main.js` | Startup, save loading and compatibility bindings for UI actions |
 | `src/config.js` | Balance constants, stage definitions, presets and feature data |
 | `src/design-catalog.js` | Stage-specific predefined approaches, descriptions and delivery priorities |
