@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn
 
-Current version: 0.8.6.
+Current version: 0.8.7.
 
 ## Real-time rework
 - [x] Prototype-based interface and daily clock, pause/1x/3x/10x
@@ -80,3 +80,6 @@ Current version: 0.7.0. Merge completed increments into main. Update this roadma
 
 - [x] v0.8.6 stage design approvals, scope costs, gacha configuration and production gate
 - [ ] Full pity simulation, banner UI consistency, browser regression tests
+
+- [x] v0.8.7 extract HTML, CSS and native ES modules into src/; preserve save key and real-time simulation
+- [ ] Execute module smoke tests and browser regression checks
