@@ -137,7 +137,7 @@ test('economy editor frames are editable and reject bad inputs before replacing 
   assert.equal(saveEconomyPacks(), false);
   assert.equal(state.cash, balance);
   assert.deepEqual(state.economyPacks, original);
-  assert.match(fields.get('#economy-pack-error').textContent, /Enable at least one pack/);
+  assert.match(fields.get('#economy-pack-error').textContent, /Names must be 1–40 characters/);
   fields.get('#pack-starter-price').value = '1.29';
   fields.get('#pack-starter-units').value = '320';
   assert.equal(saveEconomyPacks(), true);
