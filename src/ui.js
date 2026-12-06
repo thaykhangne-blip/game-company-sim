@@ -18,6 +18,7 @@ import { trainingScreen } from './training-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
+import { readinessSnapshot } from './readiness-dashboard.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
@@ -336,19 +337,162 @@ function developmentSummary() {
     return '<button class="aspect-summary-card" onclick="selectDevelopmentTab(\'' + key + '\')"><span>' + icon + ' ' + name + '</span><small>' + status + '</small></button>';
   }).join('') + '</div></section>';
 }
-function developmentOverview(){
- if(runtime.S.ph==0){const ok1=!missing().length,ok2=invSet(),ok4=runtime.S.cash>=planCost();
-  return stepper()+overviewTasks()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'Hire the core team')+chk(ok2,'Choose an investment in each aspect’s sub-tab')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">Set your budgets in Gameplay, Story, Art, Audio, Technology and Community. Roster production opens when you begin production. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+developmentSummary()+team()}
- if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<section class="c production-readiness" data-overview-section="production-readiness"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+overviewTasks({embedded:true})+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'economy\')">Open Economy &amp; Gacha</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></section>'+developmentSummary()+team()}
- if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+overviewTasks()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
-  marketingScreen()+
-  '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
- return stepper()+overviewTasks()+'<div class="c"><h3>Live operations</h3><p class="mu">Follow player reception in Social, develop content in Updates, and spend release research points in Training.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div><div><span class="mu">Research points</span><b>'+n(runtime.S.research?.points||0)+' RP</b></div></div><div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Develop an update</button><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button><button class="bt" onclick="selectTab(\'social\')">View player reception</button></div></div>'+developmentSummary()+team();
+function readinessBoard() {
+  const summary = readinessSnapshot(runtime.S);
+  return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
+    '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
+    '<p class="mu">Choose a progress circle to open that Development sub-tab. Each percentage shows the work or planning completed in that area.</p></div>' +
+    '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
+    summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
+    '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
+    '<div class="readiness-circle-grid">' + summary.tiles.map(tile => {
+      const status = tile.pending ? 'Design approval needed · ' + tile.status : tile.status;
+      const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
+        (tile.pending ? ' has-pending' : '') + (!tile.required ? ' is-optional' : '');
+      const accessible = tile.label + ', ' + tile.percent + '% complete. ' + status +
+        (tile.required ? '. Required area.' : '. Optional or later area.') + ' Open ' + tile.label + '.';
+      return '<button type="button" class="' + classes + '" data-readiness-tab="' + esc(tile.id) +
+        '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
+        '%" aria-label="' + esc(accessible) + '" onclick="selectDevelopmentTab(\'' + tile.id + '\')">' +
+        '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
+        tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
+        tile.icon + '</span> ' + esc(tile.label) + '</span>' +
+        '<span class="readiness-circle-status">' + esc(tile.status) + '</span>' +
+        (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+        '</button>';
+    }).join('') + '</div>' +
+    (summary.pendingCount ? '<p class="readiness-design-note bad">! ' + summary.pendingCount +
+      ' active design approval' + (summary.pendingCount === 1 ? '' : 's') +
+      ' required. Open the marked circle to configure the current stage.</p>' : '') + '</section>';
 }
+function readinessCheck(label, done, note, tab = null) {
+  return '<div class="readiness-check"><span class="readiness-check-icon ' +
+    (done ? 'is-ready' : 'needs-work') + '" aria-hidden="true">' + (done ? '✓' : '○') +
+    '</span><div class="readiness-check-text"><b>' + esc(label) + '</b><small>' + esc(note) +
+    '</small></div>' + (tab ? '<button class="bt" type="button" onclick="selectDevelopmentTab(\'' +
+    tab + '\')">Open ' + esc(DEVELOPMENT_TABS.find(([key]) => key === tab)?.[1] || 'area') +
+    '</button>' : '') + '</div>';
+}
+function readinessPeople() {
+  const staff = staffSummary(runtime.S);
+  return '<section class="c dashboard-compact" data-overview-section="team-quickview">' +
+    '<div class="workspace-header"><div><h3>Studio resources</h3><p class="mu">' +
+    staff.headcount + ' / ' + staff.headcountLimit + ' employees · ' + $f(staff.weeklyCost) +
+    ' weekly staff and facility costs</p></div><div class="workspace-actions">' +
+    '<button class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button>' +
+    '<button class="bt" onclick="selectTrainingTab(\'facilities\')">Facilities</button></div></div></section>';
+}
+function readinessQualityReports() {
+  return '<details class="c dashboard-drawer" data-detail-key="overview:quality">' +
+    '<summary><span><b>Production testing and quality reports</b><small>Review passed checks, defects and repair work</small></span>' +
+    '<span class="mu">View reports</span></summary>' + qualityOverview() + '</details>';
+}
+function readinessPreproduction() {
+  const haveStaff = !missing().length, planned = invSet(), affordable = runtime.S.cash >= planCost();
+  return '<section class="c dashboard-compact" data-overview-section="planning-controls">' +
+    '<div class="workspace-header"><h3>Before production</h3><span class="research-status">' +
+    [haveStaff, planned, affordable].filter(Boolean).length + ' / 3 ready</span></div>' +
+    '<div class="readiness-check-grid">' +
+    readinessCheck('Core team', haveStaff, haveStaff ? 'Required specialists hired' :
+      'Hire ' + missing().map(role => ROLE[role]).join(', ') + ' in Training') +
+    readinessCheck('Investment plan', planned, planned ?
+      'All six aspect budgets selected' : 'Select a budget in each aspect circle') +
+    readinessCheck('Production funds', affordable, 'Planned budget ' + $f(planCost()) +
+      ' · available ' + $f(runtime.S.cash)) + '</div>' +
+    '<div class="workspace-actions"><button class="bt on" onclick="beginProd()" ' +
+    (haveStaff && planned && affordable ? '' : 'disabled') + '>Begin production</button>' +
+    '<button class="bt" onclick="selectTrainingTab(\'staff\')">Hire specialists</button></div></section>';
+}
+function readinessProduction() {
+  const state = runtime.S, ready = prodDone(), countReady = state.items.filter(item => item.done).length;
+  const aspectReady = !Object.keys(state.jobs).some(key => key.startsWith('a:'));
+  return '<section class="c dashboard-compact" data-overview-section="production-controls">' +
+    '<div class="workspace-header"><div><h3>Production handoff</h3>' +
+    '<p class="mu">' + (ready ? 'All required production delivered. You can begin post-production.' :
+      'Finish every game aspect, the Gacha pipeline and all commissioned roster members.') +
+    '</p></div><span class="research-status">' + (ready ? 'Ready to advance' : 'Production in progress') +
+    '</span></div><div class="readiness-check-grid">' +
+    readinessCheck('Game aspects', aspectReady,
+      aspectReady ? 'All aspect production delivered' : 'Open a circle to finish the active stage') +
+    readinessCheck('Gacha system', !!state.gacha && !state.jobs.gacha,
+      state.gacha ? (state.jobs.gacha ? 'Gacha production is still active' : 'Gacha production delivered') :
+        'Configure pull cost and rarity rates', 'economy') +
+    readinessCheck('Roster', state.items.length > 0 && countReady === state.items.length,
+      countReady + ' / ' + state.items.length + ' members developed', 'roster') +
+    '</div><div class="workspace-actions"><button class="bt on" onclick="toPost()" ' +
+    (ready ? '' : 'disabled') + '>Move to post-production</button></div></section>';
+}
+function readinessQA() {
+  const state = runtime.S, qaJob = state.jobs.qa;
+  const progress = state.qa ? 100 : qaJob ? Math.round(cl(qaJob.need ? qaJob.prog / qaJob.need * 100 : 0)) : 0;
+  const status = state.qa ? 'Passed · locked' : qaJob ? 'In progress' : 'Not started';
+  return '<section class="c dashboard-compact" data-overview-section="launch-qa">' +
+    '<div class="workspace-header"><div><h3>QA &amp; polish</h3><p class="mu">Complete and approve the final QA stage before launch.</p></div>' +
+    '<span class="research-status">' + status + ' · ' + progress + '%</span></div>' +
+    (qaJob && !state.qa ? bars(qaJob.prog, qaJob.need, 'overview:qa') +
+      '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:qa">' +
+      '<summary><b>Configure or review the QA stage</b><span class="mu">Stage details</span></summary>' +
+      stageView(qaJob, 'qa') + '</details>' :
+      '<p class="mu">' + (state.qa ? 'QA has passed. The finished stage is locked.' :
+        'QA starts when the game enters post-production.') + '</p>') + '</section>';
+}
+function readinessLaunch() {
+  const state = runtime.S;
+  const rosterOk = launchRosterReady(), marketingOk = state.mk != null, weekOk = !!state.lw;
+  return '<section class="c dashboard-compact" data-overview-section="launch-planning">' +
+    '<div class="workspace-header"><h3>Launch preparation</h3><span class="research-status">' +
+    [!!state.qa, rosterOk, marketingOk, weekOk].filter(Boolean).length +
+    ' / 4 required checks</span></div><div class="readiness-check-grid">' +
+    readinessCheck('Launch-ready roster', rosterOk, rosterOk ?
+      state.items.filter(item => item.done).length + ' developed member(s) available' :
+      'Finish a character or weapon before launch', 'roster') +
+    readinessCheck('Marketing campaign', marketingOk, marketingOk ?
+      'Campaign approved · locked' : 'Choose a campaign for your audience') +
+    readinessCheck('Launch date', weekOk,
+      weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
+    readinessCheck('Launch banners (optional)', (state.bans || []).length > 0,
+      (state.bans || []).length ? state.bans.length + ' banner(s) planned' :
+        'Standard and limited banners can be set up before launch', 'banners') + '</div>' +
+    '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
+    '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
+    (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
+    '<button class="bt on" onclick="setLaunch()">' + (state.lw ? 'Change date' : 'Set date') +
+    '</button><small class="mu">Current week ' + wk() + '</small></div>' +
+    '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:marketing">' +
+    '<summary><span><b>Launch marketing</b><small>' + (marketingOk ?
+      'View your committed campaign' : 'Choose and commit a campaign') +
+      '</small></span><span class="mu">Campaigns</span></summary>' +
+    marketingScreen() + '</details></section>';
+}
+function readinessLive() {
+  const state = runtime.S;
+  return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
+    '<div class="workspace-header"><div><h3>Live operations</h3>' +
+    '<p class="mu">Manage your next update, check audience reception and invest earned research points.</p></div></div>' +
+    '<div class="workspace-stats dashboard-live-stats">' +
+    '<div><span class="mu">Players</span><b>' + n(state.mau) + '</b></div>' +
+    '<div><span class="mu">Satisfaction</span><b>' + (state.sat | 0) + '%</b></div>' +
+    '<div><span class="mu">Last week revenue</span><b>' + $f(state.lr) + '</b></div>' +
+    '<div><span class="mu">Last week costs</span><b>' + $f(state.lc) + '</b></div>' +
+    '<div><span class="mu">Research</span><b>' + n(state.research?.points || 0) + ' RP</b></div></div>' +
+    '<div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Manage updates &amp; release QA</button>' +
+    '<button class="bt" onclick="selectTrainingTab(\'research\')">Research</button>' +
+    '<button class="bt" onclick="selectTab(\'social\')">Player reviews</button></div></section>';
+}
+function developmentOverview() {
+  const phase = runtime.S.ph;
+  return readinessBoard() +
+    (phase === 0 ? readinessPreproduction() : phase === 1 ? readinessProduction() :
+      phase === 2 ? readinessQA() + readinessLaunch() : readinessLive()) +
+    (phase >= 1 ? readinessQualityReports() : '') +
+    readinessPeople();
+}
+
+
 function developmentScreen() {
   const { devTab } = normalizeNavigation();
   let content;
-  if (devTab === 'overview') content = developmentOverview() + (runtime.S.ph >= 1 ? qualityOverview() : '') + (runtime.S.ph === 3 ? marketingScreen() : '');
+  if (devTab === 'overview') content = developmentOverview();
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
@@ -366,7 +510,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.24 · Economy and Gacha integration</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.25 · Circular readiness overview</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
