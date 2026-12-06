@@ -1,6 +1,6 @@
 # Gacha Studio Simulator — Rework roadmap
 
-Current version: 0.5.2. Merge completed increments into main. Update this roadmap with each increment.
+Current version: 0.5.3. Merge completed increments into main. Update this roadmap with each increment.
 
 ## Phase 1 — Foundation (in progress)
 - [x] Initial recurring revenue, monthly profit, save v4 migration
@@ -8,7 +8,7 @@ Current version: 0.5.2. Merge completed increments into main. Update this roadma
 - [x] Monthly ledger breakdown and recent results display
 - [x] Restrict project assignments to production specialists
 - [x] Deterministic simulation orchestration and automated regression tests (execution pending)
-- [ ] Dashboard/sidebar redesign
+- [x] Four-tab management navigation: Dashboard, Development, Organization, Financial (responsive horizontal tabs)
 - [ ] Validate old saves, cash accounting including capital purchases, and browser gameplay
 
 ## Phase 2 — Game development
@@ -29,4 +29,4 @@ Current version: 0.5.2. Merge completed increments into main. Update this roadma
 ## Decisions and limitations
 - Vanilla HTML/CSS/JS, monthly manual turns, localStorage saves.
 - Revenue is provisional until Phase 3; development costs exclude salaries.
-- v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. Next increment: dashboard/sidebar redesign.
+- v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. v0.5.3 organizes existing panels into four tabs. Next increment: verify regression tests, save compatibility, capital expenditure accounting and browser gameplay.
