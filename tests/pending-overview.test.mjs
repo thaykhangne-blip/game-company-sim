@@ -8,7 +8,7 @@ import { R } from '../src/ui.js';
 import { createRosterJob } from '../src/roster-production.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
-test('pending marks follow only the current unfinished stage, including a not-yet-designed gacha', t => {
+test('pending marks appear on affected circle tiles and Development navigation only', t => {
   const { state, fields } = gameFixture(t, 1);
   state.ui.devTab = 'overview';
   state.gacha = null;
@@ -17,23 +17,25 @@ test('pending marks follow only the current unfinished stage, including a not-ye
   let pending = pendingDesignTabs(state);
   assert.equal(pending.story, 1);
   assert.equal(pending.economy, 1);
-  assert.equal(pending.gameplay, undefined, 'future or missing jobs do not show fake design approvals');
+  assert.equal(pending.gameplay, undefined);
   R();
+  const html = fields.get('#main').innerHTML;
   assert.match(fields.get('#nav').innerHTML, /Development: design approval required/);
-  assert.match(fields.get('#main').innerHTML, /Story: design approval required/);
-  assert.match(fields.get('#main').innerHTML, /Economy: design approval required/);
-  assert.match(fields.get('#main').innerHTML, /Production readiness/);
-  assert.match(fields.get('#main').innerHTML, /Production tasks/);
-  assert.doesNotMatch(fields.get('#main').innerHTML, /Detailed task list/);
-  assert.match(fields.get('#main').innerHTML, /World and lore/);
-  assert.match(fields.get('#main').innerHTML, /Stage 1 of 5: World and lore/);
-  assert.match(fields.get('#main').innerHTML, /Awaiting design approval/);
+  assert.match(html, /Story: design approval required/);
+  assert.match(html, /Economy: design approval required/);
+  assert.match(html, /data-readiness-tab="story" data-completion="0"/);
+  assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
+  assert.match(html, /Stage 1\/5 needs design/);
+  assert.match(html, /2 active design approvals required/);
+  assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 2,
+    'both waiting designs show a red marker on their circle');
+  assert.doesNotMatch(html, /Detailed task list|Production tasks|World and lore/);
   story.stages[0].approved = true;
-  assert.equal(pendingDesignTabs(state).story, undefined, 'approved current stage clears the mark');
+  assert.equal(pendingDesignTabs(state).story, undefined, 'approval clears the warning');
   story.prog = story.stages[0].need;
-  assert.equal(pendingDesignTabs(state).story, 1, 'next unfinished stage becomes actionable');
+  assert.equal(pendingDesignTabs(state).story, 1, 'next stage becomes actionable');
   story.prog = story.need;
-  assert.equal(pendingDesignTabs(state).story, undefined, 'completed jobs cannot be reconfigured');
+  assert.equal(pendingDesignTabs(state).story, undefined, 'completed stages remain locked');
   state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: .8,
     mid: 5.1, pity: 90, featured: 50, carry: true };
   assert.deepEqual(pendingDesignTabs(state), {});
@@ -41,38 +43,38 @@ test('pending marks follow only the current unfinished stage, including a not-ye
   assert.doesNotMatch(fields.get('#nav').innerHTML, /pending-design-mark/);
 });
 
-test('Production readiness contains the full task list and transition controls in one section', t => {
+test('Overview shows one clickable readiness ring per sub-tab with only compact handoff controls below', t => {
   const { state, fields } = gameFixture(t, 1);
   state.ui.devTab = 'overview';
   const story = stagedJob('story', 20, 'Story');
   state.jobs['a:story'] = story;
-  state.jobs.gacha = { need: 30, prog: 0, lb: 'Gacha',
-    stages: [{ name: 'Core design', role: 'des', need: 30, approved: false }] };
+  state.jobs.gacha = { need: 30, prog: 12, lb: 'Gacha',
+    stages: [{ name: 'Core design', role: 'des', need: 30, approved: true }] };
   state.items = [{ id: 1, t: '5c', r: 5, n: 'Mira', need: 16, done: 0 }];
   state.jobs['r:1'] = createRosterJob(state.items[0]);
   R();
   const html = fields.get('#main').innerHTML;
-  const readiness = 'data-overview-section="production-readiness"';
-  assert.equal(html.split(readiness).length - 1, 1, 'one production readiness container');
-  assert.equal(html.split('class="overview-tasks"').length - 1, 1, 'no duplicated task list');
-  assert.doesNotMatch(html, /<section class="c overview-task-list">|Detailed task list/);
-  const start = html.indexOf(readiness), end = html.indexOf('</section>', start);
-  assert.ok(end > start, 'production readiness ends after embedded tasks');
-  const section = html.slice(start, end);
-  for (const part of [
-    'Gacha system complete', 'All game aspects complete', 'Roster:', 'Production tasks',
-    'Story development', 'Stage 1 of 5: World and lore', 'Core design',
-    'Character: Mira', 'Move to post-production', 'Open roster production', 'Open Economy &amp; Gacha'
-  ]) assert.ok(section.includes(part), 'missing in unified section: ' + part);
-  assert.match(section, /role="group" aria-label="Production tasks"/);
-  assert.match(section, /onclick="toPost\(\)" disabled/, 'production transition remains gated');
+  assert.equal(html.split('data-overview-section="production-readiness"').length - 1, 1);
+  assert.equal(html.split('class="readiness-circle-tile').length - 1, 10);
+  assert.equal(html.split('data-readiness-tab=').length - 1, 10);
+  assert.match(html, /data-readiness-tab="economy" data-completion="40"/);
+  assert.match(html, /aria-label="Economy, 40% complete/);
+  assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
+  assert.match(html, /onclick="selectDevelopmentTab\('story'\)"/);
+  assert.match(html, /data-overview-section="production-controls"/);
+  assert.match(html, /Gacha system/);
+  assert.match(html, /Roster/);
+  assert.match(html, /onclick="toPost\(\)" disabled/);
+  assert.doesNotMatch(html, /overview-task-pipeline|class="overview-tasks"|Detailed task list|Aspect summary|class="lifecycle"|<h3>Team<\/h3>/);
+  assert.match(html, /Production testing and quality reports/);
 
-  story.stages[0].approved = true;
+  // When production is delivered, the existing gate still enables the transition.
+  state.jobs = {};
+  state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: .8,
+    mid: 5.1, pity: 90, featured: 50, carry: true };
+  state.items[0].done = 1;
   R();
-  const approvedHtml = fields.get('#main').innerHTML;
-  assert.match(approvedHtml, /Story development/);
-  assert.doesNotMatch(approvedHtml.match(/data-detail-key="overview:a:story"[\s\S]*?<\/details>/)?.[0] || '',
-    /Awaiting design approval/, 'approved current stage should no longer warn');
+  assert.doesNotMatch(fields.get('#main').innerHTML, /onclick="toPost\(\)" disabled/);
 });
 
 test('roster and live updates show separate pending marks without marking unrelated tabs', t => {
@@ -95,7 +97,7 @@ test('roster and live updates show separate pending marks without marking unrela
   assert.equal(pendingDesignTabs(state).roster, undefined);
 });
 
-test('Overview breaks pre-production and post-production goals into individual actionable steps', t => {
+test('pre-production uses compact readiness checks; post-production keeps QA, marketing and launch controls below circles', t => {
   const { state, fields } = gameFixture(t, 0);
   state.ph = 0;
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
@@ -103,38 +105,57 @@ test('Overview breaks pre-production and post-production goals into individual a
   state.ui.devTab = 'overview';
   R();
   let html = fields.get('#main').innerHTML;
-  for (const [, label] of ASP) assert.match(html, new RegExp('Plan ' + label));
-  for (const name of ['Designer', 'Artist', 'Engineer']) assert.match(html, new RegExp('Hire ' + name));
-  assert.match(html, /Fund the approved plan/);
+  for (const [, label] of ASP) assert.ok(html.includes(' ' + label + '</span>'), 'missing tile: ' + label);
+  assert.match(html, /Before production/);
+  assert.match(html, /Core team/);
+  assert.match(html, /Investment plan/);
+  assert.match(html, /Production funds/);
+  assert.match(html, /onclick="beginProd\(\)" disabled/);
+  assert.doesNotMatch(html, /Pre-production checklist|Aspect summary|Detailed task list/);
   state.ph = 2;
   state.mk = null;
   state.lw = 0;
   state.qa = 0;
+  state.jobs.qa = { need: 30, prog: 10, qualityManaged: true, lb: 'QA and polish',
+    stages: [{ name: 'QA and polish', role: 'eng', need: 30, baseNeed: 30 }] };
   R();
   html = fields.get('#main').innerHTML;
-  for (const title of ['Launch quality assurance', 'Launch-ready roster', 'Pre-launch marketing', 'Launch week']) {
-    assert.ok(html.includes(title), 'missing step: ' + title);
+  for (const title of ['QA &amp; polish', 'Launch-ready roster', 'Marketing campaign', 'Launch date',
+    'Launch banners (optional)', 'Launch marketing', 'Production testing and quality reports']) {
+    assert.ok(html.includes(title), 'missing compact control: ' + title);
   }
-  assert.match(html, /Optional launch banner lineup/);
+  assert.match(html, /data-detail-key="overview:qa"/);
+  assert.match(html, /configureStage\('qa',0\)/);
+  assert.match(html, /data-detail-key="overview:marketing"/);
+  assert.match(html, /id="launch-week"/);
+  assert.match(html, /onclick="setLaunch\(\)"/);
+  assert.match(html, /onclick="selectDevelopmentTab\('banners'\)"/);
+  assert.doesNotMatch(html, /Detailed task list|Aspect summary|<h3>Team<\/h3>/);
 });
 
-test('live Overview includes individual update and release-plan tasks instead of one generic item', t => {
+test('live dashboard keeps update readiness and small release controls without long stage lists', t => {
   const { state, fields } = gameFixture(t, 3);
   state.jobs['i:story'] = stagedJob('story', 20, 'Story');
   state.updates = [{ id: 2, type: 'patch', name: 'Daily fixes', done: false }];
-  state.jobs['u:2'] = { need: 10, prog: 0, lb: 'Daily fixes',
+  state.jobs['u:2'] = { need: 10, prog: 5, lb: 'Daily fixes',
     stages: [{ name: 'Issue triage', role: 'eng', need: 10, approved: false }] };
-  state.releasePlans = [{ id: 3, name: 'Update 1.1', status: 'draft', contentKeys: [], bannerIds: [], notes: '', targetWeek: 0 }];
+  state.releasePlans = [{ id: 3, name: 'Update 1.1', status: 'draft', contentKeys: [],
+    bannerIds: [], notes: '', targetWeek: 0 }];
   state.ui.devTab = 'overview';
   R();
-  const html = fields.get('#main').innerHTML;
-  assert.match(html, /Detailed task list/);
-  assert.match(html, /Aspect improvement: Story/);
-  assert.match(html, /Update: Daily fixes/);
-  assert.match(html, /Release draft: Update 1.1/);
+  let html = fields.get('#main').innerHTML;
+  assert.match(html, /data-readiness-tab="updates" data-completion="50"/);
+  assert.match(html, /1 active update pipeline/);
+  assert.match(html, /Live operations/);
+  assert.match(html, /Manage updates &amp; release QA/);
+  assert.match(html, /Research/);
+  assert.match(html, /Player reviews/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
+  assert.doesNotMatch(html, /Detailed task list|overview-task-pipeline|stage-list|Aspect summary/);
   state.jobs = {};
   state.releasePlans = [];
   R();
-  assert.match(fields.get('#main').innerHTML, /Plan the next live release/);
+  html = fields.get('#main').innerHTML;
+  assert.match(html, /Plan your next update/);
+  assert.match(html, /Studio resources/);
 });

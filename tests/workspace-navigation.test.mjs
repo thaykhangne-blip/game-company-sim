@@ -81,7 +81,7 @@ test('Gacha is merged into Economy, and saved Gacha destinations migrate without
   assert.equal(oldRoute.ui.devTab, 'economy');
 });
 
-test('Development shows the selected aspect investment and a compact overview', t => {
+test('Development shows the selected aspect and a circular readiness overview', t => {
   const view = workspace(t);
   selectDevelopmentTab('gameplay');
   assert.match(view.main(), /runtime\.S\.inv\['gameplay'\]/);
@@ -89,8 +89,10 @@ test('Development shows the selected aspect investment and a compact overview', 
   assert.match(view.main(), /Core mechanics/);
   assert.doesNotMatch(view.main(), /World and lore/);
   selectDevelopmentTab('overview');
-  assert.match(view.main(), /Pre-production checklist/);
-  assert.match(view.main(), /Aspect summary/);
+  assert.match(view.main(), /Production readiness/);
+  assert.match(view.main(), /readiness-circle-grid/);
+  assert.match(view.main(), /Before production/);
+  assert.doesNotMatch(view.main(), /Aspect summary|Pre-production checklist/);
   assert.doesNotMatch(view.main(), /runtime\.S\.inv\[/);
   assert.doesNotMatch(view.main(), /Core mechanics/);
 });
