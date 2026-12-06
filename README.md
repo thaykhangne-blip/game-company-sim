@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.21 — Staff development and studio growth.** Training now separates Research, Staff and Facilities. Recruit named employees, improve their skills over weekly work cycles, expand the office and training rooms, and use QA labs, operations and marketing staff to influence production, testing and costs. This completes the six-update roadmap sequence from v0.8.16 through v0.8.21.
+**Current version: v0.8.22 — Streamlined Economy and clearer development tasks.** Economy now exposes two configuration areas: editable microtransaction packs and shared Gacha pull cost/rates. Player rewards and profiles are automatic, read-only simulation assumptions. Pending stage approvals show a red ! on the affected Development sub-tab and its parent tab; Overview now shows individual tasks and expandable stage pipelines. The six roadmap releases v0.8.16–v0.8.21 remain complete.
 
 ## Run locally
 
@@ -20,12 +20,13 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
 - **Specialist production:** choose investment levels for gameplay, story, art, audio, technology and community. Each aspect has five sequential stages, with work shared among eligible jobs for each staff role.
+- **Pending design:** active unapproved stages show a red ! on the corresponding Development area and parent tab. Overview lists individual pre-production tasks and expandable, actionable stage pipelines through launch and live updates.
 - **Stage design:** choose among six approaches written for each step and four delivery priorities. Reconfigure the current unfinished stage with a preview of its new cost, remaining workload, rework and projected effects. Completed stages stay locked. Free-text custom stage approaches have been removed.
 - **Detailed roster:** create 4-star or 5-star characters and weapons with names, styles, concepts, complexity and optional features. Characters require defined elements, combat roles and weapon types; weapons require functions and weapon types, with no element. Editable packages inspired by Genshin Impact, Honkai: Star Rail and Wuthering Waves provide starting categories.
 - **Quick roster generation:** reroll individual draft fields or use Randomize all to generate a complete editable character or weapon. Generated names avoid existing roster names, and the cost/work preview updates immediately as complexity and optional features change.
 - **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
 - **Framework changes:** first-time setup defines the roster categories. Later edits require confirmation because they remove all planned, in-progress and completed roster members, their production jobs and their banners.
-- **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share, an optional featured guarantee and carryover. Complete the gacha production stages before moving to post-production.
+- **Gacha development:** set currency and access, plus pull cost and rarity rates in one shared pricing frame; configure hard pity, featured share, an optional guarantee and carryover. The same pull values appear in Economy and drive banner outcomes. Completed Gacha design remains locked.
 - **Launch and live operation:** complete QA, choose a predefined audience/creative/channel campaign with a fitted reach quote, and schedule launch. Run banners, improve game aspects, research new production capabilities, and commission events, chapters, patches and features through their own configurable pipelines.
 - **Banner lineup:** plan optional launch banners in post-production and reopen planning whenever live content is in development. Different banner types can run together, with separate revenue and combined income.
 - **Cash feedback:** sales, payroll and other balance changes show temporary signed green or red amounts next to total funds. Notifications also expire while paused and respect reduced motion.
@@ -34,7 +35,7 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 
 The simulation currently manages one game. Roster items have separate production queues, and named employees share their role capacity across eligible work. The Overview retains quick hires and named dismissal shortcuts; Training → Staff provides the full recruitment and development controls.
 
-Gacha configuration groups currency/access, rarity rates, and guarantees/featured rewards into separate frames. Roster creation groups identity/concept, combat profile, production scope and optional features. Related fields share aligned columns on wider screens and stack into individual rows on phones. Both dialogs use the mechanics modal's action footer and show their production cost and workload before approval. Framework setup uses the same layout for packages, character categories and weapon categories.
+Gacha configuration groups currency/access, pull cost and rarity rates, and guarantees/featured rewards into separate frames. Roster creation groups identity/concept, combat profile, production scope and optional features. Related fields share aligned columns on wider screens and stack into individual rows on phones. Both dialogs use the mechanics modal's action footer and show their production cost and workload before approval. Framework setup uses the same layout for packages, character categories and weapon categories.
 
 ## Workspace navigation
 
@@ -115,9 +116,9 @@ After launch, start an update, aspect improvement or roster production job to re
 
 Every active banner receives revenue attributed to actual currency or ticket purchases in the player-wallet simulation. Base game revenue is added once per day. Completed design choices and averaged pool quality shape purchase intent before spending, within wallet allowances; they do not multiply money after a purchase. Adding equivalent pool members does not stack quality bonuses. Standard banners retain a minimum hype of 20 for audience growth. Reception averages across active banners, with each pool's quality response starting after seven live days. Earned-only access produces no paid banner purchases.
 
-## Player currency and spending
+## Microtransaction packs, pull pricing and player spending
 
-Open **Development → Economy** to choose login rewards and inspect player wallets. The simulation keeps **64 representative wallets**, 16 for each profile. Each wallet's results are weighted by that profile's share of the current audience. Sample pull counts are actual simulated actions; population balances, pull counts and revenue are estimates from those samples. These are fictional management-game presets.
+Open **Development → Economy** to configure **microtransaction packs** or review the **same pull cost and rarity rates used by the Gacha development system**. Login rewards and spending profiles are automatic, read-only assumptions; historical saves preserve their previous reward policy. Expand the optional reports section to inspect wallets. The simulation keeps **64 representative wallets**, 16 for each profile. Each wallet's results are weighted by that profile's share of the current audience. Sample pull counts are actual simulated actions; population balances, pull counts and revenue are estimates from those samples. These are fictional management-game presets.
 
 | Profile | Audience share | Daily purchase allowance | Maximum saved allowance |
 |---|---:|---:|---:|
@@ -134,9 +135,9 @@ Unused purchase allowance carries forward up to seven days of that profile's dai
 | Balanced | 80 | 1 | No change |
 | Generous | 120 | 2 | +3 points |
 
-The active access model determines whether logins award currency or tickets. A wallet receives 800 welcome currency or five welcome tickets on its first simulated login. Earned and purchased balances remain separate. Currency access spends earned units first; a player may purchase only an affordable shortfall. The configured pull cost determines the units consumed. **Earned only** prohibits purchases. **Tickets only** consumes one ticket per pull; a purchased ticket costs the configured currency pull cost divided by 80 units per dollar, rounded up to cents.
+The active access model determines whether logins award currency or tickets. A wallet receives 800 welcome currency or five welcome tickets on its first simulated login. Earned and purchased balances remain separate. Currency access spends earned units first, then paid balances. If the next pull needs more, the wallet can buy an enabled pack only when its allowance covers the pack price and its quantity funds that pull. **Earned only** prohibits purchases. **Tickets only** consumes one ticket per pull; a pack grants whole tickets equal to its configured currency quantity divided by pull cost (rounded down). Remaining paid currency or tickets carry forward.
 
-Choosing a reward policy changes future logins without rewriting existing balances or replaying welcome rewards. Each day can be processed once; loading and repeated calls do not repay studio income. Purchase revenue enters studio funds once, while the existing non-gacha base game revenue remains separate. The economy screen shows per-banner spending, profile balances and up to 90 saved daily reports. New wallet state in an older save starts without changing its saved studio cash.
+The four shop offers have editable USD-equivalent prices ($0.99–$99.99), unit quantities (1–100,000) and enabled switches; one offer must remain active. The defaults are Starter ($0.99 / 160 units), Value ($4.99 / 880), Deluxe ($14.99 / 2,800), and Collector ($49.99 / 9,600). Light spenders prefer a cheaper usable pack; regular spenders may choose the next tier, and collectors prefer the largest affordable tier. Future purchases use the new offers; previous wallets and reports never get repriced. Purchase revenue enters studio funds once, while non-gacha base revenue remains separate. The read-only report drawer includes per-pack and per-banner spending, profile balances and up to 90 saved daily reports. Older saves gain default shop offers without changing their cash.
 
 ## Gacha outcomes and guarantees
 
