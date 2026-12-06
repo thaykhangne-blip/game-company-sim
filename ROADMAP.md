@@ -1,85 +1,57 @@
-# Gacha Tycoon Reborn
+# Gacha Tycoon Reborn — Roadmap
 
-Current version: 0.8.7.
+Current version: **0.8.8**.
 
-## Real-time rework
-- [x] Prototype-based interface and daily clock, pause/1x/3x/10x
-- [x] Weekly shared role workload, aspect investment, roster, scheduled launch and banners, social reception
-- [x] Separate save namespace; legacy monthly files retained in repository
-- [ ] Browser and new engine regression verification
-- [x] v0.8.1: 30 aspect milestones, sequential dependencies, specialist capacity, live improvement stages and save migration
-- [ ] Quality gates, rework and browser verification
-- [x] v0.8.2 custom roster names, elements, roles, weapon types, styles, lore, complexity and features
-- [ ] Restore individual recruitment, six skills, training, non-development roles and facilities
-- [ ] v0.8.3 expand roster and banner calendar
-- [ ] v0.8.4 improve QA, marketing and launch readiness
-- [ ] v0.8.5 deepen community and analytics
-- [ ] v0.8.6 multi-title studio and market competition
-- [ ] v0.9.0 integration and balance
+Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
-The active entry point is index.html. Previous monthly modules and tests are retained for reference, not connected to the new UI. Old saves are not migrated.
+## Completed increments
 
-## Previous roadmap (archived)
-# Gacha Studio Simulator — Rework roadmap
+| Version | Delivered scope |
+|---|---|
+| 0.8.0 | Real-time interface, daily clock with pause and speed controls, weekly role workloads and payroll, aspect investment, roster, launch scheduling, banners and reception; separate save namespace |
+| 0.8.1 | Thirty sequential aspect stages, specialist capacity, staged live improvements and stage migration for earlier v0.8.x saves |
+| 0.8.2 | Roster names, elements, roles, weapon types, styles, concepts, complexity and optional features with cost and workload effects |
+| 0.8.3 | Animated aspect progress and live content pipelines for events, story chapters and quality patches |
+| 0.8.4 | Lifecycle progress cards and the live workload tracker |
+| 0.8.5 | Custom combat frameworks, editable game-inspired packages and element-free new weapons |
+| 0.8.6 | Predefined or custom stage approaches, approval gates, advanced scope costs, gacha configuration and a required gacha production job |
+| 0.8.7 | Separate HTML, CSS and native JavaScript modules under `src/`, preserving the real-time engine and save key |
+| 0.8.8 | Remove the previous project's source, stylesheet and tests; replace stale documentation; declare native ES modules and provide `npm test`; target CI at the active application; restore the missing roster icon import/export |
 
-Current version: 0.7.0. Merge completed increments into main. Update this roadmap with each increment.
+## Remaining work
 
-## Phase 1 — Foundation (in progress)
-- [x] Initial recurring revenue, monthly profit, save v4 migration
-- [x] Production pacing and progress-based development costs
-- [x] Monthly ledger breakdown and recent results display
-- [x] Restrict project assignments to production specialists
-- [x] Deterministic simulation orchestration and automated regression tests (execution pending)
-- [x] Four-tab management navigation: Dashboard, Development, Organization, Financial (responsive horizontal tabs)
-- [x] Eight-tab navigation, charts, provisional rivals, generated news, settings and save export
-- [x] Capital purchase ledger and v5 migration defaults
-- [x] Fixed viewport with independently scrolling management content; backup import and migration tests
-- [ ] Verify regression execution and browser gameplay
+### Reliability and architecture
 
-## Phase 2 — Game development (in progress)
-- [x] Game concept choices, investment levels and multiplatform development
-- [x] Department-based quality breakdown
-- [x] Subtab navigation and taller content viewport
-- [x] Original fantasy RPG-inspired colorful UI skin (v0.6.0a; visual verification pending)
-- [x] Game features, specialist requirements, marketing and released game portfolio
-- [x] Research programs and dedicated HR with recruitment separation and training
-- [x] Initial business model-specific revenue and player acquisition (provisional)
+- [ ] Expand regression coverage across creation, production, launch, banners, live updates and save import.
+- [ ] Verify full gameplay flows, mobile layout, keyboard access and reduced-motion behavior in browsers.
+- [ ] Strengthen save validation and migration coverage for existing v0.8.x saves.
+- [ ] Replace inline event handlers with module-owned listeners and reduce circular dependencies between UI, simulation and storage.
 
-- [x] Candidate recruitment, six-dimensional staff skills, project team thresholds and corporate roles (v0.6.2)
+### Development and roster
 
-- [x] Corporate operational bonuses, promotions, targeted training dialog, HR and Finance consolidated under Organization (v0.6.3)
+- [ ] Give stage approaches distinct simulation effects beyond their saved labels and scope costs.
+- [ ] Add quality gates, feedback and rework to individual development steps.
+- [ ] Give roster items individual production stages and improve launch roster balancing.
+- [ ] Deepen QA, marketing and launch readiness.
 
-- [x] Astral menu transitions, circular color-coded skill indicators and training preview (v0.6.4; visual verification pending)
+### Gacha and live operation
 
-## Phase 3 — Gacha and characters
-- [x] Initial character pipeline, rarity, elements, roles, banners and aggregate monetization (v0.7.0)
-- [x] Six weighted production phases and phase-specific staffing requirements
-- [ ] Individual pull/pity simulation, deeper character production, launch roster balancing and quality gates
-- [ ] Verify regression execution and browser gameplay
+- [ ] Implement individual pull outcomes, rarity rates, pity, featured guarantees and carryover.
+- [ ] Connect currency acquisition and pull costs to the economy.
+- [ ] Align the banner editor with the gacha system's configured rate.
+- [ ] Expand the banner calendar, update scheduling, community tools and analytics.
 
-## Phase 4 — Live service
-- [ ] Updates, events, retention, community and player trust
+### Studio management and balance
 
-## Phase 5 — Market
-- [ ] Competitors, trends and market share
+- [ ] Add individual recruitment, staff skills, training, non-development roles and facilities to the current engine.
+- [ ] Add multi-title studio management, competitors and market dynamics.
+- [ ] Balance development pacing, payroll, revenue, retention and long-running saves.
 
-## Phase 6 — Polish
-- [ ] Balance, accessibility, responsive UI and endgame
+## Current implementation boundaries
 
-## Decisions and limitations
-- Vanilla HTML/CSS/JS, monthly manual turns, localStorage saves.
-- Revenue is provisional until Phase 3; development costs exclude salaries.
-- v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. v0.5.3 organizes existing panels into four tabs. v0.5.4 adds industry scaffolding, capital accounting and two regression tests. v0.5.5 adds fixed viewport and backup import, with 13 regression tests total. v0.6.0 begins Phase 2 while CI and browser verification remain outstanding. v0.6.1 implements research, training, features and initial launch economics. v0.6.2 adds workforce overhaul; v0.6.3 adds functional corporate bonuses and employee progression; balance and verification pending. Next: validate and balance Phase 2 before character and gacha systems. Historical capital purchases cannot be reconstructed.
-
-- [x] v0.8.3 animated aspect stage progress and live content update pipelines
-- [ ] Individual roster production stages and browser verification
-
-- [x] v0.8.4 top-level lifecycle progress and live workload tracker
-
-- [x] v0.8.5 custom combat framework and editable gacha-inspired packages; element-free new weapons
-
-- [x] v0.8.6 stage design approvals, scope costs, gacha configuration and production gate
-- [ ] Full pity simulation, banner UI consistency, browser regression tests
-
-- [x] v0.8.7 extract HTML, CSS and native ES modules into src/; preserve save key and real-time simulation
-- [ ] Execute module smoke tests and browser regression checks
+- The active application is `index.html` plus `src/`, using vanilla HTML, CSS and JavaScript. It simulates days automatically at the selected speed and processes shared work and payroll weekly.
+- One game is managed at a time. Staff are role counts, and commissioned roster items share a work queue.
+- Gacha settings are stored, but revenue remains an aggregate model. The 5-star rate and access choice affect banners; individual pulls, currency spending, pity and featured guarantees are not simulated yet.
+- The `gachaTycoon080` save namespace is unchanged. Earlier v0.8.x stage data has migration helpers; saves from the previous monthly simulation are not migrated.
+- The previous monthly game's code and roadmap remain available in Git history. Its office, employee and multi-project systems are not part of the current application.
+- Existing module checks are a starting point. Test results and browser verification should be reported separately from feature completion.
