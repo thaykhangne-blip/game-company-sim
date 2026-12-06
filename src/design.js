@@ -8,7 +8,8 @@ const isRecord = value => !!value && typeof value === 'object' && !Array.isArray
 const legacyUpdateGroups = {
   'Seasonal event': 'update:event',
   'Story chapter': 'update:chapter',
-  'Quality patch': 'update:patch'
+  'Quality patch': 'update:patch',
+  'Feature update': 'update:feature'
 };
 
 // A live improvement replaces the matching released aspect. Repeated updates of
@@ -19,7 +20,7 @@ function stageDesignKey(jobKey, job, index) {
   if (/^[ai]:(gameplay|story|art|audio|tech|comm)$/.test(jobKey)) group = jobKey.slice(2);
   else if (jobKey === 'gacha' || jobKey === 'qa') group = jobKey;
   else if (/^u:\d+$/.test(jobKey)) {
-    group = /^update:(event|chapter|patch)$/.test(job?.designGroup || '')
+    group = /^update:(event|chapter|patch|feature)$/.test(job?.designGroup || '')
       ? job.designGroup : legacyUpdateGroups[job?.lb];
   }
   const key = group ? group + ':' + index : null;

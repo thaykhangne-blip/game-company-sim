@@ -496,6 +496,50 @@ export const STAGE_DESIGNS = {
       option('critical-scenes', 'Critical scenes only', 'Verify the central plot route quickly and defer secondary scene polish.', 0, 0.8, -0.45, 0.05)
     ]
   },
+  'update:feature:0': {
+    brief: 'Define what the selected feature should help players do, and which audience it serves first.',
+    options: [
+      option('focused-scope', 'Focused player need', 'Solve one clear player problem with a small, understandable feature.', 0, 1, 0.6, 0.25),
+      option('community-brief', 'Community-informed specification', 'Use recurring player requests to define acceptance criteria and useful defaults.', 1400, 1.2, 1, 0.4),
+      option('collection-depth', 'Collection-driven design', 'Give existing and future roster members distinct reasons to participate.', 1800, 1.3, 0.6, 1.8),
+      option('accessible-rules', 'Accessible feature rules', 'Define clear onboarding, readable controls and low-friction participation.', 1300, 1.15, 1, 0.2),
+      option('replay-value', 'Long-term replay value', 'Plan repeatable goals and variety that reward continued play.', 2000, 1.35, 0.8, 1),
+      option('showcase-first', 'Showcase-first scope', 'Prioritize a striking feature announcement with a narrower everyday use case.', 0, 0.8, -0.35, 1.1)
+    ]
+  },
+  'update:feature:1': {
+    brief: 'Choose the evidence the prototype must provide before full implementation starts.',
+    options: [
+      option('working-loop', 'Working feature loop', 'Prove that the main action works from entry to reward or completion.', 0, 1, 0.55, 0.2),
+      option('player-playtest', 'Player usability sessions', 'Test whether players understand the new feature and its value.', 1500, 1.25, 1, 0.4),
+      option('roster-sandbox', 'Roster compatibility sandbox', 'Try the feature with varied characters, weapons and collection sizes.', 1800, 1.3, 0.7, 1.6),
+      option('device-prototype', 'Device performance prototype', 'Validate the feature on modest hardware and weak connections.', 1400, 1.2, 1, 0.3),
+      option('complete-slice', 'Complete feature slice', 'Connect interface, gameplay, presentation and rewards in one polished sample.', 2200, 1.4, 0.8, 1.2),
+      option('guided-demo', 'Guided demonstration', 'Test a narrow showcase path to accelerate production.', 0, 0.8, -0.4, 0.5)
+    ]
+  },
+  'update:feature:2': {
+    brief: 'Choose the implementation investment that will shape the released feature.',
+    options: [
+      option('reliable-core', 'Reliable core implementation', 'Build the agreed scope with clear navigation and dependable state changes.', 0, 1, 0.6, 0.25),
+      option('comfort-tools', 'Player comfort tools', 'Add sensible defaults, shortcuts and recovery for interrupted sessions.', 1700, 1.25, 1, 0.3),
+      option('roster-hooks', 'Deep roster integration', 'Connect the feature to character identities, team roles and collection goals.', 2300, 1.4, 0.7, 1.9),
+      option('social-sharing', 'Sharing and community tools', 'Let players celebrate progress and exchange useful feature outcomes.', 1900, 1.3, 0.8, 1),
+      option('durable-systems', 'Durable feature systems', 'Invest in responsive performance and reliable recovery as usage grows.', 2100, 1.35, 1, 0.6),
+      option('minimal-build', 'Minimum viable implementation', 'Ship the essential path with fewer comfort and presentation passes.', 0, 0.8, -0.45, 0.15)
+    ]
+  },
+  'update:feature:3': {
+    brief: 'Decide how the team verifies the new feature before publishing its release.',
+    options: [
+      option('acceptance-check', 'Acceptance checklist', 'Verify the agreed feature goals and the complete primary path.', 0, 1, 0.55, 0.2),
+      option('cross-system-test', 'Cross-system regression', 'Test existing progression, saves and roster behavior alongside the new feature.', 1900, 1.35, 1, 0.6),
+      option('new-player-review', 'New-player onboarding review', 'Check that new and returning players can discover and understand the feature.', 1400, 1.2, 1, 0.35),
+      option('collection-coverage', 'Collection and reward coverage', 'Verify varied rosters, unlock conditions and feature rewards.', 1800, 1.3, 0.75, 1.65),
+      option('staged-rollout', 'Staged rollout rehearsal', 'Validate high traffic, interrupted sessions and recovery before release.', 2300, 1.4, 1, 0.8),
+      option('smoke-test', 'Focused smoke test', 'Confirm the main feature path with a shorter test window.', 0, 0.8, -0.5, -0.1)
+    ]
+  },
   'update:patch:0': {
     brief: 'Choose which reported issues the patch team addresses first.',
     options: [

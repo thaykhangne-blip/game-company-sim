@@ -1,9 +1,11 @@
-import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
+import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES, LIVE_FEATURES } from './config.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
+import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { recordRelease, recordPlayerReview } from './releases.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -42,8 +44,14 @@ function work() {
     if (job.prog < job.need) continue;
     if (key.startsWith('r:')) {
       const item = completeRosterJob(runtime.S, key, rnd());
-      if (item) news('✔ Finished ' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ ' +
-        (item.t[1] === 'w' ? 'weapon' : 'character') + '). Production quality is ready to review in Roster.');
+      if (item) {
+        news('✔ Finished ' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ ' +
+          (item.t[1] === 'w' ? 'weapon' : 'character') + '). Production quality is ready to review in Development → Roster.');
+        if (runtime.S.ph === 3) recordRelease(runtime.S, { key: 'roster:' + item.id,
+          type: item.t[1] === 'w' ? 'weapon' : 'character', name: item.n, itemId: item.id,
+          notes: [item.r + '★ ' + (item.t[1] === 'w' ? 'weapon' : 'character') + ' released.',
+            [item.role, item.type].filter(Boolean).join(' · '), item.lore || 'Individual production pipeline completed.'] });
+      }
       continue;
     }
     // Choices reach players only when the whole aspect, system or update ships.
@@ -57,17 +65,25 @@ function work() {
       const aspect = key.slice(2);
       runtime.S.q[aspect] = Math.min(5, runtime.S.q[aspect] + 1);
       news('⬆ ' + job.lb + ' improved to ' + runtime.S.q[aspect].toFixed(1) + '.');
+      job.releaseKey ??= 'improvement:' + aspect + ':legacy:' + runtime.S.d;
+      recordRelease(runtime.S, { key: job.releaseKey, type: 'improvement', name: job.lb + ' improvement',
+        notes: ['Quality improved to ' + runtime.S.q[aspect].toFixed(1) + ' / 5.',
+          ...job.stages.map(stage => stage.name + ': ' + (stage.choice || 'Completed'))] });
       delete runtime.S.jobs[key];
     } else if (key === 'gacha') {
       delete runtime.S.jobs[key];
       news('Gacha system development complete.');
     } else if (key.startsWith('u:')) {
       const update = runtime.S.updates?.find(item => item.id === +key.slice(2));
-      if (update) {
+      if (update && !update.done) {
         update.done = true;
         update.completed = wk();
+        update.production = { need: job.need, stages: JSON.parse(JSON.stringify(job.stages)) };
         runtime.S.sat = cl(runtime.S.sat + update.bonus);
         runtime.S.updateBoost = Math.max(runtime.S.updateBoost || 0, update.bonus);
+        recordRelease(runtime.S, { key: 'update:' + update.id, type: update.type, name: update.name,
+          notes: [update.description || UPDATE_TYPES[update.type]?.name || 'Live update released.',
+            ...job.stages.map(stage => stage.name + ': ' + (stage.choice || 'Completed'))] });
         news('Update released: ' + esc(update.name));
       }
       delete runtime.S.jobs[key];
@@ -90,6 +106,7 @@ function social(){
   if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(impact.satisfaction)>=1)
    post(esc(item.n)+(impact.satisfaction>0?' feels well balanced and polished':' needs more combat tuning and polish'),impact.satisfaction>0?1:-1,'roster');
  }
+ recordPlayerReview(runtime.S);
 }
 function live() {
   const banner = runtime.S.bans.find(banner => wk() >= banner.s && wk() < banner.s + banner.w &&
@@ -131,25 +148,40 @@ function week(){const k=pay();runtime.S.cash-=k;runtime.S.lc=k;runtime.S.lr=runt
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, pick pre-launch marketing and complete at least one roster member.');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}}
-function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||document.hidden)return;runtime.S.d++;
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
  if(runtime.S.d%7==0){week();R()}hud()}
 function setSpeed(s){if(![0,1,2,3].includes(s))return;runtime.speed=s;clearInterval(runtime.timer);if(s)runtime.timer=setInterval(tick,C.tick[s]);hud()}
-function commissionUpdate(type) {
+function commissionUpdate(type, featureId) {
   const update = UPDATE_TYPES[type];
-  if (runtime.S.ph !== 3 || !update || runtime.S.cash < update.cost) return;
+  runtime.S.ui ??= {};
+  let error = '';
+  const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
+  if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
+  else if (!canDevelopLive(runtime.S, type)) {
+    const topic = RESEARCH.find(item => item.id === requiredResearch(type));
+    error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
+  } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id)) {
+    error = 'This feature is already in development or released.';
+  } else if (runtime.S.cash < update.cost) error = 'The studio cannot afford this update.';
+  if (error) { runtime.S.ui.updateError = error; R(); return false; }
+  delete runtime.S.ui.updateError;
   runtime.S.updates ??= [];
-  const id = runtime.S.updateId = (runtime.S.updateId || 0) + 1;
+  const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
+  const name = feature ? feature.name : update.name;
   runtime.S.cash -= update.cost;
-  runtime.S.updates.push({ id, type, name: update.name, bonus: update.bonus, done: false });
+  runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false,
+    ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
   runtime.S.jobs['u:' + id] = {
-    need: update.need, prog: 0, lb: update.name, designGroup: 'update:' + type, roles: [],
+    need: update.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [],
     stages: update.stages.map(([name, role, weight]) => ({
       name, role, need: update.need * weight / 100, baseNeed: update.need * weight / 100
     }))
   };
   R(); hud();
+  return true;
 }
 
 export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate };

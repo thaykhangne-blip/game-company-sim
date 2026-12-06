@@ -24,6 +24,12 @@ const FRAME_FIELDS={elements:'Character elements',roles:'Character combat roles'
 const STYLES=['Elegant','Heroic','Cute','Mysterious','Futuristic','Traditional'];
 const FEATURES=[['Unique animation',2000,2,3],['Voice acting',3000,3,4],['Signature mechanic',4000,4,5],['Personal story / lore',2000,2,3],['Premium effects',3000,3,4]];
 const GACHA_STAGES=[['Currency and acquisition','des',20],['Probability and guarantees','des',25],['Pull interface','art',20],['Reward implementation','eng',25],['Probability verification','eng',10]];
-const UPDATE_TYPES={event:{name:'Seasonal event',cost:18000,need:24,bonus:5,stages:[['Event design','des',25],['Assets','art',30],['Implementation','eng',30],['Testing','eng',15]]},chapter:{name:'Story chapter',cost:25000,need:36,bonus:7,stages:[['Narrative','des',30],['Art production','art',30],['Integration','eng',25],['Testing','eng',15]]},patch:{name:'Quality patch',cost:8000,need:16,bonus:3,stages:[['Issue triage','cm',20],['Fixes','eng',55],['Verification','eng',25]]}};
+const UPDATE_TYPES={event:{name:'Seasonal event',cost:18000,need:24,bonus:5,stages:[['Event design','des',25],['Assets','art',30],['Implementation','eng',30],['Testing','eng',15]]},chapter:{name:'Story chapter',cost:25000,need:36,bonus:7,stages:[['Narrative','des',30],['Art production','art',30],['Integration','eng',25],['Testing','eng',15]]},patch:{name:'Quality patch',cost:8000,need:16,bonus:3,stages:[['Issue triage','cm',20],['Fixes','eng',55],['Verification','eng',25]]},feature:{name:'Feature update',cost:32000,need:40,bonus:6,stages:[['Feature specification','des',20],['Playable prototype','eng',25],['Feature implementation','eng',35],['Release verification','eng',20]]}};
+const LIVE_FEATURES=[
+ {id:'team-loadouts',name:'Team loadouts',description:'Let players save teams and equipment sets for different challenges.'},
+ {id:'challenge-tower',name:'Challenge tower',description:'Add a repeatable ladder of encounters that rewards different team strategies.'},
+ {id:'photo-mode',name:'Photo mode',description:'Give players tools to pose, capture and share their favorite characters.'},
+ {id:'guild-missions',name:'Guild missions',description:'Introduce shared goals that let a community contribute over several sessions.'}
+];
 
-export { C, ASP, ASPECT_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, BAD, GOOD, NM, ELEMENTS, ICONS, TYPES, PACKAGES, FRAME_FIELDS, STYLES, FEATURES, GACHA_STAGES, UPDATE_TYPES, COLS };
+export { C, ASP, ASPECT_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, BAD, GOOD, NM, ELEMENTS, ICONS, TYPES, PACKAGES, FRAME_FIELDS, STYLES, FEATURES, GACHA_STAGES, UPDATE_TYPES, LIVE_FEATURES, COLS };

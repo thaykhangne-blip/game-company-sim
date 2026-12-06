@@ -1,7 +1,8 @@
 import { C, ASP, ASPECT_STAGES, INV, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
-import { $, n, cl } from './utils.js';
+import { initialLaunchRelease } from './releases.js';
+import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
 
@@ -23,9 +24,12 @@ function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.
 function setMk(i){if(runtime.S.ph!=2||runtime.S.mk!=null||runtime.S.cash<MK[i][1])return;runtime.S.cash-=MK[i][1];runtime.S.mk=i;news('📣 Pre-launch marketing: '+MK[i][0]+'.');R();hud()}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!(w>wk()))return;runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
 function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
- news('🚀 '+runtime.S.g.n+' is live!');post('just downloaded '+runtime.S.g.n+', let\'s go',1);setSpeed(0);R();hud();
- modal('🚀 Launch day','<b>'+runtime.S.g.logo+' '+runtime.S.g.n+'</b> is live with '+n(runtime.S.mau)+' players. Watch the social feed for reception, schedule banners, and improve weak aspects.',[['Let\'s go',()=>{}]])}
-function improve(a){if(runtime.S.ph<3||runtime.S.jobs['i:'+a]||runtime.S.q[a]>=5)return;const c=12e3*(1+Math.floor(runtime.S.q[a]));if(runtime.S.cash<c)return;runtime.S.cash-=c;const A=ASP.find(x=>x[0]==a);
- runtime.S.jobs['i:'+a]=stagedJob(a,20+Math.round(runtime.S.q[a])*10,A[1]);R();hud()}
+ const release=initialLaunchRelease(runtime.S);
+ news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
+ modal('🚀 Launch day','<b>'+esc(runtime.S.g.logo)+' '+esc(runtime.S.g.n)+'</b> is live with '+n(runtime.S.mau)+' players. You earned <b>'+(release?.researchPoints||0)+' research points</b>. Spend them in Training to unlock new content, develop updates in Development, and follow reviews in Social.',[['Let\'s go',()=>{}]]);return true}
+function improve(a){const A=ASP.find(x=>x[0]===a);if(!A||runtime.S.ph!==3||runtime.S.jobs['i:'+a]||!Number.isFinite(runtime.S.q[a])||runtime.S.q[a]>=5)return false;const c=12e3*(1+Math.floor(runtime.S.q[a]));if(runtime.S.cash<c)return false;runtime.S.cash-=c;
+ const job=runtime.S.jobs['i:'+a]=stagedJob(a,20+Math.round(runtime.S.q[a])*10,A[1]);
+ runtime.S.improvementId=(runtime.S.improvementId||0)+1;
+ job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;R();hud();return true}
 
 export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, invSet };

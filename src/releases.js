@@ -1,0 +1,131 @@
+import { ASP, NM } from './config.js';
+import { migrateResearchState } from './research.js';
+
+const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
+  character: 12, weapon: 8, improvement: 10 };
+const RELEASE_NAMES = { launch: 'Initial release', patch: 'Quality patch', event: 'Seasonal event',
+  chapter: 'Story chapter', feature: 'Feature update', character: 'New character', weapon: 'New weapon',
+  improvement: 'Game improvement' };
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const number = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
+const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const dayOf = state => Math.max(0, Math.floor(number(state?.d)));
+const validVersion = version => typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) &&
+  version.split('.').every(part => Number.isSafeInteger(Number(part)));
+const highestId = (items, current) => items.reduce((highest, item) =>
+  Math.max(highest, Math.floor(number(item?.id))), Math.max(0, Math.floor(number(current))));
+const hasKey = (items, key) => Array.isArray(items) && items.some(item => item?.key === key);
+const rememberReview = (state, key) => Object.defineProperty(state.reviewKeys, key,
+  { value: true, configurable: true, enumerable: true, writable: true });
+
+function ensureReleaseState(state) {
+  migrateResearchState(state);
+  if (!Array.isArray(state.releases)) state.releases = [];
+  if (!Array.isArray(state.reviews)) state.reviews = [];
+  if (!record(state.reviewKeys)) state.reviewKeys = {};
+  state.releaseId = highestId(state.releases, state.releaseId);
+  state.reviewId = highestId(state.reviews, state.reviewId);
+  for (const review of state.reviews) if (record(review) && typeof review.key === 'string') rememberReview(state, review.key);
+}
+
+function currentGameVersion(state) {
+  const releases = Array.isArray(state?.releases) ? state.releases : [];
+  for (let index = releases.length - 1; index >= 0; index--) {
+    if (validVersion(releases[index]?.version)) return releases[index].version;
+  }
+  return state?.ph === 3 ? '1.0.0' : 'Not released';
+}
+
+function nextVersion(state, type) {
+  if (type === 'launch') return '1.0.0';
+  const current = currentGameVersion(state);
+  const [major, minor, patch] = (validVersion(current) ? current : '1.0.0').split('.').map(Number);
+  return type === 'patch' || type === 'improvement' ? `${major}.${minor}.${patch + 1}` : `${major}.${minor + 1}.0`;
+}
+
+function reviewText(state, rating) {
+  const ranked = ASP.map(([key, label]) => ({ label: label.toLowerCase(), quality: number(state.q?.[key]) }))
+    .sort((a, b) => a.quality - b.quality);
+  const weakest = ranked[0]?.label || 'the overall experience';
+  const strongest = ranked.at(-1)?.label || 'the overall experience';
+  if (rating >= 4) return `The current version feels good to play. ${strongest[0].toUpperCase() + strongest.slice(1)} keeps me coming back.`;
+  if (rating === 3) return `Enjoying parts of the game, but ${weakest} still needs attention. I am watching how the next update develops.`;
+  return `This version needs more work on ${weakest}. I hope the next update addresses the rough parts.`;
+}
+
+function recordPlayerReview(state, options = {}) {
+  if (state?.ph !== 3) return null;
+  const version = validVersion(options.version) ? options.version : currentGameVersion(state);
+  const day = Math.max(0, Math.floor(number(options.day, dayOf(state))));
+  const week = Math.floor(day / 7) + 1;
+  const key = text(options.key, 180) || `weekly:${version}:${week}`;
+  if (options.rating !== undefined && (!Number.isFinite(options.rating) || options.rating < 1 || options.rating > 5)) return null;
+  if (state.reviewKeys?.[key] === true || hasKey(state.reviews, key)) return null;
+  ensureReleaseState(state);
+  const rating = options.rating === undefined ? clamp(Math.round(1 + clamp(number(state.sat, 60), 0, 100) / 25), 1, 5) : Math.round(options.rating);
+  const id = ++state.reviewId;
+  const review = { id, key, author: text(options.author, 40) || NM[(id - 1) % NM.length], rating,
+    text: text(options.text, 600) || reviewText(state, rating), version, day, week };
+  rememberReview(state, key);
+  state.reviews.unshift(review);
+  state.reviews = state.reviews.slice(0, 200);
+  return review;
+}
+
+function recordRelease(state, options = {}) {
+  const key = text(options.key, 160), type = options.type;
+  if (state?.ph !== 3 || !key || !Object.hasOwn(RELEASE_REWARDS, type || '') ||
+      hasKey(state.releases, key)) return null;
+  ensureReleaseState(state);
+  const day = Math.max(0, Math.floor(number(options.day, dayOf(state))));
+  const legacy = options.legacy === true;
+  const researchPoints = legacy ? 0 : RELEASE_REWARDS[type];
+  const notes = (Array.isArray(options.notes) ? options.notes : [options.notes]).map(note => text(note, 300)).filter(Boolean).slice(0, 12);
+  const release = { id: ++state.releaseId, key, version: nextVersion(state, type), type,
+    name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
+    researchPoints, satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
+    ...(Number.isInteger(options.itemId) && options.itemId > 0 ? { itemId: options.itemId } : {}),
+    ...(legacy ? { legacy: true } : {}) };
+  state.releases.push(release);
+  state.research.points += researchPoints;
+  state.research.earned += researchPoints;
+  state.releaseVersion = 1;
+  if (!legacy) recordPlayerReview(state, { key: 'release:' + key, version: release.version, day });
+  return release;
+}
+
+function initialLaunchRelease(state) {
+  return recordRelease(state, { key: 'launch', type: 'launch', name: state.g?.n || 'Initial release',
+    notes: ['Initial game launch.', `${(Array.isArray(state.items) ? state.items : []).filter(item => item?.done).length} roster members available at launch.`] });
+}
+
+function migrateReleaseState(state) {
+  const legacy = state.releaseVersion !== 1;
+  ensureReleaseState(state);
+  if (legacy && state.ph === 3) {
+    const launchDay = number(state.lw) > 0 ? Math.min(dayOf(state), (Math.floor(state.lw) - 1) * 7) : dayOf(state);
+    recordRelease(state, { key: 'launch', type: 'launch', name: state.g?.n || 'Initial release', day: launchDay, legacy: true,
+      notes: ['Imported release from an earlier save. Historical releases do not replay research rewards.'] });
+    const completed = (Array.isArray(state.updates) ? state.updates : []).filter(update => update?.done)
+      .slice().sort((a, b) => number(a.completed) - number(b.completed) || number(a.id) - number(b.id));
+    for (const update of completed) {
+      if (!Object.hasOwn(RELEASE_REWARDS, update.type || '') || !Number.isInteger(update.id)) continue;
+      const day = clamp((Math.max(1, Math.floor(number(update.completed, 1))) - 1) * 7, launchDay, dayOf(state));
+      recordRelease(state, { key: 'update:' + update.id, type: update.type, name: update.name, day, legacy: true,
+        notes: ['Imported completed update; no retrospective research reward.'] });
+    }
+    // A single starter allowance makes research usable for games that were live
+    // before this system existed, without replaying rewards for their old updates.
+    if (state.research.legacyStarterGranted !== true) {
+      state.research.points += RELEASE_REWARDS.launch;
+      state.research.earned += RELEASE_REWARDS.launch;
+      state.research.legacyStarterGranted = true;
+    }
+  }
+  state.releaseVersion = 1;
+  return state;
+}
+
+export { RELEASE_REWARDS, migrateReleaseState, recordRelease, initialLaunchRelease,
+  recordPlayerReview, currentGameVersion };
