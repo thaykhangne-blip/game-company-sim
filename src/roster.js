@@ -1,4 +1,4 @@
-import { RO, ELEMENTS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
+import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm } from './state.js';
 import { $, n, esc, options, $f } from './utils.js';
 import { need } from './development.js';
