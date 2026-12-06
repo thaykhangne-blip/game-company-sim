@@ -50,6 +50,8 @@ function rosterQuote(type) {
     '<div><span>Pay on commission</span><strong>' + $f(quote.cost) + '</strong></div>' +
     '<div><span>Production workload</span><strong>' + quote.need + ' pts</strong></div>' +
     '<div><span>Bonus appeal</span><strong>+' + quote.appeal + '</strong></div></div>' +
+    '<p><b>' + (type[1] === 'w' ? 'Weapon function' : 'Character combat role') + ':</b> ' +
+    esc($('#rr')?.value || 'Choose a role before commissioning') + '</p>' +
     '<p class="' + (affordable ? 'ok' : 'bad') + '">' +
     (affordable ? 'Affordable · cash after commission: ' + $f(runtime.S.cash - quote.cost) :
       'Insufficient cash · ' + $f(quote.cost - runtime.S.cash) + ' more needed') + '</p>' +
@@ -71,10 +73,13 @@ function addItem(type) {
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Combat profile</legend>' +
     '<p class="config-caption">' + (weapon ? 'Choose the weapon’s function and type.' : 'Choose an element, combat role and weapon type from your framework.') +
     '</p><div class="config-fields">' +
+    '<label class="config-field' + (weapon ? '' : ' config-field-wide') + '"><span>' +
+    (weapon ? 'Weapon function' : 'Character combat role') + '</span><select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
+    (weapon ? '' : '<option value="">Choose a combat role</option>') +
+    options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>' +
+    (weapon ? '' : '<small>Choose the character’s job in combat from your framework. You can revise this choice during the concept stage; approving that stage locks it for production.</small>') + '</label>' +
     (weapon ? '' : '<label class="config-field"><span>Element</span><select id="re">' + options(runtime.S.framework.elements) + '</select></label>') +
-    '<label class="config-field"><span>' + (weapon ? 'Weapon function' : 'Combat role') + '</span><select id="rr">' +
-    options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select></label>' +
-    '<label class="config-field' + (weapon ? '' : ' config-field-wide') + '"><span>Weapon type</span><select id="rt">' +
+    '<label class="config-field"><span>Weapon type</span><select id="rt">' +
     options(runtime.S.framework.types) + '</select></label></div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Production scope</legend>' +
     '<p class="config-caption">Base design: ' + $f(RO[type][2]) + ' · ' + RO[type][3] + ' work points.</p>' +
@@ -136,7 +141,7 @@ function rosterDetails(id) {
   const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
     (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(item.element || 'Unspecified') + '</b></p>') +
-    '<p><span>' + (item.t?.[1] === 'w' ? 'Function' : 'Combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
+    '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
     '<p><span>Weapon type</span><b>' + esc(item.type || 'Unspecified') + '</b></p>' +
     '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div>' +
     '<p class="roster-concept">' + esc(item.lore || 'No concept notes.') + '</p>' +

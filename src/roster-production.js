@@ -9,6 +9,23 @@ const rosterJobKey = id => 'r:' + id;
 const kindOf = item => item.t?.[1] === 'w' ? 'weapon' : 'character';
 const baseQuality = () => Object.fromEntries(Object.keys(ROSTER_QUALITIES).map(key => [key, 60]));
 
+function characterRoleOptions(state, item) {
+  if (kindOf(item) !== 'character') return [];
+  const roles = Array.isArray(state?.framework?.roles) ? state.framework.roles : [];
+  // A framework edit must not invalidate an existing character's saved role.
+  return [...new Set([...roles, item.role].filter(role =>
+    typeof role === 'string' && role.trim() && role.length <= 40))];
+}
+
+function characterRoleError(state, item, index, selectedRole) {
+  // Older callers/saves can retain an unspecified role without losing earned work.
+  if (selectedRole === undefined) return '';
+  if (kindOf(item) !== 'character') return 'Character combat roles apply only to characters. Keep the weapon function.';
+  if (index !== 0 && selectedRole !== item.role) return 'The character combat role is locked after concept approval.';
+  if (!characterRoleOptions(state, item).includes(selectedRole)) return 'Choose a character combat role from your framework or keep the saved role.';
+  return '';
+}
+
 function createRosterJob(item, progress = 0) {
   const kind = kindOf(item);
   const need = Number.isFinite(item.need) && item.need > 0 ? item.need : (RO[item.t]?.[3] ?? 8);
@@ -87,12 +104,13 @@ function rosterImpact(item) {
   return { ...projectedRosterImpact(quality), quality };
 }
 
-function quoteRosterStage(state, id, index, optionId, priorityId = 'balanced') {
+function quoteRosterStage(state, id, index, optionId, priorityId = 'balanced', characterRole = undefined) {
   const item = state?.items?.find(item => item.id === id);
   const job = state?.jobs?.[rosterJobKey(id)];
   const stage = job?.stages?.[index];
   const parts = designParts(job, index, optionId, priorityId);
   if (!item || !stage || !parts || item.done || job.itemId !== id) return null;
+  if (characterRoleError(state, item, index, characterRole)) return null;
   const baseNeed = stage.baseNeed ?? stage.need;
   if (!Number.isFinite(baseNeed) || baseNeed <= 0) return null;
   const { option, priority } = parts;
@@ -102,14 +120,17 @@ function quoteRosterStage(state, id, index, optionId, priorityId = 'balanced') {
     need: Math.max(.01, round(baseNeed * option.work * priority.work, 4)),
     quality: qualityDelta(parts)
   };
+  if (kindOf(item) === 'character') quote.characterRole = characterRole ?? item.role;
   quote.projectedQuality = rosterQuality(state, item, { extra: quote });
   return { ...quote, ...projectedRosterImpact(quote.projectedQuality) };
 }
 
-function approveRosterStage(state, id, index, optionId, priorityId = 'balanced') {
-  const quote = quoteRosterStage(state, id, index, optionId, priorityId);
+function approveRosterStage(state, id, index, optionId, priorityId = 'balanced', characterRole = undefined) {
+  const item = state?.items?.find(item => item.id === id);
+  const roleError = item && characterRoleError(state, item, index, characterRole);
+  if (roleError) return { ok: false, error: roleError };
+  const quote = quoteRosterStage(state, id, index, optionId, priorityId, characterRole);
   if (!quote) return { ok: false, error: 'Choose an available roster approach and production priority.' };
-  const item = state.items.find(item => item.id === id);
   const job = state.jobs[rosterJobKey(id)];
   const stage = job.stages[index];
   if (![1, 2, 3].includes(state.ph)) return { ok: false, error: 'Roster production is not available in this phase.' };
@@ -134,6 +155,10 @@ function approveRosterStage(state, id, index, optionId, priorityId = 'balanced')
   stage.choice = quote.choice + ' · ' + quote.priority;
   stage.design = { optionId, priorityId };
   stage.cost = quote.cost;
+  if (kindOf(item) === 'character' && typeof quote.characterRole === 'string' && quote.characterRole.trim()) {
+    item.role = quote.characterRole;
+    stage.characterRole = quote.characterRole;
+  }
   return { ok: true, quote };
 }
 
@@ -156,6 +181,7 @@ function completeRosterJob(state, key, roll = .5) {
     quality: { ...item.quality }, cost: finite(item.productionCost, finite(item.cost)),
     need: job.need, completedWeek: Math.floor(finite(state.d) / 7) + 1
   };
+  if (kindOf(item) === 'character' && item.role) item.production.characterRole = item.role;
   delete state.jobs[key];
   return item;
 }
@@ -218,5 +244,5 @@ function migrateRosterState(state) {
 export {
   createRosterJob, rosterJobKey, currentRosterStage, rosterCatalog, rosterQuality,
   projectedRosterImpact, rosterImpact, quoteRosterStage, approveRosterStage,
-  completeRosterJob, rosterProgress, migrateRosterState
+  completeRosterJob, rosterProgress, migrateRosterState, characterRoleOptions
 };
