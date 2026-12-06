@@ -12,6 +12,8 @@ export function purchaseOfficeUpgrade(state, upgradeId) {
   if (state.finance.cash < upgrade.cost) return { ok: false, reason: "Insufficient cash for this upgrade." };
 
   state.finance.cash -= upgrade.cost;
+  state.finance.pendingCapitalSpend = (state.finance.pendingCapitalSpend ?? 0) + upgrade.cost;
+  state.finance.totalCapitalSpend = (state.finance.totalCapitalSpend ?? 0) + upgrade.cost;
   state.finance.monthlyOverhead += upgrade.monthlyCost;
   state.office.upgrades.push(upgradeId);
   state.employees.forEach(employee => {
