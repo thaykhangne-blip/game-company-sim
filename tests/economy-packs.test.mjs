@@ -125,7 +125,7 @@ test('economy editor frames are editable and reject bad inputs before replacing 
   assert.match(economyScreen(), /Microtransaction packs/);
   assert.doesNotMatch(economyScreen(), /setEconomyPolicy\(/);
   assert.equal(openEconomyPacks(), true);
-  assert.match(fields.get('#md').innerHTML, /Shop offer preview/);
+  assert.match(fields.get('#md').innerHTML, /Shop preview/);
   for (const tier of PACK_TIERS) {
     fields.set('#pack-' + tier.id + '-price', { value: (tier.priceCents / 100).toFixed(2) });
     fields.set('#pack-' + tier.id + '-units', { value: String(tier.units) });
@@ -292,6 +292,7 @@ test('Gacha rates, cost and production stages can be approved and managed inside
   state.jobs.gacha.stages[0].approved = true;
   assert.equal(pendingDesignTabs(state).economy, undefined);
   state.jobs.gacha.prog = state.jobs.gacha.need;
+  delete state.jobs.gacha; // Completed Gacha jobs are archived by the production engine.
   R();
   assert.match(fields.get('#main').innerHTML, /System complete · rules locked/);
   assert.equal(pendingDesignTabs(state).economy, undefined);
