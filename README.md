@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.22 — Streamlined Economy and clearer development tasks.** Economy now exposes two configuration areas: editable microtransaction packs and shared Gacha pull cost/rates. Player rewards and profiles are automatic, read-only simulation assumptions. Pending stage approvals show a red ! on the affected Development sub-tab and its parent tab; Overview now shows individual tasks and expandable stage pipelines. The six roadmap releases v0.8.16–v0.8.21 remain complete.
+**Current version: v0.8.22 — Streamlined Economy and clearer development tasks.** New games use the neutral base monetization policy without a separate game-creation selector. Economy now exposes two configuration areas: editable microtransaction packs and shared Gacha pull cost/rates. Player rewards and profiles are automatic, read-only simulation assumptions. Pending stage approvals show a red ! on the affected Development sub-tab and its parent tab; Overview now shows individual tasks and expandable stage pipelines. The six roadmap releases v0.8.16–v0.8.21 remain complete.
 
 ## Run locally
 
