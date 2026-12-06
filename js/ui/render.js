@@ -25,6 +25,7 @@ export function renderDashboard(state) {
   document.getElementById("stat-payroll").textContent = money(payroll);
   document.getElementById("stat-overhead").textContent = money(state.finance.monthlyOverhead);
 
+  document.getElementById("finance-history").innerHTML = (state.finance.history ?? []).slice(-6).reverse().map(row => `<div class="finance-row"><span>${escapeHTML(row.monthName)} ${row.year}</span><b>${money(row.revenue - row.expenses)}</b></div>`).join("") || "<p>No closed months yet.</p>";
   document.getElementById("department-list").innerHTML = state.departments.map(department => `
     <div class="department-row"><span>${escapeHTML(department.name)}</span><b>${department.headcount} staff</b><small>${money(department.monthlyPayroll)}/mo · skill ${department.averageSkill || 0}</small></div>`).join("");
 
