@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.11 — Advanced roster production.** Characters and weapons now have individual, configurable production pipelines, specialist workloads, animated progress, and release quality that influences their featured banner sales and reception. The active application uses `index.html` and `src/`.
+**Current version: v0.8.12 — Configuration and rework.** Editing an established roster framework now requires confirmation and resets the roster. Unfinished production stages can be reconfigured with visible cost and rework estimates, while completed stages stay locked. The active application uses `index.html` and `src/`.
 
 ## Run locally
 
@@ -19,9 +19,10 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open or the page is hidden.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
 - **Specialist production:** choose investment levels for gameplay, story, art, audio, technology and community. Each aspect has five sequential stages, with work shared among eligible jobs for each staff role.
-- **Stage design:** choose among six approaches written for each step and four delivery priorities. The configuration preview shows added cost, workload and projected effects before approval. Free-text custom stage approaches have been removed.
+- **Stage design:** choose among six approaches written for each step and four delivery priorities. Reconfigure the current unfinished stage with a preview of its new cost, remaining workload, rework and projected effects. Completed stages stay locked. Free-text custom stage approaches have been removed.
 - **Detailed roster:** create 4-star or 5-star characters and weapons with names, styles, concepts, complexity and optional features. Characters require defined elements, combat roles and weapon types; weapons require functions and weapon types, with no element. Editable packages inspired by Genshin Impact, Honkai: Star Rail and Wuthering Waves provide starting categories.
 - **Individual roster production:** approve eight stages for each character or six for each weapon. Each item has its own queue and production history, while the studio's specialists share their weekly capacity across eligible jobs. Finished items receive a quality report and become ready for banners.
+- **Framework changes:** first-time setup defines the roster categories. Later edits require confirmation because they remove all planned, in-progress and completed roster members, their production jobs and their banners.
 - **Gacha development:** configure currency, access, pull cost, rarity rates, hard pity, featured share and carryover. Complete the gacha production stages before moving to post-production.
 - **Launch and live operation:** complete QA, choose marketing and schedule launch. Run banners, improve game aspects, commission seasonal events, story chapters and quality patches, and monitor revenue, audience size and reception.
 
@@ -50,6 +51,32 @@ An improved aspect replaces that aspect's earlier design effects. A new update r
 
 If updates of the same type overlap, their final effects depend on which update finishes last. The impact card flags that uncertainty and previews the newer update's approved choices. The configuration preview also includes the choice currently being considered.
 
+## Reconfiguring unfinished stages
+
+Only the **current unfinished stage** can be configured or revised. A completed sub-stage is locked even while later sub-stages are still being built. For example, completing World and lore closes its configuration while Narrative outline continues. Completed QA and completed parent jobs also remain locked. A separately commissioned live improvement has its own new stages.
+
+| Stage state | Configuration behavior |
+|---|---|
+| Current stage, not yet approved | Choose its initial approach and priority before work begins |
+| Current stage, approved but not started | Revise the selection and its workload without a rework time penalty |
+| Current stage, work already started | Preserve earned progress and add rework to the revised workload |
+| Completed stage or completed job | Configuration is locked |
+| Future stage | Wait until it becomes the current stage |
+
+Each actual revision charges the selected approach and priority again. Previously spent configuration costs are not refunded, and changing to a cheaper approach does not refund the difference. Submitting the already-approved selection does not charge money or add work. These rules apply to game aspects, gacha development, QA, live updates and individual roster pipelines.
+
+For a started stage, the revised requirement keeps the larger of its existing workload and the new approach's workload, then adds **one current team's production week** of rework. In work points, the added amount is `4 × max(1, staff in that stage's role)`. Earned progress is retained. With two artists assigned to that role, for example, a revision adds eight work points; a larger new scope can add more work on top of that. Repeated changes add further rework.
+
+The displayed remaining-week estimate assumes the stage has that role's full current capacity. Competing jobs can lengthen it, and later hiring or staffing changes can shorten or lengthen it. Rework is additional production work, not a fixed calendar hold. If the role has no staff, the revision still adds one person's week of work and production waits for a suitable hire. Revision counts, added work and configuration history are included in saved production records.
+
+## Framework edits and roster resets
+
+The first framework setup opens directly. Every later edit—including an edit to a previously saved empty framework—opens a warning before the category editor. Choosing **Reset roster and edit** immediately removes all planned, in-progress and completed characters and weapons, their roster production jobs, and all banners featuring those members. The active banner ends and its current hype and banner-revenue display are cleared. Commission, production and banner spending is not refunded.
+
+Canceling the warning leaves the game untouched. After confirmation, the editor starts with the previous category values, but canceling that editor does not restore the removed roster. The studio's cash balance, staff, current lifecycle phase, game systems and unrelated production work remain in place.
+
+If the roster is reset during post-production, launch waits until at least one replacement character or weapon is finished, alongside the normal QA, marketing and launch-date requirements. A live game remains live while its replacement roster is produced.
+
 ## Individual roster production
 
 Commissioning reserves the existing base budget, complexity and optional feature costs. It creates an individual `r:<item id>` job whose workload is divided across the appropriate pipeline. Every stage has six predefined approaches and four roster delivery priorities: **84 approaches across 14 stage catalogs**. The baseline approach and balanced priority add no charge beyond the commission budget. Enhanced approaches show their extra cost before approval.
@@ -67,9 +94,9 @@ Commissioning reserves the existing base budget, complexity and optional feature
 
 Voice and audio work follows the commissioned scope: voice acting produces voiced performance, while a scope without voice acting still needs its sound cues. Weapons continue to use a function and type without an element.
 
-Choose a **character combat role** when commissioning a character, using the roles defined in your combat framework or its selected package. You can revise that role in the first character-concept configuration before approval. Concept approval saves and locks the role for the remaining pipeline. Later stage dialogs, roster cards, quality reports and production history display the selected role separately from the staff specialist. Editing the framework preserves existing characters' saved roles; weapons keep their separate function. Role selection defines the character's combat profile; the selected production approaches and priorities determine the quality modifiers.
+Choose a **character combat role** when commissioning a character, using the roles defined in your combat framework or its selected package. You can revise that role while the first character-concept stage remains unfinished, using the same revision costs and rework rules as other configuration changes. Completing the concept stage locks the role for the remaining pipeline. Later stage dialogs, roster cards, quality reports and production history display the selected role separately from the staff specialist. Weapons keep their separate function. Role selection defines the character's combat profile; the selected production approaches and priorities determine the quality modifiers.
 
-Configure the current stage to let its specialist work. Approval charges once and adjusts that stage's workload and the item's total. Other items, game aspects, gacha work and updates compete for the same weekly specialist capacity; creating a separate queue does not create extra staff capacity. Work stops at each stage boundary, so every stage takes at least one weekly work cycle and needs a separate approval. A new character therefore needs at least eight work cycles, and a weapon at least six; staffing and competing work can lengthen that time.
+Configure the current stage to let its specialist work. Initial approval and each actual revision charge their displayed cost and adjust that stage's workload and the item's total; unchanged submissions do not charge again. Other items, game aspects, gacha work and updates compete for the same weekly specialist capacity; creating a separate queue does not create extra staff capacity. Work stops at each stage boundary, so every stage takes at least one weekly work cycle and needs a separate approval. A new character therefore needs at least eight work cycles, and a weapon at least six; staffing, competing work and revisions can lengthen that time.
 
 The roster cards show each item's current stage, assigned role, waiting or production status, and animated progress. The pipeline dialog retains completed choices, total committed budget and delivered work. Final QA completes the item automatically, preserves its production history and makes it eligible for banners. New roster work can continue through post-production and live operation.
 
@@ -101,6 +128,8 @@ The v0.8.x save key is preserved. Older free-text stage choices retain their lab
 
 For earlier shared roster queues, migration assigns cumulative work to the corresponding items in their original order, including work already attributed to completed items. Started stages retain their earned progress and are approved without a retroactive charge; later stages use the new configuration flow. Completed legacy items keep their original power and banner readiness with neutral new quality modifiers. Repeated loading preserves the migrated state, approved choices and costs.
 
+Legacy saves can retain a character role that is no longer present in their saved framework. That compatibility support does not change the current edit flow: editing the framework through the game resets the roster after confirmation. Saved revisions retain their accumulated work and history without another charge on reload.
+
 Saves from the earlier monthly simulation are not migrated. If browser storage is unavailable, the game falls back to memory for the current page session; export a backup before closing it.
 
 ## Architecture
@@ -115,10 +144,12 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `src/design-catalog.js` | Stage-specific predefined approaches, descriptions and delivery priorities |
 | `src/design.js` | Design quotes, approval rules, shipped effects, replacement rules and migration |
 | `src/design-ui.js` | Preset selection, cost/work previews and design impact summaries |
+| `src/stage-edit.js` | Shared completed-stage locks, revision workload estimates and rework history |
 | `src/state.js` | Shared runtime state, initial game state and seeded random helpers |
 | `src/utils.js` | DOM lookup, formatting, escaping and small helpers |
 | `src/development.js` | Staffing, investment, staged production and launch rules |
 | `src/roster.js` | Combat framework, roster design, commissioning and details |
+| `src/roster-framework.js` | Confirmed roster reset and cleanup of roster jobs, banners and active banner state |
 | `src/roster-catalog.js` | Eight character and six weapon stage catalogs, quality dimensions and roster priorities |
 | `src/roster-production.js` | Individual jobs, quotes, approvals, completion, quality effects and shared-queue migration |
 | `src/roster-production-ui.js` | Roster stage configuration, item progress cards and quality reports |
@@ -130,6 +161,9 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/development-design.test.mjs` | Design approvals, delivery timing, sales/satisfaction effects and save regressions |
 | `tests/design-ui.test.mjs` | Configuration previews, validation, stage buttons and impact display checks |
 | `tests/roster-production.test.mjs` | Roster queues, specialist capacity, approvals, quality timing, migration, UI actions and launch/live regressions |
+| `tests/character-role.test.mjs` | Character-role selection, revisions, persistence, escaping and weapon isolation |
+| `tests/configuration-revisions.test.mjs` | Completed-stage locks, revision charges, progress preservation, rework and save regressions |
+| `tests/framework-reset.test.mjs` | Framework confirmation, reset cleanup, cancellation, save guards and launch readiness |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
 | `.github/workflows/js-syntax.yml` | CI syntax checks and regression test execution |
 

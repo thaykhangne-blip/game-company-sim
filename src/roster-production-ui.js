@@ -4,8 +4,9 @@ import { $, esc, $f } from './utils.js';
 import { ROSTER_QUALITIES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import {
   rosterJobKey, currentRosterStage, rosterCatalog, quoteRosterStage, approveRosterStage,
-  rosterQuality, rosterImpact, projectedRosterImpact, rosterProgress, characterRoleOptions
+  rosterQuality, rosterImpact, projectedRosterImpact, rosterProgress, characterRoleOptions, canConfigureRoster
 } from './roster-production.js';
+import { stageReconfigurationSummary } from './design-ui.js';
 import { modal, hud, R, bars } from './ui.js';
 
 const amount = value => Math.round(value * 100) / 100;
@@ -43,8 +44,10 @@ function configureRosterStage(id, index) {
   const job = runtime.S.jobs[rosterJobKey(id)];
   const active = job && currentRosterStage(job);
   const catalog = rosterCatalog(job, index);
-  if (!item || item.done || !active || active.index !== index || active.stage.approved || !catalog) return;
-  const initial = catalog.options.find(option => option.cost === 0) || catalog.options[0];
+  if (!item || !active || !catalog || !canConfigureRoster(runtime.S, id, index)) return;
+  const initial = catalog.options.find(option => option.id === active.stage.design?.optionId) ||
+    catalog.options.find(option => option.cost === 0) || catalog.options[0];
+  const priority = active.stage.design?.priorityId || 'balanced';
   const editableRole = job.kind === 'character' && index === 0;
   const roles = editableRole ? characterRoleOptions(runtime.S, item) : [];
   const savedRole = item.role && !runtime.S.framework?.roles?.includes(item.role);
@@ -54,11 +57,11 @@ function configureRosterStage(id, index) {
     '<select id="roster-character-role" onchange="refreshRosterStageQuote()">' +
     '<option value="" disabled' + (roles.includes(item.role) ? '' : ' selected') + '>Choose a combat role</option>' +
     roles.map(role => '<option value="' + esc(role) + '"' + (role === item.role ? ' selected' : '') + '>' + esc(role) + '</option>').join('') +
-    '</select><small>Choose this character’s purpose in combat from your framework. The role is saved when this concept is approved and stays fixed through later stages.</small></label></div>' +
+    '</select><small>Choose this character’s purpose in combat from your framework. You can revise it while the concept stage is unfinished; it locks when that stage completes.</small></label></div>' +
     (savedRole ? '<p class="config-caption">The saved role remains available even though it is no longer listed in your framework.</p>' : '') +
     (!roles.length ? '<p class="bad">Define character combat roles in Combat framework before approving this concept.</p>' +
       '<button class="bt" onclick="frameworkEditor()">Configure combat framework</button>' : '') + '</fieldset>' :
-    roleDescription(item) + (job.kind === 'character' ? '<p class="config-caption">Combat role is locked after concept approval.</p>' : '');
+    roleDescription(item) + (job.kind === 'character' ? '<p class="config-caption">Combat role is locked after concept completion.</p>' : '');
   const approachStep = editableRole ? 2 : 1;
   const body = '<div id="roster-stage-config" class="config-form" data-item-id="' + id + '" data-stage-index="' + index + '">' +
     '<p class="design-brief"><b>' + esc(item.n) + '</b> · Stage ' + (index + 1) + ' of ' + job.stages.length +
@@ -69,11 +72,11 @@ function configureRosterStage(id, index) {
     '<fieldset class="config-frame"><legend><span class="config-step">' + (approachStep + 1) + '</span> Delivery priority</legend>' +
     '<p class="config-caption">The priority combines with your approach. Work multipliers multiply; costs and quality changes add.</p>' +
     '<div class="design-options design-priorities">' + ROSTER_PRIORITIES.map(option =>
-      optionCard(option, 'roster-priority', option.id === 'balanced')).join('') + '</div></fieldset>' +
+      optionCard(option, 'roster-priority', option.id === priority)).join('') + '</div></fieldset>' +
     '<div id="roster-stage-quote" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-stage-error" class="bad" role="alert"></p></div>';
-  modal('Production: ' + esc(active.stage.name), body,
-    [['Approve stage', () => approveRosterStageChoice(id, index)], ['Cancel', () => {}]], 'design-dialog config-dialog');
+  modal((active.stage.approved ? 'Reconfigure: ' : 'Production: ') + esc(active.stage.name), body,
+    [[active.stage.approved ? 'Apply reconfiguration' : 'Approve stage', () => approveRosterStageChoice(id, index)], ['Cancel', () => {}]], 'design-dialog config-dialog');
   refreshRosterStageQuote();
 }
 
@@ -94,20 +97,26 @@ function refreshRosterStageQuote(clearError = true) {
     if (approve) approve.disabled = true;
     return;
   }
-  const affordable = runtime.S.cash >= quote.cost;
+  const unchanged = quote.revision && !quote.changed;
+  const cost = unchanged ? 0 : quote.cost;
+  const affordable = runtime.S.cash >= cost;
   const staff = runtime.S.st[runtime.S.jobs[rosterJobKey(id)].stages[index].role] || 0;
   quotePanel.innerHTML = '<h3>Stage summary</h3><b>' + esc(quote.choice) + ' · ' + esc(quote.priority) + '</b>' +
     roleDescription(item, quote.characterRole ?? item.role) +
-    '<div class="design-quote-metrics"><div><span>Pay on approval</span><strong>' + $f(quote.cost) + '</strong></div>' +
+    '<div class="design-quote-metrics"><div><span>Pay on approval</span><strong>' + $f(cost) + '</strong></div>' +
     '<div><span>Stage workload</span><strong>' + amount(quote.need) + ' pts</strong><small>Base: ' + amount(quote.baseNeed) + ' pts</small></div>' +
-    '<div><span>Item budget after approval</span><strong>' + $f((item.productionCost ?? item.cost ?? 0) + quote.cost) + '</strong></div></div>' +
+    '<div><span>Item budget after approval</span><strong>' + $f((item.productionCost ?? item.cost ?? 0) + cost) + '</strong></div></div>' +
     '<div class="design-effects">' + qualityChips(quote.quality) + '</div>' +
-    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - quote.cost) :
-      'Need ' + $f(quote.cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
+    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - cost) :
+      'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
+    stageReconfigurationSummary(quote) +
     (!staff ? '<p class="bad">No production specialist is available for this stage. Hire staff in Development before it can progress.</p>' : '') +
     '<p class="mu">Baseline approaches are included in the commission. Staff share weekly capacity with other jobs, and each stage needs its own approval.</p>' +
     rosterQualityPanel(item, { quality: quote.projectedQuality, planned: true, characterRole: quote.characterRole });
-  if (approve) approve.disabled = !affordable;
+  if (approve) {
+    approve.disabled = !affordable || unchanged;
+    approve.textContent = quote.revision ? 'Apply reconfiguration' : 'Approve stage';
+  }
 }
 
 function approveRosterStageChoice(id, index) {
@@ -146,6 +155,8 @@ function rosterQualityPanel(item, { quality, planned = !item.done, characterRole
 
 function rosterStageSummary(stage, job, index) {
   const role = stage.characterRole ? '<small>Combat role: <b>' + esc(stage.characterRole) + '</b></small>' : '';
+  const revisions = stage.revisions ? '<small class="mu">Reconfigured ' + esc(stage.revisions) + ' time' + (stage.revisions === 1 ? '' : 's') +
+    ' · ' + amount(stage.reworkWork || 0) + ' added rework pts</small>' : '';
   if (!stage.design) return role + (stage.choice ? '<small class="mu">Earlier production preserved without an extra charge.</small>' : '');
   const catalog = rosterCatalog(job, index);
   const option = catalog?.options.find(entry => entry.id === stage.design.optionId);
@@ -153,7 +164,7 @@ function rosterStageSummary(stage, job, index) {
   if (!option || !priority) return role;
   const quality = Object.fromEntries(Object.keys(ROSTER_QUALITIES).map(key =>
     [key, (option.quality[key] || 0) + (priority.quality[key] || 0)]));
-  return role + '<div class="design-effects stage-design-effects">' + qualityChips(quality) + '</div>';
+  return role + '<div class="design-effects stage-design-effects">' + qualityChips(quality) + '</div>' + revisions;
 }
 
 function rosterCard(item) {
@@ -174,8 +185,9 @@ function rosterCard(item) {
       'Production specialist: ' + esc(ROLE[active.role]) + '<br>' + amount(progress.prog) + ' / ' + amount(progress.need) + ' pts</p>' :
       '<p class="mu">Power ' + amount(item.pw || 0) + ' · ' + amount(progress.need) + ' work points delivered</p>') +
     (item.done ? '<div class="design-effects">' + effectChips(impact) + '</div>' : '') +
-    '<div class="roster-card-actions">' + (active && !active.approved ?
-      '<button class="bt on" onclick="configureRosterStage(' + item.id + ',' + progress.index + ')">Configure stage</button>' : '') +
+    '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
+      '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="configureRosterStage(' + item.id + ',' + progress.index + ')">' +
+      (active.approved ? 'Reconfigure stage' : 'Configure stage') + '</button>' : '') +
       '<button class="bt" onclick="rosterDetails(' + item.id + ')">' + (item.done ? 'Quality report' : 'View pipeline') + '</button></div></article>';
 }
 

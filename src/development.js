@@ -14,6 +14,7 @@ const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=
 const pay=()=>Object.values(runtime.S.st).reduce((a,b)=>a+b,0)*C.sal+(runtime.S.ph==3?runtime.S.mau*C.server:0);
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
 const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
+const launchRosterReady=()=>runtime.S.items.some(item=>item.done);
 function hire(r,v){if(v>0){if(runtime.S.cash<C.fee||runtime.S.st[r]>=C.maxRole)return;runtime.S.cash-=C.fee;runtime.S.st[r]++}else if(runtime.S.st[r]>0)runtime.S.st[r]--;R();hud()}
 function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]=stagedJob(a[0],INV[i][2],a[1]);else runtime.S.q[a[0]]=0});
@@ -21,10 +22,10 @@ function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cas
 function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
 function setMk(i){if(runtime.S.ph!=2||runtime.S.mk!=null||runtime.S.cash<MK[i][1])return;runtime.S.cash-=MK[i][1];runtime.S.mk=i;news('📣 Pre-launch marketing: '+MK[i][0]+'.');R();hud()}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!(w>wk()))return;runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
-function launchGame(){runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
+function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
  news('🚀 '+runtime.S.g.n+' is live!');post('just downloaded '+runtime.S.g.n+', let\'s go',1);setSpeed(0);R();hud();
  modal('🚀 Launch day','<b>'+runtime.S.g.logo+' '+runtime.S.g.n+'</b> is live with '+n(runtime.S.mau)+' players. Watch the social feed for reception, schedule banners, and improve weak aspects.',[['Let\'s go',()=>{}]])}
 function improve(a){if(runtime.S.ph<3||runtime.S.jobs['i:'+a]||runtime.S.q[a]>=5)return;const c=12e3*(1+Math.floor(runtime.S.q[a]));if(runtime.S.cash<c)return;runtime.S.cash-=c;const A=ASP.find(x=>x[0]==a);
  runtime.S.jobs['i:'+a]=stagedJob(a,20+Math.round(runtime.S.q[a])*10,A[1]);R();hud()}
 
-export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, invSet };
+export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, invSet };

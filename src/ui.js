@@ -1,7 +1,7 @@
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, UPDATE_TYPES, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { $, n, esc, cl, $f } from './utils.js';
-import { currentStage, need, missing, planCost, pay, prodDone, hire, beginProd, toPost, setMk, setLaunch, improve, invSet } from './development.js';
+import { currentStage, need, missing, planCost, pay, prodDone, hire, beginProd, toPost, setMk, setLaunch, improve, invSet, launchRosterReady } from './development.js';
 import { frameworkCard, addItem, commission, rosterDetails, delItem } from './roster.js';
 import { gachaCard, schedBan, cancelBan } from './gacha.js';
 import { news, post, work, social, live, week, setSpeed, commissionUpdate } from './simulation.js';
@@ -10,6 +10,7 @@ import { stageCatalog, designImpact } from './design.js';
 import { designImpactCard, stageDesignSummary } from './design-ui.js';
 import { rosterCatalog, rosterProgress, rosterImpact } from './roster-production.js';
 import { rosterCard, rosterStageSummary } from './roster-production-ui.js';
+import { stageEditStatus } from './stage-edit.js';
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
@@ -19,20 +20,22 @@ function stageView(job, key) {
     const start = end;
     end += stage.need;
     const progress = cl((job.prog - start) / stage.need * 100);
-    const done = progress >= 99.99999;
-    const active = !done && job.prog >= start - 1e-8;
+    const edit = stageEditStatus(job, index);
+    const done = edit.complete;
+    const active = edit.active;
     const roster = jobKey.startsWith('r:');
-    const needsDesign = !!(roster ? rosterCatalog(job, index) : stageCatalog(jobKey, job, index)) && !stage.approved;
-    const status = done ? 'Complete' : active ? (needsDesign ? 'Awaiting design' :
+    const catalog = roster ? rosterCatalog(job, index) : stageCatalog(jobKey, job, index);
+    const needsDesign = !!catalog && !stage.approved;
+    const status = done ? 'Complete · locked' : active ? (needsDesign ? 'Awaiting design' :
       runtime.S.st[stage.role] ? 'In progress' : 'Blocked: hire ' + ROLE[stage.role]) : 'Queued';
     return '<div class="stage-row ' + (done ? 'stage-done' : active ? 'stage-active' : '') + '">' +
       '<span class="stage-number">' + (done ? '✓' : index + 1) + '</span><div><b>' + esc(stage.name) + '</b>' +
       '<small>' + ROLE[stage.role] + ' · ' + status + '</small>' + bars(progress, 100, key + ':' + index) +
       (stage.choice ? '<small>' + esc(stage.choice) + '</small>' +
         (roster ? rosterStageSummary(stage, job, index) : stageDesignSummary(stage)) : '') +
-      (active && needsDesign ? '<button class="bt" onclick="' +
+      (edit.editable && catalog ? '<button class="bt" onclick="' +
         (roster ? 'configureRosterStage(' + job.itemId + ',' + index + ')' : 'configureStage(\'' + jobKey + '\',' + index + ')') +
-        '">Configure design</button>' : '') +
+        '">' + (stage.approved ? 'Reconfigure stage' : 'Configure design') + '</button>' : '') +
       '</div><span>' + Math.floor(done ? 100 : progress) + '%</span></div>';
   }).join('') + '</div>';
 }
@@ -66,7 +69,7 @@ function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'The Roster is now unlocked. Open Roster and choose which characters and weapons to design.':prodDone()?'Production is finished. Move to post-production.':runtime.speed==0?'Press 1x, 3x or 10x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
- else if(runtime.S.ph==2)t=!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing.':!runtime.S.lw?'Set a launch date. You can also schedule banners now in Banners.':'Launching in week '+runtime.S.lw+'. Schedule banners in the meantime.';
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Complete at least one roster member before launch. Open Roster to commission and configure a replacement.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing.':!runtime.S.lw?'Set a launch date. You can also schedule banners now in Banners.':'Launching in week '+runtime.S.lw+'. Schedule banners in the meantime.';
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.s+b.w>wk())?'Keep players happy and watch your cash.':'No banner is scheduled. Open Banners to plan one.'}
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. Each choice affects workload, satisfaction and banner sales.';
  return'💡 '+t}
@@ -110,8 +113,8 @@ function phaseProgress(index) {
   }
   if (index === 2) {
     const qa = runtime.S.jobs.qa;
-    return (runtime.S.qa ? 50 : qa ? 50 * cl(qa.prog / qa.need * 100) / 100 : 0) +
-      (runtime.S.mk != null ? 25 : 0) + (runtime.S.lw ? 25 : 0);
+    return (runtime.S.qa ? 40 : qa ? 40 * cl(qa.prog / qa.need * 100) / 100 : 0) +
+      (launchRosterReady() ? 20 : 0) + (runtime.S.mk != null ? 20 : 0) + (runtime.S.lw ? 20 : 0);
   }
   return 100;
 }
@@ -132,7 +135,7 @@ dev(){
  if(runtime.S.ph==0){const ok1=!missing().length,ok2=invSet(),ok4=runtime.S.cash>=planCost();
   return stepper()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'1. Hire the core team')+chk(ok2,'2. Choose an investment for every aspect')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">The Roster unlocks when production begins. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+team()+invCard()}
  if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<div class="c"><h3>Production</h3><p class="mu">Specialists split weekly capacity across approved stages. Configure each item’s next stage in Roster.</p>'+(runtime.S.items.length?'Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' pts ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)'+bars(j.prog,j.need,'roster:total'):'<p class="bad">No roster yet. Open the Roster tab and commission characters or weapons.</p>')+'<button class="bt" onclick="runtime.tab=\'ros\';R()">Open roster production</button> <button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div>'+aspects()+team()}
- if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done. Banners are unlocked: schedule them in Banners.</p></div>'+
+ if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Banners are unlocked: schedule them in Banners.</p></div>'+
   '<div class="c"><h3>Pre-launch marketing</h3>'+(runtime.S.mk==null?MK.map((m,i)=>'<button class="bt" onclick="setMk('+i+')" '+(runtime.S.cash<m[1]?'disabled':'')+'>'+m[0]+(m[1]?' '+$f(m[1]):'')+'</button>').join('')+'<p class="mu">More marketing means more players on launch day.</p>':'<b>'+MK[runtime.S.mk][0]+'</b>')+'</div>'+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+aspects()+team()}
  return stepper()+'<div class="c"><h3>Live operations</h3><p class="mu">Check the social feed for reception, then improve weak aspects.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div></div></div>'+liveWorkspace()+aspects()+team()},
@@ -171,7 +174,7 @@ ban() {
 };
 
 const TABS={dev:'🛠 Development',ros:'🧑‍🎤 Roster',ban:'🎟 Banners'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.11 · Advanced roster production</p><p>Plan, build, launch and run your own gacha game.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.12 · Configuration and rework</p><p>Plan, build, launch and run your own gacha game.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R(){
  const previous=new Map([...document.querySelectorAll('#main [data-progress]')].map(e=>[e.dataset.progress,e.querySelector('i')?.getBoundingClientRect().width/(e.getBoundingClientRect().width||1)*100]));
  save();

@@ -89,9 +89,13 @@ test('invalid and unaffordable role approvals leave role, cash and work untouche
   assert.equal(job.stages[0].approved, undefined);
 });
 
-test('combat role cannot be changed by repeat approval or a later production stage', () => {
+test('combat role can be revised during concept work but duplicate and later-stage changes remain blocked', () => {
   const { state, item, job, option } = fixture();
   assert.equal(approveRosterStage(state, item.id, 0, option.id, 'balanced', 'Support').ok, true);
+  assert.equal(approveRosterStage(state, item.id, 0, option.id, 'balanced', 'Healer').ok, true);
+  assert.equal(item.role, 'Healer');
+  assert.equal(job.stages[0].revisions, 1);
+  assert.equal(job.stages[0].reworkWork, 0, 'unstarted concept revisions need no rework');
   const approved = structuredClone(state);
   assert.equal(approveRosterStage(state, item.id, 0, option.id, 'balanced', 'Healer').ok, false);
   assert.deepEqual(state, approved);
@@ -99,10 +103,10 @@ test('combat role cannot be changed by repeat approval or a later production sta
   assert.equal(currentRosterStage(job).index, 1);
   const next = rosterCatalog(job, 1).options[0];
   const before = structuredClone(state);
-  assert.equal(approveRosterStage(state, item.id, 1, next.id, 'balanced', 'Healer').ok, false);
+  assert.equal(approveRosterStage(state, item.id, 1, next.id, 'balanced', 'Support').ok, false);
   assert.deepEqual(state, before);
-  assert.equal(approveRosterStage(state, item.id, 1, next.id, 'balanced', 'Support').ok, true);
-  assert.equal(job.stages[1].characterRole, 'Support');
+  assert.equal(approveRosterStage(state, item.id, 1, next.id, 'balanced', 'Healer').ok, true);
+  assert.equal(job.stages[1].characterRole, 'Healer');
 });
 
 test('saved roles remain available after framework edits and legacy unspecified work can continue', () => {

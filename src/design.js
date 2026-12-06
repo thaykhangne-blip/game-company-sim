@@ -1,4 +1,5 @@
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
+import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
 
 const EPSILON = 1e-8;
 const round = (value, digits = 2) => Number(value.toFixed(digits));
@@ -66,6 +67,9 @@ function quoteDesign(state, jobKey, index, optionId, priorityId = 'balanced') {
   const baseNeed = stage.baseNeed ?? stage.need;
   if (!Number.isFinite(baseNeed) || baseNeed <= 0) return null;
   const { option, priority } = parts;
+  const changed = stage.design?.optionId !== optionId || stage.design?.priorityId !== priorityId;
+  const change = quoteStageEdit(state, job, index, Math.max(0.1, round(baseNeed * option.work * priority.work)), changed);
+  if (!change) return null;
   return {
     catalogKey,
     optionId,
@@ -75,7 +79,7 @@ function quoteDesign(state, jobKey, index, optionId, priorityId = 'balanced') {
     description: option.description,
     cost: round(option.cost + priority.cost),
     baseNeed,
-    need: Math.max(0.1, round(baseNeed * option.work * priority.work)),
+    ...change,
     satisfaction: round(option.satisfaction + priority.satisfaction),
     sales: round(option.sales + priority.sales)
   };
@@ -88,36 +92,38 @@ function phaseAllowsJob(state, jobKey) {
   return false;
 }
 
+function canConfigureDesign(state, jobKey, index) {
+  return !!stageCatalog(jobKey, state?.jobs?.[jobKey], index) &&
+    phaseAllowsJob(state, jobKey) && stageEditStatus(state.jobs[jobKey], index).editable;
+}
+
 function approveDesign(state, jobKey, index, optionId, priorityId = 'balanced') {
   const quote = quoteDesign(state, jobKey, index, optionId, priorityId);
   if (!quote) return { ok: false, error: 'Choose an available approach and production priority.' };
   const job = state.jobs[jobKey];
   const stage = job.stages[index];
   if (!phaseAllowsJob(state, jobKey)) return { ok: false, error: 'This stage is not available in the current phase.' };
-  if (stage.approved) return { ok: false, error: 'This stage already has an approved design.' };
-  if (!Number.isFinite(job.need) || !Number.isFinite(job.prog) || job.prog < 0 || job.prog >= job.need - EPSILON ||
-      job.stages.some(item => !Number.isFinite(item?.need) || item.need <= 0)) {
-    return { ok: false, error: 'This development job is not ready for a new design.' };
-  }
-  let start = 0;
-  for (let i = 0; i < index; i++) start += job.stages[i].need;
-  if (Math.abs(job.prog - start) > EPSILON) {
-    return { ok: false, error: 'Configure the next unstarted stage after the previous stage finishes.' };
-  }
+  if (!canConfigureDesign(state, jobKey, index)) return { ok: false, error: 'Only the current unfinished stage can be configured. Completed stages are locked.' };
+  if (quote.revision && !quote.changed) return { ok: false, error: 'This configuration is already approved. Choose a different approach or priority to reconfigure it.' };
   if (!Number.isFinite(state.cash) || state.cash < quote.cost) {
     return { ok: false, error: 'The studio cannot afford this design. Choose a cheaper approach or priority.' };
   }
 
-  // Validate everything before changing cash or workload, and charge each stage once.
+  // Validate everything before charging. Identical submissions cannot charge or add rework.
   state.cash -= quote.cost;
+  recordStageRevision(stage, quote, state.d);
   job.need = round(job.need + quote.need - stage.need, 8);
   stage.baseNeed = quote.baseNeed;
   stage.need = quote.need;
   stage.approved = true;
   stage.choice = quote.choice + ' · ' + quote.priority;
   stage.design = { catalogKey: quote.catalogKey, optionId, priorityId };
+  stage.cost = quote.cost;
   if (!isRecord(state.designChoices)) state.designChoices = {};
-  state.designChoices[jobKey + ':' + index] = { stage: stage.name, ...quote };
+  state.designChoices[jobKey + ':' + index] = { stage: stage.name, ...quote,
+    revisions: stage.revisions || 0, reworkWork: stage.reworkWork || 0,
+    revisionHistory: (stage.revisionHistory || []).map(record => ({ ...record,
+      previousDesign: record.previousDesign ? { ...record.previousDesign } : null })) };
   return { ok: true, quote };
 }
 
@@ -217,6 +223,6 @@ function migrateDesignState(state) {
 }
 
 export {
-  stageDesignKey, stageCatalog, quoteDesign, approveDesign,
+  stageDesignKey, stageCatalog, quoteDesign, approveDesign, canConfigureDesign,
   releaseDesigns, designImpact, migrateDesignState
 };
