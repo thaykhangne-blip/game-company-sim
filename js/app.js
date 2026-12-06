@@ -1,4 +1,4 @@
-import { createCompany, loadState, saveState, clearState, addLog } from "./state/company-state.js";
+import { createCompany, loadState, saveState, clearState, addLog, normalizeSave } from "./state/company-state.js";
 import { runMonth } from "./systems/economy.js";
 import { renderDashboard, showDashboard, showSetup, showLoading } from "./ui/render.js";
 import { HIRABLE_ROLES, getRoleDepartment, getRoleSalary, hireEmployee, fireEmployee } from "./systems/people.js";
@@ -158,9 +158,12 @@ if(state){renderDashboard(state);showDashboard();}else{showSetup();}
 function selectManagementTab(tab) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
   for (const panel of document.querySelectorAll("[data-screen]")) panel.hidden = panel.dataset.screen !== tab;
+  document.getElementById("management-content").scrollTop=0;
 }
 for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => selectManagementTab(button.dataset.tab));
 selectManagementTab("overview");
 
 document.getElementById("compact-mode").addEventListener("change",event=>{if(!state)return;state.settings.compact=event.target.checked;persistAndRender();});
 document.getElementById("export-save").addEventListener("click",()=>{if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="gacha-studio-save.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+document.getElementById("import-save").addEventListener("change",async event=>{const file=event.target.files[0];try{if(!file)return;if(file.size>5000000)throw Error("Save exceeds 5 MB");const candidate=normalizeSave(JSON.parse(await file.text()));if(!window.confirm("Replace current company with this backup?"))return;if(!saveState(candidate))throw Error("Unable to store backup");state=candidate;renderDashboard(state);showDashboard();}catch(error){window.alert("Import failed: "+error.message);}finally{event.target.value="";}});
