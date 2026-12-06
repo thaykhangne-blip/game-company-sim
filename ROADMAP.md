@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn
 
-Current version: 0.8.2.
+Current version: 0.8.3.
 
 ## Real-time rework
 - [x] Prototype-based interface and daily clock, pause/1x/3x/10x
@@ -70,3 +70,6 @@ Current version: 0.7.0. Merge completed increments into main. Update this roadma
 - Vanilla HTML/CSS/JS, monthly manual turns, localStorage saves.
 - Revenue is provisional until Phase 3; development costs exclude salaries.
 - v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. v0.5.3 organizes existing panels into four tabs. v0.5.4 adds industry scaffolding, capital accounting and two regression tests. v0.5.5 adds fixed viewport and backup import, with 13 regression tests total. v0.6.0 begins Phase 2 while CI and browser verification remain outstanding. v0.6.1 implements research, training, features and initial launch economics. v0.6.2 adds workforce overhaul; v0.6.3 adds functional corporate bonuses and employee progression; balance and verification pending. Next: validate and balance Phase 2 before character and gacha systems. Historical capital purchases cannot be reconstructed.
+
+- [x] v0.8.3 animated aspect stage progress and live content update pipelines
+- [ ] Individual roster production stages and browser verification
