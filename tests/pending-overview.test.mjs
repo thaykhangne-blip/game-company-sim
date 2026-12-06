@@ -16,12 +16,12 @@ test('pending marks follow only the current unfinished stage, including a not-ye
   state.jobs['a:story'] = story;
   let pending = pendingDesignTabs(state);
   assert.equal(pending.story, 1);
-  assert.equal(pending.gacha, 1);
+  assert.equal(pending.economy, 1);
   assert.equal(pending.gameplay, undefined, 'future or missing jobs do not show fake design approvals');
   R();
   assert.match(fields.get('#nav').innerHTML, /Development: design approval required/);
   assert.match(fields.get('#main').innerHTML, /Story: design approval required/);
-  assert.match(fields.get('#main').innerHTML, /Gacha: design approval required/);
+  assert.match(fields.get('#main').innerHTML, /Economy: design approval required/);
   assert.match(fields.get('#main').innerHTML, /Production readiness/);
   assert.match(fields.get('#main').innerHTML, /Production tasks/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /Detailed task list/);
@@ -62,7 +62,7 @@ test('Production readiness contains the full task list and transition controls i
   for (const part of [
     'Gacha system complete', 'All game aspects complete', 'Roster:', 'Production tasks',
     'Story development', 'Stage 1 of 5: World and lore', 'Core design',
-    'Character: Mira', 'Move to post-production', 'Open roster production', 'Open gacha system'
+    'Character: Mira', 'Move to post-production', 'Open roster production', 'Open Economy &amp; Gacha'
   ]) assert.ok(section.includes(part), 'missing in unified section: ' + part);
   assert.match(section, /role="group" aria-label="Production tasks"/);
   assert.match(section, /onclick="toPost\(\)" disabled/, 'production transition remains gated');

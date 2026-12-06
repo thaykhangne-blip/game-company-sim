@@ -1,6 +1,6 @@
 import { activeBanners, availableBannerPool } from './banners.js';
 import { rosterImpact } from './roster-production.js';
-import { PACK_TIERS, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
+import { PACK_TIERS, MAX_PACKS, validId, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
 
 const DEFAULT_PLAYER_ECONOMY = Object.freeze({ policy: 'balanced', currencyPerDollar: 80,
   welcomeCurrency: 800, welcomeTickets: 5, samplesPerProfile: 16 });
@@ -94,8 +94,10 @@ function validDayReport(report) {
     Array.isArray(report.profiles) && report.profiles.length === SPENDING_PROFILES.length &&
     report.profiles.every(row => record(row) && !!profileById(row.id) && finiteCounters(row)) &&
     !!policyById(report.policy) && finite(report.satisfactionDelta) &&
-    (report.packSales == null || (Array.isArray(report.packSales) && report.packSales.length === PACK_TIERS.length &&
-      report.packSales.every((row, i) => record(row) && row.id === PACK_TIERS[i].id &&
+    (report.packSales == null || (Array.isArray(report.packSales) && report.packSales.length >= 1 &&
+      report.packSales.length <= MAX_PACKS && new Set(report.packSales.map(row => row?.id)).size === report.packSales.length &&
+      report.packSales.every(row => record(row) && validId(row.id) &&
+        (row.name == null || typeof row.name === 'string' && row.name.length <= 40) &&
         ['purchases', 'revenue', 'units', 'tickets'].every(key => nonnegative(row[key])))));
 }
 
@@ -274,7 +276,8 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   const report = { processed: true, day, population, sampleSize, policy: policy.id, satisfactionDelta: policy.satisfaction,
     ...emptyCounters(), orders: [], banners, byBanner: banners.map(banner => ({ id: banner.id, name: banner.name, kind: banner.kind,
       ...emptyCounters(), ...emptyFunding() })),
-    packSales: PACK_TIERS.map(pack => ({ id: pack.id, purchases: 0, revenue: 0, units: 0, tickets: 0 })),
+    packSales: economyPacksOf(state).packs.map(pack => ({ id: pack.id, name: pack.name,
+      purchases: 0, revenue: 0, units: 0, tickets: 0 })),
     profiles: SPENDING_PROFILES.map(profile => ({ id: profile.id, name: profile.name,
       representedPlayers: population * profile.share, sampleWallets: DEFAULT_PLAYER_ECONOMY.samplesPerProfile,
       activeWallets: 0, dailyBudgetAccrual: profile.dailyBudget, weeklyBudgetCap: profile.weeklyBudgetCap,

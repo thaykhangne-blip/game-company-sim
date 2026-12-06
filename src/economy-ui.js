@@ -1,7 +1,8 @@
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { playerEconomySummary, setPlayerEconomyPolicy } from './player-economy.js';
-import { PACK_TIERS, economyPacksOf, availablePacks, configureEconomyPacks } from './economy-packs.js';
+import { PACK_TIERS, MAX_PACKS, MAX_PACK_NAME, economyPacksOf, availablePacks, configureEconomyPacks } from './economy-packs.js';
+import { gachaCard } from './gacha.js';
 import { R, hud, modal } from './ui.js';
 import { gachaResultsScreen } from './gacha-results-ui.js';
 
@@ -29,91 +30,141 @@ function packCards(state) {
         (pack.enabled && state.gacha?.access === 'Tickets only' && !pack.purchasable ?
           '<p class="bad">Too small to grant one full ticket. Increase the quantity.</p>' : '') + '</article>';
     }).join('') + '</div>' +
-    '<p class="mu">The simulation chooses affordable enabled offers when a player needs currency. Shop changes affect future purchases only, not saved wallets or past sales.</p></section>';
+    '<p class="mu">Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs). Player wallets choose affordable enabled packs. Changes affect future purchases, not previous sales or saved balances.</p></section>';
 }
 
 function gachaPricingCard(state) {
-  const g = state.gacha, configured = !!g, production = state.ph === 1;
-  const summary = configured ? '<div class="workspace-stats">' +
-    metric('Currency / pull', count(g.cost) + ' ' + esc(g.currency)) +
-    metric('5★ base rate', count(g.rate, 2) + '%') +
-    metric('4★ base rate', count(g.mid, 2) + '%') +
-    metric('Hard pity', g.pity ? count(g.pity) + ' pulls' : 'None') + '</div>' +
-    '<p class="mu">Featured share: ' + count(g.featured, 1) + '%. Pull access: ' + esc(g.access) +
-    '. These values are shared directly with the Gacha pipeline and live player wallets.</p>' :
-    '<p class="mu">Choose currency, pull cost, rarity rates and guarantees together when designing the Gacha system.</p>';
-  const action = production && !configured ?
-    '<button class="bt on" onclick="gachaConfig()">Configure pull cost and rates in Gacha</button>' :
-    '<button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open Gacha development</button>';
-  const locking = configured ? '<p class="mu">Core gacha rules are locked after system approval, just like completed development stages. The shop packs remain editable.</p>' :
-    state.ph === 0 ? '<p class="mu">Gacha design unlocks when production begins.</p>' : '';
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>2. Pull cost and rarity rates</h3>' +
-    '<p class="mu">One source of truth: the Gacha design also controls Economy pricing and banner outcomes.</p></div>' +
-    action + '</div>' + summary + locking + '</section>';
+  return '<section class="c workspace-panel economy-gacha"><div class="workspace-header"><div>' +
+    '<h3>2. Gacha pull cost, rates and development</h3><p class="mu">Configure currency, single-pull cost, 4★ and 5★ rates, pity and featured guarantees here. ' +
+    'Each subsequent Gacha production stage is configured and tracked here too.</p></div></div>' +
+    (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
+    gachaCard(true) +
+    (state.gacha ? '<p class="mu">Approved core rules are locked. Completed production stages cannot be reconfigured; shop packs remain editable.</p>' : '') +
+    '</section>';
 }
 
-function openEconomyPacks() {
-  if (!runtime.S?.g) return false;
-  const packs = economyPacksOf(runtime.S).packs, currency = runtime.S.gacha?.currency || 'currency';
-  const body = '<div class="config-form"><p class="design-brief">Set the purchase price and contents for each predefined pack. Existing paid currency is never repriced.</p>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Pack offers</legend>' +
-    '<p class="config-caption">Enable at least one pack. Prices are USD-equivalent amounts in the simulation. Players must have enough spending allowance to buy an offer.</p>' +
-    '<div class="economy-pack-editor-grid">' + PACK_TIERS.map((tier, i) => {
-      const pack = packs[i];
-      return '<div class="config-frame economy-pack-editor"><h4>' + esc(tier.name) + '</h4>' +
-        '<div class="config-fields">' +
-        '<label class="config-field"><span>Price (USD)</span><input id="pack-' + tier.id + '-price" type="number" min="0.99" max="99.99" step="0.01" value="' +
-        (pack.priceCents / 100).toFixed(2) + '" oninput="refreshEconomyPacksQuote()"></label>' +
-        '<label class="config-field"><span>' + esc(currency) + ' granted</span><input id="pack-' + tier.id + '-units" type="number" min="1" max="100000" step="1" value="' +
-        pack.units + '" oninput="refreshEconomyPacksQuote()"></label></div>' +
-        '<label class="design-option"><input type="checkbox" id="pack-' + tier.id + '-enabled"' + (pack.enabled ? ' checked' : '') +
-        ' onchange="refreshEconomyPacksQuote()"><span class="design-option-body"><b>Offer this pack</b><span class="design-description">Disabled packs are excluded from future purchases.</span></span></label></div>';
-    }).join('') + '</div></fieldset>' +
-    '<section class="design-quote config-summary" aria-label="Shop offer preview"><h3>Shop preview</h3><p id="economy-pack-preview" class="mu">Changes affect future simulated purchases only.</p>' +
-    '<p class="mu">Earned-only gacha does not sell packs. Ticket-only gacha converts the displayed currency amount into full tickets at the configured pull cost.</p>' +
+// The editor uses an unsaved draft, so adding/removing fields never touches cash,
+// prior receipts, or saved packs until the user explicitly saves the whole list.
+let packEditorSession = null;
+const centsInput = value => /^[0-9]+(?:[.][0-9]{1,2})?$/.test(value) ? Math.round(Number(value) * 100) : NaN;
+const unitsInput = value => /^[0-9]+$/.test(value) ? Number(value) : NaN;
+
+function capturePackDraft() {
+  if (!packEditorSession) return [];
+  packEditorSession.packs = packEditorSession.packs.map(pack => {
+    const field = suffix => document.querySelector('#pack-' + pack.id + '-' + suffix);
+    return { ...pack, name: field('name')?.value ?? pack.name,
+      price: field('price')?.value ?? pack.price, units: field('units')?.value ?? pack.units,
+      enabled: field('enabled')?.checked ?? pack.enabled };
+  });
+  return packEditorSession.packs;
+}
+function packDraftValues() {
+  return capturePackDraft().map(pack => ({
+    id: pack.id, name: pack.name.trim(), priceCents: centsInput(pack.price.trim()),
+    units: unitsInput(pack.units.trim()), enabled: pack.enabled
+  }));
+}
+function packPreviewError(packs) {
+  if (!packs.length) return 'Keep at least one pack.';
+  if (packs.length > MAX_PACKS) return 'A maximum of ' + MAX_PACKS + ' packs is allowed.';
+  if (!packs.some(pack => pack.enabled)) return 'Enable at least one pack.';
+  if (new Set(packs.map(pack => pack.id)).size !== packs.length ||
+      new Set(packs.map(pack => pack.name.toLowerCase())).size !== packs.length)
+    return 'Each pack needs a unique name and identity.';
+  if (packs.some(pack => !pack.name || pack.name.length > MAX_PACK_NAME ||
+      !Number.isSafeInteger(pack.priceCents) || pack.priceCents < 99 || pack.priceCents > 9999 ||
+      !Number.isSafeInteger(pack.units) || pack.units < 1 || pack.units > 100000))
+    return 'Names must be 1–40 characters, prices $0.99–$99.99 and quantities 1–100,000.';
+  return '';
+}
+function renderEconomyPacksEditor() {
+  if (!packEditorSession) return false;
+  const packs = packEditorSession.packs, currency = runtime.S.gacha?.currency || 'currency';
+  const body = '<div class="config-form"><p class="design-brief">Customize the name, price, amount and availability of each microtransaction pack. ' +
+    'Shop changes apply to future player purchases only.</p>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Shop packs (' + packs.length + ' / ' + MAX_PACKS + ')</legend>' +
+    '<p class="config-caption">Enable at least one offer. Pack prices use USD-equivalent amounts; existing player wallets keep their unspent purchases.</p>' +
+    '<div class="economy-pack-editor-grid">' + packs.map(pack =>
+      '<div class="config-frame economy-pack-editor" data-pack-id="' + pack.id + '">' +
+      '<div class="workspace-header"><h4>' + esc(pack.name || 'New pack') + '</h4>' +
+      '<button class="bt" onclick="removeEconomyPack(\'' + pack.id + '\')"' +
+      (packs.length <= 1 ? ' disabled' : '') + ' aria-label="Remove ' + esc(pack.name || 'pack') + '">Remove</button></div>' +
+      '<label class="config-field"><span>Pack name</span><input id="pack-' + pack.id + '-name" maxlength="' + MAX_PACK_NAME +
+      '" value="' + esc(pack.name) + '" oninput="refreshEconomyPacksQuote()"></label>' +
+      '<div class="config-fields">' +
+      '<label class="config-field"><span>Price (USD)</span><input id="pack-' + pack.id + '-price" type="number" min="0.99" max="99.99" step="0.01" value="' +
+      esc(pack.price) + '" oninput="refreshEconomyPacksQuote()"></label>' +
+      '<label class="config-field"><span>' + esc(currency) + ' granted</span><input id="pack-' + pack.id + '-units" type="number" min="1" max="100000" step="1" value="' +
+      esc(pack.units) + '" oninput="refreshEconomyPacksQuote()"></label></div>' +
+      '<label class="design-option"><input type="checkbox" id="pack-' + pack.id + '-enabled"' + (pack.enabled ? ' checked' : '') +
+      ' onchange="refreshEconomyPacksQuote()"><span class="design-option-body"><b>Offer this pack</b></span></label></div>').join('') +
+    '</div><div class="workspace-actions"><button class="bt on" onclick="addEconomyPack()"' +
+    (packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Add microtransaction pack</button>' +
+    '<span class="mu">Up to ' + MAX_PACKS + ' offers</span></div></fieldset>' +
+    '<section class="design-quote config-summary"><h3>Shop preview</h3>' +
+    '<p id="economy-pack-preview" class="mu">Changes affect future purchases only.</p>' +
+    '<p class="mu">Earned-only Gacha does not sell packs. Ticket-only Gacha converts whole pack quantities into tickets at the approved pull cost.</p>' +
     '<p id="economy-pack-error" class="bad" role="alert" hidden></p></section></div>';
-  modal('Microtransaction packs', body,
-    [['Save packs', saveEconomyPacks], ['Cancel', () => {}]], 'design-dialog config-dialog');
+  modal('Microtransaction packs', body, [['Save packs', saveEconomyPacks], ['Cancel', () => { packEditorSession = null; }]],
+    'design-dialog config-dialog');
   refreshEconomyPacksQuote();
   return true;
 }
-function readEconomyPacks() {
-  return PACK_TIERS.map(tier => {
-    const price = document.querySelector('#pack-' + tier.id + '-price')?.value?.trim() || '',
-      units = document.querySelector('#pack-' + tier.id + '-units')?.value?.trim() || '';
-    const cents = /^[0-9]+(?:[.][0-9]{1,2})?$/.test(price) ? Math.round(Number(price) * 100) : NaN;
-    return { id: tier.id, priceCents: cents,
-      units: /^[0-9]+$/.test(units) ? Number(units) : NaN,
-      enabled: document.querySelector('#pack-' + tier.id + '-enabled')?.checked === true };
-  });
+function openEconomyPacks() {
+  if (!runtime.S?.g) return false;
+  const shop = economyPacksOf(runtime.S);
+  packEditorSession = { nextId: shop.nextId, packs: shop.packs.map(pack => ({
+    id: pack.id, name: pack.name, price: (pack.priceCents / 100).toFixed(2),
+    units: String(pack.units), enabled: pack.enabled
+  })) };
+  return renderEconomyPacksEditor();
+}
+function addEconomyPack() {
+  if (!packEditorSession || packEditorSession.packs.length >= MAX_PACKS) return false;
+  capturePackDraft();
+  const id = 'custom-' + packEditorSession.nextId++;
+  packEditorSession.packs.push({ id, name: 'New pack ' + (packEditorSession.packs.length + 1),
+    price: '0.99', units: '160', enabled: true });
+  renderEconomyPacksEditor();
+  return true;
+}
+function removeEconomyPack(id) {
+  if (!packEditorSession || packEditorSession.packs.length <= 1 ||
+      !packEditorSession.packs.some(pack => pack.id === id)) return false;
+  capturePackDraft();
+  packEditorSession.packs = packEditorSession.packs.filter(pack => pack.id !== id);
+  renderEconomyPacksEditor();
+  return true;
 }
 function refreshEconomyPacksQuote() {
+  const packs = packDraftValues(), errorText = packPreviewError(packs);
   const node = document.querySelector('#economy-pack-preview');
   if (!node) return;
-  const state = runtime.S, packs = readEconomyPacks();
-  const result = packs.every(pack => Number.isSafeInteger(pack.priceCents) && pack.priceCents >= 99 &&
-    pack.priceCents <= 9999 && Number.isSafeInteger(pack.units) && pack.units >= 1 &&
-    pack.units <= 100000) && packs.some(pack => pack.enabled);
-  node.textContent = result ? packs.filter(pack => pack.enabled).length + ' enabled offers · ' +
-    packs.filter(pack => pack.enabled).map(pack => PACK_TIERS.find(tier => tier.id === pack.id).name +
-      ': ' + dollars(pack.priceCents / 100) + ' / ' + count(pack.units) + ' ' +
-      (state.gacha?.currency || 'currency')).join(' · ') :
-    'Enable at least one pack; prices must be $0.99–$99.99 and quantities 1–100,000.';
-  node.className = result ? 'mu' : 'bad';
+  node.textContent = errorText || packs.filter(pack => pack.enabled).length + ' enabled offers · ' +
+    packs.filter(pack => pack.enabled).map(pack => pack.name + ': ' +
+      dollars(pack.priceCents / 100) + ' / ' + count(pack.units) + ' ' +
+      (runtime.S.gacha?.currency || 'currency')).join(' · ');
+  node.className = errorText ? 'bad' : 'mu';
 }
 function saveEconomyPacks() {
-  const result = configureEconomyPacks(runtime.S, readEconomyPacks());
+  if (!packEditorSession) return false;
+  const packs = packDraftValues();
+  const errorText = packPreviewError(packs);
+  const result = errorText ? { ok: false, error: errorText } : configureEconomyPacks(runtime.S, packs);
   if (!result.ok) {
     const error = document.querySelector('#economy-pack-error');
     if (error) { error.textContent = result.error; error.hidden = false; }
     return false;
   }
+  packEditorSession = null;
   runtime.S.ui ||= {};
-  runtime.S.ui.economyMessage = 'Shop packs saved. Only future purchases use the new offers.';
+  runtime.S.ui.economyMessage = 'Shop packs saved. Future purchases use the current lineup.';
   runtime.S.ui.economyError = '';
   R(); hud();
   return true;
 }
+
 
 function profileCards(summary, currency) {
   return '<section class="c"><h3>Spending profiles</h3><p class="mu">These fixed shares, activity assumptions and spending allowances are simulation presets. Each profile uses ' + count(summary.sampleSize / summary.profiles.length) + ' representative wallets. '
@@ -149,7 +200,7 @@ function shopSalesReport(summary) {
   return '<section class="c"><h3>Latest microtransaction pack sales</h3><div class="economy-ledger-wrap">' +
     '<table class="economy-ledger"><caption>Estimated population purchases; wallet sample sales are weighted to actual players</caption>' +
     '<thead><tr><th scope="col">Pack</th><th scope="col">Estimated purchases</th><th scope="col">Revenue</th><th scope="col">Currency granted</th><th scope="col">Tickets granted</th></tr></thead><tbody>' +
-    rows.map(row => '<tr><th scope="row">' + esc(PACK_TIERS.find(tier => tier.id === row.id)?.name || row.id) +
+    rows.map(row => '<tr><th scope="row">' + esc(row.name || PACK_TIERS.find(tier => tier.id === row.id)?.name || row.id) +
       '</th><td>' + count(row.purchases, 1) + '</td><td>' + dollars(row.revenue) +
       '</td><td>' + count(row.units, 1) + '</td><td>' + count(row.tickets, 1) + '</td></tr>').join('') +
     '</tbody></table></div></section>';
@@ -199,4 +250,4 @@ function setEconomyPolicy(id) {
   return result.ok;
 }
 
-export { economyScreen, openEconomyPacks, refreshEconomyPacksQuote, saveEconomyPacks, setEconomyPolicy };
+export { economyScreen, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks, setEconomyPolicy };

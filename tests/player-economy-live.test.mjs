@@ -86,7 +86,7 @@ test('Economy is a persisted Development destination for packs and Gacha pull ru
   assert.equal(state.ui.devTab, 'economy');
   assert.match(fields.get('#main').innerHTML, /Player economy/);
   assert.match(fields.get('#main').innerHTML, /openEconomyPacks/);
-  assert.match(fields.get('#main').innerHTML, /Pull cost and rarity rates/);
+  assert.match(fields.get('#main').innerHTML, /Gacha pull cost, rates and development/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /setEconomyPolicy/);
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.ui.devTab, 'economy');

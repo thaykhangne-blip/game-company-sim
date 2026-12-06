@@ -14,7 +14,7 @@ import { researchTopic } from './training-ui.js';
 import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
 import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from './banner-ui.js';
-import { setEconomyPolicy, openEconomyPacks, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
+import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';

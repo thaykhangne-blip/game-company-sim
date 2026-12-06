@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
 import { stagedJob } from '../src/development.js';
 import { R, TABS } from '../src/ui.js';
-import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
+import { DEVELOPMENT_TABS, normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
 
 function workspace(t, { game = true, reducedMotion = false } = {}) {
   const originalRuntime = { ...runtime };
@@ -57,6 +57,28 @@ test('loading another save restores its destination and direct old routes still 
   assert.equal(target.tab, 'settings');
   assert.equal(loaded.ui.devTab, 'audio');
   assert.equal(loaded.ui.socialTab, 'reviews');
+});
+
+test('Gacha is merged into Economy, and saved Gacha destinations migrate without losing progress', t => {
+  const view = workspace(t);
+  const tabs = DEVELOPMENT_TABS.map(([id]) => id);
+  assert.ok(tabs.includes('economy'));
+  assert.ok(!tabs.includes('gacha'));
+  runtime.S.ph = 1;
+  selectDevelopmentTab('economy');
+  assert.match(view.main(), /Gacha pull cost, rates and development/);
+  assert.match(view.main(), /Configure Gacha pull cost and rates/);
+  assert.doesNotMatch(view.main(), /subnav-button [^>]*>Gacha</);
+  selectDevelopmentTab('gacha');
+  assert.equal(runtime.S.ui.devTab, 'economy');
+  assert.match(view.main(), /Microtransaction packs/);
+  const migrated = { ui: { tab: 'dev', devTab: 'gacha' } };
+  normalizeNavigation(migrated, { tab: 'dev' });
+  assert.equal(migrated.ui.devTab, 'economy');
+  const oldRoute = { ui: { tab: 'gacha' } }, target = { tab: 'dev' };
+  normalizeNavigation(oldRoute, target);
+  assert.equal(target.tab, 'dev');
+  assert.equal(oldRoute.ui.devTab, 'economy');
 });
 
 test('Development shows the selected aspect investment and a compact overview', t => {

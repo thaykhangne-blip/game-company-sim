@@ -4,7 +4,7 @@ const TOP_TABS = ['dev', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['gacha', 'Gacha'], ['roster', 'Roster'], ['banners', 'Banners'], ['economy', 'Economy'], ['updates', 'Updates']
+  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
 const TRAINING_TABS = [['research', 'Research'], ['staff', 'Staff'], ['facilities', 'Facilities']];
@@ -16,7 +16,7 @@ let renderNavigation = () => {};
 function pendingDesignTabs(state = runtime.S) {
   const counts = {};
   if (!state?.g) return counts;
-  if (state.ph === 1 && !state.gacha) counts.gacha = 1;
+  if (state.ph === 1 && !state.gacha) counts.economy = 1;
   for (const [key, job] of Object.entries(state.jobs || {})) {
     if (!Array.isArray(job?.stages) || !Number.isFinite(job.prog) || !Number.isFinite(job.need) ||
         job.prog >= job.need - 1e-8) continue;
@@ -28,7 +28,7 @@ function pendingDesignTabs(state = runtime.S) {
         if (!stage.approved) {
           const area = key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
             key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'updates' :
-            key === 'gacha' ? 'gacha' : 'overview';
+            key === 'gacha' ? 'economy' : 'overview';
           if (DEVELOPMENT_TABS.some(([id]) => id === area)) counts[area] = (counts[area] || 0) + 1;
         }
         break;
@@ -43,6 +43,7 @@ function hasPendingDesign(state = runtime.S) {
 
 function route(key) {
   if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
+  if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
   if (key === 'ban' || key === 'banners') return { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
@@ -58,7 +59,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
   const destination = route(runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab);
   state.ui.tab = destination.tab;
-  state.ui.devTab = destination.devTab ?? state.ui.devTab;
+  state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
@@ -83,7 +84,8 @@ function selectTab(key) {
 
 function selectDevelopmentTab(key) {
   const ui = normalizeNavigation();
-  ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === key) ? key : 'overview';
+  const destination = key === 'gacha' ? 'economy' : key;
+  ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === destination) ? destination : 'overview';
   selectTab('dev');
 }
 

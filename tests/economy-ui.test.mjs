@@ -55,7 +55,7 @@ test('prelaunch Economy offers only packs and shared Gacha configuration; wallet
   const before = structuredClone(state);
   const html = economyScreen();
   assert.match(html, /1\. Microtransaction packs/);
-  assert.match(html, /2\. Pull cost and rarity rates/);
+  assert.match(html, /2\. Gacha pull cost, rates and development/);
   assert.match(html, /openEconomyPacks\(\)/);
   assert.match(html, /Automatic player simulation and reports/);
   assert.match(html, /No spending report yet/);
@@ -130,7 +130,7 @@ test('ticket-only and earned-only access describe actual pack purchasing rather 
   assert.equal(report.revenue, 0);
   html = economyScreen();
   assert.match(html, /Earned only/);
-  assert.match(html, /The shop packs remain editable/);
+  assert.match(html, /shop packs remain editable/);
 });
 
 test('history shows saved days newest first while totals and renderers remain read-only', t => {
