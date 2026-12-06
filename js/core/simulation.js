@@ -1,3 +1,4 @@
+import { advanceIndustry } from "../systems/industry.js";
 import { addLog } from "../state/company-state.js";
 import { advanceCalendar, getCurrentPeriod } from "../systems/calendar.js";
 import { syncDepartments } from "../systems/people.js";
@@ -19,7 +20,8 @@ export function runMonth(state) {
 
 function closeMonth(state) {
   const period = getCurrentPeriod(state.calendar);
-  const openingCash = state.finance.cash;
+  const capitalSpend = state.finance.pendingCapitalSpend ?? 0;
+  const openingCash = state.finance.cash + capitalSpend;
   syncDepartments(state);
   const payroll = calculatePayroll(state.departments);
   const overhead = state.finance.monthlyOverhead;
@@ -35,13 +37,15 @@ function closeMonth(state) {
   state.finance.cash += revenue - expenses;
   state.finance.profitThisMonth = revenue - expenses;
   state.finance.history ??= [];
-  state.finance.history.push({ ...period, openingCash, payroll, overhead, developmentSpend, revenue, expenses, profit: revenue - expenses, cash: state.finance.cash });
+  state.finance.history.push({ ...period, openingCash, payroll, overhead, developmentSpend, capitalSpend, revenue, expenses, profit: revenue - expenses, cash: state.finance.cash });
+  state.finance.pendingCapitalSpend = 0;
   applyMonthlyWorkforceEffects(state);
   syncDepartments(state);
   state.finance.companyValue = Math.max(0, Math.round(
     2_400_000 + state.finance.cash * 0.35 + state.reputation * 18_000
   ));
   addLog(state, `${period.monthName} ${period.year} closed. Revenue: ${revenue.toLocaleString("en-US")}. Payroll, premises and production costs: $${expenses.toLocaleString("en-US")}.`, "finance");
+  advanceIndustry(state,period);
   advanceCalendar(state.calendar);
   return { period, payroll, overhead, developmentSpend, expenses, revenue,
     cash: state.finance.cash, bankrupt: state.finance.cash < 0 };
