@@ -8,7 +8,7 @@ import { upgradeLocation } from "./systems/locations.js";
 
 let state = loadState();
 
-function persistAndRender() { saveState(state); renderDashboard(state); }
+function persistAndRender() { if (!saveState(state)) window.alert("Save failed. Your current session is still active, but progress may be lost on reload."); renderDashboard(state); }
 
 function beginCompany(event) {
   event.preventDefault();

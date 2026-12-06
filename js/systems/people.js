@@ -107,6 +107,7 @@ export function fireEmployee(state, employeeId) {
   if (state.employees[index].role === "Founder & CEO") return { ok: false, reason: "The founder and CEO cannot be dismissed." };
   if (state.employees.length <= 1) return { ok: false, reason: "A company must retain at least one employee." };
   const [employee] = state.employees.splice(index, 1);
+  for (const project of state.projects ?? []) project.assignedEmployeeIds = project.assignedEmployeeIds.filter(id => id !== employeeId);
   syncDepartments(state);
   log(state, `${employee.name} (${employee.role}) left the company. Payroll reduced by ${employee.salary.toLocaleString("en-US")}/month.`, "people");
   return { ok: true, employee };
