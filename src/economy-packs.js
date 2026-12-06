@@ -1,61 +1,97 @@
-// Configurable shop offers. Saved wallet balances are never repriced retroactively.
-// Quantities are gacha currency units; ticket-only games convert them into whole tickets.
+// Configurable player shop offers. Edit permissions affect future purchases only.
+// Version 1 (four fixed unnamed packs) is accepted from earlier saves and converted
+// to version 2 without creating purchases or changing balances.
 const PACK_TIERS = Object.freeze([
   Object.freeze({ id: 'starter', name: 'Starter pack', priceCents: 99, units: 160 }),
   Object.freeze({ id: 'value', name: 'Value pack', priceCents: 499, units: 880 }),
   Object.freeze({ id: 'deluxe', name: 'Deluxe pack', priceCents: 1499, units: 2800 }),
   Object.freeze({ id: 'collector', name: 'Collector pack', priceCents: 4999, units: 9600 })
 ]);
+const MAX_PACKS = 16;
 const MAX_PACK_UNITS = 100000;
 const MIN_PACK_CENTS = 99;
 const MAX_PACK_CENTS = 9999;
-const record = v => !!v && typeof v === 'object' && !Array.isArray(v);
-const validInteger = v => Number.isSafeInteger(v);
-const defaultEconomyPacks = () => ({ version: 1, packs: PACK_TIERS.map(tier =>
-  ({ id: tier.id, priceCents: tier.priceCents, units: tier.units, enabled: true })) });
+const MAX_PACK_NAME = 40;
+const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const integer = value => Number.isSafeInteger(value);
+const validId = id => typeof id === 'string' && (
+  PACK_TIERS.some(tier => tier.id === id) || /^custom-[1-9][0-9]{0,8}$/.test(id));
+const defaultEconomyPacks = () => ({ version: 2, nextId: 1,
+  packs: PACK_TIERS.map(tier => ({ ...tier, enabled: true })) });
 
+function validPack(pack, requireName) {
+  return record(pack) && validId(pack.id) &&
+    (!requireName || typeof pack.name === 'string' && pack.name.trim().length >= 1 &&
+      pack.name.trim().length <= MAX_PACK_NAME && pack.name === pack.name.trim()) &&
+    integer(pack.priceCents) && pack.priceCents >= MIN_PACK_CENTS && pack.priceCents <= MAX_PACK_CENTS &&
+    integer(pack.units) && pack.units >= 1 && pack.units <= MAX_PACK_UNITS &&
+    typeof pack.enabled === 'boolean';
+}
 function validEconomyPacksState(state) {
   const config = state?.economyPacks;
-  if (config == null) return true; // Previous saves predate pack configuration.
-  return record(config) && config.version === 1 && Array.isArray(config.packs) &&
-    config.packs.length === PACK_TIERS.length && config.packs.some(pack => pack?.enabled === true) &&
-    config.packs.every((pack, index) => record(pack) && pack.id === PACK_TIERS[index].id &&
-      validInteger(pack.priceCents) && pack.priceCents >= MIN_PACK_CENTS &&
-      pack.priceCents <= MAX_PACK_CENTS && validInteger(pack.units) &&
-      pack.units >= 1 && pack.units <= MAX_PACK_UNITS && typeof pack.enabled === 'boolean');
+  if (config == null) return true; // Legacy saves predate the shop entirely.
+  if (!record(config) || !Array.isArray(config.packs)) return false;
+  if (config.version === 1) {
+    return config.packs.length === PACK_TIERS.length && config.packs.some(pack => pack?.enabled === true) &&
+      config.packs.every((pack, index) => validPack(pack, false) && pack.id === PACK_TIERS[index].id);
+  }
+  if (config.version !== 2 || !integer(config.nextId) || config.nextId < 1 ||
+      config.nextId > 1000000000 || config.packs.length < 1 || config.packs.length > MAX_PACKS ||
+      !config.packs.some(pack => pack?.enabled === true)) return false;
+  const ids = new Set(), names = new Set();
+  for (const pack of config.packs) {
+    if (!validPack(pack, true) || ids.has(pack.id) || names.has(pack.name.toLowerCase())) return false;
+    ids.add(pack.id);
+    names.add(pack.name.toLowerCase());
+    if (pack.id.startsWith('custom-') && Number(pack.id.slice(7)) >= config.nextId) return false;
+  }
+  return true;
+}
+function convertLegacy(state) {
+  const old = state.economyPacks;
+  if (old == null) return defaultEconomyPacks();
+  if (old.version === 2) return old;
+  return { version: 2, nextId: 1, packs: old.packs.map((pack, i) =>
+    ({ ...pack, name: PACK_TIERS[i].name })) };
 }
 function economyPacksOf(state) {
-  return state?.economyPacks == null ? defaultEconomyPacks() : state.economyPacks;
+  return convertLegacy(state || {});
 }
 function migrateEconomyPacks(state) {
-  if (state.economyPacks == null) state.economyPacks = defaultEconomyPacks();
+  if (state.economyPacks?.version !== 2) state.economyPacks = convertLegacy(state);
   return state.economyPacks;
 }
 function configureEconomyPacks(state, packs) {
   if (!state?.g) return { ok: false, error: 'Create a game before configuring the shop.' };
-  const candidate = { version: 1, packs };
+  if (!Array.isArray(packs) || packs.length < 1 || packs.length > MAX_PACKS)
+    return { ok: false, error: 'Keep between 1 and ' + MAX_PACKS + ' packs.' };
+  const old = economyPacksOf(state);
+  const candidatePacks = packs.map(pack => {
+    const defaultName = PACK_TIERS.find(tier => tier.id === pack?.id)?.name;
+    return { id: pack?.id, name: pack?.name ?? defaultName, priceCents: pack?.priceCents,
+      units: pack?.units, enabled: pack?.enabled };
+  });
+  const maximumCustom = candidatePacks.reduce((n, pack) =>
+    typeof pack.id === 'string' && /^custom-[1-9][0-9]{0,8}$/.test(pack.id)
+      ? Math.max(n, Number(pack.id.slice(7))) : n, 0);
+  const candidate = { version: 2, nextId: Math.max(old.nextId, maximumCustom + 1), packs: candidatePacks };
   if (!validEconomyPacksState({ economyPacks: candidate }))
-    return { ok: false, error: 'Enable at least one pack and use prices from $0.99 to $99.99 and quantities from 1 to 100,000.' };
-  // Clone user input and do not change wallets, previous orders or studio cash.
-  state.economyPacks = { version: 1, packs: candidate.packs.map(pack => ({
-    id: pack.id, priceCents: pack.priceCents, units: pack.units, enabled: pack.enabled
-  })) };
+    return { ok: false, error: 'Enable at least one pack; use unique names (1–40 characters), prices $0.99–$99.99, and quantities 1–100,000.' };
+  state.economyPacks = candidate;
   return { ok: true, packs: state.economyPacks };
 }
 function packTicketCount(pack, pullCost) {
-  return Number.isSafeInteger(pullCost) && pullCost > 0 ? Math.floor(pack.units / pullCost) : 0;
+  return integer(pullCost) && pullCost > 0 ? Math.floor(pack.units / pullCost) : 0;
 }
 function availablePacks(state, pullCost, access = state?.gacha?.access) {
-  return economyPacksOf(state).packs.map((pack, i) => ({ ...PACK_TIERS[i], ...pack,
+  return economyPacksOf(state).packs.map(pack => ({ ...pack,
     tickets: packTicketCount(pack, pullCost),
-    purchasable: pack.enabled && (access !== 'Tickets only' || packTicketCount(pack, pullCost) >= 1)
-  }));
+    purchasable: pack.enabled && (access !== 'Tickets only' || packTicketCount(pack, pullCost) >= 1) }));
 }
-// Choose an affordable offer that funds the next pull. Light spenders prefer the
-// cheapest purchase, regular spenders can choose the second tier, collectors
-// prefer the largest affordable tier. The buying budget is checked before funding.
+// Each wallet purchases a real offer, subject to its saved spending allowance.
+// Historical orders retain their original pricing and names even if an offer is removed.
 function chooseEconomyPack(state, { budgetCents, shortage, pullCost, access, profileId }) {
-  if (access === 'Earned only' || !validInteger(budgetCents) || budgetCents < MIN_PACK_CENTS ||
+  if (access === 'Earned only' || !integer(budgetCents) || budgetCents < MIN_PACK_CENTS ||
       !Number.isFinite(shortage) || shortage <= 0) return null;
   const viable = availablePacks(state, pullCost, access).filter(pack =>
     pack.purchasable && pack.priceCents <= budgetCents &&
@@ -66,6 +102,6 @@ function chooseEconomyPack(state, { budgetCents, shortage, pullCost, access, pro
     profileId === 'regular' ? Math.min(1, viable.length - 1) : 0;
   return viable[preferredIndex];
 }
-export { PACK_TIERS, MIN_PACK_CENTS, MAX_PACK_CENTS, MAX_PACK_UNITS, defaultEconomyPacks,
-  validEconomyPacksState, economyPacksOf, migrateEconomyPacks, configureEconomyPacks,
-  packTicketCount, availablePacks, chooseEconomyPack };
+export { PACK_TIERS, MAX_PACKS, MIN_PACK_CENTS, MAX_PACK_CENTS, MAX_PACK_UNITS, MAX_PACK_NAME,
+  validId, validEconomyPacksState, defaultEconomyPacks, economyPacksOf, migrateEconomyPacks,
+  configureEconomyPacks, packTicketCount, availablePacks, chooseEconomyPack };
