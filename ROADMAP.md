@@ -1,6 +1,6 @@
 # Gacha Studio Simulator — Rework roadmap
 
-Current version: 0.5.3. Merge completed increments into main. Update this roadmap with each increment.
+Current version: 0.5.4. Merge completed increments into main. Update this roadmap with each increment.
 
 ## Phase 1 — Foundation (in progress)
 - [x] Initial recurring revenue, monthly profit, save v4 migration
@@ -9,7 +9,9 @@ Current version: 0.5.3. Merge completed increments into main. Update this roadma
 - [x] Restrict project assignments to production specialists
 - [x] Deterministic simulation orchestration and automated regression tests (execution pending)
 - [x] Four-tab management navigation: Dashboard, Development, Organization, Financial (responsive horizontal tabs)
-- [ ] Validate old saves, cash accounting including capital purchases, and browser gameplay
+- [x] Eight-tab navigation, charts, provisional rivals, generated news, settings and save export
+- [x] Capital purchase ledger and v5 migration defaults
+- [ ] Verify regression execution, old saves and browser gameplay
 
 ## Phase 2 — Game development
 - [ ] Game design, scope, team specialization, quality and launch strategy
@@ -29,4 +31,4 @@ Current version: 0.5.3. Merge completed increments into main. Update this roadma
 ## Decisions and limitations
 - Vanilla HTML/CSS/JS, monthly manual turns, localStorage saves.
 - Revenue is provisional until Phase 3; development costs exclude salaries.
-- v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. v0.5.3 organizes existing panels into four tabs. Next increment: verify regression tests, save compatibility, capital expenditure accounting and browser gameplay.
+- v0.5.2 adds atomic monthly turns and eight regression tests. Test execution and browser validation pending. v0.5.3 organizes existing panels into four tabs. v0.5.4 adds industry scaffolding, capital accounting and two regression tests. Next: verify CI and browser gameplay before Phase 2. Historical capital purchases cannot be reconstructed.
