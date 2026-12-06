@@ -13,6 +13,8 @@ export function upgradeLocation(state, locationId) {
   }
   if (state.finance.cash < next.cost) return { ok: false, reason: "Insufficient cash for this location upgrade." };
   state.finance.cash -= next.cost;
+  state.finance.pendingCapitalSpend = (state.finance.pendingCapitalSpend ?? 0) + next.cost;
+  state.finance.totalCapitalSpend = (state.finance.totalCapitalSpend ?? 0) + next.cost;
   state.finance.monthlyOverhead += next.monthlyCost - state.location.monthlyCost;
   state.location = { id: next.id, name: next.name, monthlyCost: next.monthlyCost, capacity: next.capacity };
   state.log.unshift({ type: "operations", message: `Moved into ${next.name}. Monthly premises cost is now $${next.monthlyCost.toLocaleString("en-US")}.` });
