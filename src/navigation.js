@@ -11,6 +11,36 @@ const TRAINING_TABS = [['research', 'Research'], ['staff', 'Staff'], ['facilitie
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 
+// Only the current, unfinished stage can require design approval. Future
+// stages are queued, not pending; completed stages are permanently locked.
+function pendingDesignTabs(state = runtime.S) {
+  const counts = {};
+  if (!state?.g) return counts;
+  if (state.ph === 1 && !state.gacha) counts.gacha = 1;
+  for (const [key, job] of Object.entries(state.jobs || {})) {
+    if (!Array.isArray(job?.stages) || !Number.isFinite(job.prog) || !Number.isFinite(job.need) ||
+        job.prog >= job.need - 1e-8) continue;
+    let end = 0;
+    for (const stage of job.stages) {
+      if (!Number.isFinite(stage?.need) || stage.need <= 0) break;
+      end += stage.need;
+      if (job.prog < end - 1e-8) {
+        if (!stage.approved) {
+          const area = key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
+            key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'updates' :
+            key === 'gacha' ? 'gacha' : 'overview';
+          if (DEVELOPMENT_TABS.some(([id]) => id === area)) counts[area] = (counts[area] || 0) + 1;
+        }
+        break;
+      }
+    }
+  }
+  return counts;
+}
+function hasPendingDesign(state = runtime.S) {
+  return Object.values(pendingDesignTabs(state)).some(value => value > 0);
+}
+
 function route(key) {
   if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
   if (key === 'ban' || key === 'banners') return { tab: 'dev', devTab: 'banners' };
@@ -71,5 +101,6 @@ function selectTrainingTab(key) {
 
 export {
   TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, normalizeNavigation,
-  setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab
+  setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab,
+  pendingDesignTabs, hasPendingDesign
 };

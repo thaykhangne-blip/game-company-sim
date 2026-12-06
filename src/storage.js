@@ -9,6 +9,7 @@ import { normalizeNavigation, selectTab } from './navigation.js';
 import { BANNER_TYPES, migrateBannerState, activeBanners } from './banners.js';
 import { validReleasePlanningState, migrateReleasePlanning, reconcileReleasePlanning } from './release-planning.js';
 import { migratePlayerEconomy, validatePlayerEconomyState } from './player-economy.js';
+import { migrateEconomyPacks, validEconomyPacksState } from './economy-packs.js';
 import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
 import { validResearchProductionSnapshot } from './research-progression.js';
 import { migrateQuality, validateQualityState } from './quality.js';
@@ -94,7 +95,7 @@ function validCoreState(state) {
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production) &&
       optional(update.researchSnapshot, validResearchProductionSnapshot)))) return false;
-  return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state) &&
+  return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
     validateQualityState(state) && validateMarketingState(state) && validStaffState(state);
 }
 
@@ -143,6 +144,7 @@ function load(json) {
     migrateReleasePlanning(state);
     reconcileReleasePlanning(state);
     migratePlayerEconomy(state);
+    migrateEconomyPacks(state);
     migrateGachaPulls(state);
     migrateQuality(state);
     migrateMarketingState(state);

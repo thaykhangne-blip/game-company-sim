@@ -80,12 +80,14 @@ test('malformed player wallets reject imports atomically while older games gain 
   assert.equal(runtime.S.playerEconomy.totals.revenue, 0);
 });
 
-test('Economy is a persisted Development destination with real policy controls', t => {
+test('Economy is a persisted Development destination for packs and Gacha pull rules', t => {
   const { state, fields } = gameFixture(t);
   selectDevelopmentTab('economy');
   assert.equal(state.ui.devTab, 'economy');
   assert.match(fields.get('#main').innerHTML, /Player economy/);
-  assert.match(fields.get('#main').innerHTML, /setEconomyPolicy/);
+  assert.match(fields.get('#main').innerHTML, /openEconomyPacks/);
+  assert.match(fields.get('#main').innerHTML, /Pull cost and rarity rates/);
+  assert.doesNotMatch(fields.get('#main').innerHTML, /setEconomyPolicy/);
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.ui.devTab, 'economy');
 });
