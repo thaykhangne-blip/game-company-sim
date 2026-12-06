@@ -32,6 +32,11 @@ function qualityPolicyForPriority(priority) {
   return QUALITY_POLICIES.find(policy => policy.id === id);
 }
 
+function qualityRiskForPriority(priorityId, options = {}) {
+  const bonus = finite(options.qualityBonus) ? clamp(options.qualityBonus, 0, .15) : 0;
+  return round(clamp(qualityPolicyForPriority(priorityId).risk - bonus, .01, .40));
+}
+
 function stageContext(state, jobKey, index) {
   const job = typeof jobKey === 'string' ? state?.jobs?.[jobKey] : null;
   if (!record(job) || !Array.isArray(job.stages) || !integer(index) || index >= job.stages.length ||
@@ -59,7 +64,7 @@ function quoteContext(context, options = {}) {
   if (!context) return null;
   const policy = qualityPolicyForPriority(context.priorityId), target = context.target;
   const qualityBonus = finite(options.qualityBonus) ? clamp(options.qualityBonus, 0, .15) : 0;
-  const risk = round(clamp(policy.risk - qualityBonus, .01, .40));
+  const risk = qualityRiskForPriority(context.priorityId, { qualityBonus });
   const baseNeed = positive(target.baseNeed) ? target.baseNeed :
     positive(context.plan?.qa?.need) ? context.plan.qa.need : target.need;
   const reworkWork = round(clamp(baseNeed * policy.reworkShare, .25, 6));
@@ -295,5 +300,5 @@ function rosterComposition(state) {
     formula: 'Fictional roster breadth rule: average the share of framework categories covered by completed, available roster members. A 50% average is neutral; the effect is capped at ±3 satisfaction and ±5% purchase interest. Repeated members in one category do not stack the coverage bonus. Unpublished content is excluded.' };
 }
 
-export { QUALITY_POLICIES, qualityPolicyForPriority, quoteStageTest, qualityJobReady, finishStageTest, finishReleaseQATest,
+export { QUALITY_POLICIES, qualityPolicyForPriority, qualityRiskForPriority, quoteStageTest, qualityJobReady, finishStageTest, finishReleaseQATest,
   qualitySummary, rosterComposition, migrateQuality, validateQualityState };

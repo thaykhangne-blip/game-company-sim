@@ -5,7 +5,7 @@ import { createRosterJob, rosterJobKey, rosterProgress } from './roster-producti
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
-import { selectTab } from './navigation.js';
+import { selectTab, selectTrainingTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
@@ -200,7 +200,7 @@ function addItem(type) {
   const weapon = type[1] === 'w';
   if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     modal('Roster expansion research required', '<p>Complete <b>Roster expansion</b> in Training for 20 research points to develop new characters and weapons after launch. Existing production can still finish.</p>',
-      [['Open Training', () => selectTab('training')], ['Close', () => {}]]);
+      [['Open Training', () => selectTrainingTab('research')], ['Close', () => {}]]);
     return;
   }
   if (!frameworkReady(weapon)) { frameworkEditor(); return; }

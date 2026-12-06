@@ -16,7 +16,7 @@ const UPDATE_DESCRIPTIONS = {
 function researchRequirement(type) {
   const topic = RESEARCH.find(item => item.id === requiredResearch(type));
   return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + topic.cost +
-    ' RP. <button class="bt" onclick="selectTab(\'training\')">Open Training</button></p>' : '';
+    ' RP. <button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></p>' : '';
 }
 
 function updateCard(type) {
@@ -45,7 +45,7 @@ function featureCards() {
         '</p><p>' + $f(quote.cost) + ' · ' + quote.need + ' work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
         (feature.stages ? '<p class="mu">' + feature.stages.map(([name]) => esc(name)).join(' → ') + '</p>' : '') +
         (research && !featureAllowed && !existing ? '<p class="workspace-notice">Requires <b>' + esc(research.name) + '</b> · ' + research.cost +
-          ' RP after its prerequisites. <button class="bt" onclick="selectTab(\'training\')">Open Training</button></p>' : '') +
+          ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></p>' : '') +
         (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
           (!featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
@@ -74,7 +74,7 @@ function updatesScreen() {
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in Training to unlock roster expansion, events, story chapters and features.</p>' +
     '<p>Quality patches and aspect improvements are available immediately after launch, so there is always a way to earn more research points.</p>' +
-    '<button class="bt" onclick="selectTab(\'training\')">Preview research</button></section>';
+    '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterAllowed = canDevelopLive(state, 'roster');
@@ -82,7 +82,7 @@ function updatesScreen() {
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
-    '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'training\')">Open Training</button>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button>' +
     '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button>' +
     '<button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
