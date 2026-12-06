@@ -10,6 +10,7 @@ import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning } f
 import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
+import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { save } from './storage.js';
 import { modal, hud, R } from './ui.js';
 
@@ -128,6 +129,7 @@ function social(){
 }
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
+  const playerResponse = gachaPlayerResponse(runtime.S);
   const banners = activeBanners(runtime.S);
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
@@ -160,8 +162,9 @@ function live() {
   runtime.S.activeBannerIds = banners.map(banner => banner.id);
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
-  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] *
+  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier *
     (banners.length ? poolAppeal / banners.length : 1) });
+  resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);
     if (banner) banner.dailyRevenue = row.revenue;
@@ -180,7 +183,7 @@ function live() {
   runtime.S.mau = Math.max(0, runtime.S.mau + organic - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0));
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);

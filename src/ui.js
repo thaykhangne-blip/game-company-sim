@@ -214,8 +214,10 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.17 · Player currency and spending</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.18 · Gacha outcomes and guarantees</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
+  const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
+    .map(detail => [detail.dataset.detailKey, detail.open]));
   normalizeNavigation();
   const active = document.activeElement;
   const saveSelection = runtime.tab === 'settings' && active?.id === 'settings-save' ? {
@@ -236,6 +238,9 @@ function R() {
   $('#nav').innerHTML = Object.keys(TABS).map(key => '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
     (runtime.tab === key ? 'aria-current="page" ' : '') + 'onclick="selectTab(\'' + key + '\')">' + TABS[key] + '</button>').join('');
   $('#main').innerHTML = !runtime.S.g && runtime.tab === 'dev' ? splash() : V[runtime.tab]();
+  for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
+    if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);
+  }
   if (saveSelection) {
     const editor = $('#settings-save');
     editor?.focus?.({ preventScroll: true });

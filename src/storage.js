@@ -9,6 +9,7 @@ import { normalizeNavigation, selectTab } from './navigation.js';
 import { BANNER_TYPES, migrateBannerState, activeBanners } from './banners.js';
 import { validReleasePlanningState, migrateReleasePlanning, reconcileReleasePlanning } from './release-planning.js';
 import { migratePlayerEconomy, validatePlayerEconomyState } from './player-economy.js';
+import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -79,12 +80,13 @@ function validCoreState(state) {
   if (!optional(state.gacha, gacha => record(gacha) &&
       ['currency', 'access'].every(key => optional(gacha[key], value => typeof value === 'string')) &&
       ['cost', 'rate'].every(key => optional(gacha[key], value => finite(value) && value > 0)) &&
-      ['mid', 'pity', 'featured'].every(key => optional(gacha[key], nonnegative)) && optional(gacha.carry, flag))) return false;
+      ['mid', 'pity', 'featured'].every(key => optional(gacha[key], nonnegative)) && optional(gacha.carry, flag) &&
+      optional(gacha.featuredGuarantee, flag))) return false;
   if (!optional(state.updates, updates => Array.isArray(updates) && updates.every(update =>
       record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production)))) return false;
-  return validReleasePlanningState(state) && validatePlayerEconomyState(state);
+  return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validateGachaPullsState(state);
 }
 
 function normalizeLegacyFields(state) {
@@ -93,7 +95,7 @@ function normalizeLegacyFields(state) {
   state.mk ??= null;
   if (state.gacha) {
     const defaults = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
-      rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };
+      rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
     for (const [key, value] of Object.entries(defaults)) state.gacha[key] ??= value;
   }
   for (const update of state.updates || []) update.bonus ??= UPDATE_TYPES[update.type].bonus;
@@ -132,9 +134,10 @@ function load(json) {
     migrateReleasePlanning(state);
     reconcileReleasePlanning(state);
     migratePlayerEconomy(state);
+    migrateGachaPulls(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
-        rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true };
+        rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
     }
     normalizeNavigation(state);
     return true;
