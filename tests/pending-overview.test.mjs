@@ -97,4 +97,8 @@ test('live Overview includes individual update and release-plan tasks instead of
   assert.match(html, /Update: Daily fixes/);
   assert.match(html, /Release draft: Update 1.1/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
+  state.jobs = {};
+  state.releasePlans = [];
+  R();
+  assert.match(fields.get('#main').innerHTML, /Plan the next live release/);
 });
