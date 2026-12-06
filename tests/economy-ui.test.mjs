@@ -50,16 +50,18 @@ test('economy requires a created game and rejects a policy action before creatio
   assert.equal(state.cash, cash);
 });
 
-test('prelaunch economy presents all three selectable simulation policies and future activity clearly', t => {
+test('prelaunch Economy offers only packs and shared Gacha configuration; wallet reports are read-only', t => {
   const state = fixture(t, { phase: 1 });
   const before = structuredClone(state);
   const html = economyScreen();
-  for (const policy of ['lean', 'balanced', 'generous']) assert.ok(html.includes("setEconomyPolicy('" + policy + "')"));
-  assert.equal([...html.matchAll(/aria-pressed="true"/g)].length, 1);
-  assert.match(html, /begin after launch/);
+  assert.match(html, /1\. Microtransaction packs/);
+  assert.match(html, /2\. Pull cost and rarity rates/);
+  assert.match(html, /openEconomyPacks\(\)/);
+  assert.match(html, /Automatic player simulation and reports/);
   assert.match(html, /No spending report yet/);
-  assert.match(html, /game presets/);
-  assert.deepEqual(state, before);
+  assert.match(html, /simulation assumptions, not player-configurable settings/);
+  assert.doesNotMatch(html, /setEconomyPolicy\(/);
+  assert.deepEqual(state, before, 'read-only rendering does not create wallets or charge the studio');
 });
 
 test('policy selection preserves wallets, reports, game finances and research until future simulation days', t => {
@@ -112,21 +114,23 @@ test('profile budgets keep sub-dollar precision and explain daily accrual with s
   assert.match(html, /80% of the simulated population/);
 });
 
-test('ticket-only and earned-only access use truthful reward and purchasing explanations', t => {
+test('ticket-only and earned-only access describe actual pack purchasing rather than implied exchange rates', t => {
   const state = fixture(t, { access: 'Tickets only' });
   setPlayerEconomyPolicy(state, 'lean');
   runPlayerEconomyDay(state, { random: () => 0 });
   let html = economyScreen();
-  assert.match(html, /One ticket funds one pull/);
-  assert.match(html, /\$2\.00/);
-  assert.match(html, /1 ticket every 2 logins/);
-  assert.match(html, /Fractional ticket progress accumulates/);
+  assert.match(html, /Starter pack/);
+  assert.match(html, /1 ticket\(s\)/);
+  assert.match(html, /Ticket[s]? only/);
+  assert.match(html, /Legacy saves retain their previously selected reward policy/);
+  assert.doesNotMatch(html, /setEconomyPolicy\(/);
   state.gacha.access = 'Earned only';
   state.d++;
   const report = runPlayerEconomyDay(state, { random: () => 0 });
   assert.equal(report.revenue, 0);
   html = economyScreen();
-  assert.match(html, /does not generate paid currency purchases/);
+  assert.match(html, /Earned only/);
+  assert.match(html, /The shop packs remain editable/);
 });
 
 test('history shows saved days newest first while totals and renderers remain read-only', t => {
