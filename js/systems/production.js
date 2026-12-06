@@ -1,4 +1,4 @@
-import { getDevelopmentEfficiency } from "./people.js";
+
 
 export const GENRES = ["Action RPG", "Turn-Based RPG", "Strategy", "Simulation", "Platformer", "Visual Novel"];
 export const PLATFORMS = ["PC", "Mobile", "Console"];
@@ -62,13 +62,13 @@ export function advanceProductionMonth(state) {
       log(state, `${project.name} is stalled. Assign a development, art or audio specialist to continue.`, "warning");
       continue;
     }
-    const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5) * getDevelopmentEfficiency(state)));
-    const monthlySpend = Math.min(project.budget - project.spent, Math.round(project.budget / (SCOPES[project.scope].baseMonths * 5)));
+    const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5)));
+    const monthlySpend = Math.min(project.budget - project.spent, Math.round(project.budget / (SCOPES[project.scope].baseMonths)));
     project.monthsInDevelopment += 1;
     project.spent += monthlySpend;
-    const increment = Math.max(4, Math.round((100 / SCOPES[project.scope].baseMonths) * capacity));
+    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity));
     project.stageProgress = Math.min(100, project.stageProgress + increment);
-    project.overallProgress = Math.min(100, Math.round((STAGES.indexOf(project.stage) + project.stageProgress / 100) / 5 * 100));
+    project.overallProgress = Math.min(100, Math.round((STAGES.indexOf(project.stage) + project.stageProgress / 100) / 4 * 100));
     if (project.stageProgress >= 100) {
       const previous = project.stage;
       const index = STAGES.indexOf(project.stage);
@@ -78,7 +78,7 @@ export function advanceProductionMonth(state) {
         project.qaScore = Math.max(20, Math.min(100, Math.round(project.quality + (team.length ? team.reduce((s,e)=>s+e.skill,0)/team.length : 35) / 5 - 10)));
         project.quality = project.qaScore;
         project.stage = "Ready to Release";
-        project.overallProgress = 95;
+        project.overallProgress = 100;
       }
       if (project.stage === "Released") project.overallProgress = 100;
       log(state, `${project.name} moved into ${project.stage}.`, "project");
@@ -94,6 +94,7 @@ export function releaseProject(state, projectId) {
   const project = state.projects.find(item => item.id === projectId);
   if (!project || project.stage !== "Ready to Release") return { ok: false, reason: "The project must pass QA before release." };
   project.stage = "Released";
+  project.assignedEmployeeIds = [];
   project.overallProgress = 100;
   project.releaseYear = state.calendar.year;
   project.releaseMonth = state.calendar.month;
