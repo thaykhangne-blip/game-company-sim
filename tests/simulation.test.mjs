@@ -27,3 +27,8 @@ test('released game generates revenue',()=>{const s=fresh();const p=createProjec
 import { purchaseOfficeUpgrade } from '../js/systems/operations.js';
 test('capital purchase reconciles without double charge',()=>{const s=fresh(), opening=s.finance.cash;assert.equal(purchaseOfficeUpgrade(s,'workspace').ok,true);runMonth(s);const r=s.finance.history.at(-1);assert.equal(r.openingCash,opening);assert.equal(r.capitalSpend,45000);assert.equal(r.cash,opening+r.revenue-r.expenses-r.capitalSpend);assert.equal(s.finance.pendingCapitalSpend,0);});
 test('industry advances with monthly news',()=>{const s=fresh();runMonth(s);assert.equal(s.industry.rivals.length,4);assert.equal(s.industry.news.length,2);});
+
+import { normalizeSave } from '../js/state/company-state.js';
+test('v4 migration preserves cash and supplies industry defaults',()=>{const s=fresh();s.version=4;delete s.industry;delete s.settings;delete s.finance.pendingCapitalSpend;const migrated=normalizeSave(s);assert.equal(migrated.version,5);assert.equal(migrated.finance.cash,s.finance.cash);assert.equal(migrated.industry.rivals.length,4);assert.equal(migrated.finance.pendingCapitalSpend,0);});
+test('save export round trip preserves state',()=>{const s=fresh();runMonth(s);assert.deepEqual(normalizeSave(JSON.parse(JSON.stringify(s))),s);});
+test('invalid and future saves rejected',()=>{assert.throws(()=>normalizeSave({}));const s=fresh();s.version=99;assert.throws(()=>normalizeSave(s));});

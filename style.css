@@ -27,3 +27,17 @@
 @media(max-width:600px){ .management-tabs button { flex-basis:40%; } }
 
 .news-item,.trend-row{padding:12px 0;border-bottom:1px solid #34384b}.trend-track{height:7px;background:#292d40;border-radius:4px;margin:5px 0 10px}.trend-track i{display:block;height:100%;background:#a78bfa;border-radius:4px}.compact-mode .panel{padding:12px}.management-tabs button{flex-basis:90px}
+
+/* Fixed gameplay viewport; setup remains independently scrollable. */
+body:has(#dashboard:not(.hidden)){overflow:hidden;height:100dvh;min-height:0}
+body:has(#dashboard:not(.hidden)) .shell{height:100dvh;min-height:0;overflow:hidden}
+#dashboard{height:100dvh;min-height:0;overflow:hidden}
+#dashboard>.topbar,#dashboard>.footer{flex:none;height:48px}
+#dashboard .dash-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:10px 0}
+#dashboard .welcome{margin-bottom:8px}#dashboard .welcome h1{font-size:clamp(20px,3vw,32px);margin:4px 0}#dashboard .seal{display:none}
+#dashboard .stats article{min-height:0;padding:8px 12px}#dashboard .stats article strong{font-size:20px;margin:3px 0}#dashboard .stats article p{display:none}
+#dashboard .simulation-controls{padding:8px 12px;margin-top:8px}#dashboard .simulation-controls h2{font-size:16px;margin:2px 0}#dashboard .simulation-controls p{display:none}#dashboard .simulation-controls .primary{height:36px;min-width:0}
+#dashboard .management-tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:8px 0;padding:4px}#dashboard .management-tabs button{flex:1 0 auto;padding:8px 12px}
+#management-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 8px 12px 0}#management-content>.lower:first-child{margin-top:0}#management-content>.panel{margin-bottom:10px}
+#dashboard input[type=checkbox]{display:inline-block;width:auto;height:auto;margin:0 6px 0 0}
+@media(max-height:600px){#dashboard .welcome,#dashboard .footer{display:none}#dashboard .stats article strong{font-size:16px}#dashboard .simulation-controls .eyebrow{display:none}}
