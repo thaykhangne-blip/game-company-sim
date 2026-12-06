@@ -40,7 +40,7 @@ export function renderDashboard(state) {
   document.getElementById("stat-expenses").textContent = money(state.finance.expensesThisMonth);
   document.getElementById("stat-profit").textContent = money(state.finance.profitThisMonth ?? 0);
   document.getElementById("stat-payroll").textContent = money(payroll);
-  document.getElementById("stat-overhead").textContent = money(state.finance.monthlyOverhead);
+  document.getElementById("stat-overhead").textContent = money(Math.round(state.finance.monthlyOverhead*(1-benefits.overheadDiscount)));
 
   document.getElementById("finance-history").innerHTML = (state.finance.history ?? []).slice(-6).reverse().map(row => `<div class="finance-row"><span>${escapeHTML(row.monthName)} ${row.year}</span><b>${money(row.revenue - row.expenses - (row.capitalSpend ?? 0))}</b></div>`).join("") || "<p>No closed months yet.</p>";
   document.getElementById("department-list").innerHTML = state.departments.map(department => `
