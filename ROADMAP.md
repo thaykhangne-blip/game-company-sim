@@ -1,3 +1,23 @@
+# Gacha Tycoon Reborn
+
+Current version: 0.8.0.
+
+## Real-time rework
+- [x] Prototype-based interface and daily clock, pause/1x/3x/10x
+- [x] Weekly shared role workload, aspect investment, roster, scheduled launch and banners, social reception
+- [x] Separate save namespace; legacy monthly files retained in repository
+- [ ] Browser and new engine regression verification
+- [ ] v0.8.1 refine parallel production and quality gates
+- [ ] v0.8.2 restore individual recruitment, six skills, training, non-development roles and facilities
+- [ ] v0.8.3 expand roster and banner calendar
+- [ ] v0.8.4 improve QA, marketing and launch readiness
+- [ ] v0.8.5 deepen community and analytics
+- [ ] v0.8.6 multi-title studio and market competition
+- [ ] v0.9.0 integration and balance
+
+The active entry point is index.html. Previous monthly modules and tests are retained for reference, not connected to the new UI. Old saves are not migrated.
+
+## Previous roadmap (archived)
 # Gacha Studio Simulator — Rework roadmap
 
 Current version: 0.7.0. Merge completed increments into main. Update this roadmap with each increment.
