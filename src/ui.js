@@ -256,7 +256,7 @@ function overviewTasks() {
     for (const [key, label] of ASP) {
       const job = state.jobs['a:' + key] || state.jobs['i:' + key];
       if (job) rows.push(overviewPipeline(state.jobs['a:' + key] ? 'a:' + key : 'i:' + key, job,
-        label + (state.jobs['i:' + key] ? ' improvement' : ' development'), key));
+        (state.jobs['i:' + key] ? 'Aspect improvement: ' + label : label + ' development'), key));
       else if (phase === 1 || phase === 2) rows.push(overviewTask(label + ' production',
         state.inv[key] === 0 ? 'No investment selected · not required.' :
           'Base development stages complete. Finished stages cannot be changed.', true, key));
