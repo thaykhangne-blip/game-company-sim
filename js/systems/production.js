@@ -1,3 +1,4 @@
+import { ready } from "./talent.js";
 import { FEATURES, initializeLaunch } from "./growth.js";
 
 
@@ -48,7 +49,7 @@ export function assignEmployee(state, projectId, employeeId) {
   const assignedElsewhere = state.projects.some(item => item.id !== projectId && item.stage !== "Released" && item.assignedEmployeeIds.includes(employeeId));
   if (assignedElsewhere) return { ok: false, reason: "That employee is already assigned to another active project." };
   if (project.assignedEmployeeIds.includes(employeeId)) return { ok: false, reason: "That employee is already on this project." };
-  if (!["development", "art", "audio"].includes(employee.departmentId)) return { ok: false, reason: "Only production specialists can be assigned." };
+  if (!["development", "art", "audio", "publishing"].includes(employee.departmentId)) return { ok: false, reason: "Only production specialists can be assigned." };
   project.assignedEmployeeIds.push(employeeId);
   log(state, `${employee.name} assigned to ${project.name}.`, "project");
   return { ok: true };
@@ -66,11 +67,12 @@ export function advanceProductionMonth(state) {
   const results = [];
   for (const project of active) {
     const team = state.employees.filter(employee => project.assignedEmployeeIds.includes(employee.id));
-    const devTeam = team.filter(employee => ["development", "art", "audio"].includes(employee.departmentId));
+    const devTeam = team.filter(employee => ["development", "art", "audio", "publishing"].includes(employee.departmentId));
     if (!devTeam.length) {
       log(state, `${project.name} is stalled. Assign a development, art or audio specialist to continue.`, "warning");
       continue;
     }
+    if(!ready(state,project)){log(state,project.name+": team skill requirements not met.","warning");continue;}
     const missing=(project.features??[]).filter(id=>!devTeam.some(e=>e.departmentId===FEATURES[id]?.dept));
     if(missing.length){log(state,project.name+": missing feature specialists.","warning");continue;}
     const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5)));
