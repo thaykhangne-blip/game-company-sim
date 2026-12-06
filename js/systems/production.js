@@ -1,7 +1,7 @@
 
 
 export const GENRES = ["Action RPG", "Turn-Based RPG", "Strategy", "Simulation", "Platformer", "Visual Novel"];
-export const PLATFORMS = ["PC", "Mobile", "Console"];
+export const PLATFORMS = ["PC", "Mobile", "Console", "Multiplatform"];
 export const SCOPES = {
   small: { label: "Small", budget: 90_000, baseMonths: 3, quality: 0 },
   medium: { label: "Medium", budget: 220_000, baseMonths: 6, quality: 8 },
@@ -19,12 +19,17 @@ export function createProject(state, input) {
     return { ok: false, reason: "A project with that name already exists." };
   }
   const scope = SCOPES[input.scope];
-  if (state.finance.cash < scope.budget * 0.2) return { ok: false, reason: "You need at least 20% of the project budget in available cash to begin." };
+  const investment=input.investment??1;
+  if(![0.8,1,1.3].includes(investment))return {ok:false,reason:"Invalid investment level."};
+  const budget=Math.round(scope.budget*investment*(input.platform==="Multiplatform"?1.4:1));
+  const design={theme:input.theme??"Fantasy",art:input.art??"Anime",audience:input.audience??"Core",model:input.model??"Gacha",investment};
+  for(const [key,options] of Object.entries({theme:["Fantasy","Sci-fi","Modern"],art:["Anime","Stylized","Realistic"],audience:["Core","Casual","Hardcore"],model:["Gacha","Free-to-play","Premium"]}))if(!options.includes(design[key]))return {ok:false,reason:"Invalid game design."};
+  if (state.finance.cash < budget * 0.2) return { ok: false, reason: "You need at least 20% of the project budget in available cash to begin." };
   const project = {
     id: `project-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
     name, genre: input.genre, platform: input.platform, scope: input.scope,
     stage: "Concept", stageProgress: 0, overallProgress: 0,
-    budget: scope.budget, spent: 0, quality: 50 + scope.quality,
+    design, budget, spent: 0, quality: 50 + scope.quality + Math.round((investment-1)*20),
     assignedEmployeeIds: [], monthsInDevelopment: 0, qaScore: null
   };
   state.projects.push(project);
@@ -64,7 +69,7 @@ export function advanceProductionMonth(state) {
       continue;
     }
     const capacity = Math.max(0.35, Math.min(1.5, (devTeam.length / 4) * (devTeam.length ? devTeam.reduce((s,e)=>s+e.skill,0) / devTeam.length / 75 : 0.5)));
-    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity));
+    const increment = Math.max(4, Math.round((400 / SCOPES[project.scope].baseMonths) * capacity / (project.platform==="Multiplatform"?1.4:1)));
     const work = Math.min(100 - project.stageProgress, increment);
     const monthlySpend = Math.max(0, Math.min(project.budget - project.spent, Math.round(project.budget * work / 400)));
     project.monthsInDevelopment += 1;
@@ -78,7 +83,9 @@ export function advanceProductionMonth(state) {
       project.stageProgress = 0;
       if (previous === "Quality Assurance") {
         project.qaScore = Math.max(20, Math.min(100, Math.round(project.quality + (team.length ? team.reduce((s,e)=>s+e.skill,0)/team.length : 35) / 5 - 10)));
-        project.quality = project.qaScore;
+        const avg=dept=>{const staff=team.filter(e=>e.departmentId===dept);return staff.length?staff.reduce((n,e)=>n+e.skill,0)/staff.length:25;};
+        project.qualityBreakdown={gameplay:Math.round(avg("development")),visuals:Math.round(avg("art")),audio:Math.round(avg("audio")),story:project.qaScore,stability:Math.round(avg("development"))};
+        project.quality = Math.round((project.qaScore+Object.values(project.qualityBreakdown).reduce((a,b)=>a+b,0)/5)/2);
         project.stage = "Ready to Release";
         project.overallProgress = 100;
       }
