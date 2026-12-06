@@ -35,3 +35,8 @@ test('invalid and future saves rejected',()=>{assert.throws(()=>normalizeSave({}
 
 test('multiplatform ambitious project has adjusted budget',()=>{const s=fresh();const r=createProject(s,{name:'New RPG',genre:'Action RPG',platform:'Multiplatform',scope:'small',investment:1.3});assert.equal(r.ok,true);assert.equal(r.project.budget,163800);assert.equal(r.project.design.model,'Gacha');});
 test('invalid design rejected',()=>{const s=fresh();assert.equal(createProject(s,{name:'New RPG',genre:'Action RPG',platform:'Mobile',scope:'small',theme:'invalid'}).ok,false);});
+
+import { startResearch,startTraining,campaign } from '../js/systems/growth.js';
+test('research costs reconcile and completes in two months',()=>{const s=fresh(),opening=s.finance.cash;assert.equal(startResearch(s,'tools').ok,true);const r=runMonth(s);assert.equal(r.programSpend,30000);assert.equal(s.finance.cash,opening+r.revenue-r.expenses);runMonth(s);assert.equal(s.research.tools.remaining,0);});
+test('training completes and raises skill',()=>{const s=fresh(),id=s.employees[0].id,skill=s.employees[0].skill;assert.equal(startTraining(s,id).ok,true);runMonth(s);runMonth(s);assert.ok(s.employees[0].skill>=skill+8);});
+test('features increase project budget and campaign raises hype',()=>{const s=fresh(),p=createProject(s,{name:'Feature RPG',genre:'Action RPG',platform:'Mobile',scope:'small',features:['combat']}).project;assert.equal(p.budget,120000);assert.equal(campaign(s,p.id,10000).ok,true);assert.equal(p.hype,4);});

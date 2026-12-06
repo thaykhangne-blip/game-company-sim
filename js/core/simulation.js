@@ -1,3 +1,4 @@
+import { advanceGrowth, gameRevenue } from "../systems/growth.js";
 import { advanceIndustry } from "../systems/industry.js";
 import { addLog } from "../state/company-state.js";
 import { advanceCalendar, getCurrentPeriod } from "../systems/calendar.js";
@@ -21,24 +22,27 @@ export function runMonth(state) {
 function closeMonth(state) {
   const period = getCurrentPeriod(state.calendar);
   const capitalSpend = state.finance.pendingCapitalSpend ?? 0;
-  const openingCash = state.finance.cash + capitalSpend;
+  const programSpend=state.finance.pendingProgramSpend??0;
+  const openingCash = state.finance.cash + capitalSpend + programSpend;
   syncDepartments(state);
   const payroll = calculatePayroll(state.departments);
   const overhead = state.finance.monthlyOverhead;
   const production = advanceProductionMonth(state);
   const developmentSpend = production.reduce((sum, item) => sum + item.spend, 0);
-  const expenses = payroll + overhead + developmentSpend;
-  const revenue = state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + Math.round(18000 * (p.quality / 50) * Math.pow(0.97, Math.max(0,(state.calendar.year-(p.releaseYear ?? state.calendar.year))*12+state.calendar.month-(p.releaseMonth ?? state.calendar.month)))), 0);
+  const expenses = payroll + overhead + developmentSpend + programSpend;
+  const revenue = state.projects.filter(p => p.stage === "Released").reduce((sum,p) => sum + gameRevenue(p,Math.max(0,(state.calendar.year-(p.releaseYear ?? state.calendar.year))*12+state.calendar.month-(p.releaseMonth ?? state.calendar.month))), 0);
 
   state.finance.revenueThisMonth = revenue;
   state.finance.expensesThisMonth = expenses;
   state.finance.totalRevenue += revenue;
   state.finance.totalExpenses += expenses;
-  state.finance.cash += revenue - expenses;
+  state.finance.cash += revenue - expenses + programSpend;
   state.finance.profitThisMonth = revenue - expenses;
   state.finance.history ??= [];
-  state.finance.history.push({ ...period, openingCash, payroll, overhead, developmentSpend, capitalSpend, revenue, expenses, profit: revenue - expenses, cash: state.finance.cash });
+  state.finance.history.push({ ...period, openingCash, payroll, overhead, developmentSpend, programSpend, capitalSpend, revenue, expenses, profit: revenue - expenses, cash: state.finance.cash });
   state.finance.pendingCapitalSpend = 0;
+  state.finance.pendingProgramSpend=0;
+  advanceGrowth(state);
   applyMonthlyWorkforceEffects(state);
   syncDepartments(state);
   state.finance.companyValue = Math.max(0, Math.round(
@@ -47,7 +51,7 @@ function closeMonth(state) {
   addLog(state, `${period.monthName} ${period.year} closed. Revenue: ${revenue.toLocaleString("en-US")}. Payroll, premises and production costs: $${expenses.toLocaleString("en-US")}.`, "finance");
   advanceIndustry(state,period);
   advanceCalendar(state.calendar);
-  return { period, payroll, overhead, developmentSpend, expenses, revenue,
+  return { period, payroll, overhead, developmentSpend, programSpend, expenses, revenue,
     cash: state.finance.cash, bankrupt: state.finance.cash < 0 };
 }
 
