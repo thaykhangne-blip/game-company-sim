@@ -22,3 +22,20 @@
 .economy-ledger tbody tr:last-child>*{border-bottom:0}
 @media(max-width:850px){.economy-policy-grid{grid-template-columns:minmax(0,1fr)}.economy-policy>.bt{width:100%}.economy-policy>.m{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.economy-profile-grid{grid-template-columns:minmax(0,1fr)}.economy-ledger-wrap{max-height:340px}.economy-profile-report{gap:6px}}
+
+/* Focus the Economy workspace on two editable controls; reports remain secondary. */
+.economy-pack-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.economy-pack-card{min-width:0}
+.economy-pack-card .workspace-header{align-items:flex-start;gap:8px}
+.economy-pack-card h4{font-size:15px;margin:0}
+.economy-pack-card>strong{display:block;font-size:23px;font-variant-numeric:tabular-nums;margin:8px 0 4px}
+.economy-pack-card p{margin:4px 0 8px;overflow-wrap:anywhere}
+.economy-pack-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.economy-pack-editor{margin:0;min-width:0}
+.economy-pack-editor h4{margin:0 0 12px;font-size:16px}
+.economy-pack-editor .design-option{margin-top:12px}
+.economy-reports{margin-top:12px}
+.economy-reports>summary{cursor:pointer;padding:6px 0;line-height:1.5}
+.economy-reports[open]>summary{margin-bottom:16px;border-bottom:1px solid var(--pn2);padding-bottom:16px}
+.economy-reports .c{margin-top:12px}
+@media(max-width:680px){.economy-pack-editor-grid{grid-template-columns:1fr}.economy-pack-card .workspace-header{flex-wrap:wrap}}
