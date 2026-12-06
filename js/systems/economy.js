@@ -10,6 +10,7 @@ export function calculatePayroll(departments) {
 
 export function runMonth(state) {
   const period = getCurrentPeriod(state.calendar);
+  const openingCash = state.finance.cash;
   syncDepartments(state);
   const payroll = calculatePayroll(state.departments);
   const overhead = state.finance.monthlyOverhead;
@@ -25,7 +26,7 @@ export function runMonth(state) {
   state.finance.cash += revenue - expenses;
   state.finance.profitThisMonth = revenue - expenses;
   state.finance.history ??= [];
-  state.finance.history.push({ ...period, revenue, expenses, cash: state.finance.cash });
+  state.finance.history.push({ ...period, openingCash, payroll, overhead, developmentSpend, revenue, expenses, profit: revenue - expenses, cash: state.finance.cash });
   applyMonthlyWorkforceEffects(state);
   state.finance.companyValue = Math.max(0, Math.round(
     2_400_000 + state.finance.cash * 0.35 + state.reputation * 18_000
