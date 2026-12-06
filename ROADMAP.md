@@ -1,6 +1,6 @@
 # Gacha Studio Simulator — Rework roadmap
 
-Current version: 0.6.3. Merge completed increments into main. Update this roadmap with each increment.
+Current version: 0.6.4. Merge completed increments into main. Update this roadmap with each increment.
 
 ## Phase 1 — Foundation (in progress)
 - [x] Initial recurring revenue, monthly profit, save v4 migration
@@ -26,6 +26,8 @@ Current version: 0.6.3. Merge completed increments into main. Update this roadma
 - [x] Candidate recruitment, six-dimensional staff skills, project team thresholds and corporate roles (v0.6.2)
 
 - [x] Corporate operational bonuses, promotions, targeted training dialog, HR and Finance consolidated under Organization (v0.6.3)
+
+- [x] Astral menu transitions, circular color-coded skill indicators and training preview (v0.6.4; visual verification pending)
 
 ## Phase 3 — Gacha and characters
 - [ ] Character pipeline, rarity, banners, player acquisition and monetization
