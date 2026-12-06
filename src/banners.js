@@ -1,0 +1,234 @@
+import { C, ASP, RO } from './config.js';
+
+const BANNER_TYPES = [
+  { id: 'standard', name: 'Standard banner', persistent: true, multiMember: true, itemKind: 'any',
+    defaultWeeks: null, minWeeks: null, maxWeeks: null,
+    description: 'A persistent pool of finished characters and weapons that can run alongside other banner types.' },
+  { id: 'limited', name: 'Limited banner', persistent: false, multiMember: false, itemKind: 'character',
+    defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
+    description: 'Feature one finished character for a limited number of weeks.' },
+  { id: 'weapon', name: 'Weapon banner', persistent: false, multiMember: false, itemKind: 'weapon',
+    defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
+    description: 'Feature one finished weapon for a limited number of weeks.' },
+  { id: 'beginner', name: 'Beginner banner', persistent: false, multiMember: true, itemKind: 'any',
+    defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
+    description: 'Choose a pool of finished characters and weapons for a timed beginner banner.' }
+];
+
+const EPSILON = 1e-8;
+const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
+const bannersOf = state => Array.isArray(state?.bans) ? state.bans : [];
+const itemsOf = state => Array.isArray(state?.items) ? state.items : [];
+const currentWeek = state => Math.floor(Math.max(0, Number.isFinite(state?.d) ? state.d : 0) / 7) + 1;
+const typeOf = kind => typeof kind === 'string' ? BANNER_TYPES.find(type => type.id === kind) : undefined;
+const validRate = rate => Number.isFinite(rate) && rate > 0 && rate <= 100;
+const isFinished = item => isRecord(item) && (item.done === 1 || item.done === true) &&
+  typeof item.t === 'string' && Object.hasOwn(RO, item.t);
+const matchesKind = (item, type) => type.itemKind === 'any' ||
+  (item.t[1] === 'w' ? 'weapon' : 'character') === type.itemKind;
+
+function poolIds(banner) {
+  return Array.isArray(banner?.pool) ? banner.pool : positiveInteger(banner?.item) ? [banner.item] : [];
+}
+
+function kindOf(state, banner) {
+  if (typeOf(banner?.kind)) return banner.kind;
+  if (!isRecord(banner) || (banner.kind !== undefined && banner.kind !== null)) return null;
+  const item = itemsOf(state).find(item => item?.id === (banner.item ?? poolIds(banner)[0]));
+  return item?.t?.[1] === 'w' ? 'weapon' : 'limited';
+}
+
+function liveJob(key, job) {
+  const validKey = /^[ur]:[1-9]\d*$/.test(key) ||
+    (key.startsWith('i:') && ASP.some(([aspect]) => aspect === key.slice(2)));
+  return validKey && isRecord(job) && Number.isFinite(job.need) && job.need > 0 &&
+    Number.isFinite(job.prog) && job.prog >= 0 && job.prog < job.need - EPSILON;
+}
+
+function bannerPlanningStatus(state) {
+  if (state?.ph === 2) {
+    if (!positiveInteger(state.lw)) return { editable: false, minWeek: null,
+      reason: 'Choose a launch week in Development → Overview before planning banners.' };
+    return { editable: true, minWeek: state.lw, reason: '' };
+  }
+  if (state?.ph === 3) {
+    const jobs = isRecord(state.jobs) ? state.jobs : {};
+    if (Object.entries(jobs).some(([key, job]) => liveJob(key, job))) {
+      return { editable: true, minWeek: currentWeek(state), reason: '' };
+    }
+    return { editable: false, minWeek: currentWeek(state),
+      reason: 'Start a live update, aspect improvement or roster production to edit the banner lineup.' };
+  }
+  return { editable: false, minWeek: null, reason: 'Banner planning opens during post-production.' };
+}
+
+function bannerState(state, banner) {
+  const type = typeOf(kindOf(state, banner));
+  if (!type || !positiveInteger(banner?.s) || (!type.persistent && !positiveInteger(banner.w)) ||
+      ![2, 3].includes(state?.ph)) return 'invalid';
+  // A delayed launch has not started any banner yet. Launch scheduling shifts
+  // these dates together before the game enters its live phase.
+  if (state.ph === 2 || currentWeek(state) < banner.s) return 'scheduled';
+  return type.persistent || currentWeek(state) < banner.s + banner.w ? 'active' : 'ended';
+}
+
+function bannerPool(state, banner) {
+  const type = typeOf(kindOf(state, banner));
+  if (!type) return [];
+  const seen = new Set();
+  return poolIds(banner).flatMap(id => {
+    if (!positiveInteger(id) || seen.has(id)) return [];
+    seen.add(id);
+    const item = itemsOf(state).find(item => item?.id === id);
+    return isFinished(item) && matchesKind(item, type) ? [item] : [];
+  });
+}
+
+function activeBanners(state) {
+  return bannersOf(state).filter(banner => bannerState(state, banner) === 'active' && bannerPool(state, banner).length > 0);
+}
+
+function intervalEnd(state, banner) {
+  return typeOf(kindOf(state, banner))?.persistent ? Infinity : banner.s + banner.w;
+}
+
+function overlapping(state, candidate, existingId) {
+  return bannersOf(state).some(banner => isRecord(banner) && banner.id !== existingId &&
+    kindOf(state, banner) === candidate.kind && positiveInteger(banner.s) &&
+    (typeOf(candidate.kind).persistent || positiveInteger(banner.w)) &&
+    candidate.s < intervalEnd(state, banner) && banner.s < intervalEnd(state, candidate));
+}
+
+function highestBannerId(state) {
+  return bannersOf(state).reduce((highest, banner) =>
+    positiveInteger(banner?.id) ? Math.max(highest, banner.id) : highest,
+  Number.isSafeInteger(state?.bid) && state.bid >= 0 ? state.bid : 0);
+}
+
+const saveError = error => ({ ok: false, error, cost: 0 });
+
+function saveBanner(state, input, editId) {
+  const planning = bannerPlanningStatus(state);
+  if (!planning.editable) return saveError(planning.reason);
+  if (!isRecord(input)) return saveError('Choose valid banner settings.');
+  if (editId !== undefined && !positiveInteger(editId)) return saveError('Choose an existing banner to edit.');
+  const existing = editId === undefined ? null : bannersOf(state).find(banner => banner?.id === editId);
+  if (editId !== undefined && !existing) return saveError('This banner no longer exists.');
+  const status = existing ? bannerState(state, existing) : null;
+  const activeStandard = status === 'active' && kindOf(state, existing) === 'standard';
+  if (existing && status !== 'scheduled' && !activeStandard) {
+    return saveError('Active and ended finite banners are locked. Plan a new banner for a later week.');
+  }
+  const kind = input.kind === undefined && existing ? kindOf(state, existing) : input.kind;
+  const type = typeOf(kind);
+  if (!type) return saveError('Choose a supported banner type.');
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  if (!name || name.length > 60) return saveError('Enter a banner name of up to 60 characters.');
+  const pool = input.pool === undefined && positiveInteger(input.item) ? [input.item] : input.pool;
+  if (!Array.isArray(pool) || !pool.length || pool.some(id => !positiveInteger(id)) || new Set(pool).size !== pool.length) {
+    return saveError('Choose at least one finished roster member without duplicate selections.');
+  }
+  if (!type.multiMember && pool.length !== 1) {
+    return saveError('This banner features exactly one finished ' + type.itemKind + '.');
+  }
+  if (input.item !== undefined && (!positiveInteger(input.item) || input.item !== pool[0])) {
+    return saveError('The featured item must match the first selected pool member.');
+  }
+  if (pool.some(id => {
+    const item = itemsOf(state).find(item => item?.id === id);
+    return !isFinished(item) || !matchesKind(item, type);
+  })) return saveError('Every selected member must be finished and match this banner type.');
+  const start = activeStandard && input.s === undefined ? existing.s : input.s;
+  if (!positiveInteger(start)) return saveError('Choose a whole-number starting week.');
+  if (!activeStandard && start < planning.minWeek) {
+    return saveError('The banner must start on or after week ' + planning.minWeek + '.');
+  }
+  if (type.persistent ? input.w !== undefined && input.w !== null :
+    !Number.isSafeInteger(input.w) || input.w < type.minWeeks || input.w > type.maxWeeks) {
+    return saveError(type.persistent ? 'Standard banners are persistent and do not have a duration.' :
+      'Choose a duration from 1 to 12 whole weeks.');
+  }
+  if (activeStandard && (kind !== 'standard' || start !== existing.s ||
+      (input.w !== undefined && input.w !== null))) {
+    return saveError('An active standard banner can change its name and pool; its starting week stays fixed.');
+  }
+  const rate = activeStandard ? existing.rate : state.gacha?.rate;
+  if (!validRate(rate)) return saveError('Configure a valid gacha rate before planning a banner.');
+  const candidate = { kind, name, pool: pool.slice(), item: pool[0], s: start, w: type.persistent ? null : input.w, rate };
+  if (overlapping(state, candidate, existing?.id)) {
+    return saveError('This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
+  }
+  const cost = existing ? 0 : C.bannerCost;
+  if (!Number.isFinite(state.cash) || (cost > 0 && state.cash < cost)) return saveError('The studio cannot afford this banner.');
+  if (existing) {
+    Object.assign(existing, candidate);
+    return { ok: true, banner: existing, cost: 0 };
+  }
+  const id = highestBannerId(state) + 1;
+  if (!positiveInteger(id)) return saveError('A new banner identifier could not be allocated.');
+  const banner = { id, ...candidate };
+  state.bans ??= [];
+  if (!Array.isArray(state.bans)) return saveError('The banner schedule is invalid.');
+  state.cash -= cost;
+  state.bid = id;
+  state.bans.push(banner);
+  return { ok: true, banner, cost };
+}
+
+function removeBanner(state, id) {
+  const planning = bannerPlanningStatus(state);
+  const error = message => ({ ok: false, error: message, refund: 0 });
+  if (!planning.editable) return error(planning.reason);
+  if (!positiveInteger(id)) return error('Choose an existing banner to remove.');
+  const banner = bannersOf(state).find(banner => banner?.id === id);
+  if (!banner) return error('This banner no longer exists.');
+  if (bannerState(state, banner) !== 'scheduled') return error('Only an unstarted banner can be removed.');
+  if (!Number.isFinite(state.cash)) return error('The studio balance is invalid.');
+  // Keep IDs monotonic after deletion so stale actions cannot remove a new plan
+  // that happens to reuse the old identifier and refund it a second time.
+  state.bid = highestBannerId(state);
+  state.bans = state.bans.filter(entry => entry !== banner);
+  state.cash += C.bannerCost;
+  return { ok: true, banner, refund: C.bannerCost };
+}
+
+function migrateBannerState(state) {
+  if (!Array.isArray(state.bans)) state.bans = [];
+  state.bans = state.bans.filter(isRecord);
+  let highest = highestBannerId(state);
+  const ids = new Set();
+  for (const banner of state.bans) {
+    if (!positiveInteger(banner.id) || ids.has(banner.id)) banner.id = ++highest;
+    ids.add(banner.id);
+    const kind = kindOf(state, banner);
+    if (!kind) continue;
+    banner.kind = kind;
+    banner.pool = [...new Set(poolIds(banner).filter(positiveInteger))];
+    if (!banner.pool.includes(banner.item)) banner.item = banner.pool[0];
+    const featured = itemsOf(state).find(item => item?.id === banner.item);
+    if (typeof banner.name !== 'string' || !banner.name.trim()) {
+      banner.name = (featured?.n ? featured.n + ' · ' : '') + typeOf(kind).name;
+      banner.name = banner.name.slice(0, 60);
+    }
+    if (kind === 'standard') banner.w = null;
+    if (!validRate(banner.rate)) banner.rate = validRate(state.gacha?.rate) ? state.gacha.rate : .8;
+  }
+  state.bid = Math.max(highest, highestBannerId(state));
+  return state;
+}
+
+function rescheduleLaunchBanners(state, oldWeek, newWeek) {
+  if (state?.ph !== 2 || !positiveInteger(oldWeek) || !positiveInteger(newWeek) || oldWeek === newWeek) return 0;
+  const delta = newWeek - oldWeek;
+  let changed = 0;
+  for (const banner of bannersOf(state)) {
+    if (!isRecord(banner) || !positiveInteger(banner.s)) continue;
+    banner.s = Math.max(newWeek, banner.s + delta);
+    changed++;
+  }
+  return changed;
+}
+
+export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners,
+  saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners };

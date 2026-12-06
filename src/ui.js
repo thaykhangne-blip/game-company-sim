@@ -8,7 +8,7 @@ import { news } from './simulation.js';
 import { save } from './storage.js';
 import { stageCatalog } from './design.js';
 import { designImpactCard, stageDesignSummary } from './design-ui.js';
-import { rosterCatalog, rosterProgress, rosterImpact } from './roster-production.js';
+import { rosterCatalog, rosterProgress } from './roster-production.js';
 import { rosterCard, rosterStageSummary } from './roster-production-ui.js';
 import { stageEditStatus } from './stage-edit.js';
 import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab } from './navigation.js';
@@ -16,6 +16,8 @@ import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
 import { trainingScreen } from './training-ui.js';
 import { updatesScreen } from './updates-ui.js';
+import { bannerScreen } from './banner-ui.js';
+import { updateCashFeedback } from './cash-feedback.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 
 function stageView(job, key) {
@@ -73,15 +75,16 @@ function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x, 3x or 10x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Complete at least one roster member before launch. Open Development → Roster to commission and configure a replacement.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview. You can also schedule banners now in Banners.':'Launching in week '+runtime.S.lw+'. Schedule banners in the meantime.';
- else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.s+b.w>wk())?'Keep players happy and watch your cash.':'No banner is scheduled. Open Banners to plan one.'}
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Complete at least one roster member before launch. Open Development → Roster to commission and configure a replacement.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':'Launching in week '+runtime.S.lw+'. Plan an optional launch lineup in Development → Banners.';
+ else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Development → Banners while a live development project is active.'}
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. Each choice affects workload, satisfaction and banner sales.';
  return'💡 '+t}
-function hud(){const g=runtime.S.g;if(!g){$('#top').innerHTML='';$('#hint').innerHTML='';return}
+function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
- $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i>'+esc(g.n)+'</div>'+T.map(t=>'<div class="st"><span>'+t[0]+' '+t[1]+'</span><b>'+t[2]+'</b></div>').join('')+
+ $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i>'+esc(g.n)+'</div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
  '<div style="margin-left:auto">'+['⏸','1x','3x','10x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
+ updateCashFeedback(runtime.S,$('#cash-feedback'));
  $('#hint').innerHTML=hint();const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
 const chk=(ok,t)=>'<div>'+(ok?'✅':'⬜')+' '+t+'</div>';
 const bars=(p,m,key='')=>'<div class="bar"'+(key?' data-progress="'+esc(key)+'"':'')+' role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(m?cl(p/m*100):0)+'"><i style="width:'+(m?cl(p/m*100):0)+'%"></i></div>';
@@ -183,7 +186,7 @@ function developmentOverview(){
  if(runtime.S.ph==0){const ok1=!missing().length,ok2=invSet(),ok4=runtime.S.cash>=planCost();
   return stepper()+'<div class="c"><h3>Pre-production checklist</h3>'+chk(ok1,'Hire the core team')+chk(ok2,'Choose an investment in each aspect’s sub-tab')+chk(ok4,'Cash covers the plan ('+$f(planCost())+')')+'<p class="mu">Set your budgets in Gameplay, Story, Art, Audio, Technology and Community. Roster production opens when you begin production. Banners unlock in post-production.</p><button class="bt on" onclick="beginProd()" '+(ok1&&ok2&&ok4?'':'disabled')+'>Begin production</button></div>'+developmentSummary()+team()}
  if(runtime.S.ph==1){const j=rosterTotals();return stepper()+'<div class="c"><h3>Production readiness</h3><p class="mu">Configure each aspect in its own sub-tab. Specialists share weekly capacity across approved stages.</p>'+chk(!!runtime.S.gacha&&!runtime.S.jobs.gacha,'Gacha system complete')+chk(!Object.keys(runtime.S.jobs).some(key=>key.startsWith('a:')),'All game aspects complete')+(runtime.S.items.length?'<p>Roster: '+j.prog.toFixed(1)+' / '+Number(j.need.toFixed(2))+' work points ('+runtime.S.items.filter(i=>i.done).length+' of '+runtime.S.items.length+' ready)</p>'+bars(j.prog,j.need,'roster:total'):'<p class="bad">Commission characters or weapons in the Roster sub-tab.</p>')+'<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open roster production</button><button class="bt" onclick="selectDevelopmentTab(\'gacha\')">Open gacha system</button><button class="bt on" onclick="toPost()" '+(prodDone()?'':'disabled')+'>Move to post-production</button></div></div>'+developmentSummary()+team()}
- if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Banners are unlocked: schedule them in Banners.</p></div>'+
+ if(runtime.S.ph==2){const q=runtime.S.jobs.qa;return stepper()+'<div class="c"><h3>Post-production</h3>'+chk(runtime.S.qa,'QA and polish ('+(q?q.prog.toFixed(0)+' / '+q.need:'done')+' pts)')+(q&&!runtime.S.qa?bars(q.prog,q.need)+stageView(q,'qa'):'')+chk(launchRosterReady(),'At least one completed roster member')+chk(runtime.S.mk!=null,'Pre-launch marketing')+chk(!!runtime.S.lw,'Launch date'+(runtime.S.lw?': week '+runtime.S.lw:''))+'<p class="mu">The game launches on the chosen week once QA and marketing are done and at least one roster member is complete. Resetting the framework requires a replacement roster member before launch. Plan an optional launch lineup in Development → Banners.</p><button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan launch banners</button></div>'+
   '<div class="c"><h3>Pre-launch marketing</h3>'+(runtime.S.mk==null?MK.map((m,i)=>'<button class="bt" onclick="setMk('+i+')" '+(runtime.S.cash<m[1]?'disabled':'')+'>'+m[0]+(m[1]?' '+$f(m[1]):'')+'</button>').join('')+'<p class="mu">More marketing means more players on launch day.</p>':'<b>'+MK[runtime.S.mk][0]+'</b>')+'</div>'+
   '<div class="c"><h3>Launch date</h3><p>Week <input id="launch-week" type="number" min="'+(wk()+1)+'" value="'+(runtime.S.ui.lw||runtime.S.lw||wk()+4)+'" style="width:80px" onchange="runtime.S.ui.lw=+this.value"> <button class="bt on" onclick="setLaunch()">'+(runtime.S.lw?'Change date':'Set date')+'</button></p><p class="mu">Now: week '+wk()+'. Pick a week after this one.</p></div>'+developmentSummary()+team()}
  return stepper()+'<div class="c"><h3>Live operations</h3><p class="mu">Follow player reception in Social, develop content in Updates, and spend release research points in Training.</p><div class="m"><div><span class="mu">Players</span><b>'+n(runtime.S.mau)+'</b></div><div><span class="mu">Satisfaction</span><b>'+(runtime.S.sat|0)+'%</b></div><div><span class="mu">Last week revenue</span><b>'+$f(runtime.S.lr)+'</b></div><div><span class="mu">Last week costs</span><b>'+$f(runtime.S.lc)+'</b></div><div><span class="mu">Research points</span><b>'+n(runtime.S.research?.points||0)+' RP</b></div></div><div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Develop an update</button><button class="bt" onclick="selectTab(\'training\')">Open Training</button><button class="bt" onclick="selectTab(\'social\')">View player reception</button></div></div>'+developmentSummary()+team();
@@ -193,6 +196,7 @@ function developmentScreen() {
   let content;
   if (devTab === 'overview') content = developmentOverview();
   else if (devTab === 'roster') content = V.ros();
+  else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'updates') content = liveWorkspace();
   else if (devTab === 'gacha') content = runtime.S.ph === 0 ? '<div class="c empty-state"><h3>Gacha development opens in production</h3><p>Begin production from Overview, then choose pull access, currency, rates, guarantees and the delivery approach for each gacha stage.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></div>' : gachaCard();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
@@ -201,44 +205,14 @@ function developmentScreen() {
 const V={
 dev:developmentScreen,
 ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
-ban() {
-  if (runtime.S.ph < 2) return '<div class="c"><h3>🔒 Banners are locked</h3><p>Banners unlock in post-production. Finish planning and production first.</p></div>';
-  const done = runtime.S.items.filter(item => item.done && item.r >= 4);
-  const minimum = runtime.S.ph === 3 ? wk() : runtime.S.lw;
-  const rows = [...runtime.S.bans].sort((a, b) => a.s - b.s).map(banner => {
-    const item = runtime.S.items.find(item => item.id === banner.item);
-    if (!item) return '';
-    const status = runtime.S.ph < 3 || wk() < banner.s ? 'Scheduled' : wk() < banner.s + banner.w ? 'Live' : 'Ended';
-    const quality = rosterImpact(item);
-    const signed = value => (value > 0 ? '+' : '') + value;
-    const reception = status === 'Live' && Number.isFinite(banner.startedDay)
-      ? Math.max(0, 7 - (runtime.S.d - banner.startedDay)) : null;
-    return '<p>' + item.e + ' <b>' + esc(item.n) + '</b> · week ' + banner.s + ' to ' + (banner.s + banner.w - 1) +
-      ' · ' + banner.rate + '% · <span class="mu">' + status + '</span> ' +
-      (status === 'Scheduled' ? '<button class="bt" onclick="cancelBan(' + banner.id + ')">Cancel</button>' : '') +
-      '<br><small class="mu">Item quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
-      ' reception pts' + (reception === null ? ' after seven live banner days' : reception ?
-        ' · feedback in ' + reception + ' day' + (reception === 1 ? '' : 's') : ' · feedback active') +
-      '.</small> <button class="bt" onclick="rosterDetails(' + item.id + ')">Quality report</button></p>';
-  }).join('');
-  const rate = runtime.S.gacha?.rate ?? .8;
-  const form = !minimum ? '<p class="mu">Set a launch date in Development first. Banners start on or after launch.</p>' :
-    !done.length ? '<p class="mu">Finish designing a character or weapon first.</p>' :
-    '<p>Featured <select id="bi">' + done.map(item => { const sales = rosterImpact(item).sales; return '<option value="' + item.id + '">' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ · ' + (sales > 0 ? '+' : '') + sales + '% item sales)</option>'; }).join('') +
-    '</select></p><p>Start week <input id="bs" type="number" min="' + minimum + '" value="' + (runtime.S.ui.bs >= minimum ? runtime.S.ui.bs : minimum) +
-    '" style="width:80px"> Duration <select id="bw"><option>1</option><option>2</option><option selected>3</option><option>4</option></select> weeks</p>' +
-    '<p>5★ rate: <b>' + rate + '%</b><br><span class="mu">Uses the rate approved in your gacha system. Completed development choices modify paid banner sales separately. The featured item’s released quality adds its own sales multiplier. Combat and polish feedback begins after seven live days while its banner remains active.</span></p>' +
-    '<button class="bt on" onclick="schedBan()">Schedule banner</button>' + (runtime.S.ui.err ? '<p class="bad">' + esc(runtime.S.ui.err) + '</p>' : '');
-  return designImpactCard() + '<div class="c"><h3>Schedule a banner (' + $f(C.bannerCost) + ')</h3>' + form +
-    '</div><div class="c"><h3>Banner calendar</h3>' + (rows || '<span class="mu">No banners yet.</span>') + '</div>';
-},
+ban:bannerScreen,
 social:socialScreen,
 training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',ban:'🎟 Banners',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.14 · Starting funds and roster randomization</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.15 · Banner planning and cash feedback</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   normalizeNavigation();
   const active = document.activeElement;
@@ -258,8 +232,7 @@ function R() {
   $('#wrap').style.gridTemplateColumns = 'minmax(0,1fr)';
   $('#wrap').style.gridTemplateRows = 'minmax(0,1fr)';
   $('#nav').innerHTML = Object.keys(TABS).map(key => '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
-    (runtime.tab === key ? 'aria-current="page" ' : '') + 'onclick="selectTab(\'' + key + '\')">' + TABS[key] +
-    (key === 'ban' && runtime.S.ph < 2 ? ' 🔒' : '') + '</button>').join('');
+    (runtime.tab === key ? 'aria-current="page" ' : '') + 'onclick="selectTab(\'' + key + '\')">' + TABS[key] + '</button>').join('');
   $('#main').innerHTML = !runtime.S.g && runtime.tab === 'dev' ? splash() : V[runtime.tab]();
   if (saveSelection) {
     const editor = $('#settings-save');

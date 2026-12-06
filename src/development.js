@@ -2,6 +2,7 @@ import { C, ASP, ASPECT_STAGES, INV, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
 import { initialLaunchRelease } from './releases.js';
+import { rescheduleLaunchBanners } from './banners.js';
 import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
@@ -22,8 +23,8 @@ function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cas
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
 function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
 function setMk(i){if(runtime.S.ph!=2||runtime.S.mk!=null||runtime.S.cash<MK[i][1])return;runtime.S.cash-=MK[i][1];runtime.S.mk=i;news('📣 Pre-launch marketing: '+MK[i][0]+'.');R();hud()}
-function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!(w>wk()))return;runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
-function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
+function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Number.isSafeInteger(w)||!(w>wk()))return;rescheduleLaunchBanners(runtime.S,runtime.S.lw,w);runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
+function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady())return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.ph=3;runtime.S.mau=1e3+MK[runtime.S.mk][2]+avgQ()*1500;runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction);
  const release=initialLaunchRelease(runtime.S);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
  modal('🚀 Launch day','<b>'+esc(runtime.S.g.logo)+' '+esc(runtime.S.g.n)+'</b> is live with '+n(runtime.S.mau)+' players. You earned <b>'+(release?.researchPoints||0)+' research points</b>. Spend them in Training to unlock new content, develop updates in Development, and follow reviews in Social.',[['Let\'s go',()=>{}]]);return true}

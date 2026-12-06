@@ -6,6 +6,7 @@ import { migrateRosterState } from './roster-production.js';
 import { migrateReleaseState } from './releases.js';
 import { normalizeSettings } from './settings.js';
 import { normalizeNavigation, selectTab } from './navigation.js';
+import { BANNER_TYPES, migrateBannerState, activeBanners } from './banners.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -36,6 +37,16 @@ function validJob(job, key) {
   return Array.isArray(job.roles) && job.roles.every(hasRole);
 }
 
+function validBanner(banner) {
+  if (!record(banner) || !integer(banner.id) || banner.id < 1 || !integer(banner.item) || banner.item < 1 ||
+      !integer(banner.s) || banner.s < 1 || !finite(banner.rate) || banner.rate <= 0 || banner.rate > 100) return false;
+  if (banner.kind != null && !BANNER_TYPES.some(type => type.id === banner.kind)) return false;
+  if (banner.kind === 'standard' ? banner.w !== null : !integer(banner.w) || banner.w < 1) return false;
+  if (!optional(banner.name, value => typeof value === 'string') || !optional(banner.pool, pool =>
+      Array.isArray(pool) && pool.length > 0 && pool.every(id => integer(id) && id > 0) && new Set(pool).size === pool.length)) return false;
+  return ['startedDay', 'hype', 'dailyRevenue'].every(key => optional(banner[key], nonnegative));
+}
+
 function validCoreState(state) {
   if (!record(state) || !Number.isInteger(state.ph) || state.ph < 0 || state.ph > 3 ||
       !finite(state.cash) || !Number.isSafeInteger(state.rs) || !integer(state.d) ||
@@ -52,9 +63,7 @@ function validCoreState(state) {
   if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && validProduction(item.production))) return false;
-  if (!state.bans.every(banner => record(banner) && integer(banner.id) && banner.id > 0 &&
-      integer(banner.item) && banner.item > 0 && integer(banner.s) && banner.s > 0 &&
-      integer(banner.w) && banner.w > 0 && finite(banner.rate) && banner.rate > 0 && banner.rate <= 100) ||
+  if (!state.bans.every(validBanner) ||
       !state.hist.every(record) || !state.posts.every(post => record(post) && typeof post.t === 'string')) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
@@ -112,6 +121,8 @@ function load(json) {
     migrateStages();
     migrateDesignState(state);
     migrateRosterState(state);
+    migrateBannerState(state);
+    state.activeBannerIds = activeBanners(state).map(banner => banner.id);
     normalizeSettings(state);
     migrateReleaseState(state);
     if (state.ph >= 2 && !state.gacha) {
