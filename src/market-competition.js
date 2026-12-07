@@ -97,15 +97,20 @@ function marketCompetition(state) {
     const age = day - event.day;
     const kindWeight = event.kind === 'major' ? 1.4 : event.kind === 'story' ? 1.0 :
       event.kind === 'event' ? .9 : .75;
-    return { ...event, weight: kindWeight * (1 - age / (daysBack + 1)) * affinity(studio),
+    // Rival releases outperforming their baseline sales draw more attention.
+    const momentum = clamp(rivalDailyRevenue(studio, day) / studio.base, .7, 1.5);
+    return { ...event, momentum: rounded(momentum),
+      weight: kindWeight * (1 - age / (daysBack + 1)) * affinity(studio) * momentum,
       themeMatch: !!theme && studio.theme === theme,
       mechanicsMatch: !!mechanics && studio.mechanics === mechanics };
   });
   const bannerRows = campaigns.map(campaign => {
     const studio = MARKET_STUDIOS.find(row => row.id === campaign.studioId);
     const age = day - campaign.startDay;
-    return { ...campaign, weight: (campaign.kind === 'special' ? .9 : .63) *
-      (1 - Math.min(age, 20) / 48) * affinity(studio),
+    const momentum = clamp(rivalDailyRevenue(studio, day) / studio.base, .7, 1.5);
+    return { ...campaign, momentum: rounded(momentum),
+      weight: (campaign.kind === 'special' ? .9 : .63) *
+      (1 - Math.min(age, 20) / 48) * affinity(studio) * momentum,
       themeMatch: !!theme && studio.theme === theme };
   });
   const newestPlayerRelease = (state?.releases || []).filter(release =>
@@ -126,6 +131,8 @@ function marketCompetition(state) {
     pressure < .7 ? 'Competitors are relatively quiet. Prepare your next update while demand is available.' :
     newestPlayerRelease ? 'Your recent update is helping defend your audience. Watch retention, and keep the next release on schedule.' :
     ownBanners ? 'Your banner is helping retain collectors. Create your next update and add fresh features or events.' :
+    strongest?.startDay == null && strongest?.momentum >= 1.12 ?
+      'A rival release is outperforming its usual sales. Create a new update, prioritize the current player demand and test it before launch.' :
     strongest?.kind === 'limited' || strongest?.kind === 'special' || strongest?.kind === 'weapon' ||
       strongest?.kind === 'rerun' ?
       'A rival banner is competing for collectors. Plan an update, then feature a developed character after Release QA.' :
