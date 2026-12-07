@@ -137,10 +137,11 @@ test('advisor recommendations identify next actions and link to the correct Live
   assert.equal(recommendation.nextTab,'overview');
   assert.match(recommendation.steps.join(' '),/Live Operations/);
   assert.doesNotMatch(recommendation.steps.join(' '),/Operations → Projects/);
-  fields.set('#advisor-result-updates',{innerHTML:''});
+  fields.set('#advisor-chat-root',{innerHTML:''});
   assert.equal(askStudioAdvisor('updates'),true);
-  assert.match(fields.get('#advisor-result-updates').innerHTML,/What to do next/);
-  assert.match(fields.get('#advisor-result-updates').innerHTML,/Open Overview/);
+  assert.match(fields.get('#advisor-chat-root').innerHTML,/What to do next/);
+  assert.match(fields.get('#advisor-chat-root').innerHTML,/Open Overview/);
+  assert.equal(state.advisorChat.messages.at(-1).actionTab,'overview');
   assert.equal(createUpdatePlan(state,'Planned patch','major').ok,true);
   assert.notEqual(recommendUpdate(state).nextTab,'overview');
 });
