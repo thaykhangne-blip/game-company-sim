@@ -164,30 +164,32 @@ function liveProjectDashboard(state) {
   const plans = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
   const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
   const plan = focused || plans[0];
-  if (!plan) return '';
   const board = liveProjectReadiness(state);
-  const version = previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind);
+  const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind) : null;
   const rings = board.tiles.map(tile =>
     '<button type="button" class="readiness-circle-tile' +
-    (tile.percent === 100 ? ' is-complete' : '') + (tile.pending ? ' has-pending' : '') +
-    '" data-live-readiness="' + tile.id + '" style="--readiness-progress:' +
-    tile.percent + '%" onclick="selectLiveTab(\'' + tile.id + '\')" aria-label="' +
-    esc(tile.label + ': ' + tile.percent + '% complete; open ' + tile.label) + '">' +
+    (tile.pending ? ' has-pending' : '') +
+    '" data-live-readiness="' + tile.id + '" onclick="selectLiveTab(\'' + tile.id + '\')" aria-label="' +
+    esc(tile.label + ': ' + tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
+      '; open ' + tile.label) + '">' +
     '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
-    tile.percent + '%</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
+    tile.count + '</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
     esc(tile.label) + '</span><span class="readiness-circle-status">' +
-    esc(tile.status) + '</span>' +
+    (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
+      (tile.pending ? ' · ' + tile.pending + ' need approval' : '') : 'No active work') +
+    '</span>' +
     (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
-  return '<section class="c readiness-dashboard live-release-readiness" aria-label="Release production readiness">' +
-    '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">NEXT VERSION</small>' +
-    '<h3>Production readiness · v' + esc(version) + '</h3>' +
-    '<p class="mu"><b>' + esc(plan.name) + '</b> · ' +
-    (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
-      'Legacy content-based update') +
-    '. Select a ring to work in its dedicated Live tab. Package completed content before Release QA.</p>' +
-    '</div><div class="readiness-overall"><strong>' + board.percent +
-    '%</strong><small>' + board.active + ' active item' + (board.active === 1 ? '' : 's') +
+  return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
+    '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">LIVE OPERATIONS</small>' +
+    '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
+    '<p class="mu">' + (plan ? '<b>' + esc(plan.name) + '</b> · ' +
+      (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
+        'Legacy content-based update') + '. ' : '') +
+    'Each circle counts active projects in its category. There is no minimum content requirement to plan an update. ' +
+    'Select a circle to open its Live Operations tab.</p>' +
+    '</div><div class="readiness-overall"><strong>' + board.active +
+    '</strong><small>active item' + (board.active === 1 ? '' : 's') +
     '</small></div></div><div class="readiness-circle-grid">' + rings + '</div>' +
     (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
       ' production stage(s) awaiting a decision.</p>' : '') +
