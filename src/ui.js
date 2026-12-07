@@ -213,7 +213,8 @@ function aspectContent(aspect) {
 }
 function aspects(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
-  return (aspectKey ? '' : gachaCard()) + selected.map(aspectContent).join('');
+  return (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
+    (aspectKey ? '' : gachaCard()) + selected.map(aspectContent).join('');
 }
 function pendingMark(count) {
   return count > 0 ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '';
@@ -416,9 +417,7 @@ function readinessPreproduction() {
     '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Choose your world theme</legend>' +
     '<p class="mu">Your theme defines the setting and helps determine launch audience fit.</p>' +
     conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Set up core mechanics</legend>' +
-    '<p class="mu">Choose the gameplay format for your gacha RPG.</p>' +
-    conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</fieldset></div>' +
+    '<div class="workspace-actions"><button type="button" class="bt" onclick="selectDevelopmentTab(\'gameplay\')">Configure core RPG mechanics in Gameplay</button></div></div>' +
     '<div class="workspace-actions"><button class="bt on" onclick="beginProd()" ' +
     (concept.ready && haveStaff && planned && affordable ? '' : 'disabled') + '>Begin production</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'staff\')">Hire specialists</button></div></section>';
@@ -526,7 +525,7 @@ function developmentScreen() {
 }
 const V={
 dev:developmentScreen,
-ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
+ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Starting roster requirement: 3 developed 5★ characters and 5 developed 4★ characters; weapons do not count. Current: '+esc(launchRosterSummary(launchRosterStatus(runtime.S)))+'. Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
 ban:bannerScreen,
 social:socialScreen,
 training:trainingScreen,
