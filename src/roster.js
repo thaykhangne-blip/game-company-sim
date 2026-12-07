@@ -9,7 +9,8 @@ import { recordFinance } from './finance-model.js';
 import { selectTab, selectTrainingTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
-import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature } from './roster-language.js';
+import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature, rosterQuickOptions } from './roster-language.js';
+import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
 import { characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
   readRosterCommissionPlan, refreshRosterCommissionExplanations } from './roster-commission-ui.js';
@@ -219,6 +220,39 @@ function refreshRosterCommissionPlan() {
 function refreshCharacterCommissionPlan() {
   return (activeRosterDraft('5c') || activeRosterDraft('4c')) ?
     refreshRosterCommissionPlan() : false;
+}
+function applyRosterCommissionPreset(key, preset) {
+  if (!['character', 'weapon', 'paired'].includes(key) ||
+      !['balanced', 'quality', 'collector', 'fast'].includes(preset)) return false;
+  const type = ['5c', '4c', '5w', '4w'].find(t => activeRosterDraft(t));
+  if (!type || (key === 'weapon' ? type[1] !== 'w' : type[1] !== 'c') ||
+      (key === 'paired' && !$('#r-add-signature')?.checked)) return false;
+  const kind = key === 'character' ? 'character' : 'weapon';
+  const prefix = key === 'character' ? 'roster' : key === 'weapon' ? 'roster-weapon' : 'roster-paired';
+  const changes = [];
+  for (const [index, stage] of ROSTER_PIPELINES[kind].entries()) {
+    const optField = $('#' + prefix + '-plan-option-' + index);
+    const priorityField = $('#' + prefix + '-plan-priority-' + index);
+    if (!optField || !priorityField) return false;
+    const { featured } = rosterQuickOptions(stage.options);
+    const option = preset === 'quality' ? featured[1] :
+      preset === 'collector' ? featured[2] :
+      preset === 'fast' ?
+        [...stage.options].sort((a, b) => a.work - b.work || a.cost - b.cost)[0] :
+        stage.options[0];
+    const priorityId = preset === 'quality' ? 'quality-focus' :
+      preset === 'collector' ? 'collector-focus' :
+      preset === 'fast' ? 'fast-delivery' : 'balanced';
+    changes.push({ optField, priorityField, optionId: option.id, priorityId });
+  }
+  for (const entry of changes) {
+    entry.optField.value = entry.optionId;
+    entry.priorityField.value = entry.priorityId;
+  }
+  const valid = refreshRosterCommissionPlan();
+  const selector = $('#' + prefix + '-plan-preset');
+  if (selector) selector.value = preset;
+  return valid;
 }
 function toggleHeroSignature(type) {
   if (type?.[1] !== 'c' || !activeRosterDraft(type)) return false;
@@ -630,5 +664,6 @@ function delItem(t) {
 }
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
-  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
+  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
+  applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, addItem, commission, rosterDetails, delItem };
