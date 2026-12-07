@@ -76,9 +76,14 @@ function feedOrder(state) {
   const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post => post && typeof post.t === 'string');
   if (state.ui?.socialFeed === 'latest') return posts.slice().sort((a, b) => (b.day ?? -1) - (a.day ?? -1) ||
     (b.id ?? 0) - (a.id ?? 0));
-  // The default feed preserves the simulation's existing chronological order:
-  // newer content is already unshifted, and archived items retain their order.
-  return posts;
+  // "For you" ranks discussion by fictional engagement, with a recency
+  // bonus. Archived content is still visible below newer community activity.
+  const score = post => post.socialVersion === 1
+    ? Math.min(5000, (post.likes || 0) + (post.reposts || 0) * 3) +
+      Math.max(0, 100 - Math.max(0, (state.d || 0) - (post.day || 0)) * 4)
+    : 0;
+  return posts.slice().sort((a, b) => score(b) - score(a) || (b.day ?? -1) - (a.day ?? -1) ||
+    (b.id ?? 0) - (a.id ?? 0));
 }
 function topicTrends(state) {
   const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys);
