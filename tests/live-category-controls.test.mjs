@@ -98,7 +98,8 @@ test('readiness appears only in Release Planner and eight tabs exclude Projects 
     ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'banners', 'qa']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create new update/);
-  assert.doesNotMatch(noPlan, /data-live-readiness=/);
+  assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 5,
+    'the five Live Operations categories are always available without an update');
   const overview = tab(state, 'overview');
   assert.match(overview, /openNewLiveUpdate\(\)/);
   assert.doesNotMatch(overview, /data-live-readiness=/);
