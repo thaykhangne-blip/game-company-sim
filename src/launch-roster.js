@@ -15,10 +15,13 @@ function launchRosterStatus(state) {
     ready: remainingFiveStar === 0 && remainingFourStar === 0
   };
 }
+function launchRosterNeedsAttention(state) {
+  return !!state?.g && (state.ph === 1 || state.ph === 2) && !launchRosterStatus(state).ready;
+}
 function launchRosterSummary(status) {
   return '5★ characters ' + status.fiveStar + '/' + status.requiredFiveStar +
     ' · 4★ characters ' + status.fourStar + '/' + status.requiredFourStar;
 }
 
 export { REQUIRED_FIVE_STAR_CHARACTERS, REQUIRED_FOUR_STAR_CHARACTERS,
-  launchRosterStatus, launchRosterSummary };
+  launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention };
