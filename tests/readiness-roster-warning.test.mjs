@@ -54,7 +54,7 @@ test('Post-production Roster warning remains until launch counts are complete, t
 });
 
 const rosterSubtab = html => {
-  const match = html.match(/<button[^>]*onclick="selectDevelopmentTab\\('roster'\\)"[^>]*>[\\s\\S]*?<\\/button>/);
+  const match = html.match(/<button[^>]*onclick="selectDevelopmentTab\('roster'\)"[^>]*>[\s\S]*?<\/button>/);
   assert.ok(match, 'Development Roster subtab is still available');
   return match[0];
 };
@@ -65,9 +65,9 @@ test('Development Roster subtab and parent both warn about launch quota without 
   state.jobs = {};
   state.items = [{ id: 1, t: '5c', done: 1, n: 'One five-star', need: 20 }];
   const missing = rosterSubtab(developmentScreen());
-  assert.match(missing, /Roster<span class="pending-design-mark" aria-hidden="true">!<\\/span>/);
+  assert.match(missing, /Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
   assert.match(missing, /aria-label="Roster: Launch roster incomplete/);
-  assert.match(missing, /5★ characters 1\\/3 · 4★ characters 0\\/5/);
+  assert.match(missing, /5★ characters 1\/3 · 4★ characters 0\/5/);
   assert.doesNotMatch(missing, /design approval/i);
   assert.deepEqual(pendingDesignTabs(state), {}, 'no stage designs are waiting');
   R();
@@ -99,7 +99,7 @@ test('Roster subtab stays marked for actual unapproved stage even after launch q
   assert.equal(pending.roster, 1);
   const button = rosterSubtab(developmentScreen());
   assert.match(button, /pending-design-mark/);
-  assert.match(button, /Roster: 1 design approval\\(s\\) required/);
+  assert.match(button, /Roster: 1 design approval\(s\) required/);
   assert.doesNotMatch(button, /Launch roster incomplete/);
   state.jobs['r:33'].stages[0].approved = true;
   assert.doesNotMatch(rosterSubtab(developmentScreen()), /pending-design-mark/);
