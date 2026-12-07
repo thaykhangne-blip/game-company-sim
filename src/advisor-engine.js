@@ -269,7 +269,7 @@ function recommendBannerLineup(state, kind = 'limited') {
       'Save Limited and Special characters for featured banners when possible.' :
     kind === 'beginner' ? 'Prefer accessible Standard characters and useful four-star options to help new players.' :
     kind === 'limited' ? tier === 'special' ?
-      featured.n + ' is tagged Special (Archon-tier), making this a strong marquee candidate for a limited run.' :
+      featured.n + ' is tagged Special, making this a strong marquee candidate for a limited run.' :
       tier === 'limited' ? featured.n + ' is tagged Limited and suits a dedicated featured banner.' :
       'A Standard character is available, but commission a Limited or Special hero for a stronger themed debut.' :
       owner ? 'This weapon is linked to ' + owner.n + ' (' + characterBannerTierLabel(owner) +
