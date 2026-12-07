@@ -43,6 +43,7 @@ test('active live projects are calculated from actual stages, with pending alert
   assert.match(liveProjectDashboard(state), /openLiveProject\('update',2\)/);
   state.jobs['u:1'].prog = 10;
   assert.equal(liveProjectReadiness(state).pending, 2, 'future stage blocks only after it becomes current');
+  state.ui.liveTab = 'projects';
   assert.match(liveScreen(), /Project production readiness/);
   assert.match(liveScreen(), /id="live-projects"/);
 });
