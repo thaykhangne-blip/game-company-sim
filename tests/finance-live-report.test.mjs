@@ -76,7 +76,8 @@ test('old saves migrate from available ledger entries without inventing earlier 
   assert.equal(runtime.S.finance.revenueDays['70'], 50);
   assert.equal(runtime.S.finance.revenueDays['71'], 75);
   assert.equal(financeRevenueSeries(runtime.S, 'day').latest.value, 75);
-  assert.equal(financeRevenueSeries(runtime.S, 'day').points[0].value, 0);
+  assert.equal(financeRevenueSeries(runtime.S, 'day').points[0].value, null,
+    'old saves must not invent unknown daily sales before tracked ledger coverage');
   assert.equal(financeRevenueSeries(runtime.S, 'year').latest.value, 125);
   const invalid = structuredClone(runtime.S);
   invalid.finance.revenueDays['72'] = Infinity;
