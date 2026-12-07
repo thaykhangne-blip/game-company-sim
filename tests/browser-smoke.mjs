@@ -139,6 +139,43 @@ try {
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
     true, 'new games open Development, not a stale saved workspace');
 
+  // All seven workspaces must align near the viewport edges at large sizes,
+  // not center headers and sub-navigation in a narrower 1700px column.
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
+  const wideWorkspaces = await evaluate(`(() => {
+    const tabs = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
+    const layouts = tabs.map(tab => {
+      window.selectTab(tab);
+      const main = document.querySelector('#main');
+      const roots = [...main.children].filter(element => {
+        const rect = element.getBoundingClientRect();
+        return getComputedStyle(element).display !== 'none' && rect.height > 0;
+      });
+      return { tab, available: main.clientWidth, roots: roots.map(element => ({
+        tag: element.tagName, width: element.getBoundingClientRect().width
+      })) };
+    });
+    window.selectTab('dev');
+    return layouts;
+  })()`);
+  for (const layout of wideWorkspaces) {
+    assert.ok(layout.roots.length >= 2, layout.tab + ' renders a header and content');
+    for (const root of layout.roots) {
+      assert.ok(root.width >= layout.available * .96,
+        layout.tab + ' ' + root.tag + ' must fill the workspace: ' + JSON.stringify(layout));
+      assert.ok(root.width <= layout.available + 2,
+        layout.tab + ' ' + root.tag + ' cannot overflow its main content viewport');
+    }
+  }
+  await evaluate('window.selectTab("live")');
+  await mkdir('artifacts/browser-smoke', { recursive: true });
+  const desktopWorkspace = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/desktop-live-full-width.png',
+    Buffer.from(desktopWorkspace.data, 'base64'));
+  await evaluate('window.selectTab("dev")');
+
   // Focus a workspace button and activate it via Enter, not a synthetic click.
   await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Finance")).focus()');
   await key('Enter');
