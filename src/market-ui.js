@@ -124,7 +124,7 @@ function marketScreen() {
     '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>' +
     '<div class="subnav" role="group" aria-label="Market sections">' +
     MARKET_TABS.map(([id, name]) => '<button type="button" class="subnav-button ' +
-      (selected === id ? 'active' : '') + '" aria-pressed="' + (selected === id) +
+      (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) +
       '" onclick="selectMarketTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
     '</div><div class="market-screen">' +
     (selected === 'releases' ? marketCalendar(state) :
