@@ -12,6 +12,8 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
+import { eventCalendarScreen } from './live-events-ui.js';
+import { livePromotionsScreen } from './live-promotions-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
@@ -20,7 +22,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['banners', 'Banners']];
+  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -254,6 +256,7 @@ function liveContentWorkspace(state, category) {
       'Create fixes, story chapters and new game features.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
     action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'new feature') + '</button></div>' +
+    (isEvent ? eventCalendarScreen(state) : '') +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
@@ -376,6 +379,7 @@ function liveScreen() {
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
+    selected === 'promotions' ? livePromotionsScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
     liveOverview(state);
