@@ -13,6 +13,7 @@ import { createUpdatePlan, saveReleasePlan, availableReleaseContent, releaseRead
   startReleaseQA, completeReleaseQA, publishReleasePlan, cancelReleasePlan } from '../src/release-planning.js';
 
 function preparedPatch(state, id = 1) {
+  state.updates ||= [];
   state.updates.push({ id, type: 'patch', name: 'Stability improvements', bonus: 3, done: false });
   const job = { need: 10, prog: 10, roles: ['eng'], lb: 'Stability improvements',
     designGroup: 'update:patch', releaseManaged: true };
