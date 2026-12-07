@@ -502,7 +502,7 @@ test('new characters configure and approve all eight development stages inside t
   assert.equal(refreshCharacterCommissionPlan(), true);
   assert.deepEqual(ledger(state), before, 'changing a stage choice never charges or creates a job');
   assert.match(fields.get('#roster-plan-total').textContent, /8 development stages approved/);
-  assert.match(fields.get('#roster-plan-option-help-0').textContent, /personal|story/i);
+  assert.match(fields.get('#roster-plan-option-help-0').textContent, /emotional past|strong goal/i);
   assert.ok(fields.get('#rq').innerHTML.includes($f(base.cost + extra)));
   mc(0);
   assert.equal(runtime.modalOpen, false);
