@@ -20,7 +20,8 @@ import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner, 
   moveBannerCalendar, resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
-import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
+import { reactToPost, socialFeedSelection, toggleSocialReplies, respondToSocialPost,
+  reactToSocialReply, voteSocialPoll as voteSocialPollModel, socialTopicSelection } from './social-model.js';
 import { setReviewSort } from './app-store-ui.js';
 import { setCriticVersion } from './critic-model.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
@@ -39,6 +40,10 @@ Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startSta
 function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
 function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }
+function setSocialTopic(topic) { const ok = socialTopicSelection(runtime.S, topic); if (ok) R(); return ok; }
+function reactSocialReply(id, index) { const ok = reactToSocialReply(runtime.S, id, index); if (ok) R(); return ok; }
+function respondSocialPost(id, tone) { const ok = respondToSocialPost(runtime.S, id, tone); if (ok) { R(); hud(); } return ok; }
+function voteSocialPoll(id, index) { const ok = voteSocialPollModel(runtime.S, id, index); if (ok) R(); return ok; }
 function setStoreReviewSort(sort) { const ok = setReviewSort(runtime.S, sort); if (ok) R(); return ok; }
 function changeCriticVersion(version) {
   const ok = setCriticVersion(runtime.S, version);
@@ -54,7 +59,8 @@ function openStoreVersionHistory() {
   }
   return !!section;
 }
-Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort,
+Object.assign(window, { reactSocialPost, reactSocialReply, respondSocialPost, voteSocialPoll,
+  toggleSocialThread, setSocialFeed, setSocialTopic, setStoreReviewSort,
   changeCriticVersion, openStoreVersionHistory });
 function setStudioPostType(type) {
   if (!STUDIO_POST_TYPES.some(item => item.id === type)) return false;
