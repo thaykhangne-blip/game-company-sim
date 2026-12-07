@@ -14,7 +14,9 @@ test('Features includes patch, chapter and feature commissions but not seasonal 
   assert.match(html, /data-live-project-type="chapter"/);
   assert.match(html, /data-live-project-type="feature"/);
   assert.doesNotMatch(html, /data-live-project-type="event"/);
-  assert.match(html, /Commission new feature/);
+  assert.match(html, /Feature catalog/);
+  assert.match(html, /data-feature-group="quality"/);
+  assert.match(html, /<table class="feature-table"/);
   assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
 });
 
@@ -93,10 +95,10 @@ test('Release QA status and Start QA control live in Release Planner', t => {
   assert.doesNotMatch(tab(state, 'features'), /startReleasePlanQA/);
 });
 
-test('readiness appears only in Release Planner and eight tabs exclude QA, Projects and History', t => {
+test('readiness remains in Release Planner and nine tabs include Promotions but exclude QA', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners']);
+    ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'promotions', 'banners']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create new update/);
   assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 6,
