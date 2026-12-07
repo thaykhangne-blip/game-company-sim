@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { UPDATE_TYPES, LIVE_FEATURES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
@@ -25,7 +26,7 @@ function researchRequirement(type) {
 function updateCard(type) {
   const state = runtime.S, update = UPDATE_TYPES[type], researchAllowed = canDevelopLive(state, type),
     allowed = researchAllowed && canCommissionForRelease(state);
-  const quote = researchProductionQuote(state, type, update.cost, update.need);
+  const quote = researchProductionQuote(state, type, developmentCost(state, update.cost), update.need);
   return '<section class="c workspace-panel" data-live-project-type="' + esc(type) + '"><h3>' + esc(update.name) + '</h3><p class="mu">' +
     UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
     ' work points · ' + update.stages.length + ' stages</p>' +
@@ -41,7 +42,7 @@ function updateCard(type) {
 function featureCards() {
   const state = runtime.S, update = UPDATE_TYPES.feature,
     researchAllowed = canDevelopLive(state, 'feature'), allowed = researchAllowed && canCommissionForRelease(state);
-  const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
+  const quote = researchProductionQuote(state, 'feature', developmentCost(state, update.cost), update.need);
   return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Build new gameplay features, from concept to testing.</p>' +
     (!researchAllowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
@@ -65,7 +66,7 @@ function eventPresetCards() {
     (!researched ? researchRequirement('event') : '') +
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_EVENT_PRESETS.map(preset => {
-      const quote = researchProductionQuote(state, 'event', preset.cost, preset.need);
+      const quote = researchProductionQuote(state, 'event', developmentCost(state, preset.cost), preset.need);
       return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
         preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
         '<p class="mu">' + esc(preset.description) + '</p>' +
@@ -83,7 +84,7 @@ function cosmeticPresetCards() {
     '<p class="mu">Select a product. Outfits and weapon looks require a released roster member.</p>' +
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_COSMETIC_PRESETS.map(preset => {
-      const quote = researchProductionQuote(state, 'cosmetic', preset.cost, preset.need);
+      const quote = researchProductionQuote(state, 'cosmetic', developmentCost(state, preset.cost), preset.need);
       const eligible = !preset.target ? [] : released.filter(item =>
         item.t?.endsWith(preset.target === 'character' ? 'c' : 'w'));
       return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
