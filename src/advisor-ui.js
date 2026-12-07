@@ -161,7 +161,8 @@ function summarize(context, data) {
   if (context === 'marketing') return { title: r.name, reason: r.reason,
     details: 'Recommended campaign only. Choose and commit it separately to pay.' };
   if (context === 'updates') return { title: r.name, reason: r.reason,
-    details: 'Start it manually in Live Operations → Projects.' };
+    details: 'Estimated commission: ' + $f(r.cost) + ' · ' + r.need + ' work points.',
+    steps: r.steps || [], nextTab: r.nextTab };
   if (context === 'framework') return { title: r.name, reason: r.reason,
     details: 'Loading a preset only fills the current editor. Saving remains manual.' };
   if (context === 'savings') return { title: 'Set aside ' + $f(r.amount),
@@ -200,9 +201,15 @@ function askStudioAdvisor(context, target = '') {
       ' · ' + esc(skillNote(status)) + '</small></div>' +
     '<p>' + esc(text.reason) + '</p>' +
     (text.details ? '<p class="mu">' + esc(text.details) + '</p>' : '') +
+    (text.steps?.length ? '<div class="advisor-next-steps"><strong>What to do next</strong><ol>' +
+      text.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div>' : '') +
     '<div class="advisor-actions">' +
+    (context === 'updates' && ['overview','features','events'].includes(text.nextTab) ?
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'' + text.nextTab + '\')">Open ' +
+      (text.nextTab === 'overview' ? 'Overview' : text.nextTab === 'events' ? 'Events' : 'Features') +
+      '</button>' : '') +
     (canApply ? '<button type="button" class="bt on" onclick="applyStudioAdvisor()">Apply to editor</button>' : '') +
-    '<span class="mu">Suggestions are simulated. Review the quote; nothing is purchased or approved by asking.</span>' +
+    '<span class="mu">Advice only — no changes or purchases are made.</span>' +
     '</div></div>';
   return true;
 }
