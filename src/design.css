@@ -723,3 +723,16 @@
 .advisor-toolbar>.bt{align-self:stretch}
 .advisor-advice{padding:11px}}
 @media(prefers-reduced-motion:reduce){.advisor-call{transition:none!important}}
+
+
+/* One-time production planning */
+.design-plan-cta { align-items: center; flex-wrap: wrap; margin: 12px 0; gap: 12px; }
+.design-plan-dialog #design-plan-editor { display: grid; gap: 12px; }
+.design-plan-dialog #design-plan-strategy { width: 100%; }
+.design-plan-dialog .design-plan-details { border: 1px solid var(--line, #57607955); border-radius: 12px; padding: 12px; }
+.design-plan-dialog .design-plan-stage-list { display: grid; gap: 12px; margin-top: 12px; }
+.design-plan-dialog .design-plan-stage { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; padding: 12px; border: 1px solid var(--line, #57607955); border-radius: 10px; }
+.design-plan-dialog .design-plan-stage small { display: block; margin-top: 4px; opacity: .75; }
+.design-plan-dialog .design-plan-stage label { display: grid; gap: 5px; font-size: .86rem; }
+.design-plan-dialog .design-plan-stage select { width: 100%; min-width: 0; }
+@media (max-width: 680px) { .design-plan-dialog .design-plan-stage { grid-template-columns: 1fr; } }

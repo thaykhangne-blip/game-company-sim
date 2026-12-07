@@ -13,6 +13,7 @@ import { designImpactCard, stageDesignSummary } from './design-ui.js';
 import { rosterCatalog, rosterProgress } from './roster-production.js';
 import { rosterCard, rosterStageSummary } from './roster-production-ui.js';
 import { stageEditStatus } from './stage-edit.js';
+import { pendingDesignStages } from './design-plan.js';
 import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab, selectDevelopmentTab, pendingDesignTabs } from './navigation.js';
 import { pendingDecision } from './pending-decision.js';
 import { settingsScreen } from './settings.js';
@@ -45,7 +46,12 @@ function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
   const jobKey = key.replace(/^aspect:/, 'a:').replace(/^improve:/, 'i:').replace(/^update:/, 'u:');
   let end = 0;
-  return '<div class="stage-list">' + job.stages.map((stage, index) => {
+  const pending = !jobKey.startsWith('r:') ? pendingDesignStages(runtime.S, jobKey) : [];
+  const configureAll = pending.length ? '<div class="workspace-actions design-plan-cta">' +
+    '<button type="button" class="bt on" onclick="configureDesignPlan(\'' + esc(jobKey) +
+    '\')">Configure all ' + pending.length + ' remaining stages</button>' +
+    '<small class="mu">Advisor optional · approve all in one step</small></div>' : '';
+  return configureAll + '<div class="stage-list">' + job.stages.map((stage, index) => {
     const start = end;
     end += stage.need;
     const progress = cl((job.prog - start) / stage.need * 100);
