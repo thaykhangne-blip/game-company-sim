@@ -10,7 +10,7 @@ import { finishReleaseQATest } from '../src/quality.js';
 import { load } from '../src/storage.js';
 import { createUpdatePlan, saveReleasePlan, availableReleaseContent, releaseReadiness,
   previewReleaseVersion, validReleasePlanningState, completeReleaseContent,
-  startReleaseQA, completeReleaseQA, publishReleasePlan } from '../src/release-planning.js';
+  startReleaseQA, completeReleaseQA, publishReleasePlan, cancelReleasePlan } from '../src/release-planning.js';
 
 function preparedPatch(state, id = 1) {
   state.updates.push({ id, type: 'patch', name: 'Stability improvements', bonus: 3, done: false });
@@ -54,6 +54,17 @@ test('a named hotfix or major update starts as an empty, valid and QA-locked pla
   assert.equal(validReleasePlanningState(state), true);
   assert.equal(state.cash, before.cash);
   assert.deepEqual(state.research, before.research);
+});
+
+test('an empty update shell can be cancelled safely and the cancelled save reloads', t => {
+  const { state } = gameFixture(t, 3);
+  const draft = createUpdatePlan(state, 'Cancelled roadmap', 'major');
+  assert.equal(draft.ok, true);
+  assert.equal(cancelReleasePlan(state, draft.plan.id).ok, true);
+  assert.equal(validReleasePlanningState(state), true);
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.equal(runtime.S.releasePlans[0].status, 'cancelled');
+  assert.equal(runtime.S.releasePlans[0].updateKind, 'major');
 });
 
 test('hotfix numbering stays 1.0.1 even with feature-like content; major numbering stays 1.1.0 for patches', t => {
