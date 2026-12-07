@@ -242,7 +242,7 @@ function chatReply(state, question) {
       .filter(item => item.result);
     return { title: 'Studio investment overview',
       reason: choices.map(item => item.name + ': ' + item.result.label +
-        ' (' + $f(item.result.cost) + ')').join('\\n') +
+        ' (' + $f(item.result.cost) + ')').join('; ') +
         '. These are independent projections; configure your final plan in Development.',
       details: 'Advisors compare the current simulated market, competing studios, year-adjusted costs and a payroll reserve.' };
   }
