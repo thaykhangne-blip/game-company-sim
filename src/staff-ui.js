@@ -30,14 +30,14 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu">Skills range from 1 to 5. Production staff provide 4 work points per week at skill 1, with 15% more per additional skill level. Training halves their contribution until completion; weekly salary continues.</p>' +
-    '<p class="mu">Training lasts two weekly work cycles and finishes at the shown completion week. Starting later in the current week means fewer calendar days until completion.</p>' +
-    '<p class="mu">Weekly costs shown here cover staff and facilities. Live server costs are additional.</p>' + notices(state) + '</section>';
+    '<p class="mu">Higher skill means faster work. Employees in training work at half capacity.</p>' +
+    '<p class="mu">Training takes two work cycles.</p>' +
+    '<p class="mu">Server costs are tracked separately.</p>' + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits</h3>' +
-    '<p class="mu">Each circle fills as you recruit staff in that department.</p></div>' +
+    '<p class="mu">See how much room each department has to grow.</p></div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>' +
     '<div class="role-capacity-grid">' + STAFF_ROLES.map(role => {
       const employed = summary.counts[role.id] || 0;
@@ -60,7 +60,7 @@ function roleCards(summary) {
         '<h4>' + esc(role.name) + '</h4><p class="role-capacity-impact">' + esc(impact) +
         '</p></article>';
     }).join('') + '</div>' +
-    '<p class="mu">Staff limits increase with office upgrades. Production roles share weekly capacity; operations and marketing provide live business benefits. Advisors give optional recommendations across configuration screens. Training temporarily reduces staff contribution and advisor reliability.</p></section>';
+    '<p class="mu">Upgrade your office to hire more people. Training reduces an employee’s capacity until they finish.</p></section>';
 }
 
 function employeeContribution(employee) {
@@ -112,7 +112,7 @@ function recruitment(state, summary) {
     ' Recruitment lists are stable within each week. Each list contains one candidate at skills 1, 2 and 3 for every role.</p></div>' +
     '<button type="button" class="bt" onclick="refreshRecruitment()"' + disabled(summary.canRefreshCandidates) + '>' +
     (summary.canRefreshCandidates ? (summary.candidateWeek ? 'Refresh for week ' + weekOf(state) : 'Find candidates') : 'Candidates refreshed this week') + '</button></div>' +
-    '<p class="mu">Refreshing is free and replaces any remaining candidates. A recruitment fee is paid once; the employee’s salary is then paid every week.</p>' +
+    '<p class="mu">Refreshing candidates is free. New hires cost a one-time fee plus weekly salary.</p>' +
     (summary.candidates.length ? STAFF_ROLES.map(role => {
       const candidates = summary.candidates.filter(candidate => candidate.role === role.id);
       if (!candidates.length) return '';
@@ -131,7 +131,7 @@ function staffScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Staff');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Manage your employees, develop their skills and plan production capacity.</p></div>' +
+  return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Manage your team and improve their skills.</p></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
     staffOverview(state, summary) + roleCards(summary) + '<section class="workspace-panel"><h3>Your employees</h3>' +
@@ -144,7 +144,7 @@ function recruitmentScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Recruitment</h2><p class="mu">Find and hire named specialists for your studio. Candidate lists renew each in-game week.</p></div>' +
+  return '<header class="workspace-header"><div><h2>Recruitment</h2><p class="mu">Hire specialists. New candidates arrive every week.</p></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">View employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
     '<section class="c workspace-panel"><div class="m workspace-stats">' +
@@ -178,8 +178,8 @@ function facilitiesScreen() {
         (!quote.available && !maximum ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
         '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + facility.id + '\')" aria-label="Upgrade ' + esc(facility.name) + '"' +
         disabled(quote.available) + '>' + (maximum ? 'Maximum level' : 'Upgrade for ' + money(quote.cost)) + '</button></article>';
-    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Facility upgrades apply immediately and are permanent. Each facility stops at level 3. Upgrade prices increase with each level; upkeep is charged every week.</p>' +
-    '<p class="mu">A larger office raises hiring limits without hiring employees automatically. Training-room upgrades add slots without starting courses. The QA lab lowers new test failure risk, with a 1% minimum. Existing test results and development workload remain unchanged.</p></section>';
+    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades take effect immediately and increase weekly upkeep.</p>' +
+    '<p class="mu">Office space, training slots and QA improvements apply to future work.</p></section>';
 }
 
 function resultNotice(result, message) {
