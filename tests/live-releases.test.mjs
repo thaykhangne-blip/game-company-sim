@@ -103,7 +103,7 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.ph, 3);
   assert.equal(state.research.points, 40);
   assert.equal(state.releases[0].version, '1.0.0');
-  assert.equal(state.reviews.length, 1);
+  assert.equal(state.reviews.length, 3);
   runtime.modalOpen = false;
   assert.equal(researchTopic('events'), true);
   assert.equal(researchTopic('roster-expansion'), true);
@@ -284,7 +284,7 @@ test('the social simulation adds one saved weekly review for each version and we
   initialLaunchRelease(state);
   social();
   const count = state.reviews.length;
-  assert.equal(count, 2, 'release review and weekly review are separate observations');
+  assert.equal(count, 4, 'three release reviews and one weekly review are separate observations');
   social();
   assert.equal(state.reviews.length, count);
   state.d += 7;
