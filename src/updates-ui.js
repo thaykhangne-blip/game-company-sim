@@ -23,7 +23,7 @@ function researchRequirement(type) {
 function updateCard(type) {
   const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type);
   const quote = researchProductionQuote(state, type, update.cost, update.need);
-  return '<section class="c workspace-panel"><h3>' + esc(update.name) + '</h3><p class="mu">' +
+  return '<section class="c workspace-panel" data-live-project-type="' + esc(type) + '"><h3>' + esc(update.name) + '</h3><p class="mu">' +
     UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
     ' work points · ' + update.stages.length + ' stages</p>' +
     (quote.sources.length ? '<p class="ok">Research applied: ' + (quote.workMultiplier < 1 ? '5% less work' : '') +
@@ -38,7 +38,7 @@ function updateCard(type) {
 function featureCards() {
   const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature');
   const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
-  return '<section class="c workspace-panel"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
+  return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
     (!allowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
       const featureAllowed = canDevelopFeature(state, feature.id), research = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
@@ -58,7 +58,7 @@ function updatePipeline(update) {
   const completedJob = update.production?.stages ? { ...update.production, prog: update.production.need,
     designGroup: 'update:' + update.type } : null;
   const pipeline = job || completedJob;
-  return '<section class="c workspace-panel release-card"><div class="workspace-header"><h3>' + esc(update.name) +
+  return '<section class="c workspace-panel release-card" data-live-project-id="' + update.id + '"><div class="workspace-header"><h3>' + esc(update.name) +
     '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : update.ready ? 'Ready · awaiting publication' : 'In development') +
     '</span></div>' + (pipeline ? '<p class="mu">' + Number(pipeline.prog.toFixed(2)) + ' / ' +
       Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Completed stages are locked.' :
