@@ -325,6 +325,8 @@ test('released development decisions affect satisfaction on launch day', t => {
     state.qa = 1;
     state.lw = 1;
     state.items = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, t: index < 3 ? '5c' : '4c', r: index < 3 ? 5 : 4, n: 'Launch roster ' + (index + 1), need: 16, done: 1, pw: 70 }));
+    state.bans = [{ id: 1, kind: 'standard', name: 'Launch Standard', pool: [1],
+      item: 1, s: state.lw, w: null, rate: .8 }];
     return state;
   };
   readyForLaunch();
