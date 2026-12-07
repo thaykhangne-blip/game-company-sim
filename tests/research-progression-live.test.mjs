@@ -42,7 +42,7 @@ function develop(state, key) {
 }
 function planFor(state, contentKeys) {
   const result = saveReleasePlan(state, { name: 'Research-funded release', notes: 'New work with its saved research benefits.',
-    contentKeys, targetWeek: week(state) });
+    contentKeys, targetWeek: null });
   assert.equal(result.ok, true, result.error);
   return result.plan;
 }
@@ -51,6 +51,9 @@ function finishQA(state, plan) {
   for (let count = 0; state.jobs['releaseqa:' + plan.id] && count < 100; count++) { state.d += 7; work(); }
   assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  const setup = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: false, targetWeek: week(state) }, plan.id);
+  assert.equal(setup.ok, true, setup.error);
 }
 function rosterFields(fields, name) {
   for (const [key, value] of Object.entries({ '#rn': name, '#rc': '0', '#rr': 'Damage', '#rt': 'Sword',
