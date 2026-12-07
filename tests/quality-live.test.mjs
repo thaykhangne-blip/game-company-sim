@@ -256,8 +256,16 @@ test('completed update and release QA history are validated atomically during im
   uncheckedBoundary.updates.push({ id: 98, type: 'patch', name: 'Unchecked imported patch', done: false, bonus: 3 });
   uncheckedBoundary.jobs['u:98'] = { need: 10, prog: 10, qualityManaged: true, releaseManaged: true, roles: [],
     lb: 'Unchecked imported patch', stages: [{ name: 'Verification', role: 'eng', need: 10, baseNeed: 10, approved: true }] };
-  assert.equal(load(JSON.stringify(uncheckedBoundary)), false, 'a completed managed stage without its gate would have no active stage left to test');
-  assert.equal(runtime.S, state);
+  assert.equal(load(JSON.stringify(uncheckedBoundary)), true,
+    'recoverable final QA omissions are accepted without automatically passing quality');
+  assert.equal(qualityJobReady(runtime.S.jobs['u:98']), false);
+  assert.equal(completeReleaseContent(runtime.S, 'u:98', runtime.S.jobs['u:98']), false,
+    'missing quality still cannot bypass the publication gate');
+  runtime.S.d += 7;
+  work();
+  assert.ok(runtime.S.jobs['u:98'].stages[0].qualityTest,
+    'the next tick runs the missed final quality test');
+  assert.equal(load(JSON.stringify(state)), true, 'restoring a known-good save remains supported');
   assert.deepEqual(state, before);
   delete uncheckedBoundary.jobs['u:98'].qualityManaged;
   assert.equal(load(JSON.stringify(uncheckedBoundary)), true, 'legacy unmarked completed work keeps its original rules');

@@ -62,8 +62,16 @@ function work() {
   // extends that stage before completion can release its designs or content.
   for (const [key, current] of Object.entries(active)) {
     const job = runtime.S.jobs[key];
-    if (!job || job.qualityManaged !== true || !current) continue;
-    const result = finishStageTest(runtime.S, key, current.index, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
+    if (!job || job.qualityManaged !== true || !Array.isArray(job.stages)) continue;
+    // A completed job has no currentStage(), so an untested last stage can
+    // otherwise strand cosmetics and other live content at 100% forever.
+    // Recover that last gate on subsequent ticks, including after a save/load.
+    const finalIndex = job.stages.length - 1;
+    const finalPending = !current && finalIndex >= 0 && job.prog >= job.need - 1e-8 &&
+      !qualityJobReady({ qualityManaged: true, stages: [job.stages[finalIndex]] });
+    const index = current?.index ?? (finalPending ? finalIndex : -1);
+    if (index < 0) continue;
+    const result = finishStageTest(runtime.S, key, index, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
     if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
     else if (result.changed && result.record?.defects > 0) news('✔ ' + esc(job.lb) + ': ' + esc(result.feedback));
   }

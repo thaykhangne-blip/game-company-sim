@@ -226,10 +226,19 @@ function validateQualityState(state) {
     if (job?.qualityId !== undefined && (!integer(job.qualityId) || job.qualityId < 1)) valid = false;
     if (job?.qualityManaged === true && Array.isArray(job.stages)) {
       let end = 0;
-      for (const stage of job.stages) {
+      for (const [index, stage] of job.stages.entries()) {
         if (!record(stage) || !positive(stage.need)) { valid = false; continue; }
         end += stage.need;
-        if (job.prog >= end - EPSILON && !qualityJobReady({ qualityManaged: true, stages: [stage] })) valid = false;
+        if (job.prog >= end - EPSILON && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
+          // A small number of existing saves have all production work done
+          // but no final QA record. Accept only this recoverable state; the
+          // normal completion gate still requires an actual passing test.
+          const recoverable = job.releaseManaged === true &&
+            index === job.stages.length - 1 && Math.abs(job.prog - job.need) <= EPSILON &&
+            (stage.approved === true || stage.approved === 1) &&
+            stage.qualityTest == null && job.releaseReady !== true;
+          if (!recoverable) valid = false;
+        }
       }
       if (!positive(job.need) || !finite(job.prog) || job.prog < 0 || job.prog > job.need + EPSILON ||
           Math.abs(end - job.need) > 1e-6) valid = false;
