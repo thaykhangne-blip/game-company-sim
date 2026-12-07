@@ -9,7 +9,8 @@ import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
-import { canCommissionForRelease } from './release-planning.js';
+import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
+import { assignedFlagships } from './live-event-calendar.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -76,21 +77,34 @@ function featureCards() {
 function eventPresetCards() {
   const state = runtime.S, researched = canDevelopLive(state, 'event');
   const allowed = researched && canCommissionForRelease(state);
-  return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
-    '<p class="mu">Pick the activity. Production stages are set up automatically.</p>' +
-    (!researched ? researchRequirement('event') : '') +
+  const plan = pendingReleasePlan(state);
+  const flagships = plan ? assignedFlagships(state, plan.id).length : 0;
+  const section = (category, label, description) =>
+    '<section class="live-event-preset-group" data-event-category="' + category + '">' +
+    '<div class="feature-group-head"><h4>' + label + '</h4><p class="mu">' + description + '</p></div>' +
     '<div class="workspace-grid live-preset-grid">' +
-    LIVE_EVENT_PRESETS.map(preset => {
-      const quote = researchProductionQuote(state, 'event', developmentCost(state, preset.cost), preset.need);
+    LIVE_EVENT_PRESETS.filter(preset => preset.category === category).map(preset => {
+      const quote = researchProductionQuote(state, 'event', developmentCost(state,preset.cost),preset.need);
+      const unavailable = !allowed || state.cash < quote.cost ||
+        category === 'flagship' && flagships >= 1;
       return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
         preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
         '<p class="mu">' + esc(preset.description) + '</p>' +
-        '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · +' +
-        RELEASE_REWARDS.event + ' RP</p>' +
+        '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · ' +
+        preset.durationWeeks + ' weeks · +' + RELEASE_REWARDS.event + ' RP</p>' +
         '<button type="button" class="bt on" onclick="commissionUpdate(\'event\',\'' +
-        preset.id + '\')"' + (!allowed || state.cash < quote.cost ? ' disabled' : '') +
-        '>Commission event</button></article>';
+          preset.id + '\')"' + (unavailable ? ' disabled' : '') +
+        '>Commission ' + (category === 'flagship' ? 'flagship' : 'event') + '</button>' +
+        (category === 'flagship' && flagships >= 1 ?
+          '<p class="mu">Flagship slot filled for this version.</p>' : '') + '</article>';
     }).join('') + '</div></section>';
+  return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
+    '<p class="mu">Choose a format, then place commissioned activities on the Event calendar above. No individual stage approvals are needed.</p>' +
+    (!researched ? researchRequirement('event') : '') +
+    section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
+      'The headline activity for a version. Only one flagship can be commissioned or packaged per version.') +
+    section('general', 'General events', 'Smaller events that can run alongside the flagship.') +
+    '</section>';
 }
 function cosmeticPresetCards() {
   const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
