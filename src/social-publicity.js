@@ -34,7 +34,7 @@ function validSocialPublicity(state) {
   return typeof value === 'object' && !Array.isArray(value) &&
     nonnegative(value.hype) && value.hype <= MAX_PUBLICITY &&
     optionalDay(value.lastPostDay) && optionalDay(value.lastDecayDay) &&
-    integer(value.totalPosts) && integer(value.lastGain) &&
+    integer(value.totalPosts) && nonnegative(value.lastGain) &&
     integer(value.lastReach) &&
     (value.lastPostDay == null || value.lastPostDay <= state.d) &&
     (value.lastDecayDay == null || value.lastDecayDay <= state.d);
@@ -67,7 +67,7 @@ function quoteStudioPost(state, typeId, content) {
   const reputation = state.ph === 3 && finite(state.sat)
     ? Math.max(-2, Math.min(2, Math.round((state.sat - 60) / 18))) : 0;
   const gain = Math.max(3, Math.min(14, type.gain + reputation));
-  const hypeGain = round2(Math.min(gain, MAX_PUBLICITY - status.hype));
+  const hypeGain = round2(Math.max(0, Math.min(gain, MAX_PUBLICITY - status.hype)));
   const audience = state.ph === 3 ? Math.max(500, Math.round((state.mau || 0) * .08)) : 450;
   const reach = Math.min(40000, Math.round((audience + status.hype * 14) * (1 + gain / 22)));
   return { ok: true, type, content: content.trim(), gain: hypeGain, reach };
