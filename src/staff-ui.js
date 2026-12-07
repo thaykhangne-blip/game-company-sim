@@ -36,13 +36,28 @@ function staffOverview(state, summary) {
 }
 
 function roleCards(summary) {
-  return '<section class="c workspace-panel"><h3>Role capacity and limits</h3><div class="workspace-grid">' + STAFF_ROLES.map(role => {
-    const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
-      count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% current server-cost saving (25% cap)' :
-      '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% current player acquisition (30% cap)';
-    return '<article class="config-frame"><h4>' + esc(role.name) + '</h4><p>' + summary.counts[role.id] + ' / ' + summary.roleLimit +
-      ' employed in this role</p><p><b>' + esc(impact) + '</b></p><p class="mu">' + esc(role.description) + '</p></article>';
-  }).join('') + '</div><p class="mu">Role capacity is shared by active production work. Operations and marketing staff provide live business benefits instead of production work points. Their effects are also halved while training.</p></section>';
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits</h3>' +
+    '<p class="mu">Each circle fills as you recruit staff in that department.</p></div>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>' +
+    '<div class="role-capacity-grid">' + STAFF_ROLES.map(role => {
+      const employed = summary.counts[role.id] || 0;
+      const limit = Math.max(1, summary.roleLimit);
+      const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
+      const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
+        count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving' :
+        '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition';
+      return '<article class="role-capacity-card" aria-label="' + esc(role.name) + ': ' + employed + ' of ' + limit +
+        ' employees, ' + fill + '% filled">' +
+        '<div class="role-capacity-ring" role="progressbar" aria-label="' + esc(role.name) +
+        ' staff capacity" aria-valuemin="0" aria-valuemax="' + limit + '" aria-valuenow="' +
+        employed + '" aria-valuetext="' + employed + ' of ' + limit +
+        ' employees" style="--role-fill:' + fill + '%">' +
+        '<span class="role-capacity-inner"><strong>' + employed + '<span>/' + limit +
+        '</span></strong><small>staff</small></span></div>' +
+        '<h4>' + esc(role.name) + '</h4><p class="role-capacity-impact">' + esc(impact) +
+        '</p></article>';
+    }).join('') + '</div>' +
+    '<p class="mu">Staff limits increase with office upgrades. Production roles share their weekly capacity across active jobs; operations and marketing provide live business benefits. Training temporarily halves their contribution.</p></section>';
 }
 
 function employeeContribution(employee) {
