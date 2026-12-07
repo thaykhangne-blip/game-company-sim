@@ -1,5 +1,5 @@
 // Original presets inspired by familiar live-service game event formats.
-const LIVE_EVENT_PRESETS = [
+const GENERAL_EVENT_PRESETS = [
   {id:'casual',name:'Casual mini-game',icon:'🎲',description:'Fast, friendly mini-games with easy rewards.',cost:12000,need:16,bonus:3,
     stages:[['Mini-game rules','des',25],['Art and rewards','art',35],['Implementation and QA','eng',40]]},
   {id:'combat',name:'Combat challenge',icon:'⚔️',description:'Boss gauntlets, timed battles and score challenges.',cost:22000,need:29,bonus:6,
@@ -20,6 +20,34 @@ const LIVE_EVENT_PRESETS = [
     stages:[['Festival story','des',30],['Themed artwork','art',35],['Quests and QA','eng',35]]},
   {id:'coop',name:'Co-op challenge',icon:'🤝',description:'Group missions with shared goals and prizes.',cost:27000,need:35,bonus:7,
     stages:[['Co-op design','des',25],['Shared objectives','eng',45],['Multiplayer QA','eng',30]]}
+];
+// A flagship is the headline production for one version, while general
+// events are smaller activities that may run in the same release.
+const FLAGSHIP_EVENT_PRESETS = [
+  { id:'headline-story', name:'Flagship story celebration', icon:'🌠',
+    description:'A cinematic multi-chapter celebration with narrative quests and rewards.',
+    cost:62000, need:68, bonus:10,
+    stages:[['Major event script','des',25],['Signature environments and cutscenes','art',30],
+      ['Event systems and quests','eng',30],['Full event QA','eng',15]] },
+  { id:'world-festival', name:'Grand world festival', icon:'🎆',
+    description:'A spectacular festival hub with multiple modes and festival-wide goals.',
+    cost:68000, need:74, bonus:11,
+    stages:[['Festival framework','des',25],['Festival world and art','art',35],
+      ['Multi-mode implementation','eng',25],['Balancing and QA','eng',15]] },
+  { id:'ultimate-tournament', name:'Champion tournament', icon:'🏆',
+    description:'A large competitive PvE championship spanning several challenge tiers.',
+    cost:58000, need:65, bonus:9,
+    stages:[['Tournament bracket','des',25],['Arena and effects','art',25],
+      ['Champion encounters','eng',35],['Tournament QA','eng',15]] },
+  { id:'cross-region-adventure', name:'Grand expedition', icon:'🧭',
+    description:'A multi-region quest chain with exploration, puzzles and finale encounters.',
+    cost:72000, need:78, bonus:11,
+    stages:[['Expedition route','des',25],['New exploration assets','art',35],
+      ['World event integration','eng',25],['Expedition QA','eng',15]] }
+];
+const LIVE_EVENT_PRESETS = [
+  ...GENERAL_EVENT_PRESETS.map(preset => ({ ...preset, category:'general', durationWeeks:2 })),
+  ...FLAGSHIP_EVENT_PRESETS.map(preset => ({ ...preset, category:'flagship', durationWeeks:4 }))
 ];
 const LIVE_COSMETIC_PRESETS = [
   {id:'outfit',name:'Character outfit',icon:'👗',target:'character',
@@ -43,4 +71,4 @@ const LIVE_COSMETIC_PRESETS = [
 ];
 const getEventPreset = id => LIVE_EVENT_PRESETS.find(item=>item.id===id) || null;
 const getCosmeticPreset = id => LIVE_COSMETIC_PRESETS.find(item=>item.id===id) || null;
-export {LIVE_EVENT_PRESETS,LIVE_COSMETIC_PRESETS,getEventPreset,getCosmeticPreset};
+export { LIVE_EVENT_PRESETS, GENERAL_EVENT_PRESETS, FLAGSHIP_EVENT_PRESETS, LIVE_COSMETIC_PRESETS, getEventPreset, getCosmeticPreset };
