@@ -74,8 +74,8 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
-  if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = 1;
-  if (!Number.isSafeInteger(state.ui.marketFocusDay) || state.ui.marketFocusDay < 0) state.ui.marketFocusDay = state.d;
+  if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = Math.floor((state.d || 0) / 336) + 1;
+  if (state.ui.marketFocusDay != null && (!Number.isSafeInteger(state.ui.marketFocusDay) || state.ui.marketFocusDay < 0)) delete state.ui.marketFocusDay;
   // Older saves parked in Development → Updates/Banners are moved to the new live home.
   if (state.ph === 3 && state.ui.tab === 'dev' && ['updates', 'banners'].includes(state.ui.devTab)) {
     state.ui.liveTab = state.ui.devTab === 'updates' ? 'projects' : 'banners';
