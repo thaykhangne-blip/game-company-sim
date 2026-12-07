@@ -145,6 +145,24 @@ try {
   await waitFor(() => evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Finance")'),
     'keyboard navigation to Finance');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
+  await evaluate('window.selectFinanceTab("live")');
+  await waitFor(() => evaluate('!!document.querySelector("#finance-live-report .finance-revenue-svg")'),
+    'Finance Live Report line chart');
+  assert.equal(await evaluate('!!document.querySelector("#finance-banner-sales")'), true,
+    'sales by banner appears in Finance Live Report');
+  assert.equal(await evaluate('document.querySelectorAll(".finance-period-controls button").length'), 3);
+  await evaluate('Array.from(document.querySelectorAll(".finance-period-controls button")).find(button => button.textContent.trim() === "Month").click()');
+  assert.equal(await evaluate('window.runtime.S.ui.financeRevenueView'), 'month');
+  await evaluate('window.setFinanceRevenueView("year")');
+  const yearChart = await evaluate('({ selected: document.querySelector(".finance-period-controls .on")?.textContent,' +
+    ' chart: !!document.querySelector(".finance-revenue-svg [class=finance-chart-line]"),' +
+    ' report: !!document.querySelector("#finance-banner-sales"),' +
+    ' labels: document.querySelectorAll(".finance-chart-x-label").length })');
+  assert.equal(yearChart.selected, 'Year');
+  assert.equal(yearChart.chart, true);
+  assert.equal(yearChart.report, true);
+  assert.ok(yearChart.labels >= 1);
+  await evaluate('window.selectFinanceTab("overview")');
 
   // Phone-sized viewport: no horizontal page overflow; navigation stays usable.
   await send('Emulation.setDeviceMetricsOverride',

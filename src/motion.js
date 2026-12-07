@@ -5,7 +5,8 @@ const CHART_AXES = new Set(['width', 'height']);
 function motionViewKey(tab, ui = {}) {
   const field = { dev: 'devTab', live: 'liveTab', finance: 'financeTab',
     market: 'marketTab', social: 'socialTab', training: 'trainingTab' }[tab];
-  return String(tab || 'dev') + ':' + (field ? String(ui?.[field] || '') : '');
+  return String(tab || 'dev') + ':' + (field ? String(ui?.[field] || '') : '') +
+    (tab === 'finance' && ui?.financeTab === 'live' ? ':' + (ui?.financeRevenueView || 'day') : '');
 }
 function chartPercent(value) {
   const match = typeof value === 'string' && /^\s*(-?\d+(?:\.\d+)?)%\s*$/.exec(value);

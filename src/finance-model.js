@@ -5,6 +5,9 @@ const MONTH_DAYS = 28;
 const WEEKS_PER_YEAR = YEAR_DAYS / 7;
 const SAVINGS_APR = 0.02;
 const LEDGER_LIMIT = 1500;
+// One rolling in-game year plus a month of daily totals. Yearly totals are
+// retained separately for the full simulation history.
+const REVENUE_HISTORY_DAYS = YEAR_DAYS + MONTH_DAYS;
 const CATEGORIES = [
   'Base game sales', 'Gacha purchases', 'Payroll', 'Servers', 'Game development',
   'Content development', 'Roster production', 'Staff recruitment', 'Staff training',
@@ -25,11 +28,35 @@ const emptyYear = () => ({ revenue: 0, expense: 0, refunds: 0, interest: 0, cate
 function initialFinance(state, startingBalance = state?.cash ?? 0) {
   return { version: 1, sinceDay: dayValid(state?.d) ? state.d : 0,
     lastBalance: valid(startingBalance) ? startingBalance : 0, savings: 0, id: 0,
-    entries: [], years: {} };
+    entries: [], years: {}, revenueDays: {}, revenueHistorySinceDay:
+      dayValid(state?.d) ? state.d : 0 };
+}
+function pruneRevenueDays(finance, day) {
+  const oldest = Math.max(0, day - REVENUE_HISTORY_DAYS + 1);
+  finance.revenueHistorySinceDay = Math.max(finance.revenueHistorySinceDay, oldest);
+  for (const key of Object.keys(finance.revenueDays)) {
+    if (+key < oldest) delete finance.revenueDays[key];
+  }
 }
 function migrateFinance(state) {
   if (!record(state.finance)) state.finance = initialFinance(state);
-  return state.finance;
+  const finance = state.finance;
+  if (!record(finance.revenueDays)) {
+    // A pre-chart save only has its retained transaction ledger. Earlier
+    // daily history must not be reconstructed from the annual total.
+    const entries = finance.entries || [];
+    const oldest = entries.length ? Math.min(...entries.map(entry => entry.day)) : state.d;
+    const coverage = entries.length >= LEDGER_LIMIT ? Math.min(state.d, oldest + 1) : finance.sinceDay;
+    finance.revenueHistorySinceDay = Math.max(0, coverage);
+    finance.revenueDays = {};
+    for (const entry of entries) {
+      if (entry.kind !== 'revenue' || entry.day < finance.revenueHistorySinceDay) continue;
+      const key = String(entry.day);
+      finance.revenueDays[key] = money((finance.revenueDays[key] || 0) + entry.amount);
+    }
+  }
+  pruneRevenueDays(finance, state.d);
+  return finance;
 }
 function validFinanceState(state) {
   const f = state?.finance;
@@ -38,6 +65,16 @@ function validFinanceState(state) {
       f.sinceDay > state.d || !valid(f.lastBalance) || !nonnegative(f.savings) ||
       !dayValid(f.id) || !Array.isArray(f.entries) || f.entries.length > LEDGER_LIMIT ||
       !record(f.years) || Object.keys(f.years).length > 250) return false;
+  // Both fields are optional together for older saves; migration fills them in.
+  if (f.revenueDays != null || f.revenueHistorySinceDay != null) {
+    if (!record(f.revenueDays) || !dayValid(f.revenueHistorySinceDay) ||
+        f.revenueHistorySinceDay > state.d ||
+        Object.keys(f.revenueDays).length > REVENUE_HISTORY_DAYS) return false;
+    if (!Object.entries(f.revenueDays).every(([day, amount]) =>
+      /^(0|[1-9][0-9]*)$/.test(day) && Number.isSafeInteger(Number(day)) &&
+      Number(day) >= f.revenueHistorySinceDay && Number(day) <= state.d &&
+      nonnegative(amount))) return false;
+  }
   if (!f.entries.every(e => record(e) && dayValid(e.id) && e.id > 0 && e.id <= f.id &&
       dayValid(e.day) && e.day <= state.d && valid(e.amount) && e.amount !== 0 &&
       moneyKind.has(e.kind) && CATEGORIES.includes(e.category) && typeof e.note === 'string' &&
@@ -51,12 +88,16 @@ function validFinanceState(state) {
 }
 function append(state, amount, kind, category, note = '', day = state.d) {
   const f = migrateFinance(state);
+  pruneRevenueDays(f, state.d);
   if (!valid(amount) || Math.abs(amount) < .005 || !moneyKind.has(kind) ||
       !CATEGORIES.includes(category)) return null;
   const rounded = money(amount);
   const year = String(dayYear(day));
   const totals = f.years[year] ||= emptyYear();
-  if (kind === 'revenue') totals.revenue = money(totals.revenue + rounded);
+  if (kind === 'revenue') {
+    totals.revenue = money(totals.revenue + rounded);
+    f.revenueDays[String(day)] = money((f.revenueDays[String(day)] || 0) + rounded);
+  }
   if (kind === 'expense') totals.expense = money(totals.expense - rounded);
   if (kind === 'refund') totals.refunds = money(totals.refunds + rounded);
   if (kind === 'interest') totals.interest = money(totals.interest + rounded);
@@ -134,6 +175,52 @@ function financeLifetime(state) {
   }
   return { ...total, profit: money(total.revenue + total.interest + total.refunds - total.expense) };
 }
+function financeRevenueSeries(state, period = 'day') {
+  const scale = ['day', 'month', 'year'].includes(period) ? period : 'day';
+  const currentDay = Math.max(0, state?.d || 0);
+  const finance = state?.finance;
+  const oldest = Math.max(0, finance?.revenueHistorySinceDay ?? finance?.sinceDay ?? currentDay);
+  const days = finance?.revenueDays || {};
+  const slots = scale === 'day' ? Math.min(28, currentDay + 1) :
+    scale === 'month' ? Math.min(12, Math.floor(currentDay / MONTH_DAYS) + 1) :
+      Math.min(8, dayYear(currentDay));
+  const points = [];
+  const lastBucket = scale === 'day' ? currentDay :
+    scale === 'month' ? Math.floor(currentDay / MONTH_DAYS) : dayYear(currentDay) - 1;
+  for (let i = slots - 1; i >= 0; i--) {
+    const bucket = lastBucket - i;
+    const start = scale === 'day' ? bucket :
+      scale === 'month' ? bucket * MONTH_DAYS : bucket * YEAR_DAYS;
+    const end = Math.min(currentDay, scale === 'day' ? start :
+      start + (scale === 'month' ? MONTH_DAYS : YEAR_DAYS) - 1);
+    const label = scale === 'day' ? 'M' + dayMonth(start) + ' D' + (start % MONTH_DAYS + 1) :
+      scale === 'month' ? 'Y' + dayYear(start) + ' M' + dayMonth(start) :
+        'Year ' + dayYear(start);
+    const fullLabel = scale === 'day' ? gameDate(start) :
+      scale === 'month' ? 'Year ' + dayYear(start) + ', Month ' + dayMonth(start) :
+        'Year ' + dayYear(start);
+    const known = scale === 'year' || end >= oldest;
+    let revenue = null;
+    if (known) {
+      if (scale === 'year') revenue = financeYear(state, dayYear(start)).revenue;
+      else {
+        revenue = 0;
+        for (let day = Math.max(start, oldest); day <= end; day++)
+          revenue = money(revenue + (days[String(day)] || 0));
+      }
+    }
+    points.push({ label, fullLabel, start, end, value: revenue,
+      partial: scale !== 'year' && start < oldest && known });
+  }
+  const visible = points.filter(point => point.value !== null);
+  return {
+    period: scale, points, total: money(visible.reduce((sum, point) => sum + point.value, 0)),
+    latest: points.at(-1) || null, peak: visible.reduce((top, point) =>
+      !top || point.value > top.value ? point : top, null),
+    hasPartial: points.some(point => point.partial || point.value === null),
+    coverageDay: oldest
+  };
+}
 function financePeriod(state, from, to) {
   const totals = emptyYear();
   for (const entry of state?.finance?.entries || []) {
@@ -146,7 +233,7 @@ function financePeriod(state, from, to) {
   }
   return { ...totals, profit: money(totals.revenue + totals.interest + totals.refunds - totals.expense) };
 }
-export { YEAR_DAYS, MONTH_DAYS, WEEKS_PER_YEAR, SAVINGS_APR, LEDGER_LIMIT,
+export { YEAR_DAYS, MONTH_DAYS, WEEKS_PER_YEAR, SAVINGS_APR, LEDGER_LIMIT, REVENUE_HISTORY_DAYS,
   CATEGORIES, dayYear, dayMonth, gameDate, initialFinance, migrateFinance,
   validFinanceState, recordFinance, reconcileFinance, reserveTransfer,
-  accrueFinanceInterest, financeYear, financeLifetime, financePeriod };
+  accrueFinanceInterest, financeYear, financeLifetime, financePeriod, financeRevenueSeries };

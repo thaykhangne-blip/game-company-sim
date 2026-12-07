@@ -10,7 +10,7 @@ const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics'
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners', 'qa'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview' })[tab] || tab;
-const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
+const FINANCE_TAB_IDS = ['overview', 'live', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
@@ -80,6 +80,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
+  if (state.ui.financeRevenueView != null && !['day', 'month', 'year'].includes(state.ui.financeRevenueView)) delete state.ui.financeRevenueView;
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
   if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = Math.floor((state.d || 0) / 336) + 1;

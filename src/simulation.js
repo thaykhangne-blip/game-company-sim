@@ -254,6 +254,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();R()}
+ else if(runtime.tab === 'finance' && runtime.S.ui?.financeTab === 'live') R();
  if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
  hud()}
 function setSpeed(s){if(![0,1,2].includes(s))return false;

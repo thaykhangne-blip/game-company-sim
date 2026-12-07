@@ -187,3 +187,56 @@ border-radius:12px;padding:14px;margin:13px 0}
 @media(max-width:950px){.live-release-flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.live-next-version{padding:13px}.live-release-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.live-release-ring{width:66px;height:66px}}
 @media(prefers-reduced-motion:reduce){.live-release-step,.live-release-ring{animation:none;transition:none}}
+
+
+/* Live Report: continuously updated revenue line chart and per-banner earnings. */
+.finance-live-report,.finance-banner-sales{min-width:0}
+.finance-live-report .workspace-header{align-items:center}
+.finance-period-controls{display:flex;gap:5px;background:#ffffff08;padding:5px;border:1px solid #ffffff13;border-radius:12px}
+.finance-period-controls .bt{border-color:transparent;margin:0;min-width:66px}
+.finance-period-controls .bt:not(.on){background:transparent;color:var(--mu)}
+.finance-period-controls .bt.on{box-shadow:0 2px 12px #08071b3b}
+.finance-live-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.finance-live-kpis>div{display:grid;align-content:center;gap:7px;background:#ffffff06;border:1px solid #ffffff12;border-radius:12px;padding:12px 15px;min-width:0}
+.finance-live-kpis small{font-size:12px;color:var(--mu)}
+.finance-live-kpis strong{font-size:clamp(17px,2vw,24px);font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-chart-scroll{width:100%;overflow-x:auto;border-radius:14px;border:1px solid #ffffff12;background:linear-gradient(180deg,#ffffff04,#ffffff02);scrollbar-width:thin}
+.finance-revenue-svg{width:100%;height:auto;display:block;min-width:430px;overflow:visible}
+.finance-chart-grid{stroke:#ffffff17;stroke-width:1;stroke-dasharray:4 6}
+.finance-chart-x-label,.finance-chart-y-label{fill:var(--mu);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+.finance-chart-x-label{font-size:10px}
+.finance-chart-area{stroke:none}
+.finance-chart-line{stroke:#9eb0ff;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #9eb0ff2d)}
+.finance-chart-point{stroke:#1f1b39;stroke-width:2;fill:#bbc8ff;transition:r 160ms,fill 160ms}
+.finance-chart-point:hover{r:7;fill:#ffffff}
+#main.motion-view-enter .finance-chart-line{animation:finance-line-appear 650ms cubic-bezier(.22,1,.36,1) both}
+@keyframes finance-line-appear{from{opacity:.1;stroke-dasharray:2 6}to{opacity:1;stroke-dasharray:5000 0}}
+.finance-chart-note{color:var(--mu);font-size:11px;line-height:1.6;margin:12px 0 0}
+.finance-banner-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.finance-banner-table{min-width:600px}
+.finance-banner-table td:first-child{min-width:225px}
+.finance-banner-table td:first-child strong{font-weight:700;font-size:12px}
+.finance-banner-table td:first-child small{display:block;color:var(--mu);font-size:11px;margin:5px 0 8px;text-transform:capitalize}
+.finance-banner-table td:nth-child(3),.finance-banner-table td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums}
+.finance-banner-table .finance-banner-total{font-weight:750}
+.finance-banner-bar{width:100%;height:6px;border-radius:100px;background:#ffffff15;overflow:hidden}
+.finance-banner-bar i{display:block;height:100%;border-radius:100px;background:linear-gradient(90deg,#8d89e9,#cb8ad5)}
+.finance-banner-status{display:inline-flex;font-size:11px;font-weight:650;border:1px solid #ffffff24;border-radius:20px;padding:4px 9px;color:var(--mu);white-space:nowrap}
+.finance-banner-status.is-active{color:#83e6c0;border-color:#83e6c055;background:#83e6c014}
+.finance-banner-status.is-ended{color:#c5bbff;background:#b4a4ff11}
+.finance-banner-status.is-scheduled{color:#f9cc86;border-color:#f9cc8655}
+@media(max-width:700px){
+  .finance-live-report .workspace-header{align-items:flex-start;flex-direction:column}
+  .finance-period-controls{width:100%}
+  .finance-period-controls .bt{flex:1}
+  .finance-live-kpis{gap:7px}
+  .finance-live-kpis>div{padding:10px}
+  .finance-live-kpis strong{font-size:17px}
+}
+@media(max-width:480px){.finance-live-kpis>div{padding:9px 7px}.finance-live-kpis small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){
+  #main.motion-view-enter .finance-chart-line{animation:none!important}
+  .finance-chart-point{transition:none}
+}
+html[data-reduced-motion="true"] #main.motion-view-enter .finance-chart-line,
+html[data-reduced-motion="true"] .finance-chart-point{animation:none!important;transition:none!important}
