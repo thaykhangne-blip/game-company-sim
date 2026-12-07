@@ -2,76 +2,98 @@ import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { friendlyRosterOption, friendlyRosterPriority, rosterStageBrief } from './roster-language.js';
 import { $f, esc, $ } from './utils.js';
 
-function characterCommissionSection() {
-  return '<fieldset id="roster-character-plan" class="config-frame roster-commission-plan">' +
-    '<legend><span class="config-step">5</span> Plan all 8 development steps</legend>' +
-    '<p class="config-caption">Choose how your hero will be created from start to finish. ' +
-    'All eight steps will be approved when you commission the hero, so you will not need ' +
-    'to open Configure Stage for each step.</p>' +
-    '<p class="config-caption">Optional approaches and priorities add to the cost paid today. ' +
-    'Production still progresses one step at a time, with staff and quality checks required. ' +
-    'You can revise the current unfinished step later if you change your mind.</p>' +
+const planIds = {
+  character: { marker: 'roster-character-plan', prefix: 'roster',
+    update: 'refreshCharacterCommissionPlan()' },
+  weapon: { marker: 'roster-weapon-plan', prefix: 'roster-weapon',
+    update: 'refreshRosterCommissionPlan()' },
+  paired: { marker: 'roster-paired-plan', prefix: 'roster-paired',
+    update: 'refreshRosterCommissionPlan()' }
+};
+function rosterCommissionSection(kind = 'character', key = kind) {
+  const plan = planIds[key], stages = ROSTER_PIPELINES[kind];
+  if (!plan || !stages) return '';
+  const count = stages.length, title = key === 'paired' ? 'Plan all 6 signature weapon steps' :
+    'Plan all ' + count + ' development steps';
+  return '<fieldset id="' + plan.marker + '" class="config-frame roster-commission-plan">' +
+    '<legend><span class="config-step">' + (key === 'character' ? '5' : key === 'weapon' ? '6' : '•') +
+      '</span> ' + title + '</legend>' +
+    '<p class="config-caption">Choose the approaches for all ' + count + ' stages now. All are approved ' +
+      'when you commission; you will not need to open Configure Stage at every step.</p>' +
+    '<p class="config-caption">Upgrades cost extra today, but production still moves through each stage ' +
+      'in order and must pass quality checks. You may revise the active unfinished stage later.</p>' +
     '<div class="roster-commission-steps">' +
-    ROSTER_PIPELINES.character.map((stage, index) => {
-      const pick = stage.options[0];
-      const priorities = ROSTER_PRIORITIES.map(priority => friendlyRosterPriority(priority));
+    stages.map((stage, index) => {
+      const option = stage.options[0];
+      const priorities = ROSTER_PRIORITIES.map(entry => friendlyRosterPriority(entry));
       return '<details class="roster-commission-step"' + (index === 0 ? ' open' : '') + '>' +
         '<summary><span class="roster-commission-number">' + (index + 1) + '</span>' +
         '<span><strong>' + esc(stage.name) + '</strong><small>' +
-        esc(rosterStageBrief('character', index, stage.brief)) + '</small></span></summary>' +
+        esc(rosterStageBrief(kind, index, stage.brief)) + '</small></span></summary>' +
         '<div class="roster-commission-fields">' +
-        '<label for="roster-plan-option-' + index + '">What should we focus on?' +
-        '<select id="roster-plan-option-' + index + '" onchange="refreshCharacterCommissionPlan()">' +
-        stage.options.map(option => {
-          const friendly = friendlyRosterOption('character', index, option);
-          return '<option value="' + esc(option.id) + '"' + (option.id === pick.id ? ' selected' : '') +
-            '>' + esc(friendly.label) + (option.cost ? ' (+' + $f(option.cost) + ')' : ' (included)') +
+        '<label for="' + plan.prefix + '-plan-option-' + index + '">What should we focus on?' +
+        '<select id="' + plan.prefix + '-plan-option-' + index + '" onchange="' + plan.update + '">' +
+        stage.options.map(entry => {
+          const friendly = friendlyRosterOption(kind, index, entry);
+          return '<option value="' + esc(entry.id) + '"' + (entry.id === option.id ? ' selected' : '') +
+            '>' + esc(friendly.label) + (entry.cost ? ' (+' + $f(entry.cost) + ')' : ' (included)') +
             '</option>';
         }).join('') + '</select></label>' +
-        '<p id="roster-plan-option-help-' + index + '" class="config-caption" aria-live="polite">' +
-        esc(friendlyRosterOption('character', index, pick).description) + '</p>' +
-        '<label for="roster-plan-priority-' + index + '">How should the team deliver it?' +
-        '<select id="roster-plan-priority-' + index + '" onchange="refreshCharacterCommissionPlan()">' +
-        priorities.map(priority => '<option value="' + esc(priority.id) + '"' +
-          (priority.id === 'balanced' ? ' selected' : '') + '>' +
-          esc(priority.label) + (priority.cost ? ' (+' + $f(priority.cost) + ')' : ' (included)') +
+        '<p id="' + plan.prefix + '-plan-option-help-' + index +
+          '" class="config-caption" aria-live="polite">' +
+          esc(friendlyRosterOption(kind, index, option).description) + '</p>' +
+        '<label for="' + plan.prefix + '-plan-priority-' + index + '">How should the team deliver it?' +
+        '<select id="' + plan.prefix + '-plan-priority-' + index + '" onchange="' + plan.update + '">' +
+        priorities.map(entry => '<option value="' + esc(entry.id) + '"' +
+          (entry.id === 'balanced' ? ' selected' : '') + '>' +
+          esc(entry.label) + (entry.cost ? ' (+' + $f(entry.cost) + ')' : ' (included)') +
           '</option>').join('') + '</select></label>' +
-        '<p id="roster-plan-priority-help-' + index + '" class="config-caption" aria-live="polite">' +
-        esc(priorities.find(priority => priority.id === 'balanced').description) + '</p>' +
+        '<p id="' + plan.prefix + '-plan-priority-help-' + index +
+          '" class="config-caption" aria-live="polite">' +
+          esc(priorities.find(entry => entry.id === 'balanced').description) + '</p>' +
         '</div></details>';
-    }).join('') +
-    '</div><div class="roster-commission-note" id="roster-plan-total" aria-live="polite">' +
-    '8 stages included at standard cost · You can upgrade individual steps above.</div></fieldset>';
+    }).join('') + '</div>' +
+    '<div class="roster-commission-note" id="' + plan.prefix +
+      '-plan-total" aria-live="polite">' + count +
+      ' development stages approved at commission · Optional upgrades cost extra.</div></fieldset>';
 }
-
-function readCharacterCommissionPlan() {
-  if (!$('#roster-character-plan')) return null;
-  return ROSTER_PIPELINES.character.map((stage, index) => {
-    const optionId = $('#roster-plan-option-' + index)?.value;
-    const priorityId = $('#roster-plan-priority-' + index)?.value;
-    return { optionId, priorityId };
-  });
+function readRosterCommissionPlan(kind = 'character', key = kind) {
+  const plan = planIds[key];
+  if (!plan || !$('#' + plan.marker) || !ROSTER_PIPELINES[kind]) return null;
+  return ROSTER_PIPELINES[kind].map((stage, index) => ({
+    optionId: $('#' + plan.prefix + '-plan-option-' + index)?.value,
+    priorityId: $('#' + plan.prefix + '-plan-priority-' + index)?.value
+  }));
 }
-
-function refreshCharacterCommissionExplanations() {
-  if (!$('#roster-character-plan')) return false;
+function refreshRosterCommissionExplanations(kind = 'character', key = kind) {
+  const plan = planIds[key];
+  if (!plan || !$('#' + plan.marker) || !ROSTER_PIPELINES[kind]) return false;
   let extraCost = 0;
-  for (const [index, stage] of ROSTER_PIPELINES.character.entries()) {
-    const option = stage.options.find(entry => entry.id === $('#roster-plan-option-' + index)?.value);
+  for (const [index, stage] of ROSTER_PIPELINES[kind].entries()) {
+    const option = stage.options.find(entry =>
+      entry.id === $('#' + plan.prefix + '-plan-option-' + index)?.value);
     const priority = ROSTER_PRIORITIES.find(entry =>
-      entry.id === $('#roster-plan-priority-' + index)?.value);
+      entry.id === $('#' + plan.prefix + '-plan-priority-' + index)?.value);
     if (!option || !priority) return false;
-    const optionHelp = $('#roster-plan-option-help-' + index);
-    const priorityHelp = $('#roster-plan-priority-help-' + index);
-    if (optionHelp) optionHelp.textContent = friendlyRosterOption('character', index, option).description;
+    const optionHelp = $('#' + plan.prefix + '-plan-option-help-' + index);
+    const priorityHelp = $('#' + plan.prefix + '-plan-priority-help-' + index);
+    if (optionHelp) optionHelp.textContent = friendlyRosterOption(kind, index, option).description;
     if (priorityHelp) priorityHelp.textContent = friendlyRosterPriority(priority).description;
     extraCost += option.cost + priority.cost;
   }
-  const total = $('#roster-plan-total');
-  if (total) total.textContent = '8 development stages approved at commission · Extra stage choices: ' +
-    $f(extraCost) + ' (paid with the base creation cost)';
+  const total = $('#' + plan.prefix + '-plan-total');
+  if (total) total.textContent = ROSTER_PIPELINES[kind].length +
+    ' development stages approved at commission · Extra stage choices: ' +
+    $f(extraCost) + ' (included in the total upfront cost)';
   return true;
 }
+const characterCommissionSection = () => rosterCommissionSection('character', 'character');
+const weaponCommissionSection = () => rosterCommissionSection('weapon', 'weapon');
+const pairedWeaponCommissionSection = () => rosterCommissionSection('weapon', 'paired');
+const readCharacterCommissionPlan = () => readRosterCommissionPlan('character', 'character');
+const refreshCharacterCommissionExplanations = () =>
+  refreshRosterCommissionExplanations('character', 'character');
 
-export { characterCommissionSection, readCharacterCommissionPlan,
-  refreshCharacterCommissionExplanations };
+export { rosterCommissionSection, characterCommissionSection, weaponCommissionSection,
+  pairedWeaponCommissionSection, readRosterCommissionPlan, readCharacterCommissionPlan,
+  refreshRosterCommissionExplanations, refreshCharacterCommissionExplanations };
