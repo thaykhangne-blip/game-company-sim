@@ -10,6 +10,8 @@ import { setSpeed, commissionUpdate } from './simulation.js';
 import { save, load, dataModal } from './storage.js';
 import { mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
+import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
+  advisorChatQuick, advisorChatKeyDown, advisorChatRecruit } from './advisor-chat-view.js';
 import { openLiveProject } from './live-ui.js';
 import { openNewLiveUpdate } from './live-update-creation.js';
 import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
@@ -31,6 +33,8 @@ import { marketPeriod } from './market-model.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
+Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
+  advisorChatQuick,advisorChatKeyDown,advisorChatRecruit});
 Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
