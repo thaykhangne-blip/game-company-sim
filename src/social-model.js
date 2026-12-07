@@ -71,7 +71,7 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   const system = options.system === true;
   const day = safeInteger(state.d) ? state.d : 0;
   const seed = postKey(state, text, system ? 'studio' : 'player');
-  const person = system ? null : choose(SOCIAL_PROFILES, seed + ':author');
+  const person = system ? null : (handleOf(options.author) || choose(SOCIAL_PROFILES, seed + ':author'));
   const mood = getSentiment(sentiment);
   const topic = allowedAspects.has(aspect) ? aspect : system ? 'studio' : 'community';
   const base = system ? 0 : Math.min(60000, Math.max(10, Math.floor((state.mau || 500) * .012)));
