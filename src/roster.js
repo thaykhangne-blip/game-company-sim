@@ -646,33 +646,45 @@ function addItem(type, editing = null) {
       pairedWeaponCommissionSection() +
     '</div></fieldset>';
   const body = '<div id="roster-draft" class="config-form roster-draft" data-roster-type="' + type +
-    '" data-roster-session="' + session.token + '">' +
-    '<div class="roster-creation-intro"><span class="roster-creation-kicker">ROSTER COMMISSION · ' +
-      type[0] + '★</span><h3>' + (weapon ? 'Create a weapon' : 'Create a character') + '</h3>' +
-    '<p class="mu">Define the concept, customize the details and review the complete cost before commissioning.</p></div>' +
+    '" data-roster-session="' + session.token + '"' +
+    (isEditing ? ' data-roster-edit-id="' + item.id + '" data-roster-stage="' + editing.index + '"' : '') + '>' +
+    '<div class="roster-creation-intro"><span class="roster-creation-kicker">' +
+      (isEditing ? 'ROSTER RECONFIGURATION · ' : 'ROSTER COMMISSION · ') +
+      type[0] + '★</span><h3>' + (isEditing ? 'Reconfigure ' + (weapon ? 'weapon' : 'character') :
+      weapon ? 'Create a weapon' : 'Create a character') + '</h3>' +
+    '<p class="mu">' + (isEditing ?
+      'Review the original creation details and update only the current unfinished production step.' :
+      'Define the concept, customize the details and review the complete cost before commissioning.') +
+      '</p></div>' +
     originSection +
-    '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
-    '<p>Generate a draft, then refine any detail.</p></div>' +
-    '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
-    'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
-    session.token + '\')">🎲 Generate draft</button></div>' +
+    (isEditing ? '<p class="config-caption roster-edit-notice">Already commissioned · Identity, appearance and scope are read-only. ' +
+      'Only the current unfinished production step can be reconfigured.</p>' :
+      '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
+      '<p>Generate a draft, then refine any detail.</p></div>' +
+      '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
+      'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
+      session.token + '\')">🎲 Generate draft</button></div>') +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
-      '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
+      '<input id="rn" maxlength="40" value="' + esc(isEditing ? item.n : nm()) +
+      '"' + scopeLocked + '>') +
     (weapon ? '' : '<div class="config-field">' +
       '<span id="r-banner-tier-label" class="roster-tier-label">Banner classification</span>' +
       '<div class="roster-tier-picker" role="radiogroup" aria-labelledby="r-banner-tier-label">' +
       CHARACTER_BANNER_TIERS.map(entry => '<label class="roster-tier-option is-' + entry.id + '">' +
         '<input id="r-banner-tier-' + entry.id + '" type="radio" name="r-banner-tier" value="' +
-        entry.id + '"' + (entry.id === 'standard' ? ' checked' : '') +
+        entry.id + '"' + (entry.id === (isEditing ? item.bannerTier || 'standard' : 'standard') ?
+          ' checked' : '') + scopeLocked +
         ' onchange="rosterQuote(\'' + type + '\')">' +
         '<span>' + entry.label + '</span></label>').join('') +
       '</div><small>Choose where this hero fits in banners. Rarity and creation cost stay the same.</small></div>') +
-    field('style', 'Overall look', '<select id="rs">' + options(STYLES) + '</select>',
+    field('style', 'Overall look', '<select id="rs"' + scopeLocked + '>' +
+      selections(STYLES, item?.style) + '</select>',
       'This changes the appearance, not the price.') +
     field('lore', weapon ? 'Weapon legend (optional)' : 'Hero backstory (optional)',
       '<textarea id="rl" maxlength="300" rows="4" placeholder="' +
-      (weapon ? 'Where did this weapon come from?' : 'What makes this hero special?') + '"></textarea>',
+      (weapon ? 'Where did this weapon come from?' : 'What makes this hero special?') +
+      '"' + scopeLocked + '>' + (isEditing ? esc(item.lore || '') : '') + '</textarea>',
       'A short story or idea, up to 300 characters.', true) +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Combat profile</legend>' +
@@ -680,16 +692,19 @@ function addItem(type, editing = null) {
       'Choose the hero’s power, team job and weapon from your Combat framework.') +
     '</p><div class="config-fields">' +
     field('role', weapon ? 'What does this weapon help with?' : 'What is this hero’s team job?',
-      '<select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
-      (weapon ? '' : '<option value="">Choose a combat role</option>') +
-      options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>',
+      '<select id="rr" onchange="rosterQuote(\'' + type + '\')"' +
+      (isEditing ? roleLocked : '') + '>' +
+      (!isEditing && !weapon ? '<option value="">Choose a combat role</option>' : '') +
+      selections(weapon ? runtime.S.framework?.functions : runtime.S.framework?.roles, item?.role) +
+      '</select>',
       weapon ? 'For example: damage, energy, healing or defense.' :
         'For example: Damage, Support or Healer. You may change this until the first stage finishes.', !weapon) +
     (weapon ? '' : field('element', 'Elemental power',
-      '<select id="re">' + options(runtime.S.framework.elements) + '</select>')) +
+      '<select id="re"' + scopeLocked + '>' +
+        selections(runtime.S.framework?.elements, item?.element) + '</select>')) +
     field('weaponType', weapon ? 'Weapon type' : 'What weapon do they use?',
-      '<select id="rt" onchange="rosterQuote(\'' + type + '\')">' +
-      options(runtime.S.framework.types) + '</select>') +
+      '<select id="rt" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
+      selections(runtime.S.framework?.types, item?.type) + '</select>') +
     '</div></fieldset>' +
     signatureSection +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
@@ -697,8 +712,9 @@ function addItem(type, editing = null) {
     '<p class="config-caption">More detail means higher appeal, but also more time and a bigger budget.</p>' +
     '<div class="config-fields">' +
     field('complexity', 'Level of detail',
-      '<select id="rc" onchange="rosterQuote(\'' + type + '\')">' +
-      ROSTER_DETAIL_OPTIONS.map(pick => '<option value="' + pick.value + '">' +
+      '<select id="rc" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
+      ROSTER_DETAIL_OPTIONS.map(pick => '<option value="' + pick.value + '"' +
+        (isEditing && pick.value === item.complexity ? ' selected' : '') + '>' +
         esc(pick.label) + '</option>').join('') + '</select>',
       'Standard is simplest. Detailed adds extra polish. Showpiece is the most ambitious.', true) +
     '</div></fieldset>' +
