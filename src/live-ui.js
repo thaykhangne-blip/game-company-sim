@@ -181,7 +181,8 @@ function liveProjectDashboard(state) {
     (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
   return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
-    '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">LIVE OPERATIONS</small>' +
+    '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
+    (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
     '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
     '<p class="mu">' + (plan ? '<b>' + esc(plan.name) + '</b> · ' +
       (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
