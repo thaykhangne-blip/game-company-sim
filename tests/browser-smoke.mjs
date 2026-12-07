@@ -206,6 +206,66 @@ try {
     Buffer.from(desktopWorkspace.data, 'base64'));
   await evaluate('window.selectTab("dev")');
 
+  // Shop editor: the browser Add/Remove button handlers must exist, and new
+  // cards must not recreate the modal or discard edits in the existing cards.
+  const packDialog = await evaluate(`(() => {
+    window.selectDevelopmentTab('economy');
+    window.openEconomyPacks();
+    const dialog = document.querySelector('#md > .economy-pack-dialog');
+    const starter = document.querySelector('#pack-starter-name');
+    if (!dialog || !starter) return { missing: true };
+    starter.value = 'Special Starter';
+    starter.dispatchEvent(new Event('input', { bubbles: true }));
+    const countBefore = document.querySelectorAll('.economy-pack-editor').length;
+    document.querySelector('#economy-pack-add').click();
+    const created = document.querySelector('#pack-custom-1-name');
+    return {
+      countBefore,
+      countAfter: document.querySelectorAll('.economy-pack-editor').length,
+      sameDialog: dialog === document.querySelector('#md > .economy-pack-dialog'),
+      oldFieldPreserved: starter === document.querySelector('#pack-starter-name'),
+      oldValue: starter.value,
+      newFocused: created === document.activeElement,
+      created: !!created,
+      preview: document.querySelector('#economy-pack-preview')?.textContent,
+      gridWidth: document.querySelector('.economy-pack-editor-grid')?.getBoundingClientRect().width,
+      modalWidth: dialog.getBoundingClientRect().width
+    };
+  })()`);
+  assert.equal(packDialog.countBefore, 4);
+  assert.equal(packDialog.countAfter, 5);
+  assert.equal(packDialog.sameDialog, true, 'Add Pack must not recreate the open dialog');
+  assert.equal(packDialog.oldFieldPreserved, true, 'existing unsaved inputs retain their nodes');
+  assert.equal(packDialog.oldValue, 'Special Starter');
+  assert.equal(packDialog.created, true, 'Add Pack creates an editable new card');
+  assert.equal(packDialog.newFocused, true, 'new pack name automatically receives focus');
+  assert.match(packDialog.preview, /Special Starter/);
+  assert.ok(packDialog.gridWidth <= packDialog.modalWidth + 2, 'pack grid stays inside the dialog');
+  const packSaved = await evaluate(`(() => {
+    document.querySelector('#pack-custom-1-name').value = 'Festival Bundle';
+    document.querySelector('#pack-custom-1-name').dispatchEvent(
+      new Event('input', { bubbles: true }));
+    document.querySelector('#md .modal-actions button').click();
+    const saved = window.runtime.S.economyPacks.packs;
+    return { length: saved.length, names: saved.map(pack => pack.name),
+      cash: window.runtime.S.cash, hidden: document.querySelector('#md').hidden };
+  })()`);
+  assert.equal(packSaved.length, 5);
+  assert.ok(packSaved.names.includes('Special Starter'));
+  assert.ok(packSaved.names.includes('Festival Bundle'));
+  assert.equal(packSaved.hidden, true, 'Save packs closes its editor');
+  const packRemoved = await evaluate(`(() => {
+    window.openEconomyPacks();
+    const dialog = document.querySelector('#md > .economy-pack-dialog');
+    document.querySelector('[data-pack-id="custom-1"] .economy-pack-remove').click();
+    const beforeSave = { count: document.querySelectorAll('.economy-pack-editor').length,
+      sameDialog: dialog === document.querySelector('#md > .economy-pack-dialog') };
+    document.querySelector('#md .modal-actions button').click();
+    return { ...beforeSave, saved: window.runtime.S.economyPacks.packs.length };
+  })()`);
+  assert.deepEqual(packRemoved, { count: 4, sameDialog: true, saved: 4 });
+  await evaluate('window.selectDevelopmentTab("overview")');
+
   // Focus a workspace button and activate it via Enter, not a synthetic click.
   await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Finance")).focus()');
   await key('Enter');
