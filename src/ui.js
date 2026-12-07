@@ -38,6 +38,7 @@ import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
+import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandardBannerNeedsAttention } from './banners.js';
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
@@ -150,7 +151,7 @@ function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x or 3x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. Complete the missing characters in Development → Roster.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':'Launching in week '+runtime.S.lw+'. Plan an optional launch lineup in Development → Banners.';
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. Complete the missing characters in Development → Roster.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':(!launchStandardBannerStatus(runtime.S).ready?'Schedule at least one Standard banner for launch in Development → Banners. Limited banners are optional.':'Launching in week '+runtime.S.lw+'. Your required Standard banner is ready.');
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Live Operations → Banners while a live development project is active.'}
  const decision=pendingDecision(runtime.S);
  if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
@@ -202,8 +203,9 @@ function phaseProgress(index) {
   }
   if (index === 2) {
     const qa = runtime.S.jobs.qa;
-    return (runtime.S.qa ? 40 : qa ? 40 * cl(qa.prog / qa.need * 100) / 100 : 0) +
-      (launchRosterReady() ? 20 : 0) + (runtime.S.mk != null ? 20 : 0) + (runtime.S.lw ? 20 : 0);
+    return (runtime.S.qa ? 20 : qa ? 20 * cl(qa.prog / qa.need * 100) / 100 : 0) +
+      (launchRosterReady() ? 20 : 0) + (runtime.S.mk != null ? 20 : 0) +
+      (runtime.S.lw ? 20 : 0) + (launchStandardBannerStatus(runtime.S).ready ? 20 : 0);
   }
   return 100;
 }
@@ -369,7 +371,9 @@ function overviewTasks({ embedded = false } = {}) {
       rows.push(overviewTask('Launch week', state.lw ?
         'Scheduled for week ' + state.lw + '.' : 'Choose an upcoming launch week.',
         !!state.lw, 'overview'));
-      rows.push(overviewTask('Optional launch banner lineup', 'Add a standard, limited, weapon, or beginner banner using finished roster members.', true, 'banners'));
+      rows.push(overviewTask('Required Standard launch banner', launchStandardBannerSummary(launchStandardBannerStatus(state)) +
+        '. A valid Standard banner with finished roster members must start in the launch week.',
+        launchStandardBannerStatus(state).ready, 'banners'));
     }
     if (phase === 3) {
       for (const [key, job] of Object.entries(state.jobs)) {
@@ -405,19 +409,23 @@ function developmentNav() {
   if (runtime.S.ph === 3) return '';
   const launchWarning = launchRosterNeedsAttention(runtime.S);
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
+  const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
+  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
   return '<nav class="subnav development-subnav" aria-label="Development areas">' +
     DEVELOPMENT_TABS.map(([key, label]) => {
       const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
+      const standardWarning = key === 'banners' && bannerWarning;
       const reason = [
         designCount ? designCount + ' design approval(s) required' : '',
-        rosterWarning ? 'Launch roster incomplete: ' + launchSummary : ''
+        rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
+        standardWarning ? 'Standard launch banner required: ' + bannerSummary : ''
       ].filter(Boolean).join(' · ');
       return '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' +
         (ui.devTab === key ? 'aria-current="page" ' : '') +
         (reason ? 'aria-label="' + esc(label + ': ' + reason) +
           '" title="' + esc(reason) + '" ' : '') +
         'onclick="selectDevelopmentTab(\'' + key + '\')">' +
-        label + pendingMark(designCount || rosterWarning) + '</button>';
+        label + pendingMark(designCount || rosterWarning || standardWarning) + '</button>';
     }).join('') + '</nav>';
 }
 function developmentSummary() {
@@ -438,7 +446,7 @@ function readinessBoard() {
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
     '<div class="readiness-circle-grid">' + summary.tiles.map(tile => {
       const status = tile.pending ? 'Design approval needed · ' + tile.status :
-        tile.alert ? 'Launch character requirement incomplete · ' + tile.status : tile.status;
+        tile.alert ? (tile.warningMessage || 'Launch character requirement incomplete') + ' · ' + tile.status : tile.status;
       const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
         (tile.pending || tile.alert ? ' has-pending' : '') + (!tile.required ? ' is-optional' : '');
       const accessible = tile.label + ', ' + tile.percent + '% complete. ' + status +
@@ -560,10 +568,11 @@ function readinessQA() {
 function readinessLaunch() {
   const state = runtime.S;
   const roster = launchRosterStatus(state), rosterOk = roster.ready, marketingOk = state.mk != null, weekOk = !!state.lw;
+  const standard = launchStandardBannerStatus(state);
   return '<section class="c dashboard-compact" data-overview-section="launch-planning">' +
     '<div class="workspace-header"><h3>Launch preparation</h3><span class="research-status">' +
-    [!!state.qa, rosterOk, marketingOk, weekOk].filter(Boolean).length +
-    ' / 4 required checks</span></div><div class="readiness-check-grid">' +
+    [!!state.qa, rosterOk, marketingOk, weekOk, standard.ready].filter(Boolean).length +
+    ' / 5 required checks</span></div><div class="readiness-check-grid">' +
     readinessCheck('Launch-ready roster', rosterOk, rosterOk ?
       launchRosterSummary(roster) + ' · ready to launch' :
       launchRosterSummary(roster) + ' · finish missing characters (weapons excluded)', 'roster') +
@@ -571,9 +580,8 @@ function readinessLaunch() {
       'Campaign approved · locked' : 'Choose a campaign for your audience') +
     readinessCheck('Launch date', weekOk,
       weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
-    readinessCheck('Launch banners (optional)', (state.bans || []).length > 0,
-      (state.bans || []).length ? state.bans.length + ' banner(s) planned' :
-        'Standard and limited banners can be set up before launch', 'banners') + '</div>' +
+    readinessCheck('Standard launch banner', standard.ready,
+      launchStandardBannerSummary(standard) + ' · At least one valid Standard pool required; other banners optional', 'banners') + '</div>' +
     '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
     '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
     (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
@@ -765,11 +773,14 @@ function R() {
   const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
   const launchWarning = launchRosterNeedsAttention(runtime.S);
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
+  const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
+  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending || launchWarning : key === 'live' ? livePending : 0;
+    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning : key === 'live' ? livePending : 0;
     const title = key === 'dev' ? [
       devPending ? devPending + ' design approval(s) required' : '',
-      launchWarning ? 'Launch roster incomplete: ' + launchSummary : ''
+      launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
+      bannerWarning ? 'Standard launch banner required: ' + bannerSummary : ''
     ].filter(Boolean).join(' · ') : alert ? alert + ' design approval(s) required' : '';
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
