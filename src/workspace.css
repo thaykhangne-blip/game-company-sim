@@ -477,12 +477,11 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 .banner-timeline-portraits em{font-size:10px}
 .banner-timeline-footnote{margin:10px 0 0;line-height:1.45}
 .banner-details-list,.banner-history,.banner-new-planner{margin:12px 0}
-.banner-details-list>summary,.banner-history>summary,.banner-new-planner>summary{
+.banner-details-list>summary,.banner-history>summary{
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
   cursor:pointer;list-style:none}
-.banner-details-list>summary::-webkit-details-marker,.banner-history>summary::-webkit-details-marker,
-.banner-new-planner>summary::-webkit-details-marker{display:none}
-.banner-details-list[open]>summary,.banner-history[open]>summary,.banner-new-planner[open]>summary{
+.banner-details-list>summary::-webkit-details-marker,.banner-history>summary::-webkit-details-marker{display:none}
+.banner-details-list[open]>summary,.banner-history[open]>summary{
   margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--pn2)}
 .banner-detail-entry:focus{outline:2px solid var(--brand);outline-offset:3px;border-radius:18px}
 .banner-history-entry,.banner-detail-entry{min-width:0}
@@ -493,7 +492,7 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 .banner-lineup-panel .banner-new-planner{
   margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--pn2)
 }
-.banner-lineup-panel .banner-new-planner>summary{min-height:32px}
+.banner-lineup-panel .banner-new-planner>h3{margin:0 0 10px;font-size:14px}
 .banner-lineup-panel .banner-type-grid{
   grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));
   gap:9px;margin:6px 0 0

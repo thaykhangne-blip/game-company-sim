@@ -2,7 +2,9 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.9.9 — Compact banner planning in the Banner lineup frame.** The existing expandable **Plan a new banner** options now sit inside the **Banner lineup** panel instead of appearing as a separate card. The four banner-type buttons and option tiles are smaller, while the calendar and past history remain below. Auto-expansion for required release-banner setup is preserved. No banner costs, schedule rules, eligibility, revenue, save data or QA gates are changed.
+**Current version: v0.9.10 — Always-visible banner creation options.** All four banner types and compact Plan buttons are always visible within the Banner lineup panel, without opening an accordion. The redundant green Planning window open notice and its text are removed. If planning is locked, options remain visible but their buttons stay disabled. Release-planner banner requirements, calendar, history, costs, schedules and saves are unchanged.
+
+**Previously in v0.9.9:** Compact banner planning in the Banner lineup frame. The existing expandable **Plan a new banner** options now sit inside the **Banner lineup** panel instead of appearing as a separate card. The four banner-type buttons and option tiles are smaller, while the calendar and past history remain below. Auto-expansion for required release-banner setup is preserved. No banner costs, schedule rules, eligibility, revenue, save data or QA gates are changed.
 
 **Previously in v0.9.8:** Place banner planning above the weekly calendar. The existing expandable **Plan a new banner** section now appears immediately before the current/upcoming banner timeline. Past Banner History still appears below the timeline. The release-banner checklist and automatic opening of its planning section are unchanged. This is an interface-only change; scheduling, spending, saved banner data and stage gates are unaffected.
 
