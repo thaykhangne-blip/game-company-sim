@@ -135,7 +135,7 @@ try {
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
-    'document.querySelectorAll("#nav button").length === 7'), 'created game navigation');
+    'document.querySelectorAll("#nav button").length === 6'), 'created game navigation');
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
     true, 'new games open Development, not a stale saved workspace');
 
@@ -156,7 +156,8 @@ try {
   assert.ok(phone.scroll <= phone.width + 2,
     'mobile layout must not overflow the page horizontally: ' + JSON.stringify(phone));
   assert.equal(phone.bodyOverflow, 'hidden', 'main panels scroll instead of the page');
-  assert.equal(phone.tabs, 7);
+  assert.equal(phone.tabs, 6);
+  assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), false);
 
   await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Settings")).click()');
   await waitFor(() => evaluate('!!document.querySelector("#setting-reducedMotion")'), 'Settings on mobile');
