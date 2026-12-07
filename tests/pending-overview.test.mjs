@@ -28,8 +28,10 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
   assert.match(html, /Stage 1\/5 needs design/);
   assert.match(html, /2 active design approvals required/);
-  assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 2,
-    'both waiting designs show a red marker on their circle');
+  assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 3,
+    'two design issues and the missing launch roster each mark their own readiness circle');
+  assert.match(html, /data-readiness-tab="roster"[^>]*aria-label="Roster, 0% complete\. Launch character requirement incomplete/);
+  assert.match(html, /5★ characters 0\/3 · 4★ characters 0\/5/);
   assert.doesNotMatch(html, /Detailed task list|Production tasks|World and lore/);
   story.stages[0].approved = true;
   assert.equal(pendingDesignTabs(state).story, undefined, 'approval clears the warning');

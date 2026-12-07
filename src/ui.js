@@ -62,7 +62,8 @@ function stageView(job, key) {
         (roster ? rosterStageSummary(stage, job, index) : stageDesignSummary(stage)) : '') +
       stageQualityFeedback(job, index) +
       (edit.editable && catalog && !job.autoConfigured ? '<button class="bt" onclick="' +
-        (roster ? 'configureRosterStage(' + job.itemId + ',' + index + ')' : 'configureStage(\'' + jobKey + '\',' + index + ')') +
+        (roster ? (stage.approved ? 'reconfigureRosterItem(' : 'configureRosterStage(') +
+        job.itemId + ',' + index + ')' : 'configureStage(\'' + jobKey + '\',' + index + ')') +
         '">' + (stage.approved ? 'Reconfigure stage' : 'Configure design') + '</button>' : '') +
       '</div><span>' + Math.floor(done ? 100 : progress) + '%</span></div>';
   }).join('') + '</div>';
@@ -424,9 +425,10 @@ function readinessBoard() {
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
     '<div class="readiness-circle-grid">' + summary.tiles.map(tile => {
-      const status = tile.pending ? 'Design approval needed · ' + tile.status : tile.status;
+      const status = tile.pending ? 'Design approval needed · ' + tile.status :
+        tile.alert ? 'Launch character requirement incomplete · ' + tile.status : tile.status;
       const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
-        (tile.pending ? ' has-pending' : '') + (!tile.required ? ' is-optional' : '');
+        (tile.pending || tile.alert ? ' has-pending' : '') + (!tile.required ? ' is-optional' : '');
       const accessible = tile.label + ', ' + tile.percent + '% complete. ' + status +
         (tile.required ? '. Required area.' : '. Optional or later area.') + ' Open ' + tile.label + '.';
       return '<button type="button" class="' + classes + '" data-readiness-tab="' + esc(tile.id) +
@@ -437,7 +439,8 @@ function readinessBoard() {
         tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
         tile.icon + '</span> ' + esc(tile.label) + '</span>' +
         '<span class="readiness-circle-status">' + esc(tile.status) + '</span>' +
-        (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+        (tile.pending || tile.alert ?
+          '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
         '</button>';
     }).join('') + '</div>' +
     (summary.pendingCount ? '<p class="readiness-design-note bad">! ' + summary.pendingCount +
@@ -508,6 +511,8 @@ function readinessPreproduction() {
 }
 function readinessProduction() {
   const state = runtime.S, ready = prodDone(), countReady = state.items.filter(item => item.done).length;
+  const launch = launchRosterStatus(state), rosterFinished = state.items.length > 0 &&
+    countReady === state.items.length;
   const aspectReady = !Object.keys(state.jobs).some(key => key.startsWith('a:'));
   return '<section class="c dashboard-compact" data-overview-section="production-controls">' +
     '<div class="workspace-header"><div><h3>Production handoff</h3>' +
@@ -520,8 +525,9 @@ function readinessProduction() {
     readinessCheck('Gacha system', !!state.gacha && !state.jobs.gacha,
       state.gacha ? (state.jobs.gacha ? 'Gacha production is still active' : 'Gacha production delivered') :
         'Configure pull cost and rarity rates', 'economy') +
-    readinessCheck('Roster', state.items.length > 0 && countReady === state.items.length,
-      countReady + ' / ' + state.items.length + ' members developed', 'roster') +
+    readinessCheck('Roster', rosterFinished && launch.ready,
+      launchRosterSummary(launch) + ' · ' + countReady + '/' + state.items.length +
+      ' members developed' + (launch.ready ? '' : ' · Weapons do not count'), 'roster') +
     '</div><div class="workspace-actions"><button class="bt on" onclick="toPost()" ' +
     (ready ? '' : 'disabled') + '>Move to post-production</button></div></section>';
 }
@@ -694,7 +700,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.23 · Roster workspace refresh</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.24 · Roster reconfiguration</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');

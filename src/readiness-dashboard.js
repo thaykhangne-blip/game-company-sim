@@ -2,6 +2,7 @@ import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
 import { gameConceptStatus } from './game-concept.js';
+import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 
 // Read-only snapshot for Overview. The production engine remains the source of
 // truth for stage progress and transition gates; these are navigation previews.
@@ -30,6 +31,27 @@ function jobTile(job) {
     : percent === 100 ? 'Production finished' : 'Work queued';
   return { percent, status };
 }
+// Initial launch readiness is based on the required number of *completed*
+// characters of each rarity, not a tiny fully-developed roster. Partial work
+// on a commissioned qualifying hero still advances the ring before completion.
+// Extra characters cannot compensate for a missing rarity; weapons never count.
+function launchRosterProgress(state, items, requirement) {
+  const rarityWork = (type, required) => items
+    .filter(item => item?.t === type)
+    .map(item => item.done && !item.releasePending ? 1 :
+      item.done ? 0 : Math.min(0.999, Math.max(0, rosterProgress(state, item).percent / 100)))
+    .sort((a, b) => b - a).slice(0, required)
+    .reduce((sum, value) => sum + value, 0);
+  const total = requirement.requiredFiveStar + requirement.requiredFourStar;
+  const progress = rarityWork('5c', requirement.requiredFiveStar) +
+    rarityWork('4c', requirement.requiredFourStar);
+  // All commissioned items also need to finish before the production circle
+  // displays 100%. Post-launch Development uses its original status instead.
+  const allDeveloped = items.length > 0 && items.every(item => !!item.done);
+  return requirement.ready && allDeveloped ? 100 :
+    Math.min(99, Math.floor(progress / total * 100));
+}
+
 function readinessSnapshot(state) {
   const phase = state?.ph ?? 0, jobs = state?.jobs || {}, pending = pendingDesignTabs(state);
   const tiles = ASP.map(([id, label, icon]) => {
@@ -66,10 +88,18 @@ function readinessSnapshot(state) {
     totals.finished += Number(!!item.done);
     return totals;
   }, { need: 0, done: 0, finished: 0 });
-  const rosterValue = phase === 0 ? { percent: 0, status: 'Unlocks in production' } :
+  const launch = launchRosterStatus(state);
+  const prelaunch = phase === 1 || phase === 2;
+  const rosterValue = phase === 0 ?
+    { percent: 0, status: 'Unlocks in production' } :
+    prelaunch ? {
+      percent: launchRosterProgress(state, items, launch),
+      status: launchRosterSummary(launch),
+      alert: !launch.ready
+    } :
     items.length === 0 ? { percent: 0, status: 'Commission roster members' } :
-    { percent: roster.finished === items.length ? 100 : fraction(roster.done, roster.need),
-      status: roster.finished + ' of ' + items.length + ' developed' };
+      { percent: roster.finished === items.length ? 100 : fraction(roster.done, roster.need),
+        status: roster.finished + ' of ' + items.length + ' developed' };
   tiles.push({ id: 'roster', label: 'Roster', icon: '🧑‍🎤', required: phase !== 0,
     ...rosterValue, pending: pending.roster || 0 });
 

@@ -2,7 +2,8 @@ import { developmentCost } from './development-costs.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm, rnd } from './state.js';
 import { $, esc, options, $f } from './utils.js';
-import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
+import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
+  canConfigureRoster, quoteRosterStage, approveRosterStage } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
@@ -16,10 +17,11 @@ import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature, rosterQuickOptions } from './roster-language.js';
 import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
-import { characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
+import { rosterCommissionSection, characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
   readRosterCommissionPlan, refreshRosterCommissionExplanations } from './roster-commission-ui.js';
 import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, detachSignatureWeapons } from './signature-weapons.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
+import { stageReconfigurationSummary } from './design-ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
 let frameworkEditSession = null;
@@ -27,6 +29,12 @@ let rosterDraftSession = null;
 let rosterDraftSequence = 0;
 const ROSTER_DRAFT_FIELDS = { name: 'rn', style: 'rs', lore: 'rl', role: 'rr', element: 're', weaponType: 'rt', complexity: 'rc' };
 const hasFramework = state => state.framework !== undefined && state.framework !== null;
+const rosterSelectOptions = (values, selected) => {
+  const options = [...new Set([...(Array.isArray(values) ? values : []),
+    ...(typeof selected === 'string' && selected && !(values || []).includes(selected) ? [selected] : [])])];
+  return options.map(value => '<option value="' + esc(value) + '"' +
+    (value === selected ? ' selected' : '') + '>' + esc(value) + '</option>').join('');
+};
 // Only completed, published heroes may be used as a variant's starting point.
 const releasedBaseCharacters = state => state?.ph === 3 ?
   (state.items || []).filter(item => item.t?.endsWith('c') && item.done && !item.releasePending) : [];
@@ -160,6 +168,8 @@ function selectedCharacterBannerTier() {
   return $('input[name=r-banner-tier]:checked')?.value ?? 'standard';
 }
 function rosterQuote(type) {
+  if (rosterDraftSession?.edit && rosterDraftSession.type === type)
+    return rosterReconfigurationQuote();
   const quote = rosterSpec(type);
   const panel = $('#rq');
   if (!panel) return;
@@ -229,7 +239,101 @@ function rosterQuote(type) {
       'Existing commissions without a saved plan can still configure their current unfinished stage.') +
     '</p></details>';
 }
+
+function rosterReconfigurationQuote(clearError = true) {
+  const session = rosterDraftSession, edit = session?.edit;
+  if (!edit || session.state !== runtime.S || !runtime.S?.g ||
+      runtime.MB[0] !== session.submit) return false;
+  const state = runtime.S, job = state.jobs?.[rosterJobKey(edit.itemId)];
+  const item = state.items?.find(entry => entry.id === edit.itemId);
+  const panel = $('#rq'), submit = $('#md .modal-actions button');
+  if (!panel || !item || !job || job !== edit.job || item !== edit.item ||
+      !canConfigureRoster(state, item.id, edit.index) ||
+      currentRosterStage(job)?.index !== edit.index) {
+    if (submit) submit.disabled = true;
+    if (panel) panel.textContent = 'This production step is no longer available. Close and reopen the roster.';
+    return false;
+  }
+  const kind = item.t[1] === 'w' ? 'weapon' : 'character';
+  const selection = readRosterCommissionPlan(kind, kind)?.[edit.index];
+  const role = kind === 'character' && edit.index === 0 ? $('#rr')?.value : undefined;
+  const quote = selection ? quoteRosterStage(state, item.id, edit.index,
+    selection.optionId, selection.priorityId, role) : null;
+  if (clearError && $('#roster-commission-error')) $('#roster-commission-error').textContent = '';
+  if (!quote) {
+    panel.textContent = 'Choose a valid production approach and combat role.';
+    if (submit) submit.disabled = true;
+    return false;
+  }
+  const stage = job.stages[edit.index], noChange = quote.revision && !quote.changed;
+  const price = noChange ? 0 : quote.cost;
+  const affordable = state.cash >= price;
+  panel.innerHTML = '<h3>Review changes</h3>' +
+    '<p><b>' + esc(stage.name) + '</b> · Step ' + (edit.index + 1) + ' of ' + job.stages.length +
+      ' · ' + (stage.approved ? 'Already approved' : 'Awaiting approval') + '</p>' +
+    '<div class="design-quote-metrics"><div><span>Additional cost</span><strong>' +
+      $f(price) + '</strong></div><div><span>Remaining work</span><strong>' +
+      (Math.round(quote.remainingNeed * 100) / 100) + ' pts</strong></div>' +
+      '<div><span>Current committed budget</span><strong>' +
+      $f(item.productionCost ?? item.cost ?? 0) + '</strong></div></div>' +
+    (kind === 'character' ? '<p class="mu">Combat role: ' +
+      esc(quote.characterRole || item.role || 'Unspecified') + '</p>' : '') +
+    stageReconfigurationSummary(quote) +
+    (noChange ? '<p class="mu">Select a different approach, priority' +
+      (kind === 'character' && edit.index === 0 ? ' or combat role' : '') +
+      ' to save a revision.</p>' : '') +
+    (!affordable ? '<p class="bad">Need ' + $f(price - state.cash) +
+      ' more to approve this change.</p>' :
+      '<p class="ok">Available after this change: ' + $f(state.cash - price) + '</p>') +
+    '<p class="mu">Other stages and the original character or weapon details remain unchanged.</p>';
+  if (submit) {
+    submit.disabled = noChange || !affordable;
+    submit.textContent = stage.approved ? 'Apply reconfiguration' : 'Approve stage';
+  }
+  return !noChange && affordable;
+}
+function applyRosterReconfiguration(itemId, index) {
+  const session = rosterDraftSession, state = runtime.S, edit = session?.edit;
+  if (!edit || edit.itemId !== itemId || edit.index !== index ||
+      session.state !== state || runtime.MB[0] !== session.submit ||
+      edit.item !== state.items?.find(item => item.id === itemId) ||
+      edit.job !== state.jobs?.[rosterJobKey(itemId)] ||
+      !canConfigureRoster(state, itemId, index) ||
+      currentRosterStage(edit.job)?.index !== index ||
+      $('#roster-draft')?.dataset?.rosterSession !== session.token) return false;
+  const kind = edit.item.t[1] === 'w' ? 'weapon' : 'character';
+  const choice = readRosterCommissionPlan(kind, kind)?.[index];
+  const role = kind === 'character' && index === 0 ? $('#rr')?.value : undefined;
+  const result = choice ? approveRosterStage(state, itemId, index,
+    choice.optionId, choice.priorityId, role) :
+    { ok: false, error: 'Choose the current development stage choices.' };
+  if (!result.ok) {
+    const error = $('#roster-commission-error');
+    if (error) error.textContent = result.error || 'Could not apply this reconfiguration.';
+    rosterReconfigurationQuote(false);
+    return false;
+  }
+  rosterDraftSession = null;
+  R(); hud();
+  return true;
+}
+function reconfigureRosterItem(id, index) {
+  const state = runtime.S, item = state?.items?.find(entry => entry.id === id);
+  const job = state?.jobs?.[rosterJobKey(id)];
+  if (!item || !job || !canConfigureRoster(state, id, index) ||
+      currentRosterStage(job)?.index !== index) return false;
+  addItem(item.t, { item, job, index, itemId: id });
+  return !!rosterDraftSession?.edit && rosterDraftSession.edit.itemId === id;
+}
+
 function refreshRosterCommissionPlan() {
+  const session = rosterDraftSession;
+  if (session?.edit) {
+    const kind = session.type[1] === 'w' ? 'weapon' : 'character';
+    if (!session.state || session.state !== runtime.S) return false;
+    refreshRosterCommissionExplanations(kind, kind, true);
+    return rosterReconfigurationQuote();
+  }
   const type = ['5c', '4c', '5w', '4w'].find(type => activeRosterDraft(type));
   if (!type) return false;
   const kind = type[1] === 'w' ? 'weapon' : 'character';
@@ -240,12 +344,15 @@ function refreshRosterCommissionPlan() {
   return valid && paired;
 }
 function refreshCharacterCommissionPlan() {
+  if (rosterDraftSession?.edit && rosterDraftSession.type[1] === 'c')
+    return refreshRosterCommissionPlan();
   return (activeRosterDraft('5c') || activeRosterDraft('4c')) ?
     refreshRosterCommissionPlan() : false;
 }
 function applyRosterCommissionPreset(key, preset) {
   if (!['character', 'weapon', 'paired'].includes(key) ||
       !['balanced', 'quality', 'collector', 'fast'].includes(preset)) return false;
+  if (rosterDraftSession?.edit) return false;
   const type = ['5c', '4c', '5w', '4w'].find(t => activeRosterDraft(t));
   if (!type || (key === 'weapon' ? type[1] !== 'w' : type[1] !== 'c') ||
       (key === 'paired' && !$('#r-add-signature')?.checked)) return false;
@@ -289,6 +396,7 @@ function toggleHeroSignature(type) {
 }
 function activeRosterDraft(type, token) {
   const state = runtime.S, session = rosterDraftSession;
+  if (session?.edit) return null;
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !session || session.type !== type || session.state !== state ||
       session.framework !== state?.framework || !runtime.modalOpen || runtime.MB[0] !== session.submit ||
       (token !== undefined && String(token) !== session.token) || !state.g || state.ph < 1 ||
@@ -411,27 +519,37 @@ function setCharacterOrigin(type, origin, token) {
   if (variant) return chooseCharacterBase(type, token);
   rosterQuote(type); return true;
 }
-function addItem(type) {
+function addItem(type, editing = null) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
+  const isEditing = !!editing;
+  if (isEditing && (editing.item?.t !== type ||
+      editing.item !== runtime.S.items?.find(item => item.id === editing.itemId) ||
+      editing.job !== runtime.S.jobs?.[rosterJobKey(editing.itemId)] ||
+      !canConfigureRoster(runtime.S, editing.itemId, editing.index) ||
+      currentRosterStage(editing.job)?.index !== editing.index)) return;
   rosterDraftSession = null;
-  if (!canCommissionForRelease(runtime.S)) {
+  if (!isEditing && !canCommissionForRelease(runtime.S)) {
     modal('Plan an update first',
       '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
       [['Open Overview', () => selectLiveTab('overview')], ['Close', () => {}]]);
     return;
   }
   const weapon = type[1] === 'w';
-  if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
+  if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research (20 RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
       [['Open HR Research', () => selectTrainingTab('research')], ['Close', () => {}]]);
     return;
   }
-  if (!frameworkReady(weapon)) { frameworkEditor(); return; }
+  if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
+  const item = editing?.item || null, scopeLocked = isEditing ? ' disabled' : '';
+  const roleLocked = isEditing && (weapon || editing.index !== 0) ? ' disabled' : '';
+  const selections = (values, saved) => isEditing ? rosterSelectOptions(values, saved) : options(values);
   const session = { state: runtime.S, framework: runtime.S.framework, type,
-    token: String(++rosterDraftSequence), submit: null };
-  session.submit = () => commission(type);
+    edit: editing, token: String(++rosterDraftSequence), submit: null };
+  session.submit = isEditing ? () => applyRosterReconfiguration(editing.itemId, editing.index) :
+    () => commission(type);
   rosterDraftSession = session;
-  const randomButton = (field, label, text = '🎲 Surprise me') =>
+  const randomButton = (field, label, text = '🎲 Surprise me') => isEditing ? '' :
     '<button type="button" class="bt roster-random-button" aria-label="Randomize ' +
     esc(label) + '" title="Choose a random ' + esc(label) +
     '" onclick="randomizeRosterField(\'' + type + '\',\'' + field + '\',\'' + session.token +
@@ -443,7 +561,11 @@ function addItem(type) {
     '</div>' + control + (helper ? '<small>' + esc(helper) + '</small>' : '') + '</div>';
   const characters = weapon ? signatureCharacters(runtime.S) : [];
   const releasedCharacters = !weapon ? releasedBaseCharacters(runtime.S) : [];
-  const originSection = weapon ? '' :
+  const originSection = weapon ? '' : isEditing ?
+    '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
+    '<p class="mu">' + (item.characterOrigin === 'variant' ?
+      'Variant of ' + esc(item.baseCharacterName || 'a released character') :
+      'Original character') + ' · Locked after commission.</p></fieldset>' :
     '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
     '<div class="roster-origin-options">' +
     '<label class="roster-origin-card"><input id="r-character-origin-original" type="radio" name="r-character-origin" value="original" checked ' +
@@ -461,7 +583,12 @@ function addItem(type) {
     '<small>The hero’s role, element, weapon and style are copied as a starting point. You can change them.</small>' +
     '</div>' + (!releasedCharacters.length ? '<p class="mu">Release a character before creating alternate versions.</p>' : '') +
     '</fieldset>';
-  const signatureSection = !weapon ? '' :
+  const signatureSection = !weapon ? '' : isEditing ?
+    '<fieldset class="config-frame roster-signature-section"><legend>Signature weapon</legend>' +
+    '<p class="mu">' + (item.signatureCharacterId ?
+      'Signature weapon for ' + esc(signatureCharacter(runtime.S, item.signatureCharacterId)?.n ||
+        'its assigned character') : 'Not a signature weapon') +
+      ' · Pairing is locked after commission.</p></fieldset>' :
     '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">3</span> Signature weapon (optional)</legend>' +
     '<p class="config-caption">A signature weapon is made for a particular hero, like their personal favorite weapon. This labels the pairing but does not change stats or cost.</p>' +
     '<label class="roster-signature-toggle"><input id="r-signature-toggle" type="checkbox" ' +
@@ -476,7 +603,7 @@ function addItem(type) {
     '</select><small>The weapon type will match the hero you choose. Only heroes already in your roster appear here.</small></div>' +
     (!characters.length ? '<p class="mu">Create a hero first to make a signature weapon for them.</p>' : '') +
     '</fieldset>';
-  const heroSignatureSection = weapon ? '' :
+  const heroSignatureSection = weapon || isEditing ? '' :
     '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">6</span> Add a matching signature weapon?</legend>' +
     '<p class="config-caption">Commission a ' + type[0] + '★ signature weapon together with this ' +
       type[0] + '★ hero. Both productions begin together as separate jobs and their prices are added before confirmation. ' +
@@ -521,33 +648,45 @@ function addItem(type) {
       pairedWeaponCommissionSection() +
     '</div></fieldset>';
   const body = '<div id="roster-draft" class="config-form roster-draft" data-roster-type="' + type +
-    '" data-roster-session="' + session.token + '">' +
-    '<div class="roster-creation-intro"><span class="roster-creation-kicker">ROSTER COMMISSION · ' +
-      type[0] + '★</span><h3>' + (weapon ? 'Create a weapon' : 'Create a character') + '</h3>' +
-    '<p class="mu">Define the concept, customize the details and review the complete cost before commissioning.</p></div>' +
+    '" data-roster-session="' + session.token + '"' +
+    (isEditing ? ' data-roster-edit-id="' + item.id + '" data-roster-stage="' + editing.index + '"' : '') + '>' +
+    '<div class="roster-creation-intro"><span class="roster-creation-kicker">' +
+      (isEditing ? 'ROSTER RECONFIGURATION · ' : 'ROSTER COMMISSION · ') +
+      type[0] + '★</span><h3>' + (isEditing ? 'Reconfigure ' + (weapon ? 'weapon' : 'character') :
+      weapon ? 'Create a weapon' : 'Create a character') + '</h3>' +
+    '<p class="mu">' + (isEditing ?
+      'Review the original creation details and update only the current unfinished production step.' :
+      'Define the concept, customize the details and review the complete cost before commissioning.') +
+      '</p></div>' +
     originSection +
-    '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
-    '<p>Generate a draft, then refine any detail.</p></div>' +
-    '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
-    'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
-    session.token + '\')">🎲 Generate draft</button></div>' +
+    (isEditing ? '<p class="config-caption roster-edit-notice">Already commissioned · Identity, appearance and scope are read-only. ' +
+      'Only the current unfinished production step can be reconfigured.</p>' :
+      '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
+      '<p>Generate a draft, then refine any detail.</p></div>' +
+      '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
+      'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
+      session.token + '\')">🎲 Generate draft</button></div>') +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
-      '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
+      '<input id="rn" maxlength="40" value="' + esc(isEditing ? item.n : nm()) +
+      '"' + scopeLocked + '>') +
     (weapon ? '' : '<div class="config-field">' +
       '<span id="r-banner-tier-label" class="roster-tier-label">Banner classification</span>' +
       '<div class="roster-tier-picker" role="radiogroup" aria-labelledby="r-banner-tier-label">' +
       CHARACTER_BANNER_TIERS.map(entry => '<label class="roster-tier-option is-' + entry.id + '">' +
         '<input id="r-banner-tier-' + entry.id + '" type="radio" name="r-banner-tier" value="' +
-        entry.id + '"' + (entry.id === 'standard' ? ' checked' : '') +
+        entry.id + '"' + (entry.id === (isEditing ? item.bannerTier || 'standard' : 'standard') ?
+          ' checked' : '') + scopeLocked +
         ' onchange="rosterQuote(\'' + type + '\')">' +
         '<span>' + entry.label + '</span></label>').join('') +
       '</div><small>Choose where this hero fits in banners. Rarity and creation cost stay the same.</small></div>') +
-    field('style', 'Overall look', '<select id="rs">' + options(STYLES) + '</select>',
+    field('style', 'Overall look', '<select id="rs"' + scopeLocked + '>' +
+      selections(STYLES, item?.style) + '</select>',
       'This changes the appearance, not the price.') +
     field('lore', weapon ? 'Weapon legend (optional)' : 'Hero backstory (optional)',
       '<textarea id="rl" maxlength="300" rows="4" placeholder="' +
-      (weapon ? 'Where did this weapon come from?' : 'What makes this hero special?') + '"></textarea>',
+      (weapon ? 'Where did this weapon come from?' : 'What makes this hero special?') +
+      '"' + scopeLocked + '>' + (isEditing ? esc(item.lore || '') : '') + '</textarea>',
       'A short story or idea, up to 300 characters.', true) +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Combat profile</legend>' +
@@ -555,16 +694,19 @@ function addItem(type) {
       'Choose the hero’s power, team job and weapon from your Combat framework.') +
     '</p><div class="config-fields">' +
     field('role', weapon ? 'What does this weapon help with?' : 'What is this hero’s team job?',
-      '<select id="rr" onchange="rosterQuote(\'' + type + '\')">' +
-      (weapon ? '' : '<option value="">Choose a combat role</option>') +
-      options(weapon ? runtime.S.framework.functions : runtime.S.framework.roles) + '</select>',
+      '<select id="rr" onchange="rosterQuote(\'' + type + '\')"' +
+      (isEditing ? roleLocked : '') + '>' +
+      (!isEditing && !weapon ? '<option value="">Choose a combat role</option>' : '') +
+      selections(weapon ? runtime.S.framework?.functions : runtime.S.framework?.roles, item?.role) +
+      '</select>',
       weapon ? 'For example: damage, energy, healing or defense.' :
         'For example: Damage, Support or Healer. You may change this until the first stage finishes.', !weapon) +
     (weapon ? '' : field('element', 'Elemental power',
-      '<select id="re">' + options(runtime.S.framework.elements) + '</select>')) +
+      '<select id="re"' + scopeLocked + '>' +
+        selections(runtime.S.framework?.elements, item?.element) + '</select>')) +
     field('weaponType', weapon ? 'Weapon type' : 'What weapon do they use?',
-      '<select id="rt" onchange="rosterQuote(\'' + type + '\')">' +
-      options(runtime.S.framework.types) + '</select>') +
+      '<select id="rt" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
+      selections(runtime.S.framework?.types, item?.type) + '</select>') +
     '</div></fieldset>' +
     signatureSection +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
@@ -572,8 +714,9 @@ function addItem(type) {
     '<p class="config-caption">More detail means higher appeal, but also more time and a bigger budget.</p>' +
     '<div class="config-fields">' +
     field('complexity', 'Level of detail',
-      '<select id="rc" onchange="rosterQuote(\'' + type + '\')">' +
-      ROSTER_DETAIL_OPTIONS.map(pick => '<option value="' + pick.value + '">' +
+      '<select id="rc" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
+      ROSTER_DETAIL_OPTIONS.map(pick => '<option value="' + pick.value + '"' +
+        (isEditing && pick.value === item.complexity ? ' selected' : '') + '>' +
         esc(pick.label) + '</option>').join('') + '</select>',
       'Standard is simplest. Detailed adds extra polish. Showpiece is the most ambitious.', true) +
     '</div></fieldset>' +
@@ -585,7 +728,9 @@ function addItem(type) {
     FEATURES.map((feature, index) => {
       const copy = friendlyRosterFeature(feature);
       return '<div class="roster-feature-option"><label class="design-option" for="rf' + index +
-        '"><input type="checkbox" id="rf' + index + '" onchange="rosterQuote(\'' + type +
+        '"><input type="checkbox" id="rf' + index + '"' +
+        (isEditing && item.features?.includes(feature[0]) ? ' checked' : '') +
+        scopeLocked + ' onchange="rosterQuote(\'' + type +
         '\')"><span class="design-option-body"><b>' + esc(copy.name) + '</b>' +
         '<span class="design-description">' + esc(copy.description) + '</span>' +
         '<span class="design-resources">' + $f(feature[1]) + ' extra · +' + feature[2] +
@@ -593,14 +738,20 @@ function addItem(type) {
         randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
     }).join('') +
     '</div></fieldset>' +
-    (weapon ? '<details class="roster-advanced-config"><summary><b>Production setup</b><small>6 stages pre-approved · Optional adjustments</small></summary>' +
-      weaponCommissionSection() + '</details>' :
+    (weapon ? '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+      '><summary><b>Production setup</b><small>' +
+      (isEditing ? 'Current stage editable · Other stages locked' : '6 stages pre-approved · Optional adjustments') +
+      '</small></summary>' + rosterCommissionSection('weapon', 'weapon', editing) + '</details>' :
       heroSignatureSection +
-      '<details class="roster-advanced-config"><summary><b>Production setup</b><small>8 stages pre-approved · Optional adjustments</small></summary>' +
-      characterCommissionSection() + '</details>') +
+      '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+      '><summary><b>Production setup</b><small>' +
+      (isEditing ? 'Current stage editable · Other stages locked' : '8 stages pre-approved · Optional adjustments') +
+      '</small></summary>' + rosterCommissionSection('character', 'character', editing) + '</details>') +
     '<div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
-  modal('Create ' + RO[type][0], body, [['Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
+  modal(isEditing ? 'Reconfigure ' + esc(item.n) : 'Create ' + RO[type][0],
+    body, [[isEditing ? (editing.job.stages[editing.index].approved ?
+      'Apply reconfiguration' : 'Approve stage') : 'Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
     ['Cancel', () => { if (rosterDraftSession === session) rosterDraftSession = null; }]],
   'design-dialog config-dialog roster-creation-dialog');
   rosterQuote(type);
@@ -775,7 +926,7 @@ function delItem(t) {
 }
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
-  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
+  rosterSpec, rosterQuote, reconfigureRosterItem, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
   applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, setCharacterOrigin, chooseCharacterBase, releasedBaseCharacters,
   addItem, commission, rosterDetails, delItem };

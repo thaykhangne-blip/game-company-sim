@@ -3,7 +3,7 @@ import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
 import { configureRosterStage, refreshRosterStageQuote } from './roster-production-ui.js';
 import { hire, beginProd, toPost, setMk, setLaunch, improve } from './development.js';
-import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature,
+import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, reconfigureRosterItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature,
   setCharacterOrigin, chooseCharacterBase } from './roster.js';
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
@@ -35,7 +35,7 @@ import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump});
-Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
+Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
