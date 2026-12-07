@@ -1,3 +1,4 @@
+import { liveScreen } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
@@ -150,16 +151,16 @@ test('live dashboard keeps update readiness and small release controls without l
   let html = fields.get('#main').innerHTML;
   assert.match(html, /data-readiness-tab="updates" data-completion="50"/);
   assert.match(html, /1 active update pipeline/);
-  assert.match(html, /Live operations/);
-  assert.match(html, /Manage updates &amp; release QA/);
-  assert.match(html, /Research/);
-  assert.match(html, /Player reviews/);
+  assert.match(html, /Your released game/);
+  assert.match(html, /Open Live Operations/);
+  assert.match(liveScreen(), /Research/);
+  assert.match(liveScreen(), /Check player health/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.doesNotMatch(html, /Detailed task list|overview-task-pipeline|stage-list|Aspect summary/);
   state.jobs = {};
   state.releasePlans = [];
   R();
   html = fields.get('#main').innerHTML;
-  assert.match(html, /Plan your next update/);
+  assert.match(liveScreen(), /Start development/);
   assert.match(html, /Studio resources/);
 });
