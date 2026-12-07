@@ -70,6 +70,8 @@ test('passive satisfaction changes are slower, but positive feedback can still i
   assert.ok(next < 80);
   assert.ok(next >= 79.85 - 1e-8);
   assert.ok(80 - next < (80 - 0) * .05, 'far slower than the former 5% daily correction');
+  assert.ok(satisfactionAfterRelease(state, 10) > next,
+    'smoothing the decay cap preserves differences between player decisions');
   assert.ok(satisfactionAfterRelease(state, 100) > 80, 'improvements still influence sentiment');
   assert.equal(state.sat, 80, 'computing a trend never mutates the game');
 });
