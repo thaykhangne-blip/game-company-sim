@@ -91,6 +91,12 @@ test('live, market and audience charts expose stable per-series identifiers for 
   }));
   assert.match(liveOverview(state), /data-motion-chart="live:mau:week:/);
   assert.match(liveOverview(state), /data-motion-chart="live:rev:week:/);
+  state.d = 0;
+  const keys = [...liveOverview(state).matchAll(/data-motion-chart="(live:[^"]+)"/g)]
+    .map(match => match[1]);
+  assert.equal(keys.length, 8);
+  assert.equal(new Set(keys).size, keys.length,
+    'each column has a unique animation ID even before week one');
   assert.match(marketRanking(state), /data-motion-chart="market:rank:/);
   assert.match(marketTrends(state), /data-motion-chart="market:audience-fit"/);
   const prior = JSON.stringify(state);
