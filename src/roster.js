@@ -263,7 +263,7 @@ function addItem(type) {
     '</div>' + control + (helper ? '<small>' + esc(helper) + '</small>' : '') + '</div>';
   const characters = weapon ? signatureCharacters(runtime.S) : [];
   const signatureSection = !weapon ? '' :
-    '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">3</span> Is this a signature weapon?</legend>' +
+    '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">3</span> Signature weapon (optional)</legend>' +
     '<p class="config-caption">A signature weapon is made for a particular hero, like their personal favorite weapon. This labels the pairing but does not change stats or cost.</p>' +
     '<label class="roster-signature-toggle"><input id="r-signature-toggle" type="checkbox" ' +
       (characters.length ? '' : 'disabled ') + 'onchange="toggleRosterSignature(\'' + type +
