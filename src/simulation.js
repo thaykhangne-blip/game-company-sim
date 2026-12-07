@@ -148,13 +148,6 @@ function social(){
    post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
   }
  }
- const pressure = livePressure(runtime.S);
- if (pressure.overdueDays > 0) post('It has been ' + pressure.daysSinceUpdate + ' days since meaningful new content. We need an update.', -1, 'release');
- if (pressure.bugsReported) post('There are ' + pressure.bugsReported + ' reported bugs that still need a proper fix.', -1, 'tech');
- if (pressure.controversies.length) {
-   const item = pressure.controversies[0];
-   post(esc(item.name) + ': ' + item.reason.toLowerCase() + '.', -1, 'roster');
- }
  generateWeeklyConversation(runtime.S);
  recordPlayerReview(runtime.S);
 }
