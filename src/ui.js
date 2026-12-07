@@ -197,11 +197,11 @@ function invCard(aspectKey) {
         '<span>' + (level[1] ? $f(level[1]) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
     '<p class="mu">Total game investment: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
 }
-function rosterCtl() {
+function rosterCtl(kind = null) {
   const allowed = runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in HR → Research for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '') +
-    Object.keys(RO).map(type => {
+    Object.keys(RO).filter(type => kind === null || kind === (type[1] === 'c' ? 'character' : 'weapon')).map(type => {
       const option = RO[type], count = runtime.S.items.filter(item => item.t === type).length;
       return '<div class="roster-commission-row"><div><b>' + option[0] + '</b><small class="mu">' + count + ' in roster · ' + option[3] + ' base work points</small></div><div>' +
         '<button class="bt" onclick="delItem(\'' + type + '\')" aria-label="Remove one ' + option[0] + '" ' + (runtime.S.ph || !count ? 'disabled' : '') + '>−</button>' +
@@ -612,7 +612,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.10 · Always-visible banner planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.11 · Streamlined live production</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));

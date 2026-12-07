@@ -172,6 +172,39 @@ try {
   const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/mobile-settings.png', Buffer.from(screenshot.data, 'base64'));
 
+  // Every Live Projects control must live within its own readiness category.
+  await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.ui.tab = "live";' +
+    's.ui.liveTab = "projects"; window.runtime.tab = "live"; window.R(); return true; })()');
+  await waitFor(() => evaluate('document.querySelectorAll(".live-project-group").length === 5'),
+    'five live readiness category frames');
+  const controls = await evaluate('(() => {' +
+    'const frame = id => document.querySelector("[data-live-category=" + JSON.stringify(id) + "]");' +
+    'const updateDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-updates") + "]");' +
+    'const characterDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-characters") + "]");' +
+    'const weaponDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-weapons") + "]");' +
+    'const improvementDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:quality-improvements") + "]");' +
+    'const qaDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:qa-tasks") + "]");' +
+    'return { updates: frame("updates")?.contains(updateDrawer),' +
+    'characters: frame("characters")?.contains(characterDrawer),' +
+    'weapons: frame("weapons")?.contains(weaponDrawer),' +
+    'improvements: frame("improvements")?.contains(improvementDrawer),' +
+    'qa: frame("qa")?.contains(qaDrawer),' +
+    'commissionButtonInside: [...frame("updates").querySelectorAll("button")].some(button => button.textContent.includes("Commission new update")),' +
+    'count: document.querySelectorAll("[data-detail-key=" + JSON.stringify("live:new-updates") + "]").length,' +
+    'pageWidth: document.documentElement.scrollWidth, windowWidth: window.innerWidth }; })()');
+  for (const key of ['updates', 'characters', 'weapons', 'improvements', 'qa', 'commissionButtonInside'])
+    assert.equal(controls[key], true, 'category containment: ' + key);
+  assert.equal(controls.count, 1, 'update controls are not duplicated below the category frames');
+  assert.ok(controls.pageWidth <= controls.windowWidth + 2, 'Live Projects must not overflow on mobile');
+  assert.equal(await evaluate('window.openLiveProject("commission",0,"patch")'), true);
+  assert.equal(await evaluate('document.querySelector("[data-detail-key=" + JSON.stringify("live:new-updates") + "]").open'), true);
+  assert.equal(await evaluate('window.openLiveProject("commission-roster",0,"characters")'), true);
+  assert.equal(await evaluate('document.querySelector("[data-detail-key=" + JSON.stringify("live:new-characters") + "]").open'), true);
+  const projectScreenshot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-live-project-categories.png',
+    Buffer.from(projectScreenshot.data, 'base64'));
+
   // Real browser layout check for the new horizontally scrollable schedule.
   // The data is deliberately synthetic and does not alter game production rules.
   await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.d = 70;' +

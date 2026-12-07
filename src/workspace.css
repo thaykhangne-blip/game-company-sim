@@ -402,7 +402,29 @@ html[data-reduced-motion="true"] .readiness-circle-tile{transition:none;transfor
 .live-improvement-row>span{flex:1}
 .live-improvement-row .stage-list{width:100%}
 .live-new-projects>summary{font-weight:700}
-.live-new-projects .workspace-grid{margin:15px 0}
+.live-new-projects .workspace-grid{margin:12px 0}
+.live-project-group>.live-new-projects,
+.live-project-group>.live-category-commission,
+.live-project-group>.live-category-qa {
+  margin:12px 0 0;padding:11px 12px;border:1px solid var(--pn2);
+  border-radius:12px;background:var(--pn)
+}
+.live-project-group>.live-new-projects>summary,
+.live-project-group>.live-category-commission>summary,
+.live-project-group>.live-category-qa>summary{cursor:pointer;font-weight:700;font-size:13px}
+.live-category-commission .roster-commission-list{display:grid;gap:8px;margin:12px 0 2px}
+.live-category-commission .roster-commission-row{min-width:0}
+.live-project-group .live-work-detail{margin-top:10px}
+.live-project-group .live-work-detail>.roster-card{margin-top:10px}
+.live-project-group .live-work-detail>.roster-card .roster-card-actions{flex-wrap:wrap}
+.live-qa-plan-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:10px 0;border-top:1px solid var(--pn2)}
+.live-qa-plan-row:first-of-type{margin-top:11px}
+.live-qa-plan-row>div{display:grid;gap:3px;flex:1 1 180px;min-width:0}
+.live-qa-plan-row b{font-size:13px;overflow-wrap:anywhere}
+.live-qa-plan-row small{font-size:11px}
+.live-category-actions .bt.on{font-size:12px}
+@media(max-width:600px){.live-qa-plan-row>.bt{flex:1 1 auto}}
 @media(max-width:700px){.live-dashboard-charts{grid-template-columns:minmax(0,1fr)}.development-archive-banner>.bt{width:100%}}
 html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 
