@@ -181,7 +181,7 @@ test('the concept selector previews and commits an escaped custom combat role th
   configureRosterStage(item.id, 0);
   const html = fields.get('#md').innerHTML;
   assert.match(html, /id="roster-character-role"/);
-  assert.match(html, /Production specialist/);
+  assert.match(html, /Team needed/);
   assert.ok(html.includes('value="' + escaped + '"'));
   assert.doesNotMatch(html, /<b>Healer<\/b>/);
   const before = structuredClone(state);

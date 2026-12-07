@@ -604,3 +604,42 @@
 .design-technical-details>.design-quote-metrics{
   margin-top:13px;
 }
+
+
+/* v0.8.33: Roster creation, signature weapon pairing and friendly stage choices. */
+.roster-creation-dialog .config-frame > legend,
+.roster-friendly-stage .config-frame > legend {font-weight:700}
+.roster-creation-dialog .config-caption,.roster-friendly-stage .config-caption{line-height:1.5}
+.roster-creation-dialog .config-field>small{line-height:1.45}
+.roster-creation-dialog .roster-feature-option .design-option-body{gap:8px}
+.roster-signature-section{border:1px solid var(--pn2);border-radius:15px;padding:15px!important;background:var(--pn)}
+.roster-signature-toggle{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--pn2);
+  border-radius:13px;cursor:pointer}
+.roster-signature-toggle>input{accent-color:var(--brand);width:20px;height:20px;flex:0 0 20px}
+.roster-signature-toggle>span{display:flex;flex-direction:column;gap:5px}
+.roster-signature-toggle small{font-size:12px;color:var(--mu)}
+.roster-signature-toggle:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 13%,var(--pn))}
+.roster-signature-toggle:has(input:disabled){opacity:.55;cursor:not-allowed}
+.roster-signature-choice{margin:12px 0 0;max-width:100%}
+.roster-signature-choice[hidden]{display:none!important}
+.roster-signature-choice label{display:block;margin-bottom:8px;font-weight:600}
+.roster-signature-choice select{width:100%;max-width:100%}
+.roster-signature-choice small{display:block;color:var(--mu);margin-top:7px;line-height:1.45}
+.roster-signature-tag{color:var(--g);border:1px solid var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--pn));
+  border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.5}
+.roster-advanced-summary{border:1px solid var(--pn2);border-radius:12px;padding:10px 13px;margin-top:12px}
+.roster-advanced-summary>summary{color:var(--g);font-size:13px;cursor:pointer;font-weight:650}
+.roster-advanced-summary .design-quote-metrics{margin-top:14px}
+.roster-friendly-stage .roster-friendly-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.roster-friendly-stage .roster-friendly-priorities{grid-template-columns:repeat(2,minmax(0,1fr))}
+.roster-friendly-choice .design-option-body{gap:9px;padding:14px 38px 14px 14px}
+.roster-friendly-choice .design-description{color:var(--fg,var(--tx));font-size:13px;line-height:1.5}
+.roster-friendly-choice .roster-friendly-effects{font-size:11px;color:var(--mu);line-height:1.45}
+.roster-friendly-choice .design-pick-label{align-self:flex-start;background:var(--pn2);
+  color:var(--g);font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px}
+.roster-choice-summary{font-size:13px;line-height:1.5;margin:10px 0 12px}
+.roster-more-choices .roster-friendly-options{margin-top:12px}
+@media(max-width:640px){
+  .roster-friendly-stage .roster-friendly-options,.roster-friendly-stage .roster-friendly-priorities{grid-template-columns:1fr}
+  .roster-creation-dialog .roster-feature-option .design-option-body{min-height:0}
+}
