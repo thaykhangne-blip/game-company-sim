@@ -267,6 +267,7 @@ test('the committed campaign is charged once and its quoted reach is used by the
   assert.equal(launchGame(), false);
   assert.equal(state.releases.length, 1);
   runtime.S.ui.devTab = 'overview';
+  runtime.S.ui.liveTab = 'overview';
   assert.match(liveScreen(), /Launch audience contribution/);
 });
 
