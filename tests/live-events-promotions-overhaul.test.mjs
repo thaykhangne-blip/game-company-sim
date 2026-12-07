@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { LIVE_FEATURES, LIVE_FEATURE_GROUPS } from '../src/config.js';
 import { LIVE_EVENT_PRESETS } from '../src/live-content-catalog.js';
 import { commissionUpdate, live } from '../src/simulation.js';
-import { createUpdatePlan, saveReleasePlan } from '../src/release-planning.js';
+import { createUpdatePlan, saveReleasePlan, cancelReleasePlan } from '../src/release-planning.js';
 import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
 import { eventRows, eventSchedule, setEventWeek, clearEventWeek,
   assignedFlagships, validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
@@ -142,7 +142,7 @@ test('published promotions modify real pack prices, bonuses and stop at end week
   const { state } = gameFixture(t);
   const plan = createUpdatePlan(state,'Special offer','major').plan;
   const start = Math.floor(state.d / 7)+1;
-  const pack = state.economyPacks.packs[0];
+  const pack = state.economyPacks.packs[1];
   assert.equal(addPromotion(state,{planId:plan.id,presetId:'discount',packId:pack.id,level:1,startWeek:start}).ok,true);
   assert.equal(promotionStatus(state,state.livePromotions[0]),'scheduled');
   assert.equal(promotionPackOffer(state,pack).priceCents,pack.priceCents);
@@ -150,7 +150,7 @@ test('published promotions modify real pack prices, bonuses and stop at end week
   plan.publishedWeek = start;
   assert.equal(promotionStatus(state,state.livePromotions[0]),'active');
   const adjusted = availablePacks(state,state.gacha.cost).find(p => p.id === pack.id);
-  assert.equal(adjusted.priceCents,99,'minimum purchase price is preserved');
+  assert.equal(adjusted.priceCents,399,'the discount changes the purchase price of a real shop offer');
   assert.equal(adjusted.promotionActive,true);
   state.d += 14;
   assert.equal(promotionStatus(state,state.livePromotions[0]),'ended');
@@ -174,6 +174,22 @@ test('community offers raise satisfaction just once and do not create artificial
   assert.deepEqual(advanceLivePromotions(state),[]);
   assert.equal(state.sat,before + 3);
   assert.equal(load(JSON.stringify(state)),false,'an incomplete synthetic published plan is not accepted as a real release');
+});
+
+test('cancelling an unpublished release refunds all promotions exactly once', t => {
+  const { state } = gameFixture(t);
+  const plan = createUpdatePlan(state,'Cancelled sale','major').plan;
+  const now = Math.floor(state.d / 7) + 1, cash = state.cash;
+  const pack = state.economyPacks.packs[1];
+  assert.equal(addPromotion(state,{planId:plan.id,presetId:'discount',packId:pack.id,level:1,startWeek:now}).ok,true);
+  assert.equal(addPromotion(state,{planId:plan.id,presetId:'community',level:1,startWeek:now}).ok,true);
+  assert.equal(state.livePromotions.length,2);
+  assert.ok(state.cash < cash);
+  assert.equal(cancelReleasePlan(state,plan.id).ok,true);
+  assert.equal(state.cash,cash);
+  assert.equal(state.livePromotions.length,0);
+  assert.equal(cancelReleasePlan(state,plan.id).ok,false);
+  assert.equal(state.cash,cash);
 });
 
 test('Promotion tab renders offers and stored campaigns without modifying state', t => {
