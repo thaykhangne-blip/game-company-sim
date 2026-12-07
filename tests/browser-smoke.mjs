@@ -225,7 +225,7 @@ try {
   // Check animation behavior in a real browser. A re-render must not replay the intro.
   await send('Emulation.setEmulatedMedia',
     { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId);
-  const motionIntro = await evaluate('(() => { const s = window.runtime.S; ' +
+  const motionIntro = await evaluate('(() => { window.setSpeed(0); const s = window.runtime.S; ' +
     's.settings.reducedMotion = false; s.hist = [{ mau: 1000, rev: 500 },' +
     '{ mau: 2000, rev: 800 }, { mau: 3000, rev: 1200 }];' +
     'window.selectLiveTab("overview"); return {' +
