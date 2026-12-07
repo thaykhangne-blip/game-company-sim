@@ -205,6 +205,9 @@ try {
     const result = screens.map(screen => {
       window.selectTab(screen);
       const main = document.querySelector('#main');
+      // Ignore the temporary 10px view-entry animation offset so geometry
+      // measures the settled sticky header, not a mid-transition frame.
+      main?.classList.remove('motion-view-enter');
       const nav = main?.querySelector(':scope > nav.subnav');
       if (!nav) return { screen, missing: true };
       const height = document.createElement('div');
