@@ -21,7 +21,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['events', 'Events'], ['banners', 'Banners'], ['qa', 'Release QA']];
+  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'Release QA']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -198,7 +198,7 @@ function liveProjectDashboard(state) {
 }
 
 function projectProgressRow(item) {
-  const action = item.category === 'features' || item.type === 'event' ? 'update' :
+  const action = ['features','events','cosmetics'].includes(item.category) ? 'update' :
     item.category === 'roster' ? 'roster' : item.category === 'improvements' ? 'aspect' :
       item.type === 'banner' ? 'banner' : 'qa';
   const argument = action === 'aspect' ? "'" + item.area + "'" : "''";
@@ -235,21 +235,29 @@ function liveUpdateProgressCard(state, entry) {
 }
 
 function liveContentWorkspace(state, category) {
-  const isEvent = category === 'events';
+  const isEvent = category === 'events', isCosmetic = category === 'cosmetics';
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
-  const title = isEvent ? 'Events' : 'New Features';
-  const action = isEvent ? 'event' : 'feature';
+  const title = isEvent ? 'Events' : isCosmetic ? 'Cosmetics' : 'New Features';
+  const action = isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'feature';
   const canCommission = canCommissionForRelease(state);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
-    (isEvent ? 'Create seasonal events for your next update.' :
+    (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
+      isCosmetic ? 'Create character outfits, weapon skins and collectible profile designs.' :
       'Create fixes, story chapters and new game features.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
-    action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
+    action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'new feature') + '</button></div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
-      types: isEvent ? ['event'] : ['patch', 'chapter'], includeFeatures: !isEvent }) + '</section>';
+      types: isEvent ? ['event'] : isCosmetic ? ['cosmetic'] : ['patch', 'chapter'],
+      includeFeatures: !isEvent && !isCosmetic }) +
+    (isCosmetic ? '<div class="workspace-panel"><h4>Released cosmetics</h4>' +
+      ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
+        (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
+          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') :
+        '<p class="mu">Your finished cosmetics will appear here after publication.</p>') +
+      '</div>' : '') + '</section>';
 }
 
 function liveImprovementsScreen(state) {
@@ -336,7 +344,7 @@ function openLiveProject(action, id = 0, type = '') {
   };
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'events', 'qa'].includes(category)) return false;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'qa'].includes(category)) return false;
     selectLiveTab(category);
     return true;
   }
@@ -353,8 +361,8 @@ function openLiveProject(action, id = 0, type = '') {
     return jump('.roster-commission-list');
   }
   if (action === 'commission') {
-    if (!['patch', 'event', 'chapter', 'feature'].includes(type)) return false;
-    selectLiveTab(type === 'event' ? 'events' : 'features');
+    if (!['patch', 'event', 'chapter', 'feature', 'cosmetic'].includes(type)) return false;
+    selectLiveTab(type === 'event' ? 'events' : type === 'cosmetic' ? 'cosmetics' : 'features');
     const drawer = document.querySelector?.('details[data-detail-key="live:new-updates"]');
     if (drawer) drawer.open = true;
     return jump('[data-live-project-type="' + type + '"]') || !!drawer;
@@ -363,7 +371,7 @@ function openLiveProject(action, id = 0, type = '') {
     if (!Number.isSafeInteger(id) || id <= 0) return false;
     const update = (runtime.S.updates || []).find(item => item.id === id);
     if (!update) return false;
-    selectLiveTab(update.type === 'event' ? 'events' : 'features');
+    selectLiveTab(update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features');
     return jump('[data-live-project-detail="' + id + '"]');
   }
   return false;
@@ -389,6 +397,7 @@ function liveScreen() {
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
+    selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
     selected === 'qa' ? liveReleaseQaScreen(state) : liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
