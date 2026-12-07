@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -33,7 +34,7 @@ test('event presets offer varied formats, begin with approved stages, and requir
   assert.equal(job.autoConfigured, true);
   assert.ok(job.stages.every(stage => stage.approved === true));
   assert.doesNotMatch(stageView(job,'update:' + update.id), /configureStage/);
-  assert.equal(state.cash, cash - LIVE_EVENT_PRESETS.find(preset => preset.id === 'combat').cost);
+  assert.equal(state.cash, cash - developmentCost(state, LIVE_EVENT_PRESETS.find(preset => preset.id === 'combat').cost));
   assert.equal(availableReleaseContent(state).some(content => content.updateId === update.id), true);
   state.ui.liveTab = 'events';
   const html = liveScreen();
