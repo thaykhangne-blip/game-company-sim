@@ -611,7 +611,7 @@ function commission(t) {
     return false;
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
-  const bannerTier = weapon ? null : ($('#r-banner-tier')?.value || 'standard');
+  const bannerTier = weapon ? null : ($('#r-banner-tier') ? $('#r-banner-tier').value : 'standard');
   const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
   const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
   const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
