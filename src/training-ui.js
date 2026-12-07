@@ -6,6 +6,7 @@ import { RELEASE_REWARDS } from './releases.js';
 import { TRAINING_TABS } from './navigation.js';
 import { staffScreen, recruitmentScreen, facilitiesScreen } from './staff-ui.js';
 import { R, hud } from './ui.js';
+import { inlineAdvisor } from './advisor-ui.js';
 
 const UNLOCK_LABELS = {
   character: 'New characters', weapon: 'New weapons', event: 'Seasonal events',
