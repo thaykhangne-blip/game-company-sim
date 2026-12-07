@@ -78,7 +78,8 @@ function readinessSnapshot(state) {
   if (phase === 2) {
     const qaJob = jobs.qa;
     const result = state.qa ? { percent: 100, status: 'Final QA passed' } :
-      qaJob ? jobTile(qaJob) : { percent: 0, status: 'QA not started' };
+      qaJob ? (qaJob.prog >= qaJob.need ? { percent: 99, status: 'Awaiting final QA pass' } :
+        jobTile(qaJob)) : { percent: 0, status: 'QA not started' };
     tiles.push({ id: 'qa', label: 'QA', icon: '🧪', required: true,
       ...result, pending: pending.overview || 0, destination: 'overview:qa' });
   }
