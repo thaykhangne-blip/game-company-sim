@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.9.6 — Dedicated Live Operations, read-only Development archive and QA-first banner release scheduling**.
+Current version: **0.9.7 — Banner calendar timeline and expandable past-banner history**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -51,6 +51,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 | 0.9.5 | Move Live Operations under Development and add circular project readiness (superseded by v0.9.6 navigation changes). |
 | 0.9.6 | Restore Live Operations as a top-level workspace with **Overview** (renamed from Command Center), Projects, Roster, Release Planner, Banners and History. Make Development a read-only original-game archive after launch, move live roster creation into Live → Roster, group work as per-category progress bars beneath five completion rings (Updates, Characters, Weapons, Improvements, QA), put released updates in History and streamline the Overview to live KPIs and charts. Require completed release QA before players can set banners, release date or livestream; a **Yes** banner selection navigates to Banners and becomes a blocking release task until a valid lineup is linked. Migrate older saves and preserve published history. |
+| 0.9.7 | Replace the stacked banner calendar cards with a reference-inspired **six-column in-game weekly timeline**, aligned type lanes and bars spanning actual banner dates; show only current and upcoming banners. Put ended banners in an expandable **Past banner history**, retain full current/future banner details in a collapsible section, add earlier/later week and jump-to-next controls, and fold banner commissioning into an expandable planner. Reuse the game's established theme, scheduling, release banner/QA rules, money flows, locked historical lineups and saves. Test time-window clamping, perpetual banners, HTML escaping, history separation and mobile scroll containment. |
 
 ## v0.8.26 follow-up — Theme setup placement
 
@@ -58,7 +59,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 ## Current checkpoint
 
-**Current development increment: v0.9.6.** Live Operations is separate again; Development becomes an original-design archive once live. The Live Overview provides business metrics and charts, Projects groups active pipelines under readiness circles, Roster owns live character commissions, and History holds released updates. Release QA must pass before banner decisions, scheduling or livestream; optional banner setup is a mandatory checklist when selected. The earlier v0.9.4 verification milestone included 467 passing Node tests and browser smoke testing. The first proposed verification milestone is complete at the automated smoke-test level: 467 Node tests pass, and Chromium validates the actual desktop/mobile interface for keyboard start/create/navigation, phone-width layout, page scrolling restrictions and reduced motion. The game’s title screen no longer exposes workspace tabs until a studio is created; backups remain accessible from a small title-screen shortcut. The browser smoke screenshot is attached to the CI run. Broader visual exploration, full keyboard auditing and exhaustive end-to-end gameplay checks remain ongoing quality work, not claimed as completed here.
+**Current development increment: v0.9.7.** The weekly banner calendar displays current and upcoming banner types in aligned six-week lanes; ended banners are kept in Past banner history. Week navigation and a compact banner-plan drawer do not change the simulation. Previously: **v0.9.6.** Live Operations is separate again; Development becomes an original-design archive once live. The Live Overview provides business metrics and charts, Projects groups active pipelines under readiness circles, Roster owns live character commissions, and History holds released updates. Release QA must pass before banner decisions, scheduling or livestream; optional banner setup is a mandatory checklist when selected. The earlier v0.9.4 verification milestone included 467 passing Node tests and browser smoke testing. The first proposed verification milestone is complete at the automated smoke-test level: 467 Node tests pass, and Chromium validates the actual desktop/mobile interface for keyboard start/create/navigation, phone-width layout, page scrolling restrictions and reduced motion. The game’s title screen no longer exposes workspace tabs until a studio is created; backups remain accessible from a small title-screen shortcut. The browser smoke screenshot is attached to the CI run. Broader visual exploration, full keyboard auditing and exhaustive end-to-end gameplay checks remain ongoing quality work, not claimed as completed here.
 
 ## Proposed next stages
 

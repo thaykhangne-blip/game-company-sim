@@ -405,3 +405,95 @@ html[data-reduced-motion="true"] .readiness-circle-tile{transition:none;transfor
 .live-new-projects .workspace-grid{margin:15px 0}
 @media(max-width:700px){.live-dashboard-charts{grid-template-columns:minmax(0,1fr)}.development-archive-banner>.bt{width:100%}}
 html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
+
+
+/* Weekly banner timeline — reference-inspired layout, existing studio palette. */
+.banner-calendar{margin:12px 0}
+.banner-calendar>.workspace-header{margin:0 0 12px}
+.banner-calendar>.workspace-header h3{margin:0 0 5px}
+.banner-timeline-controls{display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.banner-timeline-controls>div:first-child{display:grid;gap:2px}
+.banner-timeline-controls b{font-size:14px}
+.banner-timeline-controls small{font-size:12px;color:var(--mu)}
+.banner-timeline-actions{display:flex;gap:5px;flex-wrap:wrap}
+.banner-timeline-actions>.bt{margin:0;min-height:36px;font-size:12px}
+.banner-timeline-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+  scrollbar-width:thin;border:1px solid var(--pn2);border-radius:13px}
+.banner-timeline-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.banner-timeline-board{min-width:1030px;background:var(--pn)}
+.banner-timeline-head,.banner-timeline-lane{display:grid;
+  grid-template-columns:142px repeat(6,minmax(148px,1fr))}
+.banner-timeline-head{min-height:62px;background:var(--pn2);border-bottom:1px solid var(--brand)}
+.banner-timeline-corner{grid-column:1;position:sticky;left:0;z-index:5;
+  background:var(--pn2);display:flex;flex-direction:column;justify-content:center;
+  font-size:13px;font-weight:700;padding:10px 13px}
+.banner-timeline-corner span{font-size:11px;font-weight:400;color:var(--mu);margin-top:4px}
+.banner-timeline-week{display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:5px;text-align:center;padding:9px 6px;
+  border-left:1px solid color-mix(in srgb,var(--tx) 9%,transparent)}
+.banner-timeline-week b{font-size:12px;letter-spacing:.04em}
+.banner-timeline-week small{font-size:11px;color:var(--mu)}
+.banner-timeline-week.is-current{background:color-mix(in srgb,var(--brand) 17%,var(--pn2))}
+.banner-timeline-week.is-current small{color:var(--tx)}
+.banner-timeline-lane{min-height:89px;align-items:stretch;isolation:isolate;
+  --lane-accent:var(--brand);border-top:1px solid var(--pn2)}
+.banner-timeline-lane.banner-kind-standard{--lane-accent:#a99bff;border-top:1px solid var(--pn2)}
+.banner-timeline-lane.banner-kind-limited{--lane-accent:var(--g);border-top:1px solid var(--pn2)}
+.banner-timeline-lane.banner-kind-weapon{--lane-accent:#ff93b6;border-top:1px solid var(--pn2)}
+.banner-timeline-lane.banner-kind-beginner{--lane-accent:var(--ok);border-top:1px solid var(--pn2)}
+.banner-timeline-label{position:sticky;left:0;z-index:4;grid-column:1;grid-row:1;
+  display:flex;flex-direction:column;justify-content:center;gap:5px;
+  padding:11px 12px;background:var(--pn);border-right:2px solid var(--pn2)}
+.banner-timeline-label strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.banner-timeline-label small{font-size:11px;color:var(--mu)}
+.banner-timeline-cell{grid-row:1;border-left:1px dashed
+  color-mix(in srgb,var(--tx) 10%,transparent);min-width:0}
+.banner-timeline-cell.is-current{background:color-mix(in srgb,var(--brand) 7%,transparent)}
+.banner-timeline-block{grid-row:1;z-index:2;align-self:stretch;min-width:0;
+  display:flex;gap:10px;align-items:center;justify-content:space-between;
+  margin:8px 4px;padding:7px 9px;border:1px solid var(--lane-accent);
+  border-left:4px solid var(--lane-accent);border-radius:9px;
+  color:var(--tx);background:color-mix(in srgb,var(--lane-accent) 13%,var(--pn2));
+  text-align:left;overflow:hidden;transition:filter .16s,transform .16s}
+.banner-timeline-block:hover{filter:brightness(1.18);transform:translateY(-1px)}
+.banner-timeline-block:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+.banner-timeline-block.is-live{background:color-mix(in srgb,var(--lane-accent) 18%,var(--pn2))}
+.banner-timeline-block.continues-before{border-top-left-radius:3px;border-bottom-left-radius:3px}
+.banner-timeline-block.continues-after{border-top-right-radius:3px;border-bottom-right-radius:3px}
+.banner-timeline-copy{display:flex;flex-direction:column;justify-content:center;
+  gap:3px;min-width:0;flex:1}
+.banner-timeline-status{font-size:10px;color:var(--mu);line-height:1.2}
+.banner-timeline-block.is-live .banner-timeline-status{color:var(--ok)}
+.banner-timeline-title{display:block;font-size:12px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.banner-timeline-copy small{display:block;overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;font-size:10px;color:var(--mu)}
+.banner-timeline-portraits{display:flex;flex:0 0 auto;align-items:center;
+  justify-content:flex-end;gap:0}
+.banner-timeline-portraits span,.banner-timeline-portraits em{display:grid;place-items:center;
+  width:27px;height:27px;margin-left:-5px;border-radius:50%;border:1px solid var(--pn);
+  background:var(--pn2);font-size:15px;font-style:normal;flex:0 0 auto}
+.banner-timeline-portraits em{font-size:10px}
+.banner-timeline-footnote{margin:10px 0 0;line-height:1.45}
+.banner-details-list,.banner-history,.banner-new-planner{margin:12px 0}
+.banner-details-list>summary,.banner-history>summary,.banner-new-planner>summary{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  cursor:pointer;list-style:none}
+.banner-details-list>summary::-webkit-details-marker,.banner-history>summary::-webkit-details-marker,
+.banner-new-planner>summary::-webkit-details-marker{display:none}
+.banner-details-list[open]>summary,.banner-history[open]>summary,.banner-new-planner[open]>summary{
+  margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--pn2)}
+.banner-detail-entry:focus{outline:2px solid var(--brand);outline-offset:3px;border-radius:18px}
+.banner-history-entry,.banner-detail-entry{min-width:0}
+.banner-history-entry>.banner-card,.banner-detail-entry>.banner-card{height:100%}
+.banner-history h4{margin:18px 0 6px}
+.banner-new-planner .banner-type-grid{margin:4px 0 0}
+@media(max-width:700px){
+  .banner-timeline-controls{align-items:stretch}
+  .banner-timeline-actions{width:100%}
+  .banner-timeline-actions>.bt{flex:1 1 auto}
+  .banner-timeline-board{min-width:965px}
+  .banner-timeline-head,.banner-timeline-lane{grid-template-columns:120px repeat(6,minmax(140px,1fr))}
+}
+html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transform:none}
