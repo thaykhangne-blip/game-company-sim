@@ -27,13 +27,63 @@ function effectChips(satisfaction, sales) {
     '<span class="design-effect ' + tone(sales) + '">Banner sales ' + signed(sales) + '%</span>';
 }
 
-function optionCard(option, group, selected) {
-  return '<label class="design-option"><input type="radio" name="' + group + '" value="' + esc(option.id) + '" ' +
-    (selected ? 'checked ' : '') + 'onchange="refreshDesignQuote()"><span class="design-option-body"><b>' + esc(option.label) + '</b>' +
-    '<span class="design-description">' + esc(option.description) + '</span>' +
-    '<span class="design-effects">' + effectChips(option.satisfaction, option.sales) + '</span>' +
-    '<span class="design-resources">' + (option.cost ? $f(option.cost) + ' extra' : 'No extra cost') +
-    ' · ' + amount(option.work * 100) + '% stage work</span></span></label>';
+// The quick picks surface three distinct strategies without removing the rest
+// of the approved catalog. IDs, prices and simulation effects remain unchanged.
+function quickDesignOptions(options) {
+  const cheapest = [...options].sort((a, b) => a.cost - b.cost || a.work - b.work)[0];
+  const player = [...options].sort((a, b) => b.satisfaction - a.satisfaction || a.cost - b.cost)[0];
+  const collector = [...options].sort((a, b) => b.sales - a.sales || a.cost - b.cost)[0];
+  const featured = [...new Map([cheapest, player, collector].filter(Boolean).map(item => [item.id, item])).values()];
+  for (const option of options) if (featured.length < 3 && !featured.some(item => item.id === option.id)) featured.push(option);
+  return { featured, other: options.filter(option => !featured.some(item => item.id === option.id)) };
+}
+
+const priorityNames = {
+  balanced: 'Balanced', 'player-care': 'Player first',
+  'collector-focus': 'Boost banner appeal', 'fast-delivery': 'Finish faster'
+};
+const priorityHelp = {
+  balanced: 'Keep the standard cost and workload.',
+  'player-care': 'Spend extra effort to make players happier.',
+  'collector-focus': 'Focus more on getting players excited about collecting.',
+  'fast-delivery': 'Finish sooner, but lower quality and sales appeal.'
+};
+function simpleWork(value) {
+  if (value < 0.99) return 'Less work';
+  if (value > 1.01) return 'More work';
+  return 'Standard work';
+}
+function optionCard(option, group, selected, label) {
+  const priority = group === 'stage-priority';
+  const name = priority ? priorityNames[option.id] || option.label : option.label;
+  const description = priority ? priorityHelp[option.id] || option.description : option.description;
+  const short = description.split(/[,;]/)[0].trim();
+  const caption = description.length > short.length ? short + '.' : short;
+  const stats = (option.cost ? '+ ' + $f(option.cost) : 'No extra cost') + ' · ' + simpleWork(option.work);
+  return '<label class="design-option design-simple-option"><input type="radio" name="' + group +
+    '" value="' + esc(option.id) + '" ' + (selected ? 'checked ' : '') +
+    'onchange="refreshDesignQuote()"><span class="design-option-body">' +
+    (label ? '<span class="design-pick-label">' + esc(label) + '</span>' : '') +
+    '<b>' + esc(name) + '</b><span class="design-description">' + esc(caption) + '</span>' +
+    '<span class="design-resources">' + esc(stats) + '</span>' +
+    '<span class="design-mini-impact">' +
+      (option.satisfaction >= 0 ? 'Player experience +' : 'Player experience −') +
+      ' · ' + (option.sales >= 0 ? 'Banner appeal +' : 'Banner appeal −') +
+    '</span></span></label>';
+}
+function approachChoices(options, selected) {
+  const picks = quickDesignOptions(options);
+  const recommended = { [picks.featured[0]?.id]: 'Simple start',
+    [picks.featured[1]?.id]: 'Player-friendly',
+    [picks.featured[2]?.id]: 'Collection-focused' };
+  return '<p class="design-choice-help">Pick what matters most to your game. These are suggestions, not mandatory choices.</p>' +
+    '<div class="design-options design-simple-options">' +
+    picks.featured.map(option => optionCard(option, 'stage-approach', option.id === selected, recommended[option.id])).join('') +
+    '</div>' + (picks.other.length ?
+    '<details class="design-more-choices"' + (picks.other.some(option => option.id === selected) ? ' open' : '') +
+    '><summary>See ' + picks.other.length + ' more approaches</summary><div class="design-options design-simple-options">' +
+    picks.other.map(option => optionCard(option, 'stage-approach', option.id === selected)).join('') +
+    '</div></details>' : '');
 }
 
 function configureStage(key, index) {
@@ -43,16 +93,20 @@ function configureStage(key, index) {
   const initial = catalog.options.find(option => option.id === stage.design?.optionId) ||
     catalog.options.find(option => option.cost === 0) || catalog.options[0];
   const priority = stage.design?.priorityId || 'balanced';
-  const body = '<div id="stage-config" class="stage-config" data-job-key="' + esc(key) + '" data-stage-index="' + index + '">' +
+  const body = '<div id="stage-config" class="stage-config design-simple" data-job-key="' + esc(key) +
+    '" data-stage-index="' + index + '">' +
     '<p class="design-brief">' + esc(catalog.brief) + '</p>' +
-    '<fieldset><legend>1. Choose an approach</legend><div class="design-options">' +
-    catalog.options.map(option => optionCard(option, 'stage-approach', option.id === initial.id)).join('') + '</div></fieldset>' +
-    '<fieldset><legend>2. Choose a delivery priority</legend><div class="design-options design-priorities">' +
-    DESIGN_PRIORITIES.map(option => optionCard(option, 'stage-priority', option.id === priority)).join('') + '</div></fieldset>' +
+    '<fieldset><legend>1. What should this stage focus on?</legend>' +
+    approachChoices(catalog.options, initial.id) + '</fieldset>' +
+    '<fieldset><legend>2. How should the team deliver it?</legend>' +
+    '<p class="design-choice-help">Balanced is the default. Faster or more polished delivery changes time and outcomes.</p>' +
+    '<div class="design-options design-priorities design-simple-options">' +
+    DESIGN_PRIORITIES.map(option => optionCard(option, 'stage-priority', option.id === priority)).join('') +
+    '</div></fieldset>' +
     '<div id="stage-quote" class="design-quote" aria-live="polite"></div>' +
     '<p id="stage-error" class="bad" role="alert"></p></div>';
-  modal((stage.approved ? 'Reconfigure: ' : 'Design: ') + esc(stage.name), body,
-    [[stage.approved ? 'Apply reconfiguration' : 'Approve design', () => approveStage(key, index)], ['Cancel', () => {}]], 'design-dialog');
+  modal((stage.approved ? 'Change design: ' : 'Configure design: ') + esc(stage.name), body,
+    [[stage.approved ? 'Apply changes' : 'Approve design', () => approveStage(key, index)], ['Cancel', () => {}]], 'design-dialog');
   refreshDesignQuote();
 }
 
@@ -157,4 +211,4 @@ function designImpactCard() {
       '<article><b>' + esc(slotLabel(key)) + '</b><p>' + esc(effects.option.label) + ' · ' + esc(effects.priority.label) + '</p><div class="design-effects">' + effectChips(effects.satisfaction, effects.sales) + '</div></article>').join('') + '</div></details>' : '<p class="mu">Complete configured work to establish your game’s design impact.</p>') + '</section>';
 }
 
-export { configureStage, refreshDesignQuote, approveStage, designImpactCard, stageDesignSummary, stageReconfigurationSummary };
+export { configureStage, refreshDesignQuote, approveStage, designImpactCard, stageDesignSummary, stageReconfigurationSummary, quickDesignOptions };
