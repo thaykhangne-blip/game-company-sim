@@ -1,6 +1,7 @@
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
+import { gameConceptStatus } from './game-concept.js';
 
 // Read-only snapshot for Overview. The production engine remains the source of
 // truth for stage progress and transition gates; these are navigation previews.
@@ -34,8 +35,16 @@ function readinessSnapshot(state) {
   const tiles = ASP.map(([id, label, icon]) => {
     const job = jobs['a:' + id] || jobs['i:' + id];
     let result;
-    if (phase === 0) result = state.inv?.[id] != null
-      ? { percent: 100, status: 'Investment planned' } : { percent: 0, status: 'Choose investment' };
+    if (phase === 0) {
+      const invested = state.inv?.[id] != null;
+      const concept = gameConceptStatus(state);
+      const chosen = id === 'story' ? concept.theme || concept.legacy
+        : id === 'gameplay' ? concept.mechanics || concept.legacy : true;
+      const requiresConcept = id === 'story' || id === 'gameplay';
+      result = { percent: requiresConcept ? (Number(invested) + Number(chosen)) * 50 : invested ? 100 : 0,
+        status: !chosen ? id === 'story' ? 'Choose world theme' : 'Choose RPG mechanics'
+          : invested ? requiresConcept ? 'Concept and investment planned' : 'Investment planned' : 'Choose investment' };
+    }
     else if (job) result = jobTile(job);
     else if (phase >= 2 || state.q?.[id] != null || state.inv?.[id] === 0)
       result = { percent: 100, status: state.inv?.[id] === 0 ? 'No investment needed' : 'Ready' };
