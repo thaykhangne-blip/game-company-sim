@@ -24,7 +24,7 @@ import { recordFinance, accrueFinanceInterest, reconcileFinance } from './financ
 import { advanceMarket } from './market-model.js';
 import { recordMarketShare } from './market-competition.js';
 import { modal, hud, R } from './ui.js';
-import { advanceLiveHealth, livePressure } from './live-pressure.js';
+import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { pendingDecision } from './pending-decision.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
@@ -217,7 +217,7 @@ function live() {
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
-  runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
+  runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
 }
 function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
