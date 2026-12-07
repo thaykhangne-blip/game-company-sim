@@ -17,6 +17,7 @@ import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterCompositio
 import { roleCapacity, staffEffects, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
 import { generatePost, generateWeeklyConversation } from './social-model.js';
+import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
 import { modal, hud, R } from './ui.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
@@ -200,7 +201,7 @@ function live() {
   const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
     (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0);
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
-  runtime.S.mau = Math.max(0, runtime.S.mau + organic * staffEffects(runtime.S).marketingMultiplier - churn);
+  runtime.S.mau = Math.max(0, runtime.S.mau + (organic + liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta);
@@ -219,7 +220,7 @@ function week(){
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
-function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;decaySocialPublicity(runtime.S);
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
  if(runtime.S.d%7==0){week();R()}hud()}
