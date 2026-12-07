@@ -489,6 +489,27 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 .banner-history-entry>.banner-card,.banner-detail-entry>.banner-card{height:100%}
 .banner-history h4{margin:18px 0 6px}
 .banner-new-planner .banner-type-grid{margin:4px 0 0}
+/* Keep banner creation within Banner lineup instead of a second large frame. */
+.banner-lineup-panel .banner-new-planner{
+  margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--pn2)
+}
+.banner-lineup-panel .banner-new-planner>summary{min-height:32px}
+.banner-lineup-panel .banner-type-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));
+  gap:9px;margin:6px 0 0
+}
+.banner-lineup-panel .banner-type-card{
+  padding:10px 12px;gap:3px;border-radius:10px;min-width:0
+}
+.banner-lineup-panel .banner-type-card h3{font-size:14px;margin:2px 0 4px}
+.banner-lineup-panel .banner-type-card p{
+  font-size:12px;line-height:1.4;margin:2px 0 7px
+}
+.banner-lineup-panel .banner-type-card>.bt{
+  width:auto;min-height:30px;margin-top:auto;padding:6px 10px;
+  font-size:12px;line-height:1.2;border-radius:8px
+}
+
 @media(max-width:700px){
   .banner-timeline-controls{align-items:stretch}
   .banner-timeline-actions{width:100%}

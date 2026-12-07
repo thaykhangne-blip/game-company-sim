@@ -184,10 +184,25 @@ try {
     's.bid = 8; s.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
-  assert.equal(await evaluate('(() => { const plan = document.querySelector(".banner-new-planner");' +
+  const compactPlanner = await evaluate('(() => {' +
+    'const plan = document.querySelector(".banner-new-planner");' +
+    'const lineup = document.querySelector(".banner-lineup-panel");' +
     'const calendar = document.querySelector(".banner-calendar");' +
-    'return !!plan && !!calendar && !!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING); })()'),
-    true, 'the expandable banner planner precedes the calendar on mobile');
+    'if (!plan || !lineup || !calendar) return { nested: false };' +
+    'plan.open = true;' +
+    'const buttons = [...plan.querySelectorAll(".banner-type-card > .bt")];' +
+    'return { nested: lineup.contains(plan) && !lineup.contains(calendar),' +
+    'preceding: !!(lineup.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING),' +
+    'buttonCount: buttons.length,' +
+    'buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),' +
+    'buttonFonts: buttons.map(button => parseFloat(getComputedStyle(button).fontSize)) }; })()');
+  assert.equal(compactPlanner.nested, true, 'banner planner lives within the existing lineup frame');
+  assert.equal(compactPlanner.preceding, true, 'lineup still precedes the calendar');
+  assert.equal(compactPlanner.buttonCount, 4, 'all four plan controls remain available');
+  assert.ok(compactPlanner.buttonHeights.every(height => height <= 36),
+    'planning buttons should be visibly compact: ' + JSON.stringify(compactPlanner));
+  assert.ok(compactPlanner.buttonFonts.every(size => size <= 12.5),
+    'banner planning button labels should be smaller');
   const bannerLayout = await evaluate('({ width: window.innerWidth,' +
     ' pageWidth: document.documentElement.scrollWidth,' +
     ' scrollerWidth: document.querySelector(".banner-timeline-scroll").clientWidth,' +
