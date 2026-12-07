@@ -17,6 +17,7 @@ const dayOf = state => Math.max(0, Math.floor(finite(state?.d) ? state.d : 0));
 const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
+const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
 const bannerChoiceOf = plan => plan?.bannerChoice === null ? null :
@@ -353,6 +354,8 @@ function saveReleasePlan(state, input, editId) {
 // Empty content is allowed only for this explicit draft shell; it cannot enter
 // QA or be published until at least one real pipeline is assigned and finished.
 function createUpdatePlan(state, name, updateKind) {
+  if (pendingReleasePlan(state))
+    return fail('An update is already in planning. Finish or cancel it before creating another.');
   if (!['hotfix', 'major'].includes(updateKind))
     return fail('Choose a small hotfix or a major update.');
   return saveReleasePlan(state, { name, notes: '', contentKeys: [],
@@ -559,7 +562,7 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan,
+export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
