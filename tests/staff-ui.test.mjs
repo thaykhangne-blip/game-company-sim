@@ -5,7 +5,7 @@ import { runtime, init } from '../src/state.js';
 import { mc, mclose } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 import { migrateStaffState, staffSummary, advanceStaffWeek, hireBaselineEmployee } from '../src/studio-staff.js';
-import { staffScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
+import { staffScreen, recruitmentScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
   confirmCancelStaffTraining, confirmDismissStaff, upgradeStaffFacility } from '../src/staff-ui.js';
 
 function fixture(t, { game = true, counts = { des: 1, art: 1, eng: 1, cm: 1 } } = {}) {
@@ -69,13 +69,13 @@ test('staff rendering previews legacy employees without migration and explains a
   const before = structuredClone(state), html = staffScreen();
   for (const role of ['Designer', 'Artist', 'Engineer', 'Community manager', 'Operations engineer', 'Marketing specialist']) assert.ok(html.includes(role));
   assert.match(html, /4 \/ 20/);
-  assert.match(html, /\$3,200/);
+  assert.match(recruitmentScreen(), /\$3,200/);
   assert.match(html, /4 work points \/ week/);
   assert.match(html, /15% more per additional skill level/);
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);
-  assert.match(html, /No candidate list has been generated yet/);
+  assert.match(recruitmentScreen(), /No candidate list has been generated yet/);
   assert.deepEqual(state, before);
 });
 
@@ -86,14 +86,15 @@ test('weekly candidates stay stable during rendering; recruitment charges one fe
   assert.equal(state.staff.candidates.length, 18);
   const before = structuredClone(state);
   const html = staffScreen();
-  assert.match(html, /Candidates refreshed this week/);
-  assert.match(html, /Recruitment fee/);
+  assert.match(recruitmentScreen(), /Candidates refreshed this week/);
+  assert.match(recruitmentScreen(), /Recruitment fee/);
   assert.match(html, /Weekly salary/);
-  assert.match(html, /\$2,000/);
+  assert.match(recruitmentScreen(), /\$2,000/);
   assert.match(html, /\$3,200/);
-  assert.match(html, /\$4,400/);
-  assert.equal([...html.matchAll(/onclick="recruitStaff\(/g)].length, 18);
-  staffScreen(); facilitiesScreen();
+  assert.match(recruitmentScreen(), /\$4,400/);
+  assert.equal([...recruitmentScreen().matchAll(/onclick="recruitStaff\(/g)].length, 18);
+  assert.doesNotMatch(html, /Weekly recruitment|onclick="recruitStaff\(/);
+  staffScreen(); recruitmentScreen(); facilitiesScreen();
   assert.deepEqual(state, before);
   assert.equal(refreshRecruitment(), false);
   assert.deepEqual(state.staff, before.staff);
@@ -118,7 +119,7 @@ test('recruitment controls explain cash, role and headcount limits and rejected 
   const { state } = fixture(t, { counts: { des: 5, art: 1, eng: 1, cm: 1 } });
   refreshRecruitment();
   const designer = state.staff.candidates.find(entry => entry.role === 'des');
-  let html = staffScreen();
+  let html = recruitmentScreen();
   assert.match(html, /Role limit reached/);
   assert.match(html, new RegExp('onclick="recruitStaff\\(' + designer.id + '\\)"[^>]* disabled'));
   let before = economicState(state);
@@ -126,7 +127,7 @@ test('recruitment controls explain cash, role and headcount limits and rejected 
   assert.deepEqual(economicState(state), before);
   state.cash = 0;
   const artist = state.staff.candidates.find(entry => entry.role === 'art');
-  assert.match(staffScreen(), /Insufficient cash for the recruitment fee/);
+  assert.match(recruitmentScreen(), /Insufficient cash for the recruitment fee/);
   before = economicState(state);
   assert.equal(recruitStaff(artist.id), false);
   assert.deepEqual(economicState(state), before);
@@ -135,7 +136,7 @@ test('recruitment controls explain cash, role and headcount limits and rejected 
   state.cash = 100000;
   migrateStaffState(state);
   refreshRecruitment();
-  assert.match(staffScreen(), /Studio is full/);
+  assert.match(recruitmentScreen(), /Studio is full/);
   const candidate = state.staff.candidates.find(entry => entry.role === 'ops');
   before = economicState(state);
   assert.equal(recruitStaff(candidate.id), false);
@@ -273,7 +274,10 @@ test('employee and candidate names and status messages are escaped in cards, lab
   const html = staffScreen();
   assert.doesNotMatch(html, /<img\b|<script\b|<svg\b|<b>saved<\/b>/);
   assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;/);
-  assert.match(html, /A &amp; &lt;svg&gt; &quot;candidate&quot;/);
+  const recruitmentHtml = recruitmentScreen();
+  assert.doesNotMatch(recruitmentHtml, /<img\b|<script\b|<svg\b|<b>saved<\/b>/);
+  assert.match(recruitmentHtml, /A &amp; &lt;svg&gt; &quot;candidate&quot;/);
+  assert.doesNotMatch(html, /&lt;svg&gt; &quot;candidate&quot;/);
   assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
   confirmDismissStaff(employee.id);
   assert.doesNotMatch(elements.get('#md').innerHTML, /<img\b/);

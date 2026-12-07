@@ -111,11 +111,28 @@ function staffScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Staff');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Recruit named employees, develop their skills and plan production capacity.</p></div>' +
-    '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></header>' +
+  return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Manage your employees, develop their skills and plan production capacity.</p></div>' +
+    '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
     staffOverview(state, summary) + roleCards(summary) + '<section class="workspace-panel"><h3>Your employees</h3>' +
     (summary.employees.length ? '<div class="workspace-grid">' + summary.employees.map(employee => employeeCard(state, employee)).join('') + '</div>' :
-      '<div class="c empty-state"><p>Your studio has no employees. Use the recruitment list below to hire a team.</p></div>') + '</section>' + recruitment(state, summary);
+      '<div class="c empty-state"><p>Your studio has no employees. Visit HR → Recruitment to hire a team.</p>' +
+      '<button type="button" class="bt on" onclick="selectTrainingTab(\'recruitment\')">Open Recruitment</button></div>') + '</section>';
+}
+
+function recruitmentScreen() {
+  const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
+  if (unavailable) return unavailable;
+  const summary = staffSummary(state);
+  return '<header class="workspace-header"><div><h2>Recruitment</h2><p class="mu">Find and hire named specialists for your studio. Candidate lists renew each in-game week.</p></div>' +
+    '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">View employees</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
+    '<section class="c workspace-panel"><div class="m workspace-stats">' +
+    metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
+    metric('Role limit', summary.roleLimit + ' per role') +
+    metric('Weekly payroll', money(summary.payroll)) +
+    metric('Available funds', money(state.cash)) + '</div>' + notices(state) + '</section>' +
+    recruitment(state, summary);
 }
 
 function facilityBenefit(id, level) {
@@ -214,5 +231,5 @@ function upgradeStaffFacility(id) {
   return resultNotice(result, result.ok ? result.facility.name + ' upgraded to level ' + result.level + ' for ' + money(result.cost) + '. Its weekly upkeep is now ' + money(result.upkeep) + '.' : '');
 }
 
-export { staffScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
+export { staffScreen, recruitmentScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
   confirmCancelStaffTraining, confirmDismissStaff, upgradeStaffFacility };

@@ -33,19 +33,19 @@ function hireButton(html, role) {
   return button;
 }
 
-test('Training navigation defaults legacy saves and preserves valid independent destinations', () => {
+test('HR navigation defaults legacy saves and preserves valid independent destinations', () => {
   for (const trainingTab of [undefined, 'unknown', ['staff']]) {
     const state = { ui: { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab } };
     assert.deepEqual(normalizeNavigation(state, { tab: 'dev' }),
       { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab: 'research' });
   }
-  for (const trainingTab of ['research', 'staff', 'facilities']) {
+  for (const trainingTab of ['research', 'recruitment', 'staff', 'facilities']) {
     const state = { ui: { tab: 'training', trainingTab } };
     assert.equal(normalizeNavigation(state, { tab: 'dev' }).trainingTab, trainingTab);
   }
 });
 
-test('Training remembers its sub-tab across workspaces and save reloads', t => {
+test('HR remembers its sub-tab across workspaces and save reloads', t => {
   const { state, fields, stored } = gameFixture(t);
   selectDevelopmentTab('audio');
   selectSocialTab('history');
@@ -75,19 +75,20 @@ test('Training remembers its sub-tab across workspaces and save reloads', t => {
   assert.match(fields.get('#main').innerHTML, /Available research/);
 });
 
-test('Training renders only its selected panel without generating staff, candidates or purchases', t => {
+test('HR renders only its selected panel without generating staff, candidates or purchases', t => {
   const { state } = gameFixture(t);
   for (const migrated of [false, true]) {
     if (migrated) migrateStaffState(state);
     for (const [tab, expected, absent] of [
       ['research', /Available research/, /Weekly recruitment/],
-      ['staff', /Weekly recruitment/, /Available research/],
+      ['recruitment', /Weekly recruitment/, /Available research/],
+      ['staff', /Studio staff/, /Weekly recruitment/],
       ['facilities', /Studio facilities/, /Weekly recruitment/]
     ]) {
       state.ui.trainingTab = tab;
       const before = JSON.stringify(state);
       const html = trainingScreen();
-      assert.match(html, /class="subnav training-subnav" aria-label="Training areas"/);
+      assert.match(html, /class="subnav training-subnav" aria-label="HR areas"/);
       assert.match(html, expected);
       assert.doesNotMatch(html, absent);
       assert.equal(JSON.stringify(state), before);
@@ -104,7 +105,7 @@ test('Staff and Facilities remain accessible before creating a game', t => {
   const { state, fields } = gameFixture(t, 0);
   state.g = null;
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
-  for (const tab of ['staff', 'facilities']) {
+  for (const tab of ['recruitment', 'staff', 'facilities']) {
     selectTrainingTab(tab);
     assert.match(fields.get('#main').innerHTML, /Create a game to manage your studio/);
     assert.match(fields.get('#main').innerHTML, /onclick="setup\(\)"/);
