@@ -28,6 +28,23 @@ import { validLiveHealth, migrateLiveHealth } from './live-pressure.js';
 import { validateEventCalendarState } from './live-event-calendar.js';
 import { validatePromotionState, migratePromotions } from './live-promotions.js';
 
+// Keep the existing storage key: version upgrades must never rename player saves.
+const SAVE_KEY = 'gachaTycoon080';
+const BACKUP_KEY = 'gachaTycoon080:previous';
+const RECOVERY_KEY = 'gachaTycoon080:unreadable';
+function readSaved(key) {
+  try { return localStorage.getItem(key); }
+  catch { return null; }
+}
+function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
+function storedSaveText(kind = 'current') {
+  return readSaved(kind === 'backup' ? BACKUP_KEY :
+    kind === 'unreadable' ? RECOVERY_KEY : SAVE_KEY);
+}
+function recoveryStatus() {
+  return runtime.saveProtection?.kind || null;
+}
+
 const validOrigin = item => item.characterOrigin == null ||
   item.characterOrigin === 'original' || item.characterOrigin === 'variant' &&
     Number.isSafeInteger(item.baseCharacterId) && item.baseCharacterId > 0 &&
@@ -138,11 +155,51 @@ function normalizeLegacyFields(state) {
 
 function save(options = {}) {
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options?.force !== true)) return false;
+  // A failed startup import is not a new-game decision. R() and pagehide may
+  // call save immediately, so they must never replace an unreadable old save.
+  if (runtime.saveProtection && options?.replace !== true) return false;
   const json = JSON.stringify(runtime.S);
-  try { localStorage.setItem('gachaTycoon080', json); }
-  catch { runtime.mem = json; return false; }
+  try {
+    const previous = localStorage.getItem(SAVE_KEY);
+    if (previous && previous !== json) {
+      if (runtime.saveProtection) {
+        // Explicit restoration/import/reset: archive the original bytes first.
+        // If the browser cannot store the archive, do not destroy those bytes.
+        localStorage.setItem(RECOVERY_KEY, previous);
+      } else {
+        // Keep the previous complete state for recovery from a future bad save.
+        // Backup failures must not prevent an otherwise valid ongoing save.
+        try { localStorage.setItem(BACKUP_KEY, previous); } catch {}
+      }
+    }
+    localStorage.setItem(SAVE_KEY, json);
+  } catch {
+    runtime.mem = json;
+    return false;
+  }
   runtime.mem = null;
+  runtime.saveProtection = null;
   return true;
+}
+// Use this entry point only at startup: unlike load(), it distinguishes a
+// missing save from an existing one that can no longer be read. A fallback
+// autosave is loaded read-only until the user explicitly accepts restoration.
+function startupLoad() {
+  runtime.saveProtection = null;
+  if (runtime.mem && load(runtime.mem)) return true;
+  const primary = readSaved(SAVE_KEY);
+  if (primary && load(primary)) return true;
+  const backup = readSaved(BACKUP_KEY);
+  if (backup && load(backup)) {
+    runtime.saveProtection = { kind: 'backup' };
+    return true;
+  }
+  if (primary || backup) runtime.saveProtection = { kind: 'unreadable' };
+  return false;
+}
+function loadSavedBackup() {
+  const backup = readSaved(BACKUP_KEY);
+  return !!backup && load(backup);
 }
 
 function load(json) {
@@ -150,10 +207,7 @@ function load(json) {
   const previousTab = runtime.tab;
   try {
     if (json !== undefined && typeof json !== 'string') return false;
-    const text = json !== undefined ? json : runtime.mem || (() => {
-      try { return localStorage.getItem('gachaTycoon080'); }
-      catch { return null; }
-    })();
+    const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
     const state = JSON.parse(text);
     if (!validCoreState(state)) return false;
@@ -197,4 +251,5 @@ function load(json) {
 // Keep the old entry point for saves/bookmarks while the controls live in Settings.
 function dataModal(){selectTab('settings')}
 
-export { save, load, dataModal };
+export { save, load, startupLoad, loadSavedBackup, storedSaveText,
+  hasStoredBackup, recoveryStatus, dataModal };
