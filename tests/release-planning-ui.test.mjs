@@ -95,7 +95,7 @@ function passQA(state, release) {
   assert.equal(releaseReadiness(state, release).qaPassed, true);
 }
 
-test('release planner has a prelaunch explanation and renders live readiness without mutating state', t => {
+test('release planner keeps prelaunch guidance but removes the redundant summary frame', t => {
   const { state } = fixture(t);
   state.ph = 2;
   assert.match(releasePlannerScreen(), /opens after launch/);
@@ -105,10 +105,31 @@ test('release planner has a prelaunch explanation and renders live readiness wit
   content(state, 2, true);
   const before = structuredClone(state);
   const html = releasePlannerScreen();
-  assert.match(html, /Create new update/);
-  assert.match(html, /Ready and unassigned/);
-  assert.match(html, /publish explicitly/);
+  assert.match(html, /Create new update/, 'empty state still lets players create a plan');
+  assert.doesNotMatch(html, /<h2>Release planner<\/h2>|Active plans|Available content|Ready and unassigned/);
+  assert.doesNotMatch(html, /First create a named Hotfix or Major update/);
+  assert.match(html, /No active update/);
   assert.deepEqual(state, before);
+});
+
+test('active release plans remain visible and retain status feedback without the removed summary frame', t => {
+  const { state } = fixture(t);
+  const key = content(state, 1, true);
+  const draft = plan(state, [key]);
+  state.ui.releasePlanMessage = 'Draft ready for editing';
+  state.ui.releasePlanError = 'Needs your decision';
+  const before = structuredClone(state);
+  const html = releasePlannerScreen();
+  assert.match(html, /release-plan-grid/);
+  assert.match(html, /Release draft/);
+  assert.match(html, /Draft ready for editing/);
+  assert.match(html, /Needs your decision/);
+  assert.match(html, /role="status"/);
+  assert.match(html, /role="alert"/);
+  assert.doesNotMatch(html, /<h2>Release planner<\/h2>|Active plans|Available content|Ready and unassigned/);
+  assert.doesNotMatch(html, /<button class="bt on" onclick="openNewLiveUpdate\(\)">\+ Create new update/);
+  assert.equal(draft.id, state.releasePlans[0].id);
+  assert.deepEqual(state, before, 'rendering does not modify release state');
 });
 
 test('draft validation keeps entered fields and saving reserves content without changing production', t => {
