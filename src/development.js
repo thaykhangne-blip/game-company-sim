@@ -6,6 +6,7 @@ import { launchSocialReach } from './social-publicity.js';
 import { recordFinance } from './finance-model.js';
 import { rescheduleLaunchBanners } from './banners.js';
 import { researchProductionQuote } from './research-progression.js';
+import { canCommissionForRelease } from './release-planning.js';
 import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
 import { rosterComposition } from './quality.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -54,7 +55,7 @@ function improvementQuote(state, aspect) {
   return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5
     ? researchProductionQuote(state, 'improvement', 12000 * (1 + Math.floor(quality)), 20 + Math.round(quality) * 10) : null;
 }
-function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;recordFinance(runtime.S,-quote.cost,'expense','Game development','Live game quality improvement');
+function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||!canCommissionForRelease(runtime.S)||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;recordFinance(runtime.S,-quote.cost,'expense','Game development','Live game quality improvement');
  const job=runtime.S.jobs['i:'+a]=stagedJob(a,quote.need,A[1]);job.researchSnapshot=quote;
  runtime.S.improvementId=(runtime.S.improvementId||0)+1;
  job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;job.qualityManaged=true;R();hud();return true}
