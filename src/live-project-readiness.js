@@ -1,6 +1,5 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
-import { bannerState } from './banners.js';
 import { releaseReadiness } from './release-planning.js';
 
 // The five Release Planner rings are navigational shortcuts to actual Live tabs.
@@ -56,13 +55,6 @@ function liveProjectReadiness(state) {
     groups.improvements.push({ key: 'improvement:' + area,
       name: (ASP.find(([id]) => id === area)?.[1] || area) + ' improvement',
       area, category: 'improvements', ...projectTile(job, !!job.releaseReady) });
-  }
-  for (const banner of state.bans || []) {
-    const status = bannerState(state, banner);
-    if (!['active', 'scheduled'].includes(status)) continue;
-    groups.events.push({ key: 'banner:' + banner.id, name: banner.name || 'Banner #' + banner.id,
-      type: 'banner', id: banner.id, category: 'events', percent: 100, pending: false,
-      status: status === 'active' ? 'Banner live' : 'Banner scheduled' });
   }
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan.status)) continue;
