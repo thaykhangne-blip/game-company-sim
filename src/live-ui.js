@@ -172,7 +172,7 @@ function liveProjectDashboard(state) {
   const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
   const plan = focused || plans[0];
   const board = liveProjectReadiness(state);
-  const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind) : null;
+  const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
   const rings = board.tiles.map(tile =>
     '<button type="button" class="readiness-circle-tile' +
     (tile.pending || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
