@@ -93,8 +93,9 @@ test('advisor investment quote matches the full production charge and legacy sav
     sum + INV[state.inv[aspect]][1], 0));
   assert.equal(planCost(), price);
   const advice = recommendInvestment(state, 'story');
-  assert.equal(advice.planCost, price - developmentCost(state, INV[state.inv.story][1]) +
-    developmentCost(state, INV[advice.index][1]));
+  const proposedBase = ASP.reduce((sum, [aspect]) =>
+    sum + INV[aspect === 'story' ? advice.index : state.inv[aspect]][1], 0);
+  assert.equal(advice.planCost, developmentCost(state, proposedBase));
   const saved = JSON.stringify(state);
   assert.equal(load(saved), true);
   assert.equal(runtime.S.inv.tech, state.inv.tech);
