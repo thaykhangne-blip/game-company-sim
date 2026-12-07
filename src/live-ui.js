@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
-import { previewReleaseVersion, releaseReadiness } from './release-planning.js';
+import { previewReleaseVersion, releaseReadiness, pendingReleasePlan } from './release-planning.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
@@ -83,12 +83,16 @@ function historyChart(state, field, label, format) {
 
 function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state);
+  const planned = pendingReleasePlan(state);
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
     '<p class="mu">Live game v' + esc(version) + ' · Audience, sales and player sentiment at a glance.</p></div>' +
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
-    '<button type="button" class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button></div></div>' +
+    (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
+      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button>') +
+    '</div></div>' +
     '<div class="live-stat-grid">' +
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
