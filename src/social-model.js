@@ -95,9 +95,12 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
     Math.max(0, Math.round(base * (.12 + (hash(seed + 'likes') % 180) / 100)));
   const id = ++state.socialPostId;
   const basePost = { id, t: text, author: system ? 'studio' : person.handle, topic, s: sentiment, day };
-  const replies = system && !sponsored ? [] :
-    Array.from({ length: 1 + hash(seed + 'reply-count') % INITIAL_REPLIES },
-      (_, index) => replyDatabaseEntry(state, { ...basePost, replies: [] }, index));
+  const replies = [];
+  if (!system || sponsored) {
+    const total = 1 + hash(seed + 'reply-count') % INITIAL_REPLIES;
+    for (let index = 0; index < total; index++)
+      replies.push(replyDatabaseEntry(state, { ...basePost, replies }, index));
+  }
   const record = {
     id, socialVersion: 1, t: plain(text).slice(0, 1000), s: sentiment, day, sys: system ? 1 : 0,
     author: system ? 'studio' : person.handle, topic, ...(aspect ? { a: aspect } : {}),
