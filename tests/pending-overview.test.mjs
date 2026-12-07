@@ -163,6 +163,6 @@ test('Development drops Updates ring and Live Operations owns version packaging'
   state.releasePlans = [];
   R();
   html = fields.get('#main').innerHTML;
-  assert.match(liveScreen(), /View production readiness/);
+  assert.match(liveScreen(), /Open release readiness/);
   assert.match(html, /Original game design/);
 });
