@@ -4,6 +4,7 @@ import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
+import { canCommissionForRelease } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recordFinance } from './finance-model.js';
 import { selectTab, selectTrainingTab } from './navigation.js';
@@ -360,6 +361,12 @@ function chooseRosterSignature(type) {
 function addItem(type) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
   rosterDraftSession = null;
+  if (!canCommissionForRelease(runtime.S)) {
+    modal('Plan an update first',
+      '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
+      [['Open Overview', () => selectLiveTab('overview')], ['Close', () => {}]]);
+    return;
+  }
   const weapon = type[1] === 'w';
   if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research (20 RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
@@ -515,6 +522,11 @@ function addItem(type) {
 function commission(t) {
   if (typeof t !== 'string' || !Object.hasOwn(RO, t) || !runtime.S.g || runtime.S.ph < 1) return false;
   const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
+  if (!canCommissionForRelease(state)) {
+    const message = $('#roster-commission-error');
+    if (message) message.textContent = 'Create a new update in Live Operations → Overview before commissioning roster members.';
+    return false;
+  }
   if (!canDevelopLive(state, kind)) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = 'Unlock Roster expansion in HR → Research before creating more heroes or weapons.';
