@@ -274,7 +274,7 @@ function openReleaseSchedule(id) {
     wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Scheduling uses the in-game week clock.</small></label></fieldset>' +
     '<fieldset class="config-frame"><legend>Publication mode</legend>' +
     '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
-    (plan.autoPublish !== false ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
+    (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
     '<small>Recommended · No second click. Content, Release QA, banner choices and livestream funds must be ready. If a requirement is missing, publication waits and retries.</small></span></label></fieldset>' +
     '<p class="config-caption">The chosen week preserves passed QA. Linked banners move with the release; a late publication shifts their dates together.</p>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
