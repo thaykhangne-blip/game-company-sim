@@ -274,20 +274,20 @@ function bannerScreen() {
   const pendingRelease = (state.releasePlans || []).some(plan =>
     ['draft','qa','ready'].includes(plan.status) && plan.id === state.ui?.releaseBannerPlanId &&
     plan.bannerChoice === true && !releaseReadiness(state, plan).bannersReady);
-  return releaseBannerChecklist(state) + '<section class="c"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
     '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
     '; eligible edits are free. Rates use the approved gacha system.</p>' +
-    (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') + '</section>' +
-    '<details class="c banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
+    (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
+    '<details class="banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
     '<summary><b>Plan a new banner</b><span class="mu">' + (planning.editable ? 'Choose a type and lineup' : 'Planning currently locked') + '</span></summary>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
-      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details>' +
+      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details></section>' +
     bannerCalendarScreen(state, planning) +
     designImpactCard();
 }
