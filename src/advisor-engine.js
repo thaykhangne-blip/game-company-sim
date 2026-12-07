@@ -12,6 +12,7 @@ import { pendingReleasePlan } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { BANNER_TYPES } from './banners.js';
 import { characterBannerTier, characterBannerTierLabel } from './character-banner-tier.js';
+import { assessInvestment } from './advisor-investment.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -155,14 +156,13 @@ function recommendConcept(state, kind) {
       'A junior advisor thinks this direction may grow; compare it against the Market trends before deciding.' } : null;
 }
 function recommendInvestment(state, aspect) {
-  if (!advisorStatus(state).hired) return null;
-  const available = Math.max(0, state.cash - Object.entries(state.inv || {})
-    .filter(([key]) => key !== aspect).reduce((sum, [, amount]) =>
-      sum + (INV[amount]?.[1] || 0), 0));
-  const preferred = advisorStatus(state).skill >= 4 ? 2 : advisorStatus(state).skill >= 2 ? 1 : 3;
-  const index = [preferred, 2, 1, 0].find(index => INV[index][1] <= available);
-  return { index, label: INV[index][0], cost: INV[index][1],
-    reason: 'Budget for ' + aspect + ' while reserving the commitments for other game aspects. This choice is charged only when production begins.' };
+  const status = advisorStatus(state);
+  if (!status.hired || !ASP.some(([key]) => key === aspect)) return null;
+  // Unlike the old fixed skill-to-tier mapping, this compares consumer demand,
+  // overlapping competitors, reserves, existing selections and annual inflation.
+  // Lower skill affects confidence, not the studio's underlying market.
+  return assessInvestment(state, aspect, status.skill,
+    judgement(state, 'investment:' + aspect, status.skill));
 }
 function recommendCampaign(state) {
   if (!advisorStatus(state).hired || !state?.g) return null;
