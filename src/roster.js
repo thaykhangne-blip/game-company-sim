@@ -363,6 +363,50 @@ function addItem(type) {
     '</select><small>The weapon type will match the hero you choose. Only heroes already in your roster appear here.</small></div>' +
     (!characters.length ? '<p class="mu">Create a hero first to make a signature weapon for them.</p>' : '') +
     '</fieldset>';
+  const heroSignatureSection = weapon ? '' :
+    '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">6</span> Add a matching signature weapon?</legend>' +
+    '<p class="config-caption">Commission a ' + type[0] + '★ signature weapon together with this ' +
+      type[0] + '★ hero. Both productions begin together as separate jobs and their prices are added before confirmation. ' +
+      'The weapon uses the hero’s selected weapon type and has its own six pre-approved stages.</p>' +
+    '<label class="roster-signature-toggle"><input id="r-add-signature" type="checkbox" ' +
+      (frameworkReady(true) ? '' : 'disabled ') +
+      'onchange="toggleHeroSignature(\'' + type + '\')">' +
+      '<span><b>Also create a matching ' + type[0] + '★ signature weapon</b>' +
+      '<small>One click commissions two roster items. No separate weapon creation needed.</small></span></label>' +
+    (frameworkReady(true) ? '' : '<p class="bad">Add weapon functions in the Combat framework to enable this option.</p>') +
+    '<div id="r-hero-signature-details" class="roster-signature-details" hidden>' +
+      '<h3>Signature weapon details</h3>' +
+      '<div class="config-fields">' +
+      '<label class="config-field"><span>Weapon name (optional)</span>' +
+        '<input id="r-hero-weapon-name" maxlength="40" placeholder="Leave blank for Hero’s Oath" ' +
+        'oninput="rosterQuote(\'' + type + '\')">' +
+        '<small>Leave blank for an automatically named weapon based on the hero.</small></label>' +
+      '<label class="config-field"><span>What should this weapon do?</span>' +
+        '<select id="r-hero-weapon-function" onchange="rosterQuote(\'' + type + '\')">' +
+        options(runtime.S.framework.functions) + '</select>' +
+        '<small>Choose its effect. Weapon type automatically matches the hero.</small></label>' +
+      '<label class="config-field"><span>Weapon appearance</span>' +
+        '<select id="r-hero-weapon-style">' + options(STYLES) + '</select></label>' +
+      '<label class="config-field"><span>Weapon detail level</span>' +
+        '<select id="r-hero-weapon-complexity" onchange="rosterQuote(\'' + type + '\')">' +
+        ROSTER_DETAIL_OPTIONS.map(pick => '<option value="' + pick.value + '">' +
+          esc(pick.label) + '</option>').join('') + '</select></label>' +
+      '<label class="config-field config-field-wide"><span>Weapon legend (optional)</span>' +
+        '<textarea id="r-hero-weapon-lore" maxlength="300" rows="2" ' +
+          'placeholder="What makes this weapon special?"></textarea></label>' +
+      '</div>' +
+      '<details class="roster-signature-extras"><summary>Optional weapon special touches</summary>' +
+        '<p class="config-caption">The weapon can have its own extras, separate from the hero.</p>' +
+        '<div class="roster-signature-feature-list">' +
+        FEATURES.map((feature, index) => {
+          const copy = friendlyRosterFeature(feature);
+          return '<label class="roster-signature-feature"><input type="checkbox" id="r-hero-weapon-rf' +
+            index + '" onchange="rosterQuote(\'' + type + '\')"><span><b>' + esc(copy.name) +
+            '</b><small>' + esc(copy.description) + ' · +' + $f(feature[1]) +
+            '</small></span></label>';
+        }).join('') + '</div></details>' +
+      pairedWeaponCommissionSection() +
+    '</div></fieldset>';
   const body = '<div id="roster-draft" class="config-form roster-draft" data-roster-type="' + type +
     '" data-roster-session="' + session.token + '">' +
     '<p class="design-brief">' + (weapon ? 'Create a weapon players will want to equip.' :
@@ -426,7 +470,7 @@ function addItem(type) {
         randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
     }).join('') +
     '</div></fieldset>' +
-    (weapon ? '' : characterCommissionSection()) +
+    (weapon ? weaponCommissionSection() : characterCommissionSection() + heroSignatureSection) +
     '<div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
   modal('Create ' + RO[type][0], body, [['Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
