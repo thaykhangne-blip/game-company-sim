@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
+import { previewReleaseVersion, releaseReadiness } from './release-planning.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
@@ -9,18 +10,18 @@ import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
-import { liveReleaseDashboard } from './live-release-dashboard.js';
+import { stageQualityFeedback } from './quality-ui.js';
 import { livePressure } from './live-pressure.js';
 import { liveProjectReadiness } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
-import { releaseReadiness } from './release-planning.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['projects', 'Projects'], ['roster', 'Roster'],
-  ['releases', 'Release planner'], ['banners', 'Banners'], ['history', 'History']];
+const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
+  ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
+  ['events', 'Events'], ['qa', 'Release QA']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -28,12 +29,12 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
 function liveAlerts(state) {
   const signals = [], pressure = livePressure(state);
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
-    detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'projects', priority: 'attention' });
+    detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
     detail: 'Neglected bugs compound dissatisfaction. Publish a quality patch to repair the backlog.', route: 'projects', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
-    route: 'banners', priority: 'attention' });
+    route: 'events', priority: 'attention' });
   if (pressure.rivalPressure > 2) signals.push({ label: 'Competing releases are pulling players away',
     detail: 'Monitor the rival calendar and prepare stronger updates.', route: 'projects', priority: 'attention' });
   const plans = (state.releasePlans || []).filter(plan => ['draft', 'qa', 'scheduled', 'ready'].includes(plan.status));
@@ -86,7 +87,8 @@ function liveOverview(state) {
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
     '<p class="mu">Live game v' + esc(version) + ' · Audience, sales and player sentiment at a glance.</p></div>' +
-    '<span class="live-status">● Live</span></div>' +
+    '<div class="workspace-actions"><span class="live-status">● Live</span>' +
+    '<button type="button" class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button></div></div>' +
     '<div class="live-stat-grid">' +
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
@@ -109,7 +111,7 @@ function liveOverview(state) {
       '\')">Open</button></div>').join('') + '</div>' :
       '<p class="ok">No urgent issues in the current simulation snapshot.</p>') +
     '<div class="workspace-actions">' +
-    '<button class="bt on" onclick="selectLiveTab(\'projects\')">View production readiness</button>' +
+    '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open release readiness</button>' +
     '<button class="bt" onclick="selectLiveTab(\'roster\')">Commission characters</button>' +
     '<button class="bt" onclick="selectLiveTab(\'releases\')">Plan next release</button>' +
     '</div></section>';
@@ -151,7 +153,7 @@ function playerHealth(state) {
       '</div>' : '<p class="ok">No major complaints have been recorded.</p>') +
     '<div class="workspace-actions"><button class="bt" onclick="selectSocialTab(\'reviews\')">Read reviews</button>' +
     '<button class="bt" onclick="selectSocialTab(\'media\')">Open community timeline</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'projects\')">Develop a quality patch</button></div></section>' +
+    '<button class="bt" onclick="selectLiveTab(\'features\')">Develop a quality patch</button></div></section>' +
     qualityOverview();
 }
 function liveProjectDashboard(state) {
