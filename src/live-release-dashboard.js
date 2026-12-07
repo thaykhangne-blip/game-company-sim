@@ -22,6 +22,7 @@ function liveReleaseDashboard(state) {
   const version = plan ? previewReleaseVersion(state, plan.contentKeys) :
     previewReleaseVersion(state, []);
   const hasSchedule = !!plan?.targetWeek;
+  const qaPassed = readiness?.qaPassed === true;
   const steps = [
     { id: 'content', label: 'Develop content', percent: workPct, secondary:
       (packaged.length || available.length) + ' available or selected',
@@ -33,12 +34,19 @@ function liveReleaseDashboard(state) {
     { id: 'qa', label: 'Release QA', percent: qaPct, secondary:
       readiness?.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started',
       onclick: "selectLiveTab('releases')" },
-    { id: 'schedule', label: 'Release time', percent: hasSchedule ? 100 : 0, secondary:
-      hasSchedule ? 'Week ' + plan.targetWeek : 'Choose a release week',
-      onclick: plan ? 'openReleaseSchedule(' + plan.id + ')' : "selectLiveTab('releases')" },
-    { id: 'stream', label: 'Livestream', percent: plan?.livestream ? 100 : 0, secondary:
-      plan?.livestream ? 'Planned · optional' : 'Off · optional',
-      onclick: plan ? 'openReleasePlanEditor(' + plan.id + ')' : "selectLiveTab('releases')" }
+    { id: 'banners', label: 'Banners', percent: qaPassed && readiness.bannersReady ? 100 : 0,
+      secondary: !qaPassed ? 'Locked until QA passes' : readiness.bannerChoice === null ?
+        'Choose Yes or No' : readiness.bannerChoice === true ?
+          readiness.bannersReady ? plan.bannerIds.length + ' linked' : 'Banner setup required' :
+          'Skipped · no banners',
+      onclick: "selectLiveTab('releases')", disabled: !qaPassed },
+    { id: 'schedule', label: 'Release time', percent: qaPassed && hasSchedule ? 100 : 0,
+      secondary: !qaPassed ? 'Locked until QA passes' : hasSchedule ? 'Week ' + plan.targetWeek : 'Choose a release week',
+      onclick: qaPassed && plan ? 'openReleaseSchedule(' + plan.id + ')' : "selectLiveTab('releases')",
+      disabled: !qaPassed },
+    { id: 'stream', label: 'Livestream', percent: qaPassed && plan?.livestream ? 100 : 0,
+      secondary: !qaPassed ? 'Locked until QA passes' : plan?.livestream ? 'Planned · optional' : 'Off · optional',
+      onclick: "selectLiveTab('releases')", disabled: !qaPassed }
   ];
   const stepUi = steps.map(step => '<button type="button" class="live-release-step"' +
     (step.disabled ? ' disabled' : '') + ' onclick="' + step.onclick + '">' +
@@ -50,7 +58,7 @@ function liveReleaseDashboard(state) {
   return '<section class="c live-next-version"><div class="workspace-header">' +
     '<div><small class="live-next-eyebrow">NEXT VERSION</small>' +
     '<h3>v' + esc(version) + ' · ' + esc(plan?.name || 'Create your next update') + '</h3>' +
-    '<p class="mu">Like pre-release development: make content, package it, run QA, pick the release week and decide whether to livestream.</p>' +
+    '<p class="mu">Complete content and QA first; then choose whether to include banners, schedule publication and decide on a livestream.</p>' +
     '</div><span class="research-status">Current game v' + esc(currentGameVersion(state)) + '</span></div>' +
     '<div class="live-release-flow" role="group" aria-label="Next version production readiness">' +
       stepUi + '</div>' +
