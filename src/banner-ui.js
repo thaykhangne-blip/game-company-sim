@@ -267,13 +267,9 @@ function bannerScreen() {
   const banners = [...state.bans].sort((a, b) => a.s - b.s || a.id - b.id);
   const notice = state.ph === 2 ? '<p>Plan your launch lineup before release. Banners are optional: your game can launch with an empty lineup.</p>' :
     '<p>Plan banner changes while an update, roster project or aspect improvement is in development. Existing banners continue running when the planning window closes.</p>';
-  const gate = planning.editable ? '<div class="banner-planning-status ok"><b>Planning window open</b><span>' +
-    (state.ph === 2 ? 'Prepare banners for launch week ' + state.lw + ' or later.' : 'An unfinished live development project allows banner planning.') + '</span></div>' :
+  const gate = planning.editable ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="selectDevelopmentTab(\'' +
     (state.ph === 2 ? 'overview' : 'updates') + '\')">' + (state.ph === 2 ? 'Set launch date in Overview' : 'Open Updates') + '</button></div>';
-  const pendingRelease = (state.releasePlans || []).some(plan =>
-    ['draft','qa','ready'].includes(plan.status) && plan.id === state.ui?.releaseBannerPlanId &&
-    plan.bannerChoice === true && !releaseReadiness(state, plan).bannersReady);
   return releaseBannerChecklist(state) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
@@ -281,13 +277,13 @@ function bannerScreen() {
     '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
     '; eligible edits are free. Rates use the approved gacha system.</p>' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
-    '<details class="banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
-    '<summary><b>Plan a new banner</b><span class="mu">' + (planning.editable ? 'Choose a type and lineup' : 'Planning currently locked') + '</span></summary>' +
+    '<section class="banner-new-planner" aria-label="Plan a new banner">' +
+    '<h3>Plan a new banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
-      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details></section>' +
+      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></section></section>' +
     bannerCalendarScreen(state, planning) +
     designImpactCard();
 }
