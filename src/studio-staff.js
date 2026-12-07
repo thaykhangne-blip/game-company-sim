@@ -393,6 +393,6 @@ function validStaffState(state) {
   return PRODUCTION_ROLES.every(role => state.st[role] === staff.employees.filter(employee => employee.role === role).length);
 }
 
-export { STAFF_ROLES, FACILITIES, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
+export { STAFF_ROLES, FACILITIES, salaryFor, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
   hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
   facilityUpgradeQuote, upgradeFacility, roleCapacity, staffPayroll, staffEffects, staffSummary };
