@@ -90,7 +90,7 @@ test('banner advisor previews and applies a Special lineup without saving or cha
   fields.set('#banner-kind', { value: 'limited' });
   fields.set('#bi', { value: '', disabled: false });
   const panel = { innerHTML: '', isConnected: true, querySelector: () => null };
-  fields.set('#advisor-result', panel);
+  fields.set('#advisor-chat-root', panel);
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   let refreshes = 0;
   globalThis.window = { refreshBannerEditor: token => {
@@ -102,9 +102,11 @@ test('banner advisor previews and applies a Special lineup without saving or cha
   });
   const prior = { cash: state.cash, banners: JSON.stringify(state.bans), items: JSON.stringify(state.items) };
   assert.equal(askStudioAdvisor('banner'), true);
+  assert.match(panel.innerHTML, /role="dialog" aria-label="Studio Advisor chat"/);
   assert.match(panel.innerHTML, /Special/);
   assert.match(panel.innerHTML, /Archon Star/);
   assert.match(panel.innerHTML, /Apply to editor/);
+  assert.match(panel.innerHTML, /Year 1/);
   assert.equal(applyStudioAdvisor(), true);
   assert.equal(fields.get('#bi').value, '3');
   assert.equal(refreshes, 1);

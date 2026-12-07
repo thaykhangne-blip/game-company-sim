@@ -23,6 +23,7 @@ import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
 import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
+import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
@@ -670,7 +671,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.20 · Studio identity and visual polish</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.21 · Advisor messaging</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');
@@ -704,6 +705,7 @@ function R() {
     $('#main').innerHTML = ['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash();
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
+    renderAdvisorChat();
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
@@ -739,6 +741,7 @@ function R() {
       editor.scrollLeft = saveSelection.scrollLeft;
     }
   }
+  renderAdvisorChat();
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');

@@ -280,6 +280,55 @@ try {
   await writeFile('artifacts/browser-smoke/mobile-staff-table.png',
     Buffer.from(staffScreenshot.data, 'base64'));
 
+  // Studio Advisor is a persistent Teams-style floating conversation, not
+  // another editor modal. Recruit a real advisor and click the existing CTA.
+  const advisorRecruited = await evaluate('(() => { window.selectTrainingTab("recruitment");' +
+    'const hire = [...document.querySelectorAll("button[aria-label]")].find(button =>' +
+      'button.getAttribute("aria-label")?.includes(" as Game advisor") && !button.disabled);' +
+    'if (!hire) return false; hire.click(); window.selectDevelopmentTab("story");' +
+    'return window.runtime.S.staff.employees.some(employee => employee.role === "advisor"); })()');
+  assert.equal(advisorRecruited, true, 'recruit a Game advisor from a valid candidate');
+  const advisorOpened = await evaluate('(() => { const button = [...document.querySelectorAll("button")].find(el =>' +
+    'el.getAttribute("onclick")?.includes("askStudioAdvisor(\'theme\'"));' +
+    'if (!button) return false; button.click(); return true; })()');
+  assert.equal(advisorOpened, true, 'Story has a working Ask advisor control');
+  const initialConversation = await evaluate('({ count: window.runtime.S.advisorChat.messages.length,' +
+    ' advisor: !!document.querySelector("#advisor-chat-panel .advisor-chat-message.is-advisor"),' +
+    ' player: !!document.querySelector("#advisor-chat-panel .advisor-chat-message.is-player"),' +
+    ' date: document.querySelector("#advisor-chat-panel .advisor-chat-date")?.textContent,' +
+    ' launchButton: !!document.querySelector("#advisor-chat-fab"),' +
+    ' chatWidth: document.querySelector("#advisor-chat-panel")?.getBoundingClientRect().width })');
+  assert.equal(initialConversation.count, 2);
+  assert.equal(initialConversation.advisor, true);
+  assert.equal(initialConversation.player, true);
+  assert.match(initialConversation.date, /Year 1 · Week 1/);
+  assert.equal(initialConversation.launchButton, true);
+  assert.ok(initialConversation.chatWidth <= 390, 'floating chat stays inside mobile viewport');
+  await evaluate('document.querySelector("#advisor-chat-input").value = "What are the market trends?";' +
+    'document.querySelector(".advisor-chat-send").click()');
+  const followup = await evaluate('({ count: window.runtime.S.advisorChat.messages.length,' +
+    ' title: window.runtime.S.advisorChat.messages.at(-1)?.title,' +
+    ' typed: document.querySelector("#advisor-chat-input")?.value,' +
+    ' apply: document.querySelectorAll(".advisor-chat-apply").length })');
+  assert.equal(followup.count, 4);
+  assert.match(followup.title, /Market outlook/);
+  assert.equal(followup.typed, '', 'sending a message clears the composer');
+  assert.equal(followup.apply, 0, 'a follow-up cannot apply an older editor recommendation');
+  await evaluate('window.closeAdvisorChat(); window.selectTab("finance"); window.openAdvisorChat()');
+  const resumed = await evaluate('({ count:document.querySelectorAll(".advisor-chat-message").length,' +
+    ' date:document.querySelector(".advisor-chat-date")?.textContent,' +
+    ' visible:document.querySelector("#advisor-chat-panel")?.getBoundingClientRect().height > 0,' +
+    ' overflow:document.documentElement.scrollWidth > innerWidth + 2 })');
+  assert.equal(resumed.count, 4, 'full advisor history is accessible from Finance');
+  assert.match(resumed.date, /Year 1 · Week 1/);
+  assert.equal(resumed.visible, true);
+  assert.equal(resumed.overflow, false);
+  const chatScreenshot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-advisor-teams-chat.png',
+    Buffer.from(chatScreenshot.data, 'base64'));
+  await evaluate('window.closeAdvisorChat()');
+
   await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Settings")).click()');
   await waitFor(() => evaluate('!!document.querySelector("#setting-reducedMotion")'), 'Settings on mobile');
   await send('Emulation.setEmulatedMedia',

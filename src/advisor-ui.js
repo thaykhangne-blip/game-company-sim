@@ -1,4 +1,8 @@
 import { runtime } from './state.js';
+import { save } from './storage.js';
+import { appendAdvisorChat, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
+import { openAdvisorChat, closeAdvisorChat, renderAdvisorChat, registerAdvisorChatResponder,
+  advisorChatApplyMessage } from './advisor-chat-view.js';
 import { $, esc, $f } from './utils.js';
 import { RO, ASP } from './config.js';
 import { stageDesignKey } from './design.js';
@@ -47,17 +51,11 @@ function advisorToolbar(context, target = '') {
       'Hire a Game advisor in HR → Recruitment to unlock suggestions') + '</small></div>' +
     '<button type="button" class="bt advisor-call" onclick="askStudioAdvisor(\'' +
       esc(context) + '\',\'' + esc(target) + '\')">' +
-      (available.hired ? 'Get a suggestion' : 'How to unlock advice') + '</button></section>' +
-    '<div id="advisor-result" class="advisor-result" aria-live="polite"></div>';
+      (available.hired ? 'Message advisor' : 'Open advisor chat') + '</button></section>';
 }
 function inlineAdvisor(context, target = '') {
   return '<div class="advisor-inline" data-advisor-inline="' + esc(context) + '">' +
-    advisorButton(context, target) +
-    '<div id="advisor-result-' + esc(context) + (target ? '-' + esc(target) : '') +
-      '" class="advisor-result" aria-live="polite"></div></div>';
-}
-function advicePanel(context, target = '') {
-  return $('#advisor-result-' + context + (target ? '-' + target : '')) || $('#advisor-result');
+    advisorButton(context, target) + '</div>';
 }
 const skillNote = status => 'Skill ' + status.skill + '/5 · ' + status.level +
   (status.advisor.trained ? ' (training reduces current judgement)' : '');
@@ -174,47 +172,120 @@ function summarize(context, data) {
     reason: r.reason, details: 'This is an editable draft, not a promised release date.' };
   return { title: r.name, reason: r.reason, details: '' };
 }
+let lastConversationContext = null;
 function askStudioAdvisor(context, target = '') {
-  const state = runtime.S, status = advisorStatus(state), panel = advicePanel(context, target);
-  if (!panel || !state?.g) return false;
+  const state = runtime.S, status = advisorStatus(state);
+  if (!state?.g) return false;
+  renderAdvisorChat();
+  lastConversationContext = { context, target };
   if (!status.hired) {
     lastAdvice = null;
-    panel.innerHTML = '<div class="advisor-advice"><b>Advisor required</b>' +
-      '<p>Hire a Game advisor from HR → Recruitment. Skills 1–3 are available in weekly candidate lists; ' +
-      'HR training can increase skill to 5. Higher skill reduces mistakes when weighing costs, player preferences and quality.</p>' +
-      '<button type="button" class="bt" onclick="mclose();selectTrainingTab(\'recruitment\')">Open Recruitment</button></div>';
+    advisorChatApplyMessage(null);
+    openAdvisorChat();
     return false;
   }
   const data = dataFromDraft(state, context, target);
+  appendAdvisorChat(state, { role: 'player', name: 'You', context,
+    text: 'Could you advise me on ' + tabName(context) +
+      (target ? ' (' + target.replace(/[-_:]/g, ' ') + ')' : '') + '?' });
   if (!data?.recommendation) {
     lastAdvice = null;
-    panel.textContent = 'No valid options are available for an advisor to compare right now.';
+    advisorChatApplyMessage(null);
+    appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name, skill: status.skill,
+      context, title: 'More details needed',
+      text: 'I cannot compare these options yet. Open the relevant configuration, make the required ' +
+        'selections and then ask again for a project-specific recommendation.' });
+    save();
+    openAdvisorChat();
     return false;
   }
-  const recommendation = data.recommendation;
-  const text = summarize(context, data);
-  // Preview only; no cash movement, design approval or saved-game mutation.
-  lastAdvice = { state, context, target, data,
-    sourcePanel: panel, sourceUi: state.ui?.tab, skill: status.skill };
-  const canApply = !['marketing', 'updates', 'research'].includes(context) &&
+  const recommendation = data.recommendation, note = summarize(context, data);
+  const message = appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name,
+    skill: status.skill, context, title: note.title, text: note.reason,
+    details: note.details, steps: note.steps, actionTab: note.nextTab });
+  const canApply = !['marketing','updates','research'].includes(context) &&
     (context !== 'banner' || !!recommendation.pool?.length);
-  panel.innerHTML = '<div class="advisor-advice"><div class="advisor-advice-head">' +
-    '<b>✦ ' + esc(text.title) + '</b><small>' + esc(status.advisor.name) +
-      ' · ' + esc(skillNote(status)) + '</small></div>' +
-    '<p>' + esc(text.reason) + '</p>' +
-    (text.details ? '<p class="mu">' + esc(text.details) + '</p>' : '') +
-    (text.steps?.length ? '<div class="advisor-next-steps"><strong>What to do next</strong><ol>' +
-      text.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div>' : '') +
-    '<div class="advisor-actions">' +
-    (context === 'updates' && ['overview','features','events'].includes(text.nextTab) ?
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'' + text.nextTab + '\')">Open ' +
-      (text.nextTab === 'overview' ? 'Overview' : text.nextTab === 'events' ? 'Events' : 'Features') +
-      '</button>' : '') +
-    (canApply ? '<button type="button" class="bt on" onclick="applyStudioAdvisor()">Apply to editor</button>' : '') +
-    '<span class="mu">Advice only — no changes or purchases are made.</span>' +
-    '</div></div>';
+  // Historical advice is always preserved, but an Apply action belongs only to
+  // the current editor and the latest advisor snapshot.
+  const editor = $('#md')?.querySelector?.('[data-advisor-context]') ||
+    $('#main')?.querySelector?.('[data-advisor-inline]') || $('#md')?.firstElementChild || $('#main');
+  lastAdvice = canApply && message ? { state, context, target, data,
+    advisorId: status.advisor.id, skill: status.skill,
+    sourceNode: editor, sourceUi: state.ui?.tab, messageId: message.id } : null;
+  advisorChatApplyMessage(lastAdvice?.messageId || null);
+  save();
+  openAdvisorChat();
+  return !!message;
+}
+function chatReply(state, question) {
+  const query = question.toLowerCase(), trend = marketTrend(state.d);
+  const pick = (context, target = '') => {
+    const data = dataFromDraft(state, context, target);
+    return data?.recommendation ? summarize(context, data) : null;
+  };
+  if (/market|trend|competitor|audience|demand|popular/.test(query))
+    return { title: 'Market outlook',
+      reason: 'Current simulated audience trends favor ' + trend.contentLabel.toLowerCase() +
+        '. Compare upcoming rival activity in Market before you commit a major update.',
+      details: 'These audience patterns are game estimates and change with the simulated calendar.' };
+  if (/budget|cash|finance|savings|money|runway/.test(query)) return pick('savings');
+  if (/gacha|pity|pull|monetiz|rate/.test(query)) return pick('gacha');
+  if (/theme|world|setting/.test(query) && state.ph === 0) return pick('theme');
+  if (/mechanic|combat|rpg type/.test(query) && state.ph === 0) return pick('mechanics');
+  if (/banner/.test(query)) return pick('banner') ||
+    { title: 'Banner planning',
+      reason: 'The strongest banner depends on released and eligible characters, rarity and audience demand. ' +
+        'Open the banner editor and use Ask advisor for a lineup recommendation.' };
+  if (/roster|character|weapon|hero/.test(query)) return pick('roster') ||
+    { title: 'Roster planning',
+      reason: 'Balance your team around combat roles and your planned release schedule. ' +
+        'Open a character or weapon commission and use Ask advisor to compare stage choices.' };
+  if (/research|unlock|technology/.test(query)) return pick('research');
+  if (/update|release|next|priorit|feature|focus|content/.test(query))
+    return state.ph === 3 ? pick('updates') :
+      state.ph === 0 ? pick('theme') :
+        { title: 'Production priorities',
+          reason: 'Complete the active stages and resolve waiting design approvals. ' +
+            'The Production Readiness circles in Development → Overview show what is still missing.' };
+  if (/satisf|quality|bug|fix|improv|test/.test(query)) {
+    const lowest = Object.entries(state.q || {}).filter(([,value]) => Number.isFinite(value))
+      .sort((a,b)=>a[1]-b[1])[0];
+    return { title: 'Quality priorities',
+      reason: lowest ? 'Your lowest quality area is ' + lowest[0] +
+        '. Review its QA report and consider improvements before starting additional features.' :
+        'Review the QA reports and any outstanding player feedback before adding new scope.',
+      details: state.ph === 3 ? 'Current player satisfaction: ' + Math.round(state.sat) + '%.' : '' };
+  }
+  if (/hire|staff|advisor|training|recruit/.test(query))
+    return { title: 'Staff & training',
+      reason: 'Use HR → Staff to review skill gaps and current workload, and HR → Recruitment ' +
+        'to add specialists. Higher advisor skill improves the quality of these recommendations.' };
+  if (lastConversationContext) {
+    const followup = pick(lastConversationContext.context, lastConversationContext.target);
+    if (followup) return followup;
+  }
+  return { title: 'Topics I can help with',
+    reason: 'Ask about the market, budget, gacha rates, character rosters, research, quality or ' +
+      'release priorities. To compare options in a particular design, open that editor and choose Ask advisor.',
+    details: 'This is a local simulation chatbot; it does not connect to an external AI service.' };
+}
+function advisorChatAnswer(question) {
+  const state = runtime.S, status = advisorStatus(state);
+  if (!state?.g || !status.hired) return false;
+  const input = String(question || '').trim().slice(0, ADVISOR_QUESTION_LIMIT);
+  if (!input) return false;
+  const reply = chatReply(state, input) || { title: 'No recommendation available',
+    reason: 'There is not enough project data to compare those options at the moment.' };
+  appendAdvisorChat(state, { role: 'player', name: 'You', text: input });
+  appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name, skill: status.skill,
+    context: 'chat', title: reply.title, text: reply.reason, details: reply.details,
+    steps: reply.steps, actionTab: reply.nextTab });
+  lastAdvice = null;
+  advisorChatApplyMessage(null);
+  save();
   return true;
 }
+registerAdvisorChatResponder(advisorChatAnswer);
 function field(id, value, toggle = false) {
   const el = $('#' + id);
   if (!el || el.disabled) return false;
@@ -246,7 +317,9 @@ function setPlanChoice(key, index, optionId, priorityId) {
 function applyStudioAdvisor() {
   const entry = lastAdvice, state = runtime.S;
   if (!entry || entry.state !== state || !advisorStatus(state).hired ||
-      advisorStatus(state).skill !== entry.skill || !entry.sourcePanel?.isConnected) return false;
+      advisorStatus(state).skill !== entry.skill ||
+      advisorStatus(state).advisor?.id !== entry.advisorId ||
+      entry.sourceUi !== state.ui?.tab || entry.sourceNode?.isConnected === false) return false;
   const { context, target, data } = entry, r = data.recommendation;
   let ok = false, refresh = null;
   if (context === 'stage' || context === 'roster-stage') ok = applyStageFields(r.optionId, r.priorityId, context);
@@ -300,9 +373,15 @@ function applyStudioAdvisor() {
     refresh = () => window.refreshReleasePlanEditor?.($('#release-plan-editor')?.dataset?.releaseSession);
   }
   if (refresh && ok) refresh();
-  if (ok && entry.sourcePanel.isConnected) entry.sourcePanel.querySelector('.advisor-advice')?.insertAdjacentHTML?.(
-    'beforeend', '<p class="ok">Applied to the current editor. Review the values and confirm separately.</p>');
   lastAdvice = null;
+  advisorChatApplyMessage(null);
+  if (ok) {
+    appendAdvisorChat(state, { role: 'system', text: 'Applied the recommendation to the current editor. ' +
+      'Review the values and confirm the design separately.' });
+    save();
+    closeAdvisorChat();
+  }
+  renderAdvisorChat(true);
   return ok;
 }
 export { advisorModalContext, advisorButton, advisorToolbar, inlineAdvisor,
