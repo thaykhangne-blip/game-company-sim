@@ -45,14 +45,93 @@ function nextVersion(state, type) {
   return type === 'patch' || type === 'improvement' ? `${major}.${minor}.${patch + 1}` : `${major}.${minor + 1}.0`;
 }
 
-function reviewText(state, rating) {
+const REVIEW_VARIANTS = {
+  positive: [
+    'I keep logging into {game} because {strength} feels great.',
+    '{strength} was a pleasant surprise in this update.',
+    'My friends have been talking about how good {strength} is.',
+    'The studio has made real progress with {strength}.',
+    'A genuinely fun experience. {strength} keeps me playing.',
+    'The current version feels polished in all the right places.'
+  ],
+  mixed: [
+    'Good ideas here, but {weakness} still needs attention.',
+    'I enjoy the game in short sessions. The next update needs more {weakness}.',
+    'There is potential, though {weakness} remains a sticking point.',
+    'Some great moments alongside frustrating issues with {weakness}.',
+    'I will keep checking back, but I am waiting for improvements to {weakness}.',
+    'Promising overall; better {weakness} would make a big difference.'
+  ],
+  negative: [
+    'I cannot recommend this version until {weakness} gets fixed.',
+    'The rough edges in {weakness} have become impossible to ignore.',
+    'I wanted to enjoy {game}, but {weakness} is holding it back.',
+    'Repeated problems with {weakness} make this difficult to stick with.',
+    'Please put more development time into {weakness}.',
+    'The game has potential but desperately needs better {weakness}.'
+  ],
+  stale: [
+    'There has not been enough fresh content to keep me interested.',
+    'My friends quit because the update schedule feels empty.',
+    'Logging in feels like a chore without new events or story.',
+    'I finished the latest content weeks ago. Still waiting.',
+    'The live-service cadence is far too slow for me.',
+    'A new banner is not the same as a meaningful content update.'
+  ],
+  bugs: [
+    'The unpatched bugs are getting harder to overlook.',
+    'I have reported several defects and nothing has changed.',
+    'Crashes and performance issues are undermining a good game.',
+    'Please fix the known problems before selling new content.',
+    'The same technical problems keep showing up each week.',
+    'I can forgive a launch bug, but not weeks of neglect.'
+  ],
+  backlash: [
+    'The featured character has a strange kit combination. I am skipping.',
+    'I was excited for this hero until I saw their role and weapon.',
+    'The character is stylish, but the gameplay combination misses the mark.',
+    'The new hero is hard to justify for the current team meta.',
+    'I wish the latest character had a more coherent playstyle.',
+    'It feels like this hero was designed without considering synergy.'
+  ],
+  competition: [
+    'Other games are offering more compelling reasons to return.',
+    'The rival studio just released a much more exciting event.',
+    'I like this game, but competition is making it harder to stay.',
+    'The latest alternatives feel fresher right now.',
+    'It is hard to spend here when rival games have better content cadence.',
+    'The studio needs to respond to what competitors are shipping.'
+  ]
+};
+function reviewText(state, rating, salt = '') {
   const ranked = ASP.map(([key, label]) => ({ label: label.toLowerCase(), quality: number(state.q?.[key]) }))
     .sort((a, b) => a.quality - b.quality);
   const weakest = ranked[0]?.label || 'the overall experience';
   const strongest = ranked.at(-1)?.label || 'the overall experience';
-  if (rating >= 4) return `The current version feels good to play. ${strongest[0].toUpperCase() + strongest.slice(1)} keeps me coming back.`;
-  if (rating === 3) return `Enjoying parts of the game, but ${weakest} still needs attention. I am watching how the next update develops.`;
-  return `This version needs more work on ${weakest}. I hope the next update addresses the rough parts.`;
+  const pressure = livePressure(state);
+  let group = rating >= 4 ? 'positive' : rating === 3 ? 'mixed' : 'negative';
+  if (rating <= 3) {
+    const sources = [
+      ...(pressure.overdueDays > 0 ? ['stale'] : []),
+      ...(pressure.bugsReported > 0 ? ['bugs'] : []),
+      ...(pressure.controversies.length > 0 ? ['backlash'] : []),
+      ...(pressure.rivalPressure > 2 ? ['competition'] : [])
+    ];
+    if (sources.length) group = sources[hashReview(salt + ':cause') % sources.length];
+  }
+  const templates = REVIEW_VARIANTS[group];
+  const used = new Set((state.reviews || []).slice(0, 18).map(review => review.text));
+  const offset = hashReview(String(state.d) + ':' + salt + ':' + rating) % templates.length;
+  const lines = Array.from({ length: templates.length }, (_, index) =>
+    templates[(index + offset) % templates.length]
+      .replaceAll('{game}', state.g?.n || 'the game').replaceAll('{strength}', strongest)
+      .replaceAll('{weakness}', weakest));
+  return lines.find(line => !used.has(line)) || lines[0];
+}
+function hashReview(text) {
+  let h = 2166136261;
+  for (const char of String(text)) h = Math.imul(h ^ char.charCodeAt(0), 16777619);
+  return h >>> 0;
 }
 
 function recordPlayerReview(state, options = {}) {
@@ -67,7 +146,7 @@ function recordPlayerReview(state, options = {}) {
   const rating = options.rating === undefined ? clamp(Math.round(1 + clamp(number(state.sat, 60), 0, 100) / 25), 1, 5) : Math.round(options.rating);
   const id = ++state.reviewId;
   const review = { id, key, author: text(options.author, 40) || NM[(id - 1) % NM.length], rating,
-    text: text(options.text, 600) || reviewText(state, rating), version, day, week };
+    text: text(options.text, 600) || reviewText(state, rating, key), version, day, week };
   rememberReview(state, key);
   state.reviews.unshift(review);
   state.reviews = state.reviews.slice(0, 200);
@@ -82,15 +161,8 @@ function recordReleaseReviews(state, release) {
   const middle = clamp(Math.round(1 + mood / 25), 1, 5);
   const scores = [middle, clamp(middle + (release.id % 2 ? 1 : -1), 1, 5),
     clamp(middle + (release.id % 3 === 0 ? -1 : 0), 1, 5)];
-  const weak = ASP.slice().sort((a, b) => number(state.q?.[a[0]]) - number(state.q?.[b[0]]))[0]?.[1] || 'gameplay';
-  const praise = ASP.slice().sort((a, b) => number(state.q?.[b[0]]) - number(state.q?.[a[0]]))[0]?.[1] || 'characters';
-  const notes = [
-    'Version ' + release.version + ' is out. ' + (scores[0] >= 4 ? praise + ' is a highlight this time.' : weak + ' could still use improvement.'),
-    scores[1] >= 4 ? 'I came back for ' + release.name + ' and I am enjoying the new content.' :
-      'The ' + release.name + ' update has good ideas, but I expected more polish.',
-    scores[2] >= 4 ? 'This release makes me want to keep playing. Looking forward to the next one.' :
-      'There is potential here. I hope the team listens to player feedback.'
-  ];
+  const notes = scores.map((rating, index) =>
+    reviewText(state, rating, release.key + ':' + index));
   return scores.map((rating, index) => recordPlayerReview(state, {
     key: 'release:' + release.key + ':' + index,
     version: release.version, day: release.day, rating,
