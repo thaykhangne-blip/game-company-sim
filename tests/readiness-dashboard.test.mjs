@@ -53,7 +53,7 @@ test('pre-production Story and Gameplay rings require their own concept selectio
     'world theme selection does not substitute for the Story investment plan');
 });
 
-test('production rings show real stage work, Gacha approvals and weighted roster progress', t => {
+test('production rings track required launch-character rarity and Gacha approvals', t => {
   const { state } = gameFixture(t, 1);
   state.gacha = null;
   state.jobs['a:gameplay'] = stagedJob('gameplay', 40, 'Gameplay');
@@ -64,11 +64,14 @@ test('production rings show real stage work, Gacha approvals and weighted roster
   const board = readinessSnapshot(state);
   assert.equal(board.required, 8);
   assert.equal(find(board, 'gameplay').percent, 25);
-  assert.equal(find(board, 'roster').percent, 40);
-  assert.equal(find(board, 'roster').status, '0 of 1 developed');
+  assert.equal(find(board, 'roster').percent, 5,
+    'one partially developed five-star hero represents 0.4 of eight required launch heroes');
+  assert.equal(find(board, 'roster').status, '5★ characters 0/3 · 4★ characters 0/5');
+  assert.equal(find(board, 'roster').alert, true,
+    'a missing launch roster displays the red exclamation independently of design approvals');
   assert.equal(find(board, 'economy').percent, 0);
   assert.equal(find(board, 'economy').pending, 1);
-  assert.equal(board.percent, 71);
+  assert.equal(board.percent, 66);
   assert.equal(find(board, 'banners').status, 'Unlocks in post-production');
   assert.equal(find(board, 'updates'), undefined);
 
@@ -92,9 +95,11 @@ test('readiness respects completed work and never rounds incomplete progress up 
   state.items = [{ id: 1, t: '5c', done: 1, need: 80, n: 'Astra' }];
   let board = readinessSnapshot(state);
   assert.equal(board.required, 8);
-  assert.equal(board.ready, 8);
-  assert.equal(board.percent, 100);
-  assert.equal(find(board, 'roster').percent, 100);
+  assert.equal(board.ready, 7);
+  assert.equal(board.percent, 89);
+  assert.equal(find(board, 'roster').percent, 12,
+    'one finished five-star hero cannot satisfy three five-star and five four-star launch slots');
+  assert.equal(find(board, 'roster').alert, true);
   assert.equal(fraction(9999, 10000), 99);
   assert.equal(fraction(0, 30), 0);
   assert.equal(fraction(-50, 30), 0);
@@ -160,4 +165,69 @@ test('post-production adds required QA circle, real progress and design alert, t
   state.ph = 1;
   assert.equal(readinessSnapshot(state).tiles.some(tile => tile.id === 'qa'), false,
     'QA does not appear during initial production');
+});
+
+test('launch roster ring requires three completed 5-star and five completed 4-star characters', t => {
+  const { state } = gameFixture(t, 1);
+  state.items = [];
+  state.jobs = {};
+  const make = (type, count, done = 1) => Array.from({ length: count }, (_, index) =>
+    ({ id: 1 + state.items.length + index, t: type, n: type + ' ' + index, done, need: 20 }));
+  let board = readinessSnapshot(state);
+  let tile = find(board, 'roster');
+  assert.equal(tile.percent, 0);
+  assert.equal(tile.alert, true);
+  assert.equal(tile.status, '5★ characters 0/3 · 4★ characters 0/5');
+
+  state.items = [...make('5c', 3), ...make('4c', 4), ...make('5w', 9)];
+  const before = structuredClone(state);
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.percent, 87);
+  assert.equal(tile.alert, true);
+  assert.equal(tile.status, '5★ characters 3/3 · 4★ characters 4/5');
+  assert.deepEqual(state, before, 'overview readiness must not modify characters or funds');
+
+  state.items.push({ id: 100, t: '4c', done: 1, n: 'Fifth four-star', need: 20 });
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.percent, 100);
+  assert.equal(tile.alert, false);
+  assert.equal(tile.status, '5★ characters 3/3 · 4★ characters 5/5');
+
+  state.items.push({ id: 101, t: '4w', done: 0, n: 'Optional weapon in progress', need: 20 });
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.percent, 99,
+    'finishing all required characters does not falsely report all commissioned work finished');
+  assert.equal(tile.alert, false, 'extra weapons do not affect the launch rarity requirement');
+  state.items.at(-1).done = 1;
+  assert.equal(find(readinessSnapshot(state), 'roster').percent, 100);
+});
+
+test('unfinished and unpublished heroes cannot satisfy launch requirements', t => {
+  const { state } = gameFixture(t, 2);
+  state.items = Array.from({ length: 8 }, (_, index) => ({
+    id: index + 1, t: index < 3 ? '5c' : '4c', done: 1, need: 20, n: 'Hero ' + index
+  }));
+  let tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.percent, 100);
+  assert.equal(tile.alert, false);
+
+  state.items[0].releasePending = true;
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.alert, true);
+  assert.equal(tile.percent, 87);
+  assert.match(tile.status, /5★ characters 2\/3/);
+
+  state.items[0].releasePending = false;
+  state.items[4].done = 0;
+  state.jobs['r:5'] = { need: 20, prog: 10,
+    stages: [{ name: 'Create hero', need: 20, approved: true }] };
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.alert, true);
+  assert.ok(tile.percent >= 90 && tile.percent < 100);
+  assert.match(tile.status, /4★ characters 4\/5/);
+
+  state.ph = 3;
+  tile = find(readinessSnapshot(state), 'roster');
+  assert.equal(tile.alert, undefined,
+    'initial launch minimums do not reappear as warnings after launch');
 });
