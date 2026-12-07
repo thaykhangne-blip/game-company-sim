@@ -276,7 +276,8 @@ test('the committed campaign is charged once and its quoted reach is used by the
   assert.equal(state.releases.length, 1);
   runtime.S.ui.devTab = 'overview';
   runtime.S.ui.liveTab = 'overview';
-  assert.match(liveScreen(), /Launch audience contribution/);
+  assert.match(liveScreen(), /Live performance/);
+  assert.match(developmentScreen(), /Development archive/);
 });
 
 test('a modest live studio sustains three gated releases while salaries, retention and purchases keep running', t => {
