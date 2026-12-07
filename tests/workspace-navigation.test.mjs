@@ -66,6 +66,7 @@ test('Gacha is merged into Economy, and saved Gacha destinations migrate without
   const tabs = DEVELOPMENT_TABS.map(([id]) => id);
   assert.ok(tabs.includes('economy'));
   assert.ok(!tabs.includes('gacha'));
+  assert.ok(tabs.includes('qa'), 'QA & Polish is its own Development subtab');
   runtime.S.ph = 1;
   selectDevelopmentTab('economy');
   assert.match(view.main(), /Gacha pull cost, rates and development/);
