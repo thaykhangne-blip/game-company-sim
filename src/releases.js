@@ -1,5 +1,6 @@
 import { ASP, NM } from './config.js';
 import { migrateResearchState } from './research.js';
+import { recordLiveRelease, livePressure } from './live-pressure.js';
 
 const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
   character: 12, weapon: 8, improvement: 10 };
@@ -120,7 +121,10 @@ function recordRelease(state, options = {}) {
   state.research.points += researchPoints;
   state.research.earned += researchPoints;
   state.releaseVersion = 1;
-  if (!legacy) recordReleaseReviews(state, release);
+  if (!legacy) {
+    recordLiveRelease(state, release);
+    recordReleaseReviews(state, release);
+  }
   return release;
 }
 
