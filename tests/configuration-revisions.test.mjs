@@ -312,7 +312,7 @@ test('reconfiguration UI preselects the saved choices, previews rework and appli
   const before = structuredClone(state);
   configureStage(key, 0);
   const html = fields.get('#md').innerHTML;
-  assert.match(html, /Reconfigure:/);
+  assert.match(html, /Change design:/);
   assert.ok(html.includes('value="' + option.id + '" checked'));
   assert.match(html, /value="player-care" checked/);
   assert.equal(fields.get('#md .modal-actions button').disabled, true);

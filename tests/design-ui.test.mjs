@@ -4,7 +4,7 @@ import { runtime, init } from '../src/state.js';
 import { ASP, UPDATE_TYPES } from '../src/config.js';
 import { stagedJob } from '../src/development.js';
 import { stageCatalog, quoteDesign } from '../src/design.js';
-import { configureStage, refreshDesignQuote, designImpactCard } from '../src/design-ui.js';
+import { configureStage, refreshDesignQuote, designImpactCard, quickDesignOptions } from '../src/design-ui.js';
 import { mc, stageView, V } from '../src/ui.js';
 
 function interfaceFixture(t) {
@@ -54,6 +54,45 @@ test('configuration presents six approaches and four priorities with no custom t
   assert.match(elements.get('#stage-quote').innerHTML, /Satisfaction/);
   assert.match(elements.get('#stage-quote').innerHTML, /Banner sales/);
   assert.equal(elements.get('#md').hidden, false);
+});
+
+test('six core aspects use three quick picks while preserving all original options', t => {
+  const { elements } = interfaceFixture(t);
+  for (const aspect of ['gameplay', 'story', 'art', 'audio', 'tech', 'comm']) {
+    const job = runtime.S.jobs['a:' + aspect] = stagedJob(aspect, 20, aspect);
+    for (let i = 0; i < 5; i++) {
+      const catalog = stageCatalog('a:' + aspect, job, i);
+      const { featured, other } = quickDesignOptions(catalog.options);
+      assert.equal(featured.length, 3, aspect + ' stage ' + i + ' has three quick picks');
+      assert.equal(other.length, 3);
+      assert.equal(new Set([...featured, ...other].map(option => option.id)).size, 6);
+    }
+    configureStage('a:' + aspect, 0);
+    const html = elements.get('#md').innerHTML;
+    assert.equal((html.match(/name="stage-approach"/g) || []).length, 6);
+    assert.equal((html.match(/name="stage-priority"/g) || []).length, 4);
+    assert.match(html, /Simple start/);
+    assert.match(html, /Player-friendly/);
+    assert.match(html, /Collection-focused/);
+    assert.match(html, /See 3 more approaches/);
+    assert.match(html, /Finish faster/);
+    assert.match(html, /Player first/);
+  }
+});
+
+test('a previously approved alternative stays visible when reconfiguring', t => {
+  const { elements, selection, job } = interfaceFixture(t);
+  const catalog = stageCatalog('a:gameplay', job, 0);
+  const picks = quickDesignOptions(catalog.options);
+  const alternative = picks.other[1];
+  job.stages[0].approved = true;
+  job.stages[0].design = { catalogKey: 'gameplay:0', optionId: alternative.id, priorityId: 'balanced' };
+  selection.approach = alternative.id;
+  configureStage('a:gameplay', 0);
+  const html = elements.get('#md').innerHTML;
+  assert.match(html, /<details class="design-more-choices" open>/);
+  assert.match(html, new RegExp('value="' + alternative.id + '" checked'));
+  assert.match(html, /Change design:/);
 });
 
 test('the configuration action applies the current preview and closes its modal', t => {
