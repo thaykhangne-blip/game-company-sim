@@ -39,7 +39,8 @@ function marketInvestmentSignal(state, aspect) {
     mechanicsBonus + competitionBonus;
   return { priority: Number(priority.toFixed(2)), trend, demandBonus,
     themeAligned, mechanicsAligned, competitors: rivals.length,
-    directCompetitors: directRivals.length, theme, mechanics };
+    directCompetitors: directRivals.length, theme, mechanics,
+    provisional: !game.theme || !game.mechanics };
 }
 
 // Keep funding for all other selected aspects, a minimal budget for those not
@@ -91,7 +92,9 @@ function assessInvestment(state, aspect, skill, error = 0) {
     'Even a no-investment choice would leave less than the ' +
       money(budget.reserve) + ' contingency. Increase available funds or reduce other commitments.';
   const evidence = 'Market: players currently want ' + demand + '; ' +
-    signal.competitors + ' competitors overlap your game theme or combat style' +
+    signal.competitors + ' competitors overlap ' +
+    (signal.provisional ? 'the current provisional theme/combat assumptions' :
+      'your game theme or combat style') +
     (signal.directCompetitors ? ' (' + signal.directCompetitors + ' overlap both)' : '') +
     '. Market priority for ' + label + ': ' + signal.priority.toFixed(2) + '/10.';
   const reason = tier + ' investment for ' + label + ' is ' +
