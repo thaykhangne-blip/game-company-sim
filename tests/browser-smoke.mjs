@@ -657,8 +657,14 @@ try {
   await waitFor(() => evaluate('!!document.querySelector("#new-live-update-name")'),
     'new update naming and hotfix/major dialog');
   assert.equal(await evaluate('document.querySelectorAll("[name=new-live-update-kind]").length'), 2);
-  await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event";' +
-    'document.querySelector("[value=major][name=new-live-update-kind]").checked = true; window.mc(0)');
+  assert.equal(await evaluate('document.querySelector("#new-live-version-choice").hidden'), true,
+    'version jump options are hidden until Major update is chosen');
+  await evaluate('document.querySelector("[value=major][name=new-live-update-kind]").click()');
+  assert.equal(await evaluate('document.querySelector("#new-live-version-choice").hidden'), false);
+  assert.equal(await evaluate('document.querySelectorAll("[name=new-live-version-bump]").length'), 2);
+  await evaluate('document.querySelector("[value=major][name=new-live-version-bump]").click()');
+  assert.equal(await evaluate('document.querySelector("#new-live-major-version-preview").textContent'), 'v2.0.0');
+  await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event"; window.mc(0)');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
     'document.querySelectorAll("[data-live-readiness]").length === 6'),
     'Release Planner with six readiness rings');
@@ -676,6 +682,7 @@ try {
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
     ' planName: window.runtime.S.releasePlans[0]?.name,' +
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
+    ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
     'Improvements','Cosmetics','Events','Banners']);
@@ -683,7 +690,8 @@ try {
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa']);
   assert.equal(readinessUi.releaseWarning, '!',
     'newly drafted release requires packaging content and shows a red subtab warning');
-  assert.match(readinessUi.version, /v1.1.0/);
+  assert.match(readinessUi.version, /v2.0.0/);
+  assert.equal(readinessUi.versionBump, 'major', 'selected major-version jump is saved in the release plan');
   assert.equal(readinessUi.planName, 'Starfall event');
   assert.equal(readinessUi.kind, 'major');
   assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
