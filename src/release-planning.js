@@ -198,7 +198,8 @@ function releaseReadiness(state, idOrPlan) {
     baseNeed: scope.baseNeed, workMultiplier: scope.workMultiplier, sources: [...scope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
   const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
-  const reason = missing.length ? 'Selected content is unavailable. Edit the release package.' :
+  const reason = !plan.contentKeys.length ? 'Add at least one content pipeline to this update before starting Release QA.' :
+    missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
         bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
