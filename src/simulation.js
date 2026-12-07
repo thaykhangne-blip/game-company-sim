@@ -21,6 +21,8 @@ import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { advanceMarket } from './market-model.js';
 import { modal, hud, R } from './ui.js';
+import { advanceLiveHealth, livePressure } from './live-pressure.js';
+import { pendingDecision } from './pending-decision.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
 function post(t,s,a){return generatePost(runtime.S,t,s,a,{author:pick(NM)})}
@@ -152,6 +154,7 @@ function social(){
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
   const playerResponse = gachaPlayerResponse(runtime.S);
+  const pressure = livePressure(runtime.S);
   const banners = activeBanners(runtime.S);
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
@@ -185,7 +188,7 @@ function live() {
   runtime.S.activeBannerIds = banners.map(banner => banner.id);
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
-  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier *
+  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier *
     (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
@@ -203,13 +206,13 @@ function live() {
   recordFinance(runtime.S, runtime.S.bannerRevenue, 'revenue', 'Gacha purchases', 'Daily player pack purchases');
   recordCashChange(runtime.S, revenue, 'Sales');
   runtime.S.wr += revenue;
-  const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
-    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0);
-  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
+  const organic = ((1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
+    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) * pressure.acquisitionMultiplier;
+  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + (organic + liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta);
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){
@@ -232,15 +235,29 @@ function week(){
  work();social();
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
- for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', $'+employee.salary+' per week.');
+ for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
+ if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
-function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
+ if (runtime.speed && pendingDecision(runtime.S)) { setSpeed(0); return; }
+ runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
+ if(runtime.S.ph===3) {
+   const discovered=advanceLiveHealth(runtime.S);
+   if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
+ }
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
- if(runtime.S.d%7==0){week();R()}hud()}
-function setSpeed(s){if(![0,1,2,3].includes(s))return;runtime.speed=s;clearInterval(runtime.timer);if(s)runtime.timer=setInterval(tick,C.tick[s]);hud()}
+ if(runtime.S.d%7==0){week();R()}
+ if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
+ hud()}
+function setSpeed(s){if(![0,1,2].includes(s))return false;
+ const blocked=s>0?pendingDecision(runtime.S):null;
+ runtime.speed=blocked?0:s;
+ clearInterval(runtime.timer);runtime.timer=null;
+ if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]);
+ hud();return !blocked}
 function commissionUpdate(type, featureId) {
   const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;
   runtime.S.ui ??= {};

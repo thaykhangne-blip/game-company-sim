@@ -10,6 +10,7 @@ import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { liveReleaseDashboard } from './live-release-dashboard.js';
+import { livePressure } from './live-pressure.js';
 
 const LIVE_TABS = [['overview', 'Command center'], ['projects', 'Projects'],
   ['releases', 'Release planner'], ['banners', 'Banners'], ['health', 'Player health']];
@@ -18,7 +19,16 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
   '</span><strong>' + value + '</strong>' +
   (help ? '<small>' + esc(help) + '</small>' : '') + '</div>';
 function liveAlerts(state) {
-  const signals = [];
+  const signals = [], pressure = livePressure(state);
+  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
+    detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'projects', priority: 'attention' });
+  if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
+    detail: 'Neglected bugs compound dissatisfaction. Publish a quality patch to repair the backlog.', route: 'projects', priority: 'attention' });
+  if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
+    detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
+    route: 'banners', priority: 'attention' });
+  if (pressure.rivalPressure > 2) signals.push({ label: 'Competing releases are pulling players away',
+    detail: 'Monitor the rival calendar and prepare stronger updates.', route: 'projects', priority: 'attention' });
   const plans = (state.releasePlans || []).filter(plan => ['draft', 'qa', 'scheduled', 'ready'].includes(plan.status));
   const blocked = Object.entries(state.jobs || {}).filter(([key, job]) => {
     if (!key.startsWith('u:') || !Array.isArray(job?.stages) || job.prog >= job.need) return false;
@@ -53,7 +63,7 @@ function liveOverview(state) {
     .filter(plan => !['published', 'cancelled'].includes(plan.status));
   const projects = (state.updates || []).filter(update => !update.done);
   const trend = marketTrend(state.d);
-  const alerts = liveAlerts(state);
+  const alerts = liveAlerts(state), pressure = livePressure(state);
   return liveReleaseDashboard(state) + '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>' + esc(state.g.n) + ' · ' + esc(version) + '</h3>' +
     '<p class="mu">Your game is live. Keep players happy while planning your next update.</p></div>' +
@@ -62,6 +72,8 @@ function liveOverview(state) {
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Player satisfaction', Math.round(finite(state.sat)) + '%', 'Affects retention and spending') +
     metric('Last week sales', $f(finite(state.lr)), 'Revenue before operating costs') +
+    metric('Content age', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Fresh content overdue' : 'Content cadence is healthy') +
+    metric('Known bugs', String(pressure.bugsReported), pressure.bugsOpen + ' total unresolved defects') +
     '</div><div class="live-action-grid">' +
     '<button class="live-action" onclick="selectLiveTab(\'projects\')"><b>🛠 Start development</b><span>Produce a patch, event, chapter or new feature.</span></button>' +
     '<button class="live-action" onclick="selectLiveTab(\'releases\')"><b>🚀 Prepare a release</b><span>Package content, complete QA and choose a release week.</span></button>' +
@@ -90,6 +102,7 @@ function liveOverview(state) {
       '<summary>Launch campaign history</summary>' + marketingScreen() + '</details>' : '');
 }
 function playerHealth(state) {
+  const pressure = livePressure(state);
   const history = (state.hist || []).slice(-12);
   const ratings = (state.reviews || []).filter(review => Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
   const average = ratings.length ? (ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length).toFixed(1) : '—';
@@ -102,7 +115,15 @@ function playerHealth(state) {
     metric('Satisfaction', Math.round(state.sat) + '%') +
     metric('App Store rating', average + ' / 5', ratings.length + ' saved simulated reviews') +
     metric('Community posts', String((state.posts || []).length)) +
-    '</div><h4>Recent player population</h4>' +
+    metric('Last meaningful update', pressure.daysSinceUpdate + ' days ago', 'Content drought starts after 35 days') +
+    metric('Unresolved bugs', String(pressure.bugsOpen), pressure.bugsReported + ' discovered by players') +
+    metric('Rival pressure', pressure.rivalPressure.toFixed(1) + ' / 8', 'Recent competing releases and market taste') +
+    metric('Character backlash', String(pressure.controversies.length), 'Unpopular featured kit combinations') +
+    '</div>' +
+    (pressure.controversies.length ? '<h4>Character controversies</h4>' +
+      pressure.controversies.map(item => '<p class="mu"><b>' + esc(item.name) + '</b>: ' + esc(item.reason) + '</p>').join('') : '') +
+    (pressure.bugsReported ? '<p class="mu">Published patches remove the worst known issues first. Allowing them to age increases dissatisfaction, churn and lost sales.</p>' : '') +
+    '<h4>Recent player population</h4>' +
     (history.length ? '<div class="live-players-chart" role="img" aria-label="Simulated player population in the last ' +
       history.length + ' saved weeks">' + history.map((row, index) =>
       '<div class="live-chart-column"><div class="live-chart-bar"><i style="height:' +

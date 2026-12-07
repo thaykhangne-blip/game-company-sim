@@ -1,7 +1,8 @@
-import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES } from './social-database.js';
+import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES, SOCIAL_CONTEXT_DATABASE } from './social-database.js';
 
 const MAX_POSTS = 100;
 const MAX_REPLIES = 5;
+import { livePressure } from './live-pressure.js';
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => typeof value === 'string' ? value : '';
 const hash = value => {
@@ -98,15 +99,29 @@ function generateWeeklyConversation(state) {
   const keys = Object.keys(SOCIAL_POST_DATABASE);
   const topics = state.ph === 2 ? ['comm', 'story', 'art'] : keys;
   const day = safeInteger(state.d) ? state.d : 0;
-  const topic = choose(topics, day + ':' + state.g.n + ':topic');
+  const pressure = state.ph === 3 ? livePressure(state) : null;
+  const contexts = [];
+  if (pressure?.overdueDays > 0) contexts.push(['stale', 'release']);
+  if (pressure?.bugsReported > 0) contexts.push(['bugs', 'tech']);
+  if (pressure?.rivalPressure > 2) contexts.push(['competition', 'release']);
+  if (pressure?.controversies.length > 0) contexts.push(['backlash', 'roster']);
+  const context = contexts.length && hash(day + ':priority:' + state.g.n) % 4 !== 0 ?
+    contexts[hash(day + ':issue:' + state.g.n) % contexts.length] : null;
+  const topic = context?.[1] || choose(topics, day + ':' + state.g.n + ':topic');
   const score = topic === 'roster' ? state.sat :
     topic === 'banner' ? (state.gacha?.rate ?? 1) < .6 ? 30 : state.sat :
     topic === 'release' ? state.sat :
     Number.isFinite(state.q?.[topic]) ? state.q[topic] * 20 : state.sat;
-  const mood = score >= 70 ? 'positive' : score < 48 ? 'negative' : 'neutral';
-  const sentence = choose(SOCIAL_POST_DATABASE[topic][mood], day + ':' + state.g.n + ':message');
-  const character = (state.items || []).find(item => item?.done && item.t?.endsWith('c'))?.n;
-  return generatePost(state, token(sentence, state, character), mood === 'positive' ? 1 : mood === 'negative' ? -1 : 0, topic);
+  const mood = context ? 'negative' : score >= 70 ? 'positive' : score < 48 ? 'negative' : 'neutral';
+  const character = context?.[0] === 'backlash' ? pressure.controversies[0].name :
+    (state.items || []).find(item => item?.done && item.t?.endsWith('c'))?.n;
+  const pool = context ? SOCIAL_CONTEXT_DATABASE[context[0]] : SOCIAL_POST_DATABASE[topic][mood];
+  const recent = new Set((state.posts || []).slice(0, 28).map(post => plain(post.t)));
+  const offset = hash(day + ':' + state.g.n + ':' + topic + ':message') % pool.length;
+  const sentences = Array.from({ length: pool.length }, (_, index) => pool[(index + offset) % pool.length]);
+  const sentence = sentences.find(line => !recent.has(token(line, state, character))) || sentences[0];
+  return generatePost(state, token(sentence, state, character),
+    mood === 'positive' ? 1 : mood === 'negative' ? -1 : 0, topic);
 }
 function reviewHeadline(review) {
   const rating = Math.max(1, Math.min(5, Math.round(Number(review?.rating) || 3)));
