@@ -149,25 +149,26 @@ test('an empty live schedule keeps four labeled lanes and expandable history wit
   assert.match(html, /Past banner history/);
 });
 
-test('Plan a new banner appears above the calendar, before and after launch', t => {
+test('Plan a new banner is always visible inside Banner lineup before and after launch', t => {
   const { state } = gameFixture(t, 2);
   state.lw = 4;
   const check = html => {
     const lineup = html.indexOf('<section class="c banner-lineup-panel">');
-    const planner = html.indexOf('<details class="banner-new-planner"');
-    const lineupEnd = html.indexOf('</details></section>', planner);
+    const planner = html.indexOf('<section class="banner-new-planner"');
+    const lineupEnd = html.indexOf('</section></section>', planner);
     const calendar = html.indexOf('class="c banner-calendar"');
     const history = html.indexOf('class="c banner-history"');
     assert.ok(lineup >= 0, 'the existing Banner lineup frame is present');
-    assert.ok(planner > lineup, 'expandable planning content is inside the Banner lineup frame');
+    assert.ok(planner > lineup, 'always-visible planning content is inside the Banner lineup frame');
     assert.ok(lineupEnd > planner, 'Banner lineup contains the entire planning section');
     assert.ok(calendar > lineupEnd, 'the timeline remains outside the lineup frame');
     assert.ok(history > calendar, 'past history remains below the calendar');
     assert.doesNotMatch(html, /class="c banner-new-planner"/, 'planner is not a second standalone card');
     assert.equal((html.match(/onclick="openBannerEditor\(null,/g) || []).length, 4,
       'all four banner planning actions remain available');
-    assert.match(html, /data-detail-key="banner:new"/);
-    assert.match(html, /<summary><b>Plan a new banner<\/b>/);
+    assert.match(html, /<h3>Plan a new banner<\/h3>/);
+    assert.doesNotMatch(html, /<details class="banner-new-planner"|data-detail-key="banner:new"/);
+    assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
     assert.match(html, /WEEK /, 'the schedule remains available');
   };
   const before = JSON.stringify(state);
