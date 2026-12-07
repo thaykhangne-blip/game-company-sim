@@ -35,11 +35,18 @@ function qa(state, plan) {
     state.d += 7; work();
   }
   assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
+  const setup = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: plan.__testBanners?.length > 0,
+    bannerIds: plan.__testBanners || [], targetWeek: plan.__testWeek ?? week(state) }, plan.id);
+  assert.equal(setup.ok, true, setup.error);
 }
 function draft(state, contentKeys, extra = {}) {
   const result = saveReleasePlan(state, { name: 'Coordinated release', notes: 'New content and fixes.',
-    contentKeys, targetWeek: week(state), ...extra });
+    contentKeys, targetWeek: null });
   assert.equal(result.ok, true, result.error);
+  // Release configuration is deferred until QA passes.
+  Object.defineProperty(result.plan, '__testBanners', { value: extra.bannerIds || [], configurable: true });
+  Object.defineProperty(result.plan, '__testWeek', { value: extra.targetWeek ?? week(state), configurable: true });
   return result.plan;
 }
 function readyHero(state) {
