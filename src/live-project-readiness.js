@@ -107,7 +107,7 @@ function liveAttentionTabs(state) {
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
     if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
-      add('qa', name + ': start Release QA');
+      add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
       if (readiness.bannerChoice === null)
         add('releases', name + ': choose whether this release includes banners');
