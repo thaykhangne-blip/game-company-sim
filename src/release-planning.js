@@ -220,9 +220,6 @@ function migrateReleasePlanning(state) {
     integer(state.releasePlanId) ? state.releasePlanId : 0);
   state.releasePlanningVersion = 1;
   for (const plan of state.releasePlans) {
-    // Old drafts keep their content-derived numbering. Modern named update shells
-    // persist their explicitly chosen hotfix/major increment through save/reload.
-    if (plan.updateKind === undefined) plan.updateKind = null;
     if (plan.bannerChoice === undefined) plan.bannerChoice = (plan.bannerIds || []).length > 0;
     if (typeof plan.qa?.signature === 'string' && matchingQASignature(state, plan))
       plan.qa.signature = qaSignature(state, plan);
@@ -264,7 +261,7 @@ function saveReleasePlan(state, input, editId) {
     return fail('Choose whether to host a livestream.');
   if (input.bannerChoice !== undefined && input.bannerChoice !== null && typeof input.bannerChoice !== 'boolean')
     return fail('Choose Yes or No for release banners.');
-  if (input.updateKind !== undefined && !['hotfix', 'major'].includes(input.updateKind))
+  if (input.updateKind !== undefined && input.updateKind !== null && !['hotfix', 'major'].includes(input.updateKind))
     return fail('Choose a small hotfix or major update.');
   if (plan?.updateKind && input.updateKind !== undefined && input.updateKind !== plan.updateKind)
     return fail('The update type is fixed when the update is created.');
@@ -342,7 +339,7 @@ function saveReleasePlan(state, input, editId) {
     }
   }
   Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
-    livestream, bannerChoice, contentKeys: [...keys], updateKind, bannerIds: [...ids],
+    livestream, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}), bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
   if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
