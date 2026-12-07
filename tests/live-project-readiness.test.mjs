@@ -68,21 +68,20 @@ test('roster characters, weapons and improvements each get their own readiness c
     stages: [{ need: 30, name: 'Forge', approved: true }] };
   state.jobs['i:gameplay'] = { need: 12, prog: 3,
     stages: [{ need: 12, name: 'Mechanics', approved: true }] };
-  const before = JSON.stringify(state);
   const board = liveProjectReadiness(state);
   assert.equal(board.groups.characters[0].name, 'Solar Scout');
   assert.equal(board.groups.weapons[0].name, 'Dawn Lance');
   assert.equal(board.groups.improvements[0].name, 'gameplay improvement');
   assert.deepEqual([board.tiles[1].percent, board.tiles[2].percent, board.tiles[3].percent], [50, 30, 25]);
   state.ui.liveTab = 'projects';
+  const before = JSON.stringify(state);
   const html = liveScreen();
   assert.match(html, /data-live-category="characters"/);
   assert.match(html, /data-live-category="weapons"/);
   assert.match(html, /data-live-category="improvements"/);
   assert.match(html, /openLiveProject\('roster',9,''\)/);
   assert.match(html, /openLiveProject\('aspect',0,'gameplay'\)/);
-  assert.equal(JSON.stringify(state), before.replace('"liveTab":"overview"','"liveTab":"projects"'),
-    'rendering does not change production state');
+  assert.equal(JSON.stringify(state), before, 'rendering does not change production state');
 });
 
 test('progress bar shortcuts navigate to the right live section and open the relevant pipeline', t => {
