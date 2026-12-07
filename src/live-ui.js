@@ -157,185 +157,182 @@ function playerHealth(state) {
     qualityOverview();
 }
 function liveProjectDashboard(state) {
+  const plans = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
+  const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
+  const plan = focused || plans[0];
+  if (!plan) return '';
   const board = liveProjectReadiness(state);
-  const circles = board.tiles.map(tile =>
+  const version = previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind);
+  const rings = board.tiles.map(tile =>
     '<button type="button" class="readiness-circle-tile' +
     (tile.percent === 100 ? ' is-complete' : '') + (tile.pending ? ' has-pending' : '') +
-    '" data-live-readiness="' + esc(tile.id) + '" style="--readiness-progress:' + tile.percent +
-    '%" onclick="openLiveProject(\'category\',0,\'' + tile.id + '\')" ' +
-    'aria-label="' + esc(tile.label + ': ' + tile.percent + '% complete; ' + tile.status) + '">' +
+    '" data-live-readiness="' + tile.id + '" style="--readiness-progress:' +
+    tile.percent + '%" onclick="selectLiveTab(\'' + tile.id + '\')" aria-label="' +
+    esc(tile.label + ': ' + tile.percent + '% complete; open ' + tile.label) + '">' +
     '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
     tile.percent + '%</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
     esc(tile.label) + '</span><span class="readiness-circle-status">' +
     esc(tile.status) + '</span>' +
     (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
-  return '<section class="c readiness-dashboard live-project-dashboard" aria-label="Live project production readiness">' +
-    '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
-    '<p class="mu">Live content, character creation, weapons, quality improvements and release QA. ' +
-    'Select a ring to jump to that project category.</p></div>' +
-    '<div class="readiness-overall"><strong>' + board.percent + '%</strong><small>' +
-    board.active + ' active project' + (board.active === 1 ? '' : 's') + '</small></div></div>' +
-    '<div class="readiness-circle-grid">' + circles + '</div>' +
+  return '<section class="c readiness-dashboard live-release-readiness" aria-label="Release production readiness">' +
+    '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">NEXT VERSION</small>' +
+    '<h3>Production readiness · v' + esc(version) + '</h3>' +
+    '<p class="mu"><b>' + esc(plan.name) + '</b> · ' +
+    (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
+      'Legacy content-based update') +
+    '. Select a ring to work in its dedicated Live tab. Package completed content before Release QA.</p>' +
+    '</div><div class="readiness-overall"><strong>' + board.percent +
+    '%</strong><small>' + board.active + ' active item' + (board.active === 1 ? '' : 's') +
+    '</small></div></div><div class="readiness-circle-grid">' + rings + '</div>' +
     (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
-      ' production stage' + (board.pending === 1 ? ' needs' : 's need') + ' approval. The simulation pauses for required decisions.</p>' : '') +
+      ' production stage(s) awaiting a decision.</p>' : '') +
     '</section>';
 }
+
 function projectProgressRow(item) {
-  const action = item.category === 'updates' ? 'update' :
-    ['characters', 'weapons'].includes(item.category) ? 'roster' :
-      item.category === 'improvements' ? 'aspect' : 'qa';
-  const detail = action === 'aspect' ? "'" + item.area + "'" : "''";
-  const callback = "openLiveProject('" + action + "'," + (item.id || 0) + "," + detail + ")";
+  const action = item.category === 'features' || item.type === 'event' ? 'update' :
+    item.category === 'roster' ? 'roster' : item.category === 'improvements' ? 'aspect' :
+      item.type === 'banner' ? 'banner' : 'qa';
+  const argument = action === 'aspect' ? "'" + item.area + "'" : "''";
   return '<button type="button" class="live-work-row" data-live-work-key="' + esc(item.key) +
-    '" onclick="' + callback + '" aria-label="' + esc(item.name + ', ' + item.percent + '% complete. ' + item.status) + '">' +
+    '" onclick="openLiveProject(\'' + action + '\',' + (item.id || 0) + ',' + argument +
+    ')" aria-label="' + esc(item.name + ', ' + item.percent + '% complete. ' + item.status) + '">' +
     '<span class="live-work-row-head"><b>' + esc(item.name) +
     '</b><span>' + item.percent + '%</span></span><span class="live-work-bar" role="progressbar" ' +
     'aria-valuenow="' + item.percent + '" aria-valuemin="0" aria-valuemax="100">' +
     '<i style="width:' + item.percent + '%"></i></span>' +
     '<small class="' + (item.pending ? 'bad' : 'mu') + '">' + esc(item.status) + '</small></button>';
 }
-function liveCategoryControls(state, category, entries) {
-  if (category.id === 'updates') return (
-    '<div class="live-category-actions"><button type="button" class="bt on" ' +
-    'onclick="openLiveProject(\'commission\',0,\'patch\')">+ Commission new update</button></div>' +
-    // This entire drawer belongs INSIDE the Updates frame, not after all five categories.
-    updatesScreen({ includePlans: false, compact: true, embedded: true }) +
-    entries.map(item => {
-      const update = (state.updates || []).find(row => row.id === item.id);
-      return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' + item.id +
-        '" data-detail-key="live:update:' + item.id + '"><summary>' + esc(item.name) +
-        ' · View production stages</summary>' + updatePipeline(update) + '</details>' : '';
-    }).join('')
-  );
-  if (category.id === 'characters' || category.id === 'weapons') {
-    const kind = category.id === 'characters' ? 'character' : 'weapon';
-    const title = kind === 'character' ? 'character' : 'weapon';
-    return '<div class="live-category-actions"><button type="button" class="bt on" ' +
-      'onclick="openLiveProject(\'commission-roster\',0,\'' + category.id + '\')">+ Commission new ' +
-      title + '</button><button type="button" class="bt" onclick="selectLiveTab(\'roster\')">' +
-      'Full roster management</button></div>' +
-      '<details class="dashboard-drawer live-category-commission" data-detail-key="live:new-' +
-      category.id + '"><summary>' + (kind === 'character' ? 'Character rarities' : 'Weapon rarities') +
-      ' and commission options</summary><div class="roster-commission-list">' +
-      rosterCtl(kind) + '</div></details>' +
-      entries.map(entry => {
-        const item = (state.items || []).find(row => row.id === entry.id);
-        return item ? '<details class="dashboard-drawer live-work-detail" data-live-roster-detail="' +
-          item.id + '" data-detail-key="live:roster:' + item.id + '"><summary>' +
-          esc(item.n || 'Roster member') + ' · View production stages</summary>' +
-          rosterCard(item) + '</details>' : '';
-      }).join('');
-  }
-  if (category.id === 'improvements') return (
-    '<details class="dashboard-drawer" data-detail-key="live:quality-improvements">' +
-    '<summary>Quality improvements · Configure and develop</summary>' +
-    ASP.map(([key, name]) => {
-      const quality = state.q?.[key], job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
-      return '<div class="live-improvement-row"><b>' + esc(name) + '</b>' +
-        '<span class="mu">' + (Number.isFinite(quality) ? quality.toFixed(1) + '/5 quality' : 'Not developed') + '</span>' +
-        (job ? stageView(job, 'improve:' + key) : quote && quality < 5 ?
-          '<button type="button" class="bt" onclick="improve(\'' + key + '\')"' +
-          (state.cash < quote.cost ? ' disabled' : '') + '>Improve · ' + $f(quote.cost) + '</button>' :
-          '<span class="mu">At max quality</span>') + '</div>';
-    }).join('') + '</details>'
-  );
-  if (category.id === 'qa') {
-    const plans = (state.releasePlans || []).filter(plan =>
-      ['draft', 'qa', 'ready', 'scheduled'].includes(plan.status));
-    const tasks = plans.map(plan => {
-      const ready = releaseReadiness(state, plan), status = ready.qaPassed ? 'Passed' :
-        ready.qa?.status === 'running' ? 'Testing in progress' :
-          ready.contentReady ? 'Ready to test' : 'Waiting on content';
-      const canStart = ready.contentReady && !ready.qaPassed && ready.qa?.status !== 'running';
-      return '<div class="live-qa-plan-row" data-live-qa-plan-id="' + plan.id + '">' +
-        '<div><b>' + esc(plan.name || 'Release #' + plan.id) + '</b><small class="' +
-        (ready.qaPassed ? 'ok' : 'mu') + '">' + status + '</small></div>' +
-        (canStart ? '<button type="button" class="bt on" onclick="startReleasePlanQA(' +
-          plan.id + ')">Start release QA</button>' : '') +
+
+function liveContentWorkspace(state, category) {
+  const isEvent = category === 'events';
+  const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
+  const title = isEvent ? 'Events' : 'New Features';
+  const action = isEvent ? 'event' : 'feature';
+  return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
+    '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
+    (isEvent ? 'Commission seasonal events and manage their release banners below.' :
+      'Develop quality hotfixes, chapters and gameplay features for upcoming versions.') +
+    '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
+    action + '\')">+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
+    (active.length ? '<div class="live-work-list">' + active.map(projectProgressRow).join('') +
+      '</div>' : '<p class="mu">No active production in this category.</p>') +
+    updatesScreen({ includePlans: false, compact: true, embedded: true,
+      types: isEvent ? ['event'] : ['patch', 'chapter'], includeFeatures: !isEvent }) +
+    active.map(entry => {
+      const update = (state.updates || []).find(item => item.id === entry.id);
+      return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' +
+        entry.id + '" data-detail-key="live:update:' + entry.id + '"><summary>' +
+        esc(entry.name) + ' · View production stages</summary>' +
+        updatePipeline(update) + '</details>' : '';
+    }).join('') + '</section>';
+}
+
+function liveImprovementsScreen(state) {
+  const jobs = liveProjectReadiness(state).groups.improvements;
+  return '<section class="c live-improvement-screen" data-live-category="improvements">' +
+    '<div class="workspace-header"><div><h3>Improvements</h3>' +
+    '<p class="mu">Invest in quality upgrades and configure their production stages for the next release.</p>' +
+    '</div></div>' +
+    (jobs.length ? '<div class="live-work-list">' + jobs.map(projectProgressRow).join('') + '</div>' : '') +
+    '<div class="live-improvement-list">' + ASP.map(([key, name, icon]) => {
+      const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
+      const quality = state.q?.[key];
+      const value = Number.isFinite(quality) ? quality : 0;
+      return '<section class="live-improvement-card" data-live-improvement="' + key + '">' +
+        '<div class="workspace-header"><div><b>' + icon + ' ' + esc(name) + '</b>' +
+        '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
+        (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
+          '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
+          (state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
+          '<small class="ok">Maximum quality</small>') + '</div>' +
+        (job ? stageView(job, 'improve:' + key) : '') + '</section>';
+    }).join('') + '</div></section>';
+}
+
+function liveReleaseQaScreen(state) {
+  const plans = (state.releasePlans || []).filter(plan =>
+    !['published', 'cancelled'].includes(plan.status));
+  return '<section class="c live-release-qa-screen" data-live-category="qa">' +
+    '<div class="workspace-header"><div><h3>Release QA</h3><p class="mu">Run final QA after all selected content is complete. QA approval unlocks scheduling, banners and livestreams in Release Planner.</p></div>' +
+    '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' +
+    (plans.length ? plans.map(plan => {
+      const readiness = releaseReadiness(state, plan);
+      const qa = readiness.qa || { status: 'idle', need: 0, prog: 0 };
+      const canStart = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
+      const label = readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'Testing in progress' :
+        canStart ? 'Ready to test' : 'Waiting on packaged content';
+      return '<article class="live-qa-plan-card" data-live-qa-plan-id="' + plan.id + '">' +
+        '<div class="workspace-header"><div><h4>' + esc(plan.name) + '</h4>' +
+        '<p class="mu">Release v' + esc(previewReleaseVersion(state, plan.contentKeys, plan.updateKind)) +
+        ' · ' + plan.contentKeys.length + ' packaged item(s)</p></div>' +
+        '<span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' + label + '</span></div>' +
+        (qa.status === 'running' || readiness.qaPassed ? '<div class="live-work-bar" role="progressbar" ' +
+          'aria-valuenow="' + (readiness.qaPassed ? 100 :
+            qa.need ? Math.round(qa.prog / qa.need * 100) : 0) +
+          '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
+          (readiness.qaPassed ? 100 : qa.need ? Math.round(qa.prog / qa.need * 100) : 0) +
+          '%"></i></div>' : '') +
+        stageQualityFeedback(state.jobs?.['releaseqa:' + plan.id] ||
+          (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
+        '<div class="workspace-actions">' +
+        (!readiness.qaPassed && qa.status !== 'running' ?
+          '<button type="button" class="bt on" onclick="startReleasePlanQA(' + plan.id +
+          ')"' + (canStart ? '' : ' disabled') + '>Start release QA</button>' : '') +
         '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
-        (ready.qaPassed ? 'Release setup' : 'Open plan') + '</button></div>';
-    }).join('');
-    return '<div class="live-category-actions"><button type="button" class="bt" ' +
-      'onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' +
-      '<details class="dashboard-drawer live-category-qa" data-detail-key="live:qa-tasks"' +
-      (plans.some(plan => {
-        const ready = releaseReadiness(state, plan);
-        return ready.contentReady && !ready.qaPassed;
-      }) ? ' open' : '') +
-      '><summary>Release QA tasks · ' + plans.length + ' active plan' +
-      (plans.length === 1 ? '' : 's') + '</summary>' +
-      (tasks || '<p class="mu">Package completed content into a release to unlock its QA gate.</p>') +
-      '</details>';
-  }
-  return '';
+        (readiness.qaPassed ? 'Complete release setup' : 'View package') + '</button></div>' +
+        (!readiness.contentReady ? '<p class="mu">Add content in Release Planner and finish its production before QA can begin.</p>' : '') +
+        '</article>';
+    }).join('') : '<div class="empty-state"><p>No update has been created yet. Start one from Overview.</p>' +
+      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
+    '</section>';
 }
-function liveProjectGroups(state) {
-  const board = liveProjectReadiness(state);
-  return '<div class="live-project-groups">' + board.tiles.map(category => {
-    const entries = board.groups[category.id] || [];
-    return '<section class="c live-project-group" id="live-category-' + category.id +
-      '" data-live-category="' + category.id + '"><div class="workspace-header"><div><h3>' +
-      category.icon + ' ' + esc(category.label) + '</h3>' +
-      '<p class="mu">' + esc(category.detail) + '</p></div><span class="research-status">' +
-      entries.length + ' active</span></div>' +
-      (entries.length ? '<div class="live-work-list">' + entries.map(projectProgressRow).join('') + '</div>' :
-        '<p class="mu">No active work in this category.</p>') +
-      liveCategoryControls(state, category, entries) + '</section>';
-  }).join('') + '</div>';
-}
+
+// Compatibility helper for the old card and progress actions. They now route to
+// dedicated Live tabs, matching the five Release Planner readiness rings.
 function openLiveProject(action, id = 0, type = '') {
-  const categories = ['updates', 'characters', 'weapons', 'improvements', 'qa'];
-  const scroll = target => target?.scrollIntoView?.({
-    behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start'
-  });
-  if (action === 'commission-roster') {
-    if (!['characters', 'weapons'].includes(type)) return false;
-    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-    const detail = document.querySelector?.('details[data-detail-key="live:new-' + type + '"]');
-    if (!detail) return false;
-    detail.open = true;
-    scroll(detail);
+  const reduced = !!runtime.S?.settings?.reducedMotion;
+  const jump = selector => {
+    const node = document.querySelector?.(selector);
+    if (!node) return false;
+    if ('open' in node) node.open = true;
+    node.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    return true;
+  };
+  if (action === 'category') {
+    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
+    if (!['features', 'roster', 'improvements', 'events', 'qa'].includes(category)) return false;
+    selectLiveTab(category);
     return true;
   }
-  if (action === 'category' || action === 'qa' || action === 'roster' || action === 'aspect') {
-    const category = action === 'category' ? type : action === 'qa' ? 'qa' :
-      action === 'roster' ? (runtime.S.items || []).find(item => item.id === id)?.t?.[1] === 'w' ?
-        'weapons' : 'characters' : 'improvements';
-    if (!categories.includes(category)) return false;
-    if (action === 'roster' && (!Number.isSafeInteger(id) || id <= 0)) return false;
-    if (action === 'aspect' && !ASP.some(([key]) => key === type)) return false;
-    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-    const section = document.querySelector?.('[data-live-category="' + category + '"]');
-    let target = section;
-    if (action === 'roster') {
-      target = document.querySelector?.('details[data-live-roster-detail="' + id + '"]') || section;
-      if (target?.tagName === 'DETAILS' || 'open' in (target || {})) target.open = true;
-    } else if (action === 'qa') {
-      const detail = section?.querySelector?.('details[data-detail-key="live:qa-tasks"]');
-      if (detail) detail.open = true;
-      target = document.querySelector?.('[data-live-qa-plan-id="' + id + '"]') || detail || section;
-    } else if (action === 'aspect') {
-      const detail = section?.querySelector?.('details[data-detail-key="live:quality-improvements"]');
-      if (detail) detail.open = true;
-      target = detail || section;
-    }
-    scroll(target);
-    return !!target;
+  if (action === 'qa') { selectLiveTab('qa'); return true; }
+  if (action === 'banner') { selectLiveTab('events'); return true; }
+  if (action === 'aspect') {
+    if (!ASP.some(([key]) => key === type)) return false;
+    selectLiveTab('improvements');
+    return jump('[data-live-improvement="' + type + '"]');
   }
-  if (action !== 'update' && action !== 'commission') return false;
-  if (action === 'update' && (!Number.isSafeInteger(id) || id <= 0)) return false;
-  if (action === 'commission' && !['patch', 'event', 'chapter', 'feature'].includes(type)) return false;
-  if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-  const drawer = action === 'commission' ?
-    document.querySelector?.('details[data-detail-key="live:new-updates"]') : null;
-  if (drawer) drawer.open = true;
-  const target = action === 'update' ?
-    document.querySelector?.('[data-live-project-detail="' + id + '"]') :
-    document.querySelector?.('[data-live-project-type="' + type + '"]');
-  if (action === 'update' && target) target.open = true;
-  scroll(target || drawer);
-  return !!(target || drawer);
+  if (action === 'roster' || action === 'commission-roster') {
+    selectLiveTab('roster');
+    if (action === 'roster') return jump('[data-live-roster-id="' + id + '"]');
+    return jump('.roster-commission-list');
+  }
+  if (action === 'commission') {
+    if (!['patch', 'event', 'chapter', 'feature'].includes(type)) return false;
+    selectLiveTab(type === 'event' ? 'events' : 'features');
+    const drawer = document.querySelector?.('details[data-detail-key="live:new-updates"]');
+    if (drawer) drawer.open = true;
+    return jump('[data-live-project-type="' + type + '"]') || !!drawer;
+  }
+  if (action === 'update') {
+    if (!Number.isSafeInteger(id) || id <= 0) return false;
+    const update = (runtime.S.updates || []).find(item => item.id === id);
+    if (!update) return false;
+    selectLiveTab(update.type === 'event' ? 'events' : 'features');
+    return jump('[data-live-project-detail="' + id + '"]');
+  }
+  return false;
 }
 
 function liveScreen() {
@@ -345,19 +342,20 @@ function liveScreen() {
     LIVE_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
       (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
       'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
-      '</nav>';
+    '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    '<p class="mu">Monitor your live game, develop content, ship updates and maintain your roster.</p></div>' +
+    '<p class="mu">Create versions in Overview, plan releases and develop work in its own production tab.</p></div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
     '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
-  const body = selected === 'projects' ? liveProjectDashboard(state) + liveProjectGroups(state) :
+  const body = selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
+    selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :
-    selected === 'releases' ? liveReleaseDashboard(state) + releasePlannerScreen() :
-    selected === 'banners' ? bannerScreen() :
-    selected === 'history' ? releasedUpdatesScreen() : liveOverview(state);
+    selected === 'improvements' ? liveImprovementsScreen(state) :
+    selected === 'events' ? liveContentWorkspace(state, 'events') + bannerScreen() :
+    selected === 'qa' ? liveReleaseQaScreen(state) : liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
 }
 
