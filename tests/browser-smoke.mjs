@@ -89,6 +89,7 @@ try {
   await send('Target.activateTarget', { targetId: target.targetId });
   await send('Page.enable', {}, sessionId);
   await send('Runtime.enable', {}, sessionId);
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
   const evaluate = async expression => {
     const reply = await send('Runtime.evaluate',
       { expression, returnByValue: true, awaitPromise: true }, sessionId);
@@ -97,14 +98,20 @@ try {
   };
   const key = async value => {
     const keyCode = value === 'Enter' ? 13 : 9;
-    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', {
-      type, key: value, code: value, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode
+    const fields = { key: value, code: value, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+    await send('Input.dispatchKeyEvent', {
+      type: 'rawKeyDown', ...fields, ...(value === 'Enter' ? { text: '\\r', unmodifiedText: '\\r' } : {})
     }, sessionId);
+    if (value === 'Enter') await send('Input.dispatchKeyEvent', {
+      type: 'char', ...fields, text: '\\r', unmodifiedText: '\\r'
+    }, sessionId);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...fields }, sessionId);
   };
   const origin = 'http://127.0.0.1:' + port + '/';
   await send('Page.navigate', { url: origin }, sessionId);
   await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#splash .big")'),
     'fresh game splash');
+  await send('Page.bringToFront', {}, sessionId);
   const splash = await evaluate('({ navHidden: document.querySelector("#nav").hidden,' +
     ' navCount: document.querySelectorAll("#nav button").length,' +
     ' title: document.querySelector("#splash h1")?.textContent })');
@@ -113,10 +120,17 @@ try {
   assert.match(splash.title, /Gacha Tycoon/);
 
   // Confirm the main game can be created using real keyboard activation.
-  await evaluate('document.querySelector("#splash .big").focus()');
+  await evaluate('window.__keyboardTrace = []; const start = document.querySelector("#splash .big");' +
+    'start.addEventListener("keydown", event => window.__keyboardTrace.push("key:" + event.key));' +
+    'start.addEventListener("click", () => window.__keyboardTrace.push("click")); start.focus()');
   assert.equal(await evaluate('document.activeElement.classList.contains("big")'), true);
   await key('Enter');
-  await waitFor(() => evaluate('!!document.querySelector("#gn")'), 'new-game dialog');
+  try {
+    await waitFor(() => evaluate('!!document.querySelector("#gn")'), 'new-game dialog', 2500);
+  } catch (error) {
+    throw new Error(error.message + '; keyboard trace: ' +
+      JSON.stringify(await evaluate('window.__keyboardTrace')));
+  }
   await evaluate('document.querySelector("#gn").value = "Browser Smoke RPG";' +
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
