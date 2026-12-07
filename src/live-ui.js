@@ -11,6 +11,8 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { liveReleaseDashboard } from './live-release-dashboard.js';
 import { livePressure } from './live-pressure.js';
+import { liveProjectReadiness } from './live-project-readiness.js';
+import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 
 const LIVE_TABS = [['overview', 'Command center'], ['projects', 'Projects'],
   ['releases', 'Release planner'], ['banners', 'Banners'], ['health', 'Player health']];
@@ -140,6 +142,53 @@ function playerHealth(state) {
     '<button class="bt" onclick="selectLiveTab(\'projects\')">Develop a quality patch</button></div></section>' +
     qualityOverview();
 }
+function liveProjectDashboard(state) {
+  const board = liveProjectReadiness(state);
+  const tiles = board.tiles.map(tile => {
+    const action = tile.action === 'update' ?
+      "openLiveProject('update'," + tile.id + ")" :
+      tile.action === 'roster' ? "openLiveProject('roster')" :
+      tile.action === 'aspect' ? "openLiveProject('aspect',0,'" + tile.area + "')" :
+      "openLiveProject('commission',0,'" + tile.type + "')";
+    const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
+      (tile.pending ? ' has-pending' : '');
+    return '<button type="button" class="' + classes + '" data-live-readiness="' + esc(tile.key) +
+      '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
+      '%" aria-label="' + esc(tile.name + ', ' + tile.percent + '% complete. ' + tile.status) +
+      '" onclick="' + action + '">' +
+      '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
+      tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
+      tile.icon + '</span> ' + esc(tile.name) + '</span>' +
+      '<span class="readiness-circle-status">' + esc(tile.status) + '</span>' +
+      (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+      '</button>';
+  }).join('');
+  return '<section class="readiness-dashboard live-project-dashboard" aria-label="Live project production readiness">' +
+    '<div class="workspace-header readiness-heading"><div><h3>Project production readiness</h3>' +
+    '<p class="mu">Track each live content pipeline. Select a circle to jump to its production stages or start a new project.</p></div>' +
+    '<div class="readiness-overall"><strong>' + board.percent + '%</strong><small>' +
+    board.active + ' active project' + (board.active === 1 ? '' : 's') + '</small></div></div>' +
+    '<div class="readiness-circle-grid">' + tiles + '</div>' +
+    (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
+      ' project' + (board.pending === 1 ? '' : 's') + ' need stage approval. Time is paused until decisions are made.</p>' : '') +
+    '</section>';
+}
+function openLiveProject(action, id = 0, type = '') {
+  if (action === 'roster') { selectDevelopmentTab('roster'); return true; }
+  if (action === 'aspect') {
+    if (!['gameplay','story','art','audio','tech','comm'].includes(type)) return false;
+    selectDevelopmentTab(type); return true;
+  }
+  if (!['update','commission'].includes(action)) return false;
+  if (action === 'update' && (!Number.isSafeInteger(id) || id <= 0)) return false;
+  if (action === 'commission' && !['patch','event','chapter','feature'].includes(type)) return false;
+  if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
+  const selector = action === 'update' ? '[data-live-project-id="' + id + '"]' :
+    '[data-live-project-type="' + type + '"]';
+  const target = document.querySelector?.(selector);
+  target?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  return !!target;
+}
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'overview';
@@ -155,10 +204,10 @@ function liveScreen() {
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
     '<p>Finish game development, your starting roster and launch QA. Then run your released game from this dedicated workspace.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
-  const body = selected === 'projects' ? updatesScreen({ includePlans: false }) :
+  const body = selected === 'projects' ? liveProjectDashboard(state) + updatesScreen({ includePlans: false }) :
     selected === 'releases' ? releasePlannerScreen() :
     selected === 'banners' ? bannerScreen() :
     selected === 'health' ? playerHealth(state) : liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
 }
-export { LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveScreen };
+export { LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
