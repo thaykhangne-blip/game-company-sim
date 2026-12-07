@@ -1,3 +1,4 @@
+import { liveScreen } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
@@ -266,7 +267,7 @@ test('the committed campaign is charged once and its quoted reach is used by the
   assert.equal(launchGame(), false);
   assert.equal(state.releases.length, 1);
   runtime.S.ui.devTab = 'overview';
-  assert.match(developmentScreen(), /Launch audience contribution/);
+  assert.match(liveScreen(), /Launch audience contribution/);
 });
 
 test('a modest live studio sustains three gated releases while salaries, retention and purchases keep running', t => {
