@@ -196,7 +196,7 @@ test('Research shortcuts explicitly select Research while generic Training keeps
   const { state, fields } = gameFixture(t);
   selectTrainingTab('staff');
   assert.match(liveScreen(), /onclick="selectTrainingTab\('research'\)"/);
-  assert.match(rosterCtl(), /onclick="selectTrainingTab\('research'\)"/);
+  assert.match(rosterCtl(), /Open Overview/, 'a release plan is required before roster commissions');
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
   assert.match(fields.get('#nav').innerHTML, /onclick="selectTab\('training'\)"/);
   assert.equal(state.ui.trainingTab, 'staff');
