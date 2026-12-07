@@ -16,10 +16,11 @@ import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { roleCapacity, staffEffects, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
+import { generatePost, generateWeeklyConversation } from './social-model.js';
 import { modal, hud, R } from './ui.js';
 
-function news(t){runtime.S.posts.unshift({t,s:0,sys:1});runtime.S.posts=runtime.S.posts.slice(0,60)}
-function post(t,s,a){runtime.S.posts.unshift({t:'"'+t+'" - @'+pick(NM),s,a});runtime.S.posts=runtime.S.posts.slice(0,60)}
+function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
+function post(t,s,a){return generatePost(runtime.S,t,s,a,{author:pick(NM)})}
 function work() {
   if (runtime.S.ph < 1) return;
   reconcileReleasePlanning(runtime.S);
@@ -142,6 +143,7 @@ function social(){
    post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
   }
  }
+ generateWeeklyConversation(runtime.S);
  recordPlayerReview(runtime.S);
 }
 function live() {
