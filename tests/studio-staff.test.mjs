@@ -60,8 +60,8 @@ test('candidate refresh is explicit, stable for a week and reproducible with an 
   assert.equal(refreshCandidates(left, () => { calls++; return .5; }).ok, true);
   assert.equal(refreshCandidates(right, () => .5).ok, true);
   assert.deepEqual(left.staff.candidates, right.staff.candidates);
-  assert.equal(left.staff.candidates.length, 18);
-  assert.equal(new Set(left.staff.candidates.map(item => item.name.toLowerCase())).size, 18);
+  assert.equal(left.staff.candidates.length, 21);
+  assert.equal(new Set(left.staff.candidates.map(item => item.name.toLowerCase())).size, 21);
   for (const role of STAFF_ROLES) {
     assert.deepEqual(left.staff.candidates.filter(candidate => candidate.role === role.id).map(candidate => candidate.skill), [1, 2, 3]);
   }
@@ -75,7 +75,7 @@ test('candidate refresh is explicit, stable for a week and reproducible with an 
   const staleId = left.staff.candidates[0].id;
   left.d = 7;
   assert.equal(refreshCandidates(left, () => .5).ok, true);
-  assert.ok(left.staff.candidates.every(candidate => candidate.week === 2 && candidate.id > 18));
+  assert.ok(left.staff.candidates.every(candidate => candidate.week === 2 && candidate.id > 21));
   const refreshed = JSON.stringify(left);
   assert.equal(recruitEmployee(left, staleId).ok, false);
   assert.equal(JSON.stringify(left), refreshed);
