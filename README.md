@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.9.22 — Market-informed Advisors & Pack Editor Reliability.** The documentation synchronization milestone (v0.9.14) incorporates work already merged across PRs #66–79. The v0.9.17 implementation adds scheduled fictional rival banners, player-acquisition and churn pressure from overlapping competing releases, estimated active-player market share, daily saved market-share history and actionable competitive response guidance. The game uses an SF-like native system font with an Inter fallback.
+**Current version: v0.9.23 — Streamlined Development Roster Layout.** The documentation synchronization milestone (v0.9.14) incorporates work already merged across PRs #66–79. The v0.9.17 implementation adds scheduled fictional rival banners, player-acquisition and churn pressure from overlapping competing releases, estimated active-player market share, daily saved market-share history and actionable competitive response guidance. The game uses an SF-like native system font with an Inter fallback.
 
 **Release-first Live Operations:** Create a named **Small hotfix** or **Major update** in Live Operations → Overview *before* commissioning new work. Develop Features, Roster members, Improvements, Cosmetics and Events; then package completed work into Release Planner and pass Release QA. Answer **Yes or No** to including banners after QA passes. If Yes, create or link a qualifying banner in the dedicated Banners tab. Set the release week and optional livestream, then explicitly publish. Release Planner contains six clickable **count-based** readiness rings (Features, Roster, Improvements, Cosmetics, Events, Release QA).
 
@@ -324,6 +324,8 @@ QA lab upgrades reduce these base risks by three percentage points per level, wi
 Development Overview shows active repairs and up to 200 retained test reports. Stage cards, configuration previews and completed production history show testing policy, findings, added work and verification. Saved results survive reload without rerolling. Imports with inconsistent completed managed stages or malformed retained tests are rejected. Release QA uses its research-adjusted committed base plus any repair work, and publication requires a passed test.
 
 ### Roster composition
+
+Development → Roster now places **Create roster** immediately below **Combat framework**. Below the creation area, **Roster composition** and **Roster** appear in aligned columns on desktop and stack on smaller screens. Compact coverage bars, character/weapon totals, launch targets and ready/planned counts keep the main view scannable; expand **Coverage details & effects** for individual categories, missing coverage and economic modifiers. The roster’s existing commission controls, progress cards and stage rules are unchanged.
 
 Development → Roster reports coverage of character roles, elements and weapon types, plus weapon functions and types. It averages coverage across the categories defined in the saved framework. Completed, published members count; unfinished or held content does not. More copies of an already represented category do not stack coverage.
 
