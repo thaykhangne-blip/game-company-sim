@@ -1,10 +1,10 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
+  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates'], ['live', 'Live Operations']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
@@ -30,7 +30,7 @@ function pendingDesignTabs(state = runtime.S) {
       if (job.prog < end - 1e-8) {
         if (!stage.approved) {
           const area = key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
-            key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'updates' :
+            key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'live' :
             key === 'gacha' ? 'economy' : 'overview';
           if (DEVELOPMENT_TABS.some(([id]) => id === area)) counts[area] = (counts[area] || 0) + 1;
         }
@@ -45,13 +45,14 @@ function hasPendingDesign(state = runtime.S) {
 }
 
 function route(key) {
+  if (key === 'live') return { tab: 'dev', devTab: 'live' };
   if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
   if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
-    { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
+    { tab: 'dev', devTab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
-  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'projects' } :
+  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'dev', devTab: 'live', liveTab: 'projects' } :
     { tab: 'dev', devTab: 'updates' };
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };
 }
@@ -77,11 +78,10 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
   if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = Math.floor((state.d || 0) / 336) + 1;
   if (state.ui.marketFocusDay != null && (!Number.isSafeInteger(state.ui.marketFocusDay) || state.ui.marketFocusDay < 0)) delete state.ui.marketFocusDay;
-  // Older saves parked in Development → Updates/Banners are moved to the new live home.
+  // Old live routes and Development → Updates/Banners become a single nested workspace.
   if (state.ph === 3 && state.ui.tab === 'dev' && ['updates', 'banners'].includes(state.ui.devTab)) {
     state.ui.liveTab = state.ui.devTab === 'updates' ? 'projects' : 'banners';
-    state.ui.tab = 'live';
-    state.ui.devTab = 'overview';
+    state.ui.devTab = 'live';
   }
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
@@ -120,8 +120,10 @@ function selectSocialTab(key) {
 }
 
 function selectLiveTab(key) {
-  normalizeNavigation().liveTab = LIVE_TAB_IDS.includes(key) ? key : 'overview';
-  selectTab('live');
+  const ui = normalizeNavigation();
+  ui.liveTab = LIVE_TAB_IDS.includes(key) ? key : 'overview';
+  ui.devTab = 'live';
+  selectTab('dev');
 }
 function selectFinanceTab(key) {
   normalizeNavigation().financeTab = FINANCE_TAB_IDS.includes(key) ? key : 'overview';
