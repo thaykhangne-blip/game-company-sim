@@ -46,7 +46,7 @@ test('preplanned character and weapon stage costs are fixed at the commissioning
   assert.ok(after.extraCost >= sample.extraCost);
   assert.equal(sample.job.stages.length, 8);
   assert.ok(sample.job.stages.every(stage => stage.approved && stage.cost >= 0));
-  const expensive = choices.map(choice => ({ ...choice, priorityId: 'player-care' }));
+  const expensive = choices.map(choice => ({ ...choice, priorityId: 'quality-focus' }));
   const yr1 = quoteRosterCommissionPlan(hero, expensive, { d: 0 });
   const yr2 = quoteRosterCommissionPlan(hero, expensive, { d: 336 });
   assert.ok(yr1.extraCost > 0);
