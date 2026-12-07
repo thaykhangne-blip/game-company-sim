@@ -33,7 +33,7 @@ function eventCalendarScreen(state) {
   const activeRows = rows.filter(row => row.plan.id === active?.id);
   const notice = typeof state.ui?.eventCalendarMessage === 'string' ? state.ui.eventCalendarMessage : '';
   const activeSelection = rows.some(row => row.update.id === selection) ? selection : activeRows[0]?.update.id || null;
-  const scheduled = rows.filter(row => Number.isSafeInteger(row.update.eventStartWeek));
+  const scheduled = rows.filter(row => Number.isSafeInteger(eventSchedule(state,row.update.id).start));
   const weeks = Array.from({ length: CALENDAR_WEEKS }, (_, i) => start + i);
   const tile = (row, compact) => {
     const { update, category } = row, info = eventSchedule(state, update.id);
@@ -48,7 +48,7 @@ function eventCalendarScreen(state) {
   };
   return '<section class="c workspace-panel event-planner" aria-label="Live event calendar">' +
     '<div class="workspace-header"><div><h3>Event calendar</h3><p class="mu">' +
-    'Drag a commissioned event onto a week, or choose it and use the Place button. Flagship: one per version.' +
+    'Drag a commissioned event onto a week, or choose it and use Place. Flagship: one per version. Dates shift automatically if the release is delayed.' +
     '</p></div><div class="workspace-actions">' +
     '<button type="button" class="bt advisor-call" onclick="advisorArrangeLiveEvents()"' +
       (!advisor.hired || !activeRows.length ? ' disabled' : '') +
@@ -75,7 +75,7 @@ function eventCalendarScreen(state) {
       (week === now ? '<small>Current</small>' : '') + '</div>' +
       '<div class="event-calendar-week-items" role="list">' +
       scheduled.filter(row => {
-        const startWeek = row.update.eventStartWeek;
+        const startWeek = eventSchedule(state,row.update.id).start;
         return week >= startWeek && week < startWeek + row.duration;
       }).map(row => tile(row, true)).join('') +
       '</div><button type="button" class="bt event-calendar-place" onclick="placeLiveEvent(' + week +
