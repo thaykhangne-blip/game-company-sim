@@ -40,8 +40,13 @@ test('a named hotfix or major update starts as an empty, valid and QA-locked pla
   assert.equal(state.releasePlans.length, 0);
   assert.equal(createUpdatePlan(state, ' ', 'hotfix').ok, false);
   const hotfix = createUpdatePlan(state, 'Bug fix week', 'hotfix');
-  const major = createUpdatePlan(state, 'New horizons', 'major');
   assert.equal(hotfix.ok, true, hotfix.error);
+  const blocked = createUpdatePlan(state, 'New horizons', 'major');
+  assert.equal(blocked.ok, false, 'a second active update must not be created');
+  assert.match(blocked.error, /already in planning/);
+  assert.equal(state.releasePlans.length, 1, 'blocked creation must not change release plans');
+  assert.equal(cancelReleasePlan(state, hotfix.plan.id).ok, true);
+  const major = createUpdatePlan(state, 'New horizons', 'major');
   assert.equal(major.ok, true, major.error);
   assert.deepEqual([hotfix.plan.updateKind, major.plan.updateKind], ['hotfix', 'major']);
   assert.deepEqual(hotfix.plan.contentKeys, []);
@@ -120,6 +125,39 @@ test('the Overview creation modal chooses update type and navigates to Release P
   assert.equal(runtime.S.releasePlans[0].updateKind, 'major');
   assert.deepEqual(runtime.S.releasePlans[0].contentKeys, []);
   assert.equal(validReleasePlanningState(runtime.S), true);
+});
+
+test('Overview replaces Create new update with a planning link until the current plan is resolved', t => {
+  const { state } = gameFixture(t, 3);
+  const plan = createUpdatePlan(state, 'Roadmap update', 'hotfix').plan;
+  for (const status of ['draft', 'qa', 'ready']) {
+    plan.status = status;
+    const overview = liveOverview(state);
+    assert.doesNotMatch(overview, /onclick="openNewLiveUpdate\(\)"/);
+    assert.match(overview, /Update in planning: Roadmap update/);
+    assert.match(overview, /Continue planned update/);
+    assert.equal(openNewLiveUpdate(), false, status + ' blocks the creation modal');
+    assert.equal(state.ui.liveTab, 'releases', 'blocked creation routes to the existing planner');
+    assert.equal(state.releasePlans.length, 1);
+  }
+  plan.status = 'draft';
+  assert.equal(cancelReleasePlan(state, plan.id).ok, true);
+  assert.match(liveOverview(state), /onclick="openNewLiveUpdate\(\)"/);
+  assert.equal(openNewLiveUpdate(), true, 'cancellation unlocks creation');
+});
+
+test('a stale creation modal cannot create a second update after a plan is started elsewhere', t => {
+  const { state, fields } = gameFixture(t, 3);
+  assert.equal(openNewLiveUpdate(), true);
+  const existing = createUpdatePlan(state, 'Already started', 'major');
+  assert.equal(existing.ok, true);
+  fields.set('#new-live-update-name', { value: 'Stale second update' });
+  fields.set('input[name="new-live-update-kind"]:checked', { value: 'hotfix' });
+  fields.set('#new-live-update-error', { textContent: '' });
+  mc(0);
+  assert.equal(state.releasePlans.length, 1);
+  assert.equal(state.releasePlans[0].name, 'Already started');
+  assert.match(fields.get('#new-live-update-error').textContent, /already in planning/);
 });
 
 test('readiness rings appear in Release Planner only after creating the update and route to five tabs', t => {
