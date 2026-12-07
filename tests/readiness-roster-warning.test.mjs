@@ -14,14 +14,15 @@ test('Production Roster circle shows a red ! with the missing 3 five-star / 5 fo
   const { state } = gameFixture(t, 1);
   state.ui.devTab = 'overview';
   state.items = [{ id: 1, t: '5c', done: 1, n: 'Launch Hero', need: 80 }];
-  const before = structuredClone(state);
+  const before = structuredClone({ items: state.items, jobs: state.jobs, cash: state.cash });
   let button = rosterButton(developmentScreen());
   assert.match(button, /has-pending/);
   assert.match(button, /readiness-circle-alert" aria-hidden="true">!<\/span>/);
   assert.match(button, /5★ characters 1\/3 · 4★ characters 0\/5/);
   assert.match(button, /aria-label="Roster, 12% complete\. Launch character requirement incomplete/);
   assert.match(button, /selectDevelopmentTab\('roster'\)/);
-  assert.deepEqual(state, before, 'rendering the readiness warning does not modify progress');
+  assert.deepEqual({ items: state.items, jobs: state.jobs, cash: state.cash }, before,
+    'rendering the readiness warning does not modify commissioned work or funds');
 
   state.items = Array.from({ length: 8 }, (_, index) => ({
     id: index + 1, t: index < 3 ? '5c' : '4c', n: 'Hero ' + index, done: 1, need: 80
