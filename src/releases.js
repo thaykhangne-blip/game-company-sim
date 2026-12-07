@@ -157,4 +157,4 @@ function migrateReleaseState(state) {
 }
 
 export { RELEASE_REWARDS, migrateReleaseState, recordRelease, initialLaunchRelease,
-  recordPlayerReview, currentGameVersion };
+  recordPlayerReview, currentGameVersion, nextVersion };
