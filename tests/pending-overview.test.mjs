@@ -86,16 +86,15 @@ test('roster and live updates show separate pending marks without marking unrela
   state.jobs['u:3'] = { need: 12, prog: 0, lb: 'Quality patch',
     stages: [{ name: 'Triage', role: 'eng', need: 12, approved: false }] };
   const pending = pendingDesignTabs(state);
-  assert.equal(pending.roster, 1);
-  assert.equal(pending.live, 1);
+  assert.equal(pending.live, 2, 'live stages for roster and updates share the parent indicator');
   assert.equal(pending.overview, undefined);
   assert.equal(pending.economy, undefined);
   const roster = state.jobs['r:7'];
   roster.stages[0].approved = true;
-  assert.equal(pendingDesignTabs(state).roster, undefined);
+  assert.equal(pendingDesignTabs(state).live, 1);
   roster.stages[0].approved = false;
   roster.prog = roster.need;
-  assert.equal(pendingDesignTabs(state).roster, undefined);
+  assert.equal(pendingDesignTabs(state).live, 1);
 });
 
 test('pre-production uses compact readiness checks; post-production keeps QA, marketing and launch controls below circles', t => {
@@ -150,18 +149,20 @@ test('Development drops Updates ring and Live Operations owns version packaging'
   R();
   let html = fields.get('#main').innerHTML;
   assert.doesNotMatch(html, /data-readiness-tab="updates"/);
+  state.ui.liveTab = 'releases';
   assert.match(liveScreen(), /NEXT VERSION/);
   assert.match(liveScreen(), /Package version/);
-  assert.match(html, /Your released game/);
+  assert.match(html, /Development archive/);
   assert.match(html, /Open Live Operations/);
-  assert.match(liveScreen(), /Research/);
-  assert.match(liveScreen(), /Check player health/);
+  state.ui.liveTab = 'overview';
+  assert.match(liveScreen(), /Live performance/);
+  assert.match(liveScreen(), /View production readiness/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.doesNotMatch(html, /Detailed task list|overview-task-pipeline|stage-list|Aspect summary/);
   state.jobs = {};
   state.releasePlans = [];
   R();
   html = fields.get('#main').innerHTML;
-  assert.match(liveScreen(), /Start development/);
-  assert.match(html, /Studio resources/);
+  assert.match(liveScreen(), /View production readiness/);
+  assert.match(html, /Original game design/);
 });
