@@ -129,7 +129,7 @@ function financeScreen() {
     state.ui.financeTab : 'overview';
   const nav = '<div class="subnav" role="group" aria-label="Finance sections">' +
     FINANCE_TABS.map(([id, name]) => '<button type="button" class="subnav-button ' +
-      (selected === id ? 'active' : '') + '" aria-pressed="' + (selected === id) +
+      (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) +
       '" onclick="selectFinanceTab(\'' + id + '\')">' + name + '</button>').join('') + '</div>';
   return '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
     '<p class="mu">Revenue, costs, profit, losses and interest — all in one place.</p></div></header>' +
