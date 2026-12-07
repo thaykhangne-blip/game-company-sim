@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { inlineAdvisor } from './advisor-ui.js';
 import { esc, $f } from './utils.js';
 import { YEAR_DAYS, MONTH_DAYS, SAVINGS_APR, dayYear, gameDate,
   financeYear, financeLifetime, financePeriod } from './finance-model.js';
