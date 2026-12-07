@@ -87,7 +87,7 @@ test('roster and live updates show separate pending marks without marking unrela
     stages: [{ name: 'Triage', role: 'eng', need: 12, approved: false }] };
   const pending = pendingDesignTabs(state);
   assert.equal(pending.roster, 1);
-  assert.equal(pending.updates, 1);
+  assert.equal(pending.live, 1);
   assert.equal(pending.overview, undefined);
   assert.equal(pending.economy, undefined);
   const roster = state.jobs['r:7'];
