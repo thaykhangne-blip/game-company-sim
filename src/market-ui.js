@@ -3,12 +3,108 @@ import { esc, $f } from './utils.js';
 import { dayYear, gameDate } from './finance-model.js';
 import { MARKET_STUDIOS, marketTrend, studioRankings, competitorCalendar, marketPeriod } from './market-model.js';
 import { currentGameVersion } from './releases.js';
+import { rivalBanners, marketCompetition } from './market-competition.js';
 
-const MARKET_TABS = [['ranking', 'Ranking'], ['releases', 'Releases / updates'], ['trends', 'Consumer trends']];
+const MARKET_TABS = [['ranking', 'Ranking'], ['releases', 'Releases / updates'],
+  ['banners', 'Rival banners'], ['trends', 'Consumer trends']];
 const VIEW_OPTIONS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
 const themeName = name => ({
   fantasy: 'Fantasy', space: 'Space', urban: 'Urban', 'dark-fantasy': 'Dark fantasy'
 })[name] || name || 'Not chosen';
+function marketSharePanel(state) {
+  const model = marketCompetition(state);
+  const history = (state.market?.shareHistory || []).slice(-56);
+  const peak = Math.max(1, model.sharePercent, ...history.map(point => point.share));
+  const coordinates = history.map((point, index) =>
+    [Math.round(12 + (history.length > 1 ? index / (history.length - 1) : .5) * 456),
+      Math.round(98 - 83 * point.share / peak)]);
+  const line = coordinates.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
+  return '<section class="c workspace-panel market-share-panel"><div class="workspace-header"><div>' +
+    '<h3>Your market position</h3><p class="mu">Estimated share of active players across your game and seven fictional rivals.</p></div>' +
+    '<button type="button" class="bt" onclick="selectMarketTab(\'banners\')">View rival banners</button></div>' +
+    '<div class="market-share-stats"><div><small>Audience share</small><strong>' +
+      model.sharePercent.toFixed(2) + '%</strong></div>' +
+      '<div><small>Audience rank</small><strong>#' + model.rank + ' of ' + model.rankTotal + '</strong></div>' +
+      '<div><small>Competitive pressure</small><strong>' + model.level.toFixed(1) + ' / 8</strong></div></div>' +
+    (coordinates.length > 1 ? '<div class="market-share-chart"><svg role="img" viewBox="0 0 480 120" ' +
+      'aria-label="Market audience share over the last ' + history.length + ' recorded game days">' +
+      '<path class="market-share-guide" d="M12 98 H468"/>' +
+      '<path class="market-share-line" d="' + line + '" fill="none" stroke-width="2.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<div class="market-share-chart-labels"><small>Day ' + (history[0].day + 1) +
+      '</small><small>Day ' + (history.at(-1).day + 1) + '</small></div></div>' :
+      '<p class="mu">The daily market share trend appears after your game has been live for two days.</p>') +
+    '<p class="market-footnote">Audience estimates use the fictional rivals’ simulated sales as a scale. ' +
+      'Competitor launches and campaigns affect your acquisition and retention; this is not a real-world market share measurement.</p></section>';
+}
+function marketBanners(state) {
+  const view = VIEW_OPTIONS.some(([id]) => state.ui?.marketView === id) ? state.ui.marketView : 'month';
+  const today = state.d;
+  const focus = Number.isSafeInteger(state.ui?.marketFocusDay) && state.ui.marketFocusDay >= 0 ?
+    state.ui.marketFocusDay : today;
+  const period = marketPeriod(view, focus), all = rivalBanners(period.from, period.to, today);
+  const position = marketCompetition(state);
+  const ownTheme = state.g?.theme;
+  const limit = view === 'year' ? 30 : 100;
+  const list = all.slice(0, limit);
+  return '<section class="c workspace-panel market-calendar market-rival-banners"><div class="workspace-header">' +
+    '<div><h3>Competing banner schedules</h3>' +
+    '<p class="mu">Track fictional rivals’ limited characters, signature weapons and reruns. Active banners compete for players.</p></div>' +
+    '<button type="button" class="bt" onclick="resetMarketPeriod()">Jump to today</button></div>' +
+    '<div class="market-calendar-toolbar"><div class="market-view-switch" role="group" aria-label="Rival banner calendar view">' +
+    VIEW_OPTIONS.map(([id,label]) => '<button type="button" class="bt ' + (id === view ? 'on' : '') +
+      '" aria-pressed="' + (id === view) + '" onclick="setMarketView(\'' + id + '\')">' + label + '</button>').join('') +
+    '</div><div class="market-period-navigation"><button type="button" class="bt" onclick="moveMarketPeriod(-1)"' +
+    (period.from === 0 ? ' disabled' : '') + ' aria-label="Previous ' + view + '">‹</button>' +
+    '<strong>' + esc(period.label) + '</strong>' +
+    '<button type="button" class="bt" onclick="moveMarketPeriod(1)"' +
+    (period.from > today + 2 * 336 ? ' disabled' : '') + ' aria-label="Next ' + view + '">›</button>' +
+    '</div></div>' +
+    '<div class="market-calendar-stats"><span>' + all.length + ' campaigns</span>' +
+    '<span>' + all.filter(event => event.status === 'active').length + ' active</span>' +
+    '<span>' + all.filter(event => ownTheme && event.theme === ownTheme).length +
+      ' in your setting</span></div>' +
+    (list.length ? '<div class="market-event-list">' + list.map(event =>
+      '<article class="market-event market-rival-banner is-' + event.status + '">' +
+      '<div class="market-event-date"><b>' + esc(gameDate(event.startDay)) + '</b>' +
+        '<span>Through ' + esc(gameDate(event.endDay)) + '</span></div>' +
+      '<div><h4>' + esc(event.title) + '</h4><p>' + esc(event.studio) + ' · ' + esc(event.game) +
+      (ownTheme && event.theme === ownTheme ? ' · Competes for your setting' : '') + '</p></div>' +
+      '<span class="market-event-kind">' + (event.status === 'active' ? '● Active · ' : '') +
+      esc(event.kind === 'weapon' ? 'Weapon' : event.kind === 'special' ? 'Special' :
+        event.kind === 'rerun' ? 'Rerun' : 'Limited') + '</span></article>').join('') + '</div>' :
+      '<div class="empty-state"><p>No rival banner overlaps this period.</p></div>') +
+    (all.length > limit ? '<p class="mu">Showing the first ' + limit + ' of ' + all.length +
+      ' campaigns. Switch to Month for the full schedule.</p>' : '') +
+    '<div class="market-competition-response"><h4>What to do next</h4><p>' +
+      esc(position.recommendation) + '</p>' +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
+      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
+      '\')">Open Live Operations</button></div>' +
+    '<p class="market-footnote">These fictional schedules are deterministic and use the game’s own time scale. ' +
+      'Competing banners lower new-player acquisition and increase churn while active; recent studio updates and banners offset some of that pressure.</p></section>';
+}
+function marketCompetitionDetails(state) {
+  const info = marketCompetition(state);
+  const percentage = fraction => Math.round((1 - fraction) * 100);
+  return '<section class="c workspace-panel market-competition-panel"><div class="workspace-header">' +
+    '<div><h3>Competitive pressure</h3><p class="mu">Understand how rival launches and banners affect your players.</p></div>' +
+    '<span class="research-status">' + info.level.toFixed(1) + ' / 8 pressure</span></div>' +
+    '<div class="market-share-stats"><div><small>Rival updates (14 days)</small><strong>' + info.launches.length + '</strong></div>' +
+    '<div><small>Active rival banners</small><strong>' + info.banners.length + '</strong></div>' +
+    '<div><small>Defensive response</small><strong>' + Math.round(info.response * 100) + '%</strong></div></div>' +
+    '<p class="mu">Estimated impact: <strong>' + percentage(info.acquisitionMultiplier) +
+      '% fewer new players</strong> and <strong>' + Math.round((info.churnMultiplier - 1) * 100) +
+      '% more churn</strong> from competition alone, before other satisfaction and marketing effects.</p>' +
+    (info.strongest ? '<p class="mu">Largest current competitor: <b>' +
+      esc(info.strongest.studio) + '</b> · ' +
+      esc(info.strongest.title) + '</p>' : '') +
+    '<div class="market-competition-response"><h4>Recommended response</h4>' +
+      '<p>' + esc(info.recommendation) + '</p>' +
+      '<button type="button" class="bt" onclick="selectLiveTab(\'' +
+      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
+      '\')">Go to Live Operations</button></div></section>';
+}
 function marketRanking(state) {
   const currentYear = dayYear(state.d);
   const year = Number.isSafeInteger(state.ui?.marketRankingYear) && state.ui.marketRankingYear > 0 ?
@@ -30,6 +126,7 @@ function marketRanking(state) {
       '</strong><span>Excludes savings interest</span></div>' +
       '<div><small>Year status</small><strong>' + (year === currentYear ? 'In progress' : 'Completed') +
       '</strong><span>12 months per game year</span></div></div>' +
+    marketSharePanel(state) +
     '<div class="market-ranking-list" role="list" aria-label="Studio ranking by annual revenue">' +
     rankings.map(row => '<article role="listitem" class="market-ranking-row ' + (row.player ? 'is-player' : '') +
       '"><span class="market-rank-number">' + row.rank + '</span><div class="market-rank-info"><b>' +
@@ -93,7 +190,9 @@ function marketTrends(state) {
     '<div class="market-trend-feature"><div class="market-trend-icon">✦</div><div>' +
       '<small>Most requested content</small><h3>' + esc(trend.contentLabel) + '</h3><p>' +
         esc(trend.contentReason) + '</p>' +
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'projects\')">Plan a ' +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
+      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
+      '\')">Plan a ' +
         esc(trend.content === 'patch' ? 'quality patch' : trend.content === 'event' ?
           'seasonal event' : trend.content === 'chapter' ? 'story chapter' : 'new feature') +
         '</button></div></div>' +
@@ -115,7 +214,8 @@ function marketTrends(state) {
       esc(trend.nextContentLabel) + '</b>.</p><button class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Open release planner</button></div></div>' +
     '<p class="market-footnote">' + esc(trend.confidence) +
-    '. Trends change each in-game month and do not guarantee revenue or success.</p></section>';
+    '. Trends change each in-game month and do not guarantee revenue or success.</p></section>' +
+    marketCompetitionDetails(state);
 }
 function marketScreen() {
   const state = runtime.S, selected = MARKET_TABS.some(([id]) => id === state.ui?.marketTab) ?
@@ -129,6 +229,7 @@ function marketScreen() {
       'onclick="selectMarketTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
     '</nav><div class="market-screen">' +
     (selected === 'releases' ? marketCalendar(state) :
+      selected === 'banners' ? marketBanners(state) :
       selected === 'trends' ? marketTrends(state) : marketRanking(state)) + '</div>';
 }
-export { MARKET_TABS, marketScreen, marketRanking, marketCalendar, marketTrends };
+export { MARKET_TABS, marketScreen, marketRanking, marketCalendar, marketBanners, marketTrends, marketSharePanel, marketCompetitionDetails };
