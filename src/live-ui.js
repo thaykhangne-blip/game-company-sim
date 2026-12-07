@@ -181,7 +181,7 @@ function projectProgressRow(item) {
   const action = item.category === 'updates' ? 'update' :
     ['characters', 'weapons'].includes(item.category) ? 'roster' :
       item.category === 'improvements' ? 'aspect' : 'qa';
-  const detail = action === 'aspect' ? "'" + item.area + "'" : '""';
+  const detail = action === 'aspect' ? "'" + item.area + "'" : "''";
   const callback = "openLiveProject('" + action + "'," + (item.id || 0) + "," + detail + ")";
   return '<button type="button" class="live-work-row" data-live-work-key="' + esc(item.key) +
     '" onclick="' + callback + '" aria-label="' + esc(item.name + ', ' + item.percent + '% complete. ' + item.status) + '">' +
