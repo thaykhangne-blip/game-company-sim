@@ -64,7 +64,7 @@ function unlockResearch(state, id) {
 
 function canDevelopLive(state, kind) {
   if (state?.ph !== 3) return [1, 2].includes(state?.ph) && ['character', 'weapon', 'roster'].includes(kind);
-  if (kind === 'patch' || kind === 'improvement') return true;
+  if (kind === 'patch' || kind === 'improvement' || kind === 'cosmetic') return true;
   const required = requiredResearch(kind);
   return !!required && unlockedTopics(state)[required] === true;
 }
