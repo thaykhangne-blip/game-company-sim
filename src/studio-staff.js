@@ -15,7 +15,7 @@ const STAFF_ROLES = [
 
 const FACILITIES = [
   { id: 'office', name: 'Studio office', maxLevel: 3, baseCost: 25000, upkeepPerLevel: 750,
-    description: 'Each level adds eight staff places and raises every role limit by two.' },
+    description: 'Each level adds eight staff places and raises standard role limits by two. The studio can still hire only one Game advisor.' },
   { id: 'training', name: 'Training room', maxLevel: 3, baseCost: 18000, upkeepPerLevel: 400,
     description: 'Each level adds one simultaneous employee training slot. The studio starts with one slot.' },
   { id: 'qa', name: 'QA lab', maxLevel: 3, baseCost: 22000, upkeepPerLevel: 600,
