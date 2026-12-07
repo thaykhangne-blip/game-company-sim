@@ -46,7 +46,7 @@ function planCard(plan) {
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
-  const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind);
+  const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
@@ -218,7 +218,7 @@ function openReleasePlanEditor(id, selectedKey) {
   }).join('');
   const body = releasePackageEditor({
     plan, token: session.token, refresh, contentOptions,
-    version: previewReleaseVersion(state, selected, plan?.updateKind)
+    version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump)
   });
   modal(plan ? 'Edit release plan' : 'Draft a release', body, [['Save draft', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
@@ -238,7 +238,7 @@ function refreshReleasePlanEditor(token) {
   const qaReset = !!session.plan && !sameSelection(draft.contentKeys, session.plan.contentKeys);
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
-  const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind);
+  const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
   const preview = $('#release-plan-preview');
