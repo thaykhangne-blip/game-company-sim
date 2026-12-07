@@ -10,6 +10,7 @@ import { rosterCard } from '../src/roster-production-ui.js';
 import { validSignatureWeapons } from '../src/signature-weapons.js';
 import { modal, mc, mclose, setup } from '../src/ui.js';
 import { load } from '../src/storage.js';
+import { work } from '../src/simulation.js';
 import { esc, $f } from '../src/utils.js';
 
 const FRAMEWORK = {
@@ -710,4 +711,27 @@ test('quick presets apply to all stages without opening repeated configure dialo
   assert.equal(state.items.length, 2);
   assert.ok(state.jobs['r:' + state.items[0].id].stages.every(stage => stage.approved));
   assert.ok(state.jobs['r:' + state.items[1].id].stages.every(stage => stage.approved));
+});
+
+test('the bundled hero and signature weapon finish work and independent QA without stage configuration', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4c');
+  fields.get('#rn').value = 'Iona';
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#r-add-signature').checked = true;
+  toggleHeroSignature('4c');
+  mc(0);
+  const [hero, signature] = state.items;
+  assert.ok(hero && signature);
+  const afterCommission = state.cash;
+  for (let week = 0; (!hero.done || !signature.done) && week < 100; week++) {
+    state.d += 7;
+    work();
+  }
+  assert.equal(hero.done, 1, 'hero becomes usable without separate stage approvals');
+  assert.equal(signature.done, 1, 'weapon becomes usable without separate stage approvals');
+  assert.equal(state.cash, afterCommission, 'QA completion never bills stage upgrades again');
+  assert.ok(hero.production.stages.every(stage => stage.qualityTest?.status === 'passed'));
+  assert.ok(signature.production.stages.every(stage => stage.qualityTest?.status === 'passed'));
+  assert.equal(validSignatureWeapons(state), true);
 });
