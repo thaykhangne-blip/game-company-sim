@@ -107,13 +107,75 @@ test('hotfix numbering stays 1.0.1 even with feature-like content; major numberi
   assert.equal(validReleasePlanningState(state), true);
 });
 
+test('major milestone choice upgrades 1.4.0 to 2.0.0 instead of 1.5.0 and persists through publication', t => {
+  const { state, fields } = gameFixture(t, 3);
+  state.releases = [{ id: 1, key: 'launch', version: '1.4.0', type: 'launch', day: 0 }];
+  state.releaseId = 1;
+  assert.equal(nextVersion(state, 'event'), '1.5.0');
+  assert.equal(nextVersion(state, 'generation'), '2.0.0');
+  assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.4.1','1.5.0','2.0.0']);
+  assert.equal(openNewLiveUpdate(), true);
+  assert.match(fields.get('#md').innerHTML, /v2\.0\.0/);
+  fields.set('#new-live-update-name', { value: 'Chapter Two' });
+  fields.set('input[name="new-live-update-kind"]:checked', { value: 'generation' });
+  mc(0);
+  const plan = state.releasePlans[0];
+  assert.equal(plan.updateKind, 'major');
+  assert.equal(plan.versionBump, 'generation');
+  assert.equal(previewReleaseVersion(state, [], plan.updateKind, plan.versionBump), '2.0.0');
+  assert.match(liveProjectDashboard(state), /v2\.0\.0/);
+  assert.equal(saveReleasePlan(state, { name: plan.name, contentKeys: [],
+    versionBump: 'minor' }, plan.id).ok, false, 'a drafted milestone version cannot be silently changed');
+  assert.equal(validReleasePlanningState(state), true);
+  assert.equal(load(JSON.stringify(state)), true);
+  const restored = runtime.S.releasePlans[0];
+  assert.equal(restored.versionBump, 'generation');
+  const key = preparedPatch(runtime.S);
+  assert.equal(saveReleasePlan(runtime.S, { name: restored.name,
+    contentKeys: [key] }, restored.id).ok, true);
+  finishQA(runtime.S, restored);
+  const published = publishReleasePlan(runtime.S, restored.id);
+  assert.equal(published.ok, true, published.error);
+  assert.equal(published.release.version, '2.0.0');
+  assert.equal(published.plan.version, '2.0.0');
+  assert.equal(published.release.versionBump, 'generation');
+  assert.equal(currentGameVersion(runtime.S), '2.0.0');
+  assert.equal(nextVersion(runtime.S, 'event'), '2.1.0');
+  assert.equal(validReleasePlanningState(runtime.S), true);
+});
+
+test('version jumps reject invalid or hotfix requests without touching state', t => {
+  const { state } = gameFixture(t, 3);
+  const original = JSON.stringify(state);
+  for (const [kind, bump] of [
+    ['hotfix', 'generation'], ['major', 'minor'], ['major', 'not-real']
+  ]) {
+    assert.equal(createUpdatePlan(state, 'Invalid jump', kind, bump).ok, false);
+    assert.equal(JSON.stringify(state), original);
+  }
+  const plan = createUpdatePlan(state, 'Minor road map', 'major');
+  assert.equal(plan.ok, true);
+  assert.equal(plan.plan.versionBump, undefined);
+  assert.equal(previewReleaseVersion(state, [], plan.plan.updateKind, plan.plan.versionBump), '1.1.0');
+  const saved = JSON.stringify(state);
+  assert.equal(saveReleasePlan(state, { name: plan.plan.name, contentKeys: [],
+    versionBump: 'generation' }, plan.plan.id).ok, false);
+  assert.equal(JSON.stringify(state), saved);
+  const invalidSave = structuredClone(state);
+  invalidSave.releasePlans[0].versionBump = 'generation';
+  invalidSave.releasePlans[0].updateKind = 'hotfix';
+  assert.equal(validReleasePlanningState(invalidSave), false);
+});
+
 test('the Overview creation modal chooses update type and navigates to Release Planner', t => {
   const { state, fields } = gameFixture(t, 3);
-  assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.0.1','1.1.0']);
+  assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.0.1','1.1.0','2.0.0']);
   assert.match(liveOverview(state), /openNewLiveUpdate\(\)/);
   assert.equal(openNewLiveUpdate(), true);
   assert.match(fields.get('#md').innerHTML, /Small hotfix/);
   assert.match(fields.get('#md').innerHTML, /Major update/);
+  assert.match(fields.get('#md').innerHTML, /Next generation/);
+  assert.match(fields.get('#md').innerHTML, /v2\.0\.0/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
   fields.set('#new-live-update-name', { value: 'The grand return' });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
