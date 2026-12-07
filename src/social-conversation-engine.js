@@ -187,7 +187,8 @@ function contextualReply(state, post, index) {
   // a smaller sentiment pool adds personality.
   const templates = studioBank
     ? [...studioBank.general, ...studioBank[mood]]
-    : [...TOPIC_COMMENT_DATABASE[topic], ...MOOD_COMMENT_DATABASE[mood]];
+    : index < 5 ? TOPIC_COMMENT_DATABASE[topic]
+      : [...TOPIC_COMMENT_DATABASE[topic], ...MOOD_COMMENT_DATABASE[mood]];
   const seenHere = new Set((post.replies || []).map(reply => reply.text));
   const seenRecently = new Set((state.posts || []).slice(0, 16)
     .flatMap(entry => Array.isArray(entry?.replies) ? entry.replies : [])
