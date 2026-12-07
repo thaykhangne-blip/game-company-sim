@@ -237,13 +237,11 @@ try {
   assert.match(motionIntro.firstKey, /live:mau:week:/);
   await waitFor(() => evaluate('document.querySelector("[data-motion-axis=height]")?.style.height === "33%"'),
     'live chart values animate to their real heights');
-  const rerenderMotion = await evaluate('(() => { const before = [...document.querySelectorAll("[data-motion-axis=height]")].map(el => [el.dataset.motionChart,el.style.height]);' +
-    ' const histBefore = window.runtime.S.hist.map(row => [row.mau,row.rev]); window.R(); return {' +
+  const rerenderMotion = await evaluate('(() => { window.R(); return {' +
     ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
     ' height: document.querySelector("[data-motion-axis=height]")?.style.height,' +
-    ' before: before.slice(0,4), after: [...document.querySelectorAll("[data-motion-axis=height]")].slice(0,4).map(el => [el.dataset.motionChart,el.style.height]),' +
-    ' hist: histBefore, speed: window.runtime.speed }; })()');
-  console.log('Motion redraw diagnostics:', JSON.stringify(rerenderMotion));
+    ' uniqueKeys: new Set([...document.querySelectorAll("[data-motion-axis=height]")].map(el => el.dataset.motionChart)).size }; })()');
+  assert.equal(rerenderMotion.uniqueKeys, 6, 'weekly chart bars need separate stable animation IDs');
   assert.equal(rerenderMotion.entered, false, 'regular simulation redraws do not replay page entrances');
   assert.equal(rerenderMotion.height, '33%', 'an unchanged chart does not restart at zero');
   const reducedChart = await evaluate('(() => { window.runtime.S.settings.reducedMotion = true;' +
