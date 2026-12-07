@@ -171,8 +171,9 @@ test('launch roster ring requires three completed 5-star and five completed 4-st
   const { state } = gameFixture(t, 1);
   state.items = [];
   state.jobs = {};
+  let nextId = 1;
   const make = (type, count, done = 1) => Array.from({ length: count }, (_, index) =>
-    ({ id: 1 + state.items.length + index, t: type, n: type + ' ' + index, done, need: 20 }));
+    ({ id: nextId++, t: type, n: type + ' ' + index, done, need: 20 }));
   let board = readinessSnapshot(state);
   let tile = find(board, 'roster');
   assert.equal(tile.percent, 0);
