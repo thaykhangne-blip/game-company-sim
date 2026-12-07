@@ -29,6 +29,29 @@ test('readiness snapshots always include exactly the ten Development destination
   assert.equal(unplanned.percent, 83);
 });
 
+test('pre-production Story and Gameplay rings require their own concept selection and investment', t => {
+  const { state } = gameFixture(t, 0);
+  state.g = { n: 'New studio', logo: '⭐', col: '#7c5cff', mon: 1, theme: null, mechanics: null };
+  let board = readinessSnapshot(state);
+  assert.equal(find(board, 'story').percent, 50, 'budget alone is only half of Story readiness');
+  assert.equal(find(board, 'gameplay').percent, 50, 'budget alone is only half of Gameplay readiness');
+  assert.equal(find(board, 'story').status, 'Choose world theme');
+  assert.equal(find(board, 'gameplay').status, 'Choose RPG mechanics');
+  assert.equal(board.ready, 4);
+  state.g.theme = 'urban';
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'story').percent, 100);
+  assert.equal(find(board, 'gameplay').percent, 50);
+  state.g.mechanics = 'adventure-rpg';
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'story').percent, 100);
+  assert.equal(find(board, 'gameplay').percent, 100);
+  assert.equal(board.ready, 6);
+  delete state.inv.story;
+  assert.equal(find(readinessSnapshot(state), 'story').percent, 50,
+    'world theme selection does not substitute for the Story investment plan');
+});
+
 test('production rings show real stage work, Gacha approvals and weighted roster progress', t => {
   const { state } = gameFixture(t, 1);
   state.gacha = null;
