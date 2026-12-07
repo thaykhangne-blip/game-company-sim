@@ -202,7 +202,7 @@ function askStudioAdvisor(context, target = '') {
   const recommendation = data.recommendation, note = summarize(context, data);
   const message = appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name,
     skill: status.skill, context, title: note.title, text: note.reason,
-    details: note.details, steps: note.steps });
+    details: note.details, steps: note.steps, actionTab: note.nextTab });
   const canApply = !['marketing','updates','research'].includes(context) &&
     (context !== 'banner' || !!recommendation.pool?.length);
   // Historical advice is always preserved, but an Apply action belongs only to
@@ -279,7 +279,7 @@ function advisorChatAnswer(question) {
   appendAdvisorChat(state, { role: 'player', name: 'You', text: input });
   appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name, skill: status.skill,
     context: 'chat', title: reply.title, text: reply.reason, details: reply.details,
-    steps: reply.steps });
+    steps: reply.steps, actionTab: reply.nextTab });
   lastAdvice = null;
   advisorChatApplyMessage(null);
   save();
