@@ -18,6 +18,7 @@ import { work, live, week, tick, social } from '../src/simulation.js';
 import { save, load } from '../src/storage.js';
 import { commission } from '../src/roster.js';
 import { saveGacha, schedBan } from '../src/gacha.js';
+import { saveBanner } from '../src/banners.js';
 import { configureRosterStage, refreshRosterStageQuote } from '../src/roster-production-ui.js';
 import { mc, stageView } from '../src/ui.js';
 import { unlockResearch } from '../src/research.js';
@@ -576,7 +577,10 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   fields.set('#bi', { value: String(state.items[0].id) });
   fields.set('#bs', { value: String(state.lw) });
   fields.set('#bw', { value: '3' });
-  assert.equal(schedBan(), true, 'the launch banner is planned in post-production');
+  assert.equal(schedBan(), true, 'an optional timed banner is planned in post-production');
+  const required = saveBanner(state, { kind: 'standard', name: 'Permanent launch banner',
+    pool: [state.items[0].id], s: state.lw, w: null });
+  assert.equal(required.ok, true, required.error);
   for (let day = 0; day < 8 && state.ph !== 3; day++) tick();
   assert.equal(state.ph, 3);
   assert.ok(state.cash > 0, 'baseline presets should leave an affordable launch runway');
