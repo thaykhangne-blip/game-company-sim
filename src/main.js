@@ -8,7 +8,7 @@ import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCom
   setCharacterOrigin, chooseCharacterBase } from './roster.js';
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
-import { save, load, dataModal } from './storage.js';
+import { save, load, startupLoad, dataModal } from './storage.js';
 import { mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
@@ -146,7 +146,7 @@ function resetMarketPeriod() {
 }
 Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
-if(!load())init();
+if(!startupLoad())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);
 R();hud();
