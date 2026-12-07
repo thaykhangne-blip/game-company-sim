@@ -131,11 +131,28 @@ try {
     throw new Error(error.message + '; keyboard trace: ' +
       JSON.stringify(await evaluate('window.__keyboardTrace')));
   }
-  await evaluate('document.querySelector("#gn").value = "Browser Smoke RPG";' +
+  const identityFields = await evaluate('({ company: !!document.querySelector("#studio-name"),' +
+    ' ceo: !!document.querySelector("#ceo-name"), game: !!document.querySelector("#gn"),' +
+    ' companyLimit: document.querySelector("#studio-name")?.maxLength,' +
+    ' ceoLimit: document.querySelector("#ceo-name")?.maxLength })');
+  assert.deepEqual(identityFields, { company: true, ceo: true, game: true, companyLimit: 40, ceoLimit: 60 });
+  await evaluate('document.querySelector("#studio-name").value = "Nova & Aster Studios";' +
+    'document.querySelector("#ceo-name").value = "";' +
+    'document.querySelector("#gn").value = "Browser Smoke RPG"; window.mc(0)');
+  assert.equal(await evaluate('window.runtime.S.g === null'), true,
+    'blank CEO cannot silently create the game');
+  assert.match(await evaluate('document.querySelector("#studio-create-error")?.textContent'),
+    /company name, CEO name and game title/);
+  await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
     'document.querySelectorAll("#nav button").length === 7'), 'created game navigation');
+  assert.deepEqual(await evaluate('window.runtime.S.studio'),
+    { name: 'Nova & Aster Studios', ceo: 'Jordan Vale' });
+  assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
+  assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("Nova & Aster Studios")'), true);
+  assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
     true, 'new games open Development, not a stale saved workspace');
 
@@ -143,6 +160,19 @@ try {
   // not center headers and sub-navigation in a narrower 1700px column.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
+  const headings = await evaluate('({ h2: getComputedStyle(document.querySelector("#main h2")).color,' +
+    ' h3: getComputedStyle(document.querySelector("#main h3")).color,' +
+    ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
+    ' resources: document.querySelector("#main")?.textContent.includes("CEO Jordan Vale") })');
+  assert.equal(headings.colorToken, '#ffda81');
+  assert.equal(headings.h3, 'rgb(255, 218, 129)', 'h3 section headings use bright gold');
+  assert.notEqual(headings.h2, headings.h3, 'page headings remain visually distinct');
+  assert.equal(headings.resources, true, 'Development overview displays the CEO identity');
+  await mkdir('artifacts/browser-smoke', { recursive: true });
+  const studioScreenshot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/desktop-studio-gold-headings.png',
+    Buffer.from(studioScreenshot.data, 'base64'));
   const wideWorkspaces = await evaluate(`(() => {
     const tabs = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
     const layouts = tabs.map(tab => {
