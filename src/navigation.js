@@ -1,14 +1,14 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates'], ['live', 'Live Operations']
+  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'projects', 'releases', 'banners', 'health'];
+const LIVE_TAB_IDS = ['overview', 'projects', 'roster', 'releases', 'banners', 'health'];
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
@@ -29,10 +29,12 @@ function pendingDesignTabs(state = runtime.S) {
       end += stage.need;
       if (job.prog < end - 1e-8) {
         if (!stage.approved) {
-          const area = key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
-            key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'live' :
-            key === 'gacha' ? 'economy' : 'overview';
-          if (DEVELOPMENT_TABS.some(([id]) => id === area)) counts[area] = (counts[area] || 0) + 1;
+          const area = state.ph === 3 && /^(r:|u:|i:)/.test(key) ? 'live' :
+            key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
+              key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'live' :
+                key === 'gacha' ? 'economy' : 'overview';
+          if (area === 'live' || DEVELOPMENT_TABS.some(([id]) => id === area))
+            counts[area] = (counts[area] || 0) + 1;
         }
         break;
       }
@@ -45,14 +47,15 @@ function hasPendingDesign(state = runtime.S) {
 }
 
 function route(key) {
-  if (key === 'live') return { tab: 'dev', devTab: 'live' };
-  if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
+  if (key === 'live') return { tab: 'live' };
+  if (key === 'ros') return runtime.S?.ph === 3 ?
+    { tab: 'live', liveTab: 'roster' } : { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
   if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
-    { tab: 'dev', devTab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
+    { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
-  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'dev', devTab: 'live', liveTab: 'projects' } :
+  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'projects' } :
     { tab: 'dev', devTab: 'updates' };
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };
 }
@@ -78,11 +81,19 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
   if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = Math.floor((state.d || 0) / 336) + 1;
   if (state.ui.marketFocusDay != null && (!Number.isSafeInteger(state.ui.marketFocusDay) || state.ui.marketFocusDay < 0)) delete state.ui.marketFocusDay;
-  // Old live routes and Development → Updates/Banners become a single nested workspace.
-  if (state.ph === 3 && state.ui.tab === 'dev' && ['updates', 'banners'].includes(state.ui.devTab)) {
-    state.ui.liveTab = state.ui.devTab === 'updates' ? 'projects' : 'banners';
-    state.ui.devTab = 'live';
+  // Convert saved v0.9.5 Development → Live Operations destinations to the
+  // restored top-level Live workspace. Old Roster/Updates/Banners deep links
+  // must not reopen editable content in the now read-only Development archive.
+  if (state.ph === 3 && state.ui.tab === 'dev' &&
+      ['live', 'updates', 'banners', 'roster'].includes(state.ui.devTab)) {
+    const old = state.ui.devTab;
+    state.ui.liveTab = old === 'updates' ? 'projects' : old === 'banners' ? 'banners' :
+      old === 'roster' ? 'roster' : state.ui.liveTab;
+    state.ui.tab = 'live';
+    state.ui.devTab = 'overview';
   }
+  if (state.ph === 3 && state.ui.tab === 'live' && state.ui.liveTab === 'health')
+    state.ui.liveTab = 'overview';
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
   return state.ui;
@@ -106,8 +117,13 @@ function selectTab(key) {
 function selectDevelopmentTab(key) {
   const ui = normalizeNavigation();
   const destination = key === 'gacha' ? 'economy' : key;
-  if (runtime.S?.ph === 3 && (destination === 'updates' || destination === 'banners')) {
-    return selectLiveTab(destination === 'updates' ? 'projects' : 'banners');
+  if (runtime.S?.ph === 3) {
+    if (destination === 'overview' || destination === 'economy') {
+      ui.devTab = destination;
+      return selectTab('dev');
+    }
+    return selectLiveTab(destination === 'roster' ? 'roster' :
+      destination === 'banners' ? 'banners' : 'projects');
   }
   ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === destination) ? destination : 'overview';
   selectTab('dev');
@@ -122,8 +138,7 @@ function selectSocialTab(key) {
 function selectLiveTab(key) {
   const ui = normalizeNavigation();
   ui.liveTab = LIVE_TAB_IDS.includes(key) ? key : 'overview';
-  ui.devTab = 'live';
-  selectTab('dev');
+  selectTab('live');
 }
 function selectFinanceTab(key) {
   normalizeNavigation().financeTab = FINANCE_TAB_IDS.includes(key) ? key : 'overview';
