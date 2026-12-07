@@ -223,3 +223,33 @@ button.x-action:hover{background:#1d9bf022;color:#59b8f3}
   .store-hero-copy h2{font-size:19px}
 }
 html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .store-shell *{animation:none!important;transition:none!important}
+
+
+/* Studio campaign composer and version-sensitive ratings */
+.x-composer{padding:16px 18px;border-bottom:1px solid #30363b;background:#151b21}
+.x-compose-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.x-compose-top>div{display:grid;gap:3px}
+.x-compose-top strong{font-size:14px;color:#f3f7fa}
+.x-compose-top small{font-size:12px;color:#9eafbf}
+.x-compose-label{display:block;font-size:12px;font-weight:650;color:#cad4dc;margin:10px 0 6px}
+.x-composer select,.x-composer textarea{display:block;width:100%;font:inherit;font-size:13px;line-height:1.5;
+  background:#202831;color:#f0f4f8;border:1px solid #43525f;border-radius:12px;padding:10px;resize:vertical}
+.x-composer textarea:focus,.x-composer select:focus{outline:2px solid #1d9bf0;outline-offset:2px}
+.x-composer textarea::placeholder{color:#94a4b1}
+.x-compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.x-compose-bottom b{display:block;font-size:13px;color:#f4f7fa}
+.x-compose-bottom small{display:block;font-size:11px;color:#99aabb;margin-top:4px}
+.x-compose-submit{background:#1d9bf0;color:#fff;border:0;border-radius:999px;padding:9px 21px;
+  font-size:13px;font-weight:750;flex-shrink:0}
+.x-compose-submit:hover:not(:disabled){filter:brightness(1.15)}
+.x-compose-submit:disabled{cursor:not-allowed;opacity:.45}
+.x-compose-error{font-size:12px!important;color:#ff9ea8!important;margin:7px 0 0!important}
+.x-compose-footnote{font-size:11px;color:#95a6b5;margin:10px 0 0;line-height:1.5}
+.store-version-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  border-bottom:1px solid #e7e9ec;padding:12px 0 20px}
+.store-version-ratings>div{background:#f4f6fa;border-radius:13px;padding:14px;display:grid;gap:5px}
+.store-version-ratings small{font-size:10px;color:#84909b;font-weight:700;letter-spacing:.4px}
+.store-version-ratings strong{font-size:22px;color:#343a44}
+.store-version-ratings span{font-size:12px;color:#76828d}
+@media(max-width:540px){.x-composer{padding:12px 10px}.x-compose-top{gap:9px}
+ .store-version-ratings{gap:8px}.store-version-ratings>div{padding:10px}.store-version-ratings strong{font-size:18px}}
