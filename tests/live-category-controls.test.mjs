@@ -40,7 +40,7 @@ test('active improvement stages are displayed beside the top progress, not repea
     stages: [{ name: 'Planning', role: 'des', need: 10, approved: false }] };
   const html = tab(state, 'improvements');
   assert.match(html, /data-detail-key="live:improvement:gameplay"/);
-  assert.match(html, /Configure each production step in the progress card above/);
+  assert.match(html, /Manage stages in the progress card above/);
   assert.equal((html.match(/class="stage-list"/g) || []).length, 1);
 });
 
