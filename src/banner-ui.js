@@ -233,7 +233,7 @@ function releaseBannerChecklist(state) {
   return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
     '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
     (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
-    '</h3><p class="mu">You chose Yes for banners in ' + esc(selected.name) + '. Plan a banner below and link ' +
+    '</h3><p class="mu">Banners are enabled for ' + esc(selected.name) + '. Plan a banner below and link ' +
     'at least one valid lineup before publication. QA remains passed when the banner lineup changes.</p></div>' +
     '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Back to Release planner</button></div>' +
     '<div class="release-banner-candidates">' +
@@ -244,10 +244,10 @@ function releaseBannerChecklist(state) {
         '<button type="button" class="bt ' + (attached ? 'on' : '') +
         '" onclick="linkReleaseBanner(' + selected.id + ',' + banner.id + ',' + !attached + ')">' +
         (attached ? 'Remove from release' : 'Link to release') + '</button></div>';
-    }).join('') : '<p class="mu">No unstarted banners are available yet. Create one with the banner types below.</p>') +
+    }).join('') : '<p class="mu">No upcoming banners yet. Create one below.</p>') +
     '</div><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '">' +
-    (readiness.bannersReady ? 'Banner requirement completed. You can return to the planner and publish when the release week arrives.' :
-      'Banner requirement pending. Publication remains locked until you link a valid banner.') +
+    (readiness.bannersReady ? 'Banner setup complete. Return to Release Planner when ready.' :
+      'Add a banner before publishing this update.') +
     '</p></section>';
 }
 
@@ -266,16 +266,16 @@ function bannerScreen() {
   const planning = bannerPlanningStatus(state), live = activeBanners(state);
   const banners = [...state.bans].sort((a, b) => a.s - b.s || a.id - b.id);
   const notice = state.ph === 2 ? '<p>Plan your launch lineup before release. Banners are optional: your game can launch with an empty lineup.</p>' :
-    '<p>New release banners unlock only after the update passes Release QA and you choose Yes to include banners in Release Planner. Existing live banners continue running.</p>';
+    '<p>Pass Release QA and select Yes for banners in Release Planner to make changes.</p>';
   const gate = planning.editable ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
-  return releaseBannerChecklist(state) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Manage your standard, limited and weapon banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
-    '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
+    '<p class="mu">Different banner types can run together. New banners cost ' + $f(C.bannerCost) +
     '; eligible edits are free. Rates use the approved gacha system.</p>' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '<section class="banner-new-planner" aria-label="Plan a new banner">' +
