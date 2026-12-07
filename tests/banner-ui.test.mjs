@@ -144,7 +144,10 @@ test('planning explains production and launch-date gates without making banners 
   state.lw = 4;
   const html = bannerScreen();
   for (const label of ['Standard banner', 'Limited banner', 'Weapon banner', 'Beginner banner']) assert.ok(html.includes(label));
-  assert.match(html, /Planning window open/);
+  assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
+  assert.match(html, /<section class="banner-new-planner" aria-label="Plan a new banner">/);
+  assert.doesNotMatch(html, /<details class="banner-new-planner"/);
+  assert.equal((html.match(/onclick="openBannerEditor\(null,/g) || []).length, 4);
   assert.equal(state.bans.length, 0);
 });
 
