@@ -104,6 +104,12 @@ function transferStudioSavings(direction) {
   R(); hud();
   return result.ok;
 }
+function setFinanceRevenueView(view) {
+  if (!['day', 'month', 'year'].includes(view)) return false;
+  runtime.S.ui ||= {};
+  runtime.S.ui.financeRevenueView = view;
+  R(); return true;
+}
 function setFinanceLedgerYear(year) {
   if (!Number.isSafeInteger(year) || year < 0 || year > dayYear(runtime.S.d)) return false;
   runtime.S.ui.financeLedgerYear = year; R(); return true;
