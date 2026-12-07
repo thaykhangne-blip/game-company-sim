@@ -100,6 +100,8 @@ test('live, market and audience charts expose stable per-series identifiers for 
 
 test('screen navigation animates once; regular rerenders and reduced-motion setting do not', t => {
   const { state, fields } = gameFixture(t,3);
+  // The shared game fixture defaults to OS-reduced motion for older tests.
+  globalThis.matchMedia = () => ({ matches: false });
   state.ui = { tab: 'live', liveTab: 'overview' };
   runtime.tab = 'live';
   const classes = new Set(), main = fields.get('#main');
