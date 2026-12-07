@@ -208,4 +208,4 @@ function releasedUpdatesScreen() {
         updatePipeline(update) + '</details>';
     }).join('') : '<section class="c empty-state"><p>No updates have been released yet. Published updates will appear here automatically.</p></section>');
 }
-export { updatesScreen, updatePipeline, releasedUpdatesScreen, eventPresetCards, cosmeticPresetCards };
+export { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards, cosmeticPresetCards };
