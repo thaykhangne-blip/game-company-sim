@@ -709,7 +709,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .roster-tier-label{font-weight:700;font-size:13px}
 .roster-tier-picker{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 5px}
 .roster-tier-option{position:relative;flex:1 1 95px;min-width:0;cursor:pointer}
-.roster-tier-option input[type="radio"]{position:absolute;width:1px;height:1px;padding:0;margin:0;opacity:0;
+.roster-tier-option input[type="radio"]{position:absolute;width:1px;min-width:0;height:1px;min-height:0;padding:0;margin:0;opacity:0;
   pointer-events:none;overflow:hidden}
 .roster-tier-option span{display:flex;align-items:center;justify-content:center;min-height:42px;padding:7px 12px;
   border:1px solid #ffffff30;border-radius:999px;background:var(--pn2);color:var(--tx);
