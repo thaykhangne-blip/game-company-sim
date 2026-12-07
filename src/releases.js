@@ -73,6 +73,30 @@ function recordPlayerReview(state, options = {}) {
   return review;
 }
 
+// Every publication creates a small, varied set of player reactions. Save the
+// observations only once per release; the App Store derives its current and
+// lifetime ratings from these records without generating anything at render time.
+function recordReleaseReviews(state, release) {
+  const mood = clamp(number(state.sat, 60), 0, 100);
+  const middle = clamp(Math.round(1 + mood / 25), 1, 5);
+  const scores = [middle, clamp(middle + (release.id % 2 ? 1 : -1), 1, 5),
+    clamp(middle + (release.id % 3 === 0 ? -1 : 0), 1, 5)];
+  const weak = ASP.slice().sort((a, b) => number(state.q?.[a[0]]) - number(state.q?.[b[0]]))[0]?.[1] || 'gameplay';
+  const praise = ASP.slice().sort((a, b) => number(state.q?.[b[0]]) - number(state.q?.[a[0]]))[0]?.[1] || 'characters';
+  const notes = [
+    'Version ' + release.version + ' is out. ' + (scores[0] >= 4 ? praise + ' is a highlight this time.' : weak + ' could still use improvement.'),
+    scores[1] >= 4 ? 'I came back for ' + release.name + ' and I am enjoying the new content.' :
+      'The ' + release.name + ' update has good ideas, but I expected more polish.',
+    scores[2] >= 4 ? 'This release makes me want to keep playing. Looking forward to the next one.' :
+      'There is potential here. I hope the team listens to player feedback.'
+  ];
+  return scores.map((rating, index) => recordPlayerReview(state, {
+    key: 'release:' + release.key + ':' + index,
+    version: release.version, day: release.day, rating,
+    text: notes[index]
+  })).filter(Boolean);
+}
+
 function recordRelease(state, options = {}) {
   const key = text(options.key, 160), type = options.type;
   if (state?.ph !== 3 || !key || !Object.hasOwn(RELEASE_REWARDS, type || '') ||
@@ -96,7 +120,7 @@ function recordRelease(state, options = {}) {
   state.research.points += researchPoints;
   state.research.earned += researchPoints;
   state.releaseVersion = 1;
-  if (!legacy) recordPlayerReview(state, { key: 'release:' + key, version: release.version, day });
+  if (!legacy) recordReleaseReviews(state, release);
   return release;
 }
 
