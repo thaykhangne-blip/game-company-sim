@@ -5,6 +5,7 @@ import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageCatalog, stageDesignKey, quoteDesign, approveDesign, designImpact, canConfigureDesign } from './design.js';
 import { modal, hud, R } from './ui.js';
 import { qualityPriorityPreview } from './quality-ui.js';
+import { friendlyStageBrief, friendlyDesignOption } from './design-language.js';
 
 const amount = value => Math.round(value * 100) / 100;
 const signed = value => (value > 0 ? '+' : '') + amount(value);
@@ -62,8 +63,8 @@ function optionCard(option, group, selected, label) {
   const priority = group === 'stage-priority';
   const name = priority ? priorityNames[option.id] || option.label : option.label;
   const description = priority ? priorityHelp[option.id] || option.description : option.description;
-  const short = description.split(/[,;]/)[0].trim();
-  const caption = description.length > short.length ? short + '.' : short;
+  // Explain the actual gameplay outcome; never hide the important clause after a comma.
+  const caption = description;
   const stats = (option.cost ? '+ ' + $f(option.cost) : 'No extra cost') + ' · ' + simpleWork(option.work);
   return '<label class="design-option design-simple-option"><input type="radio" name="' + group +
     '" value="' + esc(option.id) + '" ' + (selected ? 'checked ' : '') +
@@ -72,9 +73,9 @@ function optionCard(option, group, selected, label) {
     '<b>' + esc(name) + '</b><span class="design-description">' + esc(caption) + '</span>' +
     '<span class="design-resources">' + esc(stats) + '</span>' +
     '<span class="design-mini-impact">' +
-      (option.satisfaction > 0 ? 'Player happiness +' : option.satisfaction < 0 ? 'Player happiness −' : 'Player happiness =') +
-      ' · ' + (option.sales > 0 ? 'Banner appeal +' : option.sales < 0 ? 'Banner appeal −' : 'Banner appeal =') +
-    '</span><span class="design-option-detail">' + esc(description) + '</span></span></label>';
+      (option.satisfaction > 0 ? 'Happier players' : option.satisfaction < 0 ? 'Less happy players' : 'No change to player mood') +
+      ' · ' + (option.sales > 0 ? 'More interest in pulls' : option.sales < 0 ? 'Less interest in pulls' : 'No change to pull interest') +
+    '</span></span></label>';
 }
 function approachChoices(options, selected) {
   const picks = quickDesignOptions(options);
@@ -95,14 +96,16 @@ function configureStage(key, index) {
   const job = runtime.S.jobs[key], stage = job?.stages?.[index];
   const catalog = stageCatalog(key, job, index);
   if (!stage || !catalog || !canConfigureDesign(runtime.S, key, index)) return;
+  const catalogKey = stageDesignKey(key, job, index);
+  const friendlyOptions = catalog.options.map(option => friendlyDesignOption(catalogKey, option));
   const initial = catalog.options.find(option => option.id === stage.design?.optionId) ||
     catalog.options.find(option => option.cost === 0) || catalog.options[0];
   const priority = stage.design?.priorityId || 'balanced';
   const body = '<div id="stage-config" class="stage-config design-simple" data-job-key="' + esc(key) +
     '" data-stage-index="' + index + '">' +
-    '<p class="design-brief">' + esc(catalog.brief) + '</p>' +
+    '<p class="design-brief">' + esc(friendlyStageBrief(catalogKey, catalog.brief)) + '</p>' +
     '<fieldset><legend>1. What should this stage focus on?</legend>' +
-    approachChoices(catalog.options, initial.id) + '</fieldset>' +
+    approachChoices(friendlyOptions, initial.id) + '</fieldset>' +
     '<fieldset><legend>2. How should the team deliver it?</legend>' +
     '<p class="design-choice-help">Balanced is the default. Faster or more polished delivery changes time and outcomes.</p>' +
     '<div class="design-options design-priorities design-simple-options">' +
