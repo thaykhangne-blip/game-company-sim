@@ -211,6 +211,94 @@ const SOCIAL_POST_DATABASE = {
     ]
   }
 };
+const SOCIAL_CONTEXT_DATABASE = {
+  stale: [
+    'Another week with no meaningful {game} update. Daily quests are not enough.',
+    'I miss having new content to look forward to every login.',
+    'The gap between story chapters is getting hard to defend.',
+    'My friends are moving on while we wait for something fresh.',
+    'I still like {game}, but the live service calendar feels empty.',
+    'Is there an event roadmap? It feels like we have been waiting forever.',
+    'I finished everything weeks ago. Give us a reason to return.',
+    'Even a small event would help with this content drought.'
+  ],
+  bugs: [
+    'This issue has been around for weeks. Please prioritize a fix.',
+    'The bug reports keep piling up and I have not seen a proper patch.',
+    'Crashing after a long boss fight is a deal-breaker.',
+    'I should not have to restart just to complete my daily quests.',
+    'Why are new banners arriving before stability improvements?',
+    'The latest version still has the same problems I reported.',
+    'Fixing these defects would do more than another login reward.',
+    'I enjoy the game, but the unpatched issues are exhausting.'
+  ],
+  competition: [
+    'The new rival game just launched another event. Where is our response?',
+    'Other studios are shipping content at a much faster pace.',
+    'I am splitting my time between {game} and other releases now.',
+    'There is stiff competition this season. Our game needs something special.',
+    'The rival announcements look tempting, though I still like the combat here.',
+    'I want {game} to stand out more from all these similar RPGs.'
+  ],
+  backlash: [
+    '{character} looks great, but the kit combination makes no sense to me.',
+    'I was saving for {character}, but the announced gameplay changed my mind.',
+    'The community seems really divided over {character}.',
+    'That character concept needs another balancing pass before I spend.',
+    'The role and weapon pairing for {character} does not work for my team.',
+    'It is hard to recommend pulling {character} with this kit.'
+  ]
+};
+const EXTRA_POSTS = {
+  gameplay: {
+    positive: ['The combat depth keeps surprising me.', 'I finally learned the perfect dodge timing.', 'This week I found three new fun team rotations.'],
+    neutral: ['How do you build a balanced team for long fights?', 'Looking for a challenging boss to practice against.', 'I am still figuring out optimal rotations.'],
+    negative: ['The latest enemies have some frustrating hitboxes.', 'Please improve combat readability.', 'The balance between defensive and damage roles feels off.']
+  },
+  story: {
+    positive: ['That character arc was genuinely touching.', 'The dialogue improved a lot in recent chapters.', 'I cannot stop thinking about that ending.'],
+    neutral: ['Are side quests connected to the main narrative?', 'I am replaying scenes to catch the hints.', 'Do we know when the next chapter arrives?'],
+    negative: ['The cliffhanger has been unresolved for too long.', 'The pacing lost me in the middle chapter.', 'The supporting cast needs more meaningful scenes.']
+  },
+  art: {
+    positive: ['The environments deserve their own artbook.', 'The lighting in the new zone looks incredible.', 'The character outfits have such thoughtful details.'],
+    neutral: ['I wish the studio shared more behind-the-scenes sketches.', 'Which costume is your favorite?', 'I wonder how the combat animations were made.'],
+    negative: ['The new effects are covering the entire screen.', 'Older characters need an animation update.', 'Some character models look rushed.']
+  },
+  audio: {
+    positive: ['The orchestration is seriously impressive.', 'I keep humming the hub theme.', 'The new battle soundtrack elevated the whole encounter.'],
+    neutral: ['Does anyone have a playlist of the area themes?', 'Would love a concert event.', 'Which character has the best voice lines?'],
+    negative: ['Dialogue volume is still inconsistent.', 'Some sound effects are way too loud.', 'Music transitions need a little more polish.']
+  },
+  tech: {
+    positive: ['My device runs the latest build really well.', 'The last optimization patch made a difference.', 'Loading is finally quick on my older laptop.'],
+    neutral: ['Are there known issues with controller support?', 'What devices do people use for the game?', 'Is the next patch focused on stability?'],
+    negative: ['This bug has been around since launch.', 'The settings menu keeps resetting for me.', 'I am tired of crashes during longer sessions.']
+  },
+  comm: {
+    positive: ['The latest developer notes answered my biggest questions.', 'I appreciate the transparent road map.', 'Customer support actually helped this time.'],
+    neutral: ['Is the developer livestream archived anywhere?', 'Any word on the next feedback survey?', 'I am curious about the next community event.'],
+    negative: ['Please acknowledge the reports people have submitted.', 'Community updates have been too vague.', 'We need a clearer schedule from the studio.']
+  },
+  roster: {
+    positive: ['The newest support unit opened up so many team builds.', 'I love the creativity behind the latest hero.', 'The new character synergy is fantastic.'],
+    neutral: ['Who is everyone using as their healer?', 'Which hero pairs best with the current banner?', 'I want to see more unusual character roles.'],
+    negative: ['That weapon-and-role pairing feels awkward.', 'Some of the newest kits are not worth pulling.', 'Please stop releasing characters that cannot find a team.']
+  },
+  banner: {
+    positive: ['The current rotation has real value for my account.', 'Finally got the weapon I wanted.', 'These pity improvements are appreciated.'],
+    neutral: ['Will the featured character return?', 'How are people budgeting for next month?', 'I am comparing the current and upcoming banners.'],
+    negative: ['The current lineup feels like an easy skip.', 'There are not enough reasons to spend on this banner.', 'Please improve featured character value.']
+  },
+  release: {
+    positive: ['The new version brought back my whole guild.', 'This is the kind of update that keeps a game alive.', 'The latest patch made exploration feel fresh.'],
+    neutral: ['I am still working through this version.', 'Curious what the next patch notes will include.', 'What did everyone think of the latest release?'],
+    negative: ['The new content disappeared too quickly.', 'This update did not address the biggest complaints.', 'I wish the next patch focused on the fundamentals.']
+  }
+};
+for (const [topic, moods] of Object.entries(EXTRA_POSTS)) {
+  for (const [mood, lines] of Object.entries(moods)) SOCIAL_POST_DATABASE[topic][mood].push(...lines);
+}
 const SOCIAL_REPLIES = {
   positive: [
     'Same here, this is why I keep logging in.',
@@ -263,4 +351,4 @@ const REVIEW_HEADLINES = {
   5: ['My new favorite', 'Incredible experience', 'Absolutely hooked', 'Great job, developers']
 };
 
-export { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES };
+export { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES, SOCIAL_CONTEXT_DATABASE };
