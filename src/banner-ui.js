@@ -8,12 +8,14 @@ import { news } from './simulation.js';
 import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
+import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 
 let editorSession = null;
 let editorSequence = 0;
 const typeFor = kind => BANNER_TYPES.find(type => type.id === kind);
 const statusLabel = { scheduled: 'Scheduled', active: 'Live', ended: 'Ended', invalid: 'Unavailable' };
 const signed = value => (value > 0 ? '+' : '') + value;
+const calendarWindow = new WeakMap();
 
 function bannerType(state, banner) {
   return typeFor(banner.kind) || typeFor(state.items.find(item => item.id === banner.item)?.t?.[1] === 'w' ? 'weapon' : 'limited');
@@ -44,11 +46,12 @@ function bannerCard(banner, planning) {
       status === 'ended' ? 'This banner has ended. Its history is locked.' : '';
   const quality = pool.length === 1 ? rosterImpact(pool[0]) : null;
   const revenue = Number.isFinite(banner.dailyRevenue) ? banner.dailyRevenue : 0;
+  const revenueLabel = status === 'ended' ? 'Last recorded daily revenue' : 'Banner revenue today';
   return '<article class="c banner-card banner-kind-' + type.id + '"><div class="workspace-header"><div><span class="banner-type-label">' +
     esc(type.name) + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
     statusLabel[status] + '</span></div><p class="banner-schedule">' + scheduleText(banner, type) + '</p>' +
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
-    esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>Banner revenue today <b>' + $f(revenue) + '</b></span></div>' +
+    esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span></div>' +
     '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
       esc(item.n) + ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') + (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No completed roster members are available in this pool.</p>') + '</div>' +
@@ -59,6 +62,157 @@ function bannerCard(banner, planning) {
     '>Edit banner</button>' + (removable ? '<button class="bt" onclick="deleteBanner(' + banner.id + ')">Remove · refund ' + $f(C.bannerCost) + '</button>' : '') +
     (pool.length === 1 ? '<button class="bt" onclick="rosterDetails(' + pool[0].id + ')">Quality report</button>' : '') + '</div>' +
     (locked ? '<p class="mu banner-lock-note">' + locked + '</p>' : status === 'active' ? '<p class="mu banner-lock-note">The permanent pool and name can be edited during this planning window.</p>' : '') + '</article>';
+}
+
+// The reference image supplies only the schedule layout. These rows use the
+// game's actual four banner types, in-game weeks, saved roster icons and theme.
+function bannerTimelineView(state) {
+  return bannerTimeline(state, calendarWindow.get(state));
+}
+
+function bannerCalendarGrid(state) {
+  const view = bannerTimelineView(state), visible = view.current.length;
+  const header = '<div class="banner-timeline-head">' +
+    '<div class="banner-timeline-corner">BANNERS<span>In-game schedule</span></div>' +
+    view.weekNumbers.map(week => '<div class="banner-timeline-week' +
+      (week === view.currentWeek ? ' is-current' : '') + '"><b>WEEK ' + week +
+      '</b><small>' + (week === view.currentWeek ? 'Current week' :
+        week < view.currentWeek + 6 ? 'Upcoming' : 'Future') +
+      '</small></div>').join('') + '</div>';
+  const lanes = view.rows.map(({ type, entries }) =>
+    '<div class="banner-timeline-lane banner-kind-' + type.id + '" data-banner-lane="' +
+      type.id + '"><div class="banner-timeline-label"><strong>' + esc(type.name) +
+      '</strong><small>' + entries.length + ' in view</small></div>' +
+      view.weekNumbers.map((week, index) =>
+        '<span aria-hidden="true" class="banner-timeline-cell' +
+        (week === view.currentWeek ? ' is-current' : '') +
+        '" style="grid-column:' + (index + 2) + '"></span>').join('') +
+      entries.map(entry => {
+        const { banner, status } = entry;
+        const pool = bannerPool(state, banner);
+        const itemIcons = pool.slice(0, 3).map(item =>
+          '<span title="' + esc(item.n || 'Roster member') + '">' +
+          esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
+        const typeName = banner.name || type.name;
+        const range = type.persistent ? 'Permanent from week ' + banner.s :
+          'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
+        return '<button type="button" class="banner-timeline-block' +
+          (status === 'active' ? ' is-live' : '') +
+          (entry.continuesBefore ? ' continues-before' : '') +
+          (entry.continuesAfter ? ' continues-after' : '') +
+          '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
+          '" data-banner-timeline-id="' + banner.id +
+          '" aria-label="' + esc(typeName + ', ' + statusLabel[status] + ', ' +
+            range + '. Open banner details.') +
+          '" onclick="focusBannerCalendar(' + banner.id + ')">' +
+          '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
+          (status === 'active' ? '● Live' : '◷ Planned') +
+          (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
+          '<strong class="banner-timeline-title">' +
+          (entry.continuesBefore ? '‹ ' : '') + esc(typeName) +
+          (entry.continuesAfter ? ' ›' : '') + '</strong>' +
+          '<small>' + esc(range) + '</small></span>' +
+          (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
+            (pool.length > 3 ? '<em>+' + (pool.length - 3) + '</em>' : '') + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div>').join('');
+  return '<div class="banner-timeline-controls">' +
+    '<div><b>Weeks ' + view.startWeek + '–' + view.endWeek + '</b>' +
+    '<small>' + visible + ' active or planned banner' + (visible === 1 ? '' : 's') +
+    ' · ' + view.current.length + ' in the schedule</small></div>' +
+    '<div class="banner-timeline-actions">' +
+    '<button type="button" class="bt" onclick="moveBannerCalendar(-1)"' +
+    (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">← Earlier</button>' +
+    (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">Current week</button>' : '') +
+    '<button type="button" class="bt" onclick="moveBannerCalendar(1)"' +
+    (view.hasNext ? '' : ' disabled') + ' aria-label="Next six weeks">Later →</button>' +
+    (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
+      '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
+      view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
+    '<div class="banner-timeline-scroll" tabindex="0" aria-label="Banner timeline, scroll horizontally to see each week">' +
+    '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
+    header + lanes + '</div></div>' +
+    '<p class="mu banner-timeline-footnote">Rows group banner types; blocks span their in-game duration. ' +
+    'Select a block for pool, rate and editing details.' +
+    (!view.current.length ? ' No banners are currently running or scheduled.' :
+      view.rows.every(row => row.entries.length === 0) ? ' Scheduled banners are outside this six-week view.' : '') +
+    '</p>';
+}
+
+function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state)) {
+  const view = bannerTimelineView(state);
+  const upcoming = view.current.map(item => item.banner);
+  const history = view.history.map(item => item.banner);
+  const unavailable = view.unavailable.map(item => item.banner);
+  return '<section class="c banner-calendar" aria-label="Banner calendar">' +
+    '<div class="workspace-header"><div><h3>Banner calendar</h3>' +
+    '<p class="mu">Current and upcoming lineups only · swipe or use the week controls to view the schedule.</p>' +
+    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state) + '</div></section>' +
+    '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
+    '<summary><b>Current &amp; upcoming banner details</b><span class="mu">' +
+    upcoming.length + ' banner' + (upcoming.length === 1 ? '' : 's') + '</span></summary>' +
+    (upcoming.length ? '<div class="banner-calendar-grid">' +
+      upcoming.map(banner => '<div class="banner-detail-entry" data-banner-detail-id="' + banner.id +
+        '" tabindex="-1">' + bannerCard(banner, planning) + '</div>').join('') +
+      '</div>' : '<p class="mu">Nothing is running or scheduled yet.</p>') +
+    '</details>' +
+    '<details class="c banner-history" data-detail-key="banner:history">' +
+    '<summary><b>Past banner history</b><span class="mu">' +
+    history.length + ' finished' + (unavailable.length ? ' · ' + unavailable.length + ' unavailable' : '') +
+    '</span></summary>' +
+    (history.length ? '<div class="banner-calendar-grid">' +
+      history.map(banner => '<div class="banner-history-entry" data-banner-history-id="' + banner.id +
+        '">' + bannerCard(banner, planning) + '</div>').join('') + '</div>' :
+      '<p class="mu">No banners have ended yet.</p>') +
+    (unavailable.length ? '<h4>Unavailable records</h4><p class="mu">These stored banners have invalid schedule data and are not on the live timeline.</p>' +
+      '<div class="banner-calendar-grid">' + unavailable.map(banner =>
+        '<div class="banner-history-entry">' + bannerCard(banner, planning) + '</div>').join('') + '</div>' : '') +
+    '</details>';
+}
+
+function moveBannerCalendar(direction) {
+  if (direction !== -1 && direction !== 1) return false;
+  const state = runtime.S, view = bannerTimelineView(state);
+  if (direction === -1 && !view.hasPrevious || direction === 1 && !view.hasNext) return false;
+  calendarWindow.set(state, Math.max(view.currentWeek, view.startWeek + direction * TIMELINE_WEEKS));
+  const target = document.querySelector?.('#banner-timeline-view');
+  if (target) target.innerHTML = bannerCalendarGrid(state);
+  else R();
+  return true;
+}
+
+function resetBannerCalendar() {
+  const state = runtime.S, view = bannerTimelineView(state);
+  if (!view.hasPrevious) return false;
+  calendarWindow.delete(state);
+  const target = document.querySelector?.('#banner-timeline-view');
+  if (target) target.innerHTML = bannerCalendarGrid(state);
+  else R();
+  return true;
+}
+
+function jumpToNextBanner() {
+  const state = runtime.S, view = bannerTimelineView(state);
+  if (view.nextScheduledWeek === null) return false;
+  calendarWindow.set(state, view.nextScheduledWeek);
+  const target = document.querySelector?.('#banner-timeline-view');
+  if (target) target.innerHTML = bannerCalendarGrid(state);
+  else R();
+  return true;
+}
+
+function focusBannerCalendar(id) {
+  if (!Number.isSafeInteger(id) || id <= 0 ||
+      !bannerTimelineView(runtime.S).current.some(item => item.banner.id === id)) return false;
+  const details = document.querySelector?.('#banner-current-details');
+  const target = document.querySelector?.('[data-banner-detail-id="' + id + '"]');
+  if (!details || !target) return false;
+  details.open = true;
+  target.focus?.({ preventScroll: true });
+  target.scrollIntoView?.({
+    behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'nearest'
+  });
+  return true;
 }
 
 // A release that opted into banners remains blocked until at least one valid
@@ -117,19 +271,24 @@ function bannerScreen() {
     (state.ph === 2 ? 'Prepare banners for launch week ' + state.lw + ' or later.' : 'An unfinished live development project allows banner planning.') + '</span></div>' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="selectDevelopmentTab(\'' +
     (state.ph === 2 ? 'overview' : 'updates') + '\')">' + (state.ph === 2 ? 'Set launch date in Overview' : 'Open Updates') + '</button></div>';
+  const pendingRelease = (state.releasePlans || []).some(plan =>
+    ['draft','qa','ready'].includes(plan.status) && plan.id === state.ui?.releaseBannerPlanId &&
+    plan.bannerChoice === true && !releaseReadiness(state, plan).bannersReady);
   return releaseBannerChecklist(state) + '<section class="c"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
-    '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Planned banners</span><b>' +
+    '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
-    '<p class="mu">Different banner types may run together. Banners of the same type cannot overlap. Every new banner costs ' + $f(C.bannerCost) +
-    '; editing an eligible banner is free. Rates use the approved gacha system.</p>' +
+    '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
+    '; eligible edits are free. Rates follow the approved gacha system.</p>' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') + '</section>' +
+    bannerCalendarScreen(state, planning) +
+    '<details class="c banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
+    '<summary><b>Plan a new banner</b><span class="mu">' + (planning.editable ? 'Choose a type and lineup' : 'Planning currently locked') + '</span></summary>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
-      '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') + '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div>' +
-    '<section class="banner-calendar"><div class="workspace-header"><h3>Banner calendar</h3></div>' + (banners.length ? '<div class="banner-calendar-grid">' +
-      banners.map(banner => bannerCard(banner, planning)).join('') + '</div>' : '<div class="c empty-state"><p>Your lineup is empty. Choose a banner type above to plan its pool and schedule.</p></div>') + '</section>' +
+      '</p><button class="bt on" onclick="openBannerEditor(null,\\'' + type.id + '\\')"' + (planning.editable ? '' : ' disabled') +
+      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details>' +
     designImpactCard();
 }
 
@@ -286,5 +445,6 @@ function deleteBanner(id) {
   return result.ok;
 }
 
-export { bannerScreen, releaseBannerChecklist, linkReleaseBanner,
+export { bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
+  jumpToNextBanner, focusBannerCalendar, releaseBannerChecklist, linkReleaseBanner,
   openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner };
