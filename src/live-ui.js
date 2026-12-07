@@ -10,7 +10,7 @@ import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
-import { livePressure } from './live-pressure.js';
+import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
@@ -134,9 +134,13 @@ function playerHealth(state) {
     '<div class="live-stat-grid">' +
     metric('Active players', n(state.mau)) +
     metric('Satisfaction', Math.round(state.sat) + '%') +
+    metric('Satisfaction trend', pressure.daysSinceUpdate <= SATISFACTION_GRACE_DAYS ? 'Stable' : 'Slow decay',
+      pressure.daysSinceUpdate <= SATISFACTION_GRACE_DAYS ?
+        'Protected for the first six weeks after each update' :
+        'Gentle decline resumes until the next published update') +
     metric('App Store rating', average + ' / 5', ratings.length + ' saved simulated reviews') +
     metric('Community posts', String((state.posts || []).length)) +
-    metric('Last meaningful update', pressure.daysSinceUpdate + ' days ago', 'Content drought starts after 35 days') +
+    metric('Last meaningful update', pressure.daysSinceUpdate + ' days ago', 'Staleness starts after six weeks (42 days)') +
     metric('Unresolved bugs', String(pressure.bugsOpen), pressure.bugsReported + ' discovered by players') +
     metric('Rival pressure', pressure.rivalPressure.toFixed(1) + ' / 8', 'Recent competing releases and market taste') +
     metric('Character backlash', String(pressure.controversies.length), 'Unpopular featured kit combinations') +
