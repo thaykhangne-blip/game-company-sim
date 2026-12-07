@@ -1,6 +1,7 @@
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { friendlyRosterOption, friendlyRosterPriority, rosterStageBrief } from './roster-language.js';
 import { $f, esc, $ } from './utils.js';
+import { advisorButton } from './advisor-ui.js';
 
 const planIds = {
   character: { marker: 'roster-character-plan', prefix: 'roster',
@@ -22,7 +23,8 @@ function rosterCommissionSection(kind = 'character', key = kind) {
       'when you commission; you will not need to open Configure Stage at every step.</p>' +
     '<p class="config-caption">Upgrades cost extra today, but production still moves through each stage ' +
       'in order and must pass quality checks. You may revise the active unfinished stage later.</p>' +
-    '<div class="roster-commission-presets"><label for="' + plan.prefix + '-plan-preset">' +
+    '<div class="roster-commission-presets">' + advisorButton('roster-plan', key) +
+    '<label for="' + plan.prefix + '-plan-preset">' +
     '<b>Quick setup — apply to all ' + count + ' stages</b>' +
     '<select id="' + plan.prefix + '-plan-preset" onchange="applyRosterCommissionPreset(\'' + key + '\', this.value)">' +
     '<option value="balanced">Balanced (included, no extra cost)</option>' +
@@ -39,6 +41,7 @@ function rosterCommissionSection(kind = 'character', key = kind) {
         '<span><strong>' + esc(stage.name) + '</strong><small>' +
         esc(rosterStageBrief(kind, index, stage.brief)) + '</small></span></summary>' +
         '<div class="roster-commission-fields">' +
+        advisorButton('roster-step', key + ':' + index) +
         '<label for="' + plan.prefix + '-plan-option-' + index + '">What should we focus on?' +
         '<select id="' + plan.prefix + '-plan-option-' + index + '" onchange="' + plan.update + '">' +
         stage.options.map(entry => {
