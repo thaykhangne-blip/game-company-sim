@@ -49,7 +49,12 @@ function fixture(t) {
       role: index % 2 ? 'Support' : 'Damage', type: index % 2 ? 'Bow' : 'Sword',
       ...(type.endsWith('c') ? { element: index % 2 ? 'Tide' : 'Flame' } : {}),
       quality: { visuals: 60, identity: 60, combat: 60, polish: 60 }
-    })), iid: 4
+    })).concat(Array.from({ length: 6 }, (_, index) => ({
+      id: index + 5, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
+      n: 'Launch character ' + (index + 5), e: '✦', done: 1, pw: 70,
+      role: index % 2 ? 'Support' : 'Damage', type: 'Sword', element: 'Flame',
+      quality: { visuals: 60, identity: 60, combat: 60, polish: 60 }
+    }))), iid: 10
   });
   runtime.tab = 'dev'; runtime.modalOpen = false; runtime.speed = 0; runtime.timer = null;
   resetCashFeedback();

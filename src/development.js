@@ -6,6 +6,8 @@ import { rescheduleLaunchBanners } from './banners.js';
 import { researchProductionQuote } from './research-progression.js';
 import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
 import { rosterComposition } from './quality.js';
+import { launchRosterStatus } from './launch-roster.js';
+import { gameConceptStatus } from './game-concept.js';
 import { $, n, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
@@ -22,7 +24,7 @@ const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime
  (runtime.S.ph==3?runtime.S.mau*C.server*effects.serverCostMultiplier:0)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
 const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
-const launchRosterReady=()=>runtime.S.items.some(item=>item.done);
+const launchRosterReady=()=>launchRosterStatus(runtime.S).ready;
 function hire(role, change) {
  if (change === -1) {
   const employee = staffSummary(runtime.S).employees.filter(employee => employee.role === role).at(-1);
@@ -35,7 +37,7 @@ function hire(role, change) {
  runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
  R();hud();return result.ok;
 }
-function beginProd(){if(runtime.S.ph||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
+function beginProd(){if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
 function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}

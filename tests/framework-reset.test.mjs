@@ -216,7 +216,7 @@ test('resetting a post-production roster blocks both launch paths until a replac
   state.mk = 0;
   state.lw = 1;
   state.gacha = { currency: 'Crystals', access: 'Earned and purchased', rate: .8 };
-  assert.equal(launchRosterReady(), true);
+  assert.equal(launchRosterReady(), false, 'existing small rosters do not satisfy the new minimum');
   resetRosterForFramework(state);
   assert.equal(launchRosterReady(), false);
   const before = structuredClone(state);
@@ -228,7 +228,12 @@ test('resetting a post-production roster blocks both launch paths until a replac
   state.items.push(pending);
   state.jobs['r:23'] = createRosterJob(pending);
   assert.equal(launchRosterReady(), false);
-  state.items.push({ id: 24, t: '4w', r: 4, n: 'Ready replacement', need: 5, done: 1, pw: 55 });
+  state.items.push({ id: 24, t: '4w', r: 4, n: 'Ready replacement weapon', need: 5, done: 1, pw: 55 });
+  assert.equal(launchRosterReady(), false, 'a replacement weapon is not a launch character');
+  for (let index = 0; index < 8; index++) state.items.push({
+    id: 25 + index, t: index < 3 ? '5c' : '4c', r: index < 3 ? 5 : 4,
+    n: 'Replacement character ' + index, done: 1, pw: 65
+  });
   assert.equal(launchRosterReady(), true);
   launchGame();
   assert.equal(state.ph, 3);

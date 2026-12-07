@@ -8,13 +8,13 @@ const MARKETING_CAMPAIGNS = [
     genres: [], aspects: [] },
   { id: 'community', name: 'Community preview', tier: 1, cost: MK[1][1], baseReach: MK[1][2],
     audience: 'Players who follow the game and discuss team building', creative: 'Developer diary and hands-on gameplay preview',
-    channel: 'Community channels', genres: ['Fantasy RPG', 'Mythology', 'School life'], aspects: ['gameplay', 'comm', 'tech'] },
+    channel: 'Community channels', genres: ['fantasy', 'dark-fantasy', 'urban', 'Fantasy RPG', 'Mythology', 'School life'], aspects: ['gameplay', 'comm', 'tech'] },
   { id: 'creators', name: 'Creator showcase', tier: 2, cost: MK[2][1], baseReach: MK[2][2],
     audience: 'Players looking for memorable characters and stories', creative: 'Character showcase and story preview',
-    channel: 'Creator preview sessions', genres: ['Fantasy RPG', 'Idol', 'School life'], aspects: ['art', 'story', 'audio'] },
+    channel: 'Creator preview sessions', genres: ['fantasy', 'urban', 'Fantasy RPG', 'Idol', 'School life'], aspects: ['art', 'story', 'audio'] },
   { id: 'showcase', name: 'Launch spotlight', tier: 3, cost: MK[3][1], baseReach: MK[3][2],
     audience: 'A broad audience drawn to a polished launch presentation', creative: 'Launch trailer with a playable feature showcase',
-    channel: 'Launch placements', genres: ['Sci-fi', 'Cyberpunk', 'Mythology'], aspects: ['art', 'gameplay', 'tech'] }
+    channel: 'Launch placements', genres: ['space', 'urban', 'dark-fantasy', 'Sci-fi', 'Cyberpunk', 'Mythology'], aspects: ['art', 'gameplay', 'tech'] }
 ];
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -31,14 +31,14 @@ function quoteMarketingCampaign(state, id) {
   const aspects = campaign.aspects.length ? campaign.aspects : ASP.map(([key]) => key);
   const quality = aspects.reduce((sum, key) => sum + clamp(finite(state.q?.[key]) ? state.q[key] : 0, 0, 5), 0) / aspects.length;
   const coverage = composition.coverage === null ? .5 : composition.coverage;
-  const genreMatch = campaign.genres.includes(state.g.genre);
+  const genreMatch = campaign.genres.includes(state.g.theme || state.g.genre);
   const fit = campaign.id === 'none' ? 1 : round(clamp(.75 + .30 * quality / 5 + .15 * coverage + (genreMatch ? .10 : 0), .75, 1.25));
   const reach = Math.round(campaign.baseReach * fit);
   return { ok: true, campaign: { ...campaign, genres: [...campaign.genres], aspects: [...campaign.aspects] },
     cost: campaign.cost, baseReach: campaign.baseReach, fit, reach, quality: round(quality),
     composition: composition.coverage, genreMatch,
     reason: campaign.id === 'none' ? 'No paid campaign reach is added; the game still receives its normal launch audience.' :
-      'Campaign fit uses the saved game genre, completed ' + campaign.aspects.join(', ') + ' quality, and available roster breadth.',
+      'Campaign fit uses the saved game theme, completed ' + campaign.aspects.join(', ') + ' quality, and available roster breadth.',
     formula: 'Fictional fit = 0.75 + 0.30 × relevant quality / 5 + 0.15 × roster coverage + 0.10 for a matching genre, capped from 0.75× to 1.25×. Missing framework coverage uses a neutral 50%. Launch reach is rounded base reach × fit.' };
 }
 
@@ -61,7 +61,7 @@ function commitMarketingCampaign(state, id) {
   if (!finite(state.cash) || quote.cost > 0 && state.cash < quote.cost) return { ok: false, error: 'The studio cannot afford this campaign. Choose a smaller package or the organic launch.' };
   const saved = { version: 1, id: quote.campaign.id, tier: quote.campaign.tier, cost: quote.cost,
     baseReach: quote.baseReach, fit: quote.fit, reach: quote.reach, quality: quote.quality,
-    composition: quote.composition, genre: state.g.genre || '', genreMatch: quote.genreMatch,
+    composition: quote.composition, genre: state.g.theme || state.g.genre || '', genreMatch: quote.genreMatch,
     committedDay: integer(state.d) ? state.d : 0 };
   state.cash -= quote.cost;
   state.mk = saved.tier;

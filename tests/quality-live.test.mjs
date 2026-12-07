@@ -211,7 +211,7 @@ test('old active stages and completed QA retain original work, outcomes and laun
   assert.equal(restored.cash, savedCash);
   assert.equal(qualitySummary(restored).tested, 0);
   restored.jobs = {};
-  readyMember(restored);
+  for (let id = 1; id <= 8; id++) { const item = readyMember(restored, id); if (id > 3) { item.t = '4c'; item.r = 4; } }
   Object.assign(restored, { ph: 2, qa: 1, mk: 2, lw: wk() });
   const expected = 1000 + 8000 + avgQ() * 1500;
   assert.equal(launchGame(), true);
@@ -250,7 +250,7 @@ test('completed update and release QA history are validated atomically during im
 test('the committed campaign is charged once and its quoted reach is used by the actual launch', t => {
   const { state } = gameFixture(t, 2);
   state.g.genre = 'Fantasy RPG';
-  readyMember(state);
+  for (let id = 1; id <= 8; id++) { const item = readyMember(state, id); if (id > 3) { item.t = '4c'; item.r = 4; } }
   state.qa = 1; state.lw = wk();
   const quote = quoteMarketingCampaign(state, 'community'), cash = state.cash;
   assert.equal(selectMarketingCampaign('community'), true);
