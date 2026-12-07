@@ -1,18 +1,21 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, MON, RO, UPDATE_TYPES } from '../src/config.js';
 import { runtime, init, wk } from '../src/state.js';
 import { hire, pay, setMk, launchGame, currentStage } from '../src/development.js';
-import { tick, live, commissionUpdate } from '../src/simulation.js';
+import { tick, live, commissionUpdate as rawCommissionUpdate } from '../src/simulation.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { saveBanner } from '../src/banners.js';
 import { unlockResearch } from '../src/research.js';
 import { RELEASE_REWARDS } from '../src/releases.js';
-import { saveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { SPENDING_PROFILES } from '../src/player-economy.js';
 import { save, load } from '../src/storage.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 const close = (actual, expected, label) => assert.ok(Math.abs(actual - expected) <= Math.max(1e-7, Math.abs(expected) * 1e-10),
   `${label}: ${actual} should equal ${expected}`);
 
