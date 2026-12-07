@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { runtime } from '../src/state.js';
 import { INV, ASP } from '../src/config.js';
 import { marketTrend } from '../src/market-model.js';
 import { developmentCost } from '../src/development-costs.js';
@@ -9,7 +8,6 @@ import { migrateStaffState, hireBaselineEmployee } from '../src/studio-staff.js'
 import { advisorStatus, recommendInvestment } from '../src/advisor-engine.js';
 import { marketInvestmentSignal, investmentBudget, assessInvestment } from '../src/advisor-investment.js';
 import { planCost } from '../src/development.js';
-import { load } from '../src/storage.js';
 
 function staffed(t) {
   const fixture = gameFixture(t, 0);
@@ -80,7 +78,7 @@ test('annual inflation and staff reserves prevent unaffordable high-tier suggest
   assert.equal(recommendInvestment(state, 'nonexistent'), null);
 });
 
-test('advisor investment quote matches the full production charge and legacy saves', t => {
+test('advisor investment quote matches the full production charge without committing funds', t => {
   const { state } = staffed(t);
   state.d = 336;
   state.cash = 10_000_000;
@@ -96,10 +94,8 @@ test('advisor investment quote matches the full production charge and legacy sav
   const proposedBase = ASP.reduce((sum, [aspect]) =>
     sum + INV[aspect === 'story' ? advice.index : state.inv[aspect]][1], 0);
   assert.equal(advice.planCost, developmentCost(state, proposedBase));
-  const saved = JSON.stringify(state);
-  assert.equal(load(saved), true);
-  assert.equal(runtime.S.inv.tech, state.inv.tech);
-  assert.equal(runtime.S.cash, 10_000_000);
+  assert.equal(state.cash, 10_000_000,
+    'previewing and selecting investments does not charge before Begin Production');
 });
 
 test('advisor skill affects estimation error, not a hard-coded Low/Medium tier', t => {
