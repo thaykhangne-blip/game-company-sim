@@ -95,7 +95,7 @@ function availablePacks(state, pullCost, access = state?.gacha?.access) {
 // Each wallet purchases a real offer, subject to its saved spending allowance.
 // Historical orders retain their original pricing and names even if an offer is removed.
 function chooseEconomyPack(state, { budgetCents, shortage, pullCost, access, profileId }) {
-  if (access === 'Earned only' || !integer(budgetCents) || budgetCents < MIN_PACK_CENTS ||
+  if (access === 'Earned only' || !integer(budgetCents) || budgetCents < 1 ||
       !Number.isFinite(shortage) || shortage <= 0) return null;
   const viable = availablePacks(state, pullCost, access).filter(pack =>
     pack.purchasable && pack.priceCents <= budgetCents &&
