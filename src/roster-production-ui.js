@@ -248,7 +248,9 @@ function rosterCard(item) {
     (active?.qualityTest?.status === 'rework' ? stageQualityFeedback(runtime.S.jobs[rosterJobKey(item.id)], progress.index) : '') +
     (item.releasePending ? '<p class="mu">Add this completed member to a release plan in Release Planner. Banner sales begin after publication.</p><button class="bt" onclick="selectLiveTab(\'releases\')">Plan release</button>' : '') +
     '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
-      '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="configureRosterStage(' + item.id + ',' + progress.index + ')">' +
+      '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="' +
+      (active.approved ? 'reconfigureRosterItem(' : 'configureRosterStage(') +
+      item.id + ',' + progress.index + ')">' +
       (active.approved ? 'Reconfigure stage' : 'Configure stage') + '</button>' : '') +
       '<button class="bt" onclick="rosterDetails(' + item.id + ')">' + (item.done ? 'Quality report' : 'View pipeline') + '</button></div></article>';
 }
