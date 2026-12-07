@@ -1,0 +1,225 @@
+/* v0.8.27 — Social simulation: X-inspired timeline and App Store-inspired listing.
+   Fictional interfaces only; no scraped logos, accounts, or store images. */
+
+#social-panel{min-width:0}
+.x-shell,.store-shell{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.x-shell{display:grid;grid-template-columns:minmax(155px,.55fr) minmax(0,1.65fr) minmax(200px,.85fr);
+  align-items:stretch;max-width:1420px;margin:auto;min-height:600px;color:#edf0f4;background:#101317;
+  border:1px solid #30363b;border-radius:20px;overflow:hidden}
+.x-shell button{font-family:inherit}
+.x-left-rail{border-right:1px solid #30363b;padding:20px 13px;display:flex;flex-direction:column;gap:8px}
+.x-brand-mark{font-size:35px;font-weight:900;padding:0 15px 14px;color:#fff}
+.x-rail-link{display:flex;gap:15px;align-items:center;font-size:17px;font-weight:650;padding:12px 15px;
+  border-radius:999px;color:#aab5c0;white-space:nowrap}
+.x-rail-active{color:white;background:#20252b}
+.x-rail-profile{display:flex;gap:9px;align-items:center;margin-top:auto;padding:12px 4px;border-top:1px solid #30363b;min-width:0}
+.x-rail-profile strong,.x-rail-profile small{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-rail-profile small{font-size:12px;color:#8797a7}
+.x-avatar{background:var(--x-avatar,#50647b);width:38px;height:38px;flex:0 0 38px;display:inline-grid;place-items:center;
+  border-radius:50%;font-size:19px;color:#fff;border:1px solid #ffffff24}
+.x-avatar-large{width:46px;height:46px;flex-basis:46px;font-size:22px}
+.x-main{min-width:0}
+.x-timeline-head{padding:18px 18px 12px}
+.x-timeline-head h3{font-size:24px;line-height:1.1;margin:0 0 5px}
+.x-timeline-head small{font-size:12px;color:#8494a3}
+.x-feed-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #30363b}
+.x-feed-tabs button{background:transparent;border:0;color:#8797a7;font-weight:700;padding:15px;position:relative}
+.x-feed-tabs button.active{color:white}
+.x-feed-tabs button.active:after{content:"";position:absolute;bottom:0;left:30%;right:30%;background:#1d9bf0;height:4px;border-radius:4px}
+.x-compose-preview{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid #30363b}
+.x-compose-preview>div{flex:1;min-width:0}
+.x-compose-preview b,.x-compose-preview span:not(.x-avatar):not(.x-live-dot){display:block}
+.x-compose-preview b{font-size:14px}
+.x-compose-preview div span{font-size:12px;color:#91a0ad;margin-top:4px;line-height:1.4}
+.x-live-dot{white-space:nowrap;color:#4ce2a9;font-size:12px}
+.x-feed-counter{margin:0;padding:10px 18px;border-bottom:1px solid #30363b;color:#8293a1;font-size:11px}
+.x-post-list{display:block}
+.x-post{display:flex;gap:11px;padding:17px 16px 13px;border-bottom:1px solid #30363b;min-width:0;background:transparent}
+.x-post:hover{background:#ffffff04}
+.x-post-body{flex:1;min-width:0}
+.x-author{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;min-width:0;font-size:13px}
+.x-author b{color:#f8fafb;font-size:14px}
+.x-author span{color:#8695a3}
+.x-author .x-verified{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;font-size:10px;color:#fff;background:#1d9bf0}
+.x-topic{margin:6px 0;font-size:11px;color:#8a9eaf}
+.x-sentiment{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:20px;font-size:10px}
+.x-sentiment-positive{color:#6de0b1;background:#1c614a52}
+.x-sentiment-negative{color:#ff9ca7;background:#9c3f4d40}
+.x-sentiment-neutral{color:#97c8f5;background:#2e5e8540}
+.x-post-body>p{font-size:14px;line-height:1.56;margin:8px 0 12px;color:#f0f2f4;overflow-wrap:anywhere;white-space:pre-wrap}
+.x-post-actions{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.x-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#8496a5;
+  min-width:0;background:none;border:0;padding:6px 4px;border-radius:15px;white-space:nowrap}
+button.x-action:hover{background:#1d9bf022;color:#59b8f3}
+.x-action span{font-size:15px}
+.x-action-liked{color:#ff6493}
+.x-action-selected{color:#38c7ae}
+.x-action-static{cursor:default}
+.x-thread{padding:13px 0 0;border-top:1px solid #30363b;margin-top:12px}
+.x-reply{display:flex;gap:9px;padding:10px 0;border-bottom:1px solid #ffffff13}
+.x-reply:last-child{border-bottom:0}
+.x-reply-body{min-width:0;flex:1}
+.x-reply-body .x-author b{font-size:12px}
+.x-reply-body p{margin:5px 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.x-reply-body small{font-size:10px;color:#8695a3}
+.x-right-rail{border-left:1px solid #30363b;padding:18px 12px;display:flex;flex-direction:column;gap:12px}
+.x-side-card{padding:16px;border-radius:17px;background:#1d232a;min-width:0}
+.x-side-card h3{margin:0 0 13px;font-size:17px;color:#f4f6f8}
+.x-pulse{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #ffffff18;font-size:12px}
+.x-pulse:last-child{border-bottom:0}
+.x-pulse span{color:#abb5bf}
+.x-pulse b{color:white;white-space:nowrap}
+.x-trend{padding:10px 0;border-bottom:1px solid #ffffff15}
+.x-trend:last-child{border-bottom:0}
+.x-trend>*{display:block}
+.x-trend small,.x-trend span{color:#8c9cab;font-size:11px}
+.x-trend b{font-size:13px;margin:4px 0}
+.x-health{display:grid;grid-template-columns:1fr auto;gap:5px 8px;margin:11px 0;font-size:11px;color:#aab5c0}
+.x-health-bar{grid-column:1/-1;height:5px;border-radius:6px;background:#ffffff17;overflow:hidden}
+.x-health-bar i{display:block;height:100%;background:#1d9bf0;border-radius:6px}
+
+/* App Store-style page is intentionally bright, like the real game detail page,
+   inside the otherwise dark studio management interface. */
+.store-shell{--store-accent:#7c5cff;background:#fff;color:#15161a;border-radius:20px;
+  max-width:1190px;margin:0 auto 24px;overflow:hidden;box-shadow:0 15px 48px #090c2433}
+.store-shell button{font-family:inherit}
+.store-topbar{display:flex;align-items:center;gap:9px;padding:16px clamp(15px,3vw,30px);border-bottom:1px solid #e7e8eb;
+  background:#f8f9fb;position:relative}
+.store-topbar-mark{display:grid;place-items:center;background:linear-gradient(145deg,#3caeff,#1768ed);border-radius:9px;
+  color:white;font-size:18px;font-weight:800;width:29px;height:29px}
+.store-topbar>strong{font-size:18px;letter-spacing:-.35px}
+.store-search-faux{margin-left:auto;padding:8px 16px;border-radius:12px;background:#e9ebef;color:#7b8088;
+  min-width:170px;font-size:13px}
+.store-sim-label{font-size:11px;color:#76808d;white-space:nowrap}
+.store-content{padding:24px clamp(15px,4vw,54px) 42px}
+.store-breadcrumb{display:block;padding:0;margin:0 0 24px;color:#007aff;font-size:12px}
+.store-breadcrumb span{color:#868b94;margin:0 7px}
+.store-product-hero{display:flex;gap:24px;align-items:center}
+.store-app-icon{display:grid;place-items:center;flex:0 0 132px;width:132px;height:132px;
+  border-radius:29px;background:linear-gradient(135deg,var(--store-accent),#ff9f68);
+  box-shadow:0 5px 14px #0002,inset 0 1px 2px #ffffff65;font-size:70px;border:1px solid #00000014}
+.store-hero-copy{min-width:0;flex:1}
+.store-hero-copy h2{font-size:clamp(22px,3vw,34px);margin:0 0 5px;letter-spacing:-.6px}
+.store-hero-copy p{font-size:15px;color:#666b75;margin:0 0 6px}
+.store-publisher{font-size:12px;color:#007aff;margin-bottom:14px}
+.store-download-row{display:flex;align-items:center;gap:13px;font-size:12px;color:#858a93}
+.store-get{display:inline-flex;align-items:center;background:#007aff;border-radius:999px;padding:8px 20px;
+  font-weight:700;color:white;font-size:12px}
+.store-highlights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  border-bottom:1px solid #e2e5e9;margin:23px 0 12px;padding-bottom:22px}
+.store-highlight{text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center;
+  padding:4px 9px;border-right:1px solid #e3e5e8;min-width:0}
+.store-highlight:last-child{border-right:0}
+.store-highlight small{font-size:9px;color:#8a8f99;letter-spacing:.8px;font-weight:700}
+.store-highlight strong{font-size:24px;color:#5b5e64;line-height:1.2;overflow-wrap:anywhere}
+.store-highlight>span{font-size:11px;color:#858b92}
+.store-highlight .review-stars{font-size:12px;letter-spacing:0;color:#ffad1f}
+.store-section{border-bottom:1px solid #e4e5e8;padding:24px 0}
+.store-section:last-child{border-bottom:0}
+.store-section h3{font-size:21px;letter-spacing:-.3px;margin:0 0 10px}
+.store-section p{line-height:1.55;color:#575e66;font-size:13px}
+.store-section-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:15px}
+.store-section-head h3{margin:0}
+.store-section-head span{color:#88919b;font-size:12px}
+.store-section-head button{color:#007aff;background:none;border:0;font-size:13px;padding:5px 0}
+.store-screenshots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:3px 2px 13px;
+  scrollbar-color:#b9c3cc transparent}
+.store-screenshot{scroll-snap-align:start;position:relative;overflow:hidden;flex:0 0 215px;width:215px;height:366px;
+  border-radius:22px;color:#fff;display:flex;flex-direction:column;padding:15px;
+  box-shadow:0 3px 8px #00000022}
+.store-screen-world{background:radial-gradient(circle at 60% 35%,#ffca83,#ce7a9f 35%,#54377e 75%,#1b264d)}
+.store-screen-combat{background:radial-gradient(circle at 45% 40%,#8ce9e5,#377ab2 42%,#233078 74%,#101836)}
+.store-screen-characters{background:radial-gradient(circle at 55% 35%,#ffe7a8,#d96f9b 34%,#6a376f 78%,#2c204e)}
+.store-screen-gacha{background:radial-gradient(circle at 50% 30%,#baf9ee,#756ad0 40%,#41318b 70%,#1c1b45)}
+.store-screen-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9px;z-index:1;opacity:.9}
+.store-screen-dots{letter-spacing:2px}
+.store-screen-art{flex:1;position:relative;display:grid;place-items:center}
+.store-screen-art>span{z-index:1;font-size:88px;filter:drop-shadow(0 10px 16px #0005)}
+.store-orb{position:absolute;width:150px;height:150px;border:2px solid #ffffff6b;border-radius:50%;box-shadow:0 0 0 23px #ffffff16,0 0 0 54px #ffffff10}
+.store-screen-copy{position:relative;z-index:1}
+.store-screen-copy small{font-size:12px;opacity:.9}
+.store-screen-copy strong{display:block;font-size:21px;line-height:1.1;letter-spacing:-.4px;margin:8px 0}
+.store-screen-copy p{color:#fff;margin:0;font-size:11px}
+.store-screen-foot{display:flex;justify-content:space-evenly;padding:10px 0 0;margin-top:12px;border-top:1px solid #ffffff66}
+.store-disclaimer{font-size:10px!important;color:#959ba3!important;margin:4px 0 0}
+.store-update-meta{display:flex;justify-content:space-between;gap:10px;color:#8b929a;font-size:12px;margin-bottom:10px}
+.store-update>strong{font-size:15px}
+.store-update ul{padding-left:20px;font-size:13px;color:#555e69;line-height:1.6}
+.store-empty-note{color:#8e959c!important}
+.store-rating-summary.review-summary{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,2.5fr);
+  gap:20px;padding:6px 0 18px;margin:0 0 10px;background:transparent;align-items:center}
+.store-rating-summary .review-rating{font-size:64px;font-weight:750;line-height:1;letter-spacing:-2px;color:#51565e}
+.store-rating-summary strong{display:block;font-size:12px;color:#858a92;margin:3px 0}
+.store-rating-summary p{font-size:11px;margin:4px 0;color:#8e959c}
+.store-rating-summary .review-distribution-row{display:grid;grid-template-columns:37px minmax(0,1fr) 24px;
+  font-size:11px;gap:7px}
+.store-rating-summary .review-distribution-row .bar{background:#e6e8ec}
+.store-rating-summary .review-distribution-row .bar i{background:#f6b13b}
+.store-feedback-disclaimer{font-size:11px;color:#8b929a;margin-bottom:13px}
+.store-review-sort{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.store-review-sort button{border:1px solid #dde1e5;background:#f7f8fa;border-radius:100px;
+  padding:8px 12px;color:#59616c;font-size:12px}
+.store-review-sort button.selected{background:#e5f2ff;border-color:#a9d5ff;color:#007aff;font-weight:700}
+.store-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.store-review-card.review-card{background:#f3f4f6;border:0;border-radius:13px;padding:16px;margin:0;color:#222733}
+.store-review-card-header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.store-review-card h4{font-size:14px;margin:0 0 5px;line-height:1.4}
+.store-review-card .review-stars{color:#f8ad27;font-size:13px;letter-spacing:1px}
+.store-review-card-header>span{white-space:nowrap;color:#8b929a;font-size:11px}
+.store-review-card p{font-size:12px;line-height:1.6;margin:12px 0;color:#3f4650}
+.store-review-card .review-meta{font-size:10px;color:#858e98;line-height:1.5}
+.store-information>div{display:flex;align-items:baseline;gap:16px;justify-content:space-between;border-bottom:1px solid #e7e9ec;
+  padding:13px 0;font-size:12px}
+.store-information>div:last-child{border-bottom:0}
+.store-information span{color:#7c838d}
+.store-information strong{color:#444c57;text-align:right;font-weight:500}
+
+@media(max-width:1170px){
+  .x-shell{grid-template-columns:85px minmax(0,1.75fr) minmax(180px,.85fr)}
+  .x-left-rail{align-items:center;padding-left:6px;padding-right:6px}
+  .x-rail-link span,.x-rail-profile>div{display:none}
+  .x-rail-link{padding:11px;font-size:22px}
+}
+@media(max-width:850px){
+  .x-shell{grid-template-columns:58px minmax(0,1fr)}
+  .x-right-rail{display:none}
+  .x-left-rail{padding:12px 3px}
+  .x-brand-mark{font-size:28px;padding:4px 0 13px}
+  .x-rail-link{font-size:20px;padding:9px}
+}
+@media(max-width:540px){
+  .x-shell{display:block;min-height:0;border-radius:15px}
+  .x-left-rail{display:none}
+  .x-post{padding:13px 10px;gap:9px}
+  .x-avatar-large{width:37px;height:37px;flex-basis:37px;font-size:19px}
+  .x-compose-preview{padding:12px 9px}
+  .x-timeline-head{padding:13px 12px}
+  .x-timeline-head h3{font-size:21px}
+  .x-post-body>p{font-size:13px}
+  .x-author{font-size:11px;gap:4px}
+  .x-author b{font-size:12px}
+  .store-topbar{padding:12px}
+  .store-topbar-mark{width:26px;height:26px}
+  .store-search-faux{display:none}
+  .store-sim-label{margin-left:auto;font-size:10px}
+  .store-content{padding:17px 12px 25px}
+  .store-product-hero{gap:14px}
+  .store-app-icon{width:90px;height:90px;flex-basis:90px;border-radius:20px;font-size:45px}
+  .store-hero-copy h2{font-size:22px}
+  .store-hero-copy p{font-size:12px}
+  .store-highlights{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
+  .store-highlight:nth-child(2){border-right:0}
+  .store-highlight strong{font-size:20px}
+  .store-screenshot{flex-basis:176px;width:176px;height:313px;padding:12px}
+  .store-screen-art>span{font-size:64px}
+  .store-screen-copy strong{font-size:18px}
+  .store-review-grid{grid-template-columns:1fr}
+  .store-rating-summary .review-rating{font-size:51px}
+}
+@media(max-width:355px){
+  .store-app-icon{width:72px;height:72px;flex-basis:72px;font-size:38px;border-radius:16px}
+  .store-get{padding:7px 12px}
+  .store-product-hero{gap:10px}
+  .store-hero-copy h2{font-size:19px}
+}
+html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .store-shell *{animation:none!important;transition:none!important}
