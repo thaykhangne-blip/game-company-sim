@@ -287,7 +287,7 @@ function bannerScreen() {
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
-      '</p><button class="bt on" onclick="openBannerEditor(null,\\'' + type.id + '\\')"' + (planning.editable ? '' : ' disabled') +
+      '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
       '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details>' +
     designImpactCard();
 }
