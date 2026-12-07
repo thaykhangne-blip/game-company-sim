@@ -1,3 +1,5 @@
+import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { cancelReleasePlan } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../src/config.js';
@@ -30,11 +32,12 @@ test('planning opens after a launch week is chosen and only during unfinished li
   assert.equal(bannerPlanningStatus(state).editable, false);
   for (const key of ['u:1', 'r:2', 'i:gameplay']) {
     state.jobs = { [key]: { ...activeJob } };
-    assert.deepEqual(bannerPlanningStatus(state), { editable: true, minWeek: 3, reason: '' });
-    state.jobs[key].prog = state.jobs[key].need;
-    assert.equal(bannerPlanningStatus(state).editable, false);
+    assert.equal(bannerPlanningStatus(state).editable, false, 'new production is not enough to unlock banners');
   }
-  state.jobs = { 'a:story': { ...activeJob }, gacha: { ...activeJob }, qa: { ...activeJob } };
+  state.jobs = {};
+  const release = enablePostQABanners(state);
+  assert.deepEqual(bannerPlanningStatus(state), { editable: true, minWeek: 3, reason: '' });
+  assert.equal(cancelReleasePlan(state, release.id).ok, true);
   assert.equal(bannerPlanningStatus(state).editable, false);
 });
 
@@ -119,6 +122,7 @@ test('free edits remain available during a temporary deficit while new purchases
   assert.equal(saveBanner(state, plan('limited', { name: 'Revised without spending', pool: [2] }), scheduled.id).ok, true);
   assert.equal(state.cash, -5000);
   Object.assign(state, { ph: 3, d: 35, jobs: { 'u:1': { ...activeJob } } });
+  enablePostQABanners(state);
   assert.equal(saveBanner(state, { name: 'Free permanent pool edit', pool: [2, 4] }, standard.id).ok, true);
   assert.equal(state.cash, -5000);
   const before = structuredClone(state);
@@ -131,6 +135,7 @@ test('active standard edits preserve start and runtime state while finite releas
   const standard = saveBanner(state, plan('standard')).banner;
   const limited = saveBanner(state, plan()).banner;
   Object.assign(state, { ph: 3, d: 42, jobs: { 'u:1': { ...activeJob } } });
+  enablePostQABanners(state);
   Object.assign(standard, { startedDay: 35, hype: 61, releasedPool: [1, 2, 3] });
   state.gacha.rate = 1.2;
   const cash = state.cash;
@@ -158,15 +163,19 @@ test('the live planning window closes when content finishes and does not stop sc
   const state = fixture();
   const banner = saveBanner(state, plan('standard')).banner;
   Object.assign(state, { ph: 3, d: 35, jobs: { 'r:9': { ...activeJob } } });
+  const release = enablePostQABanners(state);
   assert.equal(bannerState(state, banner), 'active');
   assert.equal(saveBanner(state, { name: 'Updated pool', pool: [1, 4] }, banner.id).ok, true);
   state.jobs['r:9'].prog = 20;
+  assert.equal(cancelReleasePlan(state, release.id).ok, true);
   const before = structuredClone(state);
   assert.equal(saveBanner(state, { name: 'Too late', pool: [1] }, banner.id).ok, false);
   assert.equal(saveBanner(state, plan('weapon', { s: 6 })).ok, false);
   assert.deepEqual(state, before);
   assert.deepEqual(activeBanners(state), [banner]);
   state.jobs['i:art'] = { ...activeJob };
+  assert.equal(saveBanner(state, { name: 'Still locked', pool: [1] }, banner.id).ok, false);
+  enablePostQABanners(state);
   assert.equal(saveBanner(state, { name: 'Next update', pool: [1] }, banner.id).ok, true);
 });
 
