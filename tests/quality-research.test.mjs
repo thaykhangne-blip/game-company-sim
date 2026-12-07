@@ -26,7 +26,7 @@ test('research-adjusted bundled QA retains decimal scope and repair work through
     state.d += 7; work();
   }
   assert.ok(keys.every(key => state.jobs[key].releaseReady));
-  const draft = saveReleasePlan(state, { name: 'Automated bundled QA', contentKeys: keys, targetWeek: wk() });
+  const draft = saveReleasePlan(state, { name: 'Automated bundled QA', contentKeys: keys, targetWeek: null });
   assert.equal(draft.ok, true, draft.error);
   const plan = draft.plan;
   assert.equal(startReleaseQA(state, plan.id).ok, true);
@@ -54,6 +54,10 @@ test('research-adjusted bundled QA retains decimal scope and repair work through
   assert.equal(restoredPlan.qa.quality.reworkWork, 2.7);
   assert.equal(releaseReadiness(restored, restoredPlan).qa.need, 13.5);
   assert.equal(load(JSON.stringify(restored)), true);
+  const final = runtime.S.releasePlans.find(entry => entry.id === plan.id);
+  const setup = saveReleasePlan(runtime.S, { name: final.name, notes: final.notes,
+    contentKeys: [...final.contentKeys], bannerChoice: false, targetWeek: wk() }, plan.id);
+  assert.equal(setup.ok, true, setup.error);
   assert.equal(publishReleasePlan(runtime.S, plan.id).ok, true);
   assert.equal(runtime.S.research.points, points + 20);
   assert.equal(runtime.S.releases.length, 1);
