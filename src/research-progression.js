@@ -80,7 +80,7 @@ const ADVANCED_FEATURES = [
       ['Repeatable route implementation', 'eng', 35], ['Repeatability verification', 'eng', 20]] }
 ];
 
-const productionKinds = ['character', 'weapon', 'roster', 'event', 'chapter', 'feature', 'patch', 'improvement'];
+const productionKinds = ['character', 'weapon', 'roster', 'event', 'chapter', 'feature', 'patch', 'improvement', 'cosmetic'];
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const unlocked = (state, id) => record(state?.research?.unlocked) && state.research.unlocked[id] === true;
 const pointsOf = state => Number.isFinite(state?.research?.points) ? Math.max(0, state.research.points) : 0;

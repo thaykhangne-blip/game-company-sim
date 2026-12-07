@@ -8,7 +8,7 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'banners', 'qa'];
+const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners', 'qa'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];

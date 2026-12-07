@@ -2,7 +2,7 @@ import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness } from './release-planning.js';
 
-// The five Release Planner rings are navigational shortcuts to actual Live tabs.
+// The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
 const CATEGORY = [
   { id: 'features', label: 'New Features', icon: '🛠️',
@@ -11,8 +11,10 @@ const CATEGORY = [
     detail: 'Characters, weapons and signature equipment' },
   { id: 'improvements', label: 'Improvements', icon: '✨',
     detail: 'Gameplay, art, story, technology, audio and community' },
+  { id: 'cosmetics', label: 'Cosmetics', icon: '👗',
+    detail: 'Character outfits, weapon appearances and profile customization' },
   { id: 'events', label: 'Events', icon: '🎉',
-    detail: 'Seasonal events and banner lineups' },
+    detail: 'Limited-time player activities' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
     detail: 'Test the combined package before release' }
 ];
@@ -37,7 +39,7 @@ function liveProjectReadiness(state) {
   if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
   for (const update of state.updates || []) {
     if (update.done) continue;
-    const category = update.type === 'event' ? 'events' : 'features';
+    const category = update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features';
     groups[category].push({ key: 'update:' + update.id, name: update.name || 'Update',
       type: update.type, id: update.id, category,
       ...projectTile(state.jobs?.['u:' + update.id], !!update.ready || !!update.releasePending) });

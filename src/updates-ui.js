@@ -1,4 +1,5 @@
 import { UPDATE_TYPES, LIVE_FEATURES } from './config.js';
+import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
@@ -56,6 +57,52 @@ function featureCards() {
     }).join('') + '</div></section>';
 }
 
+function eventPresetCards() {
+  const state = runtime.S, researched = canDevelopLive(state, 'event');
+  const allowed = researched && canCommissionForRelease(state);
+  return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
+    '<p class="mu">Pick the activity. Production stages are set up automatically.</p>' +
+    (!researched ? researchRequirement('event') : '') +
+    '<div class="workspace-grid live-preset-grid">' +
+    LIVE_EVENT_PRESETS.map(preset => {
+      const quote = researchProductionQuote(state, 'event', preset.cost, preset.need);
+      return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
+        preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
+        '<p class="mu">' + esc(preset.description) + '</p>' +
+        '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · +' +
+        RELEASE_REWARDS.event + ' RP</p>' +
+        '<button type="button" class="bt on" onclick="commissionUpdate(\'event\',\'' +
+        preset.id + '\')"' + (!allowed || state.cash < quote.cost ? ' disabled' : '') +
+        '>Commission event</button></article>';
+    }).join('') + '</div></section>';
+}
+function cosmeticPresetCards() {
+  const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
+  const released = (state.items || []).filter(item => item.done && !item.releasePending);
+  return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
+    '<p class="mu">Select a product. Outfits and weapon looks require a released roster member.</p>' +
+    '<div class="workspace-grid live-preset-grid">' +
+    LIVE_COSMETIC_PRESETS.map(preset => {
+      const quote = researchProductionQuote(state, 'cosmetic', preset.cost, preset.need);
+      const eligible = !preset.target ? [] : released.filter(item =>
+        item.t?.endsWith(preset.target === 'character' ? 'c' : 'w'));
+      return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
+        preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
+        '<p class="mu">' + esc(preset.description) + '</p>' +
+        (preset.target ? '<label for="cosmetic-target-' + preset.id +
+          '">Apply to <select id="cosmetic-target-' + preset.id +
+          '" aria-label="Choose a released ' + preset.target + '">' +
+          (eligible.length ? eligible.map(item => '<option value="' + item.id + '">' +
+            esc(item.n) + '</option>').join('') : '<option value="">No released ' +
+            preset.target + 's available</option>') + '</select></label>' : '') +
+        '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · +' +
+        RELEASE_REWARDS.cosmetic + ' RP</p>' +
+        '<button type="button" class="bt on" onclick="commissionCosmeticPreset(\'' +
+        preset.id + '\')"' + (!allowed || state.cash < quote.cost ||
+        (preset.target && !eligible.length) ? ' disabled' : '') +
+        '>Commission cosmetic</button></article>';
+    }).join('') + '</div></section>';
+}
 function updatePipeline(update) {
   const job = runtime.S.jobs['u:' + update.id];
   const completedJob = update.production?.stages ? { ...update.production, prog: update.production.need,
@@ -92,7 +139,8 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     (!canCommissionForRelease(state) ? '<p class="workspace-notice">Plan an update before starting new projects. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
-    types.filter(type => ['patch','event','chapter'].includes(type)).map(updateCard).join('') + '</div>' +
+    types.filter(type => ['patch','event','chapter','cosmetic'].includes(type)).map(type =>
+      type === 'event' ? eventPresetCards() : type === 'cosmetic' ? cosmeticPresetCards() : updateCard(type)).join('') + '</div>' +
     (includeFeatures ? featureCards() : '') + '</details>';
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
@@ -103,7 +151,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Banners unlock after Release QA passes and you choose Yes in Release Planner.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
-    (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
+    (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(type => type === 'event' ? eventPresetCards() : updateCard(type)).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Create characters and weapons for your next update.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
@@ -130,4 +178,4 @@ function releasedUpdatesScreen() {
         updatePipeline(update) + '</details>';
     }).join('') : '<section class="c empty-state"><p>No updates have been released yet. Published updates will appear here automatically.</p></section>');
 }
-export { updatesScreen, updatePipeline, releasedUpdatesScreen };
+export { updatesScreen, updatePipeline, releasedUpdatesScreen, eventPresetCards, cosmeticPresetCards };

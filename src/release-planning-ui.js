@@ -16,7 +16,7 @@ import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
-  character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement' };
+  character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
 const activePlan = plan => plan && !['published', 'cancelled'].includes(plan.status);
 const plansOf = state => Array.isArray(state.releasePlans) ? state.releasePlans : [];
 const amount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -27,7 +27,7 @@ let releaseModalSequence = 0;
 
 function contentRoute(content) {
   return content.itemId ? 'roster' : content.aspect ? 'improvements' :
-    content.type === 'event' ? 'events' : 'features';
+    content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
 }
 
 function contentSummary(content, key = '') {

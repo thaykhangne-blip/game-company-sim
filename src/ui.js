@@ -57,7 +57,7 @@ function stageView(job, key) {
       (stage.choice ? '<small>' + esc(stage.choice) + '</small>' +
         (roster ? rosterStageSummary(stage, job, index) : stageDesignSummary(stage)) : '') +
       stageQualityFeedback(job, index) +
-      (edit.editable && catalog ? '<button class="bt" onclick="' +
+      (edit.editable && catalog && !job.autoConfigured ? '<button class="bt" onclick="' +
         (roster ? 'configureRosterStage(' + job.itemId + ',' + index + ')' : 'configureStage(\'' + jobKey + '\',' + index + ')') +
         '">' + (stage.approved ? 'Reconfigure stage' : 'Configure design') + '</button>' : '') +
       '</div><span>' + Math.floor(done ? 100 : progress) + '%</span></div>';

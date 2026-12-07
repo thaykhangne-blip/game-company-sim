@@ -7,6 +7,9 @@ import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
 import { MARKET_STUDIOS, marketTrend } from './market-model.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign } from './marketing.js';
 import { INV, UPDATE_TYPES, PACKAGES } from './config.js';
+import { requiredResearch, canDevelopLive, RESEARCH } from './research.js';
+import { pendingReleasePlan } from './release-planning.js';
+import { researchProductionQuote } from './research-progression.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -196,8 +199,26 @@ function recommendUpdate(state) {
   if (!advisorStatus(state).hired || !state?.g) return null;
   const trend = marketTrend(state.d);
   const id = trend.content;
-  return { id, name: UPDATE_TYPES[id].name,
-    reason: trend.contentReason + ' Complete research prerequisites and budget this update before commissioning.' };
+  const preset = UPDATE_TYPES[id];
+  const quote = researchProductionQuote(state, id, preset.cost, preset.need);
+  const active = pendingReleasePlan(state), researched = canDevelopLive(state, id);
+  const topic = RESEARCH.find(item => item.id === requiredResearch(id));
+  const destination = id === 'event' ? 'events' : 'features';
+  const cash = Number.isFinite(state.cash) ? state.cash : 0;
+  const steps = [
+    active ? 'Continue your existing update: ' + active.name + '.' :
+      'Open Live Operations → Overview and create a new update.',
+    ...(!researched && topic ? ['Open HR → Research and unlock ' + topic.name +
+      ' (' + topic.cost + ' RP).'] : []),
+    ...(cash < quote.cost ? ['Set aside ' + Math.ceil(quote.cost - cash) +
+      ' more cash before commissioning.'] : []),
+    'Open Live Operations → ' + (id === 'event' ? 'Events' : 'Features') +
+      (id === 'event' ? ' and choose an event format.' : ' and commission a ' +
+        preset.name.toLowerCase() + '.'),
+    'After production, add the completed content in Release Planner and run Release QA.'
+  ];
+  return { id, name: preset.name, reason: trend.contentReason, nextTab: active ? destination : 'overview',
+    steps, cost: quote.cost, need: quote.need, researched };
 }
 function recommendFramework(state) {
   if (!advisorStatus(state).hired) return null;

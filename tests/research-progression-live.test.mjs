@@ -102,7 +102,7 @@ test('real update and improvement commissions use current quotes once and preser
   const quote = researchProductionQuote(state, 'event', UPDATE_TYPES.event.cost, UPDATE_TYPES.event.need);
   assert.equal(quote.cost, 16200); assert.equal(quote.need, 22.8);
   state.cash = quote.cost;
-  assert.match(updatesScreen(), /\$16\.2K/); assert.match(updatesScreen(), /22\.8 work points/);
+  assert.match(updatesScreen(), /Event formats/); assert.match(updatesScreen(), /Combat challenge/);
   assert.equal(commissionUpdate('event'), true); assert.equal(state.cash, 0);
   const job = state.jobs['u:2'];
   assert.deepEqual(job.researchSnapshot, quote); assert.deepEqual(state.updates[1].researchSnapshot, quote);

@@ -3,7 +3,8 @@ import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
 import { configureRosterStage, refreshRosterStageQuote } from './roster-production-ui.js';
 import { hire, beginProd, toPost, setMk, setLaunch, improve } from './development.js';
-import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature } from './roster.js';
+import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature,
+  setCharacterOrigin, chooseCharacterBase } from './roster.js';
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
 import { save, load, dataModal } from './storage.js';
@@ -30,8 +31,13 @@ import { marketPeriod } from './market-model.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
-Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
+Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
+function commissionCosmeticPreset(id) {
+  const target = $('#cosmetic-target-' + id)?.value;
+  return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
+}
+Object.assign(window,{commissionCosmeticPreset});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft});

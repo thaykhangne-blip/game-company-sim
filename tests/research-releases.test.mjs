@@ -85,7 +85,7 @@ test('post-launch work earns its own reward and advances recorded versions only 
   assert.equal(recordRelease(state, { key: 'roster:1', type: 'character', name: 'Aster', itemId: 1 }).version, '1.4.0');
   assert.equal(recordRelease(state, { key: 'roster:2', type: 'weapon', name: 'Sunblade', itemId: 2 }).version, '1.5.0');
   assert.equal(recordRelease(state, { key: 'improvement:1', type: 'improvement' }).version, '1.5.1');
-  assert.equal(state.research.points, Object.values(RELEASE_REWARDS).reduce((sum, reward) => sum + reward, 0));
+  assert.equal(state.research.points, Object.entries(RELEASE_REWARDS).filter(([type]) => type !== 'cosmetic').reduce((sum, [, reward]) => sum + reward, 0));
   assert.equal(state.research.earned, state.research.points);
   assert.equal(state.releases.length, 8);
   assert.equal(state.reviews.length, 24);

@@ -23,6 +23,11 @@ import { validFinanceState, migrateFinance } from './finance-model.js';
 import { validMarketState, migrateMarket } from './market-model.js';
 import { validLiveHealth, migrateLiveHealth } from './live-pressure.js';
 
+const validOrigin = item => item.characterOrigin == null ||
+  item.characterOrigin === 'original' || item.characterOrigin === 'variant' &&
+    Number.isSafeInteger(item.baseCharacterId) && item.baseCharacterId > 0 &&
+    typeof item.baseCharacterName === 'string' && item.baseCharacterName.length > 0 &&
+    item.baseCharacterName.length <= 40;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const nonnegative = value => finite(value) && value >= 0;
@@ -81,7 +86,7 @@ function validCoreState(state) {
   if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
-      optional(item.researchSnapshot, validResearchProductionSnapshot))) return false;
+      optional(item.researchSnapshot, validResearchProductionSnapshot) && validOrigin(item))) return false;
   if (!validSignatureWeapons(state) || !state.bans.every(validBanner) ||
       !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state) ||
       !validFinanceState(state) || !validMarketState(state) || !validLiveHealth(state)) return false;
@@ -102,7 +107,11 @@ function validCoreState(state) {
       record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production) &&
-      optional(update.researchSnapshot, validResearchProductionSnapshot)))) return false;
+      optional(update.researchSnapshot, validResearchProductionSnapshot) &&
+      optional(update.presetId, value => typeof value === 'string' && value.length <= 40) &&
+      (update.type !== 'cosmetic' || typeof update.presetId === 'string') &&
+      optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
+      optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
     validateQualityState(state) && validateMarketingState(state) && validStaffState(state);
 }

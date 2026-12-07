@@ -24,6 +24,16 @@ let rosterDraftSession = null;
 let rosterDraftSequence = 0;
 const ROSTER_DRAFT_FIELDS = { name: 'rn', style: 'rs', lore: 'rl', role: 'rr', element: 're', weaponType: 'rt', complexity: 'rc' };
 const hasFramework = state => state.framework !== undefined && state.framework !== null;
+// Only completed, published heroes may be used as a variant's starting point.
+const releasedBaseCharacters = state => state?.ph === 3 ?
+  (state.items || []).filter(item => item.t?.endsWith('c') && item.done && !item.releasePending) : [];
+function suggestedVariantName(state, character) {
+  const base = String(character.n || 'Hero').slice(0, 29);
+  const candidates = [base + ' · Awakened', base + ' · Eclipse', base + ' · Alt',
+    base.slice(0, 25) + ' · Variant'];
+  return candidates.find(candidate => !state.items.some(item =>
+    item.n.toLowerCase() === candidate.toLowerCase())) || (base.slice(0, 31) + ' · New');
+}
 
 function frameworkEditor() {
   const state = runtime.S;
@@ -358,6 +368,38 @@ function chooseRosterSignature(type) {
   rosterQuote(type);
   return true;
 }
+function chooseCharacterBase(type, token) {
+  if (type?.[1] !== 'c' || !activeRosterDraft(type, token) ||
+      !$('#r-character-origin-variant')?.checked) return false;
+  const character = releasedBaseCharacters(runtime.S).find(item =>
+    item.id === Number($('#r-variant-base')?.value));
+  if (!character) return false;
+  const fields = { rn: suggestedVariantName(runtime.S, character), rs: character.style,
+    rr: character.role, re: character.element, rt: character.type,
+    rl: ('Alternative version of ' + character.n + '. ' + (character.lore || '')).slice(0, 300) };
+  const allowed = { rs: STYLES, rr: runtime.S.framework.roles, re: runtime.S.framework.elements,
+    rt: runtime.S.framework.types };
+  for (const [id, value] of Object.entries(fields)) {
+    const field = $('#' + id);
+    if (!field || value == null || allowed[id] && !allowed[id].includes(value)) continue;
+    field.value = value;
+  }
+  rosterQuote(type);
+  return true;
+}
+function setCharacterOrigin(type, origin, token) {
+  if (type?.[1] !== 'c' || !activeRosterDraft(type, token) ||
+      !['original', 'variant'].includes(origin)) return false;
+  const variant = origin === 'variant';
+  if (variant && !releasedBaseCharacters(runtime.S).length) return false;
+  const originalRadio = $('#r-character-origin-original'), variantRadio = $('#r-character-origin-variant');
+  if (!originalRadio || !variantRadio) return false;
+  originalRadio.checked = !variant; variantRadio.checked = variant;
+  const target = $('#roster-variant-choice');
+  if (target) target.hidden = !variant;
+  if (variant) return chooseCharacterBase(type, token);
+  rosterQuote(type); return true;
+}
 function addItem(type) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
   rosterDraftSession = null;
@@ -389,6 +431,25 @@ function addItem(type) {
     '">' + esc(label) + '</label>' + randomButton(key, label.toLowerCase()) +
     '</div>' + control + (helper ? '<small>' + esc(helper) + '</small>' : '') + '</div>';
   const characters = weapon ? signatureCharacters(runtime.S) : [];
+  const releasedCharacters = !weapon ? releasedBaseCharacters(runtime.S) : [];
+  const originSection = weapon ? '' :
+    '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
+    '<div class="roster-origin-options">' +
+    '<label class="roster-origin-card"><input id="r-character-origin-original" type="radio" name="r-character-origin" value="original" checked ' +
+      'onchange="setCharacterOrigin(\'' + type + '\',\'original\',\'' + session.token + '\')">' +
+      '<span><b>Original character</b><small>Create a completely new hero</small></span></label>' +
+    '<label class="roster-origin-card"><input id="r-character-origin-variant" type="radio" name="r-character-origin" value="variant" ' +
+      (releasedCharacters.length ? '' : 'disabled ') +
+      'onchange="setCharacterOrigin(\'' + type + '\',\'variant\',\'' + session.token + '\')">' +
+      '<span><b>Existing hero variant</b><small>Reimagine a released hero with a new version</small></span></label>' +
+    '</div><div id="roster-variant-choice" class="config-field roster-variant-choice" hidden>' +
+    '<label for="r-variant-base">Released character</label>' +
+    '<select id="r-variant-base" onchange="chooseCharacterBase(\'' + type + '\',\'' + session.token + '\')">' +
+    releasedCharacters.map(char => '<option value="' + char.id + '">' + esc(char.n) +
+      ' (' + char.r + '★)</option>').join('') + '</select>' +
+    '<small>The hero’s role, element, weapon and style are copied as a starting point. You can change them.</small>' +
+    '</div>' + (!releasedCharacters.length ? '<p class="mu">Release a character before creating alternate versions.</p>' : '') +
+    '</fieldset>';
   const signatureSection = !weapon ? '' :
     '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">3</span> Signature weapon (optional)</legend>' +
     '<p class="config-caption">A signature weapon is made for a particular hero, like their personal favorite weapon. This labels the pairing but does not change stats or cost.</p>' +
@@ -450,15 +511,16 @@ function addItem(type) {
     '</div></fieldset>';
   const body = '<div id="roster-draft" class="config-form roster-draft" data-roster-type="' + type +
     '" data-roster-session="' + session.token + '">' +
-    '<p class="design-brief">' + (weapon ? 'Create a weapon players will want to equip.' :
-      'Create a hero players will want to play and collect.') +
-    ' Every choice is editable until you confirm the creation cost.</p>' +
-    '<div class="roster-random-toolbar"><div><b>Need an idea?</b>' +
-    '<p>Generate a full design, then change anything you like.</p></div>' +
+    '<div class="roster-creation-intro"><span class="roster-creation-kicker">ROSTER COMMISSION · ' +
+      type[0] + '★</span><h3>' + (weapon ? 'Create a weapon' : 'Create a character') + '</h3>' +
+    '<p class="mu">Define the concept, customize the details and review the complete cost before commissioning.</p></div>' +
+    originSection +
+    '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
+    '<p>Generate a draft, then refine any detail.</p></div>' +
     '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
     'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
-    session.token + '\')">🎲 Surprise me with a full design</button></div>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Name and personality</legend><div class="config-fields">' +
+    session.token + '\')">🎲 Generate draft</button></div>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
       '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
     field('style', 'Overall look', '<select id="rs">' + options(STYLES) + '</select>',
@@ -468,7 +530,7 @@ function addItem(type) {
       (weapon ? 'Where did this weapon come from?' : 'What makes this hero special?') + '"></textarea>',
       'A short story or idea, up to 300 characters.', true) +
     '</div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> How it works in battle</legend>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Combat profile</legend>' +
     '<p class="config-caption">' + (weapon ? 'Choose what the weapon does and who can equip it.' :
       'Choose the hero’s power, team job and weapon from your Combat framework.') +
     '</p><div class="config-fields">' +
@@ -511,7 +573,11 @@ function addItem(type) {
         randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
     }).join('') +
     '</div></fieldset>' +
-    (weapon ? weaponCommissionSection() : characterCommissionSection() + heroSignatureSection) +
+    (weapon ? '<details class="roster-advanced-config"><summary><b>Production setup</b><small>6 stages pre-approved · Optional adjustments</small></summary>' +
+      weaponCommissionSection() + '</details>' :
+      heroSignatureSection +
+      '<details class="roster-advanced-config"><summary><b>Production setup</b><small>8 stages pre-approved · Optional adjustments</small></summary>' +
+      characterCommissionSection() + '</details>') +
     '<div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
   modal('Create ' + RO[type][0], body, [['Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
@@ -533,6 +599,9 @@ function commission(t) {
     return false;
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
+  const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
+  const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
+  const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
   const element = weapon ? undefined : $('#re')?.value;
   const role = $('#rr')?.value, type = $('#rt')?.value, style = $('#rs')?.value;
   const lore = $('#rl')?.value.trim() || '';
@@ -553,6 +622,8 @@ function commission(t) {
       !(weapon ? state.framework.functions : state.framework.roles).includes(role) ||
       (!weapon && !state.framework.elements.includes(element)) || !STYLES.includes(style)) {
     error = 'Choose valid categories, a visual style and a production scope.';
+  } else if (variantSelected && !baseCharacter) {
+    error = 'Choose a character that has already been released.';
   } else if (!name || name.length > 40 || lore.length > 300 ||
       state.items.some(item => item.n.toLowerCase() === name.toLowerCase())) {
     error = 'Enter a unique name of up to 40 characters and keep concept notes within 300 characters.';
@@ -588,6 +659,8 @@ function commission(t) {
     e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
+    ...(!weapon ? { characterOrigin: variantSelected ? 'variant' : 'original',
+      ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
   const companion = paired ? {
@@ -642,6 +715,8 @@ function rosterDetails(id) {
     '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
     '<p><span>Weapon type</span><b>' + esc(item.type || 'Unspecified') + '</b></p>' +
     '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div>' +
+    (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
+      esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
     '<p class="roster-concept">' + esc(item.lore || 'No story written yet.') + '</p>' +
     (signatureWeaponTarget(runtime.S, item) ? '<p class="roster-signature-tag">✦ Signature weapon for ' +
       esc(signatureWeaponTarget(runtime.S, item).n) + '</p>' : '') +
@@ -678,4 +753,5 @@ function delItem(t) {
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
   rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
   applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
-  chooseRosterSignature, addItem, commission, rosterDetails, delItem };
+  chooseRosterSignature, setCharacterOrigin, chooseCharacterBase, releasedBaseCharacters,
+  addItem, commission, rosterDetails, delItem };

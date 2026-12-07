@@ -9,6 +9,7 @@ import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from '.
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
 import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease } from './release-planning.js';
+import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
@@ -261,18 +262,28 @@ function setSpeed(s){if(![0,1,2].includes(s))return false;
  clearInterval(runtime.timer);runtime.timer=null;
  if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]);
  hud();return !blocked}
-function commissionUpdate(type, featureId) {
+function commissionUpdate(type, featureId, targetId = null) {
   const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;
   runtime.S.ui ??= {};
   let error = '';
   const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
-  const quote = update ? researchProductionQuote(runtime.S, type, update.cost, update.need) : null;
+  const preset = type === 'event' && featureId != null ? getEventPreset(featureId) :
+    type === 'cosmetic' ? getCosmeticPreset(featureId) : null;
+  const target = preset?.target ? runtime.S.items?.find(item =>
+    item.id === Number(targetId) && Number.isSafeInteger(item.id) && item.done &&
+    !item.releasePending && item.t?.endsWith(preset.target === 'character' ? 'c' : 'w')) : null;
+  const quote = update ? researchProductionQuote(runtime.S, type, preset?.cost ?? update.cost,
+    preset?.need ?? update.need) : null;
   if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
   else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
+  else if (type === 'cosmetic' && !preset) error = 'Choose a cosmetic type.';
+  else if (type === 'cosmetic' && preset?.target && !target)
+    error = 'Choose an already released ' + preset.target + ' for this cosmetic.';
   else if (feature && !canDevelopFeature(runtime.S, feature.id)) {
     const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
     error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
@@ -284,15 +295,21 @@ function commissionUpdate(type, featureId) {
   delete runtime.S.ui.updateError;
   runtime.S.updates ??= [];
   const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
-  const name = feature ? feature.name : update.name;
+  const name = feature ? feature.name : preset ?
+    (preset.target ? (target?.n + ' · ' + preset.name) : preset.name) : update.name;
   runtime.S.cash -= quote.cost;
   recordFinance(runtime.S,-quote.cost,'expense','Content development','New live update development');
-  runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false, researchSnapshot: { ...quote, sources: [...quote.sources] },
-    ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
+  runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? update.bonus, done: false,
+    researchSnapshot: { ...quote, sources: [...quote.sources] },
+    ...(feature ? { featureId: feature.id, description: feature.description } : {}),
+    ...(preset ? { presetId: preset.id, description: preset.description } : {}),
+    ...(target ? { cosmeticTargetId: target.id, cosmeticTargetName: target.n } : {}) });
   runtime.S.jobs['u:' + id] = {
     need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, qualityManaged: true, researchSnapshot: quote,
-    stages: (feature?.stages || update.stages).map(([name, role, weight]) => ({
-      name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100
+    ...(preset ? { autoConfigured: true } : {}),
+    stages: (feature?.stages || preset?.stages || update.stages).map(([name, role, weight]) => ({
+      name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100,
+      ...(preset ? { approved: true, choice: 'Preset production' } : {})
     }))
   };
   R(); hud();

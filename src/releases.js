@@ -3,10 +3,10 @@ import { migrateResearchState } from './research.js';
 import { recordLiveRelease, livePressure } from './live-pressure.js';
 
 const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
-  character: 12, weapon: 8, improvement: 10 };
+  character: 12, weapon: 8, improvement: 10, cosmetic: 12 };
 const RELEASE_NAMES = { launch: 'Initial release', patch: 'Quality patch', event: 'Seasonal event',
   chapter: 'Story chapter', feature: 'Feature update', character: 'New character', weapon: 'New weapon',
-  improvement: 'Game improvement' };
+  improvement: 'Game improvement', cosmetic: 'Cosmetics' };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const number = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
