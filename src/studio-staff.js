@@ -10,7 +10,7 @@ const STAFF_ROLES = [
   { id: 'marketing', name: 'Marketing specialist', production: false,
     description: 'Improves player acquisition by 1.5% per skill point, up to a 30% total bonus.' },
   { id: 'advisor', name: 'Game advisor', production: false,
-    description: 'Offers optional recommendations on game design, roster, economy, launch and live updates. More skill means better judgement.' }
+    description: 'Only one may be hired at a time. Offers recommendations on design, roster, economy, launch and updates; training improves judgement.' }
 ];
 
 const FACILITIES = [
