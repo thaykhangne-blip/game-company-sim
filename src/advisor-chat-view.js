@@ -26,8 +26,12 @@ function advisorChatBubble(message, showDate) {
     (message.title ? '<b>' + esc(message.title) + '</b>' : '') +
     '<p>' + esc(message.text) + '</p>' +
     (message.details ? '<p class="advisor-chat-detail">' + esc(message.details) + '</p>' : '') +
-    (message.steps?.length ? '<div class="advisor-chat-steps"><strong>Recommended next steps</strong><ol>' +
+    (message.steps?.length ? '<div class="advisor-chat-steps"><strong>What to do next</strong><ol>' +
       message.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div>' : '') +
+    (message.actionTab ? '<button class="bt on advisor-chat-jump" type="button" ' +
+      'onclick="advisorChatJump(\'' + message.actionTab + '\')">Open ' +
+      (message.actionTab === 'overview' ? 'Overview' :
+        message.actionTab === 'events' ? 'Events' : 'Features') + '</button>' : '') +
     (applyId === message.id ? '<button class="bt on advisor-chat-apply" type="button" ' +
       'onclick="applyStudioAdvisor()">Apply to editor</button>' : '') +
     '</div></div></article>';
@@ -134,6 +138,12 @@ function advisorChatKeyDown(event) {
   }
   return true;
 }
+function advisorChatJump(tab) {
+  if (!['overview', 'features', 'events'].includes(tab)) return false;
+  closeAdvisorChat();
+  window.selectLiveTab?.(tab);
+  return true;
+}
 function advisorChatRecruit() {
   closeAdvisorChat();
   window.mclose?.();
@@ -141,4 +151,4 @@ function advisorChatRecruit() {
 }
 export { registerAdvisorChatResponder, advisorChatApplyMessage, renderAdvisorChat,
   openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage, advisorChatQuick,
-  advisorChatKeyDown, advisorChatRecruit };
+  advisorChatKeyDown, advisorChatRecruit, advisorChatJump };
