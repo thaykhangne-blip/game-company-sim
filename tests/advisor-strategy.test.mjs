@@ -150,8 +150,8 @@ test('Advice matches market interests and recommends valid strategy configuratio
   assert.notEqual(recommendConcept(state, 'theme').id, trend.theme);
   skilled(state, advisor, 5);
   assert.ok([0,1,2,3].includes(recommendInvestment(state, 'story').index));
-  assert.equal(recommendInvestment(state, 'nonexistent')?.index, 2,
-    'the model is pure; callers validate the actual aspect before offering an Apply action');
+  assert.equal(recommendInvestment(state, 'nonexistent'), null,
+    'unrecognized investment areas cannot receive a recommendation or Apply action');
   const gacha = recommendGacha(state);
   assert.ok(gacha.rate >= .3 && gacha.rate <= 2);
   assert.ok(gacha.mid >= 1 && gacha.mid <= 30);
