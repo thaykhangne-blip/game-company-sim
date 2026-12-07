@@ -563,3 +563,44 @@
 .design-simple .design-priorities .design-option-body{min-height:122px}
 @media(max-width:640px){.design-simple .design-simple-options{grid-template-columns:minmax(0,1fr)}
  .design-simple .design-option-body{min-height:0}}
+
+
+/* v0.8.32: full plain-language explanations stay visible on every choice. */
+.design-simple .design-description{
+  color:var(--fg,var(--tx));
+  font-size:13px;
+  line-height:1.5;
+  white-space:normal;
+}
+.design-simple .design-simple-options{
+  align-items:stretch;
+}
+.design-simple .design-simple-option .design-option-body{
+  min-height:0;
+  gap:10px;
+}
+.design-simple .design-mini-impact{
+  color:var(--mu);
+  font-size:12px;
+  line-height:1.5;
+}
+.design-quote .design-choice-summary{
+  font-size:13px;
+  line-height:1.55;
+  margin:9px 0 13px;
+}
+.design-technical-details{
+  padding:11px 12px;
+  margin-top:13px;
+  border:1px solid var(--pn2);
+  border-radius:11px;
+}
+.design-technical-details>summary{
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+  color:var(--g);
+}
+.design-technical-details>.design-quote-metrics{
+  margin-top:13px;
+}
