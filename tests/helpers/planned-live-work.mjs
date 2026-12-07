@@ -26,6 +26,7 @@ function savePlannedRelease(state, input, editId) {
 // banner editor. It exercises the actual model gate rather than bypassing it.
 function enablePostQABanners(state) {
   assert.equal(state.ph, 3);
+  state.g ||= { n: 'Banner planning fixture', mon: 1 };
   state.updates ||= [];
   state.jobs ||= {};
   const id = Math.max(0, ...state.updates.map(update => update.id || 0)) + 1;
