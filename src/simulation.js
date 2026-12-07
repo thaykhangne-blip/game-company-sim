@@ -26,6 +26,7 @@ import { advanceMarket } from './market-model.js';
 import { recordMarketShare } from './market-competition.js';
 import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
+import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
@@ -158,6 +159,7 @@ function social(){
 }
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
+  advanceLivePromotions(runtime.S);
   const playerResponse = gachaPlayerResponse(runtime.S);
   const pressure = livePressure(runtime.S);
   const banners = activeBanners(runtime.S);
