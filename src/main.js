@@ -19,6 +19,7 @@ import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, 
 import { selectMarketingCampaign } from './marketing-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
 import { setReviewSort } from './app-store-ui.js';
+import { setCriticVersion } from './critic-model.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
 import { marketPeriod } from './market-model.js';
@@ -33,7 +34,22 @@ function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, act
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
 function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }
 function setStoreReviewSort(sort) { const ok = setReviewSort(runtime.S, sort); if (ok) R(); return ok; }
-Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort });
+function changeCriticVersion(version) {
+  const ok = setCriticVersion(runtime.S, version);
+  if (ok) R();
+  return ok;
+}
+function openStoreVersionHistory() {
+  selectSocialTab('reviews');
+  const section = document.querySelector?.('#store-version-history');
+  if (section) {
+    section.open = true;
+    section.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }
+  return !!section;
+}
+Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort,
+  changeCriticVersion, openStoreVersionHistory });
 function setStudioPostType(type) {
   if (!STUDIO_POST_TYPES.some(item => item.id === type)) return false;
   runtime.S.ui ||= {};
