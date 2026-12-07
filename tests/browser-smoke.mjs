@@ -1,0 +1,166 @@
+// Dependency-free Chrome DevTools Protocol smoke test. Requires a system
+// Chromium/Chrome and Node >= 22 (native WebSocket). Run: npm run test:browser
+// This tests the actual HTML/CSS/JS application, not a mocked DOM.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync } from 'node:fs';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep, extname } from 'node:path';
+import { spawn } from 'node:child_process';
+
+const root = process.cwd();
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const browserBinary = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium',
+  '/usr/bin/chromium-browser', '/opt/google/chrome/chrome'].find(existsSync);
+if (!browserBinary) throw new Error('Chrome/Chromium is required for the browser smoke test. Set CHROME_BIN.');
+
+const http = createServer((request, response) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
+  catch { response.writeHead(400).end(); return; }
+  const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+  if (!file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
+  const stream = createReadStream(file);
+  stream.on('error', () => { if (!response.headersSent) response.writeHead(404).end(); });
+  response.setHeader('Content-Type', mime[extname(file)] || 'application/octet-stream');
+  stream.pipe(response);
+});
+await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
+const port = http.address().port;
+const profile = await mkdtemp(join(tmpdir(), 'gacha-browser-'));
+const chrome = spawn(browserBinary, [
+  '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
+  '--disable-dev-shm-usage', '--disable-background-networking',
+  '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'
+], { stdio: ['ignore', 'pipe', 'pipe'] });
+let stderr = '';
+chrome.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-4000); });
+let socket;
+
+async function waitFor(check, label, timeout = 15000) {
+  const end = Date.now() + timeout;
+  let lastError;
+  while (Date.now() < end) {
+    if (chrome.exitCode !== null) throw new Error('Chrome exited unexpectedly: ' + stderr);
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch (error) { lastError = error; }
+    await delay(80);
+  }
+  throw new Error('Timed out waiting for ' + label + (lastError ? ': ' + lastError.message : '') + '\n' + stderr);
+}
+try {
+  const devtools = await waitFor(async () => {
+    const text = await readFile(join(profile, 'DevToolsActivePort'), 'utf8');
+    const [debugPort, path] = text.trim().split('\n');
+    return debugPort && path && 'ws://127.0.0.1:' + debugPort + path;
+  }, 'Chrome debugging endpoint');
+  socket = new WebSocket(devtools);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  let sequence = 0;
+  const pending = new Map(), exceptions = [];
+  socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    if (message.method === 'Runtime.exceptionThrown') {
+      exceptions.push(message.params?.exceptionDetails?.exception?.description ||
+        message.params?.exceptionDetails?.text || 'Unhandled browser exception');
+    }
+    if (!message.id || !pending.has(message.id)) return;
+    const { resolve, reject, timer } = pending.get(message.id);
+    clearTimeout(timer); pending.delete(message.id);
+    if (message.error) reject(new Error(message.error.message));
+    else resolve(message.result);
+  });
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 10000);
+    pending.set(id, { resolve, reject, timer });
+    socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+  });
+  const target = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true });
+  await send('Target.activateTarget', { targetId: target.targetId });
+  await send('Page.enable', {}, sessionId);
+  await send('Runtime.enable', {}, sessionId);
+  const evaluate = async expression => {
+    const reply = await send('Runtime.evaluate',
+      { expression, returnByValue: true, awaitPromise: true }, sessionId);
+    if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
+    return reply.result?.value;
+  };
+  const key = async value => {
+    const keyCode = value === 'Enter' ? 13 : 9;
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', {
+      type, key: value, code: value, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode
+    }, sessionId);
+  };
+  const origin = 'http://127.0.0.1:' + port + '/';
+  await send('Page.navigate', { url: origin }, sessionId);
+  await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#splash .big")'),
+    'fresh game splash');
+  const splash = await evaluate('({ navHidden: document.querySelector("#nav").hidden,' +
+    ' navCount: document.querySelectorAll("#nav button").length,' +
+    ' title: document.querySelector("#splash h1")?.textContent })');
+  assert.equal(splash.navHidden, true, 'workspace tabs must be hidden on the title screen');
+  assert.equal(splash.navCount, 0, 'no Development/Live/Finance tabs exist before a game starts');
+  assert.match(splash.title, /Gacha Tycoon/);
+
+  // Confirm the main game can be created using real keyboard activation.
+  await evaluate('document.querySelector("#splash .big").focus()');
+  assert.equal(await evaluate('document.activeElement.classList.contains("big")'), true);
+  await key('Enter');
+  await waitFor(() => evaluate('!!document.querySelector("#gn")'), 'new-game dialog');
+  await evaluate('document.querySelector("#gn").value = "Browser Smoke RPG";' +
+    'document.querySelector("#md .modal-actions button").focus()');
+  await key('Enter');
+  await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
+    'document.querySelectorAll("#nav button").length === 7'), 'created game navigation');
+  assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
+    true, 'new games open Development, not a stale saved workspace');
+
+  // Focus a workspace button and activate it via Enter, not a synthetic click.
+  await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Finance")).focus()');
+  await key('Enter');
+  await waitFor(() => evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Finance")'),
+    'keyboard navigation to Finance');
+  assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
+
+  // Phone-sized viewport: no horizontal page overflow; navigation stays usable.
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
+  const phone = await evaluate('({ width: window.innerWidth, scroll: document.documentElement.scrollWidth,' +
+    ' bodyOverflow: getComputedStyle(document.body).overflowY,' +
+    ' tabs: document.querySelectorAll("#nav button").length })');
+  assert.equal(phone.width, 390);
+  assert.ok(phone.scroll <= phone.width + 2,
+    'mobile layout must not overflow the page horizontally: ' + JSON.stringify(phone));
+  assert.equal(phone.bodyOverflow, 'hidden', 'main panels scroll instead of the page');
+  assert.equal(phone.tabs, 7);
+
+  await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Settings")).click()');
+  await waitFor(() => evaluate('!!document.querySelector("#setting-reducedMotion")'), 'Settings on mobile');
+  await send('Emulation.setEmulatedMedia',
+    { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
+  await evaluate('window.R()');
+  assert.equal(await evaluate('document.documentElement.getAttribute("data-reduced-motion")'), 'true');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#nav button")).transitionDuration'),
+    '0s', 'reduced-motion preference disables transitions');
+
+  await mkdir('artifacts/browser-smoke', { recursive: true });
+  const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-settings.png', Buffer.from(screenshot.data, 'base64'));
+  assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
+  console.log('Browser smoke passed: start screen, keyboard game creation, Finance navigation, 390px mobile layout and reduced motion.');
+} finally {
+  socket?.close();
+  chrome.kill('SIGTERM');
+  await new Promise(resolve => http.close(resolve));
+  await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
+}
