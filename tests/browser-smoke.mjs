@@ -253,10 +253,10 @@ try {
   assert.equal(reducedChart.chartTransition, '0s', 'the in-game Reduce motion setting disables chart tweens');
   assert.equal(reducedChart.rootFlag, 'true');
   await evaluate('window.runtime.S.settings.reducedMotion = false; window.selectMarketTab("ranking")');
-  assert.equal(await evaluate('!!document.querySelector("[data-motion-chart^=market:rank:]")'),
+  assert.equal(await evaluate('!!document.querySelector(`[data-motion-chart^="market:rank:"]`)'),
     true, 'market leaderboard bars expose motion data');
   await evaluate('window.selectMarketTab("trends")');
-  assert.equal(await evaluate('!!document.querySelector("[data-motion-chart=market:audience-fit]")'),
+  assert.equal(await evaluate('!!document.querySelector(`[data-motion-chart="market:audience-fit"]`)'),
     true, 'audience fit chart exposes motion data');
 
   // Real browser layout check for the new horizontally scrollable schedule.
