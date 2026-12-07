@@ -190,6 +190,9 @@ function applyRosterDraftField(controls, field, value) {
 function refreshRandomizedRoster(type) {
   const error = $('#roster-commission-error');
   if (error) error.textContent = '';
+  if (type[1] === 'w' && $('#r-signature-toggle')?.checked && $('#r-signature-character')?.value) {
+    return chooseRosterSignature(type);
+  }
   rosterQuote(type);
   return true;
 }
