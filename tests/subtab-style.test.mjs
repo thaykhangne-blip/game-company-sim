@@ -19,7 +19,7 @@ test('all workspace subtabs use Development button styling and active-page seman
   state.ph = 3;
   const workspaces = [
     ['Development before launch', prelaunchNav, 'Story', 12],
-    ['Live Operations', liveScreen(), 'Banners', 9],
+    ['Live Operations', liveScreen(), 'Banners', 8],
     ['Finance', financeScreen(), 'Annual reports', 4],
     ['Market', marketScreen(), 'Consumer trends', 4],
     ['Social', socialScreen(), 'App Store', 3],
