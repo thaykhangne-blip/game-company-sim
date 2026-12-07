@@ -209,6 +209,28 @@ function projectProgressRow(item) {
     '<small class="' + (item.pending ? 'bad' : 'mu') + '">' + esc(item.status) + '</small></button>';
 }
 
+// Put the full production checklist next to its progress meter instead of
+// forcing a jump to a second production panel at the bottom of the page.
+function liveUpdateProgressCard(state, entry) {
+  const update = (state.updates || []).find(item => item.id === entry.id);
+  if (!update) return projectProgressRow(entry);
+  const job = state.jobs?.['u:' + update.id];
+  const stages = job?.stages || update.production?.stages;
+  const pending = !!entry.pending;
+  return '<details class="live-work-progress-card" data-live-work-key="' + esc(entry.key) +
+    '" data-live-project-detail="' + update.id + '" data-detail-key="live:update:' + update.id +
+    '"' + (pending ? ' open' : '') + '><summary class="live-work-progress-summary">' +
+    '<span class="live-work-row-head"><b>' + esc(entry.name) + '</b><span>' + entry.percent + '%</span></span>' +
+    '<span class="live-work-bar" role="progressbar" aria-valuenow="' + entry.percent +
+    '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + entry.percent + '%"></i></span>' +
+    '<small class="' + (pending ? 'bad' : 'mu') + '">' + esc(entry.status) + '</small>' +
+    '<span class="live-work-progress-hint">Production stages · configure or approve here</span></summary>' +
+    '<div class="live-work-progress-stages">' + (stages ? stageView(job || {
+      ...update.production, prog: update.production.need, designGroup: 'update:' + update.type
+    }, 'update:' + update.id) : '<p class="mu">Production stages are unavailable.</p>') +
+    '</div></details>';
+}
+
 function liveContentWorkspace(state, category) {
   const isEvent = category === 'events';
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
@@ -220,17 +242,10 @@ function liveContentWorkspace(state, category) {
       'Develop quality hotfixes, chapters and gameplay features for upcoming versions.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
     action + '\')">+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
-    (active.length ? '<div class="live-work-list">' + active.map(projectProgressRow).join('') +
+    (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">No active production in this category.</p>') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
-      types: isEvent ? ['event'] : ['patch', 'chapter'], includeFeatures: !isEvent }) +
-    active.map(entry => {
-      const update = (state.updates || []).find(item => item.id === entry.id);
-      return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' +
-        entry.id + '" data-detail-key="live:update:' + entry.id + '"><summary>' +
-        esc(entry.name) + ' · View production stages</summary>' +
-        updatePipeline(update) + '</details>' : '';
-    }).join('') + '</section>';
+      types: isEvent ? ['event'] : ['patch', 'chapter'], includeFeatures: !isEvent }) + '</section>';
 }
 
 function liveImprovementsScreen(state) {
@@ -239,7 +254,18 @@ function liveImprovementsScreen(state) {
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
     '<p class="mu">Invest in quality upgrades and configure their production stages for the next release.</p>' +
     '</div></div>' +
-    (jobs.length ? '<div class="live-work-list">' + jobs.map(projectProgressRow).join('') + '</div>' : '') +
+    (jobs.length ? '<div class="live-work-list">' + jobs.map(entry => {
+      const job = state.jobs?.['i:' + entry.area];
+      return '<details class="live-work-progress-card" data-live-work-key="' + esc(entry.key) +
+        '" data-detail-key="live:improvement:' + esc(entry.area) + '"' + (entry.pending ? ' open' : '') +
+        '><summary class="live-work-progress-summary"><span class="live-work-row-head"><b>' +
+        esc(entry.name) + '</b><span>' + entry.percent + '%</span></span><span class="live-work-bar" ' +
+        'role="progressbar" aria-valuenow="' + entry.percent + '" aria-valuemin="0" aria-valuemax="100">' +
+        '<i style="width:' + entry.percent + '%"></i></span><small class="' + (entry.pending ? 'bad' : 'mu') +
+        '">' + esc(entry.status) + '</small><span class="live-work-progress-hint">Production stages · configure or approve here</span>' +
+        '</summary><div class="live-work-progress-stages">' + (job ? stageView(job, 'improve:' + entry.area) : '') +
+        '</div></details>';
+    }).join('') + '</div>' : '') +
     '<div class="live-improvement-list">' + ASP.map(([key, name, icon]) => {
       const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
       const quality = state.q?.[key];
@@ -251,7 +277,7 @@ function liveImprovementsScreen(state) {
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
-        (job ? stageView(job, 'improve:' + key) : '') + '</section>';
+        (job ? '<p class="mu">Configure each production step in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';
 }
 

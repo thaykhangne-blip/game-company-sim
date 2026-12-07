@@ -394,6 +394,21 @@ html[data-reduced-motion="true"] .readiness-circle-tile{transition:none;transfor
 .live-work-bar{height:8px;border-radius:20px;background:var(--pn2);display:block;overflow:hidden;width:100%}
 .live-work-bar>i{display:block;height:100%;border-radius:20px;background:var(--brand);transition:width .22s ease}
 .live-work-row:has(.bad) .live-work-bar>i{background:#e65a6c}
+.live-work-progress-card{min-width:0;border:1px solid var(--pn2);border-radius:12px;background:var(--pn);overflow:hidden}
+.live-work-progress-card[open]{border-color:var(--brand)}
+.live-work-progress-summary{display:grid;gap:6px;padding:12px;cursor:pointer;list-style:none}
+.live-work-progress-summary::-webkit-details-marker{display:none}
+.live-work-progress-summary:hover,.live-work-progress-summary:focus-visible{background:var(--pn2)}
+.live-work-progress-summary .live-work-row-head{padding-right:18px}
+.live-work-progress-summary small{font-size:11px;line-height:1.45}
+.live-work-progress-summary:has(.bad) .live-work-bar>i{background:#e65a6c}
+.live-work-progress-hint{font-size:11px;color:var(--mu)}
+.live-work-progress-hint::before{content:'▸ ';display:inline-block;transition:transform .15s ease}
+.live-work-progress-card[open] .live-work-progress-hint::before{transform:rotate(90deg)}
+.live-work-progress-stages{padding:0 12px 12px;border-top:1px solid var(--pn2)}
+.live-work-progress-stages .stage-list{margin-top:10px}
+.live-work-progress-stages .stage-row{scroll-margin-top:24px}
+@media(max-width:600px){.live-work-progress-summary{padding:10px}.live-work-progress-stages{padding:0 10px 10px}}
 .live-category-actions{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0}
 .live-category-actions .bt{margin:0}
 .live-work-detail{padding:12px;margin:10px 0 0;background:var(--pn)}
