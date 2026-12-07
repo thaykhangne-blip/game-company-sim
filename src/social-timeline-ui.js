@@ -111,20 +111,29 @@ function postCard(post, state) {
     replyList + '</div></article>';
 }
 function feedOrder(state) {
-  const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post => post && typeof post.t === 'string');
+  const filter = state.ui?.socialTopic || 'all';
+  const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post =>
+    post && typeof post.t === 'string' &&
+    (filter === 'all' || (post.topic || post.a || (post.sys ? 'studio' : 'community')) === filter));
   if (state.ui?.socialFeed === 'latest') return posts.slice().sort((a, b) => (b.day ?? -1) - (a.day ?? -1) ||
     (b.id ?? 0) - (a.id ?? 0));
-  // "For you" ranks discussion by fictional engagement, with a recency
-  // bonus. Archived content is still visible below newer community activity.
-  const score = post => post.socialVersion === 1
-    ? Math.min(5000, (post.likes || 0) + (post.reposts || 0) * 3) +
-      Math.max(0, 100 - Math.max(0, (state.d || 0) - (post.day || 0)) * 4)
-    : 0;
-  return posts.slice().sort((a, b) => score(b) - score(a) || (b.day ?? -1) - (a.day ?? -1) ||
-    (b.id ?? 0) - (a.id ?? 0));
+  if (state.ui?.socialFeed === 'discussions') return posts.filter(post =>
+    post.poll || post.replies?.length >= 2 || post.t.includes('?')).sort((a, b) =>
+      (b.day ?? -1) - (a.day ?? -1) || (b.id ?? 0) - (a.id ?? 0));
+  // Recent and active conversations outrank older viral content.
+  const score = post => {
+    if (post.socialVersion !== 1) return 0;
+    const age = Math.max(0, (state.d || 0) - (post.day || 0));
+    const engagement = Math.min(2500, (post.likes || 0) + (post.reposts || 0) * 3 +
+      (post.replies?.length || 0) * 24);
+    return Math.round(engagement / (1 + age / 6)) + Math.max(0, 120 - age * 8);
+  };
+  return posts.slice().sort((a, b) => score(b) - score(a) ||
+    (b.day ?? -1) - (a.day ?? -1) || (b.id ?? 0) - (a.id ?? 0));
 }
 function topicTrends(state) {
-  const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys);
+  const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys &&
+    (state.d || 0) - post.day <= 28);
   const scores = new Map();
   for (const post of posts) scores.set(post.topic, (scores.get(post.topic) || 0) + 1);
   return [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
