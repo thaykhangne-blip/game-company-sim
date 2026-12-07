@@ -222,6 +222,43 @@ try {
   await writeFile('artifacts/browser-smoke/mobile-release-readiness.png',
     Buffer.from(projectScreenshot.data, 'base64'));
 
+  // Check animation behavior in a real browser. A re-render must not replay the intro.
+  await send('Emulation.setEmulatedMedia',
+    { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId);
+  const motionIntro = await evaluate('(() => { window.setSpeed(0); const s = window.runtime.S; ' +
+    's.settings.reducedMotion = false; s.hist = [{ mau: 1000, rev: 500 },' +
+    '{ mau: 2000, rev: 800 }, { mau: 3000, rev: 1200 }];' +
+    'window.selectLiveTab("overview"); return {' +
+    ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
+    ' bars: [...document.querySelectorAll("[data-motion-chart]")].length,' +
+    ' firstKey: document.querySelector("[data-motion-axis=height]")?.dataset.motionChart }; })()');
+  assert.equal(motionIntro.entered, true, 'changing pages triggers the gentle entrance');
+  assert.ok(motionIntro.bars >= 6, 'live charts expose player and revenue bars');
+  assert.match(motionIntro.firstKey, /live:mau:week:/);
+  await waitFor(() => evaluate('document.querySelector("[data-motion-axis=height]")?.style.height === "33%"'),
+    'live chart values animate to their real heights');
+  const rerenderMotion = await evaluate('(() => { window.R(); return {' +
+    ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
+    ' height: document.querySelector("[data-motion-axis=height]")?.style.height,' +
+    ' uniqueKeys: new Set([...document.querySelectorAll("[data-motion-axis=height]")].map(el => el.dataset.motionChart)).size }; })()');
+  assert.equal(rerenderMotion.uniqueKeys, 6, 'weekly chart bars need separate stable animation IDs');
+  assert.equal(rerenderMotion.entered, false, 'regular simulation redraws do not replay page entrances');
+  assert.equal(rerenderMotion.height, '33%', 'an unchanged chart does not restart at zero');
+  const reducedChart = await evaluate('(() => { window.runtime.S.settings.reducedMotion = true;' +
+    'window.selectLiveTab("releases");window.selectLiveTab("overview"); return {' +
+    ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
+    ' chartTransition: getComputedStyle(document.querySelector("[data-motion-chart]")).transitionDuration,' +
+    ' rootFlag: document.documentElement.getAttribute("data-reduced-motion") }; })()');
+  assert.equal(reducedChart.entered, false);
+  assert.equal(reducedChart.chartTransition, '0s', 'the in-game Reduce motion setting disables chart tweens');
+  assert.equal(reducedChart.rootFlag, 'true');
+  await evaluate('window.runtime.S.settings.reducedMotion = false; window.selectMarketTab("ranking")');
+  assert.equal(await evaluate('!!document.querySelector(`[data-motion-chart^="market:rank:"]`)'),
+    true, 'market leaderboard bars expose motion data');
+  await evaluate('window.selectMarketTab("trends")');
+  assert.equal(await evaluate('!!document.querySelector(`[data-motion-chart="market:audience-fit"]`)'),
+    true, 'audience fit chart exposes motion data');
+
   // Real browser layout check for the new horizontally scrollable schedule.
   // The data is deliberately synthetic and does not alter game production rules.
   await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.d = 70;' +

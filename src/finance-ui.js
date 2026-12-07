@@ -61,7 +61,9 @@ function financeSources(annual) {
         esc(name) + ' financial share" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
         Math.round(Math.abs(amount) / maximum * 100) + '"><i class="' +
         (amount < 0 ? 'finance-cost-fill' : 'finance-income-fill') +
-        '" style="width:' + Math.round(Math.abs(amount) / maximum * 100) + '%"></i></div></div>').join('') +
+        '" data-motion-chart="finance:category:' + esc(name) +
+        '" data-motion-axis="width" style="width:' +
+        Math.round(Math.abs(amount) / maximum * 100) + '%"></i></div></div>').join('') +
       '</div>' : '<p class="mu">No recorded income or expenses in this year yet.</p>') +
     '</section>';
 }

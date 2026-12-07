@@ -1,0 +1,113 @@
+/* Unified motion language. Never animate layout dimensions except actual chart fills. */
+:root{
+  --motion-quick:140ms;
+  --motion-standard:230ms;
+  --motion-gentle:460ms;
+  --motion-chart:680ms;
+  --motion-ease:cubic-bezier(.22,1,.36,1);
+}
+@keyframes motion-view-rise{
+  from{opacity:.36;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translateZ(0)}
+}
+@keyframes motion-overlay-enter{from{opacity:0}to{opacity:1}}
+@keyframes motion-dialog-enter{
+  from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
+  to{opacity:1;transform:translateZ(0) scale(1)}
+}
+@keyframes motion-ring-pop{
+  from{opacity:.5;transform:scale(.9)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes motion-status-pulse{
+  0%,100%{box-shadow:0 0 0 0 #6ee7a800}
+  50%{box-shadow:0 0 0 5px #6ee7a81a}
+}
+/* Only the view being navigated to enters: weekly/game-time re-renders do not replay it. */
+#main.motion-view-enter > :is(header,nav,section,article,div){
+  animation:motion-view-rise var(--motion-gentle) var(--motion-ease) both;
+}
+#main.motion-view-enter > :nth-child(2){animation-delay:35ms}
+#main.motion-view-enter > :nth-child(3){animation-delay:65ms}
+#main.motion-view-enter > :nth-child(4){animation-delay:85ms}
+#main.motion-view-enter .readiness-circle-ring{
+  animation:motion-ring-pop 480ms var(--motion-ease) both;
+}
+#main.motion-view-enter .readiness-circle-tile:nth-child(2) .readiness-circle-ring{animation-delay:45ms}
+#main.motion-view-enter .readiness-circle-tile:nth-child(3) .readiness-circle-ring{animation-delay:85ms}
+#main.motion-view-enter .readiness-circle-tile:nth-child(4) .readiness-circle-ring{animation-delay:125ms}
+#main.motion-view-enter .readiness-circle-tile:nth-child(5) .readiness-circle-ring{animation-delay:165ms}
+#main.motion-view-enter .readiness-circle-tile:nth-child(6) .readiness-circle-ring{animation-delay:205ms}
+/* Graphs retain the previous bar level during re-renders, then tween to their new levels. */
+#main [data-motion-chart].motion-chart-fill{
+  transition:width var(--motion-chart) var(--motion-ease),height var(--motion-chart) var(--motion-ease) !important;
+}
+.live-players-chart .live-chart-bar i{
+  transform-origin:bottom center;
+  transition:height var(--motion-chart) var(--motion-ease),filter var(--motion-quick) ease;
+}
+.live-chart-column:hover .live-chart-bar i{filter:brightness(1.2)}
+.live-chart-column:hover small{color:var(--tx)}
+.market-ranking-row .market-revenue-bar i,
+.finance-breakdown-row .finance-bar i,
+.market-trend-bottom .market-revenue-bar i{
+  transition:width var(--motion-chart) var(--motion-ease);
+}
+.market-ranking-row:hover .market-revenue-bar i,
+.finance-breakdown-row:hover .finance-bar i{filter:brightness(1.13)}
+/* Interactive controls gain clear tactile feedback without shifting content. */
+#nav .bt,.subnav .bt,.bt,.big,
+.x-action,.x-feed-tabs button,.x-topic-filters button,
+.roster-origin-card,.new-update-choice,.design-option,
+.research-card,.market-ranking-row,.market-event,.release-selection-option,
+.live-work-row,.live-preset-card,.live-improvement-card,.banner-timeline-block,
+.readiness-circle-tile{
+  transition-property:background-color,border-color,box-shadow,color,opacity,transform,filter;
+  transition-duration:var(--motion-standard);
+  transition-timing-function:var(--motion-ease);
+}
+#nav .bt.on,.subnav .bt.on{box-shadow:0 3px 12px #07051a30}
+#nav .bt:hover:not(:disabled),.subnav .bt:hover:not(:disabled){transform:translateY(-1px)}
+:is(.research-card,.market-ranking-row,.market-event,.live-preset-card,.live-improvement-card,.release-selection-option):hover{
+  border-color:color-mix(in srgb,var(--brand) 55%,#ffffff24);
+}
+:is(.live-preset-card,.release-selection-option,.roster-origin-card):hover{background:color-mix(in srgb,var(--brand) 10%,var(--pn))}
+:is(.live-work-row,.readiness-circle-tile,.market-ranking-row):hover{transform:translateY(-2px)}
+:is(.bt,.big,.roster-origin-card,.new-update-choice,.design-option):active:not(:disabled){transform:scale(.985)}
+#main :is(button,summary,input,select,textarea):focus-visible{
+  outline:2px solid #b8a3ff;outline-offset:3px;
+}
+#main :is(input,select,textarea){
+  transition:background-color var(--motion-standard),box-shadow var(--motion-standard),border-color var(--motion-standard);
+}
+#main :is(input,select,textarea):focus-visible{box-shadow:0 0 0 3px #9e80ff22}
+#md:not([hidden]){animation:motion-overlay-enter var(--motion-standard) ease-out both}
+#md:not([hidden])>div{animation:motion-dialog-enter 300ms var(--motion-ease) both}
+/* Native details transitions: no replay on weekly rerenders. Unsupported browsers fall back to instant content. */
+#main details{interpolate-size:allow-keywords}
+#main details::details-content{
+  opacity:0;block-size:0;overflow:clip;
+  transition:opacity var(--motion-standard) ease,block-size var(--motion-standard) var(--motion-ease),
+    content-visibility var(--motion-standard) allow-discrete;
+}
+#main details[open]::details-content{opacity:1;block-size:auto}
+#main details>summary{transition:color var(--motion-quick),background-color var(--motion-quick)}
+#main details>summary:hover{color:var(--tx)}
+#main .live-work-progress-card[open]>.live-work-progress-summary{background:#ffffff08}
+#main .live-status{animation:motion-status-pulse 2.6s ease-in-out 2}
+@media(max-width:620px){
+  :root{--motion-gentle:340ms;--motion-chart:530ms}
+  #main.motion-view-enter > :nth-child(n+3){animation-delay:30ms}
+}
+@media(prefers-reduced-motion:reduce){
+  #main.motion-view-enter *,#main.motion-view-enter>*,#md:not([hidden]),#md:not([hidden])>div,
+  #main [data-motion-chart],#main details[open]>*{animation:none!important;transition:none!important;transform:none!important}
+}
+html[data-reduced-motion="true"] #main.motion-view-enter *,
+html[data-reduced-motion="true"] #main.motion-view-enter > *,
+html[data-reduced-motion="true"] #main [data-motion-chart],
+html[data-reduced-motion="true"] #md:not([hidden]),
+html[data-reduced-motion="true"] #md:not([hidden])>div,
+html[data-reduced-motion="true"] #main details[open]>*{
+  animation:none!important;transition:none!important;transform:none!important
+}
