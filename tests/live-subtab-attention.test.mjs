@@ -4,6 +4,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { enablePostQABanners } from './helpers/planned-live-work.mjs';
 import { runtime } from '../src/state.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
+import { startReleaseQA } from '../src/release-planning.js';
 import { liveScreen } from '../src/live-ui.js';
 import { R } from '../src/ui.js';
 
@@ -85,14 +86,17 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   alerts = liveAttentionTabs(state);
   assert.ok(alerts.releases.some(message => /choose whether/.test(message)));
   assert.equal(alerts.banners, undefined, 'banner choice belongs in the Release Planner');
+  const passedQA = structuredClone(plan.qa);
   plan.qa.status = 'idle'; plan.status = 'draft';
   alerts = liveAttentionTabs(state);
   assert.ok(alerts.qa.some(message => /start Release QA/.test(message)));
   assert.equal(alerts.banners, undefined);
   assert.equal(marked(button(liveScreen(), 'qa')), true);
-  plan.qa.status = 'running';
+  const started = startReleaseQA(state, plan.id);
+  assert.equal(started.ok, true, started.error);
   assert.equal(liveAttentionTabs(state).qa, undefined, 'running QA has no unhandled start action');
-  plan.qa.status = 'passed';
+  delete state.jobs['releaseqa:' + plan.id];
+  plan.qa = passedQA;
   plan.status = 'ready';
   plan.autoPublishError = 'Livestream funding insufficient';
   assert.ok(liveAttentionTabs(state).releases.some(message => /Livestream funding/.test(message)));
