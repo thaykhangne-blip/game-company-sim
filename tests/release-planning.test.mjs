@@ -266,7 +266,7 @@ test('cancelling keeps developed work and banners on hold, and a later plan can 
   assert.equal(availableReleaseContent(state)[0].reservedBy, null);
   assert.equal(state.bans[0].releasePlanId, plan.id);
   state.d = 70; assert.deepEqual(activeBanners(state), []);
-  assert.equal(bannerPlanningStatus(state).editable, true);
+  assert.equal(bannerPlanningStatus(state).editable, false, 'cancelled releases cannot unlock banner planning');
   const replacement = draft(state, ['r:1'], { bannerIds: [1], targetWeek: 12 });
   passQA(state, replacement);
   assert.equal(state.bans[0].releasePlanId, replacement.id);
