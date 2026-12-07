@@ -86,7 +86,7 @@ function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game
   runtime.S.cash=C.cash;
   runtime.S.finance=initialFinance(runtime.S);
   runtime.S.market=initialMarket();
-  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl:checked').value,theme:null,mechanics:null,mon:1};
+  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,theme:null,mechanics:null,mon:1};
   runtime.tab='dev';runtime.S.ui={...runtime.S.ui,tab:'dev',devTab:'overview'};
   news('🎮 '+nme+' enters pre-production. Choose a theme and RPG mechanics before production.');R();hud()}],['Cancel',()=>{}]])}
 function setGameTheme(id){if(!chooseGameTheme(runtime.S,id))return false;R();hud();return true}
