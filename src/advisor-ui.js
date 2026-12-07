@@ -76,7 +76,9 @@ function dataFromDraft(state, context, target = '') {
   if (context === 'roster' || context === 'roster-plan' || context === 'roster-step') {
     const draft = $('#roster-draft'), type = draft?.dataset?.rosterType;
     if (!draft || !RO[type]) return null;
-    const key = context === 'roster' ? (type[1] === 'c' ? 'character' : 'weapon') : target;
+    const parsedStep = context === 'roster-step' ? /^(character|weapon|paired):(\d+)$/.exec(target) : null;
+    const key = context === 'roster' ? (type[1] === 'c' ? 'character' : 'weapon') :
+      parsedStep ? parsedStep[1] : target;
     if (!['character', 'weapon', 'paired'].includes(key) ||
       (key === 'paired' && !$('#r-add-signature')?.checked)) return null;
     const kind = key === 'character' ? 'character' : 'weapon';
@@ -84,10 +86,8 @@ function dataFromDraft(state, context, target = '') {
       $('#r-add-signature')?.checked ? RO[type[0] + 'w'][2] : 0);
     const budget = Math.max(0, state.cash - base);
     if (context === 'roster-step') {
-      const index = Number($('#advisor-stage-index')?.value);
-      // A targeted step button can provide its index as "kind:index".
-      const parsed = /^([a-z]+):(\d+)$/.exec(target);
-      const stageKey = parsed?.[1] || kind, stageIndex = parsed ? Number(parsed[2]) : index;
+      if (!parsedStep) return null;
+      const stageKey = parsedStep[1], stageIndex = Number(parsedStep[2]);
       const targetKind = stageKey === 'paired' ? 'weapon' : stageKey;
       return Number.isInteger(stageIndex) ? { kind: targetKind, key: stageKey,
         index: stageIndex, recommendation: recommendRosterStage(state, targetKind, stageIndex, budget) } : null;
