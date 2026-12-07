@@ -1,6 +1,8 @@
 // Configurable player shop offers. Edit permissions affect future purchases only.
 // Version 1 (four fixed unnamed packs) is accepted from earlier saves and converted
 // to version 2 without creating purchases or changing balances.
+import { promotionPackOffer } from './live-promotions.js';
+
 const PACK_TIERS = Object.freeze([
   Object.freeze({ id: 'starter', name: 'Starter pack', priceCents: 99, units: 160 }),
   Object.freeze({ id: 'value', name: 'Value pack', priceCents: 499, units: 880 }),
@@ -84,14 +86,16 @@ function packTicketCount(pack, pullCost) {
   return integer(pullCost) && pullCost > 0 ? Math.floor(pack.units / pullCost) : 0;
 }
 function availablePacks(state, pullCost, access = state?.gacha?.access) {
-  return economyPacksOf(state).packs.map(pack => ({ ...pack,
-    tickets: packTicketCount(pack, pullCost),
-    purchasable: pack.enabled && (access !== 'Tickets only' || packTicketCount(pack, pullCost) >= 1) }));
+  return economyPacksOf(state).packs.map(pack => {
+    const offer = promotionPackOffer(state,pack);
+    return { ...offer, tickets: packTicketCount(offer,pullCost),
+      purchasable: offer.enabled && (access !== 'Tickets only' || packTicketCount(offer,pullCost) >= 1) };
+  });
 }
 // Each wallet purchases a real offer, subject to its saved spending allowance.
 // Historical orders retain their original pricing and names even if an offer is removed.
 function chooseEconomyPack(state, { budgetCents, shortage, pullCost, access, profileId }) {
-  if (access === 'Earned only' || !integer(budgetCents) || budgetCents < MIN_PACK_CENTS ||
+  if (access === 'Earned only' || !integer(budgetCents) || budgetCents < 1 ||
       !Number.isFinite(shortage) || shortage <= 0) return null;
   const viable = availablePacks(state, pullCost, access).filter(pack =>
     pack.purchasable && pack.priceCents <= budgetCents &&

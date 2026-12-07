@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.9.27 — Required Standard Launch Banner & Scheduled Auto-Releases.** The documentation synchronization milestone (v0.9.14) incorporates work already merged across PRs #66–79. The v0.9.17 implementation adds scheduled fictional rival banners, player-acquisition and churn pressure from overlapping competing releases, estimated active-player market share, daily saved market-share history and actionable competitive response guidance. The game uses an SF-like native system font with an Inter fallback.
+**Current version: v0.10.0 — Live Operations: grouped Features, Event Calendar and Promotion.** The documentation synchronization milestone (v0.9.14) incorporates work already merged across PRs #66–79. The v0.9.17 implementation adds scheduled fictional rival banners, player-acquisition and churn pressure from overlapping competing releases, estimated active-player market share, daily saved market-share history and actionable competitive response guidance. The game uses an SF-like native system font with an Inter fallback.
 
 **Release-first Live Operations:** Create a named **Small hotfix** or **Major update** in Live Operations → Overview *before* commissioning new work. Develop Features, Roster members, Improvements, Cosmetics and Events; then package completed work into Release Planner and pass Release QA. Answer **Yes or No** to including banners after QA passes. If Yes, create or link a qualifying banner in the dedicated Banners tab. Set the release week and optional livestream, then either queue automatic publication (default) or publish manually. Release Planner contains six clickable **count-based** readiness rings (Features, Roster, Improvements, Cosmetics, Events, Release QA).
 
@@ -10,9 +10,9 @@ A browser management game about developing and running a gacha title. Plan the g
 
 **Automatic Live hand-off pauses:** When every packaged content project completes, the game clock pauses and marks **Live Operations → Release QA** with a red **!** until the player starts Release QA. Once QA passes, the game pauses again until the player chooses **Yes/No banners**, finishes linking any chosen banner lineup, and sets a release week in **Release Planner**. The relevant Banners or Release Planner subtab displays its **!** and an actionable hint. The player then resumes 1x/3x to advance toward a future automatic release; completed decisions never cause repeated pauses. Empty drafts, ongoing QA, cancelled releases and already configured automatic releases do not trigger these pauses.
 
-**Live subtab action indicators:** A red **!** appears on the Live Operations subtab and top-level Live tab when work needs a decision. Features, Roster, Improvements, Cosmetics and Events inherit their respective production-stage design approvals; **Release QA** marks completed packages that can start testing; **Banners** marks a chosen but incomplete linked lineup; **Release Planner** marks missing package content, missing post-QA banner decisions, unscheduled releases and overdue blocked auto-publications. Hover or focus a tab to see why it is marked. Markers clear after resolving the task, and do not appear simply because work is underway or because there is no active plan.
+**Live subtab action indicators:** A red **!** appears on the Live Operations subtab and top-level Live tab when work needs a decision. Features, Roster, Improvements, Cosmetics and Events inherit their respective production-stage design approvals; **Release Planner** marks completed packages that can start Release QA; **Banners** marks a chosen but incomplete linked lineup; **Release Planner** marks missing package content, missing post-QA banner decisions, unscheduled releases and overdue blocked auto-publications. Hover or focus a tab to see why it is marked. Markers clear after resolving the task, and do not appear simply because work is underway or because there is no active plan.
 
-**Current game systems:** Character creation supports original heroes and variants of previously released heroes, plus **Standard, Limited and Special** tags. Event production has one-click activity types; Cosmetics include character outfits, weapon appearances and profile customization. Social has context-aware fictional discussions and studio replies. Finance → Live Report shows revenue over days/months/years and earnings attributed to each banner. HR → Staff uses a scrollable table with expandable training details. The real-time clock runs at 1× (1.5 seconds/day) or 3× (0.5 seconds/day), and reduced motion remains supported.
+**Current game systems:** Character creation supports original heroes and variants of previously released heroes, plus **Standard, Limited and Special** tags. Events have **Flagship** (at most one per version) and **General** activities, with an eight-week drag-and-drop calendar and optional Game advisor scheduling; Cosmetics include character outfits, weapon appearances and profile customization. Social has context-aware fictional discussions and studio replies. Finance → Live Report shows revenue over days/months/years and earnings attributed to each banner. HR → Staff uses a scrollable table with expandable training details. The real-time clock runs at 1× (1.5 seconds/day) or 3× (0.5 seconds/day), and reduced motion remains supported.
 
 **Market:** Rankings, Releases / updates, **Rival banners** and Consumer trends are separate views. Fictional competitor launches and limited-time banners are deterministic. Similar games compete more strongly for players; your own timely releases and active banners partly defend your audience. Market shows estimated active-player share, acquisition/churn effects and suggested responses; these are **in-game estimates**, not real-world market data. Rival simulation does not use the gameplay RNG or directly print or remove cash.
 
@@ -84,7 +84,7 @@ Gacha configuration groups currency/access, pull cost and rarity rates, and guar
 | Tab | Contents |
 |---|---|
 | Development | Before launch: Overview, Gameplay, Story, Art, Audio, Technology, Community, Economy, Roster and Banners. After launch: a **read-only archive** with a link to Live Operations. |
-| Live Operations | Separate main workspace after launch: **Overview, Release Planner, Features, Roster, Improvements, Cosmetics, Events, Banners, Release QA**. Six readiness circles in Release Planner show active project counts. |
+| Live Operations | Separate main workspace after launch: **Overview, Release Planner, Features, Roster, Improvements, Cosmetics, Events, Promotion and Banners; Release QA is inside Release Planner**. Six readiness circles in Release Planner show active project counts. |
 | Finance | Overview, **Live Report** (Day/Month/Year revenue trends, sales by banner), Transactions, Annual reports and savings |
 | Market | Studio revenue rankings and estimated audience share, competitor release/update calendar, **Rival banners** schedules, consumer trends and pressure/responses |
 | Social | Timeline posting, App Store ratings and full Version History, Metacritic-style critic page with per-version scores |
@@ -203,6 +203,13 @@ The HUD shows a signed amount beside total funds after cash changes: **green for
 
 Each notification floats and fades over **1.8 seconds**. Up to five recent amounts remain visible, frequent HUD refreshes preserve their age, and a timer clears them even when the game is paused. Reduced-motion settings show static colored amounts for the same duration. Notifications are temporary UI state: loading a save, resetting or creating a game establishes a new balance without showing the imported or starting funds as income.
 
+## Live Operations v0.10.0
+
+- **Features:** Six grouped, scrollable tables provide 26 predefined feature choices, showing production costs, prerequisites and commissioning status. Advanced choices retain their research locks and standard QA/release workflow.
+- **Events:** Choose **Flagship** events (only one may be commissioned or packaged per version) or repeatable **General** event formats. Drag an event to an in-game week or use the accessible *Place* control; a hired Game advisor can schedule all commissioned events. Planned dates persist, shift forward if publication is delayed, and activate acquisition bonuses only while the released event is running.
+- **Promotion:** Plan a discount pack, bonus currency package, special value bundle or player appreciation campaign. Pick an enabled store pack, strength and launch week, or hire an advisor to recommend a campaign. Campaigns activate after version publication, discount the **actual** currency price or increase purchased units, and stop automatically at the end of their run. Studio planning budgets are charged once; unlaunched campaigns can be removed/refunded, including upon cancelling the release plan. No imaginary revenue is created.
+- **Quality and compatibility:** Finished cosmetic jobs that missed their last QA check now recover on subsequent ticks and can load from existing saves, but still require a passed quality check. Historical base packs remain unchanged; only active published offers adjust future purchases. Existing QA, release versioning, schedules and saved game releases remain valid.
+
 ## Research and live releases
 
 The initial launch awards **40 research points (RP)**. New live content requires a permanent research unlock for that game:
@@ -210,12 +217,12 @@ The initial launch awards **40 research points (RP)**. New live content requires
 | Research | Cost | Prerequisite | Unlocks |
 |---|---:|---|---|
 | Roster expansion | 20 RP | None | New live characters and weapons |
-| Live event development | 20 RP | None | Seasonal events |
+| Live event development | 20 RP | None | Flagship and General events |
 | World expansion | 30 RP | None | Story chapters |
 | Feature laboratory | 35 RP | Live event development | New game features |
 | Production tooling | 35 RP | None | New live production needs 5% less work |
 | Roster production tools | 45 RP | Roster expansion + Production tooling | Another 8% less new roster work; 12.6% combined |
-| Event production methods | 45 RP | Live event development | New seasonal event base commissions cost 10% less |
+| Event production methods | 45 RP | Live event development | New event base commissions cost 10% less |
 | Release QA automation | 55 RP | Production tooling | New release QA needs 10% less engineer work |
 | Character relationship systems | 50 RP | Roster production tools + Feature laboratory | Bond stories |
 | Branching narrative systems | 60 RP | World expansion + Feature laboratory | Branching quests |
@@ -228,7 +235,7 @@ Research spends points once and immediately unlocks the capability. HR → Resea
 |---|---:|
 | Initial game launch | 40 RP |
 | Quality patch | 10 RP |
-| Seasonal event | 18 RP |
+| Event | 18 RP |
 | Story chapter | 25 RP |
 | Feature update | 30 RP |
 | New live character | 12 RP |
@@ -237,7 +244,7 @@ Research spends points once and immediately unlocks the capability. HR → Resea
 
 Commissioning, approving or revising a stage does not award points. New live content awards points once when its release plan is published, after production and release QA. Rendering, loading and later work ticks never repeat those rewards. Characters and weapons completed before launch belong to the initial release and do not award separate live-content rewards.
 
-**Development → Updates** contains patches, events and chapters, plus eight predefined features. **Team loadouts, Challenge tower, Photo mode and Guild missions** require Feature laboratory. **Bond stories, Branching quests, Cooperative raids and Endless expeditions** each require their advanced research topic as well. Features use four stages for design, prototyping, implementation and verification, with names matching the feature and six approaches/four priorities per stage. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
+**Live Operations → Features** includes patches and chapters and **26 grouped feature choices** spanning Quality of Life, Combat, World/Story, Social, Progression and Advanced Systems. **Team loadouts, Challenge tower, Photo mode and Guild missions** require Feature laboratory. **Bond stories, Branching quests, Cooperative raids and Endless expeditions** each require their advanced research topic as well. Features use four stages for design, prototyping, implementation and verification, with names matching the feature and six approaches/four priorities per stage. The base feature budget is $32,000 and 40 work points. Each named feature can be commissioned once; events, chapters and patches can be repeated. Feature releases currently affect the management simulation through release bonuses and the chosen satisfaction/banner-sales effects; they do not add separately playable combat or photo-mode systems.
 
 Completed updates retain their production history and locked stage choices. Social's version history records the released name, notes, week, audience, satisfaction and RP reward, preserving that snapshot even if the roster is reset later. The simulated game begins at **1.0.0**: patches and aspect improvements increment the patch number; other content increments the minor number. These are the simulated game's versions, separate from the application's **v0.8.21** version.
 
@@ -264,7 +271,7 @@ Completed characters and weapons awaiting publication are not yet offered to pla
 
 ## Game development decisions
 
-There are **51 game development steps**, each with six predefined approaches: 30 aspect stages, five gacha stages, one QA stage, and 15 stages across seasonal events, story chapters, quality patches and features. Their effects apply to the game as a whole. The 14 roster stage catalogs described below are separate and affect individual items. An approach describes what the team builds; its price, work multiplier and effects create tradeoffs between player experience, commercial appeal and production speed.
+There are **51 game development steps**, each with six predefined approaches: 30 aspect stages, five gacha stages, one QA stage, and 15 stages across events, story chapters, quality patches and features. Their effects apply to the game as a whole. The 14 roster stage catalogs described below are separate and affect individual items. An approach describes what the team builds; its price, work multiplier and effects create tradeoffs between player experience, commercial appeal and production speed.
 
 Choose a delivery priority alongside the approach:
 

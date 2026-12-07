@@ -7,7 +7,7 @@ const RESEARCH = [
     description: 'Develop new characters and weapons after launch, using their individual production pipelines.',
     unlocks: ['character', 'weapon', 'roster'] },
   { id: 'events', name: 'Live event development', cost: 20, requires: [],
-    description: 'Commission seasonal events with design, assets, implementation and testing.',
+    description: 'Commission flagship and general events with design, assets, implementation and testing.',
     unlocks: ['event'] },
   { id: 'world-expansion', name: 'World expansion', cost: 30, requires: [],
     description: 'Add story chapters and expand the released game through a narrative production pipeline.',

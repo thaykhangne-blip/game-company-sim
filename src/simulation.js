@@ -9,7 +9,8 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, processScheduledReleases } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases } from './release-planning.js';
+import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
@@ -25,6 +26,7 @@ import { advanceMarket } from './market-model.js';
 import { recordMarketShare } from './market-competition.js';
 import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
+import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
@@ -165,6 +167,7 @@ function social(){
 }
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
+  advanceLivePromotions(runtime.S);
   const playerResponse = gachaPlayerResponse(runtime.S);
   const pressure = livePressure(runtime.S);
   const banners = activeBanners(runtime.S);
@@ -221,7 +224,8 @@ function live() {
   const organic = ((1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
     (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) * pressure.acquisitionMultiplier;
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier;
-  runtime.S.mau = Math.max(0, runtime.S.mau + (organic + liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
+  runtime.S.mau = Math.max(0, runtime.S.mau + (organic * (1 + eventAcquisitionBonus(runtime.S)) +
+    liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
@@ -297,6 +301,9 @@ function commissionUpdate(type, featureId, targetId = null) {
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
+  else if (type === 'event' && preset?.category === 'flagship' &&
+      assignedFlagships(runtime.S,pendingReleasePlan(runtime.S)?.id).length >= 1)
+    error = 'Only one flagship event can be commissioned per update version.';
   else if (type === 'cosmetic' && !preset) error = 'Choose a cosmetic type.';
   else if (type === 'cosmetic' && preset?.target && !target)
     error = 'Choose an already released ' + preset.target + ' for this cosmetic.';
@@ -319,6 +326,8 @@ function commissionUpdate(type, featureId, targetId = null) {
     researchSnapshot: { ...quote, sources: [...quote.sources] },
     ...(feature ? { featureId: feature.id, description: feature.description } : {}),
     ...(preset ? { presetId: preset.id, description: preset.description } : {}),
+    ...(type === 'event' && preset ? { eventCategory: preset.category,
+      commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
     ...(target ? { cosmeticTargetId: target.id, cosmeticTargetName: target.n } : {}) });
   runtime.S.jobs['u:' + id] = {
     need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, qualityManaged: true, researchSnapshot: quote,

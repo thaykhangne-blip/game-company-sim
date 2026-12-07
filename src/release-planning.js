@@ -4,6 +4,8 @@ import { applyCompletedContent } from './content-delivery.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
+import { validFlagshipPackage } from './live-event-calendar.js';
+import { cancelPlanPromotions } from './live-promotions.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { qualityJobReady } from './quality.js';
 
@@ -285,6 +287,8 @@ function saveReleasePlan(state, input, editId) {
   if (!Array.isArray(keys) || (!keys.length && !draftShell) ||
       !keys.every(validContentKey) || !unique(keys))
     return fail('Select at least one unique content pipeline.');
+  if (!validFlagshipPackage(state,plan?.id,keys))
+    return fail('Only one flagship event can be included in each update version.');
   const sameContent = !!plan && sameSet(keys, plan.contentKeys);
   const scopeChanged = !!plan && !sameContent;
   const initialIds = plan?.bannerIds || [];
@@ -420,6 +424,7 @@ function cancelReleasePlan(state, id) {
   const plan = planOf(state, id);
   if (state?.ph !== 3 || !plan || !activePlan(plan)) return fail('This release plan cannot be cancelled.');
   delete state.jobs?.[qaKey(id)];
+  cancelPlanPromotions(state,id);
   plan.status = 'cancelled';
   plan.cancelledDay = dayOf(state);
   plan.qa = { status: 'idle', need: 8 + 2 * plan.contentKeys.length };
@@ -485,6 +490,8 @@ function publishReleasePlan(state, id) {
   const show = livestreamQuote(state, plan.livestream === true);
   if (show.enabled && (!Array.isArray(state.posts) || !finite(state.cash) || state.cash < show.cost))
     return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
+  if (!validFlagshipPackage(state,plan.id,plan.contentKeys))
+    return fail('Only one flagship event can be published in a version.');
   const entries = plan.contentKeys.map(key => state.releaseContent[key]);
   const scheduled = bannerSchedule(state, plan.bannerIds, plan.bannerOffsets, weekOf(state));
   if (scheduled === null) return fail('Publishing now would overlap another banner of the same type. Edit the release week or lineup.');
@@ -597,6 +604,7 @@ function validReleasePlanningState(state) {
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
+    if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
     if (activePlan(plan) && plans.some(other => other.id !== plan.id && activePlan(other) &&
       (plan.contentKeys.some(key => other.contentKeys?.includes(key)) || plan.bannerIds.some(id => other.bannerIds?.includes(id))))) return false;
   }
