@@ -3,6 +3,7 @@
 #main{min-width:0;padding-right:3px;scrollbar-gutter:stable}
 #side[hidden]{display:none}
 #nav{padding-bottom:2px}
+#nav[hidden]{display:none}
 #nav .bt{white-space:nowrap}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--g);outline-offset:3px}
 .workspace-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:4px 2px 14px}

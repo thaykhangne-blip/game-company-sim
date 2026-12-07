@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.9.3 — Game advisors, version packaging, QA readiness and simulated critics**.
+Current version: **0.9.4 — Cross-strategy regression verification, real-browser smoke testing and a clean new-game title screen**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -47,24 +47,25 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.9.2 | Extend all-stage commission approval to new 4★/5★ weapons (six stages); add one-click Balanced / Gameplay / Collector / Faster presets to all roster commission planners; in hero creation, offer an optional same-rarity, weapon-type-matched signature weapon with editable name, function, style, detail, extras and a separate six-stage plan. One confirmation validates both unique items and total affordability, creates two independent linked production jobs with no further stage configuration, records separate item charges, preserves sequential QA and save compatibility, and rejects invalid/poorly funded bundles atomically. |
 | 0.9.3 | Add hireable/trainable Game advisors, skill-sensitive deterministic local configuration recommendations and preview/apply controls; add required final QA readiness circle during post-production only, removing the Development Updates circle; streamline Live Operations around packaging multiple content pipelines into the next automatically generated version, with player-chosen title, notes, release week, QA and optional paid developer livestream boosting simulated community hype; move all release history into the App Store listing, remove the standalone History subtab with legacy-route migration, and add a fictional Metacritic-style per-release critic review/rating page and user score. Preserve existing content/release QA, paid choices, research and save protections; test the updated flows and UI. |
 
+| 0.9.4 | Verify 18 monetization configurations across two simulated weeks (access, pull costs and player satisfaction), three-year staffing careers with training and annual raises, four development priorities, and deterministic multi-year rival release calendars; add start/create/reset regression coverage. Integrate a dependency-free Chromium browser smoke test into CI for keyboard-driven creation/navigation, 390px mobile viewport overflow, scroll behavior and reduced-motion styling, with a saved mobile screenshot artifact. Hide Development/Live/Finance/etc navigation before a game exists; add Load a Backup on the title screen and Back to title from pregame Settings. Confirmed CI: 467 Node regression tests passed and Chromium browser smoke passed. |
+
 ## v0.8.26 follow-up — Theme setup placement
 
 - Move the world theme selector from Overview into Development → Story during pre-production. Keep the core RPG-type selector in Development → Gameplay. Overview shows two separate readiness checks linking to these respective sub-tabs, and Story/Gameplay readiness rings include selection completion. The existing production gate and saved selections remain unchanged.
 
 ## Current checkpoint
 
-**Current development increment: v0.9.3.** Studio finance, market simulation, named staffing, streamlined roster commissioning, and Live Operations are in place. This increment adds game advisor recruitment and deterministic skill-based guidance, streamlines next-version packaging and optional livestream marketing, integrates app version history into App Store, introduces fictional critic reviews, and clarifies Development readiness with a post-production QA circle and no Updates circle. Automated regression and CI status belong in the associated pull request; browser visual testing should still be completed.
+**Current development increment: v0.9.4.** The first proposed verification milestone is complete at the automated smoke-test level: 467 Node tests pass, and Chromium validates the actual desktop/mobile interface for keyboard start/create/navigation, phone-width layout, page scrolling restrictions and reduced motion. The game’s title screen no longer exposes workspace tabs until a studio is created; backups remain accessible from a small title-screen shortcut. The browser smoke screenshot is attached to the CI run. Broader visual exploration, full keyboard auditing and exhaustive end-to-end gameplay checks remain ongoing quality work, not claimed as completed here.
 
 ## Proposed next stages
 
-The six requested stages are complete. These remaining priorities are future work:
+The six originally requested stages and the first verification milestone are complete. Next priorities:
 
 | Order | Stage | Scope | Completion target |
 |---|---|---|---|
-| 1 | Broader gameplay and browser verification | Exercise more monetization, staffing, priorities and release calendars; verify mobile layout, keyboard use and reduced motion in browsers. | Confirm strategy tradeoffs and interface behavior beyond the covered automated scenarios. |
-| 2 | Community tools and analytics | Expand feedback analysis and explain audience, spending and retention trends over versions. | Give live-operation decisions clearer player-response evidence. |
-| 3 | Multi-title studio management | Support several games sharing staff, facilities, funding and release schedules. | Grow the current single-game studio into a manageable portfolio. |
-| 4 | Competitors and market dynamics | Add competing releases, changing audience demand and market positioning. | Make portfolio and timing choices respond to a simulated market. |
+| 1 | Community tools and analytics | Expand feedback analysis and explain audience, spending and retention trends over versions. | Give live-operation decisions clearer player-response evidence. |
+| 2 | Multi-title studio management | Support several games sharing staff, facilities, funding and release schedules. | Grow the current single-game studio into a manageable portfolio. |
+| 3 | Competitors and market dynamics | Add competing releases, changing audience demand and market positioning. | Make portfolio and timing choices respond to a simulated market. |
 
 ## Delivery checklist
 
@@ -73,7 +74,8 @@ The six requested stages are complete. These remaining priorities are future wor
 - [x] Establish regression coverage across production, launch, banners, research, live updates, settings, saves, player economies, quality and staff; 352 tests pass in v0.8.21.
 - [x] Validate required save fields and job/update structures before importing; preserve the current game on invalid input and migrate supported legacy saves.
 - [ ] Extend regression coverage for each new subsystem, including long-running saves, duplicate IDs, record references, stage/workload consistency and future migration versions.
-- [ ] Verify full gameplay flows, mobile layout, keyboard access and reduced-motion behavior in browsers.
+- [x] Automate an actual Chromium smoke test for title/game creation, keyboard navigation, 390px mobile viewport, internal scrolling and reduced motion; keep CI screenshots (v0.9.4).
+- [ ] Continue browser verification beyond smoke coverage: full gameplay journeys, additional device widths, complete keyboard accessibility audit and manual visual QA.
 - [ ] Replace inline event handlers with module-owned listeners and reduce circular dependencies between UI, simulation and storage.
 
 ### Development and roster
@@ -106,7 +108,7 @@ The six requested stages are complete. These remaining priorities are future wor
 - [x] Add individual recruitment, skills, employee training, operations/marketing roles and facilities beside game research in Training.
 - [ ] Add multi-title studio management, competitors and market dynamics.
 - [x] Verify affordable development pacing, payroll, revenue, retention and save continuation across three- and four-release scenarios.
-- [ ] Extend balance coverage across more staffing, monetization and release strategies.
+- [x] Extend cross-strategy regression matrices for 18 monetization scenarios, staffing/training across three in-game years, design priorities and multi-year rival release calendars (v0.9.4).
 
 ## Current implementation boundaries
 

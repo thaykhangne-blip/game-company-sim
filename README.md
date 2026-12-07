@@ -2,7 +2,9 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.9.3 — In-game advisors, Next Version releases, QA readiness and fictional critics.** Development → Overview shows nine circular production-readiness shortcuts for the six aspects, Economy, Roster and Banners. During **post-production**, a tenth **QA circle** appears, reflecting real final-testing progress and linking to the QA controls. The former Updates circle is removed; live content belongs to Live Operations. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
+**Current version: v0.9.4 — Broader gameplay and Chromium browser verification.** The title screen shows only **Make a Game** and **Load a Backup** until a game is created (or a backup is loaded). After creation, the usual workspace tabs appear; resetting returns to the clean title screen. New regression matrices cover currency/ticket purchases and budgets, staffing careers and automatic raises, design priorities and five-year competitor calendars. A real Chromium smoke check covers keyboard game creation/navigation, a 390px mobile viewport, and reduced motion in CI.
+
+**Previously in v0.9.3:** In-game advisors, Next Version releases, QA readiness and fictional critics. Development → Overview shows nine circular production-readiness shortcuts for the six aspects, Economy, Roster and Banners. During **post-production**, a tenth **QA circle** appears, reflecting real final-testing progress and linking to the QA controls. The former Updates circle is removed; live content belongs to Live Operations. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
 
 ## Run locally
 
@@ -14,12 +16,16 @@ python3 -m http.server 8000
 
 Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve the files over HTTP because the application uses native JavaScript modules. There is no build step or package installation.
 
+## Verification
+
+Run `npm test` for deterministic domain and UI-state regression coverage. Run `npm run test:browser` on a machine with Chrome/Chromium and Node 22+ to test the actual site through the browser protocol, including the title screen, keyboard access, phone-sized layout and reduced-motion preference. GitHub Actions runs both checks for pull requests and captures the mobile smoke screenshot in its workflow artifacts. These are automated smoke checks, not a substitute for exhaustive manual browser review.
+
 ## Current gameplay
 
 - **Pre-production game identity:** The new-game dialog asks for name, logo and brand color. In Development → Story, choose Fantasy, Space, Urban or Dark Fantasy as the theme; in Development → Gameplay, choose Action RPG, Turn-Based RPG or Adventure RPG as the core mechanic. Overview links to these dedicated setup screens and shows both readiness checks. Both must be chosen before production and are locked afterward. Older saves keep their chosen setting through migration.
 - **Launch roster requirement:** The original launch requires at least **3 completed five-star characters and 5 completed four-star characters**; weapons and unfinished characters do not count. The Roster and Overview launch-readiness views show each rarity's count, and the game cannot launch until both are satisfied.
 - **Starting funds:** new games and resets begin with **$10,000,000**. Creating a game from an older empty save also uses the new starting budget. Loading an existing named game preserves its cash balance.
-- **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.
+- **Daily simulation:** pause or select 1x or 3x speed. Pending stage approvals and required management decisions automatically pause the clock. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
 - **Specialist production:** choose investment levels for gameplay, story, art, audio, technology and community. Each aspect has five sequential stages, with work shared among eligible jobs for each staff role.
 - **Pending design and dashboard:** active unapproved stages show a red ! on the corresponding Development sub-tab, parent tab and readiness circle. The clickable circular Overview displays each area’s completion percentage and current status. Full configuration and stage-by-stage task details are in the relevant sub-tabs; production handoff and the Move to post-production gate remain below the circles.
@@ -66,7 +72,7 @@ Gacha configuration groups currency/access, pull cost and rarity rates, and guar
 | HR | Research, Recruitment, Staff and Facilities sub-tabs: prerequisite paths and benefits, dedicated candidate recruitment, employee training and dismissal, office/training/QA upgrades |
 | Settings | Autosave, pause while hidden, reduced motion, manual saves, backup export/import and confirmed reset |
 
-Each aspect sub-tab contains only that aspect's investment choices, stages, progress and live improvement work. Overview now focuses on circular Production readiness shortcuts, followed by compact phase-specific controls: budget/staff planning, production handoff, QA/marketing/launch scheduling or live operations. Quality history is in a collapsible report. The old social sidebar has been removed. Top-level and sub-tab selections persist in saves, and earlier Roster/Banners/Data/Feed destinations map to their new locations. Settings is available before creating a game.
+Each aspect sub-tab contains only that aspect's investment choices, stages, progress and live improvement work. Overview now focuses on circular Production readiness shortcuts, followed by compact phase-specific controls: budget/staff planning, production handoff, QA/marketing/launch scheduling or live operations. Quality history is in a collapsible report. The old social sidebar has been removed. Top-level and sub-tab selections persist in saves, and earlier Roster/Banners/Data/Feed destinations map to their new locations. Before creating a game, Settings is accessible via **Load a Backup** on the title screen, without showing the workspace tabs.
 
 ## Staff development and studio growth
 
