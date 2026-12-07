@@ -65,6 +65,6 @@ Use **Node.js 22+** for the test commands; the browser test requires Chrome/Chro
 
 ## Roadmap
 
-See **[ROADMAP.md](ROADMAP.md)** for completed milestones, the current development state, and planned work.
+See **[ROADMAP.md](ROADMAP.md)** for the current state and upcoming work, and **[CHANGELOG.md](CHANGELOG.md)** for completed releases and maintenance.
 
 **Current limitations:** The simulator manages one game per studio; its player wallets, competitors, reviews, and market data are fictional simulation models, not real-world services or individual player records.
