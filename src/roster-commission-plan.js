@@ -1,9 +1,10 @@
+import { developmentCost } from './development-costs.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { createRosterJob } from './roster-production.js';
 
 // One commission can approve the full character OR weapon pipeline. Quotes
 // never touch state/cash; real production still runs each stage and its QA.
-function quoteRosterCommissionPlan(item, choices) {
+function quoteRosterCommissionPlan(item, choices, state = null) {
   const kind = item?.t?.[1] === 'w' ? 'weapon' : 'character';
   if (!item || !['4c', '5c', '4w', '5w'].includes(item.t) ||
       !Number.isFinite(item.need) || item.need <= 0 ||
@@ -17,7 +18,7 @@ function quoteRosterCommissionPlan(item, choices) {
     const option = catalog.options.find(entry => entry.id === selection?.optionId);
     const priority = ROSTER_PRIORITIES.find(entry => entry.id === selection?.priorityId);
     if (!option || !priority) return null;
-    const price = option.cost + priority.cost;
+    const price = developmentCost(state, option.cost + priority.cost);
     const scope = stage.baseNeed * option.work * priority.work;
     const need = option.work === 1 && priority.work === 1 ? stage.baseNeed :
       Math.max(.01, Math.round(scope * 10000) / 10000);
