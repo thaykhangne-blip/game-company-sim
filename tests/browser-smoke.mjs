@@ -721,10 +721,14 @@ try {
     const job = state.jobs['r:' + item.id];
     const original = { id:item.id, name:item.n, style:item.style, role:item.role,
       cost:item.productionCost, count:state.items.length, approved:!!job?.stages[0].approved };
+    const before = { phase:state.ph, itemDone:item.done, jobId:job?.itemId,
+      progress:job?.prog, total:job?.need, activeStageNeed:job?.stages[0]?.need,
+      activeStageApproved:job?.stages[0]?.approved, version:state.version || null };
     const opened = window.reconfigureRosterItem(item.id, 0);
     const modal = document.querySelector('#md .roster-creation-dialog');
     const draft = document.querySelector('#roster-draft');
-    return { created:true, opened, original,
+    return { created:true, opened, original, before,
+      modalTitle:document.querySelector('#modal-title')?.textContent,
       modern:!!modal && !!draft && !document.querySelector('#roster-stage-config'),
       correctName:document.querySelector('#rn')?.value === item.n,
       correctRole:document.querySelector('#rr')?.value === item.role,
@@ -736,7 +740,7 @@ try {
       modalOverflow:modal?.scrollWidth > innerWidth + 2 };
   })()`);
   assert.equal(editingHero.created, true, JSON.stringify(editingHero));
-  assert.equal(editingHero.opened, true);
+  assert.equal(editingHero.opened, true, JSON.stringify(editingHero));
   assert.equal(editingHero.original.approved, true);
   assert.equal(editingHero.modern, true);
   assert.equal(editingHero.correctName, true);
