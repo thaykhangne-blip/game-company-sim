@@ -5,6 +5,7 @@ import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage } from './live-event-calendar.js';
+import { cancelPlanPromotions } from './live-promotions.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { qualityJobReady } from './quality.js';
 
@@ -423,6 +424,7 @@ function cancelReleasePlan(state, id) {
   const plan = planOf(state, id);
   if (state?.ph !== 3 || !plan || !activePlan(plan)) return fail('This release plan cannot be cancelled.');
   delete state.jobs?.[qaKey(id)];
+  cancelPlanPromotions(state,id);
   plan.status = 'cancelled';
   plan.cancelledDay = dayOf(state);
   plan.qa = { status: 'idle', need: 8 + 2 * plan.contentKeys.length };
