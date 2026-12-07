@@ -30,8 +30,11 @@ function eventSchedule(state, updateId) {
   const row = eventRows(state).find(row => row.update.id === updateId);
   if (!row) return { ok: false, error: 'Event or release plan not found.' };
   const { update, plan } = row;
-  const start = positive(update.eventStartWeek) ? update.eventStartWeek :
-    plan.status === 'published' ? plan.publishedWeek || update.completed || null : null;
+  // If a version is delayed, its events shift with the actual publication
+  // rather than silently running before the content becomes available.
+  const start = positive(update.eventStartWeek)
+    ? Math.max(update.eventStartWeek,plan.targetWeek || 0,plan.publishedWeek || 0)
+    : plan.status === 'published' ? plan.publishedWeek || update.completed || null : null;
   const min = Math.max(currentWeek(state), plan.targetWeek || 0,
     plan.status === 'published' ? plan.publishedWeek || 0 : 0);
   const locked = plan.status === 'published' && positive(start) && currentWeek(state) >= start;
@@ -101,10 +104,10 @@ function activeLiveEvents(state) {
   const week = currentWeek(state);
   return eventRows(state).filter(({ update, plan, duration }) => {
     if (!update.done || plan.status !== 'published') return false;
-    const start = positive(update.eventStartWeek) ? update.eventStartWeek :
-      plan.publishedWeek || update.completed;
-    return positive(start) && week >= Math.max(start, plan.publishedWeek || 1) &&
-      week < Math.max(start, plan.publishedWeek || 1) + duration;
+    const start = positive(update.eventStartWeek)
+      ? Math.max(update.eventStartWeek,plan.publishedWeek || 0)
+      : plan.publishedWeek || update.completed;
+    return positive(start) && week >= start && week < start + duration;
   });
 }
 function eventAcquisitionBonus(state) {
@@ -117,7 +120,7 @@ function validateEventCalendarState(state) {
   if (!Array.isArray(state?.updates)) return true;
   return state.updates.every(update => !isEvent(update) ||
     (!update.eventCategory || ['general','flagship'].includes(update.eventCategory)) &&
-    (update.eventStartWeek == null || positive(update.eventStartWeek)) &&
+    (update.eventStartWeek == null || positive(update.eventStartWeek) && update.eventStartWeek <= 1000000) &&
     (update.commissionPlanId == null || positive(update.commissionPlanId))) &&
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }
