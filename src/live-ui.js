@@ -13,7 +13,9 @@ import { liveReleaseDashboard } from './live-release-dashboard.js';
 import { livePressure } from './live-pressure.js';
 import { liveProjectReadiness } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
-import { liveRosterScreen, stageView } from './ui.js';
+import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
+import { rosterCard } from './roster-production-ui.js';
+import { releaseReadiness } from './release-planning.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
@@ -191,6 +193,81 @@ function projectProgressRow(item) {
     '<i style="width:' + item.percent + '%"></i></span>' +
     '<small class="' + (item.pending ? 'bad' : 'mu') + '">' + esc(item.status) + '</small></button>';
 }
+function liveCategoryControls(state, category, entries) {
+  if (category.id === 'updates') return (
+    '<div class="live-category-actions"><button type="button" class="bt on" ' +
+    'onclick="openLiveProject(\'commission\',0,\'patch\')">+ Commission new update</button></div>' +
+    // This entire drawer belongs INSIDE the Updates frame, not after all five categories.
+    updatesScreen({ includePlans: false, compact: true, embedded: true }) +
+    entries.map(item => {
+      const update = (state.updates || []).find(row => row.id === item.id);
+      return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' + item.id +
+        '" data-detail-key="live:update:' + item.id + '"><summary>' + esc(item.name) +
+        ' · View production stages</summary>' + updatePipeline(update) + '</details>' : '';
+    }).join('')
+  );
+  if (category.id === 'characters' || category.id === 'weapons') {
+    const kind = category.id === 'characters' ? 'character' : 'weapon';
+    const title = kind === 'character' ? 'character' : 'weapon';
+    return '<div class="live-category-actions"><button type="button" class="bt on" ' +
+      'onclick="openLiveProject(\'commission-roster\',0,\'' + category.id + '\')">+ Commission new ' +
+      title + '</button><button type="button" class="bt" onclick="selectLiveTab(\'roster\')">' +
+      'Full roster management</button></div>' +
+      '<details class="dashboard-drawer live-category-commission" data-detail-key="live:new-' +
+      category.id + '"><summary>' + (kind === 'character' ? 'Character rarities' : 'Weapon rarities') +
+      ' and commission options</summary><div class="roster-commission-list">' +
+      rosterCtl(kind) + '</div></details>' +
+      entries.map(entry => {
+        const item = (state.items || []).find(row => row.id === entry.id);
+        return item ? '<details class="dashboard-drawer live-work-detail" data-live-roster-detail="' +
+          item.id + '" data-detail-key="live:roster:' + item.id + '"><summary>' +
+          esc(item.n || 'Roster member') + ' · View production stages</summary>' +
+          rosterCard(item) + '</details>' : '';
+      }).join('');
+  }
+  if (category.id === 'improvements') return (
+    '<details class="dashboard-drawer" data-detail-key="live:quality-improvements">' +
+    '<summary>Quality improvements · Configure and develop</summary>' +
+    ASP.map(([key, name]) => {
+      const quality = state.q?.[key], job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
+      return '<div class="live-improvement-row"><b>' + esc(name) + '</b>' +
+        '<span class="mu">' + (Number.isFinite(quality) ? quality.toFixed(1) + '/5 quality' : 'Not developed') + '</span>' +
+        (job ? stageView(job, 'improve:' + key) : quote && quality < 5 ?
+          '<button type="button" class="bt" onclick="improve(\'' + key + '\')"' +
+          (state.cash < quote.cost ? ' disabled' : '') + '>Improve · ' + $f(quote.cost) + '</button>' :
+          '<span class="mu">At max quality</span>') + '</div>';
+    }).join('') + '</details>'
+  );
+  if (category.id === 'qa') {
+    const plans = (state.releasePlans || []).filter(plan =>
+      ['draft', 'qa', 'ready', 'scheduled'].includes(plan.status));
+    const tasks = plans.map(plan => {
+      const ready = releaseReadiness(state, plan), status = ready.qaPassed ? 'Passed' :
+        ready.qa?.status === 'running' ? 'Testing in progress' :
+          ready.contentReady ? 'Ready to test' : 'Waiting on content';
+      const canStart = ready.contentReady && !ready.qaPassed && ready.qa?.status !== 'running';
+      return '<div class="live-qa-plan-row" data-live-qa-plan-id="' + plan.id + '">' +
+        '<div><b>' + esc(plan.name || 'Release #' + plan.id) + '</b><small class="' +
+        (ready.qaPassed ? 'ok' : 'mu') + '">' + status + '</small></div>' +
+        (canStart ? '<button type="button" class="bt on" onclick="startReleasePlanQA(' +
+          plan.id + ')">Start release QA</button>' : '') +
+        '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
+        (ready.qaPassed ? 'Release setup' : 'Open plan') + '</button></div>';
+    }).join('');
+    return '<div class="live-category-actions"><button type="button" class="bt" ' +
+      'onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' +
+      '<details class="dashboard-drawer live-category-qa" data-detail-key="live:qa-tasks"' +
+      (plans.some(plan => {
+        const ready = releaseReadiness(state, plan);
+        return ready.contentReady && !ready.qaPassed;
+      }) ? ' open' : '') +
+      '><summary>Release QA tasks · ' + plans.length + ' active plan' +
+      (plans.length === 1 ? '' : 's') + '</summary>' +
+      (tasks || '<p class="mu">Package completed content into a release to unlock its QA gate.</p>') +
+      '</details>';
+  }
+  return '';
+}
 function liveProjectGroups(state) {
   const board = liveProjectReadiness(state);
   return '<div class="live-project-groups">' + board.tiles.map(category => {
@@ -202,76 +279,63 @@ function liveProjectGroups(state) {
       entries.length + ' active</span></div>' +
       (entries.length ? '<div class="live-work-list">' + entries.map(projectProgressRow).join('') + '</div>' :
         '<p class="mu">No active work in this category.</p>') +
-      (category.id === 'updates' ? '<div class="live-category-actions"><button type="button" class="bt" onclick="openLiveProject(\'commission\',0,\'patch\')">Commission new update</button></div>' +
-        entries.map(item => {
-          const update = (state.updates || []).find(row => row.id === item.id);
-          return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' + item.id +
-            '"><summary>' + esc(item.name) + ' · View production stages</summary>' +
-            updatePipeline(update) + '</details>' : '';
-        }).join('') : '') +
-      (category.id === 'characters' || category.id === 'weapons' ?
-        '<div class="live-category-actions"><button type="button" class="bt" onclick="selectLiveTab(\'roster\')">' +
-        (category.id === 'characters' ? 'Open character studio' : 'Open weapon commissions') +
-        '</button></div>' : '') +
-      (category.id === 'improvements' ?
-        '<details class="dashboard-drawer" data-detail-key="live:quality-improvements">' +
-        '<summary>Quality improvements · Configure and develop</summary>' +
-        ASP.map(([key, name]) => {
-          const quality = state.q?.[key];
-          const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
-          return '<div class="live-improvement-row"><b>' + esc(name) + '</b>' +
-            '<span class="mu">' + (Number.isFinite(quality) ? quality.toFixed(1) + '/5 quality' : 'Not developed') + '</span>' +
-            (job ? stageView(job, 'improve:' + key) : quote && quality < 5 ?
-              '<button type="button" class="bt" onclick="improve(\'' + key + '\')"' +
-              (state.cash < quote.cost ? ' disabled' : '') + '>Improve · ' + $f(quote.cost) + '</button>' :
-              '<span class="mu">At max quality</span>') + '</div>';
-        }).join('') + '</details>' : '') +
-      (category.id === 'qa' ? '<div class="live-category-actions"><button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release QA</button></div>' : '') +
-      '</section>';
+      liveCategoryControls(state, category, entries) + '</section>';
   }).join('') + '</div>';
 }
 function openLiveProject(action, id = 0, type = '') {
-  const categories = ['updates','characters','weapons','improvements','qa'];
-  if (action === 'roster') {
-    selectLiveTab('roster');
-    if (Number.isSafeInteger(id) && id > 0) document.querySelector?.('[data-live-roster-id="' + id + '"]')?.
-      scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  const categories = ['updates', 'characters', 'weapons', 'improvements', 'qa'];
+  const scroll = target => target?.scrollIntoView?.({
+    behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start'
+  });
+  if (action === 'commission-roster') {
+    if (!['characters', 'weapons'].includes(type)) return false;
+    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
+    const detail = document.querySelector?.('details[data-detail-key="live:new-' + type + '"]');
+    if (!detail) return false;
+    detail.open = true;
+    scroll(detail);
     return true;
   }
-  if (action === 'qa') { selectLiveTab('releases'); return true; }
-  if (action === 'category') {
-    if (!categories.includes(type)) return false;
-    if (type === 'characters' || type === 'weapons') { selectLiveTab('roster'); return true; }
-    if (type === 'qa') { selectLiveTab('releases'); return true; }
+  if (action === 'category' || action === 'qa' || action === 'roster' || action === 'aspect') {
+    const category = action === 'category' ? type : action === 'qa' ? 'qa' :
+      action === 'roster' ? (runtime.S.items || []).find(item => item.id === id)?.t?.[1] === 'w' ?
+        'weapons' : 'characters' : 'improvements';
+    if (!categories.includes(category)) return false;
+    if (action === 'roster' && (!Number.isSafeInteger(id) || id <= 0)) return false;
+    if (action === 'aspect' && !ASP.some(([key]) => key === type)) return false;
     if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-    const node = document.querySelector?.('[data-live-category="' + type + '"]');
-    node?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    return true;
-  }
-  if (action === 'aspect') {
-    if (!ASP.some(([key]) => key === type)) return false;
-    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-    const section = document.querySelector?.('[data-live-category="improvements"]');
-    const details = section?.querySelector?.('details[data-detail-key="live:quality-improvements"]');
-    if (details) details.open = true;
-    section?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    return true;
+    const section = document.querySelector?.('[data-live-category="' + category + '"]');
+    let target = section;
+    if (action === 'roster') {
+      target = document.querySelector?.('details[data-live-roster-detail="' + id + '"]') || section;
+      if (target?.tagName === 'DETAILS' || 'open' in (target || {})) target.open = true;
+    } else if (action === 'qa') {
+      const detail = section?.querySelector?.('details[data-detail-key="live:qa-tasks"]');
+      if (detail) detail.open = true;
+      target = document.querySelector?.('[data-live-qa-plan-id="' + id + '"]') || detail || section;
+    } else if (action === 'aspect') {
+      const detail = section?.querySelector?.('details[data-detail-key="live:quality-improvements"]');
+      if (detail) detail.open = true;
+      target = detail || section;
+    }
+    scroll(target);
+    return !!target;
   }
   if (action !== 'update' && action !== 'commission') return false;
   if (action === 'update' && (!Number.isSafeInteger(id) || id <= 0)) return false;
-  if (action === 'commission' && !['patch','event','chapter','feature'].includes(type)) return false;
+  if (action === 'commission' && !['patch', 'event', 'chapter', 'feature'].includes(type)) return false;
   if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-  const selector = action === 'update' ? '[data-live-project-detail="' + id + '"]' :
-    '[data-live-project-type="' + type + '"]';
-  const target = document.querySelector?.(selector);
+  const drawer = action === 'commission' ?
+    document.querySelector?.('details[data-detail-key="live:new-updates"]') : null;
+  if (drawer) drawer.open = true;
+  const target = action === 'update' ?
+    document.querySelector?.('[data-live-project-detail="' + id + '"]') :
+    document.querySelector?.('[data-live-project-type="' + type + '"]');
   if (action === 'update' && target) target.open = true;
-  if (action === 'commission') {
-    const container = document.querySelector?.('details[data-detail-key="live:new-updates"]');
-    if (container) container.open = true;
-  }
-  target?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
-  return !!target;
+  scroll(target || drawer);
+  return !!(target || drawer);
 }
+
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'overview';
@@ -287,8 +351,7 @@ function liveScreen() {
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
     '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
-  const body = selected === 'projects' ? liveProjectDashboard(state) + liveProjectGroups(state) +
-      updatesScreen({ includePlans: false, compact: true }) :
+  const body = selected === 'projects' ? liveProjectDashboard(state) + liveProjectGroups(state) :
     selected === 'roster' ? liveRosterScreen() :
     selected === 'releases' ? liveReleaseDashboard(state) + releasePlannerScreen() :
     selected === 'banners' ? bannerScreen() :
