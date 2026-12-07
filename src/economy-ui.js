@@ -78,36 +78,59 @@ function packPreviewError(packs) {
     return 'Names must be 1–40 characters, prices $0.99–$99.99 and quantities 1–100,000.';
   return '';
 }
+function economyPackEditorCard(pack, currency, removable = true) {
+  return '<article class="config-frame economy-pack-editor" data-pack-id="' + esc(pack.id) + '">' +
+    '<div class="workspace-header"><h4>' + esc(pack.name || 'New pack') + '</h4>' +
+    '<button type="button" class="bt economy-pack-remove" onclick="removeEconomyPack(\'' +
+    pack.id + '\')"' + (removable ? '' : ' disabled') +
+    ' aria-label="Remove ' + esc(pack.name || 'pack') + '">Remove</button></div>' +
+    '<label class="config-field"><span>Pack name</span><input id="pack-' + pack.id +
+    '-name" maxlength="' + MAX_PACK_NAME + '" value="' + esc(pack.name) +
+    '" oninput="refreshEconomyPacksQuote()"></label>' +
+    '<div class="config-fields">' +
+    '<label class="config-field"><span>Price (USD)</span><input id="pack-' + pack.id +
+    '-price" type="number" min="0.99" max="99.99" step="0.01" value="' +
+    esc(pack.price) + '" oninput="refreshEconomyPacksQuote()"></label>' +
+    '<label class="config-field"><span>' + esc(currency) +
+    ' granted</span><input id="pack-' + pack.id +
+    '-units" type="number" min="1" max="100000" step="1" value="' +
+    esc(pack.units) + '" oninput="refreshEconomyPacksQuote()"></label></div>' +
+    '<label class="design-option"><input type="checkbox" id="pack-' + pack.id +
+    '-enabled"' + (pack.enabled ? ' checked' : '') +
+    ' onchange="refreshEconomyPacksQuote()"><span class="design-option-body">' +
+    '<b>Offer this pack</b></span></label></article>';
+}
+function updateEconomyPackControls() {
+  if (!packEditorSession) return;
+  const count = document.querySelector('#economy-pack-count');
+  if (count) count.textContent = String(packEditorSession.packs.length);
+  const add = document.querySelector('#economy-pack-add');
+  if (add) add.disabled = packEditorSession.packs.length >= MAX_PACKS;
+  for (const remove of document.querySelectorAll('.economy-pack-remove') || [])
+    remove.disabled = packEditorSession.packs.length <= 1;
+}
 function renderEconomyPacksEditor() {
   if (!packEditorSession) return false;
   const packs = packEditorSession.packs, currency = runtime.S.gacha?.currency || 'currency';
-  const body = '<div class="config-form"><p class="design-brief">Customize the name, price, amount and availability of each microtransaction pack. ' +
+  const body = '<div class="config-form economy-pack-form">' +
+    '<p class="design-brief">Customize the name, price, amount and availability of each microtransaction pack. ' +
     'Shop changes apply to future player purchases only.</p>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Shop packs (' + packs.length + ' / ' + MAX_PACKS + ')</legend>' +
+    '<fieldset class="config-frame economy-packs-fieldset">' +
+    '<legend><span class="config-step">1</span> Shop packs (' +
+    '<span id="economy-pack-count">' + packs.length + '</span> / ' + MAX_PACKS + ')</legend>' +
     '<p class="config-caption">Enable at least one offer. Pack prices use USD-equivalent amounts; existing player wallets keep their unspent purchases.</p>' +
-    '<div class="economy-pack-editor-grid">' + packs.map(pack =>
-      '<div class="config-frame economy-pack-editor" data-pack-id="' + pack.id + '">' +
-      '<div class="workspace-header"><h4>' + esc(pack.name || 'New pack') + '</h4>' +
-      '<button class="bt" onclick="removeEconomyPack(\'' + pack.id + '\')"' +
-      (packs.length <= 1 ? ' disabled' : '') + ' aria-label="Remove ' + esc(pack.name || 'pack') + '">Remove</button></div>' +
-      '<label class="config-field"><span>Pack name</span><input id="pack-' + pack.id + '-name" maxlength="' + MAX_PACK_NAME +
-      '" value="' + esc(pack.name) + '" oninput="refreshEconomyPacksQuote()"></label>' +
-      '<div class="config-fields">' +
-      '<label class="config-field"><span>Price (USD)</span><input id="pack-' + pack.id + '-price" type="number" min="0.99" max="99.99" step="0.01" value="' +
-      esc(pack.price) + '" oninput="refreshEconomyPacksQuote()"></label>' +
-      '<label class="config-field"><span>' + esc(currency) + ' granted</span><input id="pack-' + pack.id + '-units" type="number" min="1" max="100000" step="1" value="' +
-      esc(pack.units) + '" oninput="refreshEconomyPacksQuote()"></label></div>' +
-      '<label class="design-option"><input type="checkbox" id="pack-' + pack.id + '-enabled"' + (pack.enabled ? ' checked' : '') +
-      ' onchange="refreshEconomyPacksQuote()"><span class="design-option-body"><b>Offer this pack</b></span></label></div>').join('') +
-    '</div><div class="workspace-actions"><button class="bt on" onclick="addEconomyPack()"' +
-    (packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Add microtransaction pack</button>' +
-    '<span class="mu">Up to ' + MAX_PACKS + ' offers</span></div></fieldset>' +
+    '<div id="economy-pack-editor-grid" class="economy-pack-editor-grid">' +
+      packs.map(pack => economyPackEditorCard(pack, currency, packs.length > 1)).join('') +
+    '</div><div class="workspace-actions economy-pack-editor-actions">' +
+      '<button type="button" id="economy-pack-add" class="bt on" onclick="addEconomyPack()"' +
+      (packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Add microtransaction pack</button>' +
+      '<span class="mu">Up to ' + MAX_PACKS + ' offers</span></div></fieldset>' +
     '<section class="design-quote config-summary"><h3>Shop preview</h3>' +
     '<p id="economy-pack-preview" class="mu">Changes affect future purchases only.</p>' +
     '<p class="mu">Earned-only Gacha does not sell packs. Ticket-only Gacha converts whole pack quantities into tickets at the approved pull cost.</p>' +
     '<p id="economy-pack-error" class="bad" role="alert" hidden></p></section></div>';
-  modal('Microtransaction packs', body, [['Save packs', saveEconomyPacks], ['Cancel', () => { packEditorSession = null; }]],
-    'design-dialog config-dialog');
+  modal('Microtransaction packs', body, [['Save packs', saveEconomyPacks],
+    ['Cancel', () => { packEditorSession = null; }]], 'design-dialog config-dialog economy-pack-dialog');
   refreshEconomyPacksQuote();
   return true;
 }
@@ -123,10 +146,28 @@ function openEconomyPacks() {
 function addEconomyPack() {
   if (!packEditorSession || packEditorSession.packs.length >= MAX_PACKS) return false;
   capturePackDraft();
-  const id = 'custom-' + packEditorSession.nextId++;
-  packEditorSession.packs.push({ id, name: 'New pack ' + (packEditorSession.packs.length + 1),
-    price: '0.99', units: '160', enabled: true });
-  renderEconomyPacksEditor();
+  const next = packEditorSession.nextId++, id = 'custom-' + next;
+  const existing = new Set(packEditorSession.packs.map(pack => pack.name.trim().toLowerCase()));
+  let number = next;
+  while (existing.has(('New pack ' + number).toLowerCase())) number++;
+  const pack = { id, name: 'New pack ' + number,
+    price: '0.99', units: '160', enabled: true };
+  packEditorSession.packs.push(pack);
+  const grid = document.querySelector('#economy-pack-editor-grid');
+  if (!grid?.insertAdjacentHTML) {
+    // Non-browser test and legacy environments keep a working full renderer.
+    renderEconomyPacksEditor();
+    return true;
+  }
+  // Append one card without rebuilding the entire modal: preserve editing
+  // focus, scroll position, text selection and unsaved changes in other packs.
+  grid.insertAdjacentHTML('beforeend',
+    economyPackEditorCard(pack, runtime.S.gacha?.currency || 'currency', true));
+  updateEconomyPackControls();
+  refreshEconomyPacksQuote();
+  const card = document.querySelector('#pack-' + id + '-name')?.closest?.('.economy-pack-editor');
+  card?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+  document.querySelector('#pack-' + id + '-name')?.focus?.({ preventScroll: true });
   return true;
 }
 function removeEconomyPack(id) {
@@ -134,7 +175,22 @@ function removeEconomyPack(id) {
       !packEditorSession.packs.some(pack => pack.id === id)) return false;
   capturePackDraft();
   packEditorSession.packs = packEditorSession.packs.filter(pack => pack.id !== id);
-  renderEconomyPacksEditor();
+  const grid = document.querySelector('#economy-pack-editor-grid');
+  if (!grid?.querySelector) {
+    renderEconomyPacksEditor();
+    return true;
+  }
+  // Only remove the targeted card; other inputs and the dialog scroll stay put.
+  const card = [...grid.querySelectorAll('.economy-pack-editor')].find(element =>
+    element.dataset.packId === id);
+  if (card) card.remove();
+  else {
+    renderEconomyPacksEditor();
+    return true;
+  }
+  updateEconomyPackControls();
+  refreshEconomyPacksQuote();
+  document.querySelector('#economy-pack-add')?.focus?.({ preventScroll: true });
   return true;
 }
 function refreshEconomyPacksQuote() {
@@ -146,6 +202,8 @@ function refreshEconomyPacksQuote() {
       dollars(pack.priceCents / 100) + ' / ' + count(pack.units) + ' ' +
       (runtime.S.gacha?.currency || 'currency')).join(' · ');
   node.className = errorText ? 'bad' : 'mu';
+  const error = document.querySelector('#economy-pack-error');
+  if (error && !errorText) { error.textContent = ''; error.hidden = true; }
 }
 function saveEconomyPacks() {
   if (!packEditorSession) return false;
