@@ -4,7 +4,7 @@ import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
 import { initialLiveHealth } from './live-pressure.js';
 
-const runtime={S:undefined,timer:null,speed:0,tab:'dev',modalOpen:false,MB:[],mem:null};
+const runtime={S:undefined,timer:null,speed:0,tab:'dev',modalOpen:false,MB:[],mem:null,saveProtection:null};
 function rnd(){let t=runtime.S.rs+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const nm=()=>pick(['Ka','Mi','Se','Lu','Ra','Vi','No','Ta','Ei','Zo'])+pick(['ra','lin','ko','ri','sha','vel','mi','dar'])+pick(['','n','x','a','el']);
