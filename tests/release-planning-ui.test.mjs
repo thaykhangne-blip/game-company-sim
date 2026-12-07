@@ -301,3 +301,44 @@ test('release names, notes and content labels are escaped in both cards and edit
   assert.equal(fields.get('#rp-name').value, name);
   assert.equal(fields.get('#rp-notes').value, notes);
 });
+
+
+test('package editor combines content, automatic version, user name, release week and optional livestream', t => {
+  const { state, fields, modal } = fixture(t);
+  content(state, 1, false);
+  const before = structuredClone(state);
+  assert.equal(openReleasePlanEditor(), true);
+  assert.match(modal.innerHTML, /release-package-form/);
+  assert.match(modal.innerHTML, /Choose what goes into this version/);
+  assert.match(modal.innerHTML, /Name this version/);
+  assert.match(modal.innerHTML, /Automatically assigned next version/);
+  assert.match(modal.innerHTML, /Choose release time/);
+  assert.match(modal.innerHTML, /Host a developer livestream/);
+  assert.match(modal.innerHTML, /v1\.0\.1/);
+  assert.equal(fields.get('#rp-livestream').checked, false);
+  fields.get('#rp-content-0').checked = true;
+  fields.get('#rp-name').value = 'Moonlit Celebration';
+  fields.get('#rp-notes').value = 'New events and character improvements';
+  fields.get('#rp-week').value = '5';
+  fields.get('#rp-livestream').checked = true;
+  assert.equal(refreshReleasePlanEditor(), true);
+  assert.match(fields.get('#release-plan-preview').innerHTML, /Release package · v1\.0\.1/);
+  assert.match(fields.get('#release-plan-preview').innerHTML, /Livestream enabled/);
+  assert.equal(state.cash, before.cash, 'editing a draft is never a purchase');
+  mc(0);
+  assert.equal(state.releasePlans.length, 1);
+  assert.equal(state.releasePlans[0].name, 'Moonlit Celebration');
+  assert.equal(state.releasePlans[0].livestream, true);
+  assert.equal(state.releasePlans[0].targetWeek, 5);
+  assert.deepEqual(state.releasePlans[0].contentKeys, ['u:1']);
+  assert.equal(state.releases.length, 0, 'draft does not create a version');
+  const page = releasePlannerScreen();
+  assert.match(page, /v1\.0\.1/);
+  assert.match(page, /Developer livestream/);
+  assert.match(page, /Edit package/);
+  assert.equal(openReleasePlanEditor(state.releasePlans[0].id), true);
+  assert.equal(fields.get('#rp-livestream').checked, true);
+  fields.get('#rp-livestream').checked = false;
+  mc(0);
+  assert.equal(state.releasePlans[0].livestream, false);
+});
