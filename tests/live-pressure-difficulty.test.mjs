@@ -10,7 +10,7 @@ import { recordPlayerReview } from '../src/releases.js';
 import { runtime } from '../src/state.js';
 import { setSpeed, tick } from '../src/simulation.js';
 
-test('content drought grows after five weeks and lowers revenue and retention incentives', t => {
+test('content drought starts after six weeks and lowers revenue and retention incentives', t => {
   const { state } = gameFixture(t);
   state.liveHealth = initialLiveHealth();
   state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.0.0' }];
