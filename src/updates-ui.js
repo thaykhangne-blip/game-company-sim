@@ -7,6 +7,7 @@ import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
+import { canCommissionForRelease } from './release-planning.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -21,7 +22,7 @@ function researchRequirement(type) {
 }
 
 function updateCard(type) {
-  const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type);
+  const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type) && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, type, update.cost, update.need);
   return '<section class="c workspace-panel" data-live-project-type="' + esc(type) + '"><h3>' + esc(update.name) + '</h3><p class="mu">' +
     UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
@@ -36,7 +37,7 @@ function updateCard(type) {
 }
 
 function featureCards() {
-  const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature');
+  const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature') && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
   return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
     (!allowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
@@ -49,7 +50,7 @@ function featureCards() {
           ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '') +
         (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
-          (!featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
+          (!allowed || !featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
     }).join('') + '</div></section>';
 }
 
@@ -79,12 +80,13 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
-  const rosterAllowed = canDevelopLive(state, 'roster');
+  const rosterAllowed = canDevelopLive(state, 'roster') && canCommissionForRelease(state);
   if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
     ' live-new-projects" data-detail-key="live:new-updates">' +
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
     '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
+    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Create a new update in Overview to unlock commissions. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
     types.filter(type => ['patch','event','chapter'].includes(type)).map(updateCard).join('') + '</div>' +
