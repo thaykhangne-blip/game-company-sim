@@ -168,7 +168,7 @@ test('Advice matches market interests and recommends valid strategy configuratio
   assert.ok(campaign.cost <= state.cash);
 });
 
-test('Production Readiness QA circle opens Overview while keeping its actual progress', t => {
+test('Production Readiness QA circle opens the QA subtab while retaining actual progress', t => {
   const { state, fields } = gameFixture(t, 2);
   state.qa = 0;
   state.jobs.qa = { need: 30, prog: 12, stages: [
@@ -177,10 +177,11 @@ test('Production Readiness QA circle opens Overview while keeping its actual pro
   R();
   const before = JSON.stringify(state.jobs.qa);
   assert.match(fields.get('#main').innerHTML, /data-readiness-tab="qa"/);
-  assert.match(fields.get('#main').innerHTML, /onclick="openReadinessQA\(\)"/);
+  assert.match(fields.get('#main').innerHTML, /onclick="selectDevelopmentTab\('qa'\)"/);
   assert.equal(readinessSnapshot(state).tiles.find(tile => tile.id === 'qa').percent, 40);
   assert.equal(openReadinessQA(), true);
-  assert.equal(state.ui.devTab, 'overview');
+  assert.equal(state.ui.devTab, 'qa');
+  assert.match(fields.get('#main').innerHTML, /data-qa-section="launch-qa"/);
   assert.equal(JSON.stringify(state.jobs.qa), before);
   state.ph = 3;
   assert.equal(openReadinessQA(), false);
