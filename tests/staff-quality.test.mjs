@@ -56,7 +56,7 @@ test('QA lab risk reduction and researched decimal release-QA work compose throu
     keys.forEach(key => approve(state, key)); state.d += 7; work();
   }
   assert.ok(keys.every(key => state.jobs[key].releaseReady));
-  const draft = saveReleasePlan(state, { name: 'Researched QA lab release', contentKeys: keys, targetWeek: wk() });
+  const draft = saveReleasePlan(state, { name: 'Researched QA lab release', contentKeys: keys, targetWeek: null });
   assert.equal(draft.ok, true, draft.error);
   const plan = draft.plan;
   assert.equal(startReleaseQA(state, plan.id).ok, true);
@@ -71,6 +71,10 @@ test('QA lab risk reduction and researched decimal release-QA work compose throu
   assert.equal(load(JSON.stringify(state)), true);
   const restored = runtime.S;
   assert.equal(restored.releasePlans[0].qa.quality.risk, .06);
+  const final = restored.releasePlans.find(entry => entry.id === plan.id);
+  const setup = saveReleasePlan(restored, { name: final.name, notes: final.notes,
+    contentKeys: [...final.contentKeys], bannerChoice: false, targetWeek: wk() }, plan.id);
+  assert.equal(setup.ok, true, setup.error);
   assert.equal(publishReleasePlan(restored, plan.id).ok, true);
   assert.equal(restored.research.points, 30);
   assert.equal(restored.releases.length, 1);
