@@ -69,7 +69,7 @@ function updatePipeline(update) {
         'No active production stages are available for this update.') + '</p>') + '</section>';
 }
 
-function updatesScreen({ includePlans = true } = {}) {
+function updatesScreen({ includePlans = true, compact = false } = {}) {
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
@@ -79,6 +79,12 @@ function updatesScreen({ includePlans = true } = {}) {
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterAllowed = canDevelopLive(state, 'roster');
+  if (compact) return '<details class="c dashboard-drawer live-new-projects" data-detail-key="live:new-updates">' +
+    '<summary>Commission new content · Patches, events, story and features</summary>' +
+    '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
+    (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
+    inlineAdvisor('updates') + '<div class="workspace-grid">' +
+    ['patch','event','chapter'].map(updateCard).join('') + '</div>' + featureCards() + '</details>';
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
@@ -91,10 +97,28 @@ function updatesScreen({ includePlans = true } = {}) {
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
-    (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open Roster</button></section></div>' +
+    (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
-    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No update is in production. Choose a project above to create its pipeline. Roster members and aspect improvements are managed in their Development sub-tabs.</p></section>') +
-    (completed.length ? '<header class="workspace-header"><h3>Released updates</h3></header>' + completed.map(updatePipeline).join('') : '');
+    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No update is in production. Choose a new project above.</p></section>');
 }
 
-export { updatesScreen };
+function releasedUpdatesScreen() {
+  const state = runtime.S;
+  const completed = (state.updates || []).filter(update => update.done).slice().reverse();
+  const releases = (state.releases || []).filter(release => !release.legacy && release.type !== 'launch').slice().reverse();
+  return '<header class="workspace-header"><div><h2>Released content history</h2>' +
+    '<p class="mu">Completed updates are archived here, separate from current production. App Store version history remains in Social.</p></div></header>' +
+    '<section class="c"><div class="workspace-stats"><div><span>Released content</span><strong>' + completed.length +
+    '</strong></div><div><span>Current version</span><strong>' + esc(currentGameVersion(state)) +
+    '</strong></div><div><span>Recorded releases</span><strong>' + releases.length + '</strong></div></div>' +
+    '<button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></section>' +
+    (completed.length ? completed.map(update => {
+      const found = (state.releasePlans || []).find(plan =>
+        plan.status === 'published' && (plan.contentKeys || []).includes('u:' + update.id));
+      return '<details class="c dashboard-drawer released-update-history" data-released-update-id="' + update.id +
+        '"><summary>' + esc(update.name || 'Update') + ' · ' +
+        esc(found?.version || found?.publishedVersion || 'Published') + '</summary>' +
+        updatePipeline(update) + '</details>';
+    }).join('') : '<section class="c empty-state"><p>No updates have been released yet. Published updates will appear here automatically.</p></section>');
+}
+export { updatesScreen, updatePipeline, releasedUpdatesScreen };
