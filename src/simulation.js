@@ -76,7 +76,7 @@ function work() {
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
-      if (result.ok) news('✔ Release QA passed. Choose the publication week in Live Operations → Release Planner to schedule automatic publication.');
+      if (result.ok) news('✔ Release QA passed. Time paused: choose a banner lineup (or No banners) and schedule publication in Live Operations → Release Planner.');
       continue;
     }
     if (!qualityJobReady(job)) continue;
