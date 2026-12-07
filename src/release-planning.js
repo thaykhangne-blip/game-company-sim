@@ -261,6 +261,8 @@ function saveReleasePlan(state, input, editId) {
     return fail('Use a release name of 1–80 characters and notes of at most 1,200 characters.');
   if (input.livestream !== undefined && typeof input.livestream !== 'boolean')
     return fail('Choose whether to host a livestream.');
+  if (input.autoPublish !== undefined && typeof input.autoPublish !== 'boolean')
+    return fail('Choose whether the release should publish automatically.');
   if (input.bannerChoice !== undefined && input.bannerChoice !== null && typeof input.bannerChoice !== 'boolean')
     return fail('Choose Yes or No for release banners.');
   if (input.updateKind !== undefined && input.updateKind !== null && !['hotfix', 'major'].includes(input.updateKind))
@@ -282,6 +284,8 @@ function saveReleasePlan(state, input, editId) {
     return fail('Select valid, unique banners.');
   const requestedWeek = input.targetWeek === undefined ? plan?.targetWeek ?? null : input.targetWeek;
   const requestedStream = input.livestream === undefined ? plan?.livestream === true : input.livestream;
+  // Legacy release plans opt out unless the player explicitly reschedules them.
+  const requestedAuto = input.autoPublish === undefined ? plan?.autoPublish === true : input.autoPublish;
   const requestedChoice = input.bannerChoice === undefined ? bannerChoiceOf(plan) : input.bannerChoice;
   if (!(requestedWeek === null || positive(requestedWeek)) ||
       positive(requestedWeek) && requestedWeek < weekOf(state) && requestedWeek !== plan?.targetWeek)
@@ -290,12 +294,14 @@ function saveReleasePlan(state, input, editId) {
   const qaPassed = !!plan && sameContent && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
       requestedWeek !== (plan?.targetWeek ?? null) ||
-      requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan)))
+      requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan) ||
+      requestedAuto !== (plan?.autoPublish === true)))
     return fail('Pass release QA before setting banners, the release week or a livestream.');
   // A changed content selection invalidates QA and all prior release decisions.
   const ids = scopeChanged ? [] : requestedIds;
   const targetWeek = scopeChanged ? null : requestedWeek;
   const livestream = scopeChanged ? false : requestedStream;
+  const autoPublish = scopeChanged ? false : requestedAuto;
   const bannerChoice = scopeChanged ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
     return fail('Choose Yes for release banners before attaching a lineup.');
@@ -341,8 +347,9 @@ function saveReleasePlan(state, input, editId) {
     }
   }
   Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
-    livestream, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}), bannerIds: [...ids],
+    livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}), bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
+  delete saved.autoPublishError;
   if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
   for (const banner of banners) banner.releasePlanId = saved.id;
@@ -499,10 +506,34 @@ function publishReleasePlan(state, id) {
     }
   }
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
+  delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
   plan.contents = delivered.map(item => ({ type: item.type, name: item.name, key: item.key }));
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   return { ok: true, plan, release };
+}
+
+// Called by the in-game clock, not a real-world timer. Automatic publication
+// uses the same validated/manual publication transaction, so QA, linked
+// banners, affordability, versioning and research rewards cannot be bypassed.
+// Legacy plans with no explicit autoPublish flag remain manual.
+function processScheduledReleases(state) {
+  if (state?.ph !== 3) return [];
+  const published = [];
+  for (const plan of plansOf(state)) {
+    if (!activePlan(plan) || plan.autoPublish !== true ||
+        !positive(plan.targetWeek) || weekOf(state) < plan.targetWeek) continue;
+    const result = publishReleasePlan(state, plan.id);
+    if (result.ok) {
+      published.push(result);
+    } else {
+      // Keep the plan queued and expose a repairable reason. Deduplicate
+      // notices on subsequent ticks rather than spamming the message feed.
+      const message = result.error || 'The scheduled release needs attention.';
+      if (plan.autoPublishError !== message) plan.autoPublishError = message;
+    }
+  }
+  return published;
 }
 
 function reconcileReleasePlanning(state) {
@@ -528,6 +559,9 @@ function validReleasePlanningState(state) {
     if (!record(plan) || !positive(plan.id) || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.length > 80 ||
         typeof plan.notes !== 'string' || plan.notes.length > 1200 ||
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
+        (plan.autoPublish !== undefined && typeof plan.autoPublish !== 'boolean') ||
+        (plan.autoPublishError !== undefined && (typeof plan.autoPublishError !== 'string' ||
+          plan.autoPublishError.length > 300)) ||
         (plan.bannerChoice !== undefined && plan.bannerChoice !== null && typeof plan.bannerChoice !== 'boolean') ||
         (plan.bannerChoice === false && plan.bannerIds?.length > 0) ||
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
@@ -566,4 +600,4 @@ function validReleasePlanningState(state) {
 export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
-  migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
+  processScheduledReleases, migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };

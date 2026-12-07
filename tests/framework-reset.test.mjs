@@ -235,6 +235,8 @@ test('resetting a post-production roster blocks both launch paths until a replac
     n: 'Replacement character ' + index, done: 1, pw: 65
   });
   assert.equal(launchRosterReady(), true);
+  state.bans.push({ id: 15, kind: 'standard', name: 'Replacement Standard pool',
+    item: 25, pool: [25], s: state.lw, w: null, rate: .8 });
   launchGame();
   assert.equal(state.ph, 3);
   assert.ok(state.jobs['r:23'], 'optional later commissions may continue after launch');

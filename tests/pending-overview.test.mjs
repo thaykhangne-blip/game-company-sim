@@ -133,7 +133,7 @@ test('pre-production uses compact checks; post-production keeps marketing and la
   R();
   html = fields.get('#main').innerHTML;
   for (const title of ['Launch-ready roster', 'Marketing campaign', 'Launch date',
-    'Launch banners (optional)', 'Launch marketing']) {
+    'Standard launch banner', 'Launch marketing']) {
     assert.ok(html.includes(title), 'missing compact control: ' + title);
   }
   assert.doesNotMatch(html, /data-qa-section="launch-qa"|QA &amp; polish|Production testing and quality reports/,

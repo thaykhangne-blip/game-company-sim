@@ -104,6 +104,8 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   });
   state.iid = 8;
   Object.assign(state, { ph: 2, qa: 1, mk: 0, lw: wk() });
+  state.bans = [{ id: 1, kind: 'standard', name: 'Opening Standard pool',
+    item: 1, pool: [1], s: state.lw, w: null, rate: .8 }];
   launchGame();
   assert.equal(state.ph, 3);
   assert.equal(state.research.points, 40);

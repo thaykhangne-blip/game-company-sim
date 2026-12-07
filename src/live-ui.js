@@ -12,7 +12,7 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
 import { livePressure } from './live-pressure.js';
-import { liveProjectReadiness } from './live-project-readiness.js';
+import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
@@ -384,11 +384,17 @@ function openLiveProject(action, id = 0, type = '') {
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'overview';
+  const attention = liveAttentionTabs(state);
   const nav = '<nav class="subnav" aria-label="Live operations sections">' +
-    LIVE_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
-      (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
-      'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
-    '</nav>';
+    LIVE_TABS.map(([id, name]) => {
+      const reasons = attention[id] || [], reason = reasons.join(' · ');
+      return '<button type="button" class="bt subnav-button ' +
+        (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
+        (reason ? 'aria-label="' + esc(name + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
+        'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) +
+        (reasons.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
+        '</button>';
+    }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
     '<p class="mu">Plan updates, develop content and prepare your next release.</p></div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';

@@ -1,4 +1,5 @@
 import { pendingDesignTabs } from './navigation.js';
+import { releaseReadiness } from './release-planning.js';
 
 function pendingDecision(state) {
   if (!state?.g || state.over) return null;
@@ -19,8 +20,45 @@ function pendingDecision(state) {
     if (!state.lw) return { kind: 'launch', area: 'overview', message: 'Schedule a launch week.' };
   }
   if (state.ph === 3) {
-    const due = (state.releasePlans || []).find(plan =>
-      plan.status === 'ready' && plan.targetWeek &&
+    const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];
+    // A prepared package is an actionable hand-off: pause when its final
+    // selected production item is done, so players can explicitly start QA.
+    // No QA prompt for empty drafts, running tests or already-tested plans.
+    const readyForQA = plans.find(plan => {
+      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !plan.contentKeys?.length)
+        return false;
+      const readiness = releaseReadiness(state, plan);
+      return readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle';
+    });
+    if (readyForQA) return { kind: 'release-qa', area: 'qa',
+      message: 'All production for ' + (readyForQA.name || 'the update') +
+        ' is finished. Open Live Operations → Release QA to start testing.' };
+    // The second player hand-off begins as soon as Release QA passes. Keep
+    // time paused only while an actual scheduling/banner decision is missing;
+    // once the lineup (or explicit No banners) and week are set, simulation
+    // can resume to the automatic publication week.
+    for (const plan of plans) {
+      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !plan.contentKeys?.length) continue;
+      const readiness = releaseReadiness(state, plan);
+      if (!readiness.qaPassed) continue;
+      const releaseName = plan.name || 'the update';
+      if (readiness.bannerChoice === null)
+        return { kind: 'release-setup', area: 'releases',
+          message: 'Release QA passed for ' + releaseName +
+            '. Open Live Operations → Release Planner and choose whether to include banners.' };
+      if (!readiness.bannersReady)
+        return { kind: 'release-setup', area: 'banners',
+          message: 'Release QA passed for ' + releaseName +
+            '. Complete and link its banner lineup in Live Operations → Banners.' };
+      if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
+        return { kind: 'release-setup', area: 'releases',
+          message: 'Release QA passed for ' + releaseName +
+            '. Schedule its release week in Live Operations → Release Planner.' };
+    }
+    // Manual releases still pause when due. Opted-in automatic releases must
+    // continue ticking, so the scheduler can publish on their chosen week.
+    const due = plans.find(plan => plan.status === 'ready' &&
+      plan.autoPublish !== true && plan.targetWeek &&
       plan.targetWeek <= Math.floor(state.d / 7) + 1);
     if (due) return { kind: 'release', area: 'releases', message: 'Version ' +
       (due.name || '#' + due.id) + ' is ready and scheduled. Publish or reschedule it.' };

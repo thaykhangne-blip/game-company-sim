@@ -140,7 +140,9 @@ test('post-production adds required QA circle, real progress and design alert, t
   const before = structuredClone(state);
   let board = readinessSnapshot(state);
   assert.equal(board.tiles.length, 10);
-  assert.equal(board.required, 9);
+  assert.equal(board.required, 10, 'QA and the Standard launch banner are required in post-production');
+  assert.equal(find(board, 'banners').required, true);
+  assert.equal(find(board, 'banners').alert, true);
   assert.ok(board.tiles.some(tile => tile.id === 'qa'));
   assert.equal(find(board, 'qa').percent, 33);
   assert.equal(find(board, 'qa').pending, 1);

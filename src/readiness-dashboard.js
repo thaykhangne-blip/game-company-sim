@@ -3,6 +3,7 @@ import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
 import { gameConceptStatus } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
+import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandardBannerNeedsAttention } from './banners.js';
 
 // Read-only snapshot for Overview. The production engine remains the source of
 // truth for stage progress and transition gates; these are navigation previews.
@@ -115,15 +116,23 @@ function readinessSnapshot(state) {
   }
 
   const banners = Array.isArray(state.bans) ? state.bans : [];
-  tiles.push({ id: 'banners', label: 'Banners', icon: '🎟️', required: false,
-    percent: phase >= 2 && banners.length ? 100 : 0,
+  const standard = launchStandardBannerStatus(state);
+  const launchBannerRequired = phase === 2;
+  const bannerValue = launchBannerRequired ? {
+    percent: standard.ready ? 100 : 0,
+    status: launchStandardBannerSummary(standard),
+    alert: launchStandardBannerNeedsAttention(state),
+    warningMessage: 'Standard launch banner required'
+  } : {
+    percent: phase === 3 && banners.length ? 100 : 0,
     status: phase < 2 ? 'Unlocks in post-production' :
-      banners.length ? banners.length + ' configured' : 'Optional · no banners planned',
-    pending: pending.banners || 0 });
+      banners.length ? banners.length + ' configured' : 'No banners planned'
+  };
+  tiles.push({ id: 'banners', label: 'Banners', icon: '🎟️', required: launchBannerRequired,
+    ...bannerValue, pending: pending.banners || 0 });
 
-  // Phase 0 only requires the six aspect plans; later production needs those
-  // aspects plus the completed Gacha system and roster. Optional tabs never
-  // obstruct progression or inflate the overall readiness percentage.
+  // Post-production adds mandatory QA and one valid Standard launch banner.
+  // Before post-production Banners stay locked, and live-service banners are optional.
   const required = tiles.filter(tile => tile.required);
   const ready = required.filter(tile => tile.percent === 100).length;
   const percent = required.length

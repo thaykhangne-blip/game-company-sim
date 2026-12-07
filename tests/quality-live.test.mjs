@@ -226,6 +226,8 @@ test('old active stages and completed QA retain original work, outcomes and laun
   restored.jobs = {};
   for (let id = 1; id <= 8; id++) { const item = readyMember(restored, id); if (id > 3) { item.t = '4c'; item.r = 4; } }
   Object.assign(restored, { ph: 2, qa: 1, mk: 2, lw: wk() });
+  restored.bans = [{ id: 1, kind: 'standard', name: 'Launch Standard pool',
+    pool: [1], item: 1, s: restored.lw, w: null, rate: .8 }];
   const expected = 1000 + 8000 + avgQ() * 1500;
   assert.equal(launchGame(), true);
   assert.equal(restored.mau, expected);
@@ -266,6 +268,8 @@ test('the committed campaign is charged once and its quoted reach is used by the
   state.g.genre = 'Fantasy RPG';
   for (let id = 1; id <= 8; id++) { const item = readyMember(state, id); if (id > 3) { item.t = '4c'; item.r = 4; } }
   state.qa = 1; state.lw = wk();
+  state.bans = [{ id: 1, kind: 'standard', name: 'Launch Standard pool',
+    pool: [1], item: 1, s: state.lw, w: null, rate: .8 }];
   const quote = quoteMarketingCampaign(state, 'community'), cash = state.cash;
   assert.equal(selectMarketingCampaign('community'), true);
   assert.equal(state.cash, cash - quote.cost);

@@ -225,6 +225,9 @@ test('schedule validation preserves the modal and publication waits for its week
   passQA(state, release);
   assert.equal(chooseReleaseBanners(release.id, false), true);
   assert.equal(openReleaseSchedule(release.id), true);
+  assert.equal(fields.get('#release-auto-publish').checked, true,
+    'automatic publication is selected by default when opening the schedule');
+  assert.match(modal.innerHTML, /Publish automatically on the scheduled week/);
   fields.get('#release-target-week').value = '1.5';
   mc(0);
   assert.equal(modal.hidden, false);
@@ -233,7 +236,14 @@ test('schedule validation preserves the modal and publication waits for its week
   fields.get('#release-target-week').value = '3';
   mc(0);
   assert.equal(release.targetWeek, 3);
+  assert.equal(release.autoPublish, true);
+  assert.match(releasePlannerScreen(), /Auto-release queued/);
   assert.equal(releaseReadiness(state, release).qaPassed, true);
+  assert.equal(openReleaseSchedule(release.id), true);
+  fields.get('#release-auto-publish').checked = false;
+  mc(0);
+  assert.equal(release.autoPublish, false, 'manual opt-out remains available');
+  assert.match(releasePlannerScreen(), /Release week 3 · Manual/);
   assert.match(releasePlannerScreen(), /Scheduled/);
   assert.equal(publishReleasePlanNow(release.id), false);
   assert.equal(state.releases.length, 0);

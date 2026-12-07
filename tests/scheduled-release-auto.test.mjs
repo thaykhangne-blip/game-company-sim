@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { runtime } from '../src/state.js';
+import { load } from '../src/storage.js';
+import { tick } from '../src/simulation.js';
+import { LIVESTREAM_COST } from '../src/release-livestream.js';
+import { saveReleasePlan, setReleaseBannerChoice, setReleaseLivestream,
+  processScheduledReleases, publishReleasePlan, releaseReadiness,
+  validReleasePlanningState } from '../src/release-planning.js';
+
+const week = state => Math.floor(state.d / 7) + 1;
+function prepared(t) {
+  const { state } = gameFixture(t, 3);
+  const plan = enablePostQABanners(state);
+  assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
+  return { state, plan };
+}
+function schedule(state, plan, target, autoPublish = true) {
+  const result = saveReleasePlan(state, {
+    name: plan.name, notes: plan.notes, contentKeys: [...plan.contentKeys],
+    bannerChoice: false, bannerIds: [], targetWeek: target, autoPublish
+  }, plan.id);
+  assert.equal(result.ok, true, result.error);
+  return result.plan;
+}
+
+test('scheduled future Live updates publish automatically on the target in-game week exactly once', t => {
+  const { state, plan } = prepared(t);
+  const target = week(state) + 2;
+  schedule(state, plan, target);
+  const before = { releases: state.releases.length, points: state.research.points,
+    balance: state.cash, updateDone: state.updates.at(-1).done };
+  assert.equal(validReleasePlanningState(state), true);
+  assert.equal(plan.autoPublish, true);
+  assert.equal(releaseReadiness(state, plan).due, false);
+  assert.deepEqual(processScheduledReleases(state), [], 'no early publication');
+  assert.equal(state.releases.length, before.releases);
+  assert.equal(state.updates.at(-1).done, before.updateDone);
+  state.d = (target - 1) * 7;
+  assert.equal(releaseReadiness(state, plan).due, true);
+  const published = processScheduledReleases(state);
+  assert.equal(published.length, 1);
+  assert.equal(plan.status, 'published');
+  assert.equal(plan.publishedWeek, target);
+  assert.equal(state.releases.length, before.releases + 1);
+  assert.ok(state.research.points > before.points);
+  assert.equal(state.updates.at(-1).done, true);
+  assert.equal(state.cash, before.balance, 'automatic publication cannot charge a new content-commission cost');
+  assert.deepEqual(processScheduledReleases(state), [], 'no duplicate publication on subsequent days');
+  assert.equal(state.releases.length, before.releases + 1);
+  assert.equal(validReleasePlanningState(state), true);
+});
+
+test('actual game tick fires future release without a second UI click', t => {
+  const { state, plan } = prepared(t);
+  const target = week(state) + 1;
+  schedule(state, plan, target);
+  state.d = (target - 1) * 7 - 1;
+  const count = state.releases.length;
+  tick();
+  assert.equal(plan.status, 'published', 'simulation clock invokes the release scheduler');
+  assert.equal(state.releases.length, count + 1);
+  assert.equal(plan.publishedDay, (target - 1) * 7);
+  tick();
+  assert.equal(state.releases.length, count + 1);
+});
+
+test('automatic releases never skip QA banner choices or required livestream funds', t => {
+  const { state, plan } = prepared(t);
+  const target = week(state) + 1;
+  schedule(state, plan, target);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  assert.equal(setReleaseLivestream(state, plan.id, true).ok, true);
+  state.d = (target - 1) * 7;
+  let results = processScheduledReleases(state);
+  assert.deepEqual(results, []);
+  assert.equal(plan.status, 'ready');
+  assert.match(plan.autoPublishError, /Banner setup required/);
+  assert.equal(state.releases.length, 0, 'no new update was published');
+  assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
+  state.cash = LIVESTREAM_COST - 1;
+  results = processScheduledReleases(state);
+  assert.deepEqual(results, []);
+  assert.match(plan.autoPublishError, /Not enough funds/);
+  assert.equal(plan.livestreamHosted, undefined);
+  state.cash += 1;
+  results = processScheduledReleases(state);
+  assert.equal(results.length, 1, 'the queued release retries after fixing the blocking condition');
+  assert.equal(plan.status, 'published');
+  assert.equal(plan.livestreamHosted, true);
+  assert.equal(state.cash, 0, 'livestream is charged once when release publishes');
+  assert.equal(plan.autoPublishError, undefined);
+  assert.deepEqual(processScheduledReleases(state), []);
+});
+
+test('manual scheduling remains opt-in and legacy saved plans cannot auto-publish unexpectedly', t => {
+  const { state, plan } = prepared(t);
+  const target = week(state) + 1;
+  schedule(state, plan, target, false);
+  state.d = (target - 1) * 7;
+  assert.deepEqual(processScheduledReleases(state), []);
+  assert.equal(plan.status, 'ready');
+  assert.equal(releaseReadiness(state, plan).ready, true);
+  assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  assert.equal(plan.status, 'published');
+  const { state: secondState, plan: secondPlan } = { state, plan };
+  assert.equal(secondState.releasePlans.at(-1), secondPlan);
+  const old = structuredClone(state);
+  delete old.releasePlans[0].autoPublish;
+  assert.equal(validReleasePlanningState(old), true, 'old plans without auto flag still load');
+});
+
+test('automatic release intent and target week survive saving and reloading', t => {
+  const { state, plan } = prepared(t);
+  const target = week(state) + 3;
+  schedule(state, plan, target);
+  const snapshot = JSON.stringify(state);
+  assert.equal(load(snapshot), true);
+  const restored = runtime.S;
+  const queued = restored.releasePlans.find(entry => entry.id === plan.id);
+  assert.equal(queued.autoPublish, true);
+  assert.equal(queued.targetWeek, target);
+  assert.equal(queued.status, 'ready');
+  assert.deepEqual(processScheduledReleases(restored), []);
+  restored.d = (target - 1) * 7;
+  assert.equal(processScheduledReleases(restored).length, 1);
+  const total = restored.releases.length;
+  assert.equal(validReleasePlanningState(restored), true, 'publication retains a valid planning ledger');
+  assert.deepEqual(processScheduledReleases(restored), []);
+  assert.equal(restored.releases.length, total);
+});
+
+test('save validation rejects non-boolean automatic publication without mutating a draft', t => {
+  const { state, plan } = prepared(t);
+  const before = structuredClone(state);
+  const invalid = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], targetWeek: week(state) + 2, autoPublish: 'yes' }, plan.id);
+  assert.equal(invalid.ok, false);
+  assert.deepEqual(state, before);
+  const malformed = structuredClone(state);
+  malformed.releasePlans[0].autoPublish = 'yes';
+  assert.equal(validReleasePlanningState(malformed), false);
+});

@@ -313,6 +313,55 @@ try {
   assert.equal(qaSubtab.selected, 'page');
   assert.ok(qaSubtab.width >= qaSubtab.available * .96);
 
+  // The required launch Standard banner is signposted in both navigation and
+  // the Production Readiness ring, then clears after a real banner-editor save.
+  const standardGate = await evaluate(`(() => {
+    const original = window.runtime.S;
+    const state = structuredClone(original);
+    window.runtime.S = state;
+    state.ph = 2;
+    state.lw = Math.floor(state.d / 7) + 2;
+    state.bans = [];
+    state.items = [{ id: 501, t: '5c', r: 5, n: 'Browser launch hero', done: 1, pw: 75 }];
+    state.gacha = { currency:'Crystals', access:'Earned and purchased',
+      cost:160, rate:.8, mid:5, pity:90, featured:50, carry:true };
+    window.selectDevelopmentTab('overview');
+    const firstCircle = document.querySelector('[data-readiness-tab="banners"]');
+    const firstTab = [...document.querySelectorAll('.development-subnav button')]
+      .find(button => button.getAttribute('onclick') === "selectDevelopmentTab('banners')");
+    const before = { required: firstCircle?.classList.contains('has-pending'),
+      redCircle: firstCircle?.querySelector('.readiness-circle-alert')?.textContent,
+      redSubtab: firstTab?.querySelector('.pending-design-mark')?.textContent,
+      count: firstCircle?.textContent.includes('Standard banner 0/1') };
+    window.selectDevelopmentTab('banners');
+    const requirementPanel = document.querySelector('.launch-standard-banner-check');
+    const button = [...document.querySelectorAll('button')]
+      .find(node => node.textContent.trim() === 'Create Standard banner');
+    const opened = !!button && !button.disabled && (button.click(), !!document.querySelector('#banner-editor'));
+    const pool = document.querySelector('#banner-pool-501');
+    if (pool) pool.checked = true;
+    const save = document.querySelector('#md .modal-actions button');
+    save?.click();
+    const saved = state.bans.some(b => b.kind === 'standard' && b.s === state.lw && b.pool.includes(501));
+    window.selectDevelopmentTab('overview');
+    const secondCircle = document.querySelector('[data-readiness-tab="banners"]');
+    const secondTab = [...document.querySelectorAll('.development-subnav button')]
+      .find(node => node.getAttribute('onclick') === "selectDevelopmentTab('banners')");
+    const after = { ready: secondCircle?.getAttribute('data-completion'),
+      noCircleWarning: !secondCircle?.querySelector('.readiness-circle-alert'),
+      noSubtabWarning: !secondTab?.querySelector('.pending-design-mark') };
+    const message = document.querySelector('#banner-editor-error')?.textContent;
+    window.runtime.S = original;
+    window.selectDevelopmentTab('overview');
+    return { before, opened, requiredPanel: !!requirementPanel, saved, after, message };
+  })()`);
+  assert.deepEqual(standardGate.before,
+    { required:true, redCircle:'!', redSubtab:'!', count:true });
+  assert.equal(standardGate.requiredPanel, true);
+  assert.equal(standardGate.opened, true, JSON.stringify(standardGate));
+  assert.equal(standardGate.saved, true, JSON.stringify(standardGate));
+  assert.deepEqual(standardGate.after, { ready:'100', noCircleWarning:true, noSubtabWarning:true });
+
   // The prelaunch Roster view puts Create roster beneath Combat framework and
   // aligns the composition and roster list in parallel on desktop.
   const desktopRoster = await evaluate(`(() => {
@@ -621,7 +670,8 @@ try {
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
   assert.equal(summaryRemoved.readiness, true, 'the six-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
-  const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
+  const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
+    ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "Release Planner")?.querySelector(".pending-design-mark")?.textContent,' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
     ' planName: window.runtime.S.releasePlans[0]?.name,' +
@@ -630,6 +680,8 @@ try {
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
     'Improvements','Cosmetics','Events','Banners','Release QA']);
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa']);
+  assert.equal(readinessUi.releaseWarning, '!',
+    'newly drafted release requires packaging content and shows a red subtab warning');
   assert.match(readinessUi.version, /v1.1.0/);
   assert.equal(readinessUi.planName, 'Starfall event');
   assert.equal(readinessUi.kind, 'major');

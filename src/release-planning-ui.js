@@ -47,14 +47,17 @@ function planCard(plan) {
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind);
-  const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
+  const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
+    plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Release plan #' + plan.id +
     ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
     '<div class="release-plan-meta"><span>' + content.filter(item => item.ready).length + ' / ' + plan.contentKeys.length + ' content items ready</span><span>' +
-    work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ? 'Release week ' + plan.targetWeek : 'Release week not set') + '</span></div>' +
+    work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ?
+      'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
+      'Release week not set') + '</span></div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '<p class="mu">Add release notes before publishing.</p>') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
@@ -105,6 +108,9 @@ function planCard(plan) {
       '</small></span></label></div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
+      (scheduled && plan.autoPublish === true ? '<p class="ok">Automatic publication is enabled for week ' +
+        plan.targetWeek + '. No second release click is needed once QA, content, banners and funds are ready.</p>' : '') +
+      (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :
       '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
       '<p class="mu">Pass QA to unlock release settings.</p>' +
@@ -113,14 +119,17 @@ function planCard(plan) {
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
-    '<p class="mu release-plan-message">' + (canPublish ? 'Everything is ready. Publish when you’re set.' :
+    '<p class="mu release-plan-message">' + (plan.autoPublish === true && scheduled ?
+      (canPublish ? 'Scheduled for automatic publication on the next game-clock tick.' :
+        'Auto-release will publish once the target week arrives and all release requirements are met.') :
+      canPublish ? 'Everything is ready. Publish when you’re set.' :
       esc(readiness.reason || 'Finish content, pass release QA and choose a release week before publishing.')) +
     '</p></article>';
 }
 
 function releasePlannerScreen() {
   const state = runtime.S;
-  if (!state.g || state.ph !== 3) return '<section class="c release-planner empty-state"><h3>Release planning opens after launch</h3><p>Bundle new content, complete release QA and choose when to publish your next update.</p></section>';
+  if (!state.g || state.ph !== 3) return '<section class="c release-planner empty-state"><h3>Release planning opens after launch</h3><p>Bundle content, pass Release QA and schedule automatic publication for your chosen game week.</p></section>';
   const plans = plansOf(state), active = plans.filter(activePlan),
     published = plans.filter(plan => plan.status === 'published').slice().reverse();
   return '<section class="release-planner">' +
@@ -262,7 +271,11 @@ function openReleaseSchedule(id) {
   const session = makeSession('schedule', checked.plan), plan = checked.plan;
   const body = '<div id="release-schedule-editor" class="config-form" data-release-session="' + session.token + '"><p class="design-brief">' + esc(plan.name) +
     '</p><fieldset class="config-frame"><legend>Publication week</legend><label class="config-field" for="release-target-week"><span>Target week</span><input id="release-target-week" type="number" min="' +
-    wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Publish explicitly on or after the target week, once all content and release QA are complete.</small></label></fieldset>' +
+    wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Scheduling uses the in-game week clock.</small></label></fieldset>' +
+    '<fieldset class="config-frame"><legend>Publication mode</legend>' +
+    '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
+    (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
+    '<small>Recommended · No second click. Content, Release QA, banner choices and livestream funds must be ready. If a requirement is missing, publication waits and retries.</small></span></label></fieldset>' +
     '<p class="config-caption">The chosen week preserves passed QA. Linked banners move with the release; a late publication shifts their dates together.</p>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
   modal('Schedule release', body, [['Save release week', session.submit], ['Cancel', () => {
@@ -276,15 +289,17 @@ function saveReleaseSchedule() {
   if (!session) return false;
   const field = $('#release-target-week');
   const targetWeek = typeof field?.value === 'string' && field.value.trim() ? Number(field.value) : null;
+  const autoPublish = $('#release-auto-publish')?.checked === true;
   if (targetWeek == null) return modalError('Choose a target week before saving the schedule.');
   const plan = session.plan;
   const result = savePlan(runtime.S, { name: plan.name, notes: plan.notes,
     livestream: plan.livestream === true, contentKeys: [...plan.contentKeys],
-    bannerIds: [...(plan.bannerIds || [])], targetWeek }, plan.id);
+    bannerIds: [...(plan.bannerIds || [])], targetWeek, autoPublish }, plan.id);
   if (!result.ok) return modalError(result.error || 'This release week could not be saved.');
   releaseModalSession = null;
   mclose();
-  return planFeedback(result, 'Release scheduled for week ' + targetWeek + '. Publish it explicitly when the week arrives and the banner checklist is complete.');
+  return planFeedback(result, autoPublish ? 'Automatic release queued for week ' + targetWeek + '. It will publish when the week arrives and all requirements are met.' :
+    'Manual release week saved. Use Publish release when the selected week arrives.');
 }
 
 function chooseReleaseBanners(id, include) {
