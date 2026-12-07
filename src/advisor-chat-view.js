@@ -101,6 +101,7 @@ function renderAdvisorChat(force = false) {
 }
 function openAdvisorChat() {
   if (!runtime.S?.g) return false;
+  if (stateRef !== runtime.S) renderAdvisorChat();
   open = true; renderAdvisorChat(true);
   $('#advisor-chat-input')?.focus?.();
   return true;
@@ -114,6 +115,8 @@ function sendAdvisorChatMessage(text = null) {
   const message = String(text ?? $('#advisor-chat-input')?.value ?? '').trim().slice(0, ADVISOR_QUESTION_LIMIT);
   if (!message || !responder) return false;
   if (responder(message) === false) return false;
+  const input = $('#advisor-chat-input');
+  if (input) input.value = '';
   draft = ''; open = true; renderAdvisorChat(true);
   $('#advisor-chat-input')?.focus?.();
   return false; // Suppress native form submit.
