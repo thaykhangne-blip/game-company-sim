@@ -9,6 +9,7 @@ import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js'
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
+import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -53,7 +54,9 @@ function bannerCard(banner, planning) {
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span></div>' +
     '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
-      esc(item.n) + ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') + (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
+      esc(item.n) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
+      ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
+      (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No completed roster members are available in this pool.</p>') + '</div>' +
     (banner.releasePlanId ? '<p class="mu">Linked to release plan #' + banner.releasePlanId + '. Starts after that release is published.</p>' : '') +
     (quality ? '<p class="mu">Featured quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
@@ -326,10 +329,14 @@ function poolMarkup(session, type, draft) {
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
   if (!type.multiMember) return '<label class="config-field" for="bi"><span>Featured ' + type.itemKind + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
-      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★' + (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
+      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★' +
+      (item.t?.[1] === 'c' ? ' · ' + esc(characterBannerTierLabel(item)) : '') +
+      (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
   return '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
     item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + esc(item.n) +
-    '</b><small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') + (item.releasePending ? ' · awaiting publication' : '') + '</small></span></label>').join('') + '</div>';
+    '</b>' + (item.t?.[1] === 'c' ? characterBannerTierBadge(item) : '') +
+    '<small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') +
+    (item.releasePending ? ' · awaiting publication' : '') + '</small></span></label>').join('') + '</div>';
 }
 
 function refreshBannerEditor(token) {
@@ -394,6 +401,7 @@ function openBannerEditor(id = null, kind = 'standard') {
     '</select></label><label class="config-field" for="banner-name"><span>Banner name</span><input id="banner-name" maxlength="60" value="' + esc(draft.name) +
     '" oninput="' + refresh + '"><small>Up to 60 characters.</small></label></div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Roster pool</legend><p id="banner-pool-caption" class="config-caption"></p>' +
+    '<p class="config-caption">Standard characters suit permanent pools. Limited and Special characters make stronger featured-banner choices. Tags guide you; they do not lock banner options.</p>' +
     '<div id="banner-editor-pool">' + poolMarkup(session, type, draft) + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Schedule</legend><div class="config-fields"><label class="config-field" for="bs"><span>Start week</span>' +
     '<input id="bs" type="number" min="' + planning.minWeek + '" step="1" value="' + draft.s + '" oninput="' + refresh + '"' + (session.lockedSchedule ? ' disabled' : '') +

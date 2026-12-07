@@ -735,3 +735,32 @@ test('the bundled hero and signature weapon finish work and independent QA witho
   assert.ok(signature.production.stages.every(stage => stage.qualityTest?.status === 'passed'));
   assert.equal(validSignatureWeapons(state), true);
 });
+
+test('character creation saves the selected banner tag without changing rarity or production', t => {
+  const { state, fields, container } = surfaces(t);
+  addItem('5c');
+  assert.match(container.innerHTML, /Banner classification/);
+  assert.match(container.innerHTML, /Standard/);
+  assert.match(container.innerHTML, /Limited/);
+  assert.match(container.innerHTML, /Special \(Archon-tier\)/);
+  assert.equal(fields.get('#r-banner-tier').value, 'standard');
+  fields.get('#rn').value = 'Astra Regent';
+  fields.get('#rr').value = FRAMEWORK.roles[0];
+  const cash = state.cash;
+  fields.get('#r-banner-tier').value = 'invalid';
+  mc(0);
+  assert.equal(state.items.length, 0);
+  assert.equal(state.cash, cash);
+  assert.match(fields.get('#roster-commission-error').textContent, /Standard, Limited or Special/);
+  fields.get('#r-banner-tier').value = 'special';
+  mc(0);
+  assert.equal(state.items.length, 1);
+  assert.equal(state.items[0].bannerTier, 'special');
+  assert.equal(state.items[0].t, '5c');
+  assert.equal(state.items[0].r, 5);
+  assert.equal(state.jobs['r:' + state.items[0].id].stages.length, 8);
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.equal(runtime.S.items[0].bannerTier, 'special');
+  addItem('5w');
+  assert.doesNotMatch(container.innerHTML, /id="r-banner-tier"/, 'weapon commissions do not take character tags');
+});

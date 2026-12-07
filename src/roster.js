@@ -8,6 +8,8 @@ import { canCommissionForRelease } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recordFinance } from './finance-model.js';
 import { selectTab, selectTrainingTab } from './navigation.js';
+import { CHARACTER_BANNER_TIERS, validCharacterBannerTier, characterBannerTierLabel,
+  characterBannerTierBadge } from './character-banner-tier.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature, rosterQuickOptions } from './roster-language.js';
@@ -186,6 +188,9 @@ function rosterQuote(type) {
     esc(ROSTER_DETAIL_OPTIONS[Number($('#rc')?.value)]?.label || 'Standard') +
     '</strong></div></div>' +
     (signature ? signatureNote : '') +
+    (!weapon ? '<p><b>Banner tag:</b> ' + esc(characterBannerTierLabel({
+      t: type, bannerTier: $('#r-banner-tier')?.value || 'standard'
+    })) + '</p>' : '') +
     (plan ? '<p class="ok"><b>All ' + planCount + ' ' + (weapon ? 'weapon' : 'character') +
       ' stages planned and approved</b> · Base creation ' + $f(quote.cost) +
       ' + stage choices ' + $f(plan.extraCost) +
@@ -523,6 +528,13 @@ function addItem(type) {
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
       '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
+    (weapon ? '' : '<div class="config-field roster-banner-tier-field">' +
+      '<label for="r-banner-tier">Banner classification</label>' +
+      '<select id="r-banner-tier" onchange="rosterQuote(\'' + type + '\')">' +
+      CHARACTER_BANNER_TIERS.map(entry => '<option value="' + entry.id + '">' +
+        entry.label + (entry.id === 'special' ? ' (Archon-tier)' : '') + '</option>').join('') +
+      '</select><small>Standard: permanent pool · Limited: featured banners · Special: Archon-level headliner. ' +
+      'This tag guides banner choices; it does not change rarity or production cost.</small></div>') +
     field('style', 'Overall look', '<select id="rs">' + options(STYLES) + '</select>',
       'This changes the appearance, not the price.') +
     field('lore', weapon ? 'Weapon legend (optional)' : 'Hero backstory (optional)',
@@ -599,6 +611,7 @@ function commission(t) {
     return false;
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
+  const bannerTier = weapon ? null : ($('#r-banner-tier') ? $('#r-banner-tier').value : 'standard');
   const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
   const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
   const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
@@ -622,6 +635,8 @@ function commission(t) {
       !(weapon ? state.framework.functions : state.framework.roles).includes(role) ||
       (!weapon && !state.framework.elements.includes(element)) || !STYLES.includes(style)) {
     error = 'Choose valid categories, a visual style and a production scope.';
+  } else if (!weapon && !validCharacterBannerTier(bannerTier)) {
+    error = 'Choose Standard, Limited or Special for this character.';
   } else if (variantSelected && !baseCharacter) {
     error = 'Choose a character that has already been released.';
   } else if (!name || name.length > 40 || lore.length > 300 ||
@@ -659,7 +674,7 @@ function commission(t) {
     e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
-    ...(!weapon ? { characterOrigin: variantSelected ? 'variant' : 'original',
+    ...(!weapon ? { characterOrigin: variantSelected ? 'variant' : 'original', bannerTier,
       ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
@@ -711,6 +726,7 @@ function rosterDetails(id) {
   } : null);
   const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
+    (item.t?.[1] === 'c' ? '<p><span>Banner classification</span>' + characterBannerTierBadge(item) + '</p>' : '') +
     (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(item.element || 'Unspecified') + '</b></p>') +
     '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
     '<p><span>Weapon type</span><b>' + esc(item.type || 'Unspecified') + '</b></p>' +

@@ -388,3 +388,28 @@ test('banner cards and modal values escape user text and rendering is read-only'
   R();
   assert.equal(fields.get('#banner-name').value, banner.name);
 });
+
+test('banner selectors show character collection tags beside names, not on weapons', t => {
+  const { state, fields } = fixture(t);
+  state.items[0].bannerTier = 'special';
+  state.items.push({ id: 4, t: '5c', r: 5, n: 'Limited Princess', e: '✨',
+    done: 1, role: 'Support', type: 'Sword', bannerTier: 'limited' });
+  state.items.push({ id: 5, t: '4c', r: 4, n: 'Old hero', e: '✦',
+    done: 1, role: 'Support', type: 'Sword' });
+  openBannerEditor(null, 'limited');
+  const limited = fields.get('#md').innerHTML;
+  assert.match(limited, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · 5★ · Special \(Archon-tier\)/);
+  assert.match(limited, /Limited Princess · 5★ · Limited/);
+  assert.match(limited, /Old hero · 4★ · Standard/, 'old characters display as Standard');
+  openBannerEditor(null, 'standard');
+  const standard = fields.get('#md').innerHTML;
+  assert.match(standard, /character-banner-tier is-special/);
+  assert.match(standard, /character-banner-tier is-limited/);
+  assert.match(standard, /character-banner-tier is-standard/);
+  assert.ok(!/Star &amp; &quot;Vigil&quot;<\/b><span class="character-banner-tier/.test(standard),
+    'weapon names are not given a character classification');
+  const banner = plan(state, 'limited', [1]);
+  assert.equal(banner.kind, 'limited');
+  assert.match(bannerScreen(), /character-banner-tier is-special/);
+  assert.equal(load(JSON.stringify(state)), true, 'existing banner pools retain character classifications');
+});

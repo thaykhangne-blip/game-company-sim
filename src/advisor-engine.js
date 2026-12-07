@@ -10,6 +10,8 @@ import { INV, UPDATE_TYPES, PACKAGES } from './config.js';
 import { requiredResearch, canDevelopLive, RESEARCH } from './research.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
+import { BANNER_TYPES } from './banners.js';
+import { characterBannerTier, characterBannerTierLabel } from './character-banner-tier.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -220,6 +222,68 @@ function recommendUpdate(state) {
   return { id, name: preset.name, reason: trend.contentReason, nextTab: active ? destination : 'overview',
     steps, cost: quote.cost, need: quote.need, researched };
 }
+// Banner advice uses the selected banner type and the character's collection identity.
+// Classification guides lineup strategy, but never changes banner eligibility or sales.
+function recommendBannerLineup(state, kind = 'limited') {
+  const staff = advisorStatus(state);
+  if (!staff.hired || !state?.g) return null;
+  const bannerType = BANNER_TYPES.find(type => type.id === kind);
+  if (!bannerType) return null;
+  const eligible = (state.items || []).filter(item => item && item.done &&
+    !item.releasePending && (item.t?.[1] === 'c' || item.t?.[1] === 'w') &&
+    [4, 5].includes(item.r) &&
+    (bannerType.itemKind === 'any' || (bannerType.itemKind === 'character' ?
+      item.t[1] === 'c' : item.t[1] === 'w')));
+  const score = item => {
+    const tier = characterBannerTier(item);
+    const quality = Number.isFinite(item.production?.quality?.visuals) ?
+      item.production.quality.visuals : 0;
+    const owner = item.t?.[1] === 'w' ?
+      state.items.find(hero => hero.id === item.signatureCharacterId && hero.t?.[1] === 'c' &&
+        hero.done && !hero.releasePending) : null;
+    const ownerTier = owner ? characterBannerTier(owner) : null;
+    let fit = kind === 'standard' ? tier === 'standard' ? 13 : tier === 'limited' ? -3 :
+        tier === 'special' ? -8 : 4 :
+      kind === 'limited' ? tier === 'special' ? 18 : tier === 'limited' ? 13 : 1 :
+      kind === 'beginner' ? tier === 'standard' ? 12 : tier === 'limited' ? -3 :
+        tier === 'special' ? -9 : 4 :
+      ownerTier === 'special' ? 14 : ownerTier === 'limited' ? 10 :
+        ownerTier === 'standard' ? 5 : 2;
+    if (kind === 'beginner' && item.r === 4) fit += 6;
+    if (kind === 'limited' && item.r === 5) fit += 7;
+    return fit + item.r * 2 + quality * 1.25 +
+      judgement(state, 'banner:' + kind + ':' + item.id, staff.skill);
+  };
+  const ranked = eligible.slice().sort((a, b) =>
+    score(b) - score(a) || b.r - a.r || a.id - b.id);
+  const selected = bannerType.multiMember ? ranked.slice(0, 4) : ranked.slice(0, 1);
+  const featured = selected[0] || null;
+  const tier = featured?.t?.[1] === 'c' ? characterBannerTier(featured) : null;
+  const owner = featured?.t?.[1] === 'w' ?
+    state.items.find(hero => hero.id === featured.signatureCharacterId &&
+      hero.t?.[1] === 'c' && hero.done && !hero.releasePending) : null;
+  const reason = !featured ?
+    'No released, finished ' + (bannerType.itemKind === 'any' ? 'characters or weapons' :
+      bannerType.itemKind + 's') + ' are available. Complete roster production and publication first.' :
+    kind === 'standard' ? 'Build a dependable permanent pool around Standard characters and compatible weapons. ' +
+      'Save Limited and Special characters for featured banners when possible.' :
+    kind === 'beginner' ? 'Prefer accessible Standard characters and useful four-star options to help new players.' :
+    kind === 'limited' ? tier === 'special' ?
+      featured.n + ' is tagged Special (Archon-tier), making this a strong marquee candidate for a limited run.' :
+      tier === 'limited' ? featured.n + ' is tagged Limited and suits a dedicated featured banner.' :
+      'A Standard character is available, but commission a Limited or Special hero for a stronger themed debut.' :
+      owner ? 'This weapon is linked to ' + owner.n + ' (' + characterBannerTierLabel(owner) +
+        '). Pair its banner with the character’s featured release when the schedule allows.' :
+        'Choose a high-quality finished weapon; a signature weapon for a Limited or Special hero is preferable.';
+  return { id: featured?.id ?? null, name: featured?.n || 'Finish roster production',
+    kind, bannerType: bannerType.name, pool: selected.map(item => item.id),
+    poolNames: selected.map(item => item.n +
+      (item.t?.[1] === 'c' ? ' [' + characterBannerTierLabel(item) + ']' : '')),
+    tier, reason, skill: staff.skill,
+    steps: !featured ? ['Finish and publish an eligible roster member.', 'Reopen this banner editor after the roster is ready.'] :
+      ['Select ' + selected.map(item => item.n).join(', ') + ' in the roster pool.',
+        'Check the start week and schedule before saving the banner.'] };
+}
 function recommendFramework(state) {
   if (!advisorStatus(state).hired) return null;
   const id = state.g?.mechanics === 'turn-based-rpg' ? 'starrail' :
@@ -254,4 +318,4 @@ function recommendSavings(state) {
 export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
   recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
   recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
-  recommendFramework, recommendSavings, recommendPacks };
+  recommendFramework, recommendSavings, recommendPacks, recommendBannerLineup };

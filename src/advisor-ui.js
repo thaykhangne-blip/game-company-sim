@@ -7,7 +7,8 @@ import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
 import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { advisorStatus, recommendStage, recommendRosterStage, recommendRosterPlan,
   recommendConcept, recommendInvestment, recommendCampaign, recommendGacha,
-  recommendUpdate, recommendFramework, recommendSavings, recommendPacks } from './advisor-engine.js';
+  recommendUpdate, recommendFramework, recommendSavings, recommendPacks,
+  recommendBannerLineup } from './advisor-engine.js';
 
 let lastAdvice = null;
 const tabName = key => ({
@@ -114,13 +115,8 @@ function dataFromDraft(state, context, target = '') {
   if (context === 'savings') return { recommendation: recommendSavings(state) };
   if (context === 'banner') {
     if (!$('#banner-editor')) return null;
-    const eligible = state.items.filter(item => item.done && !item.releasePending);
-    const candidate = eligible.sort((a, b) =>
-      (b.r - a.r) || ((b.production?.quality?.visuals || 0) - (a.production?.quality?.visuals || 0)))[0];
-    return { recommendation: candidate ? { id: candidate.id, name: candidate.n,
-      reason: 'Feature a completed, high-rarity roster member. Check the available banner types, release timing and roster eligibility before saving.' } :
-      { id: null, name: 'Build your roster first',
-        reason: 'No developed and published roster member is available. Complete production and QA before scheduling the banner.' } };
+    const kind = $('#banner-kind')?.value || 'standard';
+    return { recommendation: recommendBannerLineup(state, kind) };
   }
   if (context === 'release') {
     if (!$('#release-plan-editor')) return null;
@@ -167,8 +163,13 @@ function summarize(context, data) {
     details: 'Loading a preset only fills the current editor. Saving remains manual.' };
   if (context === 'savings') return { title: 'Set aside ' + $f(r.amount),
     reason: r.reason, details: 'Deposit/withdraw remains a separate manual confirmation.' };
-  if (context === 'banner') return { title: r.name, reason: r.reason,
-    details: 'Review eligible banners and release schedules before saving.' };
+  if (context === 'banner') return {
+    title: r.pool.length ? r.bannerType + ' · ' + r.name : r.bannerType + ' · roster needed',
+    reason: r.reason,
+    details: r.poolNames.length ? 'Suggested lineup: ' + r.poolNames.join(' · ') + '.' :
+      'There are no published roster members eligible for this banner.',
+    steps: r.steps
+  };
   if (context === 'release') return { title: 'Target week ' + r.week,
     reason: r.reason, details: 'This is an editable draft, not a promised release date.' };
   return { title: r.name, reason: r.reason, details: '' };
@@ -195,7 +196,8 @@ function askStudioAdvisor(context, target = '') {
   // Preview only; no cash movement, design approval or saved-game mutation.
   lastAdvice = { state, context, target, data,
     sourcePanel: panel, sourceUi: state.ui?.tab, skill: status.skill };
-  const canApply = !['marketing', 'updates', 'research', 'banner'].includes(context);
+  const canApply = !['marketing', 'updates', 'research'].includes(context) &&
+    (context !== 'banner' || !!recommendation.pool?.length);
   panel.innerHTML = '<div class="advisor-advice"><div class="advisor-advice-head">' +
     '<b>✦ ' + esc(text.title) + '</b><small>' + esc(status.advisor.name) +
       ' · ' + esc(skillNote(status)) + '</small></div>' +
@@ -280,6 +282,19 @@ function applyStudioAdvisor() {
     state.inv[target] = r.index; ok = true; window.R?.(); window.hud?.();
   }
   else if (context === 'savings') ok = field('finance-amount', r.amount);
+  else if (context === 'banner') {
+    const editor = $('#banner-editor'), kind = $('#banner-kind')?.value;
+    if (!editor || kind !== r.kind || !r.pool?.length) return false;
+    if (['standard', 'beginner'].includes(kind)) {
+      const controls = Array.from(document.querySelectorAll?.('#banner-editor-pool input[type="checkbox"]') || []);
+      const selected = new Set(r.pool);
+      if (!controls.length || !r.pool.every(id => controls.some(control =>
+        control.id === 'banner-pool-' + id))) return false;
+      for (const control of controls) control.checked = selected.has(Number(control.id.slice('banner-pool-'.length)));
+      ok = true;
+    } else ok = field('bi', r.id);
+    refresh = () => window.refreshBannerEditor?.(editor.dataset?.bannerSession);
+  }
   else if (context === 'release') {
     ok = field('rp-week', r.week);
     refresh = () => window.refreshReleasePlanEditor?.($('#release-plan-editor')?.dataset?.releaseSession);
