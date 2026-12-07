@@ -11,8 +11,10 @@ function newLiveUpdateOptions(state) {
   return [
     { id: 'hotfix', name: 'Small hotfix', description: 'Bug fixes, maintenance and smaller changes.',
       version: nextVersion(state, 'patch') },
-    { id: 'major', name: 'Major update', description: 'New features, roster, story and events.',
-      version: nextVersion(state, 'event') }
+    { id: 'major', name: 'Major update', description: 'Next minor version with new features, roster, story and events.',
+      version: nextVersion(state, 'event') },
+    { id: 'generation', name: 'Next generation', description: 'Jump to the next major version for a milestone release, with the same QA and content requirements.',
+      version: nextVersion(state, 'generation') }
   ];
 }
 
@@ -33,7 +35,7 @@ function openNewLiveUpdate() {
   const choices = newLiveUpdateOptions(state);
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
     session.token + '"><p class="design-brief">Name your next version and choose its release size. ' +
-    'Then commission content in the dedicated Live Operations tabs and package it for QA.</p>' +
+    'Choose a standard version increment or jump to the next generation, then commission and package content for QA.</p>' +
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
     '<input id="new-live-update-name" maxlength="80" value="' + esc(name) +
     '"><small>You can edit this name and add release notes later.</small></label>' +
@@ -60,8 +62,10 @@ function submitNewLiveUpdate(session = creationSession) {
     return false;
   }
   const name = $('#new-live-update-name')?.value;
-  const kind = $('input[name="new-live-update-kind"]:checked')?.value;
-  const result = createUpdatePlan(runtime.S, name, kind);
+  const choice = $('input[name="new-live-update-kind"]:checked')?.value;
+  const kind = choice === 'generation' ? 'major' : choice;
+  const result = createUpdatePlan(runtime.S, name, kind,
+    choice === 'generation' ? 'generation' : null);
   if (!result.ok) {
     const error = $('#new-live-update-error');
     if (error) error.textContent = result.error;
