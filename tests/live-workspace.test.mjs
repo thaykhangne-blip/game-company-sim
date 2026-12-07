@@ -10,15 +10,17 @@ import { marketScreen } from '../src/market-ui.js';
 import { financeScreen } from '../src/finance-ui.js';
 import { load } from '../src/storage.js';
 
-test('Finance, Market and Live are first-class workspaces with separate subtabs', t => {
+test('Live Operations is nested within Development, with Finance and Market as workspaces', t => {
   const { state } = gameFixture(t, 3);
   state.ui.tab = 'live';
   state.ui.liveTab = 'overview';
   normalizeNavigation();
-  assert.deepEqual(TOP_TABS, ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(TOP_TABS, ['dev', 'finance', 'market', 'social', 'training', 'settings']);
   assert.deepEqual(Object.keys(TABS), TOP_TABS);
-  assert.match(V.live(), /Command center/);
-  assert.match(V.live(), /Release planner/);
+  assert.equal(normalizeNavigation().tab, 'dev');
+  assert.equal(normalizeNavigation().devTab, 'live');
+  assert.match(V.dev(), /Command center/);
+  assert.match(V.dev(), /Release planner/);
   assert.match(V.finance(), /Revenue, costs, profit, losses and interest/);
   assert.match(V.market(), /Yearly studio ranking/);
   assert.match(V.social(), /Social/);
@@ -51,21 +53,21 @@ test('existing Development links to live banners and updates migrate and stay wo
   const { state } = gameFixture(t, 3);
   state.ui = { tab: 'dev', devTab: 'updates', socialTab: 'media' };
   const normalized = normalizeNavigation();
-  assert.equal(normalized.tab, 'live');
+  assert.equal(normalized.tab, 'dev');
   assert.equal(normalized.liveTab, 'projects');
-  assert.equal(normalized.devTab, 'overview');
+  assert.equal(normalized.devTab, 'live');
   selectDevelopmentTab('banners');
-  assert.equal(runtime.S.ui.tab, 'live');
+  assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(runtime.S.ui.liveTab, 'banners');
   selectDevelopmentTab('roster');
   assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(runtime.S.ui.devTab, 'roster');
   selectLiveTab('health');
-  assert.equal(runtime.S.ui.tab, 'live');
+  assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(runtime.S.ui.liveTab, 'health');
   const saved = JSON.stringify(state);
   assert.equal(load(saved), true);
-  assert.equal(runtime.S.ui.tab, 'live');
+  assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(runtime.S.ui.liveTab, 'health');
 });
 
