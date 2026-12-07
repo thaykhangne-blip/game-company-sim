@@ -75,7 +75,7 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);
-  assert.match(html, /No candidate list has been generated yet/);
+  assert.match(recruitmentScreen(), /No candidate list has been generated yet/);
   assert.deepEqual(state, before);
 });
 
@@ -274,7 +274,10 @@ test('employee and candidate names and status messages are escaped in cards, lab
   const html = staffScreen();
   assert.doesNotMatch(html, /<img\b|<script\b|<svg\b|<b>saved<\/b>/);
   assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;/);
-  assert.match(html, /A &amp; &lt;svg&gt; &quot;candidate&quot;/);
+  const recruitmentHtml = recruitmentScreen();
+  assert.doesNotMatch(recruitmentHtml, /<img\b|<script\b|<svg\b|<b>saved<\/b>/);
+  assert.match(recruitmentHtml, /A &amp; &lt;svg&gt; &quot;candidate&quot;/);
+  assert.doesNotMatch(html, /&lt;svg&gt; &quot;candidate&quot;/);
   assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
   confirmDismissStaff(employee.id);
   assert.doesNotMatch(elements.get('#md').innerHTML, /<img\b/);
