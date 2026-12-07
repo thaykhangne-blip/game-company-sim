@@ -140,8 +140,11 @@ function advanceSocialActivity(state) {
     post.replies?.length > 0 && post.replies.length < MAX_REPLIES &&
     day >= post.day && day - post.day <= 14);
   if (day % 3 === 0 && threads.length) {
-    const index = hashSocial(day + ':social-thread') % Math.min(threads.length, 8);
-    const post = threads[index];
+    // Sustain the conversations people are already engaging with, rather
+    // than scattering every follow-up into a new one-reply thread.
+    const active = threads.slice().sort((a, b) =>
+      b.replies.length - a.replies.length || b.likes - a.likes).slice(0, 4);
+    const post = active[hashSocial(day + ':social-thread') % active.length];
     post.replies.push(contextualReply(state, post, post.replies.length));
   }
   for (const post of state.posts.slice(0, 8)) {
