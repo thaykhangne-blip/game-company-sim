@@ -71,6 +71,27 @@ test('existing Development links to live banners and updates migrate and stay wo
   assert.equal(runtime.S.ui.liveTab, 'health');
 });
 
+test('legacy Live workspace saves and direct links open Development → Live Operations', t => {
+  const { state } = gameFixture(t, 3);
+  state.ui = { tab: 'live', devTab: 'story', liveTab: 'releases' };
+  assert.equal(normalizeNavigation().tab, 'dev');
+  assert.equal(state.ui.devTab, 'live');
+  assert.equal(state.ui.liveTab, 'releases');
+  assert.match(V.dev(), /Release planner/);
+  assert.match(V.dev(), /Command center/);
+  selectDevelopmentTab('roster');
+  assert.equal(state.ui.devTab, 'roster');
+  selectLiveTab('health');
+  assert.equal(state.ui.devTab, 'live');
+  assert.equal(state.ui.liveTab, 'health');
+  assert.match(V.dev(), /Player health/);
+  const previous = JSON.stringify(state);
+  assert.equal(load(previous), true);
+  assert.equal(runtime.S.ui.tab, 'dev');
+  assert.equal(runtime.S.ui.devTab, 'live');
+  assert.equal(runtime.S.ui.liveTab, 'health');
+});
+
 test('live operations remains inaccessible until release, without losing prelaunch planning', t => {
   const { state } = gameFixture(t, 2);
   state.ui.liveTab = 'overview';
