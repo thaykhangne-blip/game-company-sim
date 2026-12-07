@@ -4,7 +4,7 @@ import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
-import { updatesScreen } from './updates-ui.js';
+import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
@@ -13,9 +13,12 @@ import { liveReleaseDashboard } from './live-release-dashboard.js';
 import { livePressure } from './live-pressure.js';
 import { liveProjectReadiness } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
+import { liveRosterScreen, stageView } from './ui.js';
+import { improvementQuote } from './development.js';
+import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Command center'], ['projects', 'Projects'],
-  ['releases', 'Release planner'], ['banners', 'Banners'], ['health', 'Player health']];
+const LIVE_TABS = [['overview', 'Overview'], ['projects', 'Projects'], ['roster', 'Roster'],
+  ['releases', 'Release planner'], ['banners', 'Banners'], ['history', 'History']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -59,50 +62,57 @@ function liveAlerts(state) {
   });
   return signals;
 }
+function historyChart(state, field, label, format) {
+  const history = (state.hist || []).slice(-12);
+  if (!history.length) return '<div class="live-dashboard-chart"><h4>' + esc(label) +
+    '</h4><p class="mu">Weekly history will appear after simulation advances.</p></div>';
+  const values = history.map(row => Math.max(0, finite(row[field])));
+  const maximum = Math.max(1, ...values);
+  const bars = values.map((value, index) =>
+    '<div class="live-chart-column"><div class="live-chart-bar">' +
+    '<i style="height:' + Math.max(2, Math.round(value / maximum * 100)) +
+    '%" title="' + esc(format(value)) + '"></i></div><small>W' +
+    (Math.max(1, Math.floor(state.d / 7) - history.length + index + 1)) + '</small></div>').join('');
+  return '<div class="live-dashboard-chart"><h4>' + esc(label) + '</h4>' +
+    '<div class="live-players-chart" role="img" aria-label="' + esc(label) +
+    ' for the previous ' + history.length + ' weeks">' + bars + '</div></div>';
+}
+
 function liveOverview(state) {
-  const version = currentGameVersion(state);
-  const active = activeBanners(state), plans = (state.releasePlans || [])
-    .filter(plan => !['published', 'cancelled'].includes(plan.status));
-  const projects = (state.updates || []).filter(update => !update.done);
-  const trend = marketTrend(state.d);
-  const alerts = liveAlerts(state), pressure = livePressure(state);
-  return liveReleaseDashboard(state) + '<section class="c live-command-hero"><div class="workspace-header"><div>' +
-    '<h3>' + esc(state.g.n) + ' · ' + esc(version) + '</h3>' +
-    '<p class="mu">Your game is live. Keep players happy while planning your next update.</p></div>' +
-    '<span class="live-status">● Game live</span></div>' +
+  const version = currentGameVersion(state), pressure = livePressure(state);
+  const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
+  return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
+    '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
+    '<p class="mu">Live game v' + esc(version) + ' · Audience, sales and player sentiment at a glance.</p></div>' +
+    '<span class="live-status">● Live</span></div>' +
     '<div class="live-stat-grid">' +
     metric('Active players', n(state.mau), 'Current simulated audience') +
-    metric('Player satisfaction', Math.round(finite(state.sat)) + '%', 'Affects retention and spending') +
-    metric('Last week sales', $f(finite(state.lr)), 'Revenue before operating costs') +
-    metric('Content age', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Fresh content overdue' : 'Content cadence is healthy') +
-    metric('Known bugs', String(pressure.bugsReported), pressure.bugsOpen + ' total unresolved defects') +
-    '</div><div class="live-action-grid">' +
-    '<button class="live-action" onclick="selectLiveTab(\'projects\')"><b>🛠 Start development</b><span>Produce a patch, event, chapter or new feature.</span></button>' +
-    '<button class="live-action" onclick="selectLiveTab(\'releases\')"><b>🚀 Prepare a release</b><span>Package content, complete QA and choose a release week.</span></button>' +
-    '<button class="live-action" onclick="selectLiveTab(\'banners\')"><b>🎟 Plan banners</b><span>Manage launch-ready heroes, weapons and banner schedules.</span></button>' +
-    '<button class="live-action" onclick="selectLiveTab(\'health\')"><b>💬 Check player health</b><span>Track satisfaction, feedback and recent player trends.</span></button>' +
+    metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
+    metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
+    metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
     '</div></section>' +
-    '<div class="workspace-grid"><section class="c workspace-panel"><h3>What needs attention?</h3>' +
-    (alerts.length ? alerts.map(alert => '<div class="live-alert"><div><b>' +
-      esc(alert.label) + '</b><p>' + esc(alert.detail) + '</p></div>' +
-      '<button class="bt" onclick="' + (alert.route === 'research' ?
-        "selectTrainingTab('research')" : "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') :
-      '<p class="ok">No urgent studio management issues were found in the current snapshot.</p>') +
-    '</section><section class="c workspace-panel"><h3>Next update opportunity</h3>' +
-    '<p>Current player interest: <b>' + esc(trend.contentLabel) + '</b>.</p>' +
-    '<p class="mu">' + esc(trend.contentReason) + '</p>' +
-    '<div class="workspace-actions"><button class="bt on" onclick="selectLiveTab(\'projects\')">Start matching project</button>' +
-    '<button class="bt" onclick="selectMarketTab(\'trends\')">Market trends</button></div></section></div>' +
-    '<section class="c workspace-panel"><h3>Studio shortcuts</h3><div class="workspace-actions">' +
-    '<button class="bt" onclick="selectDevelopmentTab(\'roster\')">Create more heroes &amp; weapons</button>' +
-    '<button class="bt" onclick="selectDevelopmentTab(\'gameplay\')">Improve game quality</button>' +
-    '<button class="bt" onclick="selectTrainingTab(\'research\')">Research</button>' +
-    '<button class="bt" onclick="selectTab(\'finance\')">Studio finances</button>' +
-    '</div><p class="mu">Detailed game-aspect and roster production remain available in Development. ' +
-    'Live Operations coordinates the release pipeline, production planning and ongoing audience management.</p></section>' +
-    (state.mk != null ? '<details class="c dashboard-drawer" data-detail-key="live:launch-campaign">' +
-      '<summary>Launch campaign history</summary>' + marketingScreen() + '</details>' : '');
+    '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
+    '<p class="mu">Previous 12 weeks, based on simulated results.</p></div>' +
+    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
+    '<div class="live-dashboard-charts">' +
+    historyChart(state, 'mau', 'Active players', value => Math.round(value).toLocaleString()) +
+    historyChart(state, 'rev', 'Weekly revenue', value => $f(value)) +
+    '</div></section>' +
+    '<section class="c"><div class="workspace-header"><h3>Next actions</h3>' +
+    '<span class="research-status">' + pressure.bugsReported + ' known bugs</span></div>' +
+    (alerts.length ? '<div class="live-priority-list">' + alerts.map(alert =>
+      '<div class="live-alert"><div><b>' + esc(alert.label) + '</b>' +
+      '<p class="mu">' + esc(alert.detail) + '</p></div>' +
+      '<button class="bt" onclick="selectLiveTab(\'' + (alert.route === 'research' ? 'projects' : alert.route) +
+      '\')">Open</button></div>').join('') + '</div>' :
+      '<p class="ok">No urgent issues in the current simulation snapshot.</p>') +
+    '<div class="workspace-actions">' +
+    '<button class="bt on" onclick="selectLiveTab(\'projects\')">View production readiness</button>' +
+    '<button class="bt" onclick="selectLiveTab(\'roster\')">Commission characters</button>' +
+    '<button class="bt" onclick="selectLiveTab(\'releases\')">Plan next release</button>' +
+    '</div></section>';
 }
+
 function playerHealth(state) {
   const pressure = livePressure(state);
   const history = (state.hist || []).slice(-12);
@@ -144,48 +154,121 @@ function playerHealth(state) {
 }
 function liveProjectDashboard(state) {
   const board = liveProjectReadiness(state);
-  const tiles = board.tiles.map(tile => {
-    const action = tile.action === 'update' ?
-      "openLiveProject('update'," + tile.id + ")" :
-      tile.action === 'roster' ? "openLiveProject('roster')" :
-      tile.action === 'aspect' ? "openLiveProject('aspect',0,'" + tile.area + "')" :
-      "openLiveProject('commission',0,'" + tile.type + "')";
-    const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
-      (tile.pending ? ' has-pending' : '');
-    return '<button type="button" class="' + classes + '" data-live-readiness="' + esc(tile.key) +
-      '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
-      '%" aria-label="' + esc(tile.name + ', ' + tile.percent + '% complete. ' + tile.status) +
-      '" onclick="' + action + '">' +
-      '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
-      tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
-      tile.icon + '</span> ' + esc(tile.name) + '</span>' +
-      '<span class="readiness-circle-status">' + esc(tile.status) + '</span>' +
-      (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
-      '</button>';
-  }).join('');
-  return '<section class="readiness-dashboard live-project-dashboard" aria-label="Live project production readiness">' +
-    '<div class="workspace-header readiness-heading"><div><h3>Project production readiness</h3>' +
-    '<p class="mu">Track each live content pipeline. Select a circle to jump to its production stages or start a new project.</p></div>' +
+  const circles = board.tiles.map(tile =>
+    '<button type="button" class="readiness-circle-tile' +
+    (tile.percent === 100 ? ' is-complete' : '') + (tile.pending ? ' has-pending' : '') +
+    '" data-live-readiness="' + esc(tile.id) + '" style="--readiness-progress:' + tile.percent +
+    '%" onclick="openLiveProject(\'category\',0,\'' + tile.id + '\')" ' +
+    'aria-label="' + esc(tile.label + ': ' + tile.percent + '% complete; ' + tile.status) + '">' +
+    '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
+    tile.percent + '%</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
+    esc(tile.label) + '</span><span class="readiness-circle-status">' +
+    esc(tile.status) + '</span>' +
+    (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+    '</button>').join('');
+  return '<section class="c readiness-dashboard live-project-dashboard" aria-label="Live project production readiness">' +
+    '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
+    '<p class="mu">Live content, character creation, weapons, quality improvements and release QA. ' +
+    'Select a ring to jump to that project category.</p></div>' +
     '<div class="readiness-overall"><strong>' + board.percent + '%</strong><small>' +
     board.active + ' active project' + (board.active === 1 ? '' : 's') + '</small></div></div>' +
-    '<div class="readiness-circle-grid">' + tiles + '</div>' +
+    '<div class="readiness-circle-grid">' + circles + '</div>' +
     (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
-      ' project' + (board.pending === 1 ? '' : 's') + ' need stage approval. Time is paused until decisions are made.</p>' : '') +
+      ' production stage' + (board.pending === 1 ? ' needs' : 's need') + ' approval. The simulation pauses for required decisions.</p>' : '') +
     '</section>';
 }
+function projectProgressRow(item) {
+  const action = item.category === 'updates' ? 'update' :
+    ['characters', 'weapons'].includes(item.category) ? 'roster' :
+      item.category === 'improvements' ? 'aspect' : 'qa';
+  const detail = action === 'aspect' ? "'" + item.area + "'" : '""';
+  const callback = "openLiveProject('" + action + "'," + (item.id || 0) + "," + detail + ")";
+  return '<button type="button" class="live-work-row" data-live-work-key="' + esc(item.key) +
+    '" onclick="' + callback + '" aria-label="' + esc(item.name + ', ' + item.percent + '% complete. ' + item.status) + '">' +
+    '<span class="live-work-row-head"><b>' + esc(item.name) +
+    '</b><span>' + item.percent + '%</span></span><span class="live-work-bar" role="progressbar" ' +
+    'aria-valuenow="' + item.percent + '" aria-valuemin="0" aria-valuemax="100">' +
+    '<i style="width:' + item.percent + '%"></i></span>' +
+    '<small class="' + (item.pending ? 'bad' : 'mu') + '">' + esc(item.status) + '</small></button>';
+}
+function liveProjectGroups(state) {
+  const board = liveProjectReadiness(state);
+  return '<div class="live-project-groups">' + board.tiles.map(category => {
+    const entries = board.groups[category.id] || [];
+    return '<section class="c live-project-group" id="live-category-' + category.id +
+      '" data-live-category="' + category.id + '"><div class="workspace-header"><div><h3>' +
+      category.icon + ' ' + esc(category.label) + '</h3>' +
+      '<p class="mu">' + esc(category.detail) + '</p></div><span class="research-status">' +
+      entries.length + ' active</span></div>' +
+      (entries.length ? '<div class="live-work-list">' + entries.map(projectProgressRow).join('') + '</div>' :
+        '<p class="mu">No active work in this category.</p>') +
+      (category.id === 'updates' ? '<div class="live-category-actions"><button type="button" class="bt" onclick="openLiveProject(\'commission\',0,\'patch\')">Commission new update</button></div>' +
+        entries.map(item => {
+          const update = (state.updates || []).find(row => row.id === item.id);
+          return update ? '<details class="dashboard-drawer live-work-detail" data-live-project-detail="' + item.id +
+            '"><summary>' + esc(item.name) + ' · View production stages</summary>' +
+            updatePipeline(update) + '</details>' : '';
+        }).join('') : '') +
+      (category.id === 'characters' || category.id === 'weapons' ?
+        '<div class="live-category-actions"><button type="button" class="bt" onclick="selectLiveTab(\'roster\')">' +
+        (category.id === 'characters' ? 'Open character studio' : 'Open weapon commissions') +
+        '</button></div>' : '') +
+      (category.id === 'improvements' ?
+        '<details class="dashboard-drawer" data-detail-key="live:quality-improvements">' +
+        '<summary>Quality improvements · Configure and develop</summary>' +
+        ASP.map(([key, name]) => {
+          const quality = state.q?.[key];
+          const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
+          return '<div class="live-improvement-row"><b>' + esc(name) + '</b>' +
+            '<span class="mu">' + (Number.isFinite(quality) ? quality.toFixed(1) + '/5 quality' : 'Not developed') + '</span>' +
+            (job ? stageView(job, 'improve:' + key) : quote && quality < 5 ?
+              '<button type="button" class="bt" onclick="improve(\'' + key + '\')"' +
+              (state.cash < quote.cost ? ' disabled' : '') + '>Improve · ' + $f(quote.cost) + '</button>' :
+              '<span class="mu">At max quality</span>') + '</div>';
+        }).join('') + '</details>' : '') +
+      (category.id === 'qa' ? '<div class="live-category-actions"><button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release QA</button></div>' : '') +
+      '</section>';
+  }).join('') + '</div>';
+}
 function openLiveProject(action, id = 0, type = '') {
-  if (action === 'roster') { selectDevelopmentTab('roster'); return true; }
-  if (action === 'aspect') {
-    if (!['gameplay','story','art','audio','tech','comm'].includes(type)) return false;
-    selectDevelopmentTab(type); return true;
+  const categories = ['updates','characters','weapons','improvements','qa'];
+  if (action === 'roster') {
+    selectLiveTab('roster');
+    if (Number.isSafeInteger(id) && id > 0) document.querySelector?.('[data-live-roster-id="' + id + '"]')?.
+      scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    return true;
   }
-  if (!['update','commission'].includes(action)) return false;
+  if (action === 'qa') { selectLiveTab('releases'); return true; }
+  if (action === 'category') {
+    if (!categories.includes(type)) return false;
+    if (type === 'characters' || type === 'weapons') { selectLiveTab('roster'); return true; }
+    if (type === 'qa') { selectLiveTab('releases'); return true; }
+    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
+    const node = document.querySelector?.('[data-live-category="' + type + '"]');
+    node?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    return true;
+  }
+  if (action === 'aspect') {
+    if (!ASP.some(([key]) => key === type)) return false;
+    if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
+    const section = document.querySelector?.('[data-live-category="improvements"]');
+    const details = section?.querySelector?.('details[data-detail-key="live:quality-improvements"]');
+    if (details) details.open = true;
+    section?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    return true;
+  }
+  if (action !== 'update' && action !== 'commission') return false;
   if (action === 'update' && (!Number.isSafeInteger(id) || id <= 0)) return false;
   if (action === 'commission' && !['patch','event','chapter','feature'].includes(type)) return false;
   if (runtime.S.ui?.liveTab !== 'projects') selectLiveTab('projects');
-  const selector = action === 'update' ? '[data-live-project-id="' + id + '"]' :
+  const selector = action === 'update' ? '[data-live-project-detail="' + id + '"]' :
     '[data-live-project-type="' + type + '"]';
   const target = document.querySelector?.(selector);
+  if (action === 'update' && target) target.open = true;
+  if (action === 'commission') {
+    const container = document.querySelector?.('details[data-detail-key="live:new-updates"]');
+    if (container) container.open = true;
+  }
   target?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
   return !!target;
 }
@@ -198,16 +281,19 @@ function liveScreen() {
       'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
       '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    '<p class="mu">Run your released game: plan new content, publish updates, manage banners and listen to players.</p></div>' +
+    '<p class="mu">Monitor your live game, develop content, ship updates and maintain your roster.</p></div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
-    '<p>Finish game development, your starting roster and launch QA. Then run your released game from this dedicated workspace.</p>' +
+    '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
-  const body = selected === 'projects' ? liveProjectDashboard(state) + updatesScreen({ includePlans: false }) :
-    selected === 'releases' ? releasePlannerScreen() :
+  const body = selected === 'projects' ? liveProjectDashboard(state) + liveProjectGroups(state) +
+      updatesScreen({ includePlans: false, compact: true }) :
+    selected === 'roster' ? liveRosterScreen() :
+    selected === 'releases' ? liveReleaseDashboard(state) + releasePlannerScreen() :
     selected === 'banners' ? bannerScreen() :
-    selected === 'health' ? playerHealth(state) : liveOverview(state);
+    selected === 'history' ? releasedUpdatesScreen() : liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
 }
+
 export { LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
