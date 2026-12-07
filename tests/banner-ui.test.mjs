@@ -398,7 +398,8 @@ test('banner selectors show character collection tags beside names, not on weapo
     done: 1, role: 'Support', type: 'Sword' });
   openBannerEditor(null, 'limited');
   const limited = fields.get('#md').innerHTML;
-  assert.match(limited, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · 5★ · Special \(Archon-tier\)/);
+  assert.match(limited, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · 5★ · Special/);
+  assert.doesNotMatch(limited, /Archon-tier|Archon-level/);
   assert.match(limited, /Limited Princess · 5★ · Limited/);
   assert.match(limited, /Old hero · 4★ · Standard/, 'old characters display as Standard');
   openBannerEditor(null, 'standard');
