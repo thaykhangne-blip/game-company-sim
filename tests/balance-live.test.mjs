@@ -151,7 +151,7 @@ test('four planned releases sustain a constrained live studio through real payro
     minimumCash = Math.min(minimumCash, state.cash);
     const updateId = state.updates.at(-1).id, key = 'u:' + updateId;
     const drafted = saveReleasePlan(state, { name: 'Planned ' + type + ' ' + (index + 1),
-      notes: 'A tested update for the continuing live game.', contentKeys: [key], targetWeek: wk() + 6 });
+      notes: 'A tested update for the continuing live game.', contentKeys: [key], targetWeek: null });
     assert.equal(drafted.ok, true, drafted.error);
     const planId = drafted.plan.id;
     assert.equal(publishReleasePlan(state, planId).ok, false);
@@ -173,6 +173,10 @@ test('four planned releases sustain a constrained live studio through real payro
     const qa = startReleaseQA(state, planId);
     assert.equal(qa.ok, true, qa.error);
     waitFor(() => !runtime.S.jobs['releaseqa:' + planId], 'release QA', 35);
+    state = runtime.S;
+    const scheduled = saveReleasePlan(state, { name: drafted.plan.name, notes: drafted.plan.notes,
+      contentKeys: [...drafted.plan.contentKeys], bannerChoice: false, targetWeek: wk() + 1 }, planId);
+    assert.equal(scheduled.ok, true, scheduled.error);
     waitFor(() => wk() >= runtime.S.releasePlans.find(plan => plan.id === planId).targetWeek, 'scheduled release date');
     state = runtime.S;
     assert.equal(state.research.points, pointsBefore, 'QA completion does not award research');

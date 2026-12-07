@@ -11,12 +11,15 @@ import { trainingScreen } from '../src/training-ui.js';
 test('all workspace subtabs use Development button styling and active-page semantics', t => {
   const { state } = gameFixture(t, 3);
   Object.assign(state.ui, {
-    devTab: 'story', liveTab: 'health', financeTab: 'annual',
+    devTab: 'story', liveTab: 'history', financeTab: 'annual',
     marketTab: 'trends', socialTab: 'reviews', trainingTab: 'staff'
   });
+  state.ph = 2;
+  const prelaunchNav = developmentNav();
+  state.ph = 3;
   const workspaces = [
-    ['Development', developmentNav(), 'Story', 10],
-    ['Live Operations', liveScreen(), 'Player health', 5],
+    ['Development before launch', prelaunchNav, 'Story', 11],
+    ['Live Operations', liveScreen(), 'History', 6],
     ['Finance', financeScreen(), 'Annual reports', 3],
     ['Market', marketScreen(), 'Consumer trends', 3],
     ['Social', socialScreen(), 'App Store', 3],

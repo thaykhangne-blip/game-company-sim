@@ -123,7 +123,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.equal(runtime.S.ui.devTab, 'roster');
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Commission more/);
-  assert.deepEqual(Object.keys(TABS), ['dev', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);
@@ -187,6 +187,8 @@ test('live roster commissioning explains and respects the research unlock', t =>
   runtime.S.ph = 3;
   runtime.S.research = { points: 40, earned: 40, unlocked: {} };
   selectDevelopmentTab('roster');
+  assert.equal(runtime.S.ui.tab, 'live');
+  assert.equal(runtime.S.ui.liveTab, 'roster');
   assert.match(view.main(), /Roster expansion required/);
   assert.match(view.main(), /Open HR Research/);
   assert.match(view.main(), /onclick="addItem\('5c'\)" disabled/);

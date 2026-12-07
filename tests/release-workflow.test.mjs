@@ -35,11 +35,24 @@ function qa(state, plan) {
     state.d += 7; work();
   }
   assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
+  // QA takes time: banners commissioned before it can expire. Prepare the
+  // commercial launch window only AFTER the content quality gate passes.
+  for (const id of plan.__testBanners || []) {
+    const banner = state.bans.find(entry => entry.id === id);
+    if (banner && !banner.startedDay && banner.s <= week(state)) banner.s = week(state) + 1;
+  }
+  const setup = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: plan.__testBanners?.length > 0,
+    bannerIds: plan.__testBanners || [], targetWeek: Math.max(week(state), plan.__testWeek || 1) }, plan.id);
+  assert.equal(setup.ok, true, setup.error);
 }
 function draft(state, contentKeys, extra = {}) {
   const result = saveReleasePlan(state, { name: 'Coordinated release', notes: 'New content and fixes.',
-    contentKeys, targetWeek: week(state), ...extra });
+    contentKeys, targetWeek: null });
   assert.equal(result.ok, true, result.error);
+  // Release configuration is deferred until QA passes.
+  Object.defineProperty(result.plan, '__testBanners', { value: extra.bannerIds || [], configurable: true });
+  Object.defineProperty(result.plan, '__testWeek', { value: extra.targetWeek ?? week(state), configurable: true });
   return result.plan;
 }
 function readyHero(state) {
@@ -117,6 +130,10 @@ test('pending release content and QA survive loading without shipping or replayi
   assert.equal(restored.research.points, 0);
   restored.d += 7; work();
   assert.equal(restored.releases.length, 0);
+  const reloadedPlan = restored.releasePlans.find(entry => entry.id === plan.id);
+  assert.equal(saveReleasePlan(restored, { name: reloadedPlan.name, notes: reloadedPlan.notes,
+    contentKeys: [...reloadedPlan.contentKeys], bannerChoice: false, targetWeek: week(restored) },
+    reloadedPlan.id).ok, true);
   assert.equal(publishReleasePlan(restored, plan.id).ok, true);
   const points = restored.research.points;
   assert.equal(load(JSON.stringify(restored)), true);

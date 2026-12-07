@@ -9,7 +9,8 @@ import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
-  completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
+  completeReleaseQA, completeReleaseContent, publishReleasePlan, setReleaseBannerChoice,
+  setReleaseBannerLinked, setReleaseLivestream, migrateReleasePlanning,
   reconcileReleasePlanning, validReleasePlanningState } from '../src/release-planning.js';
 
 function fixture() {
@@ -55,13 +56,25 @@ function hold(state, key) {
   assert.equal(completeReleaseContent(state, key, state.jobs[key]), true, key + ' should be held');
 }
 
+const deferredSetup = new WeakMap();
 function draft(state, keys, extra = {}) {
+  const { targetWeek, bannerIds = [], livestream = false, ...packageDetails } = extra;
   const result = saveReleasePlan(state, { name: 'A measured update', notes: 'New content and fixes.',
-    contentKeys: keys, bannerIds: [], targetWeek: Math.floor(state.d / 7) + 1, ...extra });
+    contentKeys: keys, ...packageDetails, targetWeek: null });
   assert.equal(result.ok, true, result.error);
+  deferredSetup.set(result.plan, { targetWeek: targetWeek ?? Math.floor(state.d / 7) + 1,
+    bannerIds, livestream });
   return result.plan;
 }
-
+function finishSetup(state, plan, overrides = {}) {
+  const details = { ...deferredSetup.get(plan), ...overrides }, ids = details.bannerIds || [];
+  const result = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: ids.length > 0,
+    bannerIds: ids, livestream: details.livestream === true,
+    targetWeek: details.targetWeek ?? Math.floor(state.d / 7) + 1 }, plan.id);
+  assert.equal(result.ok, true, result.error);
+  return result;
+}
 function passQA(state, plan) {
   const started = startReleaseQA(state, plan.id);
   assert.equal(started.ok, true, started.error);
@@ -69,6 +82,7 @@ function passQA(state, plan) {
   job.prog = job.need;
   assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
   assert.equal(completeReleaseQA(state, plan.id).ok, true);
+  finishSetup(state, plan);
 }
 
 function ledger(state) {
@@ -205,8 +219,9 @@ test('manual publication waits for target week and late delivery shifts linked b
   state.bans = [{ id: 1, kind: 'limited', name: 'Hero', pool: [1], item: 1, s: 5, w: 2, rate: .8 },
     { id: 2, kind: 'weapon', name: 'Weapon', pool: [2], item: 2, s: 7, w: 3, rate: .8 }];
   const plan = draft(state, ['u:1'], { targetWeek: 8, bannerIds: [1, 2] });
-  assert.deepEqual(state.bans.map(banner => [banner.s, banner.w]), [[8, 2], [10, 3]]);
+  assert.deepEqual(state.bans.map(banner => [banner.s, banner.w]), [[5, 2], [7, 3]], 'QA runs before the banner lineup is attached');
   passQA(state, plan);
+  assert.deepEqual(state.bans.map(banner => [banner.s, banner.w]), [[8, 2], [10, 3]]);
   const before = JSON.stringify(state);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   assert.equal(JSON.stringify(state), before);
@@ -218,7 +233,7 @@ test('manual publication waits for target week and late delivery shifts linked b
   assert.equal(activeBanners(state).length, 1);
 });
 
-test('linked pool edits invalidate QA, and a pending member must belong to the selected release', () => {
+test('banner edits after QA preserve content QA but block invalid lineups, and pending heroes must be in the release', () => {
   const state = fixture(); addUpdate(state); hold(state, 'u:1');
   const { item } = addRoster(state); hold(state, 'r:1');
   state.items.push({ id: 2, t: '4c', n: 'Original hero', done: 1 });
@@ -228,19 +243,21 @@ test('linked pool edits invalidate QA, and a pending member must belong to the s
   assert.equal(JSON.stringify(state), before);
   const plan = draft(state, ['r:1', 'u:1'], { bannerIds: [1], targetWeek: 5 });
   passQA(state, plan);
-  state.bans[0].pool.push(2);
-  assert.equal(releaseReadiness(state, plan).qaPassed, false);
-  assert.equal(releaseReadiness(state, plan).qa.status, 'idle');
-  assert.equal(publishReleasePlan(state, plan.id).ok, false);
-  passQA(state, plan);
+  state.bans[0].pool.push(999);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  state.bans[0].pool.pop();
+  state.bans[0].pool.push(2);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, true);
 });
 
 test('cancelling keeps developed work and banners on hold, and a later plan can claim both', () => {
   const state = fixture(); const { item } = addRoster(state); hold(state, 'r:1');
   state.bans = [{ id: 1, kind: 'limited', name: 'New hero', pool: [item.id], item: item.id, s: 5, w: 2, rate: .8 }];
   const plan = draft(state, ['r:1'], { bannerIds: [1], targetWeek: 5 });
-  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  passQA(state, plan);
   const before = ledger(state);
   assert.equal(cancelReleasePlan(state, plan.id).ok, true);
   assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
@@ -251,6 +268,7 @@ test('cancelling keeps developed work and banners on hold, and a later plan can 
   state.d = 70; assert.deepEqual(activeBanners(state), []);
   assert.equal(bannerPlanningStatus(state).editable, true);
   const replacement = draft(state, ['r:1'], { bannerIds: [1], targetWeek: 12 });
+  passQA(state, replacement);
   assert.equal(state.bans[0].releasePlanId, replacement.id);
   assert.equal(state.bans[0].s, 12);
   assert.equal(validReleasePlanningState(state), true);
@@ -338,11 +356,12 @@ test('optional livestream costs money and raises community hype exactly once whe
   const plan = draft(state, [key], { name: 'Crescent Festival', livestream: true,
     targetWeek: Math.floor(state.d / 7) + 1 });
   const original = structuredClone(state);
-  assert.equal(plan.livestream, true);
+  assert.equal(plan.livestream, false, 'livestream is unavailable until QA passes');
   assert.ok(livestreamQuote(state, true).viewers >= 600);
   assert.equal(livestreamQuote(state, false).cost, 0);
   assert.deepEqual(state, original, 'drafting a livestream does not pay or create posts');
   passQA(state, plan);
+  assert.equal(plan.livestream, true, 'post-QA setup enables the livestream');
   state.d += 7;
   const cash = state.cash, beforePosts = state.posts.length;
   const result = publishReleasePlan(state, plan.id);
@@ -399,4 +418,91 @@ test('livestream input validates booleans and historic release saves remain opti
   assert.equal(older.livestream, false);
   delete older.livestream;
   assert.equal(validReleasePlanningState(state), true, 'old plans with no livestream field remain valid');
+});
+
+test('release setup cannot be forged before QA and a fresh plan requires an explicit banner decision', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: null });
+  assert.equal(plan.bannerChoice, null);
+  const before = JSON.stringify(state);
+  const base = { name: plan.name, notes: plan.notes, contentKeys: plan.contentKeys };
+  for (const options of [
+    { targetWeek: 5 }, { livestream: true }, { bannerChoice: false }, { bannerChoice: true },
+    { bannerIds: [1] }
+  ]) {
+    const result = saveReleasePlan(state, { ...base, ...options }, plan.id);
+    assert.equal(result.ok, false, 'release options must not be configured before QA');
+    assert.match(result.error, /QA/);
+    assert.equal(JSON.stringify(state), before, 'a blocked decision must not change state');
+  }
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, false);
+  assert.equal(setReleaseLivestream(state, plan.id, true).ok, false);
+  assert.equal(setReleaseBannerLinked(state, plan.id, 1, true).ok, false);
+});
+
+test('post-QA Yes requires a real linked banner, while No skips banners without losing QA', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1');
+  state.items.push({ id: 1, t: '5c', r: 5, done: 1, n: 'Featured hero' });
+  state.bans.push({ id: 1, kind: 'limited', name: 'Featured lineup',
+    pool: [1], item: 1, s: 5, w: 2, rate: .8 });
+  const plan = draft(state, ['u:1'], { targetWeek: null });
+  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  const job = state.jobs['releaseqa:' + plan.id]; job.prog = job.need;
+  assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
+  assert.equal(completeReleaseQA(state, plan.id).ok, true);
+  const signature = plan.qa.signature;
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  assert.match(releaseReadiness(state, plan).reason, /Yes or No/);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  assert.match(releaseReadiness(state, plan).reason, /Banner setup required/);
+  const schedule = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: plan.contentKeys, targetWeek: 5 }, plan.id);
+  assert.equal(schedule.ok, true, schedule.error);
+  assert.equal(releaseReadiness(state, plan).ready, false);
+  assert.equal(setReleaseBannerLinked(state, plan.id, 100, true).ok, false);
+  assert.equal(setReleaseBannerLinked(state, plan.id, 1, true).ok, true);
+  assert.equal(state.bans[0].releasePlanId, plan.id);
+  assert.equal(releaseReadiness(state, plan).bannersReady, true);
+  assert.equal(plan.qa.signature, signature);
+  state.bans[0].pool.push(999);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true, 'invalid banner does not reset content QA');
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+  state.bans[0].pool.pop();
+  assert.equal(releaseReadiness(state, plan).bannersReady, true);
+  assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
+  assert.deepEqual(plan.bannerIds, []);
+  assert.equal(state.bans[0].releasePlanId, undefined);
+  assert.equal(releaseReadiness(state, plan).bannersReady, true);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(setReleaseLivestream(state, plan.id, true).ok, true);
+  assert.equal(setReleaseLivestream(state, plan.id, false).ok, true);
+  state.d = 28;
+  const published = publishReleasePlan(state, plan.id);
+  assert.equal(published.ok, true, published.error);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false);
+});
+
+test('legacy banner-inclusive QA signatures migrate to content-only without losing passed QA', () => {
+  const state = fixture(); addUpdate(state); hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: null });
+  assert.equal(startReleaseQA(state, plan.id).ok, true);
+  const job = state.jobs['releaseqa:' + plan.id]; job.prog = job.need;
+  assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
+  assert.equal(completeReleaseQA(state, plan.id).ok, true);
+  const modern = plan.qa.signature;
+  plan.qa.signature = JSON.stringify({ ...JSON.parse(modern), banners: [[1, 'limited', [9], 9, .8, 3]] });
+  delete plan.bannerChoice;
+  assert.equal(releaseReadiness(state, plan).qaPassed, true, 'matching legacy content remains valid');
+  migrateReleasePlanning(state);
+  assert.equal(plan.bannerChoice, false, 'old no-banner plans keep their original meaning');
+  assert.equal(plan.qa.signature, modern);
+  assert.equal(validReleasePlanningState(state), true);
+  const tampered = JSON.parse(modern); tampered.content[0][2] = -1;
+  plan.qa.signature = JSON.stringify({ ...tampered, banners: [] });
+  assert.equal(releaseReadiness(state, plan).qaPassed, false, 'changing signed content still invalidates QA');
 });

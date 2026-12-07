@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.9.5 — Live Operations nested under Development with legacy navigation migration**.
+Current version: **0.9.6 — Dedicated Live Operations, read-only Development archive and QA-first banner release scheduling**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -49,7 +49,8 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 | 0.9.4 | Verify 18 monetization configurations across two simulated weeks (access, pull costs and player satisfaction), three-year staffing careers with training and annual raises, four development priorities, and deterministic multi-year rival release calendars; add start/create/reset regression coverage. Integrate a dependency-free Chromium browser smoke test into CI for keyboard-driven creation/navigation, 390px mobile viewport overflow, scroll behavior and reduced-motion styling, with a saved mobile screenshot artifact. Hide Development/Live/Finance/etc navigation before a game exists; add Load a Backup on the title screen and Back to title from pregame Settings. Confirmed CI: 467 Node regression tests passed and Chromium browser smoke passed. |
 
-| 0.9.5 | Move the entire Live Operations workspace from the top navigation into Development → Live Operations after launch. Keep its five nested sections (Command center, Projects, Release planner, Banners and Player health); add a clickable Development-style production-readiness circle dashboard above Projects, showing real pipeline completion, approval badges, held release-ready content and links to in-progress stages or available commissions. Re-use existing live controls and data, preserve pending-stage cues, migrate old Live and post-launch Development → Banners/Updates links and saved destinations, and update navigation/browser regression coverage. |
+| 0.9.5 | Move Live Operations under Development and add circular project readiness (superseded by v0.9.6 navigation changes). |
+| 0.9.6 | Restore Live Operations as a top-level workspace with **Overview** (renamed from Command Center), Projects, Roster, Release Planner, Banners and History. Make Development a read-only original-game archive after launch, move live roster creation into Live → Roster, group work as per-category progress bars beneath five completion rings (Updates, Characters, Weapons, Improvements, QA), put released updates in History and streamline the Overview to live KPIs and charts. Require completed release QA before players can set banners, release date or livestream; a **Yes** banner selection navigates to Banners and becomes a blocking release task until a valid lineup is linked. Migrate older saves and preserve published history. |
 
 ## v0.8.26 follow-up — Theme setup placement
 
@@ -57,7 +58,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 ## Current checkpoint
 
-**Current development increment: v0.9.5.** Live Operations is now a Development subtab rather than a separate top-level tab. Existing Live subnavigation, game state and saved destination keys remain compatible. The earlier v0.9.4 verification milestone included 467 passing Node tests and browser smoke testing. The first proposed verification milestone is complete at the automated smoke-test level: 467 Node tests pass, and Chromium validates the actual desktop/mobile interface for keyboard start/create/navigation, phone-width layout, page scrolling restrictions and reduced motion. The game’s title screen no longer exposes workspace tabs until a studio is created; backups remain accessible from a small title-screen shortcut. The browser smoke screenshot is attached to the CI run. Broader visual exploration, full keyboard auditing and exhaustive end-to-end gameplay checks remain ongoing quality work, not claimed as completed here.
+**Current development increment: v0.9.6.** Live Operations is separate again; Development becomes an original-design archive once live. The Live Overview provides business metrics and charts, Projects groups active pipelines under readiness circles, Roster owns live character commissions, and History holds released updates. Release QA must pass before banner decisions, scheduling or livestream; optional banner setup is a mandatory checklist when selected. The earlier v0.9.4 verification milestone included 467 passing Node tests and browser smoke testing. The first proposed verification milestone is complete at the automated smoke-test level: 467 Node tests pass, and Chromium validates the actual desktop/mobile interface for keyboard start/create/navigation, phone-width layout, page scrolling restrictions and reduced motion. The game’s title screen no longer exposes workspace tabs until a studio is created; backups remain accessible from a small title-screen shortcut. The browser smoke screenshot is attached to the CI run. Broader visual exploration, full keyboard auditing and exhaustive end-to-end gameplay checks remain ongoing quality work, not claimed as completed here.
 
 ## Proposed next stages
 

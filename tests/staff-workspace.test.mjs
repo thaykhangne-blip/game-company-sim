@@ -50,6 +50,7 @@ test('HR navigation defaults legacy saves and preserves valid independent destin
 
 test('HR remembers its sub-tab across workspaces and save reloads', t => {
   const { state, fields, stored } = gameFixture(t);
+  state.ph = 2;
   selectDevelopmentTab('audio');
   selectSocialTab('history');
   selectTrainingTab('staff');

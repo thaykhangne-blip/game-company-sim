@@ -1,60 +1,73 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
+import { ASP } from './config.js';
 
-const KIND = {
-  patch: { icon: '🛠️', label: 'Quality patch' },
-  event: { icon: '🎉', label: 'Event' },
-  chapter: { icon: '📖', label: 'Story chapter' },
-  feature: { icon: '✨', label: 'Game feature' }
-};
+const CATEGORY = [
+  { id: 'updates', label: 'Updates', icon: '🛠️', detail: 'Patches, events, chapters and features' },
+  { id: 'characters', label: 'Character creation', icon: '🧑‍🎤', detail: 'Hero commissions and release readiness' },
+  { id: 'weapons', label: 'Weapons', icon: '⚔️', detail: 'Weapons and signature gear' },
+  { id: 'improvements', label: 'Improvements', icon: '✨', detail: 'Gameplay, story, art, audio, technology and community' },
+  { id: 'qa', label: 'Release QA', icon: '🧪', detail: 'Verification before scheduling a version' }
+];
 const safe = value => Number.isFinite(value) ? value : 0;
 
 function projectTile(job, finished, released = false) {
   if (released) return { percent: 100, status: 'Published', pending: false };
-  if (finished) return { percent: 100, status: 'Ready to package', pending: false };
+  if (finished) return { percent: 100, status: 'Ready for release', pending: false };
   if (!job) return { percent: 0, status: 'Not started', pending: false };
-  const stage = activeStage(job);
-  const percent = fraction(safe(job.prog), safe(job.need));
-  return {
-    percent,
-    status: stage ? stage.approved ?
-      'Stage ' + (stage.index + 1) + '/' + stage.count + ' in production' :
-      'Stage ' + (stage.index + 1) + '/' + stage.count + ' needs approval' :
-      percent === 100 ? 'Awaiting completion check' : 'In production',
-    pending: !!stage && !stage.approved
-  };
+  const stage = activeStage(job), percent = fraction(safe(job.prog), safe(job.need));
+  return { percent, status: stage ? stage.approved ?
+    'Stage ' + (stage.index + 1) + '/' + stage.count + ' in progress' :
+    'Stage ' + (stage.index + 1) + '/' + stage.count + ' needs approval' :
+    percent === 100 ? 'Awaiting QA result' : 'In production',
+    pending: !!stage && !stage.approved };
 }
 
 function liveProjectReadiness(state) {
-  if (state?.ph !== 3) return { tiles: [], percent: 0, pending: 0, active: 0 };
-  const tiles = [];
+  const empty = CATEGORY.map(category => ({ ...category, percent: 0,
+    status: 'No active work', count: 0, pending: 0 }));
+  if (state?.ph !== 3) return { tiles: empty, groups: {}, percent: 0, pending: 0, active: 0 };
+  const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
   for (const update of state.updates || []) {
     if (update.done) continue;
     const job = state.jobs?.['u:' + update.id];
-    tiles.push({ key: 'update:' + update.id, name: update.name || KIND[update.type]?.label || 'Update',
-      icon: KIND[update.type]?.icon || '✨', type: update.type,
-      action: 'update', id: update.id, ...projectTile(job, !!update.ready || !!update.releasePending) });
+    groups.updates.push({ key: 'update:' + update.id, name: update.name || 'Update',
+      type: update.type, id: update.id, category: 'updates',
+      ...projectTile(job, !!update.ready || !!update.releasePending) });
   }
   for (const item of state.items || []) {
+    if (item.done && !item.releasePending) continue;
+    const category = item.t?.[1] === 'w' ? 'weapons' : 'characters';
     const job = state.jobs?.['r:' + item.id];
-    if (!job || item.done) continue;
-    tiles.push({ key: 'roster:' + item.id, name: item.n || 'Roster member', icon: '🧑‍🎤',
-      type: 'roster', action: 'roster', id: item.id, ...projectTile(job, false) });
+    groups[category].push({ key: 'roster:' + item.id, name: item.n || 'Roster member',
+      id: item.id, category, ...projectTile(job, !!item.releasePending || !!item.done) });
   }
   for (const [key, job] of Object.entries(state.jobs || {})) {
-    if (!key.startsWith('i:') || !job || safe(job.prog) >= safe(job.need)) continue;
+    if (!key.startsWith('i:') || !job) continue;
     const area = key.slice(2);
-    tiles.push({ key: 'improvement:' + area, name: area + ' improvement', icon: '⚙️',
-      type: 'improvement', action: 'aspect', area, ...projectTile(job, false) });
+    if (!ASP.some(([aspect]) => aspect === area)) continue;
+    groups.improvements.push({ key: 'improvement:' + area, name: area + ' improvement',
+      area, category: 'improvements', ...projectTile(job, !!job.releaseReady) });
   }
-  if (!tiles.length) {
-    for (const [type, value] of Object.entries(KIND))
-      tiles.push({ key: 'empty:' + type, name: value.label, icon: value.icon,
-        type, action: 'commission', percent: 0, pending: false, status: 'Start a new project' });
+  for (const plan of state.releasePlans || []) {
+    if (['published','cancelled'].includes(plan.status) || !plan.qa) continue;
+    const job = state.jobs?.['releaseqa:' + plan.id];
+    const passed = plan.qa?.status === 'passed';
+    if (!job && !passed) continue;
+    groups.qa.push({ key: 'qa:' + plan.id, id: plan.id, name: 'Version: ' + plan.name,
+      category: 'qa', ...projectTile(job, passed) });
   }
-  const active = tiles.filter(tile => !tile.key.startsWith('empty:'));
-  return { tiles, percent: active.length ?
-    Math.round(active.reduce((sum, tile) => sum + tile.percent, 0) / active.length) : 0,
-    pending: tiles.filter(tile => tile.pending).length, active: active.length };
+  const active = Object.values(groups).flat();
+  const tiles = CATEGORY.map(category => {
+    const entries = groups[category.id], count = entries.length;
+    const pending = entries.filter(entry => entry.pending).length;
+    return { ...category, count, pending, percent: count ?
+      Math.round(entries.reduce((sum, entry) => sum + entry.percent, 0) / count) : 0,
+      status: count ? count + (count === 1 ? ' project' : ' projects') +
+        (pending ? ' · ' + pending + ' need approval' : '') : 'No active work' };
+  });
+  return { tiles, groups, active: active.length,
+    percent: active.length ? Math.round(active.reduce((sum, entry) => sum + entry.percent, 0) / active.length) : 0,
+    pending: active.filter(entry => entry.pending).length };
 }
 
-export { liveProjectReadiness, projectTile };
+export { CATEGORY, projectTile, liveProjectReadiness };

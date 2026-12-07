@@ -7,7 +7,9 @@ import { resetCashFeedback } from '../src/cash-feedback.js';
 import { saveReleasePlan, availableReleaseContent, releaseReadiness, completeReleaseContent, completeReleaseQA } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
-  startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
+  startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
+  toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
+import { releaseBannerChecklist, linkReleaseBanner } from '../src/banner-ui.js';
 
 const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
   ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
@@ -183,7 +185,6 @@ test('metadata edits preserve passed QA while selecting more content visibly res
   openReleasePlanEditor(release.id);
   fields.get('#rp-name').value = 'Renamed release';
   fields.get('#rp-notes').value = 'Updated notes';
-  fields.get('#rp-week').value = '3';
   mc(0);
   assert.equal(releaseReadiness(state, release).qaPassed, true);
   openReleasePlanEditor(release.id);
@@ -198,8 +199,11 @@ test('metadata edits preserve passed QA while selecting more content visibly res
 test('schedule validation preserves the modal and publication waits for its week and pays once', t => {
   const { state, fields, modal } = fixture(t);
   const release = plan(state, [content(state, 1, true)]);
+  assert.equal(openReleaseSchedule(release.id), false, 'schedule modal is locked until QA passes');
+  assert.match(releasePlannerScreen(), /Release setup.*Locked/s);
   passQA(state, release);
-  openReleaseSchedule(release.id);
+  assert.equal(chooseReleaseBanners(release.id, false), true);
+  assert.equal(openReleaseSchedule(release.id), true);
   fields.get('#release-target-week').value = '1.5';
   mc(0);
   assert.equal(modal.hidden, false);
@@ -238,27 +242,40 @@ test('canceling a plan unlocks completed content and preserves unfinished work',
   assert.equal(state.research.points, 0);
 });
 
-test('linked unstarted banners can be selected and held canceled banners can be reassigned', t => {
+test('selecting Yes redirects to Banners and requires a linked lineup before publication', t => {
   const { state, fields } = fixture(t);
   const key = content(state, 1, true);
   state.items = [{ id: 1, t: '5c', r: 5, n: 'Hero', done: 1, pw: 90 }];
-  state.bans = [{ id: 1, kind: 'limited', name: 'Hero <return>', pool: [1], item: 1, s: 2, w: 3, rate: .8 }];
+  state.bans = [{ id: 1, kind: 'limited', name: 'Hero <return>', pool: [1],
+    item: 1, s: 3, w: 3, rate: .8 }];
   state.bid = 1;
-  openReleasePlanEditor();
-  fields.get('#rp-content-0').checked = true;
-  fields.get('#rp-banner-1').checked = true;
-  fields.get('#rp-week').value = '3';
-  mc(0);
-  const release = state.releasePlans[0];
-  assert.deepEqual(release.contentKeys, [key]);
+  const release = plan(state, [key]);
+  assert.equal(chooseReleaseBanners(release.id, true), false, 'cannot opt into release banners before QA');
+  passQA(state, release);
+  assert.equal(chooseReleaseBanners(release.id, true), true);
+  assert.equal(state.ui.liveTab, 'banners', 'Yes navigates directly to Banners');
+  assert.equal(state.ui.releaseBannerPlanId, release.id);
+  assert.match(fields.get('#main').innerHTML, /Banner setup.*Required/);
+  assert.match(releaseBannerChecklist(state), /Link to release/);
+  assert.equal(releaseReadiness(state, release).bannersReady, false);
+  assert.equal(linkReleaseBanner(release.id, 1), true);
   assert.deepEqual(release.bannerIds, [1]);
-  assert.equal(state.bans[0].s, 3);
+  assert.equal(state.bans[0].releasePlanId, release.id);
+  assert.equal(releaseReadiness(state, release).bannersReady, true);
+  assert.equal(releaseReadiness(state, release).qaPassed, true, 'linking banners does not restart QA');
+  assert.match(releaseBannerChecklist(state), /Banner setup.*Complete/);
+  assert.equal(linkReleaseBanner(release.id, 1, false), true);
+  assert.equal(releaseReadiness(state, release).bannersReady, false, 'unlinking reopens the required checklist');
+  assert.equal(linkReleaseBanner(release.id, 1), true);
   assert.equal(cancelReleasePlanDraft(release.id), true);
   state.d = 28;
-  openReleasePlanEditor();
-  assert.ok(fields.has('#rp-banner-1'));
-  assert.equal(fields.get('#rp-banner-1').disabled, false);
+  const replacement = plan(state, [key]);
+  passQA(state, replacement);
+  assert.equal(chooseReleaseBanners(replacement.id, true), true);
+  assert.match(releaseBannerChecklist(state), /Link to release/);
+  assert.equal(linkReleaseBanner(replacement.id, 1), true, 'cancelled banners are reusable');
 });
+
 
 test('closed, replaced and imported modal sessions cannot save or overwrite a current draft', t => {
   const { state, fields, token } = fixture(t);
@@ -303,42 +320,49 @@ test('release names, notes and content labels are escaped in both cards and edit
 });
 
 
-test('package editor combines content, automatic version, user name, release week and optional livestream', t => {
+test('release package editor exposes content only; post-QA setup unlocks schedule and livestream', t => {
   const { state, fields, modal } = fixture(t);
-  content(state, 1, false);
+  content(state, 1, true);
   const before = structuredClone(state);
   assert.equal(openReleasePlanEditor(), true);
   assert.match(modal.innerHTML, /release-package-form/);
   assert.match(modal.innerHTML, /Choose what goes into this version/);
   assert.match(modal.innerHTML, /Name this version/);
   assert.match(modal.innerHTML, /Automatically assigned next version/);
-  assert.match(modal.innerHTML, /Choose release time/);
-  assert.match(modal.innerHTML, /Host a developer livestream/);
-  assert.match(modal.innerHTML, /v1\.0\.1/);
-  assert.equal(fields.get('#rp-livestream').checked, false);
+  assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"|rp-banner-/);
+  assert.match(modal.innerHTML, /Only afterward can you choose the release week/);
   fields.get('#rp-content-0').checked = true;
   fields.get('#rp-name').value = 'Moonlit Celebration';
   fields.get('#rp-notes').value = 'New events and character improvements';
-  fields.get('#rp-week').value = '5';
-  fields.get('#rp-livestream').checked = true;
   assert.equal(refreshReleasePlanEditor(), true);
   assert.match(fields.get('#release-plan-preview').innerHTML, /Release package · v1\.0\.1/);
-  assert.match(fields.get('#release-plan-preview').innerHTML, /Livestream enabled/);
-  assert.equal(state.cash, before.cash, 'editing a draft is never a purchase');
+  assert.equal(state.cash, before.cash, 'draft preview never charges the studio');
   mc(0);
   assert.equal(state.releasePlans.length, 1);
-  assert.equal(state.releasePlans[0].name, 'Moonlit Celebration');
-  assert.equal(state.releasePlans[0].livestream, true);
-  assert.equal(state.releasePlans[0].targetWeek, 5);
-  assert.deepEqual(state.releasePlans[0].contentKeys, ['u:1']);
-  assert.equal(state.releases.length, 0, 'draft does not create a version');
-  const page = releasePlannerScreen();
-  assert.match(page, /v1\.0\.1/);
-  assert.match(page, /Developer livestream/);
-  assert.match(page, /Edit package/);
-  assert.equal(openReleasePlanEditor(state.releasePlans[0].id), true);
-  assert.equal(fields.get('#rp-livestream').checked, true);
-  fields.get('#rp-livestream').checked = false;
+  const release = state.releasePlans[0];
+  assert.equal(release.name, 'Moonlit Celebration');
+  assert.equal(release.livestream, false);
+  assert.equal(release.targetWeek, null);
+  assert.equal(release.bannerChoice, null);
+  assert.deepEqual(release.contentKeys, ['u:1']);
+  assert.equal(openReleaseSchedule(release.id), false);
+  assert.equal(toggleReleaseLivestream(release.id, true), false);
+  passQA(state, release);
+  assert.match(releasePlannerScreen(), /Include banners with this release/);
+  assert.equal(toggleReleaseLivestream(release.id, true), true);
+  assert.equal(release.livestream, true);
+  assert.equal(chooseReleaseBanners(release.id, false), true);
+  assert.equal(openReleaseSchedule(release.id), true);
+  fields.get('#release-target-week').value = '5';
   mc(0);
-  assert.equal(state.releasePlans[0].livestream, false);
+  assert.equal(release.targetWeek, 5);
+  assert.equal(releaseReadiness(state, release).qaPassed, true);
+  assert.equal(openReleasePlanEditor(release.id), true);
+  assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"/);
+  fields.get('#rp-name').value = 'Moonlit Celebration II';
+  mc(0);
+  assert.equal(release.name, 'Moonlit Celebration II');
+  assert.equal(release.targetWeek, 5);
+  assert.equal(release.livestream, true);
+  assert.equal(releaseReadiness(state, release).qaPassed, true);
 });

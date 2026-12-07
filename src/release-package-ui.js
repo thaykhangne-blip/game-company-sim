@@ -1,8 +1,7 @@
-import { esc, $f } from './utils.js';
+import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, contentOptions, bannerOptions, week, version,
-  livestream
+  plan, token, refresh, contentOptions, version
 }) {
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
@@ -13,7 +12,7 @@ function releasePackageEditor({
       '<p class="config-caption">Choose one or more planned or completed content items. ' +
       'The same item cannot belong to two active releases.</p>' +
       '<div class="release-selection-options">' + (contentOptions ||
-        '<p class="mu">No content available yet. Develop something first in Live → Projects.</p>') +
+        '<p class="mu">No content available yet. Develop something first in Development → Live Operations → Projects.</p>') +
       '</div><p class="mu">You can also create more content and return to this package later.</p></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> ' +
       'Name this version</legend>' +
@@ -30,33 +29,10 @@ function releasePackageEditor({
       esc(plan?.notes || '') + '</textarea>' +
       '<small>Tell players what is new. Notes appear in the App Store version history.</small>' +
       '</label></div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
-      'Choose release time</legend>' +
-      '<label class="config-field" for="rp-week"><span>In-game release week ' +
-      '<span class="mu">optional until ready</span></span>' +
-      '<input id="rp-week" type="number" min="' + week + '" step="1" value="' +
-      (plan?.targetWeek || '') + '" oninput="' + refresh + '">' +
-      '<small>Current game week: ' + week +
-      '. Publication is manual when the chosen week arrives and release QA passes.</small>' +
-      '</label></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
-      'Livestream announcement <span class="mu">optional</span></legend>' +
-      '<label class="release-stream-toggle" for="rp-livestream">' +
-      '<input type="checkbox" id="rp-livestream" ' +
-      (plan?.livestream ? 'checked ' : '') + 'onchange="' + refresh + '">' +
-      '<span><b>Host a developer livestream when this version releases</b>' +
-      '<small>Broadcast a simulated showcase with about ' +
-        livestream.viewers.toLocaleString('en-US') + ' viewers, +' +
-        livestream.hype + ' temporary community hype, and new timeline reactions. ' +
-        'Costs ' + $f(livestream.cost) + ' at publication, not while planning.</small>' +
-      '</span></label><p class="config-caption">If funds are insufficient at publication, ' +
-      'the release is blocked until you fund the event or switch it off.</p></fieldset>' +
-    '<details class="config-frame release-optional-banners"><summary>Optional: ' +
-      'Include gacha banners</summary><p class="config-caption">Link banner schedules to your update. ' +
-      'They will launch relative to the publication week.</p>' +
-      '<div class="release-selection-options">' + (bannerOptions ||
-        '<p class="mu">No unstarted banners available. Plan banners in Live → Banners.</p>') +
-      '</div></details>' +
+    '<section class="config-frame release-after-qa"><h3>Next: Release QA</h3>' +
+      '<p class="config-caption">Complete every selected content pipeline, then pass release QA. ' +
+      'Only afterward can you choose the release week, include banners and schedule a developer livestream. ' +
+      'Changing this package’s content after QA resets the QA gate and release setup.</p></section>' +
     '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
 }

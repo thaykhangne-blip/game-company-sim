@@ -343,9 +343,10 @@ function overviewTasks({ embedded = false } = {}) {
 function developmentNav() {
   const ui = normalizeNavigation();
   const pending = pendingDesignTabs(runtime.S);
-  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.filter(([key]) => runtime.S.ph === 3 ? !['banners','updates'].includes(key) : key !== 'live').map(([key, label]) =>
+  if (runtime.S.ph === 3) return '';
+  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.map(([key, label]) =>
     '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
-    (pending[key === 'live' ? 'live' : key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key === 'live' ? 'live' : key] + ' design approval(s) required" ' : '') +
+    (pending[key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key] + ' design approval(s) required" ' : '') +
     'onclick="selectDevelopmentTab(\'' + key + '\')">' + label + pendingMark(pending[key]) + '</button>').join('') + '</nav>';
 }
 function developmentSummary() {
@@ -529,11 +530,68 @@ function developmentOverview() {
 }
 
 
+function developmentArchive() {
+  const state = runtime.S, game = state.g || {}, gacha = state.gacha || {};
+  const shippedRoster = (state.items || []).filter(item => item.done && !item.releasePending);
+  const summary = ASP.map(([key, name, icon]) => {
+    const quality = Number.isFinite(state.q?.[key]) ? Number(state.q[key].toFixed(1)) + ' / 5' : 'Not recorded';
+    const investment = state.inv?.[key] == null ? 'Not recorded' : INV[state.inv[key]]?.[0] || 'Not recorded';
+    return '<div class="development-archive-aspect"><span>' + icon + ' ' + esc(name) +
+      '</span><b>' + esc(quality) + '</b><small>Original investment: ' + esc(investment) + '</small></div>';
+  }).join('');
+  return '<section class="c development-archive-banner" role="note"><div>' +
+    '<h3>Development is read-only after launch</h3><p>The original game concept and production decisions are now archived. ' +
+    'Manage live projects, characters, weapons, improvements, QA, releases and banners from Live Operations.</p></div>' +
+    '<button type="button" class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button></section>' +
+    '<section class="c"><h3>Original game design</h3><div class="workspace-stats">' +
+    '<div><span>Game</span><strong>' + esc(game.n || 'Untitled') + '</strong></div>' +
+    '<div><span>World theme</span><strong>' + esc(gameThemeLabel(game)) + '</strong></div>' +
+    '<div><span>Combat format</span><strong>' + esc(gameMechanicsLabel(game)) + '</strong></div>' +
+    '<div><span>Released roster</span><strong>' + shippedRoster.length + ' members</strong></div></div></section>' +
+    '<section class="c"><h3>Original production quality</h3><div class="development-archive-aspects">' +
+    summary + '</div></section>' +
+    '<details class="c dashboard-drawer" data-detail-key="development:archived-economy"><summary>Original gacha and roster framework</summary>' +
+    '<div class="workspace-stats"><div><span>Pull cost</span><strong>' + esc(gacha.cost ?? '—') +
+    '</strong></div><div><span>5-star rate</span><strong>' + esc(gacha.rate ?? '—') +
+    '%</strong></div><div><span>Currency</span><strong>' + esc(gacha.currency || 'Not configured') +
+    '</strong></div></div><p class="mu">For new characters or weapons, use Live Operations → Roster.</p>' +
+    '<div class="development-archive-roster">' +
+    (shippedRoster.length ? shippedRoster.slice(0, 30).map(item => '<span>' + esc(item.n || 'Unnamed') +
+      ' · ' + esc(item.r) + '★ ' + (item.t?.[1] === 'w' ? 'weapon' : 'hero') + '</span>').join('') :
+      '<p class="mu">No historical roster recorded.</p>') + '</div></details>';
+}
+
+function liveRosterScreen() {
+  const state = runtime.S;
+  if (state.ph !== 3) return V.ros();
+  const active = (state.items || []).filter(item => !item.done || item.releasePending);
+  const published = (state.items || []).filter(item => item.done && !item.releasePending);
+  const characters = active.filter(item => item.t?.[1] === 'c');
+  const weapons = active.filter(item => item.t?.[1] === 'w');
+  return '<section class="c"><div class="workspace-header"><div><h3>Character &amp; weapon studio</h3>' +
+    '<p class="mu">Commission characters and signature weapons, finish their stages, then package completed work into a release.</p></div>' +
+    '<span class="research-status">' + active.length + ' active · ' + published.length + ' released</span></div>' +
+    '<div class="workspace-stats"><div><span>Characters in pipeline</span><strong>' + characters.length +
+    '</strong></div><div><span>Weapons in pipeline</span><strong>' + weapons.length +
+    '</strong></div><div><span>Awaiting release</span><strong>' + active.filter(item => item.releasePending).length +
+    '</strong></div></div><div class="roster-commission-list">' + rosterCtl() + '</div></section>' +
+    '<section class="c"><h3>Active roster development</h3>' +
+    (active.length ? '<div class="g roster-grid">' +
+      active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
+      '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') + '</section>' +
+    '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
+    published.length + ')</summary>' + (published.length ?
+      '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :
+      '<p class="mu">Released heroes and weapons appear here.</p>') + '</details>';
+}
+
 function developmentScreen() {
+  if (runtime.S.ph === 3) return '<header class="workspace-header"><div><h2>Development archive</h2>' +
+    '<p class="mu">View the original game design. All live production now takes place in Live Operations.</p></div>' +
+    '<span class="workspace-phase">Read-only</span></header>' + developmentArchive();
   const { devTab } = normalizeNavigation();
   let content;
   if (devTab === 'overview') content = developmentOverview();
-  else if (devTab === 'live') content = liveScreen();
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
@@ -543,6 +601,7 @@ function developmentScreen() {
 }
 const V={
 dev:developmentScreen,
+live:liveScreen,
 ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Starting roster requirement: 3 developed 5★ characters and 5 developed 4★ characters; weapons do not count. Current: '+esc(launchRosterSummary(launchRosterStatus(runtime.S)))+'. Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
 ban:bannerScreen,
 finance:financeScreen,
@@ -552,8 +611,8 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.5 · Unified studio management</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.6 · Live studio management</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -583,12 +642,13 @@ function R() {
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
-  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0);
+  const livePending = runtime.S.ph === 3 ? pending.live || 0 : 0;
+  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending : 0;
+    const alert = key === 'dev' ? devPending : key === 'live' ? livePending : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
-      (alert ? 'aria-label="' + 'Development' +
+      (alert ? 'aria-label="' + (key === 'live' ? 'Live Operations' : 'Development') +
         ': design approval required" title="' + alert + ' design approval(s) required" ' : '') +
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
@@ -626,4 +686,4 @@ setNavigationRenderer(() => {
   if (main) main.scrollTop = 0;
 });
 
-export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentScreen, V, TABS, splash, R };
+export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
