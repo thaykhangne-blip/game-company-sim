@@ -69,7 +69,8 @@ function updatePipeline(update) {
         'No active production stages are available for this update.') + '</p>') + '</section>';
 }
 
-function updatesScreen({ includePlans = true, compact = false, embedded = false } = {}) {
+function updatesScreen({ includePlans = true, compact = false, embedded = false,
+  types = ['patch','event','chapter'], includeFeatures = true } = {}) {
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
@@ -81,11 +82,13 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false 
   const rosterAllowed = canDevelopLive(state, 'roster');
   if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
     ' live-new-projects" data-detail-key="live:new-updates">' +
-    '<summary>New update options · Patches, events, story and features</summary>' +
+    '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
+    (includeFeatures ? ', new features' : '') + '</summary>' +
     '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
-    ['patch','event','chapter'].map(updateCard).join('') + '</div>' + featureCards() + '</details>';
+    types.filter(type => ['patch','event','chapter'].includes(type)).map(updateCard).join('') + '</div>' +
+    (includeFeatures ? featureCards() : '') + '</details>';
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
