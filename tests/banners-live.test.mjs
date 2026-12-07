@@ -1,3 +1,5 @@
+import { planBeforeCommission, enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { cancelReleasePlan } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, MON, RO } from '../src/config.js';
@@ -167,6 +169,7 @@ test('actual update work opens and closes live planning without reopening active
   const balance = state.cash;
   assert.equal(saveBanner(state, { name: 'Locked', pool: [2] }, standard.id).ok, false);
   assert.equal(state.cash, balance);
+  const release = enablePostQABanners(state);
   assert.equal(commissionUpdate('patch'), true);
   assert.equal(bannerPlanningStatus(state).editable, true);
   const started = { s: standard.s, w: standard.w, rate: standard.rate, startedDay: standard.startedDay, hype: standard.hype };
@@ -180,8 +183,10 @@ test('actual update work opens and closes live planning without reopening active
   const update = state.updates.at(-1);
   completeUpdate(state, 'u:' + update.id);
   assert.equal(update.done, true);
+  assert.equal(cancelReleasePlan(state, release.id).ok, true);
   assert.equal(bannerPlanningStatus(state).editable, false);
   assert.equal(saveBanner(state, { name: 'Too late', pool: [1] }, standard.id).ok, false);
+  enablePostQABanners(state);
   assert.equal(commissionUpdate('patch'), true);
   assert.equal(bannerPlanningStatus(state).editable, true);
   assert.equal(saveBanner(state, { name: 'Next update pool', pool: [1, 4] }, standard.id).ok, true);
