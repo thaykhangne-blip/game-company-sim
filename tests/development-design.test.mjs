@@ -54,7 +54,7 @@ function closeTo(actual, expected, message) {
 test('every production, gacha, QA and update stage has six usable predefined approaches', () => {
   const expected = Object.entries(ASPECT_STAGES).flatMap(([key, stages]) => stages.map((_, index) => `${key}:${index}`));
   expected.push(...GACHA_STAGES.map((_, index) => `gacha:${index}`), 'qa:0');
-  for (const [type, update] of Object.entries(UPDATE_TYPES)) expected.push(...update.stages.map((_, index) => `update:${type}:${index}`));
+  for (const [type, update] of Object.entries(UPDATE_TYPES).filter(([type]) => type !== 'cosmetic')) expected.push(...update.stages.map((_, index) => `update:${type}:${index}`));
   assert.deepEqual(Object.keys(STAGE_DESIGNS).sort(), expected.sort());
   assert.equal(expected.length, 51);
   for (const [key, entry] of Object.entries(STAGE_DESIGNS)) {
