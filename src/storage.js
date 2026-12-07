@@ -3,6 +3,7 @@ import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
+import { validSignatureWeapons } from './signature-weapons.js';
 import { migrateReleaseState } from './releases.js';
 import { normalizeSettings } from './settings.js';
 import { normalizeNavigation, selectTab } from './navigation.js';
@@ -78,7 +79,7 @@ function validCoreState(state) {
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
       optional(item.researchSnapshot, validResearchProductionSnapshot))) return false;
-  if (!state.bans.every(validBanner) ||
+  if (!validSignatureWeapons(state) || !state.bans.every(validBanner) ||
       !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state)) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
       !optional(state.lastProcessedWeek, value => integer(value) && value <= Math.floor(state.d / 7) + 1) ||
