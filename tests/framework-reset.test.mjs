@@ -101,7 +101,7 @@ test('first framework setup opens directly and saves the entered categories', t 
   delete state.framework;
   const cash = state.cash;
   frameworkEditor();
-  assert.match(fields.get('#md').innerHTML, /Starting package/);
+  assert.match(fields.get('#md').innerHTML, /Choose a starting set/);
   assert.doesNotMatch(fields.get('#md').innerHTML, /Reset roster and edit/);
   mc(0);
   assert.deepEqual(state.framework.roles, ['Damage', 'Healer']);
