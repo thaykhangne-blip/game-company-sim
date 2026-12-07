@@ -279,7 +279,7 @@ function bannerScreen() {
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
     '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
-    '; eligible edits are free. Rates follow the approved gacha system.</p>' +
+    '; eligible edits are free. Rates use the approved gacha system.</p>' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') + '</section>' +
     bannerCalendarScreen(state, planning) +
     '<details class="c banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
