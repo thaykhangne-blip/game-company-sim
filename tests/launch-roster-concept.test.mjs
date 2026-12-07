@@ -44,6 +44,9 @@ test('game launch cannot skip character rarity minimum even after QA and marketi
   assert.equal(state.ph, 2);
   assert.deepEqual(state, initial);
   state.items.push({ id: 8, t: '4c', r: 4, n: 'Last four star', done: 1, pw: 70 });
+  assert.equal(launchGame(), false, 'character minimum alone cannot bypass mandatory Standard banner');
+  state.bans = [{ id: 1, kind: 'standard', name: 'Opening Standard pool',
+    pool: [1, 2], item: 1, s: state.lw, w: null, rate: .8 }];
   assert.equal(launchGame(), true);
   assert.equal(state.ph, 3);
 });
