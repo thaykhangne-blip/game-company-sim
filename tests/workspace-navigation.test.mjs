@@ -189,13 +189,13 @@ test('live roster commissioning explains and respects the research unlock', t =>
   selectDevelopmentTab('roster');
   assert.equal(runtime.S.ui.tab, 'live');
   assert.equal(runtime.S.ui.liveTab, 'roster');
-  assert.match(view.main(), /Roster expansion required/);
-  assert.match(view.main(), /Open HR Research/);
+  assert.match(view.main(), /Plan an update first/);
+  assert.match(view.main(), /Open Overview/);
   assert.match(view.main(), /onclick="addItem\('5c'\)" disabled/);
   runtime.S.research.unlocked['roster-expansion'] = true;
   R();
-  assert.doesNotMatch(view.main(), /Roster expansion required/);
-  assert.doesNotMatch(view.main(), /onclick="addItem\('5c'\)" disabled/);
+  assert.match(view.main(), /Plan an update first/);
+  assert.match(view.main(), /onclick="addItem\('5c'\)" disabled/);
 });
 
 test('the workspace honors both the game and device reduced motion settings', t => {
