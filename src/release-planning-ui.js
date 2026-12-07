@@ -41,13 +41,15 @@ function planCard(plan) {
   const content = readiness.content || [], missing = readiness.missing || [];
   const canQA = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
-  const canPublish = readiness.ready && readiness.due && scheduled;
+  const stream = livestreamQuote(state, plan.livestream === true);
+  const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
+  const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys);
   const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Release plan #' + plan.id +
-    '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
+    ' · v' + esc(plannedVersion) + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
     '<div class="release-plan-meta"><span>' + content.filter(item => item.ready).length + ' / ' + plan.contentKeys.length + ' content items ready</span><span>' +
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ? 'Release week ' + plan.targetWeek : 'Release week not set') + '</span></div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
@@ -67,7 +69,12 @@ function planCard(plan) {
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
-    '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit plan</button>' +
+    '<p class="mu"><b>Developer livestream:</b> ' +
+      (stream.enabled ? 'On · ' + $f(stream.cost) + ' at publication · +' + stream.hype + ' hype' :
+        'Off · optional. Choose it in Edit package.') + '</p>' +
+    (stream.enabled && state.cash < stream.cost ?
+      '<p class="bad">Not enough studio cash to host the livestream. Add funds or edit the package.</p>' : '') +
+    '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
     '<button class="bt" onclick="openReleaseSchedule(' + plan.id + ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' + (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
