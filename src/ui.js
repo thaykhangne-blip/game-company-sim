@@ -19,6 +19,7 @@ import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
+import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
@@ -61,11 +62,12 @@ function stageView(job, key) {
   }).join('') + '</div>';
 }
 function modal(title, body, buttons, className = '') {
+  const advisorContext = advisorModalContext(body);
   runtime.MB = buttons.map(item => item[1]);
   runtime.modalOpen = true;
   $('#md').hidden = false;
   $('#md').innerHTML = '<div class="' + esc(className) + '" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
-    '<h2 id="modal-title" style="margin-top:0">' + title + '</h2><div>' + body + '</div><p class="modal-actions">' +
+    '<h2 id="modal-title" style="margin-top:0">' + title + '</h2>' + (advisorContext ? advisorToolbar(advisorContext) : '') + '<div>' + body + '</div><p class="modal-actions">' +
     buttons.map((item, index) => '<button class="bt" onclick="mc(' + index + ')">' + item[0] + '</button>').join('') + '</p></div>';
 }
 function mc(index) {
@@ -185,7 +187,7 @@ function team() {
 function invCard(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
   return '<div class="c"><h3>Investment plan</h3><p class="mu">Higher investment raises potential quality and adds development work. Choose each aspect’s budget before production begins.</p>' +
-    selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span><div class="investment-options">' +
+    selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span>' + (runtime.S.ph === 0 ? inlineAdvisor('investment', key) : '') + '<div class="investment-options">' +
       INV.map((level, index) => '<button class="bt ' + (runtime.S.inv[key] === index ? 'on' : '') + '" aria-pressed="' + (runtime.S.inv[key] === index) +
         '" onclick="runtime.S.inv[\'' + key + '\']=' + index + ';R();hud()" ' + (runtime.S.ph ? 'disabled' : '') + '>' + level[0] +
         '<span>' + (level[1] ? $f(level[1]) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
@@ -220,8 +222,8 @@ function aspectContent(aspect) {
 }
 function aspects(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
-  return (aspectKey === 'story' && runtime.S.ph === 0 ? '<section class="c"><h3>Choose your world theme</h3><p class="mu">Choose the setting for your gacha RPG before production begins. The theme affects launch audience fit and locks when production starts.</p>' + conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</section>' : '') +
-    (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
+  return (aspectKey === 'story' && runtime.S.ph === 0 ? '<section class="c"><h3>Choose your world theme</h3><p class="mu">Choose the setting for your gacha RPG before production begins. The theme affects launch audience fit and locks when production starts.</p>' + inlineAdvisor('theme') + conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</section>' : '') +
+    (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + inlineAdvisor('mechanics') + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
     (aspectKey ? '' : gachaCard()) + selected.map(aspectContent).join('');
 }
 function pendingMark(count) {
