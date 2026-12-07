@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { addItem, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan, toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails } from '../src/roster.js';
+import { addItem, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan,
+  refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature,
+  toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails } from '../src/roster.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from '../src/roster-catalog.js';
 import { rosterCard } from '../src/roster-production-ui.js';
 import { validSignatureWeapons } from '../src/signature-weapons.js';
 import { modal, mc, mclose, setup } from '../src/ui.js';
 import { load } from '../src/storage.js';
+import { work } from '../src/simulation.js';
 import { esc, $f } from '../src/utils.js';
 
 const FRAMEWORK = {
@@ -555,12 +558,180 @@ test('unaffordable or incomplete character plans never partially charge or creat
   assert.ok(state.jobs['r:1'].stages.every(stage => stage.approved));
 });
 
-test('weapon commissions keep their existing six-stage configuration flow', t => {
-  const { fields, state } = surfaces(t);
+test('weapon creation now plans and approves all six production stages without another Configure Stage click', t => {
+  const { fields, state, container } = surfaces(t);
   addItem('4w');
   assert.equal(fields.has('#roster-character-plan'), false);
+  assert.match(container.innerHTML, /Plan all 6 development steps/);
+  assert.equal(fields.get('#roster-weapon-plan-option-0').options.length, 6);
+  assert.equal(fields.get('#roster-weapon-plan-priority-0').options.length, 4);
+  const option = ROSTER_PIPELINES.weapon[2].options[1];
+  fields.get('#roster-weapon-plan-option-2').value = option.id;
+  fields.get('#roster-weapon-plan-priority-2').value = 'collector-focus';
+  const budget = state.cash;
+  assert.equal(refreshRosterCommissionPlan(), true);
+  assert.ok(fields.get('#rq').innerHTML.includes($f(RO['4w'][2] + option.cost + 500)));
   mc(0);
   assert.equal(state.items.length, 1);
   assert.equal(state.jobs['r:1'].stages.length, 6);
-  assert.ok(state.jobs['r:1'].stages.every(stage => !stage.approved));
+  assert.ok(state.jobs['r:1'].stages.every(stage => stage.approved));
+  assert.equal(state.jobs['r:1'].stages[2].design.optionId, option.id);
+  assert.equal(state.cash, budget - state.items[0].productionCost);
+  assert.ok(state.jobs['r:1'].stages.every(stage => !stage.qualityTest));
+});
+
+test('one click commissions a 5-star hero plus matching 5-star signature weapon with both complete plans', t => {
+  const { fields, state, container } = surfaces(t);
+  addItem('5c');
+  assert.ok(fields.get('#r-add-signature'));
+  assert.equal(fields.get('#r-add-signature').disabled, false);
+  fields.get('#rn').value = 'Moon & <Knight>';
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#rt').value = state.framework.types[1];
+  fields.get('#r-add-signature').checked = true;
+  assert.equal(toggleHeroSignature('5c'), true);
+  assert.equal(fields.get('#r-hero-signature-details').hidden, false);
+  assert.match(container.innerHTML, /Plan all 6 signature weapon steps/);
+  fields.get('#r-hero-weapon-name').value = 'Silver & <Oath>';
+  fields.get('#r-hero-weapon-function').value = state.framework.functions[1];
+  fields.get('#r-hero-weapon-style').value = 'Mysterious';
+  const heroExtra = ROSTER_PIPELINES.character[0].options[1];
+  const weaponExtra = ROSTER_PIPELINES.weapon[2].options[2];
+  fields.get('#roster-plan-option-0').value = heroExtra.id;
+  fields.get('#roster-paired-plan-option-2').value = weaponExtra.id;
+  fields.get('#r-hero-weapon-complexity').value = '1';
+  const before = ledger(state);
+  assert.equal(refreshRosterCommissionPlan(), true);
+  const heroPrice = RO['5c'][2] + heroExtra.cost;
+  const weaponPrice = RO['5w'][2] * 1.5 + weaponExtra.cost;
+  assert.ok(fields.get('#rq').innerHTML.includes($f(heroPrice + weaponPrice)));
+  assert.match(fields.get('#rq').innerHTML, /2 commissions together/);
+  mc(0);
+  assert.equal(runtime.modalOpen, false);
+  assert.equal(state.iid, before.iid + 2);
+  assert.equal(state.items.length, 2);
+  const [hero, companion] = state.items;
+  assert.equal(hero.t, '5c');
+  assert.equal(companion.t, '5w');
+  assert.equal(hero.r, companion.r);
+  assert.equal(companion.signatureCharacterId, hero.id);
+  assert.equal(companion.type, hero.type);
+  assert.equal(companion.role, state.framework.functions[1]);
+  assert.equal(companion.style, 'Mysterious');
+  assert.equal(companion.productionCost, weaponPrice);
+  assert.equal(hero.productionCost, heroPrice);
+  assert.equal(state.cash, before.cash - heroPrice - weaponPrice);
+  assert.equal(state.jobs['r:' + hero.id].stages.length, 8);
+  assert.equal(state.jobs['r:' + companion.id].stages.length, 6);
+  assert.ok(state.jobs['r:' + hero.id].stages.every(stage => stage.approved));
+  assert.ok(state.jobs['r:' + companion.id].stages.every(stage => stage.approved));
+  assert.ok(state.jobs['r:' + hero.id].stages.every(stage => !stage.qualityTest));
+  assert.ok(state.jobs['r:' + companion.id].stages.every(stage => !stage.qualityTest));
+  assert.equal(validSignatureWeapons(state), true);
+  assert.match(rosterCard(companion), /Signature weapon for Moon &amp; &lt;Knight&gt;/);
+  assert.doesNotMatch(rosterCard(companion), /<Knight>/);
+  assert.equal(state.finance.entries.filter(e => e.category === 'Roster production').length, 2,
+    'the two commissions are separately accounted for without a second click');
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.equal(runtime.S.items[1].signatureCharacterId, hero.id);
+  assert.equal(runtime.S.jobs['r:' + hero.id].stages.length, 8);
+  assert.equal(runtime.S.jobs['r:' + companion.id].stages.length, 6);
+});
+
+test('four-star hero automatically commissions a four-star signature weapon and a suggested name', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4c');
+  fields.get('#rn').value = 'Stella';
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#r-add-signature').checked = true;
+  toggleHeroSignature('4c');
+  assert.equal(fields.get('#r-hero-weapon-name').value, '');
+  const cash = state.cash;
+  mc(0);
+  assert.equal(state.items.length, 2);
+  assert.equal(state.items[0].r, 4);
+  assert.equal(state.items[1].r, 4);
+  assert.equal(state.items[1].n, "Stella's Oath");
+  assert.equal(state.items[1].type, state.items[0].type);
+  assert.equal(state.cash, cash - RO['4c'][2] - RO['4w'][2]);
+  assert.ok(state.jobs['r:' + state.items[1].id].stages.every(stage => stage.approved));
+});
+
+test('invalid or unaffordable bundled commissions are all-or-nothing, and cancel remains safe', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4c');
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#rn').value = 'Riven';
+  fields.get('#r-add-signature').checked = true;
+  toggleHeroSignature('4c');
+  fields.get('#r-hero-weapon-name').value = 'Riven';
+  const unchanged = () => ledger(state);
+  let before = unchanged();
+  mc(0);
+  assert.deepEqual(ledger(state), before);
+  assert.equal(runtime.modalOpen, true);
+  assert.match(fields.get('#roster-commission-error').textContent, /unique signature weapon name/);
+
+  fields.get('#r-hero-weapon-name').value = 'Riven Edge';
+  fields.get('#roster-paired-plan-option-1').value = 'invalid-stage';
+  before = unchanged();
+  mc(0);
+  assert.deepEqual(ledger(state), before);
+  assert.match(fields.get('#roster-commission-error').textContent, /six development-stage/);
+
+  fields.get('#roster-paired-plan-option-1').value = ROSTER_PIPELINES.weapon[1].options[0].id;
+  state.cash = RO['4c'][2];
+  before = unchanged();
+  mc(0);
+  assert.deepEqual(ledger(state), before);
+  assert.match(fields.get('#roster-commission-error').textContent, /Not enough money/);
+  mc(1);
+  assert.deepEqual(ledger(state), before, 'cancel creates neither commission nor a charge');
+});
+
+test('quick presets apply to all stages without opening repeated configure dialogs', t => {
+  const { fields, state } = surfaces(t);
+  addItem('5c');
+  const before = ledger(state);
+  assert.equal(applyRosterCommissionPreset('character', 'collector'), true);
+  for (let i = 0; i < 8; i++) {
+    assert.equal(fields.get('#roster-plan-priority-' + i).value, 'collector-focus');
+  }
+  assert.deepEqual(ledger(state), before);
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#r-add-signature').checked = true;
+  toggleHeroSignature('5c');
+  assert.equal(applyRosterCommissionPreset('paired', 'fast'), true);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(fields.get('#roster-paired-plan-priority-' + i).value, 'fast-delivery');
+  }
+  assert.equal(applyRosterCommissionPreset('paired', 'invalid'), false);
+  assert.equal(applyRosterCommissionPreset('weapon', 'quality'), false);
+  mc(0);
+  assert.equal(state.items.length, 2);
+  assert.ok(state.jobs['r:' + state.items[0].id].stages.every(stage => stage.approved));
+  assert.ok(state.jobs['r:' + state.items[1].id].stages.every(stage => stage.approved));
+});
+
+test('the bundled hero and signature weapon finish work and independent QA without stage configuration', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4c');
+  fields.get('#rn').value = 'Iona';
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#r-add-signature').checked = true;
+  toggleHeroSignature('4c');
+  mc(0);
+  const [hero, signature] = state.items;
+  assert.ok(hero && signature);
+  const afterCommission = state.cash;
+  for (let week = 0; (!hero.done || !signature.done) && week < 100; week++) {
+    state.d += 7;
+    work();
+  }
+  assert.equal(hero.done, 1, 'hero becomes usable without separate stage approvals');
+  assert.equal(signature.done, 1, 'weapon becomes usable without separate stage approvals');
+  assert.equal(state.cash, afterCommission, 'QA completion never bills stage upgrades again');
+  assert.ok(hero.production.stages.every(stage => stage.qualityTest?.status === 'passed'));
+  assert.ok(signature.production.stages.every(stage => stage.qualityTest?.status === 'passed'));
+  assert.equal(validSignatureWeapons(state), true);
 });
