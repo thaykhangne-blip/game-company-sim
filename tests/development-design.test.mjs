@@ -208,13 +208,14 @@ test('unfinished jobs cannot deliver effects and repeated event releases replace
 
 function liveFixture(priorityId, access = 'Earned and purchased', withBanner = true) {
   const state = fresh(3);
+  state.d = 43; // Exercise reception after the six-week satisfaction grace window.
   state.mau = 10000;
   state.sat = 60;
   state.act = withBanner ? 1 : 0;
   state.hype = 50;
   state.gacha = { access, rate: 0.8, cost: 160, mid: 5.1, pity: 90, featured: 50, carry: true };
   state.items = [{ id: 1, n: 'Featured hero', e: '✦', pw: 70, t: '5c', r: 5, done: 1 }];
-  state.bans = withBanner ? [{ id: 1, item: 1, s: 1, w: 3, rate: 0.8 }] : [];
+  state.bans = withBanner ? [{ id: 1, item: 1, s: 7, w: 3, rate: 0.8 }] : [];
   releaseDesigns(state, 'a:gameplay', completedJob('a:gameplay', priorityId));
   live();
   return structuredClone(state);
