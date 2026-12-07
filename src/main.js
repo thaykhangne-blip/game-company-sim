@@ -15,7 +15,8 @@ import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, se
 import { researchTopic } from './training-ui.js';
 import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
-import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner, linkReleaseBanner } from './banner-ui.js';
+import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner, linkReleaseBanner,
+  moveBannerCalendar, resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
@@ -27,7 +28,8 @@ import { marketPeriod } from './market-model.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
-Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner});
+Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
+  moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft});
