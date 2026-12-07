@@ -79,6 +79,25 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.deepEqual(state, before);
 });
 
+test('department staff circles track headcount and office capacity', t => {
+  const { state } = fixture(t);
+  let html = staffScreen();
+  assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, 6);
+  assert.match(html, /role="progressbar" aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"/);
+  assert.match(html, /aria-valuetext="1 of 5 employees" style="--role-fill:20%"/);
+  assert.match(html, /aria-label="Operations engineer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"/);
+  const before = structuredClone(state);
+  staffScreen();
+  assert.deepEqual(state, before, 'rendering must not hire staff or change capacity');
+  assert.equal(upgradeStaffFacility('office'), true);
+  html = staffScreen();
+  assert.match(html, /aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="7" aria-valuenow="1"/);
+  assert.match(html, /aria-valuetext="1 of 7 employees" style="--role-fill:14%"/);
+  assert.equal(hireBaselineEmployee(state, 'des').ok, true);
+  html = staffScreen();
+  assert.match(html, /aria-valuetext="2 of 7 employees" style="--role-fill:29%"/);
+});
+
 test('weekly candidates stay stable during rendering; recruitment charges one fee and adds the selected profile', t => {
   const { state, writes } = fixture(t);
   const cash = state.cash;
