@@ -6,7 +6,7 @@ const DEVELOPMENT_TABS = [
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
   ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
 ];
-const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['history', 'Version history']];
+const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const LIVE_TAB_IDS = ['overview', 'projects', 'releases', 'banners', 'health'];
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
@@ -68,6 +68,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   state.ui.tab = destination.tab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
+  if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(state.ui.liveTab) ? state.ui.liveTab : 'overview');
@@ -114,7 +115,7 @@ function selectDevelopmentTab(key) {
 
 function selectSocialTab(key) {
   const ui = normalizeNavigation();
-  ui.socialTab = SOCIAL_TABS.some(([id]) => id === key) ? key : 'media';
+  ui.socialTab = key === 'history' ? 'reviews' : SOCIAL_TABS.some(([id]) => id === key) ? key : 'media';
   selectTab('social');
 }
 
