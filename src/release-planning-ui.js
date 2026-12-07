@@ -91,7 +91,7 @@ function planCard(plan) {
         '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
         '. At least one valid banner must be linked before publishing.</p>' +
         '<button type="button" class="bt ' + (readiness.bannersReady ? '' : 'on') +
-        '" onclick="selectLiveTab(\'events\')">Open Events & Banners to ' +
+        '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
         (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
       '</fieldset>' +
       '<div class="release-plan-actions"><button class="bt" onclick="openReleaseSchedule(' + plan.id +
