@@ -5,9 +5,11 @@ import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
+import { selectLiveTab } from './navigation.js';
 import {
   availableReleaseContent, previewReleaseVersion, releaseReadiness,
-  saveReleasePlan as savePlan, cancelReleasePlan as cancelPlan,
+  saveReleasePlan as savePlan, setReleaseBannerChoice as chooseBanners, setReleaseLivestream as setStream,
+  cancelReleasePlan as cancelPlan,
   startReleaseQA as beginQA, publishReleasePlan as publishPlan
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
@@ -62,21 +64,53 @@ function planCard(plan) {
     '<section class="release-plan-qa"><div class="release-plan-item-heading"><b>Release QA</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
-    '<p class="mu">' + (readiness.qaPassed ? 'QA is complete. Changing selected content, linked banners, or a linked banner’s pool, type or rate restarts this gate.' :
+    '<p class="mu">' + (readiness.qaPassed ? 'QA is complete. You can now set release banners, week and livestream. Changing the selected content will require QA again; banner adjustments do not reset QA.' :
       qa.status === 'running' ? work(qa.prog) + ' / ' + work(qa.need) + ' engineer work points. Engineers share capacity with other active work.' :
         'Finish all selected content, then run release QA. Required workload: ' + work(qa.need) + ' engineer work points.') + '</p>' +
     (qa.workMultiplier < 1 ? '<p class="ok">Release QA automation: 10% less base QA work. This workload is saved when QA starts.</p>' : '') +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
-    '<p class="mu"><b>Developer livestream:</b> ' +
-      (stream.enabled ? 'On · ' + $f(stream.cost) + ' at publication · +' + stream.hype + ' hype' :
-        'Off · optional. Choose it in Edit package.') + '</p>' +
-    (stream.enabled && state.cash < stream.cost ?
-      '<p class="bad">Not enough studio cash to host the livestream. Add funds or edit the package.</p>' : '') +
+    (readiness.qaPassed ?
+      '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
+      '<h4>Release setup <span class="ok">· QA passed</span></h4>' +
+      '<fieldset class="config-frame release-banner-choice"><legend>Include banners with this release?</legend>' +
+      '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
+      '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
+      '" ' + (readiness.bannerChoice === true ? 'checked ' : '') +
+      'onchange="chooseReleaseBanners(' + plan.id + ',true)"><span>Yes — set up and link banners</span></label>' +
+      '<label class="release-choice-option" for="release-banners-no-' + plan.id + '">' +
+      '<input id="release-banners-no-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
+      '" ' + (readiness.bannerChoice === false ? 'checked ' : '') +
+      'onchange="chooseReleaseBanners(' + plan.id + ',false)"><span>No — release without banners</span></label>' +
+      (readiness.bannerChoice === null ? '<p class="bad">Required choice: select Yes or No before publishing.</p>' : '') +
+      (readiness.bannerChoice === true ?
+        '<div class="release-banner-task"><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
+        (readiness.bannersReady ? '✓ Banner setup complete' : '! Banner setup pending') +
+        '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
+        '. At least one valid banner must be linked before publishing.</p>' +
+        '<button type="button" class="bt ' + (readiness.bannersReady ? '' : 'on') +
+        '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
+        (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
+      '</fieldset>' +
+      '<div class="release-plan-actions"><button class="bt" onclick="openReleaseSchedule(' + plan.id +
+      ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' +
+      '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
+      '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
+      ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
+      '<span><b>Host a developer livestream</b><small>' +
+      (stream.enabled ? $f(stream.cost) + ' at publication · +' + stream.hype + ' hype' :
+        'Optional showcase after QA. No cost unless enabled.') +
+      '</small></span></label></div>' +
+      (stream.enabled && state.cash < stream.cost ?
+        '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
+      '</section>' :
+      '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
+      '<p class="mu">Pass release QA before choosing banners, a release week or livestream.</p>' +
+      '<button class="bt" type="button" disabled>Choose release week</button></section>') +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
-    '<button class="bt" onclick="openReleaseSchedule(' + plan.id + ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' +
-    '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' + (canPublish ? '' : ' disabled') + '>Publish release</button>' +
+    '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
+    (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
     '<p class="mu release-plan-message">' + (canPublish ? 'Ready to publish now. Publication applies this content’s effects and research rewards once.' :
       esc(readiness.reason || 'Finish content, pass release QA and choose a release week before publishing.')) +
@@ -149,12 +183,11 @@ function editablePlan(id) {
 }
 
 function readPlanDraft(session) {
-  const name = $('#rp-name')?.value, notes = $('#rp-notes')?.value, week = $('#rp-week')?.value;
-  if (typeof name !== 'string' || typeof notes !== 'string' || typeof week !== 'string') return null;
-  return { name, notes, livestream: $('#rp-livestream')?.checked === true,
-    targetWeek: week.trim() ? Number(week) : null,
-    contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked).map(content => content.key),
-    bannerIds: session.banners.filter(banner => $('#rp-banner-' + banner.id)?.checked).map(banner => banner.id) };
+  const name = $('#rp-name')?.value, notes = $('#rp-notes')?.value;
+  if (typeof name !== 'string' || typeof notes !== 'string') return null;
+  return { name, notes,
+    contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked)
+      .map(content => content.key) };
 }
 
 function openReleasePlanEditor(id, selectedKey) {
@@ -165,9 +198,6 @@ function openReleasePlanEditor(id, selectedKey) {
   const candidates = availableReleaseContent(state);
   session.content = [...candidates, ...selected.filter(key => !candidates.some(content => content.key === key)).map(key =>
     ({ key, name: key, type: 'missing', ready: false, remaining: 0, need: 0, prog: 0, reservedBy: plan.id, missing: true }))];
-  session.banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan?.bannerIds?.includes(banner.id) ||
-    !Number.isFinite(banner.startedDay) && (bannerState(state, banner) === 'scheduled' ||
-      plansOf(state).some(entry => entry.id === banner.releasePlanId && entry.status === 'cancelled')));
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
   const contentOptions = session.content.map((content, index) => {
     const reserved = content.reservedBy != null && content.reservedBy !== plan?.id;
@@ -178,17 +208,9 @@ function openReleasePlanEditor(id, selectedKey) {
       (content.missing ? 'Remove this missing selection' : content.ready ? 'Production complete' : work(content.remaining) + ' work points remain') + '</span></span>' +
       (reserved ? '<small>Reserved by ' + esc(owner?.name || 'another release plan') + '.</small>' : '') + '</span></label>';
   }).join('');
-  const bannerOptions = session.banners.map(banner => {
-    const owner = plansOf(state).find(entry => activePlan(entry) && entry.id !== plan?.id && entry.bannerIds?.includes(banner.id));
-    return '<label class="release-selection-option" for="rp-banner-' + banner.id + '"><input id="rp-banner-' + banner.id + '" type="checkbox"' +
-      (plan?.bannerIds?.includes(banner.id) ? ' checked' : '') + (owner ? ' disabled' : '') + ' onchange="' + refresh + '"><span><b>' +
-      esc(banner.name || 'Banner #' + banner.id) + '</b><span class="release-selection-meta"><span>Currently planned for week ' + banner.s + '</span><span>' +
-      (banner.kind === 'standard' ? 'Permanent' : banner.w + ' weeks') + '</span></span>' +
-      (owner ? '<small>Reserved by ' + esc(owner.name) + '.</small>' : '') + '</span></label>';
-  }).join('');
   const body = releasePackageEditor({
-    plan, token: session.token, refresh, contentOptions, bannerOptions,
-    week: wk(), version: previewReleaseVersion(state, selected), livestream: livestreamQuote(state, true)
+    plan, token: session.token, refresh, contentOptions,
+    version: previewReleaseVersion(state, selected)
   });
   modal(plan ? 'Edit release plan' : 'Draft a release', body, [['Save draft', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
@@ -205,25 +227,20 @@ function refreshReleasePlanEditor(token) {
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
   const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0);
   const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0);
-  const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) || !sameSelection(draft.bannerIds, session.plan.bannerIds));
+  const qaReset = !!session.plan && !sameSelection(draft.contentKeys, session.plan.contentKeys);
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
   const version = previewReleaseVersion(runtime.S, draft.contentKeys);
-  const stream = livestreamQuote(runtime.S, draft.livestream);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
   const preview = $('#release-plan-preview');
   if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div></div>' +
-    '<p class="mu">' + (draft.targetWeek == null ? 'Release week can be chosen after the draft is saved.' : 'Target: week ' + draft.targetWeek + '. Publication remains manual.') + '</p>' +
-    '<p class="' + (stream.enabled ? 'ok' : 'mu') + '">' +
-      (stream.enabled ? 'Livestream enabled: ' + stream.cost.toLocaleString('en-US') +
-        ' studio cash on publication · +' + stream.hype + ' hype · ' +
-        stream.viewers.toLocaleString('en-US') + ' simulated viewers.' :
-        'Livestream not included. No event cost or extra publicity.') + '</p>' +
-    '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ? 'Saving these content or banner selection changes will reset release QA.' :
-      'Changing selected content, linked banners, or a linked banner’s pool, type or rate resets release QA. Editing notes, name or target week keeps completed QA.') + '</p>';
+    '<p class="mu">After the selected content passes release QA, choose banners, publication week and optional livestream.</p>' +
+    '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
+      'Changing selected content will reset release QA and clear previous release setup.' :
+      'Changing the release name or notes preserves QA. Banners are configured separately after QA.') + '</p>';
   modalError('');
   return true;
 }
@@ -243,11 +260,13 @@ function saveReleasePlanEditor() {
 function openReleaseSchedule(id) {
   const checked = editablePlan(id);
   if (!checked.ok || !checked.plan) return planFeedback(checked.ok ? { ok: false, error: 'Choose an existing release plan.' } : checked, '');
+  if (!releaseReadiness(runtime.S, checked.plan).qaPassed)
+    return planFeedback({ ok: false, error: 'Pass release QA before setting a release week.' }, '');
   const session = makeSession('schedule', checked.plan), plan = checked.plan;
   const body = '<div id="release-schedule-editor" class="config-form" data-release-session="' + session.token + '"><p class="design-brief">' + esc(plan.name) +
     '</p><fieldset class="config-frame"><legend>Publication week</legend><label class="config-field" for="release-target-week"><span>Target week</span><input id="release-target-week" type="number" min="' +
     wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Publish explicitly on or after the target week, once all content and release QA are complete.</small></label></fieldset>' +
-    '<p class="config-caption">Changing the target week preserves QA. Linked banners move together; a late publication shifts the lineup to the actual release week.</p>' +
+    '<p class="config-caption">The chosen week preserves passed QA. Linked banners move with the release; a late publication shifts their dates together.</p>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
   modal('Schedule release', body, [['Save release week', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
@@ -268,7 +287,24 @@ function saveReleaseSchedule() {
   if (!result.ok) return modalError(result.error || 'This release week could not be saved.');
   releaseModalSession = null;
   mclose();
-  return planFeedback(result, 'Release scheduled for week ' + targetWeek + '. Publish it explicitly after QA passes and that week arrives.');
+  return planFeedback(result, 'Release scheduled for week ' + targetWeek + '. Publish it explicitly when the week arrives and the banner checklist is complete.');
+}
+
+function chooseReleaseBanners(id, include) {
+  const result = chooseBanners(runtime.S, id, include);
+  if (!planFeedback(result, include ? 'Banner setup selected. Create and link your lineup before release.' :
+    'Banners skipped. Set a release week before publishing.')) return false;
+  if (include) {
+    runtime.S.ui ||= {};
+    runtime.S.ui.releaseBannerPlanId = id;
+    selectLiveTab('banners');
+  } else if (runtime.S.ui?.releaseBannerPlanId === id) delete runtime.S.ui.releaseBannerPlanId;
+  return true;
+}
+
+function toggleReleaseLivestream(id, enabled) {
+  return planFeedback(setStream(runtime.S, id, enabled),
+    enabled ? 'Livestream selected for release.' : 'Livestream turned off.');
 }
 
 function startReleasePlanQA(id) {
@@ -284,4 +320,5 @@ function cancelReleasePlanDraft(id) {
 }
 
 export { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
-  startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft };
+  startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
+  toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft };
