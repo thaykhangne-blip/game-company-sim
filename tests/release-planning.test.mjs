@@ -4,9 +4,11 @@ import { ASP } from '../src/config.js';
 import { createRosterJob } from '../src/roster-production.js';
 import { stageCatalog } from '../src/design.js';
 import { initialLaunchRelease } from '../src/releases.js';
+import { initialFinance } from '../src/finance-model.js';
+import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
 import { finishReleaseQATest } from '../src/quality.js';
-import { availableReleaseContent, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
+import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
   completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
   reconcileReleasePlanning, validReleasePlanningState } from '../src/release-planning.js';
 
@@ -305,4 +307,96 @@ test('validation rejects corrupt planner data while old saves and historical mis
   const before = JSON.stringify(state);
   availableReleaseContent(state); releaseReadiness(state, plan); validReleasePlanningState(state);
   assert.equal(JSON.stringify(state), before, 'render-time helpers are read-only');
+});
+
+
+test('release packages auto-number versions from selected content without reserving version IDs at draft time', () => {
+  const state = fixture();
+  addUpdate(state, 1, 'patch', true);
+  addUpdate(state, 2, 'feature', false);
+  assert.equal(previewReleaseVersion(state, []), '1.0.1');
+  assert.equal(previewReleaseVersion(state, ['u:1']), '1.0.1');
+  assert.equal(previewReleaseVersion(state, ['u:2']), '1.1.0');
+  assert.equal(previewReleaseVersion(state, ['u:1','u:2']), '1.1.0');
+  const before = JSON.stringify(state);
+  const plan = draft(state, ['u:1','u:2'], { name: 'The chosen name' });
+  assert.equal(plan.name, 'The chosen name');
+  assert.equal(plan.version, undefined, 'only publication assigns an actual version');
+  assert.equal(previewReleaseVersion(state, plan.contentKeys), '1.1.0');
+  assert.equal(state.releases.length, 1);
+  assert.equal(state.releases[0].version, '1.0.0');
+});
+
+test('optional livestream costs money and raises community hype exactly once when publishing', () => {
+  const state = fixture();
+  state.posts = [];
+  state.socialPostId = 0;
+  state.finance = initialFinance(state);
+  const key = 'u:1';
+  addUpdate(state, 1, 'patch', true);
+  hold(state, key);
+  const plan = draft(state, [key], { name: 'Crescent Festival', livestream: true,
+    targetWeek: Math.floor(state.d / 7) + 1 });
+  const original = structuredClone(state);
+  assert.equal(plan.livestream, true);
+  assert.ok(livestreamQuote(state, true).viewers >= 600);
+  assert.equal(livestreamQuote(state, false).cost, 0);
+  assert.deepEqual(state, original, 'drafting a livestream does not pay or create posts');
+  passQA(state, plan);
+  state.d += 7;
+  const cash = state.cash, beforePosts = state.posts.length;
+  const result = publishReleasePlan(state, plan.id);
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.release.version, '1.0.1');
+  assert.equal(result.release.name, 'Crescent Festival');
+  assert.equal(plan.livestreamHosted, true);
+  assert.equal(result.release.livestream, true);
+  assert.ok(result.release.livestreamViewers > 0);
+  assert.equal(state.cash, cash - LIVESTREAM_COST);
+  assert.equal(state.posts.length, beforePosts + 1);
+  assert.match(state.posts[0].t, /Crescent Festival/);
+  assert.match(state.posts[0].t, /1\.0\.1/);
+  assert.equal(state.socialPublicity.hype, 14);
+  assert.equal(state.finance.entries.filter(entry => entry.category === 'Live marketing').length, 1);
+  assert.equal(state.finance.entries.find(entry => entry.category === 'Live marketing').amount, -LIVESTREAM_COST);
+  assert.equal(publishReleasePlan(state, plan.id).ok, false, 'publishing again is rejected');
+  assert.equal(state.cash, cash - LIVESTREAM_COST, 'no double spending');
+  assert.equal(state.posts.length, beforePosts + 1, 'no duplicate livestream posts');
+  assert.equal(validReleasePlanningState(state), true);
+});
+
+test('unaffordable livestream blocks publication atomically and can be turned off without resetting QA', () => {
+  const state = fixture();
+  state.posts = [];
+  state.socialPostId = 0;
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { livestream: true, targetWeek: Math.floor(state.d / 7) + 1 });
+  passQA(state, plan);
+  state.d += 7;
+  state.cash = LIVESTREAM_COST - 1;
+  const before = JSON.stringify(state);
+  const blocked = publishReleasePlan(state, plan.id);
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /funds|livestream/i);
+  assert.equal(JSON.stringify(state), before, 'failed livestream cannot partially publish work, rewards, or versions');
+  const changed = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: plan.contentKeys, bannerIds: [], targetWeek: plan.targetWeek,
+    livestream: false }, plan.id);
+  assert.equal(changed.ok, true, changed.error);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true, 'changing marketing preference keeps QA passed');
+  assert.equal(publishReleasePlan(state, plan.id).ok, true);
+  assert.equal(state.posts.length, 0);
+  assert.equal(state.cash, LIVESTREAM_COST - 1);
+});
+
+test('livestream input validates booleans and historic release saves remain optional', () => {
+  const state = fixture();
+  addUpdate(state);
+  assert.equal(saveReleasePlan(state, { name: 'Bad preference', notes: '',
+    contentKeys: ['u:1'], targetWeek: 4, livestream: 'yes' }).ok, false);
+  const older = draft(state, ['u:1']);
+  assert.equal(older.livestream, false);
+  delete older.livestream;
+  assert.equal(validReleasePlanningState(state), true, 'old plans with no livestream field remain valid');
 });
