@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -153,7 +154,7 @@ test('research-locked commissions cannot charge cash, create work or allocate id
     updates: state.updates, iid: state.iid, updateId: state.updateId, points: state.research.points }, before);
   assert.equal(canDevelopLive(state, 'patch'), true);
   commissionUpdate('patch');
-  assert.equal(state.cash, before.cash - UPDATE_TYPES.patch.cost);
+  assert.equal(state.cash, before.cash - developmentCost(state, UPDATE_TYPES.patch.cost));
   const patch = state.updates.at(-1);
   finish(state, 'u:' + patch.id);
   assert.equal(state.research.points, 50);
