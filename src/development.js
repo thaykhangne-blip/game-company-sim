@@ -23,7 +23,7 @@ const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
 const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
 const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+effects.facilityUpkeep+
- (runtime.S.ph==3?runtime.S.mau*C.server*effects.serverCostMultiplier:0)};
+ (runtime.S.ph==3?(runtime.S.mau*C.server + 250 * Math.pow(1.16, Math.min(25,Math.floor(runtime.S.d/336)))) * Math.pow(1.13,Math.min(25,Math.floor(runtime.S.d/336))) * effects.serverCostMultiplier:0)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
 const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
 const launchRosterReady=()=>launchRosterStatus(runtime.S).ready;
