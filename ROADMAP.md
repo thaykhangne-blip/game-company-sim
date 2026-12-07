@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.9.2 — One-step roster commissioning and paired signature weapons**.
+Current version: **0.9.3 — Game advisors, version packaging, QA readiness and simulated critics**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -45,6 +45,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.9.0 | Introduce full Finance workspace with daily categorized sales, weekly payroll/server/facility costs, hiring, production, marketing and banner expenses, refunds, bounded persistent transactions, monthly/yearly profit and loss reporting, reserve deposits/withdrawals and 2% APR weekly savings interest (without changing default game economy); add deterministic fictional rivals, per-game-year studio rankings, competitor release calendars with day/month/year controls and changing consumer trends; launch separate Live Operations tab with command center, projects, QA/release planner, banners and player health; preserve legacy route/save migration and backend stage/QA locks; verify regression coverage, document simulated time model and limitations |
 | 0.9.1 | Combine all eight character-production Configure Stage decisions with the 4★/5★ hero commission form. Offer each stage’s six approaches and four priorities in compact expandable selectors with live descriptions, total scope and upfront fees; validate and commit all new character stages atomically while preserving work, staffing and QA. |
 | 0.9.2 | Extend all-stage commission approval to new 4★/5★ weapons (six stages); add one-click Balanced / Gameplay / Collector / Faster presets to all roster commission planners; in hero creation, offer an optional same-rarity, weapon-type-matched signature weapon with editable name, function, style, detail, extras and a separate six-stage plan. One confirmation validates both unique items and total affordability, creates two independent linked production jobs with no further stage configuration, records separate item charges, preserves sequential QA and save compatibility, and rejects invalid/poorly funded bundles atomically. |
+| 0.9.3 | Add hireable/trainable Game advisors, skill-sensitive deterministic local configuration recommendations and preview/apply controls; add required final QA readiness circle during post-production only, removing the Development Updates circle; streamline Live Operations around packaging multiple content pipelines into the next automatically generated version, with player-chosen title, notes, release week, QA and optional paid developer livestream boosting simulated community hype; move all release history into the App Store listing, remove the standalone History subtab with legacy-route migration, and add a fictional Metacritic-style per-release critic review/rating page and user score. Preserve existing content/release QA, paid choices, research and save protections; test the updated flows and UI. |
 
 ## v0.8.26 follow-up — Theme setup placement
 
@@ -52,15 +53,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 
 ## Current checkpoint
 
-**Current development increment: v0.8.26.** The earlier v0.8.21 six-increment batch is complete. Subsequent v0.8.22–v0.8.25 changes streamlined Economy, production readiness and the dashboard. This increment enforces a complete eight-character launch roster and moves theme and gameplay-type choices into pre-production while preserving older saves.
-
-**Historical checkpoint from v0.8.21:** The final application passes 352 automated tests and syntax checks for 83 JavaScript files. Training separates research, named staff and facilities. Skills affect shared work capacity; training takes two weekly work cycles; operations and marketing provide capped business effects. QA labs reduce actual testing risk while research preserves the committed workload. Existing saves migrate without extra hiring charges or repeated income, payroll, rewards or training completion.
-
-The preceding increments are merged in PRs [#31](https://github.com/thaykhangne-blip/game-company-sim/pull/31), [#32](https://github.com/thaykhangne-blip/game-company-sim/pull/32), [#33](https://github.com/thaykhangne-blip/game-company-sim/pull/33), [#34](https://github.com/thaykhangne-blip/game-company-sim/pull/34) and [#35](https://github.com/thaykhangne-blip/game-company-sim/pull/35). This increment completes staff development and studio growth.
-
-Two multi-release simulations verify affordable operation. The four-release scenario uses the real daily clock and a $250,000 post-production reserve over 224 days; it retains at least $223,000 and ends with $979,896 after $278,002 in payroll/server costs. It reconciles every day's purchases and cash, preserves deterministic save continuation and awards exactly 96 RP once. The same scenario remains stable after individual staff integration. Wider strategy balancing remains ongoing.
-
-Browser verification remains uncompleted: the available local Chromium launcher and Playwright cache lack a browser binary. Automated DOM checks are reported separately and do not establish responsive layout or animation behavior in a real browser.
+**Current development increment: v0.9.3.** Studio finance, market simulation, named staffing, streamlined roster commissioning, and Live Operations are in place. This increment adds game advisor recruitment and deterministic skill-based guidance, streamlines next-version packaging and optional livestream marketing, integrates app version history into App Store, introduces fictional critic reviews, and clarifies Development readiness with a post-production QA circle and no Updates circle. Automated regression and CI status belong in the associated pull request; browser visual testing should still be completed.
 
 ## Proposed next stages
 
