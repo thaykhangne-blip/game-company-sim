@@ -1,5 +1,5 @@
 import { runtime, wk } from './state.js';
-import { $, esc } from './utils.js';
+import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
