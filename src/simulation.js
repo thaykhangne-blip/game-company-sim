@@ -9,9 +9,9 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, processScheduledReleases } from './release-planning.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
-import { activeBanners, availableBannerPool } from './banners.js';
+import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
@@ -76,7 +76,7 @@ function work() {
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
-      if (result.ok) news('✔ Release QA passed. Choose a release week and publish from Development → Updates.');
+      if (result.ok) news('✔ Release QA passed. Choose the publication week in Live Operations → Release Planner to schedule automatic publication.');
       continue;
     }
     if (!qualityJobReady(job)) continue;
@@ -241,7 +241,7 @@ function week(){
  const staffWeek=advanceStaffWeek(runtime.S);
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
- if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
+ if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
@@ -251,7 +251,12 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    const discovered=advanceLiveHealth(runtime.S);
    if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
  }
- if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
+ if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready&&wk()>=runtime.S.lw)launchGame();
+ if(runtime.S.ph===3) {
+   for(const result of processScheduledReleases(runtime.S))
+     news('🚀 Scheduled update published automatically: ' + esc(result.release?.name || result.plan.name) +
+       ' · v' + esc(result.plan.version) + '.');
+ }
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
