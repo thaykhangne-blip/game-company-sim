@@ -587,7 +587,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .live-qa-plan-card>.live-work-bar{margin:8px 0}
 .live-qa-plan-card .workspace-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .new-live-update-form .config-field{display:grid;gap:7px}
-.new-update-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.new-update-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 .new-update-choice{display:flex;align-items:flex-start;gap:10px;cursor:pointer;
   border:1px solid var(--pn2);border-radius:12px;padding:13px;background:var(--pn);min-width:0}
 .new-update-choice:has(input:checked){border-color:var(--brand);
@@ -604,6 +604,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 @media(max-width:620px){
   .live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:800px){.new-update-type-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.new-update-type-grid{grid-template-columns:minmax(0,1fr)}
   .live-content-workspace .workspace-header>.bt{width:100%}}
 
