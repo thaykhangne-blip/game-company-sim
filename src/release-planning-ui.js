@@ -65,7 +65,9 @@ function planCard(plan) {
       '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
       '.</p>' : '') +
-    '<section class="release-plan-qa"><div class="release-plan-item-heading"><b>Release QA</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
+    '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
+    (!readiness.qaPassed && qa.status !== 'running' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +
+    '</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
     '<p class="mu">' + (readiness.qaPassed ? 'QA passed. Choose banners, a release week and an optional livestream.' :

@@ -24,6 +24,8 @@ test('six release readiness circles are in Release Planner, not Overview', t => 
   assert.match(html, /New Features/);
   assert.match(html, /New Characters &amp; Weapons/);
   assert.match(html, /Release QA/);
+  assert.match(html, /data-live-readiness="qa" onclick="openLiveProject\('qa'\)"/);
+  assert.doesNotMatch(html, /onclick="selectLiveTab\('qa'\)"/);
   assert.match(html, /Production readiness · v1\.1\.0/);
   assert.doesNotMatch(html, /readiness-circle-inner"><b>\d+%/);
   assert.doesNotMatch(html, /--readiness-progress:/);
@@ -106,7 +108,7 @@ test('readiness rings and progress links route to dedicated Live tabs', t => {
   };
   for (const target of CATEGORIES) {
     assert.equal(openLiveProject('category', 0, target), true);
-    assert.equal(state.ui.liveTab, target);
+    assert.equal(state.ui.liveTab, target === 'qa' ? 'releases' : target);
   }
   state.updates = [{ id: 3, type: 'event', name: 'Summer', done: false }];
   assert.equal(openLiveProject('update', 3), true, 'event pipeline opens from its dedicated tab');
