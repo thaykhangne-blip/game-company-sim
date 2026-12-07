@@ -235,7 +235,8 @@ function week(){
  work();social();
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
- for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', 
+ for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
+ if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
