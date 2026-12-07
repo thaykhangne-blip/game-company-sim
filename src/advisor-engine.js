@@ -1,0 +1,218 @@
+// Local, deterministic strategy AI for the studio simulator. It never calls
+// a remote service or alters cash, jobs or saved settings when consulted.
+// Advice combines game quality, audience trends, time, cost and advisor skill.
+import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
+import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
+import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
+import { MARKET_STUDIOS, marketTrend } from './market-model.js';
+import { MARKETING_CAMPAIGNS, quoteMarketingCampaign } from './marketing.js';
+import { INV, UPDATE_TYPES, PACKAGES } from './config.js';
+
+const finite = n => typeof n === 'number' && Number.isFinite(n);
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const hash = text => {
+  let value = 2166136261;
+  for (const char of text) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
+  return value >>> 0;
+};
+function advisorStatus(state) {
+  const employees = Array.isArray(state?.staff?.employees) ?
+    state.staff.employees.filter(employee => employee.role === 'advisor' &&
+      Number.isInteger(employee.skill) && employee.skill >= 1 && employee.skill <= 5) : [];
+  const ranked = employees.map(employee => ({ id: employee.id, name: employee.name,
+    skill: employee.skill, trained: !!employee.training,
+    effective: Math.max(1, employee.skill - (employee.training ? 1 : 0)) }))
+    .sort((a, b) => b.effective - a.effective || b.skill - a.skill || a.id - b.id);
+  const best = ranked[0] || null;
+  return { hired: !!best, advisor: best, count: ranked.length, skill: best?.effective || 0,
+    level: !best ? 'Not hired' : best.effective >= 5 ? 'Expert' :
+      best.effective >= 4 ? 'Experienced' : best.effective >= 3 ? 'Capable' :
+        best.effective >= 2 ? 'Developing' : 'Junior' };
+}
+function judgement(state, key, skill) {
+  // Junior staff can mistake a compelling pitch for a sound investment.
+  // Higher skills progressively remove this bias; skill 5 is fully deliberate.
+  const maxError = (5 - skill) * 3.25;
+  return ((hash(key + '|' + Math.floor((state?.d || 0) / 28)) % 1001) / 500 - 1) * maxError;
+}
+function financialPressure(state) {
+  const cash = finite(state?.cash) ? Math.max(0, state.cash) : 0;
+  return cash < 30000 ? 3 : cash < 100000 ? 1.8 :
+    cash < 500000 ? 1 : cash < 2_000_000 ? .65 : .4;
+}
+function marketMatch(state, context, id) {
+  const trend = marketTrend(state?.d || 0), text = (context + ':' + id).toLowerCase();
+  const theme = state?.g?.theme || trend.theme;
+  const mechanics = state?.g?.mechanics || trend.mechanics;
+  let value = 0;
+  if (text.includes('story') || text.includes('narrat') || text.includes('origin') ||
+      text.includes('chapter')) value += trend.content === 'chapter' ? 2.5 : 0;
+  if (text.includes('event') || text.includes('season')) value += trend.content === 'event' ? 2.5 : 0;
+  if (text.includes('safety') || text.includes('testing') || text.includes('stabil') ||
+      text.includes('reliab') || text.includes('patch')) value += trend.content === 'patch' ? 2 : 0;
+  if (text.includes('feature') || text.includes('interface')) value += trend.content === 'feature' ? 2 : 0;
+  if (text.includes('action') && mechanics === 'action-rpg') value += 4;
+  if (text.includes('turn') && mechanics === 'turn-based-rpg') value += 4;
+  if ((text.includes('explor') || text.includes('quest')) && mechanics === 'adventure-rpg') value += 4;
+  if ((text.includes('dark') || text.includes('myster')) && theme === 'dark-fantasy') value += 1.2;
+  return value;
+}
+function optionValue(state, type, context, entry) {
+  const { option, priority, cost, work } = entry;
+  const pressure = financialPressure(state);
+  const tempo = state?.ph === 3 ? 9 : 6;
+  const budgetPenalty = cost / 850 * pressure;
+  const workloadPenalty = (work - 1) * tempo;
+  const fit = marketMatch(state, context, option.id);
+  if (type === 'design') {
+    const satFactor = finite(state?.sat) && state.ph === 3 && state.sat < 55 ? 1.45 : 1;
+    const satisfaction = (option.satisfaction + priority.satisfaction) * 13 * satFactor;
+    const sales = (option.sales + priority.sales) * (state?.ph === 3 ? 2.5 : 1.9);
+    return satisfaction + sales + fit - budgetPenalty - workloadPenalty;
+  }
+  const q = Object.fromEntries(['combat', 'polish', 'visuals', 'identity'].map(key =>
+    [key, (option.quality?.[key] || 0) + (priority.quality?.[key] || 0)]));
+  const mechanics = state?.g?.mechanics;
+  const combatWeight = mechanics === 'action-rpg' ? 2.1 : mechanics === 'turn-based-rpg' ? 1.9 : 1.5;
+  const visualsWeight = state?.g?.theme === 'urban' ? 1.7 : 1.45;
+  return q.combat * combatWeight + q.polish * 1.5 +
+    q.visuals * visualsWeight + q.identity * 1.6 + fit - budgetPenalty - workloadPenalty;
+}
+function advisorChoice(state, type, key, options, priorities, budget = state?.cash ?? 0) {
+  const status = advisorStatus(state);
+  if (!status.hired || !Array.isArray(options) || !Array.isArray(priorities)) return null;
+  const costLimit = Math.max(0, finite(budget) ? budget : 0);
+  const candidates = [];
+  for (const option of options) for (const priority of priorities) {
+    const cost = (option.cost || 0) + (priority.cost || 0);
+    if (cost > costLimit || !finite(cost) || !finite(option.work) || !finite(priority.work))
+      continue;
+    const entry = { option, priority, cost, work: option.work * priority.work };
+    const value = optionValue(state, type, key, entry);
+    const perceived = value + judgement(state, type + ':' + key + ':' +
+      option.id + ':' + priority.id, status.skill);
+    candidates.push({ ...entry, value, perceived });
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.perceived - a.perceived ||
+    a.cost - b.cost || a.work - b.work || a.option.id.localeCompare(b.option.id));
+  const chosen = candidates[0];
+  const optimum = Math.max(...candidates.map(candidate => candidate.value));
+  return { optionId: chosen.option.id, priorityId: chosen.priority.id,
+    optionName: chosen.option.label, priorityName: chosen.priority.label,
+    cost: chosen.cost, needMultiplier: chosen.work,
+    value: chosen.value, bestValue: optimum,
+    skill: status.skill, level: status.level,
+    accurate: Math.abs(chosen.value - optimum) < 1e-5,
+    reason: (status.skill >= 4 ? 'Compared quality, current audience, production time and cash.' :
+      'An early-career assessment of quality and budget; verify it before committing.') +
+      ' Additional stage fee: $' + chosen.cost.toLocaleString('en-US') + '.' };
+}
+function recommendStage(state, catalogKey, budget) {
+  const catalog = STAGE_DESIGNS[catalogKey];
+  return catalog ? advisorChoice(state, 'design', catalogKey, catalog.options,
+    DESIGN_PRIORITIES, budget) : null;
+}
+function recommendRosterStage(state, kind, index, budget) {
+  const catalog = ROSTER_PIPELINES[kind]?.[index];
+  return catalog ? advisorChoice(state, 'roster', kind + ':' + index,
+    catalog.options, ROSTER_PRIORITIES, budget) : null;
+}
+function recommendRosterPlan(state, kind, budget = state?.cash || 0) {
+  if (!advisorStatus(state).hired || !ROSTER_PIPELINES[kind]) return null;
+  let available = Math.max(0, finite(budget) ? budget : 0);
+  const results = [];
+  for (let index = 0; index < ROSTER_PIPELINES[kind].length; index++) {
+    // Protect the next stages' budget while still allowing selected upgrades.
+    const stepBudget = available / (ROSTER_PIPELINES[kind].length - index);
+    const pick = recommendRosterStage(state, kind, index, stepBudget);
+    if (!pick) return null;
+    results.push(pick);
+    available -= pick.cost;
+  }
+  return { kind, stages: results, extraCost: results.reduce((sum, result) => sum + result.cost, 0),
+    skill: advisorStatus(state).skill,
+    reason: 'All ' + results.length + ' stages are selected together. Review the combined price ' +
+      'and edit any step before commissioning; applying advice never pays for it.' };
+}
+function recommendConcept(state, kind) {
+  const hired = advisorStatus(state);
+  if (!hired.hired) return null;
+  const trend = marketTrend(state?.d || 0);
+  const options = kind === 'theme' ? GAME_THEMES : RPG_TYPES;
+  const desired = kind === 'theme' ? trend.theme : trend.mechanics;
+  const suggested = hired.skill <= 2 ?
+    options[(options.findIndex(option => option.id === desired) + 1) % options.length] :
+    options.find(option => option.id === desired);
+  return suggested ? { id: suggested.id, name: suggested.name,
+    reason: hired.skill >= 3 ?
+      'Current simulated consumer interest favors this direction. Theme and core mechanics lock when production begins.' :
+      'A junior advisor thinks this direction may grow; compare it against the Market trends before deciding.' } : null;
+}
+function recommendInvestment(state, aspect) {
+  if (!advisorStatus(state).hired) return null;
+  const available = Math.max(0, state.cash - Object.entries(state.inv || {})
+    .filter(([key]) => key !== aspect).reduce((sum, [, amount]) =>
+      sum + (INV[amount]?.[1] || 0), 0));
+  const preferred = advisorStatus(state).skill >= 4 ? 2 : advisorStatus(state).skill >= 2 ? 1 : 3;
+  const index = [preferred, 2, 1, 0].find(index => INV[index][1] <= available);
+  return { index, label: INV[index][0], cost: INV[index][1],
+    reason: 'Budget for ' + aspect + ' while reserving the commitments for other game aspects. This choice is charged only when production begins.' };
+}
+function recommendCampaign(state) {
+  if (!advisorStatus(state).hired || !state?.g) return null;
+  const skill = advisorStatus(state).skill;
+  const choices = MARKETING_CAMPAIGNS.map(campaign => quoteMarketingCampaign(state, campaign.id))
+    .filter(q => q.ok && q.cost <= state.cash);
+  choices.sort((a, b) => {
+    const score = q => q.reach / 200 - q.cost / 850 * financialPressure(state) +
+      judgement(state, 'campaign:' + q.campaign.id, skill);
+    return score(b) - score(a);
+  });
+  const chosen = choices[0];
+  return chosen ? { id: chosen.campaign.id, name: chosen.campaign.name, cost: chosen.cost,
+    reach: chosen.reach,
+    reason: 'Estimated audience reach ' + chosen.reach.toLocaleString('en-US') +
+      ' players at a cost of $' + chosen.cost.toLocaleString('en-US') +
+      '. The studio will be charged only if you separately commit this campaign.' } : null;
+}
+function recommendGacha(state) {
+  if (!advisorStatus(state).hired) return null;
+  const skill = advisorStatus(state).skill;
+  const sat = finite(state.sat) ? state.sat : 60;
+  const comfort = state.ph === 3 && sat < 60;
+  const rough = skill <= 2;
+  return { cost: rough ? 200 : comfort ? 130 : 160,
+    rate: rough ? .5 : comfort ? 1.1 : .9,
+    mid: rough ? 4.2 : comfort ? 7.0 : 6.2,
+    pity: rough ? 110 : comfort ? 75 : 85,
+    featured: rough ? 40 : 50,
+    access: rough ? 'Earned and purchased' : 'Earned and purchased',
+    carry: !rough, featuredGuarantee: !rough,
+    reason: rough ? 'A revenue-first proposal. High pity and a low featured share may frustrate players; reconsider the trade-offs.' :
+      'Moderate pull pricing with transparent guarantees balances accessibility and paid banner interest. No rate or price is changed until you approve the gacha system.' };
+}
+function recommendUpdate(state) {
+  if (!advisorStatus(state).hired || !state?.g) return null;
+  const trend = marketTrend(state.d);
+  const id = trend.content;
+  return { id, name: UPDATE_TYPES[id].name,
+    reason: trend.contentReason + ' Complete research prerequisites and budget this update before commissioning.' };
+}
+function recommendFramework(state) {
+  if (!advisorStatus(state).hired) return null;
+  const id = state.g?.mechanics === 'turn-based-rpg' ? 'starrail' :
+    state.g?.theme === 'urban' || state.g?.theme === 'dark-fantasy' ? 'wuthering' : 'genshin';
+  return { id, name: PACKAGES[id].label,
+    reason: 'This starting combat framework matches the game’s theme and RPG format. You may edit every category before saving it.' };
+}
+function recommendSavings(state) {
+  if (!advisorStatus(state).hired) return null;
+  const reserve = Math.max(0, Math.floor(Math.max(0, state.cash) * (advisorStatus(state).skill >= 4 ? .12 : .05) / 100) * 100);
+  return { amount: reserve,
+    reason: 'This is a suggested liquid reserve deposit, not an investment return promise. Keep enough cash for payroll, production and upcoming releases. Deposits are optional.' };
+}
+export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
+  recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
+  recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
+  recommendFramework, recommendSavings };
