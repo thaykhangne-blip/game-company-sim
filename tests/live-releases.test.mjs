@@ -93,6 +93,11 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.items[0].done, 1);
   assert.equal(state.research.points, 0, 'launch roster work earns no premature live reward');
   assert.equal(state.releases.length, 0);
+  for (let index = 0; index < 7; index++) state.items.push({
+    id: index + 2, t: index < 3 ? '5c' : '4c', r: index < 3 ? 5 : 4,
+    n: 'Additional launch character ' + index, done: 1, pw: 70
+  });
+  state.iid = 8;
   Object.assign(state, { ph: 2, qa: 1, mk: 0, lw: wk() });
   launchGame();
   assert.equal(state.ph, 3);
