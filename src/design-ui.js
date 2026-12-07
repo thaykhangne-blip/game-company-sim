@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { ASP, ASPECT_STAGES, GACHA_STAGES, UPDATE_TYPES } from './config.js';
@@ -65,7 +66,7 @@ function optionCard(option, group, selected, label) {
   const description = priority ? priorityHelp[option.id] || option.description : option.description;
   // Explain the actual gameplay outcome; never hide the important clause after a comma.
   const caption = description;
-  const stats = (option.cost ? '+ ' + $f(option.cost) : 'No extra cost') + ' · ' + simpleWork(option.work);
+  const stats = (option.cost ? '+ ' + $f(developmentCost(runtime.S, option.cost)) : 'No extra cost') + ' · ' + simpleWork(option.work);
   return '<label class="design-option design-simple-option"><input type="radio" name="' + group +
     '" value="' + esc(option.id) + '" ' + (selected ? 'checked ' : '') +
     'onchange="refreshDesignQuote()"><span class="design-option-body">' +
