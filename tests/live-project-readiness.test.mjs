@@ -95,7 +95,8 @@ test('readiness rings and progress links route to dedicated Live tabs', t => {
     assert.equal(state.ui.liveTab, target);
   }
   state.updates = [{ id: 3, type: 'event', name: 'Summer', done: false }];
-  assert.equal(openLiveProject('update', 3), false, 'missing simulated DOM target is handled');
+  assert.equal(openLiveProject('update', 3), true, 'event pipeline opens from its dedicated tab');
+  assert.equal(lastSelector, '[data-live-project-detail="3"]');
   assert.equal(state.ui.liveTab, 'events');
   assert.equal(openLiveProject('aspect', 0, 'gameplay'), true);
   assert.equal(lastSelector, '[data-live-improvement="gameplay"]');
