@@ -69,7 +69,7 @@ function updatePipeline(update) {
         'No active production stages are available for this update.') + '</p>') + '</section>';
 }
 
-function updatesScreen({ includePlans = true, compact = false } = {}) {
+function updatesScreen({ includePlans = true, compact = false, embedded = false } = {}) {
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
@@ -79,8 +79,9 @@ function updatesScreen({ includePlans = true, compact = false } = {}) {
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterAllowed = canDevelopLive(state, 'roster');
-  if (compact) return '<details class="c dashboard-drawer live-new-projects" data-detail-key="live:new-updates">' +
-    '<summary>Commission new content · Patches, events, story and features</summary>' +
+  if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
+    ' live-new-projects" data-detail-key="live:new-updates">' +
+    '<summary>New update options · Patches, events, story and features</summary>' +
     '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
