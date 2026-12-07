@@ -172,37 +172,46 @@ try {
   const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/mobile-settings.png', Buffer.from(screenshot.data, 'base64'));
 
-  // Every Live Projects control must live within its own readiness category.
+  // New version workflow: Overview -> name + type -> Release Planner rings.
   await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.ui.tab = "live";' +
-    's.ui.liveTab = "projects"; window.runtime.tab = "live"; window.R(); return true; })()');
-  await waitFor(() => evaluate('document.querySelectorAll(".live-project-group").length === 5'),
-    'five live readiness category frames');
-  const controls = await evaluate('(() => {' +
-    'const frame = id => document.querySelector("[data-live-category=" + JSON.stringify(id) + "]");' +
-    'const updateDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-updates") + "]");' +
-    'const characterDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-characters") + "]");' +
-    'const weaponDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:new-weapons") + "]");' +
-    'const improvementDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:quality-improvements") + "]");' +
-    'const qaDrawer = document.querySelector("[data-detail-key=" + JSON.stringify("live:qa-tasks") + "]");' +
-    'return { updates: frame("updates")?.contains(updateDrawer),' +
-    'characters: frame("characters")?.contains(characterDrawer),' +
-    'weapons: frame("weapons")?.contains(weaponDrawer),' +
-    'improvements: frame("improvements")?.contains(improvementDrawer),' +
-    'qa: frame("qa")?.contains(qaDrawer),' +
-    'commissionButtonInside: [...frame("updates").querySelectorAll("button")].some(button => button.textContent.includes("Commission new update")),' +
-    'count: document.querySelectorAll("[data-detail-key=" + JSON.stringify("live:new-updates") + "]").length,' +
-    'pageWidth: document.documentElement.scrollWidth, windowWidth: window.innerWidth }; })()');
-  for (const key of ['updates', 'characters', 'weapons', 'improvements', 'qa', 'commissionButtonInside'])
-    assert.equal(controls[key], true, 'category containment: ' + key);
-  assert.equal(controls.count, 1, 'update controls are not duplicated below the category frames');
-  assert.ok(controls.pageWidth <= controls.windowWidth + 2, 'Live Projects must not overflow on mobile');
-  assert.equal(await evaluate('window.openLiveProject("commission",0,"patch")'), true);
-  assert.equal(await evaluate('document.querySelector("[data-detail-key=" + JSON.stringify("live:new-updates") + "]").open'), true);
-  assert.equal(await evaluate('window.openLiveProject("commission-roster",0,"characters")'), true);
-  assert.equal(await evaluate('document.querySelector("[data-detail-key=" + JSON.stringify("live:new-characters") + "]").open'), true);
+    's.ui.liveTab = "overview"; window.runtime.tab = "live"; window.R(); return true; })()');
+  await waitFor(() => evaluate('!!document.querySelector("#live-overview")'),
+    'Live Overview on mobile');
+  await evaluate('document.querySelector("[onclick=\\"openNewLiveUpdate()\\"]").click()');
+  await waitFor(() => evaluate('!!document.querySelector("#new-live-update-name")'),
+    'new update naming and hotfix/major dialog');
+  assert.equal(await evaluate('document.querySelectorAll("[name=new-live-update-kind]").length'), 2);
+  await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event";' +
+    'document.querySelector("[value=major][name=new-live-update-kind]").checked = true; window.mc(0)');
+  await waitFor(() => evaluate('!!document.querySelector("#live-releases") &&
+    document.querySelectorAll("[data-live-readiness]").length === 5'),
+    'Release Planner with five readiness rings');
+  const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
+    ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
+    ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
+    ' planName: window.runtime.S.releasePlans[0]?.name,' +
+    ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
+    ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
+  assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
+    'Improvements','Events','Banners','Release QA']);
+  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','events','qa']);
+  assert.match(readinessUi.version, /v1.1.0/);
+  assert.equal(readinessUi.planName, 'Starfall event');
+  assert.equal(readinessUi.kind, 'major');
+  assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
+    'release readiness scroll stays within mobile viewport');
+  await evaluate('document.querySelector("[data-live-readiness=events]").click()');
+  assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
+  assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
+    'event commissions are separate from banner planning');
+  await evaluate('window.selectLiveTab("banners")');
+  assert.equal(await evaluate('!!document.querySelector("#live-banners")'), true);
+  assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), true,
+    'the standalone Banners tab retains the weekly calendar');
+  await evaluate('window.selectLiveTab("releases")');
   const projectScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
-  await writeFile('artifacts/browser-smoke/mobile-live-project-categories.png',
+  await writeFile('artifacts/browser-smoke/mobile-release-readiness.png',
     Buffer.from(projectScreenshot.data, 'base64'));
 
   // Real browser layout check for the new horizontally scrollable schedule.
