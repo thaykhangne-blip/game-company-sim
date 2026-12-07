@@ -40,6 +40,7 @@ function settingsScreen() {
     ['reducedMotion', 'Reduce motion', 'Limit progress animations and interface transitions. Your device’s reduced motion preference is also respected.']
   ];
   return '<header class="workspace-header"><div><h2>⚙ Settings</h2><p class="mu">Game preferences, saves and backups.</p></div></header>' +
+    (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<div class="workspace-grid"><section class="c workspace-panel"><h3>Preferences</h3><div class="settings-options">' +
     controls.map(([key, label, description]) => '<div class="settings-row"><label class="settings-toggle" for="setting-' + key + '">' +
       '<input id="setting-' + key + '" type="checkbox"' + (preferences[key] ? ' checked' : '') +
