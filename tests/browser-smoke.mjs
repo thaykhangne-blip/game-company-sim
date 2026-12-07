@@ -312,6 +312,30 @@ try {
   await evaluate('window.selectMarketTab("trends")');
   assert.equal(await evaluate('!!document.querySelector(`[data-motion-chart="market:audience-fit"]`)'),
     true, 'audience fit chart exposes motion data');
+  const marketPressure = await evaluate('(() => { const s = window.runtime.S;' +
+    's.market.shareHistory = [{day:0,share:2,player:10000,rivalTotal:490000},' +
+    '{day:1,share:3,player:15000,rivalTotal:485000}];' +
+    'window.selectMarketTab("ranking"); const font = getComputedStyle(document.body).fontFamily;' +
+    'return {share:!!document.querySelector(".market-share-panel"),' +
+    'chart:!!document.querySelector(".market-share-line"),font,' +
+    'fredoka:font.includes("Fredoka")}; })()');
+  assert.equal(marketPressure.share, true, 'Market Ranking shows simulated audience share');
+  assert.equal(marketPressure.chart, true, 'saved daily history produces a share trend line');
+  assert.equal(marketPressure.fredoka, false, 'the former rounded Fredoka font is no longer used');
+  assert.match(marketPressure.font, /Inter|SF Pro|apple-system|Segoe UI/);
+  await evaluate('window.selectMarketTab("banners")');
+  const rivalCalendar = await evaluate('({heading:document.querySelector(".market-rival-banners h3")?.textContent,' +
+    'rows:document.querySelectorAll(".market-rival-banner").length,' +
+    'selected:document.querySelector(".subnav .on")?.textContent,' +
+    'scroll:document.documentElement.scrollWidth, viewport:innerWidth})');
+  assert.equal(rivalCalendar.heading, 'Competing banner schedules');
+  assert.equal(rivalCalendar.selected, 'Rival banners');
+  assert.ok(rivalCalendar.rows > 0, 'the simulated rival banner schedule contains campaigns');
+  assert.ok(rivalCalendar.scroll <= rivalCalendar.viewport + 2,
+    'rival calendar stays inside the mobile page');
+  await evaluate('window.selectMarketTab("trends")');
+  assert.equal(await evaluate('!!document.querySelector(".market-competition-panel")'),
+    true, 'Market trends expose real competitive pressure and response guidance');
 
   // Real browser layout check for the new horizontally scrollable schedule.
   // The data is deliberately synthetic and does not alter game production rules.

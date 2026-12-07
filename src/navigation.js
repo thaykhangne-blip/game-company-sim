@@ -11,7 +11,7 @@ const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'],
 const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners', 'qa'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'ledger', 'annual'];
-const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
+const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 

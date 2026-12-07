@@ -1,9 +1,9 @@
 
-:root{--bg:#15132b;--pn:#211f45;--pn2:#2f2c5e;--tx:#f1efff;--mu:#9b97c9;--g:#ffc861;--brand:#7c5cff;--ok:#6ee7a8;--bad:#ff6b7a;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:radial-gradient(1000px 500px at 15% -10%,#3b2f8a55,transparent),var(--bg);color:var(--tx);min-height:100vh}
-button{font:inherit;color:inherit;cursor:pointer}
+:root{--bg:#15132b;--pn:#211f45;--pn2:#2f2c5e;--tx:#f1efff;--mu:#9b97c9;--g:#ffc861;--brand:#7c5cff;--ok:#6ee7a8;--bad:#ff6b7a;--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Segoe UI",system-ui,sans-serif;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;font-family:var(--ui-font);font-size:14px;font-weight:400;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:radial-gradient(1000px 500px at 15% -10%,#3b2f8a55,transparent),var(--bg);color:var(--tx);min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}input,select,textarea{font-family:var(--ui-font)}h1,h2,h3,h4,h5{letter-spacing:-.025em}
 #top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px}
-.brand{font-size:20px;font-weight:600;display:flex;gap:8px;align-items:center;margin-right:8px}.brand i{font-style:normal;background:var(--brand);border-radius:12px;padding:2px 8px}
+.brand{font-size:20px;font-weight:700;letter-spacing:-.035em;display:flex;gap:8px;align-items:center;margin-right:8px}.brand i{font-style:normal;background:var(--brand);border-radius:12px;padding:2px 8px}
 .st{background:var(--pn);border-radius:14px;padding:5px 12px;min-width:88px}.st span{font-size:12px;color:var(--mu)}.st b{display:block;font-size:17px}
 .bt{background:var(--pn2);border:0;border-radius:12px;padding:8px 14px;margin:2px}.bt:hover{filter:brightness(1.25)}.bt.on{background:var(--brand);color:#fff}.bt:disabled{opacity:.4;cursor:not-allowed}
 nav{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px}

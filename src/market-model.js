@@ -64,7 +64,7 @@ function marketTrend(day) {
     confidence: 'Fictional simulated market preference, not a real-world prediction' };
 }
 function initialMarket() {
-  return { version: 1, lastDay: -1, startDay: 0, years: {} };
+  return { version: 1, lastDay: -1, startDay: 0, years: {}, shareHistory: [] };
 }
 function validMarketState(state) {
   const market = state?.market;
@@ -74,6 +74,17 @@ function validMarketState(state) {
       !INTEGER(market.startDay) || market.startDay > state.d ||
       market.lastDay > state.d || !RECORD(market.years) ||
       Object.keys(market.years).length > 250) return false;
+  // Optional for saves made before competitor market-share tracking existed.
+  if (market.shareHistory != null) {
+    if (!Array.isArray(market.shareHistory) || market.shareHistory.length > 120) return false;
+    let previous = -1;
+    for (const point of market.shareHistory) {
+      if (!RECORD(point) || !INTEGER(point.day) || point.day > state.d || point.day <= previous ||
+          !MONEY(point.player) || !MONEY(point.rivalTotal) ||
+          !MONEY(point.share) || point.share > 100) return false;
+      previous = point.day;
+    }
+  }
   return Object.entries(market.years).every(([year, studios]) =>
     /^[1-9]\d{0,7}$/.test(year) && RECORD(studios) &&
     Object.keys(studios).every(id => MARKET_STUDIOS.some(studio => studio.id === id)) &&
@@ -97,6 +108,7 @@ function migrateMarket(state) {
     state.market.startDay = Math.max(0, state.d - 5 * YEAR_DAYS);
     state.market.lastDay = state.market.startDay - 1;
   }
+  if (!Array.isArray(state.market.shareHistory)) state.market.shareHistory = [];
   advanceMarket(state);
   return state.market;
 }
