@@ -126,7 +126,7 @@ function promotionPackOffer(state,pack) {
       units = Math.round(units * (1 + amount / 100));
     }
   }
-  return { ...pack, priceCents:Math.max(99,price), units:Math.min(100000,units),
+  return { ...pack, priceCents:Math.max(1,price), units:Math.min(100000,units),
     promotionActive:true, promotionIds:active.map(promo => promo.id) };
 }
 function advanceLivePromotions(state) {
