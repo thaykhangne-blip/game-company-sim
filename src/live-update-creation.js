@@ -16,6 +16,15 @@ function newLiveUpdateOptions(state) {
   ];
 }
 
+function newLiveVersionOptions(state) {
+  return [
+    { id: 'minor', name: 'Next feature version', version: nextVersion(state, 'event'),
+      description: 'Continue the current version series with new content.' },
+    { id: 'major', name: 'Next major version', version: nextVersion(state, 'major'),
+      description: 'Jump to the next major version and start a new series.' }
+  ];
+}
+
 let creationSession = null;
 function openNewLiveUpdate() {
   const state = runtime.S;
@@ -31,6 +40,7 @@ function openNewLiveUpdate() {
   session.sequence = Number(session.token);
   creationSession = session;
   const choices = newLiveUpdateOptions(state);
+  const versions = newLiveVersionOptions(state);
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
     session.token + '"><p class="design-brief">Name your next version and choose its release size. ' +
     'Then commission content in the dedicated Live Operations tabs and package it for QA.</p>' +
@@ -40,15 +50,38 @@ function openNewLiveUpdate() {
     '<fieldset class="config-frame"><legend>Choose the update type</legend>' +
     '<div class="new-update-type-grid">' + choices.map((choice, index) =>
       '<label class="new-update-choice"><input type="radio" name="new-live-update-kind" value="' +
-      choice.id + '"' + (index === 0 ? ' checked' : '') + '><span><b>' +
-      choice.name + '</b><strong>v' + esc(choice.version) + '</strong>' +
+      choice.id + '"' + (index === 0 ? ' checked' : '') +
+      ' onchange="refreshNewLiveVersionChoices()"><span><b>' +
+      choice.name + '</b><strong' + (choice.id === 'major' ? ' id="new-live-major-version-preview"' : '') +
+      '>v' + esc(choice.version) + '</strong>' +
       '<small>' + choice.description + '</small></span></label>').join('') +
+    '</div></fieldset>' +
+    '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice" hidden>' +
+    '<legend>Choose the major update version</legend>' +
+    '<p class="mu">Continue the current version series or jump to the next major version.</p>' +
+    '<div class="new-update-version-grid">' + versions.map((option, index) =>
+      '<label class="new-update-choice new-update-version-choice"><input type="radio" name="new-live-version-bump" value="' +
+      option.id + '"' + (index === 0 ? ' checked' : '') +
+      ' onchange="refreshNewLiveVersionChoices()"><span><b>' +
+      esc(option.name) + '</b><strong>v' + esc(option.version) + '</strong>' +
+      '<small>' + esc(option.description) + '</small></span></label>').join('') +
     '</div></fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   modal('Create new update', body, [
     ['Create update', () => submitNewLiveUpdate(session)],
     ['Cancel', () => { if (creationSession === session) creationSession = null; }]
   ], 'design-dialog config-dialog');
   return true;
+}
+
+function refreshNewLiveVersionChoices() {
+  if (!creationSession || creationSession.state !== runtime.S) return false;
+  const kind = $('input[name="new-live-update-kind"]:checked')?.value;
+  const selected = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
+  const versions = $('#new-live-version-choice');
+  if (versions) versions.hidden = kind !== 'major';
+  const preview = $('#new-live-major-version-preview');
+  if (preview) preview.textContent = 'v' + nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
+  return kind === 'major';
 }
 
 function submitNewLiveUpdate(session = creationSession) {
@@ -61,7 +94,8 @@ function submitNewLiveUpdate(session = creationSession) {
   }
   const name = $('#new-live-update-name')?.value;
   const kind = $('input[name="new-live-update-kind"]:checked')?.value;
-  const result = createUpdatePlan(runtime.S, name, kind);
+  const versionBump = kind === 'major' ? $('input[name="new-live-version-bump"]:checked')?.value || 'minor' : 'minor';
+  const result = createUpdatePlan(runtime.S, name, kind, versionBump);
   if (!result.ok) {
     const error = $('#new-live-update-error');
     if (error) error.textContent = result.error;
@@ -77,4 +111,5 @@ function submitNewLiveUpdate(session = creationSession) {
   return true;
 }
 
-export { openNewLiveUpdate, submitNewLiveUpdate, newLiveUpdateOptions };
+export { openNewLiveUpdate, submitNewLiveUpdate, refreshNewLiveVersionChoices,
+  newLiveUpdateOptions, newLiveVersionOptions };
