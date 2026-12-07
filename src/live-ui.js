@@ -126,7 +126,7 @@ function liveScreen() {
     state.ui.liveTab : 'overview';
   const nav = '<div class="subnav" role="group" aria-label="Live operations sections">' +
     LIVE_TABS.map(([id, name]) => '<button type="button" class="subnav-button ' +
-      (selected === id ? 'active' : '') + '" aria-pressed="' + (selected === id) +
+      (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) +
       '" onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
       '</div>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
