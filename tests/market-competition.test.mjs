@@ -157,8 +157,8 @@ test('Market screens expose audience share, named rival banners and actionable r
   state.g.theme = 'fantasy'; state.g.mechanics = 'action-rpg';
   recordMarketShare(state);
   state.d++; recordMarketShare(state);
-  const baseline = JSON.stringify(state);
   state.ui.marketTab = 'ranking';
+  const baseline = JSON.stringify(state);
   let html = marketRanking(state);
   assert.match(html, /Your market position/);
   assert.match(html, /Audience share/);
