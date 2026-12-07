@@ -739,6 +739,16 @@ settings:settingsScreen
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.27 · Standard launch banner & auto-releases</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function saveRecoveryNotice() {
+  if (!runtime.saveProtection) return '';
+  const fromBackup = runtime.saveProtection.kind === 'backup';
+  return '<section class="c workspace-panel save-recovery-notice" role="alert">' +
+    '<strong>Saved game recovery needed</strong>' +
+    '<p class="mu">' + (fromBackup ?
+      'A previous autosave has been loaded for review. Saving is paused until you confirm restoration.' :
+      'Existing browser save data could not be loaded. It has been preserved; automatic saving is paused to prevent overwriting it.') +
+    '</p><button class="bt on" onclick="selectTab(\'settings\')">Open Save recovery</button></section>';
+}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');
@@ -759,6 +769,7 @@ function R() {
   document.documentElement.setAttribute?.('data-reduced-motion', String(reducedMotion));
   document.documentElement.style.setProperty('--brand', runtime.S.g?.col || '#7c5cff');
   save();
+  const recoveryNotice = saveRecoveryNotice();
   const side = $('#side'), feed = $('#feed');
   if (side) side.hidden = true;
   if (feed) feed.innerHTML = '';
@@ -769,7 +780,8 @@ function R() {
   if (!runtime.S.g) {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
-    $('#main').innerHTML = ['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash();
+    $('#main').innerHTML = recoveryNotice +
+      (['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
     renderAdvisorChat();
@@ -800,7 +812,7 @@ function R() {
         ': ' + title) + '" title="' + esc(title) + '" ' : '') +
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
-  $('#main').innerHTML = V[runtime.tab]();
+  $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   const tableAfter = document.querySelector?.('#staff-table-scroll');
   if (staffScroll && tableAfter) {
     tableAfter.scrollTop = staffScroll.top;
