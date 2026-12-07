@@ -8,9 +8,8 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'qa'];
-const legacyLiveTab = tab => ({ projects: 'releases', banners: 'events',
-  history: 'releases', health: 'overview' })[tab] || tab;
+const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'banners', 'qa'];
+const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
@@ -54,7 +53,7 @@ function route(key) {
     { tab: 'live', liveTab: 'roster' } : { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
   if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
-    { tab: 'live', liveTab: 'events' } : { tab: 'dev', devTab: 'banners' };
+    { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
   if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'features' } :
@@ -91,7 +90,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (state.ph === 3 && state.ui.tab === 'dev' &&
       ['live', 'updates', 'banners', 'roster'].includes(legacyDevTab)) {
     const old = legacyDevTab;
-    state.ui.liveTab = old === 'updates' ? 'features' : old === 'banners' ? 'events' :
+    state.ui.liveTab = old === 'updates' ? 'features' : old === 'banners' ? 'banners' :
       old === 'roster' ? 'roster' : state.ui.liveTab;
     state.ui.tab = 'live';
     state.ui.devTab = 'overview';
@@ -126,7 +125,7 @@ function selectDevelopmentTab(key) {
       return selectTab('dev');
     }
     return selectLiveTab(destination === 'roster' ? 'roster' :
-      destination === 'banners' ? 'events' :
+      destination === 'banners' ? 'banners' :
         ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
           'improvements' : 'features');
   }
