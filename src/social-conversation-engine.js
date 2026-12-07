@@ -1,6 +1,7 @@
 // Offline community writing engine. The scenario and author are selected from
 // actual game state; no network request, external model or gameplay RNG is used.
-import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_CONTEXT_DATABASE, SOCIAL_REPLIES } from './social-database.js';
+import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_CONTEXT_DATABASE } from './social-database.js';
+import { STUDIO_COMMENT_DATABASE, TOPIC_COMMENT_DATABASE, MOOD_COMMENT_DATABASE } from './social-comment-database.js';
 import { livePressure } from './live-pressure.js';
 
 const hashSocial = value => {
@@ -55,62 +56,6 @@ const REACTIONS = {
     'Unpopular opinion: {mechanics} is strongest when it stays simple.',
     'I understand the complaints, but there is still a lot to like here.']
 };
-const TOPIC_REPLIES = {
-  gameplay: [
-    'Try a shorter rotation before using your big cooldowns.',
-    'The timing window feels different once you account for enemy recovery.',
-    'I tested a defensive setup and the fight became much more manageable.',
-    'Counterpoint: the combat is fine, but the tutorial does not explain the rhythm.'
-  ],
-  story: [
-    'The little detail in the previous chapter changes how I read that scene.',
-    'I think that line is foreshadowing, not a confirmed reveal.',
-    'No spoilers, but rewatch the earlier dialogue for a clue.',
-    'I would like the next chapter to spend more time on the supporting cast.'
-  ],
-  art: [
-    'The lighting is my favorite part; the environments have real personality.',
-    'I would love an option to inspect the character models up close.',
-    'The effects look great until several abilities overlap.',
-    'The older outfits could use a small polish pass.'
-  ],
-  audio: [
-    'The ambient tracks are better with headphones.',
-    'I wish there was a separate battle music volume slider.',
-    'The boss track really changes the mood of that encounter.',
-    'I am still hoping for an official soundtrack playlist.'
-  ],
-  tech: [
-    'Could you share your device and graphics settings? That might narrow it down.',
-    'I have seen this on older hardware, but not every session.',
-    'A stable frame rate would help more than extra visual effects.',
-    'I would rather have a small reliable patch than another rushed feature.'
-  ],
-  comm: [
-    'A clear schedule from the studio would help everyone plan.',
-    'The community guides have been more useful than I expected.',
-    'A short Q&A could settle half the questions in this thread.',
-    'I would love a fan art spotlight or a build showcase.'
-  ],
-  roster: [
-    'Team synergy matters more than raw rarity in that setup.',
-    'I would pair that character with a support who can cover downtime.',
-    'Has anyone tested the signature weapon against a standard option?',
-    'The kit looks great, but I would wait for more actual build testing.'
-  ],
-  banner: [
-    'Check the pity counter before comparing the options.',
-    'I would save unless the featured character fills a role you need.',
-    'The current rotation is better for new accounts than established teams.',
-    'Do not forget that weapon pulls and character pulls have different tradeoffs.'
-  ],
-  release: [
-    'The patch notes helped, but I want to see how the changes feel in play.',
-    'I would prioritize stability before the next big content drop.',
-    'Nice to see people comparing real experiences instead of guessing.',
-    'I hope the team collects this feedback for the next version.'
-  ]
-};
 const STUDIO_RESPONSE_TEMPLATES = {
   thank: {
     tech: 'Thanks for sharing your experience. We appreciate the details and the patience.',
@@ -150,7 +95,11 @@ const INTERESTS = {
   comm: ['tea_time_gamer','daily_login','starward','moonlit_fox'],
   roster: ['build_crafter','sakura_main','healerclub','combo_lab','theoryboard'],
   banner: ['f2p_andy','dailydolphin','whalewatcher','soft_pity','pulladdict'],
-  release: ['patchnotespls','critic_kai','daily_login','rpg_enthusiast']
+  release: ['patchnotespls','critic_kai','daily_login','rpg_enthusiast'],
+  teaser: ['lore_keeper','theoryboard','worldwanderer','rainyquest','moonlit_fox'],
+  devlog: ['patchnotespls','combo_lab','critic_kai','nightowl','build_crafter'],
+  character: ['sakura_main','pulladdict','soft_pity','f2p_andy','build_crafter'],
+  announcement: ['daily_login','rpg_enthusiast','patchnotespls','f2p_andy','tea_time_gamer']
 };
 function expandCommunityText(template, state) {
   const release = recentPublished(state);
@@ -229,15 +178,27 @@ function communityScene(state, slot = 0, cadence = 'weekly') {
   return { text, sentiment, topic: chosen.topic, author };
 }
 function contextualReply(state, post, index) {
-  const topic = TOPIC_REPLIES[post.topic] ? post.topic : 'comm';
-  const seed = [post.id, post.t, state.d, index, topic].join(':');
-  const templates = TOPIC_REPLIES[topic] || SOCIAL_REPLIES.neutral;
-  const recentReplies = new Set((post.replies || []).map(reply => reply.text));
+  const topic = Object.hasOwn(TOPIC_COMMENT_DATABASE, post.topic) ? post.topic : 'comm';
+  const studioBank = post.sys && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType || '')
+    ? STUDIO_COMMENT_DATABASE[post.postType] : null;
+  const mood = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
+  const seed = [post.id, post.t, state.d, index, studioBank ? post.postType : topic].join(':');
+  // Studio types have separate pools. Community comments stay topical while
+  // a smaller sentiment pool adds personality.
+  const templates = studioBank
+    ? [...studioBank.general, ...studioBank[mood]]
+    : [...TOPIC_COMMENT_DATABASE[topic], ...MOOD_COMMENT_DATABASE[mood]];
+  const seenHere = new Set((post.replies || []).map(reply => reply.text));
+  const seenRecently = new Set((state.posts || []).slice(0, 16)
+    .flatMap(entry => Array.isArray(entry?.replies) ? entry.replies : [])
+    .map(reply => reply.text));
   const offset = hashSocial(seed + ':text') % templates.length;
-  const text = Array.from({ length: templates.length }, (_, i) => templates[(offset + i) % templates.length])
-    .find(line => !recentReplies.has(line)) || chooseSocial(SOCIAL_REPLIES[post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral'], seed + ':fallback');
+  const alternatives = Array.from({ length: templates.length }, (_, i) =>
+    expandCommunityText(templates[(offset + i) % templates.length], state));
+  const text = alternatives.find(line => !seenHere.has(line) && !seenRecently.has(line)) ||
+    alternatives.find(line => !seenHere.has(line)) || alternatives[0];
   const excluded = [post.author, ...(post.replies || []).slice(-2).map(reply => reply.author)];
-  const author = authorForTopic(state, topic, seed + ':author', excluded);
+  const author = authorForTopic(state, studioBank ? post.postType : topic, seed + ':author', excluded);
   return { author, text, likes: hashSocial(seed + ':likes') % 26,
     day: Math.max(post.day || 0, state.d || 0),
     ...(index > 0 && index % 2 === 1 ? { replyTo: index - 1 } : {}) };
