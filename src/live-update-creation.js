@@ -1,7 +1,7 @@
 import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { currentGameVersion, nextVersion } from './releases.js';
-import { createUpdatePlan } from './release-planning.js';
+import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
 
@@ -20,6 +20,12 @@ let creationSession = null;
 function openNewLiveUpdate() {
   const state = runtime.S;
   if (state?.ph !== 3 || !state.g) return false;
+  if (pendingReleasePlan(state)) {
+    state.ui ||= {};
+    state.ui.releasePlanError = 'Finish or cancel the update already in planning before creating another.';
+    selectLiveTab('releases');
+    return false;
+  }
   const name = 'Update ' + currentGameVersion(state);
   const session = { state, token: String((creationSession?.sequence || 0) + 1) };
   session.sequence = Number(session.token);
@@ -48,6 +54,11 @@ function openNewLiveUpdate() {
 function submitNewLiveUpdate(session = creationSession) {
   if (!session || session !== creationSession || session.state !== runtime.S ||
       !runtime.MB?.some(callback => typeof callback === 'function')) return false;
+  if (pendingReleasePlan(runtime.S)) {
+    const error = $('#new-live-update-error');
+    if (error) error.textContent = 'An update is already in planning. Finish or cancel it before creating another.';
+    return false;
+  }
   const name = $('#new-live-update-name')?.value;
   const kind = $('input[name="new-live-update-kind"]:checked')?.value;
   const result = createUpdatePlan(runtime.S, name, kind);
