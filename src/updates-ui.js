@@ -1,5 +1,5 @@
 import { developmentCost } from './development-costs.js';
-import { UPDATE_TYPES, LIVE_FEATURES } from './config.js';
+import { UPDATE_TYPES, LIVE_FEATURES, LIVE_FEATURE_GROUPS } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
@@ -13,7 +13,7 @@ import { canCommissionForRelease } from './release-planning.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
-  event: 'Build a seasonal event with its own design, assets, implementation and testing.',
+  event: 'Build an event with its own design, assets, implementation and testing.',
   chapter: 'Expand the story through narrative, art production, integration and testing.'
 };
 
@@ -40,24 +40,39 @@ function updateCard(type) {
 }
 
 function featureCards() {
-  const state = runtime.S, update = UPDATE_TYPES.feature,
-    researchAllowed = canDevelopLive(state, 'feature'), allowed = researchAllowed && canCommissionForRelease(state);
+  const state = runtime.S, update = UPDATE_TYPES.feature;
+  const researchAllowed = canDevelopLive(state, 'feature');
+  const allowed = researchAllowed && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, 'feature', developmentCost(state, update.cost), update.need);
-  return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Build new gameplay features, from concept to testing.</p>' +
-    (!researchAllowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
+  const rows = group => LIVE_FEATURES.filter(feature => (feature.group || 'advanced') === group.id)
+    .map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
-      const featureAllowed = canDevelopFeature(state, feature.id), research = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
-      return '<article class="research-card"><h4>' + esc(feature.name) + '</h4><p class="mu">' + esc(feature.description) +
-        '</p><p>' + $f(quote.cost) + ' · ' + quote.need + ' work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
-        (feature.stages ? '<p class="mu">' + feature.stages.map(([name]) => esc(name)).join(' → ') + '</p>' : '') +
-        (research && !featureAllowed && !existing ? '<p class="workspace-notice">Requires <b>' + esc(research.name) + '</b> · ' + research.cost +
-          ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '') +
-        (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
-          '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
-          (!allowed || !featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
-    }).join('') + '</div></section>';
+      const canResearch = canDevelopFeature(state, feature.id);
+      const needed = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
+      const status = existing ? existing.done ? 'Released' : existing.ready ? 'Ready for release' : 'In development' :
+        !researchAllowed ? 'Feature research needed' : !canResearch && needed ? 'Research: ' + needed.name :
+        state.cash < quote.cost ? 'Insufficient funds' : 'Available';
+      const enabled = !existing && allowed && canResearch && state.cash >= quote.cost;
+      return '<tr data-live-feature="' + esc(feature.id) + '"><td><strong>' +
+        esc(feature.name) + '</strong><small>' + esc(feature.description) + '</small></td>' +
+        '<td class="feature-table-cost">' + $f(quote.cost) + '<small>' + quote.need + ' work pts</small></td>' +
+        '<td><span class="research-status">' + esc(status) + '</span></td><td>' +
+        (existing ? '<span class="mu">' + (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
+          '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + esc(feature.id) + '\')"' +
+          (enabled ? '' : ' disabled') + '>Develop</button>') + '</td></tr>';
+    }).join('');
+  return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
+    '<div class="workspace-header"><div><h3>Feature catalog</h3><p class="mu">' +
+    LIVE_FEATURES.length + ' choices organized by system. Commission a feature directly from its table.</p></div>' +
+    '<span class="research-status">+' + RELEASE_REWARDS.feature + ' RP per released feature</span></div>' +
+    (!researchAllowed ? researchRequirement('feature') : '') +
+    LIVE_FEATURE_GROUPS.map(group => '<section class="feature-group" data-feature-group="' + group.id +
+      '"><div class="feature-group-head"><h4>' + esc(group.name) + '</h4><p class="mu">' +
+      esc(group.description) + '</p></div><div class="feature-table-scroll"><table class="feature-table">' +
+      '<thead><tr><th scope="col">Feature</th><th scope="col">Production</th><th scope="col">Status</th>' +
+      '<th scope="col">Action</th></tr></thead><tbody>' + rows(group) +
+      '</tbody></table></div></section>').join('') + '</section>';
 }
-
 function eventPresetCards() {
   const state = runtime.S, researched = canDevelopLive(state, 'event');
   const allowed = researched && canCommissionForRelease(state);
