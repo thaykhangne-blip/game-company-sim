@@ -98,7 +98,8 @@ function marketCompetitionDetails(state) {
       '% more churn</strong> from competition alone, before other satisfaction and marketing effects.</p>' +
     (info.strongest ? '<p class="mu">Largest current competitor: <b>' +
       esc(info.strongest.studio) + '</b> · ' +
-      esc(info.strongest.title) + '</p>' : '') +
+      esc(info.strongest.title) + ' · Estimated sales momentum ' +
+      Math.round(info.strongest.momentum * 100) + '% of normal rival sales</p>' : '') +
     '<div class="market-competition-response"><h4>Recommended response</h4>' +
       '<p>' + esc(info.recommendation) + '</p>' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'' +
