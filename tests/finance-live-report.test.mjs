@@ -159,3 +159,45 @@ test('game clock refreshes Finance Live Report on every day, not just weekly tur
   assert.equal(state.d, day + 1);
   assert.match(fields.get('#main').innerHTML, new RegExp('Latest day'));
 });
+
+
+test('limited and weapon banner names include the featured roster member in Live Report', t => {
+  const { state } = gameFixture(t);
+  state.d = 70;
+  state.items = [
+    { id: 1, n: 'Virin', t: '5c', r: 5, done: 1 },
+    { id: 2, n: 'Azure Blade', t: '5w', r: 5, done: 1 },
+    { id: 3, n: 'Lady "Aurora" & Dawn', t: '5c', r: 5, done: 1 },
+    { id: 4, n: 'Orin', t: '4c', r: 4, done: 1 }
+  ];
+  state.bans = [
+    { id: 1, name: 'Limited Showcase', kind: 'limited', item: 1, pool: [1], s: 1, w: 4, rate: .8 },
+    { id: 2, name: 'Arms of Glory', kind: 'weapon', item: 2, pool: [2], s: 8, w: 4, rate: .8 },
+    { id: 3, name: 'Virin Feature', kind: 'limited', item: 1, pool: [1], s: 16, w: 4, rate: .8 },
+    { id: 4, name: 'Permanent Wish', kind: 'standard', item: 4, pool: [4], s: 1, w: null, rate: .8 },
+    { id: 5, name: 'Night Sky', kind: 'limited', item: 999, pool: [3], s: 21, w: 3, rate: .8 },
+    { id: 6, name: 'Unannounced', kind: 'limited', item: 999, pool: [999], s: 26, w: 3, rate: .8 }
+  ];
+  state.gachaPulls = { byBanner: {
+    1: { id: 1, name: 'Limited Showcase', kind: 'limited', revenue: 1500 },
+    2: { id: 2, name: 'Arms of Glory', kind: 'weapon', revenue: 900 },
+    3: { id: 3, name: 'Virin Feature', kind: 'limited', revenue: 600 }
+  } };
+  const before = JSON.stringify(state);
+  const report = financeBannerSales(state);
+  const byId = id => report.rows.find(row => row.id === id);
+  assert.equal(byId(1).name, 'Limited Showcase · Virin');
+  assert.equal(byId(2).name, 'Arms of Glory · Azure Blade');
+  assert.equal(byId(3).name, 'Virin Feature', 'do not repeat a character already named');
+  assert.equal(byId(4).name, 'Permanent Wish', 'permanent multi-character banners keep their name');
+  assert.equal(byId(5).name, 'Night Sky · Lady "Aurora" & Dawn', 'fallback to the featured pool item');
+  assert.equal(byId(6).name, 'Unannounced', 'do not invent missing featured item names');
+  assert.equal(byId(1).revenue, 1500);
+  assert.equal(byId(2).revenue, 900);
+  assert.equal(report.total, 3000, 'display-only changes cannot double-count banner revenue');
+  const html = financeLiveReport(state);
+  assert.match(html, /Limited Showcase · Virin/);
+  assert.match(html, /Arms of Glory · Azure Blade/);
+  assert.match(html, /Night Sky · Lady &quot;Aurora&quot; &amp; Dawn/);
+  assert.equal(JSON.stringify(state), before, 'showing featured names never renames a saved banner');
+});
