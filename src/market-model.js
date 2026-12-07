@@ -1,0 +1,161 @@
+import { YEAR_DAYS, MONTH_DAYS, dayYear, dayMonth, gameDate, financeYear } from './finance-model.js';
+
+// All competitors and releases are fictional. Their daily revenue is stable
+// across reloads and does not consume the player's gameplay random number seed.
+const MARKET_STUDIOS = Object.freeze([
+  { id: 'solstice', name: 'Solstice Interactive', game: 'Skybound Oath', theme: 'fantasy', mechanics: 'action-rpg', base: 34000, cadence: 42, offset: 14 },
+  { id: 'orbit', name: 'Orbit Works', game: 'Astral Terminal', theme: 'space', mechanics: 'turn-based-rpg', base: 42000, cadence: 56, offset: 20 },
+  { id: 'neon', name: 'Neon Alley Games', game: 'Midnight Circuit', theme: 'urban', mechanics: 'action-rpg', base: 31000, cadence: 42, offset: 29 },
+  { id: 'ashen', name: 'Ashen Lantern', game: 'Eclipse Aria', theme: 'dark-fantasy', mechanics: 'adventure-rpg', base: 27500, cadence: 49, offset: 35 },
+  { id: 'cloud', name: 'Cloudspire Studio', game: 'Celestial Roads', theme: 'fantasy', mechanics: 'adventure-rpg', base: 36500, cadence: 56, offset: 11 },
+  { id: 'horizon', name: 'Horizon Mint', game: 'Solar Expedition', theme: 'space', mechanics: 'action-rpg', base: 24500, cadence: 49, offset: 5 },
+  { id: 'pixel', name: 'Pixel Harbor', game: 'Metro Mythos', theme: 'urban', mechanics: 'turn-based-rpg', base: 21800, cadence: 42, offset: 8 }
+]);
+const THEMES = [
+  ['fantasy', 'Fantasy worlds', 'Exploration, elemental teams and familiar heroes'],
+  ['space', 'Space adventures', 'Sci-fi mysteries, interplanetary stories and new worlds'],
+  ['urban', 'Urban worlds', 'Modern cities, stylish heroes and supernatural mysteries'],
+  ['dark-fantasy', 'Dark fantasy', 'Difficult battles, dramatic stakes and mysterious characters']
+];
+const MECHANICS = [
+  ['action-rpg', 'Action RPG', 'Responsive combat and satisfying ability combos'],
+  ['turn-based-rpg', 'Turn-based RPG', 'Planning teams and carefully choosing each move'],
+  ['adventure-rpg', 'Adventure RPG', 'Exploring, solving quests and getting attached to the cast']
+];
+const UPDATE_WANTS = [
+  { id: 'patch', label: 'Smoother, more reliable play',
+    reason: 'Players want fewer crashes, clearer menus and a comfortable experience.' },
+  { id: 'event', label: 'Fresh limited-time events',
+    reason: 'Players are excited by short events, rewards and reasons to log in.' },
+  { id: 'chapter', label: 'More story and character time',
+    reason: 'Players want new chapters and time with favorite characters.' },
+  { id: 'feature', label: 'New ways to play',
+    reason: 'Players want quality-of-life features and fresh game activities.' }
+];
+const EVENT_NAMES = [
+  ['major', 'New game expansion'],
+  ['story', 'Story chapter'],
+  ['event', 'Seasonal event'],
+  ['feature', 'Gameplay feature update'],
+  ['patch', 'Balance and bug fixes']
+];
+const MONTH_NAMES = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth',
+  'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
+const RECORD = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const INTEGER = n => Number.isSafeInteger(n) && n >= 0;
+const MONEY = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+const round = n => Math.round(n * 100) / 100;
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function marketTrend(day) {
+  const d = INTEGER(day) ? day : 0, season = Math.floor(d / MONTH_DAYS), year = dayYear(d);
+  const theme = THEMES[(Math.floor(season / 2) + year - 1) % THEMES.length];
+  const mechanics = MECHANICS[(Math.floor(season / 3) + year - 1) % MECHANICS.length];
+  const wanted = UPDATE_WANTS[season % UPDATE_WANTS.length];
+  const next = UPDATE_WANTS[(season + 1) % UPDATE_WANTS.length];
+  return { day: d, year, month: dayMonth(d), theme: theme[0],
+    themeLabel: theme[1], themeReason: theme[2], mechanics: mechanics[0],
+    mechanicsLabel: mechanics[1], mechanicsReason: mechanics[2],
+    content: wanted.id, contentLabel: wanted.label, contentReason: wanted.reason,
+    nextContent: next.id, nextContentLabel: next.label,
+    confidence: 'Fictional simulated market preference, not a real-world prediction' };
+}
+function initialMarket() {
+  return { version: 1, lastDay: -1, startDay: 0, years: {} };
+}
+function validMarketState(state) {
+  const market = state?.market;
+  if (market == null) return true;
+  if (!RECORD(market) || market.version !== 1 ||
+      !Number.isSafeInteger(market.lastDay) || market.lastDay < -1 ||
+      !INTEGER(market.startDay) || market.startDay > state.d ||
+      market.lastDay > state.d || !RECORD(market.years) ||
+      Object.keys(market.years).length > 250) return false;
+  return Object.entries(market.years).every(([year, studios]) =>
+    /^[1-9]\d{0,7}$/.test(year) && RECORD(studios) &&
+    Object.keys(studios).every(id => MARKET_STUDIOS.some(studio => studio.id === id)) &&
+    Object.values(studios).every(MONEY));
+}
+function rivalDailyRevenue(studio, day) {
+  const trend = marketTrend(day);
+  const wave = .82 + (hash(studio.id + ':' + Math.floor(day / 7)) % 40) / 100;
+  const fit = studio.theme === trend.theme ? 1.12 : .96;
+  const mechanic = studio.mechanics === trend.mechanics ? 1.07 : 1;
+  const launch = (day - studio.offset) % studio.cadence;
+  const eventBoost = day >= studio.offset && launch >= 0 && launch < 5 ? 1.18 : 1;
+  const slowGrowth = 1 + Math.min(1.1, day / YEAR_DAYS * .035);
+  return Math.round(studio.base * wave * fit * mechanic * eventBoost * slowGrowth);
+}
+function migrateMarket(state) {
+  if (!RECORD(state.market)) {
+    state.market = initialMarket();
+    // Legacy saves receive a bounded five-year fictional backfill. The
+    // studio's own historical finance data is never invented.
+    state.market.startDay = Math.max(0, state.d - 5 * YEAR_DAYS);
+    state.market.lastDay = state.market.startDay - 1;
+  }
+  advanceMarket(state);
+  return state.market;
+}
+function advanceMarket(state) {
+  if (!RECORD(state?.market)) state.market = initialMarket();
+  const market = state.market;
+  const stop = INTEGER(state.d) ? state.d : 0;
+  // Never reprocess a saved day or go backwards.
+  for (let day = Math.max(market.startDay, market.lastDay + 1); day <= stop; day++) {
+    const year = String(dayYear(day));
+    const values = market.years[year] ||= {};
+    for (const studio of MARKET_STUDIOS) {
+      values[studio.id] = round((values[studio.id] || 0) + rivalDailyRevenue(studio, day));
+    }
+    market.lastDay = day;
+  }
+  return market;
+}
+function studioRankings(state, year = dayYear(state?.d || 0)) {
+  const y = Math.max(1, Math.floor(year));
+  const rivals = MARKET_STUDIOS.map(studio => ({ id: studio.id, name: studio.name,
+    game: studio.game, theme: studio.theme, revenue: state?.market?.years?.[String(y)]?.[studio.id] || 0,
+    player: false }));
+  if (state?.g) rivals.push({ id: 'player', name: state.g.studioName || 'Your Studio',
+    game: state.g.n, theme: state.g.theme || 'fantasy',
+    revenue: financeYear(state, y).revenue, player: true });
+  return rivals.sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name))
+    .map((studio, index) => ({ ...studio, rank: index + 1 }));
+}
+function competitorCalendar(fromDay, throughDay, currentDay) {
+  const start = Math.max(0, Math.floor(fromDay));
+  const end = Math.max(start, Math.floor(throughDay));
+  const list = [];
+  for (const studio of MARKET_STUDIOS) {
+    let day = studio.offset;
+    if (day < start) day += Math.ceil((start - day) / studio.cadence) * studio.cadence;
+    for (; day <= end; day += studio.cadence) {
+      const sequence = Math.round((day - studio.offset) / studio.cadence);
+      const [kind, title] = EVENT_NAMES[(sequence + MARKET_STUDIOS.indexOf(studio)) % EVENT_NAMES.length];
+      list.push({ id: studio.id + ':' + day, studioId: studio.id,
+        studio: studio.name, game: studio.game, kind,
+        title: title + ' — ' + studio.game, day, date: gameDate(day),
+        status: day < currentDay ? 'past' : day === currentDay ? 'today' : 'upcoming' });
+    }
+  }
+  return list.sort((a, b) => a.day - b.day || a.studio.localeCompare(b.studio));
+}
+function marketPeriod(view, focusDay) {
+  const day = Math.max(0, Math.floor(focusDay));
+  if (view === 'day') return { from: day, to: day, label: gameDate(day), step: 1 };
+  if (view === 'year') {
+    const from = (dayYear(day) - 1) * YEAR_DAYS;
+    return { from, to: from + YEAR_DAYS - 1, label: 'Year ' + dayYear(day), step: YEAR_DAYS };
+  }
+  const from = Math.floor(day / MONTH_DAYS) * MONTH_DAYS;
+  return { from, to: from + MONTH_DAYS - 1,
+    label: MONTH_NAMES[dayMonth(day) - 1] + ' month · Year ' + dayYear(day),
+    step: MONTH_DAYS };
+}
+export { MARKET_STUDIOS, THEMES, MECHANICS, UPDATE_WANTS, MONTH_NAMES,
+  marketTrend, initialMarket, migrateMarket, advanceMarket, validMarketState,
+  rivalDailyRevenue, studioRankings, competitorCalendar, marketPeriod };
