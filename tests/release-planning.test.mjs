@@ -178,7 +178,7 @@ test('a mixed publication applies content once, earns one summed reward and crea
   assert.equal(published.ok, true, published.error);
   assert.equal(published.release.version, '1.1.0');
   assert.equal(published.release.researchPoints, 18 + 10 + 12);
-  assert.equal(state.research.points, 80); assert.equal(state.releases.length, 2); assert.equal(state.reviews.length, 2);
+  assert.equal(state.research.points, 80); assert.equal(state.releases.length, 2); assert.equal(state.reviews.length, 6);
   assert.deepEqual(published.release.contentKeys, plan.contentKeys);
   assert.equal(published.release.notes.join(''), plan.notes, 'long release notes are retained in the version history');
   assert.equal(state.q.gameplay, 4); assert.equal(state.sat, 65);

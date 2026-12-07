@@ -17,6 +17,7 @@ import { migrateMarketingState, validateMarketingState } from './marketing.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
+import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -78,7 +79,7 @@ function validCoreState(state) {
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
       optional(item.researchSnapshot, validResearchProductionSnapshot))) return false;
   if (!state.bans.every(validBanner) ||
-      !state.hist.every(record) || !validSocialState(state)) return false;
+      !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state)) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
       !optional(state.lastProcessedWeek, value => integer(value) && value <= Math.floor(state.d / 7) + 1) ||
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
@@ -137,6 +138,7 @@ function load(json) {
     normalizeLegacyFields(state);
     migrateGameConcept(state);
     migrateSocialState(state);
+    migrateSocialPublicity(state);
     runtime.S = state;
     migrateStages();
     migrateDesignState(state);

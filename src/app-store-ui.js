@@ -95,6 +95,9 @@ function storePage(state) {
   const total = reviews.length;
   const average = total ? reviews.reduce((sum, review) => sum + review.rating, 0) / total : 0;
   const current = currentGameVersion(state);
+  const currentReviews = reviews.filter(review => review.version === current);
+  const currentTotal = currentReviews.length;
+  const currentAverage = currentTotal ? currentReviews.reduce((sum, review) => sum + review.rating, 0) / currentTotal : 0;
   const theme = gameThemeLabel(game), mechanics = gameMechanicsLabel(game);
   return '<div class="store-shell" style="--store-accent:' + safeColor(game.col) + '">' +
     '<div class="store-topbar"><div class="store-topbar-mark" aria-hidden="true">A</div><strong>App Store</strong>' +
@@ -115,6 +118,8 @@ function storePage(state) {
       '<div class="store-highlight"><small>CATEGORY</small><strong>RPG</strong><span>Role Playing</span></div>' +
       '<div class="store-highlight"><small>VERSION</small><strong>' + esc(current) + '</strong><span>Current release</span></div>' +
     '</div>' +
+    '<div class="store-version-ratings"><div><small>OVERALL RATING</small><strong>' + (total ? average.toFixed(1) : '—') + ' ★</strong><span>' + total + ' ratings</span></div>' +
+    '<div><small>CURRENT VERSION ' + esc(current) + '</small><strong>' + (currentTotal ? currentAverage.toFixed(1) : '—') + ' ★</strong><span>' + currentTotal + ' ratings since this release</span></div></div>' +
     screenshotPanels(state) +
     '<section class="store-section"><div class="store-section-head"><h3>What’s New</h3>' +
       '<button type="button" onclick="selectSocialTab(\'history\')">Version History ›</button></div>' +
@@ -125,7 +130,7 @@ function storePage(state) {
         (total ? average.toFixed(1) : '—') + '</div><strong>out of 5</strong>' +
         '<p>' + (total ? total + ' saved reviews' : 'No ratings yet') + '</p></div>' +
         '<div class="review-distribution">' + distributionMarkup(reviews) + '</div></div>' +
-      '<div class="store-feedback-disclaimer">Ratings and reviews are generated from simulated players and saved with the game.</div>' +
+      '<div class="store-feedback-disclaimer">Ratings and reviews are generated from simulated players and saved with the game. New player reviews and ratings appear when a launch or update is published.</div>' +
       reviewCards(state, reviews) + '</section>' +
     '<section class="store-section"><h3>App Privacy</h3><p>Simulation-only app listing. No real account information or external store data is used.</p></section>' +
     '<section class="store-section store-information"><h3>Information</h3>' +
