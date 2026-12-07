@@ -1,3 +1,4 @@
+import { developmentCost, developmentYear } from './development-costs.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { $, n, esc, cl, $f } from './utils.js';
@@ -196,7 +197,7 @@ function invCard(aspectKey) {
     selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span>' + (runtime.S.ph === 0 ? inlineAdvisor('investment', key) : '') + '<div class="investment-options">' +
       INV.map((level, index) => '<button class="bt ' + (runtime.S.inv[key] === index ? 'on' : '') + '" aria-pressed="' + (runtime.S.inv[key] === index) +
         '" onclick="runtime.S.inv[\'' + key + '\']=' + index + ';R();hud()" ' + (runtime.S.ph ? 'disabled' : '') + '>' + level[0] +
-        '<span>' + (level[1] ? $f(level[1]) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
+        '<span>' + (level[1] ? $f(developmentCost(runtime.S, level[1])) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
     '<p class="mu">Total game investment: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
 }
 function rosterCtl(kind = null) {
@@ -270,7 +271,7 @@ function overviewTasks({ embedded = false } = {}) {
     for (const [key, label] of ASP) {
       const selected = state.inv[key], chosen = selected != null;
       rows.push(overviewTask('Plan ' + label,
-        chosen ? INV[selected][0] + ' investment · ' + $f(INV[selected][1]) + ' · ' + INV[selected][2] + ' work points' :
+        chosen ? INV[selected][0] + ' investment · ' + $f(developmentCost(state, INV[selected][1])) + ' · ' + INV[selected][2] + ' work points' :
           'Select the aspect investment before beginning production.', chosen, key));
     }
     rows.push(overviewTask('Fund the approved plan', 'Budget ' + $f(planCost()) +
@@ -356,7 +357,7 @@ function developmentSummary() {
   return '<section class="c"><h3>Aspect summary</h3><div class="aspect-summary-grid">' + ASP.map(([key, name, icon]) => {
     const job = runtime.S.jobs['a:' + key] || runtime.S.jobs['i:' + key];
     const quality = runtime.S.q[key], investment = runtime.S.inv[key];
-    const status = job ? Math.floor(job.need ? 100 * job.prog / job.need : 0) + '% developed' : quality != null ? 'Quality ' + quality.toFixed(1) + '/5' : investment != null ? INV[investment][0] + ' · ' + $f(INV[investment][1]) : 'Choose investment';
+    const status = job ? Math.floor(job.need ? 100 * job.prog / job.need : 0) + '% developed' : quality != null ? 'Quality ' + quality.toFixed(1) + '/5' : investment != null ? INV[investment][0] + ' · ' + $f(developmentCost(runtime.S, INV[investment][1])) : 'Choose investment';
     return '<button class="aspect-summary-card" onclick="selectDevelopmentTab(\'' + key + '\')"><span>' + icon + ' ' + name + '</span><small>' + status + '</small></button>';
   }).join('') + '</div></section>';
 }
