@@ -171,8 +171,54 @@ try {
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/mobile-settings.png', Buffer.from(screenshot.data, 'base64'));
+
+  // Real browser layout check for the new horizontally scrollable schedule.
+  // The data is deliberately synthetic and does not alter game production rules.
+  await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.d = 70;' +
+    's.items = [{id:1,t:"5c",r:5,n:"Celestial Hero",e:"✦",done:1},' +
+    '{id:2,t:"5w",r:5,n:"Moon Sword",e:"⚔️",done:1}];' +
+    's.bans = [{id:5,kind:"limited",name:"Past festival",pool:[1],item:1,s:1,w:2,rate:.8},' +
+    '{id:6,kind:"standard",name:"Permanent pool",pool:[1],item:1,s:1,w:null,rate:.8},' +
+    '{id:7,kind:"limited",name:"Current hero",pool:[1],item:1,s:10,w:5,rate:.8},' +
+    '{id:8,kind:"weapon",name:"Future blade",pool:[2],item:2,s:24,w:3,rate:.8}];' +
+    's.bid = 8; s.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
+  await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
+    'weekly banner timeline on mobile');
+  const bannerLayout = await evaluate('({ width: window.innerWidth,' +
+    ' pageWidth: document.documentElement.scrollWidth,' +
+    ' scrollerWidth: document.querySelector(".banner-timeline-scroll").clientWidth,' +
+    ' timelineWidth: document.querySelector(".banner-timeline-scroll").scrollWidth,' +
+    ' weeks: document.querySelectorAll(".banner-timeline-week").length,' +
+    ' lanes: document.querySelectorAll(".banner-timeline-lane").length,' +
+    ' hasCurrent: !!document.querySelector("[data-banner-timeline-id=7]"),' +
+    ' hasPastOnTimeline: !!document.querySelector("[data-banner-timeline-id=5]"),' +
+    ' hasPastInHistory: !!document.querySelector("[data-banner-history-id=5]") })');
+  assert.equal(bannerLayout.weeks, 6);
+  assert.equal(bannerLayout.lanes, 4);
+  assert.equal(bannerLayout.hasCurrent, true);
+  assert.equal(bannerLayout.hasPastOnTimeline, false);
+  assert.equal(bannerLayout.hasPastInHistory, true);
+  assert.ok(bannerLayout.timelineWidth > bannerLayout.scrollerWidth,
+    'weekly columns should scroll inside the mobile banner calendar');
+  assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,
+    'the full page must not overflow horizontally when week columns scroll internally');
+  await evaluate('document.querySelector("[data-banner-timeline-id=7]").click()');
+  assert.equal(await evaluate('document.querySelector("#banner-current-details").open'), true,
+    'selecting a timeline block reveals full banner details');
+  await evaluate('document.querySelector(".banner-history > summary").click()');
+  assert.equal(await evaluate('document.querySelector(".banner-history").open'), true,
+    'finished banners are accessible in expandable history');
+  assert.equal(await evaluate('window.moveBannerCalendar(1)'), true);
+  assert.equal(await evaluate('document.querySelector(".banner-timeline-controls b").textContent'), 'Weeks 17–22');
+  assert.equal(await evaluate('window.jumpToNextBanner()'), true);
+  assert.equal(await evaluate('document.querySelector(".banner-timeline-controls b").textContent'), 'Weeks 24–29');
+  assert.equal(await evaluate('window.resetBannerCalendar()'), true);
+  await evaluate('document.querySelector(".banner-calendar").scrollIntoView({block:"start",behavior:"instant"})');
+  const bannerShot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-banner-calendar.png', Buffer.from(bannerShot.data, 'base64'));
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
-  console.log('Browser smoke passed: start screen, keyboard game creation, Finance navigation, 390px mobile layout and reduced motion.');
+  console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
   socket?.close();
   chrome.kill('SIGTERM');
