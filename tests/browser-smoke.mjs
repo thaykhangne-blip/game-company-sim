@@ -184,6 +184,10 @@ try {
     's.bid = 8; s.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
+  assert.equal(await evaluate('(() => { const plan = document.querySelector(".banner-new-planner");' +
+    'const calendar = document.querySelector(".banner-calendar");' +
+    'return !!plan && !!calendar && !!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING); })()'),
+    true, 'the expandable banner planner precedes the calendar on mobile');
   const bannerLayout = await evaluate('({ width: window.innerWidth,' +
     ' pageWidth: document.documentElement.scrollWidth,' +
     ' scrollerWidth: document.querySelector(".banner-timeline-scroll").clientWidth,' +
