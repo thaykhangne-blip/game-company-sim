@@ -228,6 +228,24 @@ function chatReply(state, question) {
       reason: 'Current simulated audience trends favor ' + trend.contentLabel.toLowerCase() +
         '. Compare upcoming rival activity in Market before you commit a major update.',
       details: 'These audience patterns are game estimates and change with the simulated calendar.' };
+  if (/invest|production budget|fund (the |our )?game|allocation/.test(query) && state.ph === 0) {
+    const aspect = ASP.find(([key, name]) =>
+      new RegExp('\\b' + key + '\\b').test(query) || query.includes(name.toLowerCase()));
+    if (aspect) {
+      const recommendation = recommendInvestment(state, aspect[0]);
+      return recommendation ? { title: aspect[1] + ': ' + recommendation.label + ' investment',
+        reason: recommendation.reason,
+        details: 'Current-year allocation: ' + $f(recommendation.cost) +
+          ' · estimated full plan: ' + $f(recommendation.planCost) + '.' } : null;
+    }
+    const choices = ASP.map(([key, name]) => ({ name, result: recommendInvestment(state, key) }))
+      .filter(item => item.result);
+    return { title: 'Studio investment overview',
+      reason: choices.map(item => item.name + ': ' + item.result.label +
+        ' (' + $f(item.result.cost) + ')').join('; ') +
+        '. These are independent projections; configure your final plan in Development.',
+      details: 'Advisors compare the current simulated market, competing studios, year-adjusted costs and a payroll reserve.' };
+  }
   if (/budget|cash|finance|savings|money|runway/.test(query)) return pick('savings');
   if (/gacha|pity|pull|monetiz|rate/.test(query)) return pick('gacha');
   if (/theme|world|setting/.test(query) && state.ph === 0) return pick('theme');
