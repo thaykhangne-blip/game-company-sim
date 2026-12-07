@@ -688,6 +688,47 @@ try {
   assert.equal(readinessUi.kind, 'major');
   assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
     'release readiness scroll stays within mobile viewport');
+
+  // Regression: the six production readiness cards must share one row at
+  // desktop widths, instead of wrapping the Release QA ring underneath.
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
+  const desktopReadiness = await evaluate(`(() => {
+    const grid = document.querySelector('#live-releases .live-release-readiness .readiness-circle-grid');
+    const cards = [...grid.querySelectorAll('.readiness-circle-tile')];
+    const bounds = cards.map(card => card.getBoundingClientRect());
+    const gridBounds = grid.getBoundingClientRect();
+    return {
+      cards: cards.length,
+      columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
+      rows: new Set(bounds.map(rect => Math.round(rect.top))).size,
+      inside: bounds.every(rect => rect.left >= gridBounds.left - 2 &&
+        rect.right <= gridBounds.right + 2),
+      overflow: document.documentElement.scrollWidth > innerWidth + 2
+    };
+  })()`);
+  assert.equal(desktopReadiness.cards, 6, 'all six readiness cards are present');
+  assert.equal(desktopReadiness.columns, 6, 'desktop grid has six equal-width columns');
+  assert.equal(desktopReadiness.rows, 1, 'Release QA stays beside the other five cards');
+  assert.equal(desktopReadiness.inside, true, 'all cards fit within their grid container');
+  assert.equal(desktopReadiness.overflow, false, 'six columns do not widen the page');
+  const readinessScreenshot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/desktop-release-readiness.png',
+    Buffer.from(readinessScreenshot.data, 'base64'));
+
+  // Small screens remain responsive and keep the same six clickable cards.
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
+  const mobileReadiness = await evaluate(`(() => {
+    const grid = document.querySelector('#live-releases .live-release-readiness .readiness-circle-grid');
+    return { columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
+      cards: grid.querySelectorAll('.readiness-circle-tile').length,
+      overflow: document.documentElement.scrollWidth > innerWidth + 2 };
+  })()`);
+  assert.equal(mobileReadiness.columns, 2, 'readiness cards use two columns on phones');
+  assert.equal(mobileReadiness.cards, 6);
+  assert.equal(mobileReadiness.overflow, false);
   await evaluate('document.querySelector("[data-live-readiness=events]").click()');
   assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
