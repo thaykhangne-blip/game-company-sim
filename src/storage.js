@@ -19,6 +19,7 @@ import { migrateMarketingState, validateMarketingState } from './marketing.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
+import { validAdvisorChat } from './advisor-chat.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
 import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
 import { validFinanceState, migrateFinance } from './finance-model.js';
@@ -117,7 +118,8 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validStaffState(state);
+    validateQualityState(state) && validateMarketingState(state) && validStaffState(state) &&
+    validAdvisorChat(state);
 }
 
 function normalizeLegacyFields(state) {
