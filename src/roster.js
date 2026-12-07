@@ -517,27 +517,37 @@ function setCharacterOrigin(type, origin, token) {
   if (variant) return chooseCharacterBase(type, token);
   rosterQuote(type); return true;
 }
-function addItem(type) {
+function addItem(type, editing = null) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
+  const isEditing = !!editing;
+  if (isEditing && (editing.item?.t !== type ||
+      editing.item !== runtime.S.items?.find(item => item.id === editing.itemId) ||
+      editing.job !== runtime.S.jobs?.[rosterJobKey(editing.itemId)] ||
+      !canConfigureRoster(runtime.S, editing.itemId, editing.index) ||
+      currentRosterStage(editing.job)?.index !== editing.index)) return;
   rosterDraftSession = null;
-  if (!canCommissionForRelease(runtime.S)) {
+  if (!isEditing && !canCommissionForRelease(runtime.S)) {
     modal('Plan an update first',
       '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
       [['Open Overview', () => selectLiveTab('overview')], ['Close', () => {}]]);
     return;
   }
   const weapon = type[1] === 'w';
-  if (!canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
+  if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research (20 RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
       [['Open HR Research', () => selectTrainingTab('research')], ['Close', () => {}]]);
     return;
   }
-  if (!frameworkReady(weapon)) { frameworkEditor(); return; }
+  if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
+  const item = editing?.item || null, scopeLocked = isEditing ? ' disabled' : '';
+  const roleLocked = isEditing && editing.index !== 0 ? ' disabled' : '';
+  const selections = (values, saved) => isEditing ? rosterSelectOptions(values, saved) : options(values);
   const session = { state: runtime.S, framework: runtime.S.framework, type,
-    token: String(++rosterDraftSequence), submit: null };
-  session.submit = () => commission(type);
+    edit: editing, token: String(++rosterDraftSequence), submit: null };
+  session.submit = isEditing ? () => applyRosterReconfiguration(editing.itemId, editing.index) :
+    () => commission(type);
   rosterDraftSession = session;
-  const randomButton = (field, label, text = '🎲 Surprise me') =>
+  const randomButton = (field, label, text = '🎲 Surprise me') => isEditing ? '' :
     '<button type="button" class="bt roster-random-button" aria-label="Randomize ' +
     esc(label) + '" title="Choose a random ' + esc(label) +
     '" onclick="randomizeRosterField(\'' + type + '\',\'' + field + '\',\'' + session.token +
@@ -549,7 +559,11 @@ function addItem(type) {
     '</div>' + control + (helper ? '<small>' + esc(helper) + '</small>' : '') + '</div>';
   const characters = weapon ? signatureCharacters(runtime.S) : [];
   const releasedCharacters = !weapon ? releasedBaseCharacters(runtime.S) : [];
-  const originSection = weapon ? '' :
+  const originSection = weapon ? '' : isEditing ?
+    '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
+    '<p class="mu">' + (item.characterOrigin === 'variant' ?
+      'Variant of ' + esc(item.baseCharacterName || 'a released character') :
+      'Original character') + ' · Locked after commission.</p></fieldset>' :
     '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
     '<div class="roster-origin-options">' +
     '<label class="roster-origin-card"><input id="r-character-origin-original" type="radio" name="r-character-origin" value="original" checked ' +
@@ -567,7 +581,12 @@ function addItem(type) {
     '<small>The hero’s role, element, weapon and style are copied as a starting point. You can change them.</small>' +
     '</div>' + (!releasedCharacters.length ? '<p class="mu">Release a character before creating alternate versions.</p>' : '') +
     '</fieldset>';
-  const signatureSection = !weapon ? '' :
+  const signatureSection = !weapon ? '' : isEditing ?
+    '<fieldset class="config-frame roster-signature-section"><legend>Signature weapon</legend>' +
+    '<p class="mu">' + (item.signatureCharacterId ?
+      'Signature weapon for ' + esc(signatureCharacter(runtime.S, item.signatureCharacterId)?.n ||
+        'its assigned character') : 'Not a signature weapon') +
+      ' · Pairing is locked after commission.</p></fieldset>' :
     '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">3</span> Signature weapon (optional)</legend>' +
     '<p class="config-caption">A signature weapon is made for a particular hero, like their personal favorite weapon. This labels the pairing but does not change stats or cost.</p>' +
     '<label class="roster-signature-toggle"><input id="r-signature-toggle" type="checkbox" ' +
@@ -582,7 +601,7 @@ function addItem(type) {
     '</select><small>The weapon type will match the hero you choose. Only heroes already in your roster appear here.</small></div>' +
     (!characters.length ? '<p class="mu">Create a hero first to make a signature weapon for them.</p>' : '') +
     '</fieldset>';
-  const heroSignatureSection = weapon ? '' :
+  const heroSignatureSection = weapon || isEditing ? '' :
     '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">6</span> Add a matching signature weapon?</legend>' +
     '<p class="config-caption">Commission a ' + type[0] + '★ signature weapon together with this ' +
       type[0] + '★ hero. Both productions begin together as separate jobs and their prices are added before confirmation. ' +
