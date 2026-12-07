@@ -56,19 +56,19 @@ function planCard(plan) {
     '<div class="release-plan-meta"><span>' + content.filter(item => item.ready).length + ' / ' + plan.contentKeys.length + ' content items ready</span><span>' +
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ? 'Release week ' + plan.targetWeek : 'Release week not set') + '</span></div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
-    (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '<p class="mu">No release notes yet. Add notes before publication.</p>') +
+    (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '<p class="mu">Add release notes before publishing.</p>') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
-    (missing.length ? '<p class="bad">Some selected content is unavailable: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
-      '. Edit this plan to choose replacement content.</p>' : '') +
+    (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
+      '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
-      '. The earliest starts when this release is published; later banners keep their relative timing.</p>' : '') +
+      '.</p>' : '') +
     '<section class="release-plan-qa"><div class="release-plan-item-heading"><b>Release QA</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
-    '<p class="mu">' + (readiness.qaPassed ? 'QA is complete. You can now set release banners, week and livestream. Changing the selected content will require QA again; banner adjustments do not reset QA.' :
+    '<p class="mu">' + (readiness.qaPassed ? 'QA passed. Choose banners, a release week and an optional livestream.' :
       qa.status === 'running' ? work(qa.prog) + ' / ' + work(qa.need) + ' engineer work points. Engineers share capacity with other active work.' :
-        'Finish all selected content, then run release QA. Required workload: ' + work(qa.need) + ' engineer work points.') + '</p>' +
-    (qa.workMultiplier < 1 ? '<p class="ok">Release QA automation: 10% less base QA work. This workload is saved when QA starts.</p>' : '') +
+        'Finish all selected content, then run release QA. Estimated QA work: ' + work(qa.need) + ' points.') + '</p>' +
+    (qa.workMultiplier < 1 ? '<p class="ok">QA automation cuts testing work by 10%.</p>' : '') +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
@@ -79,17 +79,17 @@ function planCard(plan) {
       '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
       '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
       '" ' + (readiness.bannerChoice === true ? 'checked ' : '') +
-      'onchange="chooseReleaseBanners(' + plan.id + ',true)"><span>Yes — set up and link banners</span></label>' +
+      'onchange="chooseReleaseBanners(' + plan.id + ',true)"><span>Yes, include banners</span></label>' +
       '<label class="release-choice-option" for="release-banners-no-' + plan.id + '">' +
       '<input id="release-banners-no-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
       '" ' + (readiness.bannerChoice === false ? 'checked ' : '') +
-      'onchange="chooseReleaseBanners(' + plan.id + ',false)"><span>No — release without banners</span></label>' +
-      (readiness.bannerChoice === null ? '<p class="bad">Required choice: select Yes or No before publishing.</p>' : '') +
+      'onchange="chooseReleaseBanners(' + plan.id + ',false)"><span>No banners</span></label>' +
+      (readiness.bannerChoice === null ? '<p class="bad">Choose whether this update includes banners.</p>' : '') +
       (readiness.bannerChoice === true ?
         '<div class="release-banner-task"><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
         (readiness.bannersReady ? '✓ Banner setup complete' : '! Banner setup pending') +
         '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
-        '. At least one valid banner must be linked before publishing.</p>' +
+        '. Add at least one banner to continue.</p>' +
         '<button type="button" class="bt ' + (readiness.bannersReady ? '' : 'on') +
         '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
         (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
@@ -101,21 +101,21 @@ function planCard(plan) {
       ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
       '<span><b>Host a developer livestream</b><small>' +
       (stream.enabled ? $f(stream.cost) + ' at publication · +' + stream.hype + ' hype' :
-        'Optional showcase after QA. No cost unless enabled.') +
+        'Optional. You only pay if you enable it.') +
       '</small></span></label></div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
       '</section>' :
       '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
-      '<p class="mu">Pass release QA before choosing banners, a release week or livestream.</p>' +
+      '<p class="mu">Pass QA to unlock release settings.</p>' +
       '<button class="bt" type="button" disabled>Choose release week</button></section>') +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
-    '<p class="mu release-plan-message">' + (canPublish ? 'Ready to publish now. Publication applies this content’s effects and research rewards once.' :
+    '<p class="mu release-plan-message">' + (canPublish ? 'Everything is ready. Publish when you’re set.' :
       esc(readiness.reason || 'Finish content, pass release QA and choose a release week before publishing.')) +
-    ' Publication is manual. Canceling keeps production progress and completed content; linked banners stay on hold until assigned to another release.</p></article>';
+    '</p></article>';
 }
 
 function releasePlannerScreen() {
@@ -129,7 +129,7 @@ function releasePlannerScreen() {
       '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
     (state.ui?.releasePlanMessage ?
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
-    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Choose Create new update in Overview to name and classify your next version, then plan it here.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
+    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Start an update to plan your next release.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.</small>' +
