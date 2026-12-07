@@ -1,4 +1,5 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
+import { ASP } from './config.js';
 
 const CATEGORY = [
   { id: 'updates', label: 'Updates', icon: '🛠️', detail: 'Patches, events, chapters and features' },
@@ -43,6 +44,7 @@ function liveProjectReadiness(state) {
   for (const [key, job] of Object.entries(state.jobs || {})) {
     if (!key.startsWith('i:') || !job) continue;
     const area = key.slice(2);
+    if (!ASP.some(([aspect]) => aspect === area)) continue;
     groups.improvements.push({ key: 'improvement:' + area, name: area + ' improvement',
       area, category: 'improvements', ...projectTile(job, !!job.releaseReady) });
   }
