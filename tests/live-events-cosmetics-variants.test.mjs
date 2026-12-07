@@ -127,6 +127,7 @@ test('character commission chooses original or a released-hero variant with an e
 
 test('advisor recommendations identify next actions and link to the correct Live Operations screen', t => {
   const { state, fields } = gameFixture(t,3);
+  state.st = { des: 1, art: 1, eng: 1, cm: 1 };
   migrateStaffState(state);
   assert.equal(hireBaselineEmployee(state,'advisor').ok,true);
   assert.equal(advisorStatus(state).hired,true);
