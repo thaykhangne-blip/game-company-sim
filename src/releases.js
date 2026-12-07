@@ -42,6 +42,7 @@ function nextVersion(state, type) {
   if (type === 'launch') return '1.0.0';
   const current = currentGameVersion(state);
   const [major, minor, patch] = (validVersion(current) ? current : '1.0.0').split('.').map(Number);
+  if (type === 'major') return `${major + 1}.0.0`;
   return type === 'patch' || type === 'improvement' ? `${major}.${minor}.${patch + 1}` : `${major}.${minor + 1}.0`;
 }
 
@@ -184,9 +185,10 @@ function recordRelease(state, options = {}) {
   const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type];
   const notes = (Array.isArray(options.notes) ? options.notes : [options.notes]).map(note => text(note, 300)).filter(Boolean).slice(0, 12);
   const increment = bundled && ['hotfix', 'major'].includes(options.updateKind) ?
-    options.updateKind === 'hotfix' ? 'patch' : 'event' : type;
+    options.updateKind === 'hotfix' ? 'patch' : options.versionBump === 'major' ? 'major' : 'event' : type;
   const release = { id: ++state.releaseId, key, version: nextVersion(state, increment), type,
     ...(bundled && ['hotfix', 'major'].includes(options.updateKind) ? { updateKind: options.updateKind } : {}),
+    ...(bundled && options.updateKind === 'major' ? { versionBump: options.versionBump === 'major' ? 'major' : 'minor' } : {}),
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
     researchPoints, satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
     ...(Number.isInteger(options.itemId) && options.itemId > 0 ? { itemId: options.itemId } : {}),
