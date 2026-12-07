@@ -2,7 +2,6 @@ import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES
 
 const MAX_POSTS = 100;
 const MAX_REPLIES = 5;
-const MAX_REACTIONS = 24;
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => typeof value === 'string' ? value : '';
 const hash = value => {
