@@ -1,18 +1,22 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, LIVE_FEATURES, UPDATE_TYPES } from '../src/config.js';
 import { runtime, init, wk } from '../src/state.js';
-import { currentStage, launchGame, improve, stagedJob } from '../src/development.js';
+import { currentStage, launchGame, improve as rawImprove, stagedJob } from '../src/development.js';
 import { stageCatalog, stageDesignKey, approveDesign } from '../src/design.js';
-import { commission } from '../src/roster.js';
+import { commission as rawCommission } from '../src/roster.js';
 import { rosterCatalog, approveRosterStage } from '../src/roster-production.js';
-import { commissionUpdate, work, social } from '../src/simulation.js';
+import { commissionUpdate as rawCommissionUpdate, work, social } from '../src/simulation.js';
 import { canDevelopLive, unlockResearch } from '../src/research.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { researchTopic } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 import { publishReadyContent } from './helpers/release-workflow.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const commission = (...args) => { planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
+const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
 function fixture(t, phase = 3) {
   const originals = Object.fromEntries(['document', 'matchMedia', 'localStorage'].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
