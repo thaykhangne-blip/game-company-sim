@@ -1,0 +1,141 @@
+import { ASP } from './config.js';
+import { esc } from './utils.js';
+import { profileFor } from './social-model.js';
+
+const count = value => Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
+const compact = value => count(value) >= 1000000 ? (count(value) / 1000000).toFixed(1) + 'M'
+  : count(value) >= 1000 ? (count(value) / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(count(value));
+
+// Earlier feeds stored some names already HTML-escaped. Decode exactly once,
+// then escape every field as a whole before creating any HTML.
+function safePostText(value) {
+  const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  return esc(String(value ?? '').replace(/&(?:amp|lt|gt|quot|#39);/g, entity => entities[entity]));
+}
+function safeColor(value) {
+  return /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '#657b9a';
+}
+function avatar(profile, large = false) {
+  return '<span class="x-avatar' + (large ? ' x-avatar-large' : '') + '" style="--x-avatar:' + safeColor(profile.color) +
+    '" aria-hidden="true">' + esc(profile.avatar) + '</span>';
+}
+function authorInfo(post, state) {
+  const official = !!post.sys;
+  if (official) return { name: state.g?.n || 'Studio', handle: 'official', avatar: state.g?.logo || '🎮',
+    color: state.g?.col || '#657b9a', official: true };
+  if (post.socialVersion === 1) return profileFor(post.author);
+  // Historical posts have the name embedded in the text; do not invent author IDs.
+  return { name: 'Community archive', handle: 'archive', avatar: '💬', color: '#657b9a' };
+}
+function topicLabel(topic) {
+  return ({ gameplay: 'Gameplay', story: 'Story', art: 'Art', audio: 'Music', tech: 'Performance',
+    comm: 'Community', roster: 'Characters', banner: 'Gacha banners', release: 'Updates', studio: 'Official',
+    community: 'Community' })[topic] || 'Community';
+}
+function postCard(post, state) {
+  const profile = authorInfo(post, state), modern = post.socialVersion === 1;
+  const id = modern && Number.isSafeInteger(post.id) ? post.id : 0;
+  const replies = modern && Array.isArray(post.replies) ? post.replies : [];
+  const showReplies = id > 0 && state.ui?.socialThreadId === id;
+  const color = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
+  const topic = post.topic || post.a || (post.sys ? 'studio' : 'community');
+  const day = modern && Number.isFinite(post.day) ? 'Day ' + (post.day + 1) : 'Archived';
+  const displayText = safePostText(post.t);
+  const replyControl = id ? '<button type="button" class="x-action' + (showReplies ? ' x-action-selected' : '') +
+    '" onclick="toggleSocialThread(' + id + ')" aria-expanded="' + showReplies + '" aria-label="Show ' +
+    replies.length + ' replies"><span aria-hidden="true">💬</span> ' + compact(replies.length) + '</button>' :
+    '<span class="x-action x-action-static">💬 —</span>';
+  const repostControl = id ? '<button type="button" class="x-action' + (post.reposted ? ' x-action-selected' : '') +
+    '" onclick="reactSocialPost(' + id + ',\'repost\')" aria-pressed="' + !!post.reposted +
+    '" aria-label="Repost"><span aria-hidden="true">🔁</span> ' + compact(post.reposts) + '</button>' :
+    '<span class="x-action x-action-static">🔁 —</span>';
+  const likeControl = id ? '<button type="button" class="x-action' + (post.liked ? ' x-action-liked' : '') +
+    '" onclick="reactSocialPost(' + id + ',\'like\')" aria-pressed="' + !!post.liked +
+    '" aria-label="Like post"><span aria-hidden="true">' + (post.liked ? '♥' : '♡') + '</span> ' + compact(post.likes) + '</button>' :
+    '<span class="x-action x-action-static">♡ —</span>';
+  const quoted = post.sys ? '' : '<span class="x-sentiment x-sentiment-' + color + '">' +
+    (post.s > 0 ? 'Positive' : post.s < 0 ? 'Critical' : 'Discussion') + '</span>';
+  const replyList = showReplies ? '<div class="x-thread" role="region" aria-label="Replies to post">' +
+    (replies.length ? replies.map(reply => {
+      const person = profileFor(reply.author);
+      return '<div class="x-reply">' + avatar(person) + '<div class="x-reply-body"><div class="x-author"><b>' +
+        esc(person.name) + '</b><span>@' + esc(person.handle) + '</span></div><p>' +
+        esc(reply.text) + '</p><small>♡ ' + compact(reply.likes) + ' likes</small></div></div>';
+    }).join('') : '<p class="mu">No replies yet.</p>') + '</div>' : '';
+  return '<article class="x-post" data-post-id="' + id + '">' + avatar(profile, true) +
+    '<div class="x-post-body"><div class="x-author"><b>' + esc(profile.name) + '</b>' +
+    (profile.official ? '<span class="x-verified" aria-label="Official studio">✓</span>' : '') +
+    '<span>@' + esc(profile.handle) + '</span><span aria-hidden="true">·</span><span>' + day + '</span></div>' +
+    '<div class="x-topic">' + esc(topicLabel(topic)) + ' ' + quoted + '</div><p>' + displayText +
+    '</p><div class="x-post-actions">' + replyControl + repostControl + likeControl +
+    '<span class="x-action x-action-static" aria-label="Simulated views">▥ ' +
+    compact(modern ? (post.likes || 0) * 18 + (post.reposts || 0) * 5 : 0) + '</span></div>' +
+    replyList + '</div></article>';
+}
+function feedOrder(state) {
+  const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post => post && typeof post.t === 'string');
+  if (state.ui?.socialFeed === 'latest') return posts.slice().sort((a, b) => (b.day ?? -1) - (a.day ?? -1) ||
+    (b.id ?? 0) - (a.id ?? 0));
+  // "For you" ranks discussion by fictional engagement, with a recency
+  // bonus. Archived content is still visible below newer community activity.
+  const score = post => post.socialVersion === 1
+    ? Math.min(5000, (post.likes || 0) + (post.reposts || 0) * 3) +
+      Math.max(0, 100 - Math.max(0, (state.d || 0) - (post.day || 0)) * 4)
+    : 0;
+  return posts.slice().sort((a, b) => score(b) - score(a) || (b.day ?? -1) - (a.day ?? -1) ||
+    (b.id ?? 0) - (a.id ?? 0));
+}
+function topicTrends(state) {
+  const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys);
+  const scores = new Map();
+  for (const post of posts) scores.set(post.topic, (scores.get(post.topic) || 0) + 1);
+  return [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
+}
+function socialTimeline(state) {
+  const posts = feedOrder(state);
+  const live = state.ph === 3;
+  const trends = topicTrends(state);
+  const postsTotal = posts.length;
+  const latest = state.ui?.socialFeed === 'latest';
+  const satisfaction = Math.max(0, Math.min(100, Math.round(Number(state.sat) || 0)));
+  const highlights = [
+    ['👥 Players', live ? compact(state.mau) : 'Pre-launch'],
+    ['💖 Satisfaction', live ? satisfaction + '%' : '—'],
+    ['💬 Posts', compact(postsTotal)]
+  ];
+  return '<div class="x-shell">' +
+    '<aside class="x-left-rail" aria-label="Timeline navigation"><div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
+    '<div class="x-rail-link x-rail-active">⌂ <span>Home</span></div>' +
+    '<div class="x-rail-link">⌕ <span>Explore</span></div>' +
+    '<div class="x-rail-link">☷ <span>Communities</span></div>' +
+    '<div class="x-rail-profile">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
+    '<div><strong>' + esc(state.g?.n || 'Your studio') + '</strong><small>@official</small></div></div></aside>' +
+    '<main class="x-main"><div class="x-timeline-head"><h3>Home</h3><small>Fictional player conversation • local simulation</small></div>' +
+    '<div class="x-feed-tabs" role="group" aria-label="Timeline order">' +
+    '<button type="button" aria-pressed="' + !latest + '" class="' + (!latest ? 'active' : '') +
+    '" onclick="setSocialFeed(\'for-you\')">For you</button>' +
+    '<button type="button" aria-pressed="' + latest + '" class="' + (latest ? 'active' : '') +
+    '" onclick="setSocialFeed(\'latest\')">Latest</button></div>' +
+    '<div class="x-compose-preview">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
+    '<div><b>Your studio community</b><span>Watch reactions as players discover your game and its updates.</span></div>' +
+    '<span class="x-live-dot">' + (live ? '● Live' : '○ Pre-launch') + '</span></div>' +
+    '<p class="x-feed-counter">' + postsTotal + ' saved post' + (postsTotal === 1 ? '' : 's') +
+    ' · Generated posts and threaded replies are stored with your game</p>' +
+    '<div class="social-post-list x-post-list">' + (posts.length ? posts.map(post => postCard(post, state)).join('') :
+      '<div class="empty-state"><h3>Your timeline is quiet</h3><p>Studio news and player conversations appear as time progresses.</p></div>') +
+    '</div></main><aside class="x-right-rail"><section class="x-side-card"><h3>Studio pulse</h3>' +
+    highlights.map(([label, value]) => '<div class="x-pulse"><span>' + esc(label) +
+      '</span><b>' + esc(value) + '</b></div>').join('') + '</section>' +
+    '<section class="x-side-card"><h3>What’s happening</h3>' +
+    (trends.length ? trends.map(([topic, value]) => '<div class="x-trend"><small>Trending in your community</small><b>#' +
+      esc(topicLabel(topic).replace(/\s/g, '')) + '</b><span>' + value + ' post' + (value === 1 ? '' : 's') +
+      '</span></div>').join('') :
+      '<p class="mu">Player topics will trend after conversations begin.</p>') +
+    '</section><section class="x-side-card"><h3>Community health</h3>' +
+    ASP.map(([key, label]) => {
+      const quality = Number.isFinite(state.q?.[key]) ? Math.round(state.q[key] * 20) : 0;
+      return '<div class="x-health"><span>' + esc(label) + '</span><span>' + quality +
+        '%</span><div class="x-health-bar"><i style="width:' + quality + '%"></i></div></div>';
+    }).join('') + '</section></aside></div>';
+}
+export { socialTimeline, safePostText, feedOrder };

@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.8.26 — Pre-production game identity and launch roster requirement**.
+Current version: **0.8.27 — Social timeline and App Store-inspired game page**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -35,6 +35,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.24 | Move Gacha design, pull rates/cost and the five-stage Gacha production pipeline into Development → Economy; remove the redundant Gacha sub-tab and migrate saved routes/pending indicators; support 1–16 named custom microtransaction packs with add/remove controls, flexible budget-based purchases, sale-name retention, strict import validation and lossless migration from four fixed packs; preserve Gacha completion locks and production readiness |
 | 0.8.25 | Simplify Development → Overview to one clickable circular Production readiness board for all ten non-Overview sub-tabs; real stage/roster/update progress percentages with pending-design indicators and optional-area labeling; compact phase-specific pre-production, handoff, launch QA, marketing/date, and live-operation controls; detailed quality/marketing forms in expandable sections; shortcuts to Training replace the large inline staff panel; no changes to production gates or save data |
 | 0.8.26 | Move theme selection to pre-production (Fantasy, Space, Urban, Dark Fantasy) and core RPG mechanics to Gameplay (Action, Turn-Based, Adventure); remove genre prompt from the new-game dialog and retain neutral monetization; require both choices before production, then lock them; migrate legacy concepts and update marketing theme fit; require 3 finished 5★ and 5 finished 4★ characters for launch, excluding weapons, drafts and unpublished items; add rarity readiness messages, regression tests and updated launch fixtures |
+| 0.8.27 | Rework Social → Timeline into an X-inspired three-column social feed with fictional player profiles and a database of contextual post/reply templates; create and persist weekly conversations without altering gameplay RNG; add per-post threads, simulated metrics, like/repost and sorting controls; convert Social → App Store to a fictional game listing with icon, theme/mechanics, illustrative screenshots, latest update, rating histogram, sortable review cards and version-history access; validate and migrate saved social posts; ensure responsive layout and accessibility, escaping and regression tests |
 
 ## v0.8.26 follow-up — Theme setup placement
 

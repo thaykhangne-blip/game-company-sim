@@ -16,6 +16,8 @@ import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaf
 import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
+import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
+import { setReviewSort } from './app-store-ui.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
@@ -23,6 +25,11 @@ Object.assign(window,{setEconomyPolicy,openEconomyPacks,refreshEconomyPacksQuote
   openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility});
+function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }
+function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
+function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }
+function setStoreReviewSort(sort) { const ok = setReviewSort(runtime.S, sort); if (ok) R(); return ok; }
+Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort });
 if(!load())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);

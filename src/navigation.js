@@ -6,7 +6,7 @@ const DEVELOPMENT_TABS = [
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
   ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
 ];
-const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
+const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['history', 'Version history']];
 const TRAINING_TABS = [['research', 'Research'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
