@@ -73,7 +73,9 @@ test('Overview shows one clickable readiness ring per sub-tab with only compact 
   assert.match(html, /Roster/);
   assert.match(html, /onclick="toPost\(\)" disabled/);
   assert.doesNotMatch(html, /overview-task-pipeline|class="overview-tasks"|Detailed task list|Aspect summary|class="lifecycle"|<h3>Team<\/h3>/);
-  assert.match(html, /Production testing and quality reports/);
+  assert.doesNotMatch(html, /Production testing and quality reports/);
+  assert.match(html, /selectDevelopmentTab\('qa'\)/,
+    'the new QA & Polish subtab appears in Development navigation');
 
   // When production is delivered, the existing gate still enables the transition.
   state.jobs = {};
@@ -103,7 +105,7 @@ test('roster and live updates show separate pending marks without marking unrela
   assert.equal(pendingDesignTabs(state).live, 1);
 });
 
-test('pre-production uses compact readiness checks; post-production keeps QA, marketing and launch controls below circles', t => {
+test('pre-production uses compact checks; post-production keeps marketing and launch controls on Overview', t => {
   const { state, fields } = gameFixture(t, 0);
   state.ph = 0;
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
@@ -130,12 +132,14 @@ test('pre-production uses compact readiness checks; post-production keeps QA, ma
     stages: [{ name: 'QA and polish', role: 'eng', need: 30, baseNeed: 30 }] };
   R();
   html = fields.get('#main').innerHTML;
-  for (const title of ['QA &amp; polish', 'Launch-ready roster', 'Marketing campaign', 'Launch date',
-    'Launch banners (optional)', 'Launch marketing', 'Production testing and quality reports']) {
+  for (const title of ['Launch-ready roster', 'Marketing campaign', 'Launch date',
+    'Launch banners (optional)', 'Launch marketing']) {
     assert.ok(html.includes(title), 'missing compact control: ' + title);
   }
-  assert.match(html, /data-detail-key="overview:qa"/);
-  assert.match(html, /configureStage\('qa',0\)/);
+  assert.doesNotMatch(html, /data-qa-section="launch-qa"|QA &amp; polish|Production testing and quality reports/,
+    'QA controls and reports belong exclusively to the new subtab');
+  assert.match(html, /data-readiness-tab="qa"/);
+  assert.match(html, /onclick="selectDevelopmentTab\('qa'\)"/);
   assert.match(html, /data-detail-key="overview:marketing"/);
   assert.match(html, /id="launch-week"/);
   assert.match(html, /onclick="setLaunch\(\)"/);

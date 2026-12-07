@@ -198,6 +198,63 @@ try {
         layout.tab + ' ' + root.tag + ' cannot overflow its main content viewport');
     }
   }
+  // Every screen with secondary navigation shares the same scrollable #main.
+  // Test actual sticky geometry after scrolling well beyond the page header.
+  const stickyProbeExpression = `(() => {
+    const screens = ['dev','live','finance','market','social','training'];
+    const result = screens.map(screen => {
+      window.selectTab(screen);
+      const main = document.querySelector('#main');
+      // Ignore the temporary 10px view-entry animation offset so geometry
+      // measures the settled sticky header, not a mid-transition frame.
+      main?.classList.remove('motion-view-enter');
+      const nav = main?.querySelector(':scope > nav.subnav');
+      if (!nav) return { screen, missing: true };
+      const height = document.createElement('div');
+      height.style.height = '1700px';
+      height.setAttribute('aria-hidden','true');
+      main.append(height);
+      main.scrollTop = 480;
+      const mainRect = main.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      const headerBottom = main.querySelector(':scope > header')?.getBoundingClientRect().bottom;
+      const computed = getComputedStyle(nav);
+      const item = { screen, scrollTop:main.scrollTop, position:computed.position,
+        navTop:navRect.top, mainTop:mainRect.top, navBottom:navRect.bottom,
+        mainBottom:mainRect.bottom, headerBottom, background:computed.backgroundColor,
+        clipped:navRect.right > mainRect.right + 2,
+        horizontalOverflow:document.documentElement.scrollWidth > innerWidth + 2 };
+      if (screen === 'dev') {
+        nav.scrollLeft = nav.scrollWidth - nav.clientWidth;
+        item.horizontalScrollable = nav.scrollWidth > nav.clientWidth;
+        item.scrollLeft = nav.scrollLeft;
+      }
+      height.remove();
+      main.scrollTop = 0;
+      return item;
+    });
+    window.selectTab('dev');
+    return result;
+  })()`;
+  const checkStickyNavigation = (items, viewport) => {
+    assert.equal(items.length, 6, viewport + ' includes all six subtab workspaces');
+    for (const item of items) {
+      assert.equal(item.missing, undefined, viewport + ' ' + item.screen + ' renders subtabs');
+      assert.equal(item.position, 'sticky', viewport + ' ' + item.screen + ' uses sticky positioning');
+      assert.ok(item.scrollTop >= 300, viewport + ' ' + item.screen + ' genuinely scrolls its own panel');
+      assert.ok(Math.abs(item.navTop - item.mainTop) <= 3,
+        viewport + ' ' + item.screen + ' subtabs remain pinned to the top: ' + JSON.stringify(item));
+      assert.ok(item.navBottom <= item.mainBottom + 2,
+        viewport + ' ' + item.screen + ' subtabs remain inside the panel');
+      assert.ok(item.headerBottom < item.navTop,
+        viewport + ' ' + item.screen + ' header has scrolled away');
+      assert.equal(item.clipped, false, viewport + ' ' + item.screen + ' avoids clipping');
+      assert.equal(item.horizontalOverflow, false, viewport + ' ' + item.screen + ' avoids page overflow');
+    }
+  };
+  const stickyDesktop = await evaluate(stickyProbeExpression);
+  checkStickyNavigation(stickyDesktop, 'desktop');
+
   await evaluate('window.selectTab("live")');
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const desktopWorkspace = await send('Page.captureScreenshot',
@@ -205,6 +262,56 @@ try {
   await writeFile('artifacts/browser-smoke/desktop-live-full-width.png',
     Buffer.from(desktopWorkspace.data, 'base64'));
   await evaluate('window.selectTab("dev")');
+
+  // Final QA and testing reports live in a separate Development subtab. The
+  // postproduction circle must navigate there and retain pending design markers.
+  const qaSubtab = await evaluate(`(() => {
+    const state = window.runtime.S;
+    const prev = { phase: state.ph, qa: state.qa, job: state.jobs.qa };
+    state.ph = 2;
+    state.qa = 0;
+    state.jobs.qa = { need: 30, prog: 10, qualityManaged: true, lb: 'QA and polish',
+      stages: [{ name: 'QA and polish', role: 'eng', need: 30,
+        baseNeed: 30, approved: false }] };
+    window.selectDevelopmentTab('overview');
+    const main = document.querySelector('#main');
+    const circle = main?.querySelector('[data-readiness-tab="qa"]');
+    const overviewClean = !main?.querySelector('[data-qa-section="launch-qa"]') &&
+      !main?.querySelector('[data-detail-key="qa:quality"]') &&
+      !main?.textContent.includes('Production testing and quality reports');
+    const circleTarget = circle?.getAttribute('onclick');
+    circle?.click();
+    const qa = document.querySelector('#development-qa');
+    const qaTab = [...document.querySelectorAll('.development-subnav button')].find(
+      button => button.getAttribute('onclick') === "selectDevelopmentTab('qa')");
+    const result = {
+      overviewClean, circleTarget, active: state.ui.devTab,
+      qaTitle: !!qa?.textContent.includes('QA & polish'),
+      detail: !!qa?.querySelector('[data-detail-key="qa:launch"]'),
+      reports: !!qa?.querySelector('[data-detail-key="qa:quality"]'),
+      configure: !!qa?.querySelector('button[onclick="configureStage(\\'qa\\',0)"]'),
+      pending: qaTab?.querySelector('.pending-design-mark')?.textContent,
+      selected: qaTab?.getAttribute('aria-current'),
+      width: qa?.getBoundingClientRect().width,
+      available: document.querySelector('#main')?.clientWidth
+    };
+    state.ph = prev.phase;
+    state.qa = prev.qa;
+    if (prev.job === undefined) delete state.jobs.qa;
+    else state.jobs.qa = prev.job;
+    window.selectDevelopmentTab('overview');
+    return result;
+  })()`);
+  assert.equal(qaSubtab.overviewClean, true);
+  assert.equal(qaSubtab.circleTarget, "selectDevelopmentTab('qa')");
+  assert.equal(qaSubtab.active, 'qa');
+  assert.equal(qaSubtab.qaTitle, true);
+  assert.equal(qaSubtab.detail, true);
+  assert.equal(qaSubtab.reports, true);
+  assert.equal(qaSubtab.configure, true, 'existing stage designer works from QA tab');
+  assert.equal(qaSubtab.pending, '!');
+  assert.equal(qaSubtab.selected, 'page');
+  assert.ok(qaSubtab.width >= qaSubtab.available * .96);
 
   // The prelaunch Roster view puts Create roster beneath Combat framework and
   // aligns the composition and roster list in parallel on desktop.
@@ -337,6 +444,13 @@ try {
   assert.equal(phone.bodyOverflow, 'hidden', 'main panels scroll instead of the page');
   assert.equal(phone.tabs, 7);
   assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), true);
+  const stickyMobile = await evaluate(stickyProbeExpression);
+  checkStickyNavigation(stickyMobile, 'mobile');
+  const mobileDevelopmentNav = stickyMobile.find(item => item.screen === 'dev');
+  assert.equal(mobileDevelopmentNav.horizontalScrollable, true,
+    'Development subtabs scroll horizontally instead of growing to multiple sticky rows');
+  assert.ok(mobileDevelopmentNav.scrollLeft > 0,
+    'hidden Development subtabs remain accessible in the sticky row');
 
   const mobileRoster = await evaluate(`(() => {
     const state = window.runtime.S;

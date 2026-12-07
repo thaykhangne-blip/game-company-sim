@@ -357,9 +357,9 @@ function overviewTasks({ embedded = false } = {}) {
       else rows.push(overviewTask(label, 'Incomplete · open the Roster production pipeline.', false, 'roster'));
     }
     if (phase === 2) {
-      if (state.jobs.qa) rows.push(overviewPipeline('qa', state.jobs.qa, 'Launch quality assurance', 'overview'));
+      if (state.jobs.qa) rows.push(overviewPipeline('qa', state.jobs.qa, 'Launch quality assurance', 'qa'));
       else rows.push(overviewTask('Launch quality assurance', state.qa ? 'QA and polish passed.' :
-        'QA still needs work before launch.', !!state.qa, 'overview'));
+        'QA still needs work before launch.', !!state.qa, 'qa'));
       rows.push(overviewTask('Launch-ready roster', launchRosterReady() ?
         launchRosterSummary(launchRosterStatus(state)) : launchRosterSummary(launchRosterStatus(state)) + '. Finish the missing characters.',
         launchRosterReady(), 'roster'));
@@ -445,8 +445,8 @@ function readinessBoard() {
         (tile.required ? '. Required area.' : '. Optional or later area.') + ' Open ' + tile.label + '.';
       return '<button type="button" class="' + classes + '" data-readiness-tab="' + esc(tile.id) +
         '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
-        '%" aria-label="' + esc(accessible) + '" onclick="' + (tile.destination === 'overview:qa' ? 'openReadinessQA()' :
-          'selectDevelopmentTab(\'' + tile.id + '\')') + '">' +
+        '%" aria-label="' + esc(accessible) + '" onclick="selectDevelopmentTab(\'' + 
+          (tile.destination || tile.id) + '\')">' +
         '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
         tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
         tile.icon + '</span> ' + esc(tile.label) + '</span>' +
@@ -461,11 +461,10 @@ function readinessBoard() {
 }
 function openReadinessQA() {
   if (runtime.S.ph !== 2) return false;
-  // Navigate first; rendering the Overview creates the live QA section.
-  selectDevelopmentTab('overview');
-  const section = document.querySelector?.('[data-overview-section="launch-qa"]');
+  selectDevelopmentTab('qa');
+  const section = document.querySelector?.('[data-qa-section="launch-qa"]');
   section?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
-  const drawer = section?.querySelector?.('details[data-detail-key="overview:qa"]');
+  const drawer = section?.querySelector?.('details[data-detail-key="qa:launch"]');
   if (drawer && !runtime.S.qa) drawer.open = true;
   return true;
 }
@@ -488,8 +487,8 @@ function readinessPeople() {
     '<button class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'facilities\')">Facilities</button></div></div></section>';
 }
-function readinessQualityReports() {
-  return '<details class="c dashboard-drawer" data-detail-key="overview:quality">' +
+function qaQualityReports() {
+  return '<details class="c dashboard-drawer" data-detail-key="qa:quality">' +
     '<summary><span><b>Production testing and quality reports</b><small>Review passed checks, defects and repair work</small></span>' +
     '<span class="mu">View reports</span></summary>' + qualityOverview() + '</details>';
 }
@@ -546,13 +545,13 @@ function readinessProduction() {
 function readinessQA() {
   const state = runtime.S, qaJob = state.jobs.qa;
   const progress = state.qa ? 100 : qaJob ? Math.round(cl(qaJob.need ? qaJob.prog / qaJob.need * 100 : 0)) : 0;
-  const waitingDesign = !!qaJob && !state.qa && !!pendingDesignTabs(state).overview;
+  const waitingDesign = !!qaJob && !state.qa && !!pendingDesignTabs(state).qa;
   const status = state.qa ? 'Passed · locked' : waitingDesign ? '! Design approval needed' : qaJob ? 'In progress' : 'Not started';
-  return '<section class="c dashboard-compact" data-overview-section="launch-qa">' +
+  return '<section class="c dashboard-compact" data-qa-section="launch-qa">' +
     '<div class="workspace-header"><div><h3>QA &amp; polish</h3><p class="mu">Complete and approve the final QA stage before launch.</p></div>' +
     '<span class="research-status">' + status + ' · ' + progress + '%</span></div>' +
-    (qaJob && !state.qa ? bars(qaJob.prog, qaJob.need, 'overview:qa') +
-      '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:qa">' +
+    (qaJob && !state.qa ? bars(qaJob.prog, qaJob.need, 'qa:launch') +
+      '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="qa:launch">' +
       '<summary><b>Configure or review the QA stage</b><span class="mu">Stage details</span></summary>' +
       stageView(qaJob, 'qa') + '</details>' :
       '<p class="mu">' + (state.qa ? 'QA has passed. The finished stage is locked.' :
@@ -597,12 +596,23 @@ function readinessLive() {
     '<button class="bt" onclick="selectMarketTab(\'trends\')">Consumer trends</button>' +
     '</div></section>';
 }
+function developmentQA() {
+  const phase = runtime.S.ph;
+  if (phase === 0) return '<section class="c" data-qa-section="locked">' +
+    '<h3>QA &amp; polish</h3><p class="mu">Final QA unlocks in post-production. ' +
+    'Start production to track stage testing, defects and repairs here.</p></section>';
+  return (phase === 2 ? readinessQA() : '<section class="c" data-qa-section="upcoming">' +
+    '<div class="workspace-header"><h3>Final QA &amp; polish</h3>' +
+    '<span class="research-status">Unlocks in post-production</span></div>' +
+    '<p class="mu">Finish the game aspects, Gacha system and launch roster before final QA starts. ' +
+    'Production test reports are available below.</p></section>') +
+    qaQualityReports();
+}
 function developmentOverview() {
   const phase = runtime.S.ph;
   return readinessBoard() +
     (phase === 0 ? readinessPreproduction() : phase === 1 ? readinessProduction() :
-      phase === 2 ? readinessQA() + readinessLaunch() : readinessLive()) +
-    (phase >= 1 ? readinessQualityReports() : '') +
+      phase === 2 ? readinessLaunch() : readinessLive()) +
     readinessPeople();
 }
 
@@ -672,6 +682,7 @@ function developmentScreen() {
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
+  else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
   return '<header class="workspace-header"><div><h2>Development</h2><p class="mu">Plan each aspect, configure its stages, and build your next release.</p></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
@@ -712,7 +723,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.25 · Roster warning navigation</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.26 · QA & polish workspace</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');
@@ -809,4 +820,4 @@ setNavigationRenderer(() => {
   if (main) main.scrollTop = 0;
 });
 
-export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
+export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };

@@ -4,7 +4,7 @@ const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'set
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['updates', 'Updates']
+  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
@@ -33,7 +33,7 @@ function pendingDesignTabs(state = runtime.S) {
           const area = state.ph === 3 && /^(r:|u:|i:)/.test(key) ? 'live' :
             key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
               key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'live' :
-                key === 'gacha' ? 'economy' : 'overview';
+                key === 'gacha' ? 'economy' : key === 'qa' ? 'qa' : 'overview';
           if (area === 'live' || DEVELOPMENT_TABS.some(([id]) => id === area))
             counts[area] = (counts[area] || 0) + 1;
         }
@@ -125,7 +125,7 @@ function selectDevelopmentTab(key) {
       ui.devTab = destination;
       return selectTab('dev');
     }
-    return selectLiveTab(destination === 'roster' ? 'roster' :
+    return selectLiveTab(destination === 'qa' ? 'qa' : destination === 'roster' ? 'roster' :
       destination === 'banners' ? 'banners' :
         ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
           'improvements' : 'features');

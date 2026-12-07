@@ -144,7 +144,8 @@ test('post-production adds required QA circle, real progress and design alert, t
   assert.ok(board.tiles.some(tile => tile.id === 'qa'));
   assert.equal(find(board, 'qa').percent, 33);
   assert.equal(find(board, 'qa').pending, 1);
-  assert.equal(find(board, 'qa').destination, 'overview:qa');
+  assert.equal(find(board, 'qa').destination, 'qa');
+  assert.equal(find(board, 'qa').pending, 1);
   assert.equal(find(board, 'qa').required, true);
   assert.equal(board.pendingCount >= 1, true);
   assert.deepEqual(state, before, 'the QA ring uses a read-only snapshot');
