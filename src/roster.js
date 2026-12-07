@@ -10,6 +10,8 @@ import { selectTab, selectTrainingTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature } from './roster-language.js';
+import { quoteCharacterCommissionPlan } from './roster-commission-plan.js';
+import { characterCommissionSection, readCharacterCommissionPlan, refreshCharacterCommissionExplanations } from './roster-commission-ui.js';
 import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, detachSignatureWeapons } from './signature-weapons.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
 
@@ -115,8 +117,16 @@ function rosterQuote(type) {
   const panel = $('#rq');
   if (!panel) return;
   if (!quote) { panel.textContent = 'Choose a level of detail to see the cost.'; return; }
-  const affordable = runtime.S.cash >= quote.cost;
-  const signature = type[1] === 'w' && !!$('#r-signature-toggle')?.checked;
+  const weapon = type[1] === 'w';
+  const choices = !weapon ? readCharacterCommissionPlan() : null;
+  const plan = choices ? quoteCharacterCommissionPlan({
+    t: type, id: runtime.S.iid + 1, n: $('#rn')?.value || '', role: $('#rr')?.value,
+    need: quote.need
+  }, choices) : null;
+  const fullCost = quote.cost + (plan?.extraCost || 0);
+  const affordable = runtime.S.cash >= fullCost;
+  if (!weapon && choices) refreshCharacterCommissionExplanations();
+  const signature = weapon && !!$('#r-signature-toggle')?.checked;
   const characterId = Number($('#r-signature-character')?.value);
   const character = signature ? signatureCharacter(runtime.S, characterId) : null;
   const compatible = character && compatibleSignatureTarget(runtime.S, characterId, $('#rt')?.value);
@@ -127,25 +137,38 @@ function rosterQuote(type) {
     '<p class="ok"><b>Signature weapon for ' + esc(character.n) +
       '</b> · Uses the same weapon type as this hero. The pairing does not add an automatic stat bonus.</p>';
   panel.innerHTML = '<h3>Ready to create?</h3>' +
-    '<div class="design-quote-metrics"><div><span>Creation cost</span><strong>' + $f(quote.cost) +
+    '<div class="design-quote-metrics"><div><span>Total cost today</span><strong>' + $f(fullCost) +
     '</strong></div><div><span>Details</span><strong>' +
     esc(ROSTER_DETAIL_OPTIONS[Number($('#rc')?.value)]?.label || 'Standard') +
     '</strong></div></div>' +
     (signature ? signatureNote : '') +
+    (plan ? '<p class="ok"><b>All 8 character stages planned and approved</b> · Base creation ' +
+      $f(quote.cost) + ' + stage choices ' + $f(plan.extraCost) +
+      '. No more Configure Stage clicks are required.</p>' :
+      !weapon && choices ? '<p class="bad">Choose valid approaches and priorities for all eight steps.</p>' : '') +
     '<p><b>' + (type[1] === 'w' ? 'What it does' : 'Team role') + ':</b> ' +
     esc($('#rr')?.value || 'Choose a role') + '</p>' +
     '<p class="' + (affordable ? 'ok' : 'bad') + '">' +
-    (affordable ? 'Money left after creation: ' + $f(runtime.S.cash - quote.cost) :
-      'Not enough money: need ' + $f(quote.cost - runtime.S.cash) + ' more.') + '</p>' +
+    (affordable ? 'Money left after creation: ' + $f(runtime.S.cash - fullCost) :
+      'Not enough money: need ' + $f(fullCost - runtime.S.cash) + ' more.') + '</p>' +
     '<details class="roster-advanced-summary"><summary>See production details</summary>' +
     '<div class="design-quote-metrics"><div><span>Production workload</span><strong>' +
-    quote.need + ' pts</strong></div><div><span>Collection appeal</span><strong>+' +
+    (plan?.work ?? quote.need) + ' pts</strong></div><div><span>Collection appeal</span><strong>+' +
     quote.appeal + '</strong></div></div>' +
     (quote.researchSnapshot?.sources.length ? '<p class="ok">Research reduces this creation from ' +
       quote.researchSnapshot.baseNeed + ' to ' + quote.need + ' work points.</p>' : '') +
-    '<p class="mu">This ' + (type[1] === 'w' ? 'weapon has six' : 'hero has eight') +
-      ' development steps. Each step can have optional upgrades that cost extra.</p></details>';
+    '<p class="mu">' + (weapon ? 'This weapon has six development steps that are configured one at a time.' :
+      'All eight character steps are approved here. Staff and QA still finish them in order, and you can reconfigure the active unfinished step later.') +
+      '</p></details>';
 }
+function refreshCharacterCommissionPlan() {
+  const type = activeRosterDraft('5c') ? '5c' : activeRosterDraft('4c') ? '4c' : null;
+  if (!type || !$('#roster-character-plan')) return false;
+  const valid = refreshCharacterCommissionExplanations();
+  rosterQuote(type);
+  return valid;
+}
+
 function activeRosterDraft(type, token) {
   const state = runtime.S, session = rosterDraftSession;
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !session || session.type !== type || session.state !== state ||
@@ -340,7 +363,9 @@ function addItem(type) {
         ' work points</span><small>+ ' + feature[3] + ' collection appeal</small></span></label>' +
         randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
     }).join('') +
-    '</div></fieldset><div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
+    '</div></fieldset>' +
+    (weapon ? '' : characterCommissionSection()) +
+    '<div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
   modal('Create ' + RO[type][0], body, [['Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
     ['Cancel', () => { if (rosterDraftSession === session) rosterDraftSession = null; }]],
@@ -360,6 +385,12 @@ function commission(t) {
   const lore = $('#rl')?.value.trim() || '';
   const hasSignature = weapon && !!$('#r-signature-toggle')?.checked;
   const signatureId = hasSignature ? Number($('#r-signature-character')?.value) : null;
+  const planRequested = !weapon && !!$('#roster-character-plan');
+  const choices = planRequested ? readCharacterCommissionPlan() : null;
+  const planned = planRequested && quote ? quoteCharacterCommissionPlan({
+    t, id: runtime.S.iid + 1, n: name, role, need: quote.need
+  }, choices) : null;
+  const totalCost = (quote?.cost || 0) + (planned?.extraCost || 0);
   let error = '';
   if (!quote || !frameworkReady(weapon) || !runtime.S.framework.types.includes(type) ||
       !(weapon ? runtime.S.framework.functions : runtime.S.framework.roles).includes(role) ||
@@ -370,8 +401,10 @@ function commission(t) {
     error = 'Enter a unique name of up to 40 characters and keep concept notes within 300 characters.';
   } else if (hasSignature && !compatibleSignatureTarget(runtime.S, signatureId, type)) {
     error = 'Choose an existing hero for this signature weapon. Its weapon type must match the hero’s weapon.';
-  } else if (runtime.S.cash < quote.cost) {
-    error = 'Not enough money. Choose a simpler design or fewer extras.';
+  } else if (planRequested && !planned) {
+    error = 'Choose valid approaches and delivery priorities for all eight development steps.';
+  } else if (runtime.S.cash < totalCost) {
+    error = 'Not enough money for this character and its development choices. Choose cheaper options or fewer extras.';
   }
   if (error) {
     const message = $('#roster-commission-error');
@@ -381,12 +414,14 @@ function commission(t) {
   const item = {
     id: ++runtime.S.iid, t, r: RO[t][1], e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
-    ...(hasSignature ? { signatureCharacterId: signatureId } : {}), productionCost: quote.cost
+    ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
+    ...(planned ? { need: planned.job.need } : {}), productionCost: totalCost
   };
-  runtime.S.cash -= quote.cost;
-  recordFinance(runtime.S,-quote.cost,'expense','Roster production','Creating new hero or weapon');
+  runtime.S.cash -= totalCost;
+  recordFinance(runtime.S,-totalCost,'expense','Roster production',
+    planned ? 'Character commission and eight pre-approved development steps' : 'Creating new hero or weapon');
   runtime.S.items.push(item);
-  runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
+  runtime.S.jobs[rosterJobKey(item.id)] = planned ? planned.job : createRosterJob(item);
   runtime.S.jobs[rosterJobKey(item.id)].qualityManaged = true;
   if (runtime.S.ph === 3) {
     const job = runtime.S.jobs[rosterJobKey(item.id)];
@@ -422,7 +457,7 @@ function rosterDetails(id) {
     '<div><span>Status</span><strong>' + (item.done ? 'Ready' : Math.floor(progress.percent) + '%') + '</strong>' +
     (item.done ? '<small>Power ' + esc(item.pw) + (item.production?.completedWeek ? ' · Finished week ' + esc(item.production.completedWeek) : '') + '</small>' : '') +
     '</div></div>' + bars(progress.percent, 100, 'roster-detail:' + id) +
-    '<p class="mu">Specialists share their weekly work with all eligible projects. Approval and staffing are required for each stage.</p></fieldset>' +
+    '<p class="mu">Specialists share their weekly work with other projects. New characters can have all eight stages approved during commission; older jobs and weapons may still need individual approvals. Staffing and QA remain required at every stage.</p></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Quality and player response</legend>' +
     rosterQualityPanel(item) + '</fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' + (item.done ? 'Production history' : 'Individual pipeline') + '</legend>' +
@@ -445,5 +480,5 @@ function delItem(t) {
 }
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
-  rosterSpec, rosterQuote, randomizeRosterField, randomizeRoster, toggleRosterSignature,
+  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, addItem, commission, rosterDetails, delItem };
