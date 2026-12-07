@@ -34,7 +34,8 @@ function marketRanking(state) {
     rankings.map(row => '<article role="listitem" class="market-ranking-row ' + (row.player ? 'is-player' : '') +
       '"><span class="market-rank-number">' + row.rank + '</span><div class="market-rank-info"><b>' +
         esc(row.name) + (row.player ? ' · You' : '') + '</b><small>' + esc(row.game) + ' · ' +
-        esc(themeName(row.theme)) + '</small><div class="market-revenue-bar"><i style="width:' +
+        esc(themeName(row.theme)) + '</small><div class="market-revenue-bar"><i data-motion-chart="market:rank:' +
+        year + ':' + esc(row.name) + '" data-motion-axis="width" style="width:' +
         Math.round(100 * row.revenue / top) + '%"></i></div></div><strong>' +
         $f(row.revenue) + '</strong></article>').join('') + '</div>' +
     '<p class="market-footnote">Competitor revenue is generated inside this fictional simulation. ' +
@@ -108,7 +109,7 @@ function marketTrends(state) {
     '<div class="market-trend-bottom"><div><h4>Audience fit of your game</h4>' +
       '<strong>' + audienceScore + ' / 100</strong>' +
       '<div class="market-revenue-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-        audienceScore + '" aria-label="Game fit with current consumer interests"><i style="width:' +
+        audienceScore + '" aria-label="Game fit with current consumer interests"><i data-motion-chart="market:audience-fit" data-motion-axis="width" style="width:' +
         audienceScore + '%"></i></div><p class="mu">A planning guide only. Your game’s theme and mechanics stay locked after production; use events, chapters, features, and polish to react to shifting tastes.</p></div>' +
       '<div><h4>Looking ahead</h4><p>Next month’s likely request: <b>' +
       esc(trend.nextContentLabel) + '</b>.</p><button class="bt" onclick="selectLiveTab(\'releases\')">' +
