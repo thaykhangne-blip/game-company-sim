@@ -741,6 +741,50 @@ try {
   assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
     'event commissions are separate from banner planning');
+  // Exercise the new Live Operations workflow in a real Chromium DOM:
+  // grouped feature tables, draggable event scheduling, and a paid promotion.
+  const overhaul = await evaluate(`(() => {
+    const previous = structuredClone(window.runtime.S), state = window.runtime.S;
+    try {
+      state.cash = Math.max(state.cash, 1000000);
+      state.research.unlocked.events = true;
+      window.selectLiveTab('features');
+      const featureGroups = document.querySelectorAll('[data-feature-group]').length;
+      const featureTables = document.querySelectorAll('.live-feature-catalog .feature-table').length;
+      window.selectLiveTab('events');
+      const calendar = !!document.querySelector('.event-calendar-grid');
+      const commissioned = window.commissionUpdate('event', 'combat');
+      const item = document.querySelector('.event-backlog-row .event-calendar-item');
+      const target = document.querySelector('.event-calendar-week');
+      let moved = false, eventStartWeek = null;
+      if (commissioned && item && target) {
+        const dt = new DataTransfer();
+        item.dispatchEvent(new DragEvent('dragstart', { bubbles:true, dataTransfer:dt }));
+        target.dispatchEvent(new DragEvent('dragover', { bubbles:true, dataTransfer:dt }));
+        target.dispatchEvent(new DragEvent('drop', { bubbles:true, dataTransfer:dt }));
+        eventStartWeek = state.updates.at(-1).eventStartWeek;
+        moved = eventStartWeek === Number(target.dataset.eventCalendarWeek);
+      }
+      window.selectLiveTab('promotions');
+      const offers = document.querySelectorAll('[data-promotion-type]').length;
+      const created = window.createLivePromotion('discount');
+      const promotions = state.livePromotions?.length || 0;
+      return { featureGroups, featureTables, calendar, commissioned, moved, eventStartWeek,
+        offers, created, promotions };
+    } finally {
+      window.runtime.S = previous;
+      window.selectLiveTab('events');
+    }
+  })()`);
+  assert.ok(overhaul.featureGroups >= 5, 'Features displays organized groups');
+  assert.equal(overhaul.featureTables, overhaul.featureGroups, 'each group has a real table');
+  assert.equal(overhaul.calendar, true, 'Events displays a weekly calendar');
+  assert.equal(overhaul.commissioned, true, 'general event can be commissioned');
+  assert.equal(overhaul.moved, true, 'drag/drop schedules the event in the target week');
+  assert.ok(overhaul.offers >= 4, 'Promotion contains discounts, bundles and goodwill offers');
+  assert.equal(overhaul.created, true, 'offer can be added to a planned version');
+  assert.equal(overhaul.promotions, 1, 'promotion is stored exactly once');
+
   await evaluate('window.selectLiveTab("banners")');
   assert.equal(await evaluate('!!document.querySelector("#live-banners")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), true,
