@@ -135,13 +135,14 @@ test('legacy banner routes resolve to Development and the compatibility renderer
   assert.equal(V.ban(), bannerScreen());
 });
 
-test('planning explains production and launch-date gates without making banners a launch requirement', t => {
+test('planning explains production and launch-date gates with a mandatory Standard launch banner', t => {
   const { state } = fixture(t, 1);
   assert.match(bannerScreen(), /opens in post-production/);
   assert.equal(openBannerEditor(), false);
   state.ph = 2; state.lw = 0;
   assert.match(bannerScreen(), /Set launch date in Overview/);
-  assert.match(bannerScreen(), /Banners are optional/);
+  assert.match(bannerScreen(), /At least one Standard banner/);
+  assert.match(bannerScreen(), /Limited, Weapon and Beginner banners are optional/);
   assert.equal(openBannerEditor(), false);
   state.lw = 4;
   const html = bannerScreen();
