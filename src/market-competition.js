@@ -20,6 +20,19 @@ const RIVAL_HEROES = {
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 const rounded = n => Math.round(n * 100) / 100;
 const safeDay = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+// Resolve pre-v0.8.26 game concepts without modifying the save. An old game
+// must face exactly the same rivals before and after its genre is migrated.
+const LEGACY_THEMES = {
+  'Fantasy RPG': 'fantasy', 'Sci-fi': 'space', Idol: 'urban',
+  'School life': 'urban', Cyberpunk: 'urban', Mythology: 'dark-fantasy'
+};
+function gamePositioning(game) {
+  const legacy = typeof game?.genre === 'string';
+  return {
+    theme: game?.theme ?? (legacy ? LEGACY_THEMES[game.genre] || 'fantasy' : null),
+    mechanics: game?.mechanics ?? (legacy ? 'action-rpg' : null)
+  };
+}
 function rivalBanners(fromDay, throughDay, currentDay = throughDay) {
   const from = safeDay(fromDay), to = Math.max(from, safeDay(throughDay)), today = safeDay(currentDay);
   const list = [];
@@ -65,7 +78,8 @@ function marketPosition(state) {
 }
 function marketCompetition(state) {
   const day = safeDay(state?.d), position = marketPosition(state);
-  const trend = marketTrend(day), theme = state?.g?.theme, mechanics = state?.g?.mechanics;
+  const trend = marketTrend(day);
+  const { theme, mechanics } = gamePositioning(state?.g);
   const daysBack = 14;
   const launches = competitorCalendar(Math.max(0, day - daysBack), day, day);
   const campaigns = rivalBanners(Math.max(0, day - 20), day, day)
