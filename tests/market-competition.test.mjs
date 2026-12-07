@@ -141,14 +141,14 @@ test('legacy saves safely initialize share history and new studio days record ma
   delete state.market.shareHistory;
   assert.equal(load(JSON.stringify(state)), true);
   assert.deepEqual(runtime.S.market.shareHistory, []);
-  state.ph = 3;
-  const previousDay = state.d;
+  const migrated = runtime.S;
+  const previousDay = migrated.d;
   tick();
-  assert.equal(state.d, previousDay + 1);
-  assert.equal(state.market.shareHistory.length, 1);
-  assert.equal(state.market.shareHistory[0].day, state.d);
-  assert.ok(state.market.shareHistory[0].player >= 0);
-  assert.equal(validMarketState(state), true);
+  assert.equal(migrated.d, previousDay + 1);
+  assert.equal(migrated.market.shareHistory.length, 1);
+  assert.equal(migrated.market.shareHistory[0].day, migrated.d);
+  assert.ok(migrated.market.shareHistory[0].player >= 0);
+  assert.equal(validMarketState(migrated), true);
 });
 
 test('Market screens expose audience share, named rival banners and actionable responses', t => {
