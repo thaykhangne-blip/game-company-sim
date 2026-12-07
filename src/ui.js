@@ -30,6 +30,7 @@ import { initialMarket } from './market-model.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen } from './live-ui.js';
+import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
@@ -775,13 +776,18 @@ function R() {
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
+  const liveAttention = liveAttentionTabs(runtime.S);
+  const liveActionSummary = Object.entries(liveAttention)
+    .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning : key === 'live' ? livePending : 0;
+    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning :
+      key === 'live' ? livePending || !!liveActionSummary : 0;
     const title = key === 'dev' ? [
       devPending ? devPending + ' design approval(s) required' : '',
       launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
       bannerWarning ? 'Standard launch banner required: ' + bannerSummary : ''
-    ].filter(Boolean).join(' · ') : alert ? alert + ' design approval(s) required' : '';
+    ].filter(Boolean).join(' · ') : key === 'live' ?
+      liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '') : '';
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
       (title ? 'aria-label="' + esc((key === 'live' ? 'Live Operations' : 'Development') +
