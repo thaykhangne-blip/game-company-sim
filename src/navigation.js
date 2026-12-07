@@ -70,6 +70,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
   const destination = route(runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab);
   state.ui.tab = destination.tab;
+  const legacyDevTab = state.ui.devTab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
@@ -85,8 +86,8 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   // restored top-level Live workspace. Old Roster/Updates/Banners deep links
   // must not reopen editable content in the now read-only Development archive.
   if (state.ph === 3 && state.ui.tab === 'dev' &&
-      ['live', 'updates', 'banners', 'roster'].includes(state.ui.devTab)) {
-    const old = state.ui.devTab;
+      ['live', 'updates', 'banners', 'roster'].includes(legacyDevTab)) {
+    const old = legacyDevTab;
     state.ui.liveTab = old === 'updates' ? 'projects' : old === 'banners' ? 'banners' :
       old === 'roster' ? 'roster' : state.ui.liveTab;
     state.ui.tab = 'live';
