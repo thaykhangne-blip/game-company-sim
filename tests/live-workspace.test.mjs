@@ -106,6 +106,7 @@ test('Live Operations remains locked until launch; prelaunch Development is stil
   assert.match(liveScreen(), /Live operations begins after launch/);
   assert.match(liveScreen(), /Go to launch readiness/);
   assert.doesNotMatch(liveScreen(), /Publish release/);
+  state.ui.devTab = 'overview';
   assert.match(V.dev(), /Production readiness/);
 });
 
