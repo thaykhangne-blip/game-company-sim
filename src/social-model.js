@@ -1,8 +1,9 @@
 import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES, SOCIAL_CONTEXT_DATABASE } from './social-database.js';
 
 const MAX_POSTS = 100;
-const MAX_REPLIES = 5;
-import { livePressure } from './live-pressure.js';
+const MAX_REPLIES = 12;
+const INITIAL_REPLIES = 5;
+import { communityScene, contextualReply, studioResponse, communityPoll, hashSocial } from './social-conversation-engine.js';
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => typeof value === 'string' ? value : '';
 const hash = value => {
@@ -25,10 +26,23 @@ const postKey = (state, text, type) => [
   String(state.d ?? 0), String(state.socialPostId ?? 0), type, text
 ].join(':');
 const allowedAspects = new Set(['gameplay', 'story', 'art', 'audio', 'tech', 'comm', 'roster', 'banner', 'release']);
+const validPoll = poll => !!poll && typeof poll === 'object' && !Array.isArray(poll) &&
+  typeof poll.question === 'string' && poll.question.length <= 180 &&
+  Array.isArray(poll.options) && poll.options.length >= 2 && poll.options.length <= 4 &&
+  poll.options.every(item => item && typeof item.label === 'string' && item.label.length <= 80 &&
+    item.label.length > 0 && safeInteger(item.votes)) &&
+  (poll.voted === null || Number.isSafeInteger(poll.voted) && poll.voted >= 0 &&
+    poll.voted < poll.options.length);
+const validSocialActivity = (activity, state) => activity == null || (
+  typeof activity === 'object' && !Array.isArray(activity) &&
+  (activity.lastDay == null || safeInteger(activity.lastDay) && activity.lastDay <= state.d));
 const validReply = reply => !!reply && typeof reply === 'object' && !Array.isArray(reply) &&
   typeof reply.author === 'string' && reply.author.length <= 50 &&
   typeof reply.text === 'string' && reply.text.length <= 600 &&
-  safeInteger(reply.likes);
+  safeInteger(reply.likes) &&
+  (reply.day == null || safeInteger(reply.day)) &&
+  (reply.replyTo == null || safeInteger(reply.replyTo)) &&
+  (reply.liked == null || typeof reply.liked === 'boolean');
 function validSocialPost(post) {
   if (!post || typeof post !== 'object' || Array.isArray(post) || typeof post.t !== 'string') return false;
   if (post.socialVersion == null) return true; // Legacy posts retain their original rendering.
@@ -36,7 +50,11 @@ function validSocialPost(post) {
     safeInteger(post.day) && typeof post.author === 'string' && post.author.length <= 50 &&
     typeof post.topic === 'string' && post.topic.length <= 50 &&
     safeInteger(post.likes) && safeInteger(post.reposts) &&
-    (post.replies == null || Array.isArray(post.replies) && post.replies.length <= MAX_REPLIES && post.replies.every(validReply)) &&
+    (post.replies == null || Array.isArray(post.replies) && post.replies.length <= MAX_REPLIES &&
+      post.replies.every((reply, index) => validReply(reply) &&
+        (reply.replyTo == null || reply.replyTo < index) &&
+        (reply.day == null || reply.day >= post.day))) &&
+    (post.poll == null || validPoll(post.poll)) &&
     (post.liked == null || typeof post.liked === 'boolean') &&
     (post.reposted == null || typeof post.reposted === 'boolean') &&
     post.t.length <= 1000;
@@ -44,12 +62,13 @@ function validSocialPost(post) {
 function validSocialState(state) {
   return (!state.socialPostId || safeInteger(state.socialPostId)) &&
     Array.isArray(state.posts) && state.posts.length <= MAX_POSTS &&
-    state.posts.every(validSocialPost);
+    state.posts.every(validSocialPost) && validSocialActivity(state.socialActivity, state);
 }
 function migrateSocialState(state) {
   if (!Array.isArray(state.posts)) state.posts = [];
   state.socialPostId = Math.max(safeInteger(state.socialPostId) ? state.socialPostId : 0,
     ...state.posts.map(post => safeInteger(post?.id) ? post.id : 0));
+  state.socialActivity ||= { lastDay: null };
   // Prior versions kept at most 60 posts. Preserve them exactly and allow
   // newly generated content to coexist with that history.
   return state;
@@ -58,13 +77,8 @@ function profileFor(handle) {
   return handleOf(handle) || { handle: String(handle || 'player').slice(0, 50),
     name: String(handle || 'player').slice(0, 50), avatar: '🎮', color: '#657b9a' };
 }
-function replyDatabaseEntry(state, post, index, mood) {
-  const seed = postKey(state, post.t, index);
-  const profile = choose(SOCIAL_PROFILES, seed + ':person:' + index);
-  // Avoid anonymous self-replies. This is simulated audience discussion, not the studio.
-  const author = profile.handle === post.author ? SOCIAL_PROFILES[(SOCIAL_PROFILES.indexOf(profile) + 1) % SOCIAL_PROFILES.length].handle : profile.handle;
-  return { author, text: choose(SOCIAL_REPLIES[mood], seed + ':reply:' + index),
-    likes: hash(seed + ':likes:' + index) % 23 };
+function replyDatabaseEntry(state, post, index) {
+  return contextualReply(state, post, index);
 }
 function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   if (!state || !Array.isArray(state.posts)) return null;
@@ -80,48 +94,101 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   const likes = system && !sponsored ? 0 :
     Math.max(0, Math.round(base * (.12 + (hash(seed + 'likes') % 180) / 100)));
   const id = ++state.socialPostId;
+  const basePost = { id, t: text, author: system ? 'studio' : person.handle, topic, s: sentiment, day };
   const replies = system && !sponsored ? [] :
-    Array.from({ length: 1 + hash(seed + 'reply-count') % MAX_REPLIES },
-      (_, index) => replyDatabaseEntry(state, { t: text, author: system ? 'studio' : person.handle }, index, mood));
+    Array.from({ length: 1 + hash(seed + 'reply-count') % INITIAL_REPLIES },
+      (_, index) => replyDatabaseEntry(state, { ...basePost, replies: [] }, index));
   const record = {
     id, socialVersion: 1, t: plain(text).slice(0, 1000), s: sentiment, day, sys: system ? 1 : 0,
     author: system ? 'studio' : person.handle, topic, ...(aspect ? { a: aspect } : {}),
     likes, reposts: system && !sponsored ? 0 :
       Math.round(likes * (.03 + (hash(seed + 'reposts') % 19) / 100)),
-    ...(sponsored ? { promoted: true } : {}), replies
+    ...(sponsored ? { promoted: true } : {}), replies,
+    ...(options.poll && validPoll(options.poll) ? { poll: options.poll } : {})
   };
   state.posts.unshift(record);
   state.posts = state.posts.slice(0, MAX_POSTS);
   return record;
 }
-function generateWeeklyConversation(state) {
-  if (!state?.g || state.ph < 2) return null;
-  const keys = Object.keys(SOCIAL_POST_DATABASE);
-  const topics = state.ph === 2 ? ['comm', 'story', 'art'] : keys;
-  const day = safeInteger(state.d) ? state.d : 0;
-  const pressure = state.ph === 3 ? livePressure(state) : null;
-  const contexts = [];
-  if (pressure?.overdueDays > 0) contexts.push(['stale', 'release']);
-  if (pressure?.bugsReported > 0) contexts.push(['bugs', 'tech']);
-  if (pressure?.rivalPressure > 2) contexts.push(['competition', 'release']);
-  if (pressure?.controversies.length > 0) contexts.push(['backlash', 'roster']);
-  const context = contexts.length && hash(day + ':priority:' + state.g.n) % 4 !== 0 ?
-    contexts[hash(day + ':issue:' + state.g.n) % contexts.length] : null;
-  const topic = context?.[1] || choose(topics, day + ':' + state.g.n + ':topic');
-  const score = topic === 'roster' ? state.sat :
-    topic === 'banner' ? (state.gacha?.rate ?? 1) < .6 ? 30 : state.sat :
-    topic === 'release' ? state.sat :
-    Number.isFinite(state.q?.[topic]) ? state.q[topic] * 20 : state.sat;
-  const mood = context ? 'negative' : score >= 70 ? 'positive' : score < 48 ? 'negative' : 'neutral';
-  const character = context?.[0] === 'backlash' ? pressure.controversies[0].name :
-    (state.items || []).find(item => item?.done && item.t?.endsWith('c'))?.n;
-  const pool = context ? SOCIAL_CONTEXT_DATABASE[context[0]] : SOCIAL_POST_DATABASE[topic][mood];
-  const recent = new Set((state.posts || []).slice(0, 28).map(post => plain(post.t)));
-  const offset = hash(day + ':' + state.g.n + ':' + topic + ':message') % pool.length;
-  const sentences = Array.from({ length: pool.length }, (_, index) => pool[(index + offset) % pool.length]);
-  const sentence = sentences.find(line => !recent.has(token(line, state, character))) || sentences[0];
-  return generatePost(state, token(sentence, state, character),
-    mood === 'positive' ? 1 : mood === 'negative' ? -1 : 0, topic);
+function generateWeeklyConversation(state, slot = 0) {
+  const scene = communityScene(state, slot, 'weekly');
+  if (!scene) return null;
+  return generatePost(state, scene.text, scene.sentiment, scene.topic, { author: scene.author });
+}
+// Active threads continue to grow between weekly updates. This is bounded and
+// idempotent by in-game day; visiting the Social tab never generates content.
+function advanceSocialActivity(state) {
+  if (!state?.g || state.ph < 2 || !Array.isArray(state.posts) || !safeInteger(state.d)) return [];
+  state.socialActivity ||= { lastDay: null };
+  if (state.socialActivity.lastDay === state.d) return [];
+  const day = state.d;
+  const created = [];
+  const make = slot => {
+    const scene = communityScene(state, slot, 'daily');
+    if (!scene) return;
+    const poll = day % 10 === 0 ? communityPoll(scene.topic, state, day + ':' + slot) : null;
+    const post = generatePost(state, scene.text, scene.sentiment, scene.topic,
+      { author: scene.author, ...(poll ? { poll } : {}) });
+    if (post) created.push(post);
+  };
+  if (day % 2 === 0) make(0);
+  if (day % 7 === 3 && state.ph === 3) make(1);
+  const threads = state.posts.filter(post => post?.socialVersion === 1 &&
+    post.replies?.length > 0 && post.replies.length < MAX_REPLIES &&
+    day >= post.day && day - post.day <= 14);
+  if (day % 3 === 0 && threads.length) {
+    const index = hashSocial(day + ':social-thread') % Math.min(threads.length, 8);
+    const post = threads[index];
+    post.replies.push(contextualReply(state, post, post.replies.length));
+  }
+  for (const post of state.posts.slice(0, 8)) {
+    if (post?.socialVersion !== 1 || day - post.day > 14) continue;
+    const growth = hashSocial(day + ':engagement:' + post.id) % 4;
+    post.likes = Math.min(2000000, post.likes + growth);
+    if (post.replies?.length) {
+      const reply = post.replies[hashSocial(day + ':reply-like:' + post.id) % post.replies.length];
+      reply.likes = Math.min(200000, reply.likes + growth);
+    }
+  }
+  state.socialActivity.lastDay = day;
+  return created;
+}
+function respondToSocialPost(state, id, tone) {
+  if (!state?.g || !['thank','acknowledge','ask'].includes(tone) ||
+      !validSocialUiAction(state, id)) return false;
+  const post = state.posts.find(entry => entry.id === id);
+  if (post.sys || !Array.isArray(post.replies) || post.replies.length >= MAX_REPLIES ||
+      post.replies.some(reply => reply.author === 'studio')) return false;
+  const reply = studioResponse(state, post, tone);
+  if (!reply) return false;
+  post.replies.push({ author: 'studio', text: reply, likes: 0, day: state.d });
+  if (post.replies.length < MAX_REPLIES) post.replies.push(contextualReply(state, post, post.replies.length));
+  state.ui ||= {};
+  state.ui.socialThreadId = id;
+  return true;
+}
+function reactToSocialReply(state, id, index) {
+  if (!validSocialUiAction(state, id) || !safeInteger(index)) return false;
+  const reply = state.posts.find(post => post.id === id)?.replies?.[index];
+  if (!reply || !validReply(reply)) return false;
+  reply.liked = !reply.liked;
+  reply.likes = Math.max(0, reply.likes + (reply.liked ? 1 : -1));
+  return true;
+}
+function voteSocialPoll(state, id, index) {
+  if (!validSocialUiAction(state, id) || !safeInteger(index)) return false;
+  const poll = state.posts.find(post => post.id === id)?.poll;
+  if (!validPoll(poll) || poll.voted !== null || index >= poll.options.length) return false;
+  poll.options[index].votes++;
+  poll.voted = index;
+  return true;
+}
+function socialTopicSelection(state, topic) {
+  if (!state || topic !== 'all' && !allowedAspects.has(topic) &&
+      !['community','studio'].includes(topic)) return false;
+  state.ui ||= {};
+  state.ui.socialTopic = topic;
+  return true;
 }
 function reviewHeadline(review) {
   const rating = Math.max(1, Math.min(5, Math.round(Number(review?.rating) || 3)));
@@ -140,7 +207,7 @@ function reactToPost(state, id, action) {
   return true;
 }
 function socialFeedSelection(state, feed) {
-  if (!state || !['for-you', 'latest'].includes(feed)) return false;
+  if (!state || !['for-you', 'latest', 'discussions'].includes(feed)) return false;
   state.ui ||= {};
   state.ui.socialFeed = feed;
   return true;
@@ -154,4 +221,6 @@ function toggleSocialReplies(state, id) {
 }
 
 export { MAX_POSTS, SOCIAL_PROFILES, validSocialState, migrateSocialState, profileFor,
-  generatePost, generateWeeklyConversation, reviewHeadline, reactToPost, socialFeedSelection, toggleSocialReplies };
+  generatePost, generateWeeklyConversation, advanceSocialActivity, reviewHeadline, reactToPost,
+  reactToSocialReply, respondToSocialPost, voteSocialPoll, socialTopicSelection,
+  socialFeedSelection, toggleSocialReplies };
