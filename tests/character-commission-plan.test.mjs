@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RO } from '../src/config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from '../src/roster-catalog.js';
-import { defaultCharacterCommissionPlan, quoteCharacterCommissionPlan } from '../src/roster-commission-plan.js';
+import { defaultCharacterCommissionPlan, quoteCharacterCommissionPlan,
+  defaultRosterCommissionPlan, quoteWeaponCommissionPlan, quoteRosterCommissionPlan } from '../src/roster-commission-plan.js';
 import { stageEditStatus } from '../src/stage-edit.js';
 
 const character = () => ({ id: 11, n: 'Aster', role: 'Damage', t: '5c', need: RO['5c'][3] });
@@ -58,4 +59,31 @@ test('invalid, incomplete or weapon stage plans are rejected without mutating th
     assert.deepEqual(item, snapshot);
   }
   assert.equal(quoteCharacterCommissionPlan({ ...item, t: '5w' }, picks), null);
+});
+
+test('four- and five-star weapon commissions preapprove all six stages using the same balance rules', () => {
+  for (const rarity of [4, 5]) {
+    const item = { id: rarity, t: rarity + 'w', n: 'Weapon', role: 'Damage',
+      need: RO[rarity + 'w'][3] };
+    const choices = defaultRosterCommissionPlan('weapon');
+    assert.equal(choices.length, 6);
+    const original = structuredClone(item);
+    const quote = quoteWeaponCommissionPlan(item, choices);
+    assert.ok(quote);
+    assert.equal(quote.extraCost, 0);
+    assert.equal(quote.job.need, item.need);
+    assert.equal(quote.job.stages.length, 6);
+    assert.ok(quote.job.stages.every(stage => stage.approved));
+    assert.ok(quote.job.stages.every(stage => stage.qualityTest === undefined));
+    assert.deepEqual(item, original);
+    choices[2] = { optionId: ROSTER_PIPELINES.weapon[2].options[4].id,
+      priorityId: 'quality-focus' };
+    const custom = quoteRosterCommissionPlan(item, choices);
+    assert.equal(custom.extraCost, ROSTER_PIPELINES.weapon[2].options[4].cost + 500);
+    assert.equal(custom.job.stages[2].design.optionId, choices[2].optionId);
+    assert.ok(custom.work > 0);
+    assert.equal(stageEditStatus(custom.job, 1).editable, false);
+    assert.equal(quoteWeaponCommissionPlan(item, choices.slice(1)), null);
+    assert.equal(quoteWeaponCommissionPlan({ ...item, t: '4c' }, choices), null);
+  }
 });
