@@ -12,6 +12,8 @@ function app(t) {
     .map(key => [key, { innerHTML: '', hidden: false, style: {}, scrollTop: 0 }]));
   const inputs = new Map([
     ['#gn', { value: 'Fresh Studio RPG' }],
+    ['#studio-name', { value: 'Fresh Studio Ltd' }],
+    ['#ceo-name', { value: 'Morgan Lee' }],
     ['input[name=lg]:checked', { value: '⭐' }],
     ['input[name=cl]:checked', { value: '#7c5cff' }]
   ]);
@@ -58,9 +60,10 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   runtime.tab = 'market'; runtime.S.ui.tab = 'market';
   R();
   setup();
-  assert.match(elements.get('#md').innerHTML, /Create your game/);
+  assert.match(elements.get('#md').innerHTML, /Create your studio & game/);
   mc(0);
   assert.equal(runtime.S.g.n, 'Fresh Studio RPG');
+  assert.deepEqual(runtime.S.studio, { name: 'Fresh Studio Ltd', ceo: 'Morgan Lee' });
   assert.equal(runtime.tab, 'dev');
   assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(elements.get('#nav').hidden, false);
