@@ -5,6 +5,8 @@ import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBann
 import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
+import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
+import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
 
 let editorSession = null;
@@ -59,6 +61,51 @@ function bannerCard(banner, planning) {
     (locked ? '<p class="mu banner-lock-note">' + locked + '</p>' : status === 'active' ? '<p class="mu banner-lock-note">The permanent pool and name can be edited during this planning window.</p>' : '') + '</article>';
 }
 
+// A release that opted into banners remains blocked until at least one valid
+// planned banner is linked. This checklist lives on the Banners page so players
+// do not need to return to the release-package editor to select the lineup.
+function releaseBannerChecklist(state) {
+  if (state.ph !== 3) return '';
+  const required = (state.releasePlans || []).filter(plan =>
+    ['draft', 'qa', 'ready'].includes(plan.status) && plan.bannerChoice === true &&
+    releaseReadiness(state, plan).qaPassed);
+  if (!required.length) return '';
+  const selected = required.find(plan => plan.id === state.ui?.releaseBannerPlanId) || required[0];
+  const linked = new Set(selected.bannerIds || []), readiness = releaseReadiness(state, selected);
+  const options = (state.bans || []).filter(banner => linked.has(banner.id) ||
+    bannerState(state, banner) === 'scheduled' &&
+    !(state.releasePlans || []).some(other => other.id !== selected.id &&
+      ['draft', 'qa', 'ready'].includes(other.status) && (other.bannerIds || []).includes(banner.id)));
+  return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
+    '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
+    (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
+    '</h3><p class="mu">You chose Yes for banners in ' + esc(selected.name) + '. Plan a banner below and link ' +
+    'at least one valid lineup before publication. QA remains passed when the banner lineup changes.</p></div>' +
+    '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Back to Release planner</button></div>' +
+    '<div class="release-banner-candidates">' +
+    (options.length ? options.map(banner => {
+      const attached = linked.has(banner.id);
+      return '<div class="release-banner-choice-row"><span><b>' + esc(banner.name || 'Banner #' + banner.id) +
+        '</b><small> · week ' + banner.s + ' · ' + esc(banner.kind) + '</small></span>' +
+        '<button type="button" class="bt ' + (attached ? 'on' : '') +
+        '" onclick="linkReleaseBanner(' + selected.id + ',' + banner.id + ',' + !attached + ')">' +
+        (attached ? 'Remove from release' : 'Link to release') + '</button></div>';
+    }).join('') : '<p class="mu">No unstarted banners are available yet. Create one with the banner types below.</p>') +
+    '</div><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '">' +
+    (readiness.bannersReady ? 'Banner requirement completed. You can return to the planner and publish when the release week arrives.' :
+      'Banner requirement pending. Publication remains locked until you link a valid banner.') +
+    '</p></section>';
+}
+
+function linkReleaseBanner(planId, bannerId, linked = true) {
+  const result = setReleaseBannerLinked(runtime.S, planId, bannerId, linked);
+  runtime.S.ui ||= {};
+  runtime.S.ui.bannerError = result.ok ? '' : result.error || 'Cannot change this release banner.';
+  if (result.ok) runtime.S.ui.releaseBannerPlanId = planId;
+  R(); hud();
+  return result.ok;
+}
+
 function bannerScreen() {
   const state = runtime.S;
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
@@ -70,7 +117,7 @@ function bannerScreen() {
     (state.ph === 2 ? 'Prepare banners for launch week ' + state.lw + ' or later.' : 'An unfinished live development project allows banner planning.') + '</span></div>' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="selectDevelopmentTab(\'' +
     (state.ph === 2 ? 'overview' : 'updates') + '\')">' + (state.ph === 2 ? 'Set launch date in Overview' : 'Open Updates') + '</button></div>';
-  return '<section class="c"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + '<section class="c"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Planned banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
@@ -216,6 +263,14 @@ function saveBannerEditor() {
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = '';
   news('🗓 Banner ' + (session.banner ? 'updated: ' : 'scheduled: ') + esc(result.banner.name) + '.');
+  // A new banner created from the Release Planner's Yes flow is linked right
+  // away when eligible. A failed link leaves the paid banner intact and shows
+  // a clear action in the banner checklist for fixing the configuration.
+  const pendingPlanId = runtime.S.ui?.releaseBannerPlanId;
+  if (!session.banner && pendingPlanId) {
+    const linked = setReleaseBannerLinked(runtime.S, pendingPlanId, result.banner.id, true);
+    if (!linked.ok) runtime.S.ui.bannerError = linked.error;
+  }
   editorSession = null;
   mclose();
   R(); hud();
@@ -231,4 +286,5 @@ function deleteBanner(id) {
   return result.ok;
 }
 
-export { bannerScreen, openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner };
+export { bannerScreen, releaseBannerChecklist, linkReleaseBanner,
+  openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner };
