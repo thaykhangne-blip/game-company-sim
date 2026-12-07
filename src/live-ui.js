@@ -1,6 +1,5 @@
 import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
-import { MARKET_TABS } from './market-ui.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { activeBanners } from './banners.js';
@@ -19,9 +18,15 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
 function liveAlerts(state) {
   const signals = [];
   const plans = (state.releasePlans || []).filter(plan => ['draft', 'qa', 'scheduled', 'ready'].includes(plan.status));
-  const blocked = Object.entries(state.jobs || {}).filter(([key, job]) =>
-    key.startsWith('u:') && job.stages && job.prog < job.need &&
-    job.stages.some(stage => stage?.approved === false)).length;
+  const blocked = Object.entries(state.jobs || {}).filter(([key, job]) => {
+    if (!key.startsWith('u:') || !Array.isArray(job?.stages) || job.prog >= job.need) return false;
+    let end = 0;
+    for (const stage of job.stages) {
+      end += stage.need;
+      if (job.prog < end - 1e-8) return !stage.approved;
+    }
+    return false;
+  }).length;
   if (state.sat < 50) signals.push({
     label: 'Player satisfaction is low', detail: 'Consider a quality patch or a gameplay improvement.',
     route: 'projects', priority: 'attention'
