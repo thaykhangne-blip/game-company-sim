@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn — Roadmap
 
-Current version: **0.8.32 — Plain-language design choices and game-focused Technology**.
+Current version: **0.8.33 — Roster creation and optional signature weapons**.
 
 Merge completed increments into `main` and update this roadmap with each increment. Record which automated and browser checks were actually run in the associated pull request.
 
@@ -41,6 +41,7 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.30 | Simplify HR → Research to compact Ready, Coming up and Completed lists with RP balance, immediate action/lock reasons and optional prerequisite paths; replace text-heavy HR → Staff role capacity cards with six accessible circular headcount meters driven by actual role counts and upgraded office limits; retain staffing production effects, research costs, unlocks and save compatibility with regression checks |
 | 0.8.31 | Simplify Configure Design across all six core Development aspects (30 stages): show three distinct quick-pick approaches by cost, player satisfaction and collection appeal, with three original alternatives expandable; rename four delivery priorities and show plain-language work/cost and outcome direction; preserve all original stage catalog IDs, prices, production timing, effects and reconfiguration rules; add full-aspect UI coverage |
 | 0.8.32 | Rewrite all 180 core aspect Configure Design choices and all 30 stage briefs in straightforward player-focused language; reframe Technology as Game technology with stages for online play, player features, launch servers, smooth gameplay and safety; show full practical option explanations without truncation, readable costs and rough timing first, and put detailed numeric effects/forecasts under optional disclosure; keep all original design IDs, dollar/work/effect values, stage gates, and saved choices; verify copy coverage and legacy mechanics in regression tests |
+| 0.8.33 | Apply plain-language questions and descriptions to hero/weapon creation and combat framework; simplify 84 roster-stage approaches and four priorities with three quick picks and expandable alternatives, preserving all existing costs/quality/work/saves; add optional signature weapons during weapon creation with a conditional hero selector, automatic weapon-type matching, saved hero linkage, roster-card/detail badges, load validation and safe unlink on hero removal; regression-test randomization, pricing, role approval and signature pairing |
 
 ## v0.8.26 follow-up — Theme setup placement
 
