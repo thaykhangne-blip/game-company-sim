@@ -18,6 +18,10 @@ const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
+// A missing choice comes only from legacy saves; modern drafts require an explicit decision.
+const bannerChoiceOf = plan => plan?.bannerChoice === null ? null :
+  typeof plan?.bannerChoice === 'boolean' ? plan.bannerChoice :
+  plan ? (plan.bannerIds || []).length > 0 : null;
 const fail = error => ({ ok: false, error });
 const unique = values => new Set(values).size === values.length;
 const sameSet = (left, right) => left.length === right.length && left.every(value => right.includes(value));
@@ -135,19 +139,27 @@ function bannerProblems(state, plan) {
 }
 
 function qaSignature(state, plan) {
-  return JSON.stringify({
-    content: [...plan.contentKeys].sort().map(key => {
-      const entry = state.releaseContent?.[key];
-      const item = entry?.itemId ? state.items?.find(item => item.id === entry.itemId) : null;
-      const update = entry?.updateId ? state.updates?.find(update => update.id === entry.updateId) : null;
-      return [key, entry?.job, entry?.readyDay, item && [item.n, item.t, item.pw, item.quality, item.production],
-        update && [update.type, update.name, update.bonus, update.description]];
-    }),
-    banners: [...(plan.bannerIds || [])].sort((a, b) => a - b).map(id => {
-      const banner = state.bans?.find(banner => banner.id === id);
-      return [id, banner?.kind, banner?.pool, banner?.item, banner?.rate, banner?.w];
-    })
-  });
+  // Release QA validates content, not the commercial banner lineup selected
+  // afterward. Changing banners cannot invalidate content that already passed QA.
+  return JSON.stringify({ content: [...plan.contentKeys].sort().map(key => {
+    const entry = state.releaseContent?.[key];
+    const item = entry?.itemId ? state.items?.find(item => item.id === entry.itemId) : null;
+    const update = entry?.updateId ? state.updates?.find(update => update.id === entry.updateId) : null;
+    return [key, entry?.job, entry?.readyDay, item && [item.n, item.t, item.pw, item.quality, item.production],
+      update && [update.type, update.name, update.bonus, update.description]];
+  }) });
+}
+
+function matchingQASignature(state, plan) {
+  const expected = qaSignature(state, plan);
+  if (plan.qa?.signature === expected) return true;
+  // v0.9.5 signed banners with QA. Migrate only when the original saved
+  // CONTENT signature still matches, never when content has changed.
+  try {
+    const legacy = JSON.parse(plan.qa?.signature);
+    return Array.isArray(legacy?.banners) && Array.isArray(legacy?.content) &&
+      JSON.stringify({ content: legacy.content }) === expected;
+  } catch { return false; }
 }
 
 function releaseReadiness(state, idOrPlan) {
@@ -163,13 +175,15 @@ function releaseReadiness(state, idOrPlan) {
     if (!item || item.reservedBy !== plan.id) missing.push(key);
     else { content.push(item); if (!item.ready) unfinished.push(key); }
   }
-  missing.push(...bannerProblems(state, plan));
   const contentReady = plan.contentKeys.length > 0 && !missing.length && !unfinished.length;
+  const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
+  const bannersReady = bannerChoice === false ||
+    bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0;
   const need = content.reduce((sum, item) => sum + item.need, 0), prog = content.reduce((sum, item) => sum + item.prog, 0);
   const signature = contentReady ? qaSignature(state, plan) : null;
   const currentQA = state.jobs?.[qaKey(plan.id)], committed = committedQA(plan);
   const projected = researchProductionQuote(state, 'release-qa', 0, 8 + 2 * plan.contentKeys.length);
-  const qaMatches = !!committed && contentReady && signature === plan.qa?.signature;
+  const qaMatches = !!committed && contentReady && matchingQASignature(state, plan);
   const scope = ['running', 'passed'].includes(plan.qa?.status) && qaMatches ? committed : projected;
   const expectedQA = scope.need + qaRework(currentQA?.qualityTest);
   const qaPassed = qaMatches && plan.qa?.status === 'passed' && Number.isFinite(qaRework(plan.qa.quality)) &&
@@ -182,11 +196,16 @@ function releaseReadiness(state, idOrPlan) {
     baseNeed: scope.baseNeed, workMultiplier: scope.workMultiplier, sources: [...scope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
   const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
-  const reason = missing.length ? 'Selected content or a linked banner is unavailable. Edit the release plan to replace it.' :
-    unfinished.length ? 'Finish all selected production pipelines before release QA.' :
-      !qaPassed ? running ? 'Engineers are completing release QA.' : 'Run release QA before publishing this content.' :
-        !positive(plan.targetWeek) ? 'Choose a release week before publishing.' : !due ? 'The selected release week has not arrived.' : '';
-  return { ready: contentReady && qaPassed && due, contentReady, qaPassed, due, missing, unfinished, content,
+  const reason = missing.length ? 'Selected content is unavailable. Edit the release package.' :
+    unfinished.length ? 'Finish all selected content before release QA.' :
+      !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
+        bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
+          !bannersReady ? bannerIssues.length ? 'A linked banner is invalid or unavailable. Fix its lineup before publishing.' :
+            'Banner setup required. Plan and link at least one banner on the Banners page.' :
+            !positive(plan.targetWeek) ? 'Choose a release week after QA.' :
+              !due ? 'The release week has not arrived yet.' : '';
+  return { ready: contentReady && qaPassed && bannersReady && due, contentReady, qaPassed,
+    bannersReady, bannerChoice, bannerIssues, due, missing, unfinished, content,
     need, prog, remaining: Math.max(0, need - prog), qa, reason };
 }
 
@@ -197,6 +216,11 @@ function migrateReleasePlanning(state) {
   state.releasePlanId = state.releasePlans.reduce((highest, plan) => Math.max(highest, positive(plan?.id) ? plan.id : 0),
     integer(state.releasePlanId) ? state.releasePlanId : 0);
   state.releasePlanningVersion = 1;
+  for (const plan of state.releasePlans) {
+    if (plan.bannerChoice === undefined) plan.bannerChoice = (plan.bannerIds || []).length > 0;
+    if (typeof plan.qa?.signature === 'string' && matchingQASignature(state, plan))
+      plan.qa.signature = qaSignature(state, plan);
+  }
   // Existing work is deliberately not marked managed: older saves keep their
   // original automatic delivery, while newly commissioned jobs use the planner.
   return state;
@@ -228,55 +252,125 @@ function saveReleasePlan(state, input, editId) {
   if (editId !== undefined && !plan) return fail('This release plan is no longer available.');
   if (plan && !activePlan(plan)) return fail('Published and cancelled release plans are locked.');
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 80 ||
-      (input.notes !== undefined && (typeof input.notes !== 'string' || input.notes.length > 1200))) return fail('Use a release name of 1–80 characters and notes of at most 1,200 characters.');
+      (input.notes !== undefined && (typeof input.notes !== 'string' || input.notes.length > 1200)))
+    return fail('Use a release name of 1–80 characters and notes of at most 1,200 characters.');
   if (input.livestream !== undefined && typeof input.livestream !== 'boolean')
     return fail('Choose whether to host a livestream.');
-  const keys = input.contentKeys, ids = input.bannerIds === undefined ? [] : input.bannerIds;
-  if (!Array.isArray(keys) || !keys.length || !keys.every(validContentKey) || !unique(keys)) return fail('Select at least one unique content pipeline.');
-  if (!Array.isArray(ids) || !ids.every(positive) || !unique(ids)) return fail('Select valid, unique banners.');
-  const targetWeek = input.targetWeek == null ? null : input.targetWeek;
-  if (targetWeek !== null && (!positive(targetWeek) || targetWeek < weekOf(state) && targetWeek !== plan?.targetWeek)) return fail('Choose the current week or a later release week.');
+  if (input.bannerChoice !== undefined && input.bannerChoice !== null && typeof input.bannerChoice !== 'boolean')
+    return fail('Choose Yes or No for release banners.');
+
+  const keys = input.contentKeys;
+  if (!Array.isArray(keys) || !keys.length || !keys.every(validContentKey) || !unique(keys))
+    return fail('Select at least one unique content pipeline.');
+  const sameContent = !!plan && sameSet(keys, plan.contentKeys);
+  const scopeChanged = !!plan && !sameContent;
+  const initialIds = plan?.bannerIds || [];
+  const requestedIds = input.bannerIds === undefined ? initialIds : input.bannerIds;
+  if (!Array.isArray(requestedIds) || !requestedIds.every(positive) || !unique(requestedIds))
+    return fail('Select valid, unique banners.');
+  const requestedWeek = input.targetWeek === undefined ? plan?.targetWeek ?? null : input.targetWeek;
+  const requestedStream = input.livestream === undefined ? plan?.livestream === true : input.livestream;
+  const requestedChoice = input.bannerChoice === undefined ? bannerChoiceOf(plan) : input.bannerChoice;
+  if (!(requestedWeek === null || positive(requestedWeek)) ||
+      positive(requestedWeek) && requestedWeek < weekOf(state) && requestedWeek !== plan?.targetWeek)
+    return fail('Choose the current week or a later release week.');
+
+  const qaPassed = !!plan && sameContent && releaseReadiness(state, plan).qaPassed;
+  if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
+      requestedWeek !== (plan?.targetWeek ?? null) ||
+      requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan)))
+    return fail('Pass release QA before setting banners, the release week or a livestream.');
+  // A changed content selection invalidates QA and all prior release decisions.
+  const ids = scopeChanged ? [] : requestedIds;
+  const targetWeek = scopeChanged ? null : requestedWeek;
+  const livestream = scopeChanged ? false : requestedStream;
+  const bannerChoice = scopeChanged ? null : requestedChoice;
+  if (bannerChoice !== true && ids.length)
+    return fail('Choose Yes for release banners before attaching a lineup.');
+
   const catalog = availableReleaseContent(state);
   for (const key of keys) {
     const item = catalog.find(item => item.key === key);
     if (!item) return fail('Selected content is no longer available: ' + key + '.');
-    if (item.reservedBy !== null && item.reservedBy !== plan?.id) return fail('That content is already reserved by another release plan.');
+    if (item.reservedBy !== null && item.reservedBy !== plan?.id)
+      return fail('That content is already reserved by another release plan.');
   }
   const banners = [];
   for (const id of ids) {
     const banner = state.bans?.find(banner => banner.id === id);
-    if (!banner || finite(banner.startedDay) || bannerState(state, banner) !== 'scheduled') return fail('Only unstarted banners can be linked to a release.');
-    if (plansOf(state).some(other => activePlan(other) && other.id !== plan?.id && other.bannerIds.includes(id))) return fail('That banner is already reserved by another release plan.');
+    if (!banner || finite(banner.startedDay) || bannerState(state, banner) !== 'scheduled')
+      return fail('Only unstarted banners can be linked to a release.');
+    if (plansOf(state).some(other => activePlan(other) && other.id !== plan?.id &&
+        (other.bannerIds || []).includes(id))) return fail('That banner is already reserved by another release plan.');
     const pool = bannerPool(state, banner), expected = Array.isArray(banner.pool) ? banner.pool : [banner.item];
-    if (!pool.length || pool.length !== expected.length || pool.some(item => item.releasePending === true && !keys.includes('r:' + item.id))) return fail('Include every unreleased roster member from the linked banner in this release.');
+    if (!pool.length || pool.length !== expected.length || pool.some(item =>
+      item.releasePending === true && !keys.includes('r:' + item.id)))
+      return fail('Include every unreleased roster member from the linked banner in this release.');
     banners.push(banner);
   }
-  const sameBanners = !!plan && sameSet(ids, plan.bannerIds), sameContent = !!plan && sameSet(keys, plan.contentKeys);
+  const sameBanners = !!plan && sameSet(ids, initialIds);
   const earliest = banners.length ? Math.min(...banners.map(banner => banner.s)) : 0;
   const offsets = Object.fromEntries(banners.map(banner => [banner.id,
     sameBanners && integer(plan.bannerOffsets?.[banner.id]) ? plan.bannerOffsets[banner.id] : banner.s - earliest]));
   const scheduled = targetWeek !== null ? bannerSchedule(state, ids, offsets, targetWeek) : [];
-  if (scheduled === null) return fail('That release week would overlap another banner of the same type. Choose another week or edit the lineup.');
-  const highest = Math.max(integer(state.releasePlanId) ? state.releasePlanId : 0, ...plansOf(state).map(plan => plan.id), 0);
+  if (scheduled === null)
+    return fail('That release week would overlap another banner of the same type. Choose another week or edit the lineup.');
+  const highest = Math.max(integer(state.releasePlanId) ? state.releasePlanId : 0,
+    ...plansOf(state).map(plan => plan.id), 0);
   if (!plan && !Number.isSafeInteger(highest + 1)) return fail('No more release plan IDs are available.');
   migrateReleasePlanning(state);
   state.jobs ||= {};
-  const saved = plan || { id: ++state.releasePlanId, createdDay: dayOf(state), status: 'draft' };
+  const saved = plan || { id: ++state.releasePlanId, createdDay: dayOf(state), status: 'draft',
+    bannerChoice: null };
   for (const id of saved.bannerIds || []) {
     if (!ids.includes(id)) {
       const banner = state.bans?.find(banner => banner.id === id);
       if (banner?.releasePlanId === saved.id) delete banner.releasePlanId;
     }
   }
-  Object.assign(saved, { name: input.name.trim(), notes: input.notes || '', livestream: input.livestream === true,
-    contentKeys: [...keys], bannerIds: [...ids],
+  Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
+    livestream, bannerChoice, contentKeys: [...keys], bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
-  if (!sameBanners || !sameContent) resetQA(state, saved);
+  if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
   for (const banner of banners) banner.releasePlanId = saved.id;
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   if (state.jobs[qaKey(saved.id)]) state.jobs[qaKey(saved.id)].lb = 'Release QA: ' + saved.name;
   return { ok: true, plan: saved };
+}
+
+function setReleaseBannerChoice(state, id, includeBanners) {
+  const plan = planOf(state, id);
+  if (!plan || !activePlan(plan) || typeof includeBanners !== 'boolean')
+    return fail('Choose an active release and Yes or No for banners.');
+  if (!releaseReadiness(state, plan).qaPassed) return fail('Pass release QA before choosing banners.');
+  return saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: includeBanners,
+    bannerIds: includeBanners ? [...plan.bannerIds] : [] }, id);
+}
+
+function setReleaseLivestream(state, id, enabled) {
+  const plan = planOf(state, id);
+  if (!plan || !activePlan(plan) || typeof enabled !== 'boolean')
+    return fail('Choose an active release and livestream setting.');
+  if (!releaseReadiness(state, plan).qaPassed)
+    return fail('Pass release QA before choosing the livestream.');
+  return saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], livestream: enabled }, id);
+}
+
+function setReleaseBannerLinked(state, planId, bannerId, linked) {
+  const plan = planOf(state, planId);
+  if (!plan || !activePlan(plan) || !positive(bannerId) || typeof linked !== 'boolean')
+    return fail('Choose a release and a banner to link.');
+  if (!releaseReadiness(state, plan).qaPassed || bannerChoiceOf(plan) !== true)
+    return fail('Pass QA and choose Yes for release banners first.');
+  const current = plan.bannerIds || [];
+  if (linked ? current.includes(bannerId) : !current.includes(bannerId))
+    return fail(linked ? 'This banner is already linked.' : 'This banner is not linked to this release.');
+  const ids = linked ? [...current, bannerId] : current.filter(id => id !== bannerId);
+  return saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: true, bannerIds: ids }, planId);
 }
 
 function cancelReleasePlan(state, id) {
@@ -391,7 +485,7 @@ function reconcileReleasePlanning(state) {
     if (!activePlan(plan)) continue;
     const readiness = releaseReadiness(state, plan);
     if ((plan.qa?.status === 'running' || plan.qa?.status === 'passed') &&
-        (!readiness.contentReady || plan.qa.signature !== qaSignature(state, plan))) resetQA(state, plan);
+        (!readiness.contentReady || !matchingQASignature(state, plan))) resetQA(state, plan);
   }
   return state;
 }
@@ -409,6 +503,8 @@ function validReleasePlanningState(state) {
     if (!record(plan) || !positive(plan.id) || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.length > 80 ||
         typeof plan.notes !== 'string' || plan.notes.length > 1200 ||
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
+        (plan.bannerChoice !== undefined && plan.bannerChoice !== null && typeof plan.bannerChoice !== 'boolean') ||
+        (plan.bannerChoice === false && plan.bannerIds?.length > 0) ||
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
@@ -439,6 +535,7 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
-  completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
-  reconcileReleasePlanning, validReleasePlanningState };
+export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan,
+  bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
+  cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
+  migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
