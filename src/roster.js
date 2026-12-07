@@ -153,6 +153,11 @@ function pairedSignatureDraft(heroType, heroName) {
   return { t: type, name, role, type: weaponType, style, lore, quote, plan,
     total: quote && plan ? quote.cost + plan.extraCost : 0 };
 }
+function selectedCharacterBannerTier() {
+  // Radio tags are native, keyboard-accessible and always single-select.
+  // Keep Standard as the default for older direct-commission/test flows.
+  return $('input[name=r-banner-tier]:checked')?.value ?? 'standard';
+}
 function rosterQuote(type) {
   const quote = rosterSpec(type);
   const panel = $('#rq');
@@ -189,7 +194,7 @@ function rosterQuote(type) {
     '</strong></div></div>' +
     (signature ? signatureNote : '') +
     (!weapon ? '<p><b>Banner tag:</b> ' + esc(characterBannerTierLabel({
-      t: type, bannerTier: $('#r-banner-tier')?.value || 'standard'
+      t: type, bannerTier: selectedCharacterBannerTier()
     })) + '</p>' : '') +
     (plan ? '<p class="ok"><b>All ' + planCount + ' ' + (weapon ? 'weapon' : 'character') +
       ' stages planned and approved</b> · Base creation ' + $f(quote.cost) +
@@ -528,13 +533,15 @@ function addItem(type) {
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
       '<input id="rn" maxlength="40" value="' + esc(nm()) + '">') +
-    (weapon ? '' : '<div class="config-field roster-banner-tier-field">' +
-      '<label for="r-banner-tier">Banner classification</label>' +
-      '<select id="r-banner-tier" onchange="rosterQuote(\'' + type + '\')">' +
-      CHARACTER_BANNER_TIERS.map(entry => '<option value="' + entry.id + '">' +
-        entry.label + (entry.id === 'special' ? ' (Archon-tier)' : '') + '</option>').join('') +
-      '</select><small>Standard: permanent pool · Limited: featured banners · Special: Archon-level headliner. ' +
-      'This tag guides banner choices; it does not change rarity or production cost.</small></div>') +
+    (weapon ? '' : '<div class="config-field">' +
+      '<span id="r-banner-tier-label" class="roster-tier-label">Banner classification</span>' +
+      '<div class="roster-tier-picker" role="radiogroup" aria-labelledby="r-banner-tier-label">' +
+      CHARACTER_BANNER_TIERS.map(entry => '<label class="roster-tier-option is-' + entry.id + '">' +
+        '<input id="r-banner-tier-' + entry.id + '" type="radio" name="r-banner-tier" value="' +
+        entry.id + '"' + (entry.id === 'standard' ? ' checked' : '') +
+        ' onchange="rosterQuote(\'' + type + '\')">' +
+        '<span>' + entry.label + '</span></label>').join('') +
+      '</div><small>Choose where this hero fits in banners. Rarity and creation cost stay the same.</small></div>') +
     field('style', 'Overall look', '<select id="rs">' + options(STYLES) + '</select>',
       'This changes the appearance, not the price.') +
     field('lore', weapon ? 'Weapon legend (optional)' : 'Hero backstory (optional)',
@@ -611,7 +618,7 @@ function commission(t) {
     return false;
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
-  const bannerTier = weapon ? null : ($('#r-banner-tier') ? $('#r-banner-tier').value : 'standard');
+  const bannerTier = weapon ? null : selectedCharacterBannerTier();
   const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
   const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
   const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
