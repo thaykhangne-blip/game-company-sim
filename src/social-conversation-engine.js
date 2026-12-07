@@ -201,7 +201,7 @@ function contextScenes(state) {
   if (pressure?.overdueDays > 0) add('release', 'negative', SOCIAL_CONTEXT_DATABASE.stale, 3);
   if (pressure?.rivalPressure > 2) add('release', 'neutral', SOCIAL_CONTEXT_DATABASE.competition, 2);
   if (pressure?.controversies?.length) add('roster', 'negative', SOCIAL_CONTEXT_DATABASE.backlash, 3);
-  if ((state.sat || 60) < 50) add('comm', 'negative', REACTIONS.debate, 2);
+  if (Number.isFinite(state.sat) && state.sat < 50) add('comm', 'negative', REACTIONS.debate, 2);
   return choices;
 }
 function authorForTopic(state, topic, seed, exclude = []) {
