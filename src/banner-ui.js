@@ -10,6 +10,7 @@ import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
+import { financeBannerSales } from './finance-live-report.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -48,11 +49,13 @@ function bannerCard(banner, planning) {
   const quality = pool.length === 1 ? rosterImpact(pool[0]) : null;
   const revenue = Number.isFinite(banner.dailyRevenue) ? banner.dailyRevenue : 0;
   const revenueLabel = status === 'ended' ? 'Last recorded daily revenue' : 'Banner revenue today';
+  const lifetime = financeBannerSales(state).rows.find(row => row.id === banner.id)?.revenue || 0;
   return '<article class="c banner-card banner-kind-' + type.id + '"><div class="workspace-header"><div><span class="banner-type-label">' +
     esc(type.name) + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
     statusLabel[status] + '</span></div><p class="banner-schedule">' + scheduleText(banner, type) + '</p>' +
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
-    esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span></div>' +
+    esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span>' +
+    '<span>Lifetime sales <b>' + $f(lifetime) + '</b></span></div>' +
     '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
       esc(item.n) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
