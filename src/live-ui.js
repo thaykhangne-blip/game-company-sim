@@ -31,12 +31,12 @@ function liveAlerts(state) {
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Publish a quality patch to repair the backlog.', route: 'projects', priority: 'attention' });
+    detail: 'Neglected bugs compound dissatisfaction. Publish a quality patch to repair the backlog.', route: 'features', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
-    route: 'events', priority: 'attention' });
+    route: 'banners', priority: 'attention' });
   if (pressure.rivalPressure > 2) signals.push({ label: 'Competing releases are pulling players away',
-    detail: 'Monitor the rival calendar and prepare stronger updates.', route: 'projects', priority: 'attention' });
+    detail: 'Monitor the rival calendar and prepare stronger updates.', route: 'releases', priority: 'attention' });
   const plans = (state.releasePlans || []).filter(plan => ['draft', 'qa', 'scheduled', 'ready'].includes(plan.status));
   const blocked = Object.entries(state.jobs || {}).filter(([key, job]) => {
     if (!key.startsWith('u:') || !Array.isArray(job?.stages) || job.prog >= job.need) return false;
@@ -49,11 +49,11 @@ function liveAlerts(state) {
   }).length;
   if (state.sat < 50) signals.push({
     label: 'Player satisfaction is low', detail: 'Consider a quality patch or a gameplay improvement.',
-    route: 'projects', priority: 'attention'
+    route: 'improvements', priority: 'attention'
   });
   if (blocked) signals.push({
     label: 'Development needs a design choice', detail: blocked + ' project(s) have work waiting for approval.',
-    route: 'projects', priority: 'attention'
+    route: 'features', priority: 'attention'
   });
   if (!plans.length) signals.push({
     label: 'No active release plan', detail: 'Start a project, then group completed content into a release.',
@@ -107,8 +107,8 @@ function liveOverview(state) {
     (alerts.length ? '<div class="live-priority-list">' + alerts.map(alert =>
       '<div class="live-alert"><div><b>' + esc(alert.label) + '</b>' +
       '<p class="mu">' + esc(alert.detail) + '</p></div>' +
-      '<button class="bt" onclick="selectLiveTab(\'' + (alert.route === 'research' ? 'projects' : alert.route) +
-      '\')">Open</button></div>').join('') + '</div>' :
+      '<button class="bt" onclick="' + (alert.route === 'research' ? "selectTrainingTab('research')" :
+        "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') + '</div>' :
       '<p class="ok">No urgent issues in the current simulation snapshot.</p>') +
     '<div class="workspace-actions">' +
     '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open release readiness</button>' +
