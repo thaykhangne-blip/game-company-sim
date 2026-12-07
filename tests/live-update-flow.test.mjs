@@ -8,7 +8,8 @@ import { commission } from '../src/roster.js';
 import { bannerPlanningStatus } from '../src/banners.js';
 import { rosterCtl } from '../src/ui.js';
 import { mc } from '../src/ui.js';
-import { openNewLiveUpdate, newLiveUpdateOptions } from '../src/live-update-creation.js';
+import { openNewLiveUpdate, newLiveUpdateOptions, newLiveVersionOptions,
+  refreshNewLiveVersionChoices } from '../src/live-update-creation.js';
 import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.js';
 import { currentGameVersion, nextVersion } from '../src/releases.js';
 import { finishReleaseQATest } from '../src/quality.js';
@@ -105,6 +106,109 @@ test('hotfix numbering stays 1.0.1 even with feature-like content; major numberi
   assert.equal(shipped.release.version, '1.1.1');
   assert.equal(currentGameVersion(state), '1.1.1');
   assert.equal(validReleasePlanningState(state), true);
+});
+
+
+test('from 1.4.0, a major update can advance to either 1.5.0 or 2.0.0', t => {
+  const { state } = gameFixture(t, 3);
+  state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.4.0' }];
+  state.releaseId = 1;
+  assert.equal(currentGameVersion(state), '1.4.0');
+  assert.equal(nextVersion(state, 'event'), '1.5.0');
+  assert.equal(nextVersion(state, 'major'), '2.0.0');
+  assert.deepEqual(newLiveVersionOptions(state).map(option => option.version), ['1.5.0', '2.0.0']);
+  const minor = createUpdatePlan(state, 'New adventures', 'major');
+  assert.equal(minor.ok, true, minor.error);
+  assert.equal(minor.plan.versionBump, 'minor');
+  assert.equal(previewReleaseVersion(state, [], minor.plan.updateKind, minor.plan.versionBump), '1.5.0');
+  assert.equal(cancelReleasePlan(state, minor.plan.id).ok, true);
+  const big = createUpdatePlan(state, 'New era', 'major', 'major');
+  assert.equal(big.ok, true, big.error);
+  assert.equal(big.plan.versionBump, 'major');
+  assert.equal(previewReleaseVersion(state, [], big.plan.updateKind, big.plan.versionBump), '2.0.0');
+  assert.match(liveProjectDashboard(state), /Production readiness · v2\.0\.0/);
+  assert.equal(validReleasePlanningState(state), true);
+
+  // A reload and ordinary content edits must preserve the chosen version.
+  assert.equal(load(JSON.stringify(state)), true);
+  const restored = runtime.S, plan = restored.releasePlans.find(entry => entry.id === big.plan.id);
+  assert.equal(plan.versionBump, 'major');
+  const key = preparedPatch(restored);
+  assert.equal(saveReleasePlan(restored, { name: plan.name, notes: 'Major relaunch', contentKeys: [key] }, plan.id).ok, true);
+  assert.equal(plan.versionBump, 'major');
+  const beforeEdit = JSON.stringify(restored);
+  const change = saveReleasePlan(restored, { name: plan.name, notes: 'Major relaunch',
+    contentKeys: [key], versionBump: 'minor' }, plan.id);
+  assert.equal(change.ok, false, 'the jump is locked after planning');
+  assert.match(change.error, /fixed when the update is created/);
+  assert.equal(JSON.stringify(restored), beforeEdit, 'rejected edits do not mutate the save');
+  finishQA(restored, plan);
+  const released = publishReleasePlan(restored, plan.id);
+  assert.equal(released.ok, true, released.error);
+  assert.equal(released.release.version, '2.0.0');
+  assert.equal(released.release.versionBump, 'major');
+  assert.equal(plan.version, '2.0.0');
+  assert.equal(currentGameVersion(restored), '2.0.0');
+  assert.equal(publishReleasePlan(restored, plan.id).ok, false, 'no duplicate publication');
+
+  const hotfix = createUpdatePlan(restored, 'Aftercare', 'hotfix');
+  assert.equal(hotfix.ok, true, hotfix.error);
+  assert.equal(previewReleaseVersion(restored, [], hotfix.plan.updateKind), '2.0.1');
+  assert.equal(cancelReleasePlan(restored, hotfix.plan.id).ok, true);
+  const nextFeature = createUpdatePlan(restored, 'New chapter', 'major', 'minor');
+  assert.equal(nextFeature.ok, true, nextFeature.error);
+  assert.equal(previewReleaseVersion(restored, [], nextFeature.plan.updateKind, nextFeature.plan.versionBump), '2.1.0');
+});
+
+test('invalid version jumps cannot be assigned to hotfixes or injected into saves', t => {
+  const { state } = gameFixture(t, 3);
+  for (const [kind, bump] of [
+    ['hotfix', 'major'], ['hotfix', 'invalid'], ['major', 'invalid'], ['major', null]
+  ]) {
+    const before = JSON.stringify(state);
+    const rejected = createUpdatePlan(state, 'Invalid version', kind, bump);
+    assert.equal(rejected.ok, false, kind + ' / ' + bump);
+    assert.equal(JSON.stringify(state), before, 'invalid version choice is atomic');
+  }
+  const plan = createUpdatePlan(state, 'Valid jump', 'major', 'major');
+  assert.equal(plan.ok, true, plan.error);
+  const altered = structuredClone(state);
+  altered.releasePlans[0].versionBump = 'wrong';
+  assert.equal(validReleasePlanningState(altered), false);
+  assert.equal(load(JSON.stringify(altered)), false, 'invalid version values are rejected on import');
+  altered.releasePlans[0].versionBump = 'major';
+  altered.releasePlans[0].updateKind = 'hotfix';
+  assert.equal(validReleasePlanningState(altered), false, 'hotfixes cannot contain a major-version choice');
+  assert.equal(load(JSON.stringify(altered)), false);
+  assert.equal(runtime.S, state, 'invalid imports leave the existing game untouched');
+});
+
+test('major-version jump is selectable in Create Update and survives a save', t => {
+  const { state, fields } = gameFixture(t, 3);
+  state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.4.0' }];
+  state.releaseId = 1;
+  assert.equal(openNewLiveUpdate(), true);
+  const html = fields.get('#md').innerHTML;
+  assert.match(html, /Choose the major update version/);
+  assert.match(html, /Next feature version/);
+  assert.match(html, /Next major version/);
+  assert.match(html, /v1\.5\.0/);
+  assert.match(html, /v2\.0\.0/);
+  fields.set('#new-live-update-name', { value: 'Season Two' });
+  fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
+  fields.set('input[name="new-live-version-bump"]:checked', { value: 'major' });
+  fields.set('#new-live-version-choice', { hidden: true });
+  fields.set('#new-live-major-version-preview', { textContent: 'v1.5.0' });
+  assert.equal(refreshNewLiveVersionChoices(), true);
+  assert.equal(fields.get('#new-live-version-choice').hidden, false);
+  assert.equal(fields.get('#new-live-major-version-preview').textContent, 'v2.0.0');
+  mc(0);
+  assert.equal(state.releasePlans.length, 1);
+  assert.equal(state.releasePlans[0].updateKind, 'major');
+  assert.equal(state.releasePlans[0].versionBump, 'major');
+  assert.match(fields.get('#main').innerHTML, /v2\.0\.0/);
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.equal(runtime.S.releasePlans[0].versionBump, 'major');
 });
 
 test('the Overview creation modal chooses update type and navigates to Release Planner', t => {
