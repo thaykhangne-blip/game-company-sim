@@ -129,7 +129,7 @@ function moveMarketPeriod(direction) {
 function resetMarketPeriod() {
   delete runtime.S.ui.marketFocusDay; R(); return true;
 }
-Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setMarketRankingYear,
+Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
 if(!load())init();
 normalizeNavigation();
