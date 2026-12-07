@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { ROLE } from './config.js';
 import { $, esc, $f } from './utils.js';
@@ -45,7 +46,7 @@ function rosterOptionCard(option, group, selected, label = '') {
     '<span class="design-description">' + esc(option.description) + '</span>' +
     (effects.length ? '<span class="roster-friendly-effects">' + esc(effects.join(' · ')) + '</span>' : '') +
     '<span class="design-resources">' +
-    (option.cost ? '+ ' + $f(option.cost) : 'No extra cost') + ' · ' + work +
+    (option.cost ? '+ ' + $f(developmentCost(runtime.S, option.cost)) : 'No extra cost') + ' · ' + work +
     '</span></span></label>';
 }
 function rosterStageChoices(options, selected) {

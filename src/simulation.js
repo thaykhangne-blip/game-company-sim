@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES, LIVE_FEATURES } from './config.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
@@ -274,7 +275,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   const target = preset?.target ? runtime.S.items?.find(item =>
     item.id === Number(targetId) && Number.isSafeInteger(item.id) && item.done &&
     !item.releasePending && item.t?.endsWith(preset.target === 'character' ? 'c' : 'w')) : null;
-  const quote = update ? researchProductionQuote(runtime.S, type, preset?.cost ?? update.cost,
+  const quote = update ? researchProductionQuote(runtime.S, type, developmentCost(runtime.S, preset?.cost ?? update.cost),
     preset?.need ?? update.need) : null;
   if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
   else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';

@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { RO } from './config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from './roster-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
@@ -124,7 +125,7 @@ function quoteRosterStage(state, id, index, optionId, priorityId = 'balanced', c
   if (!change) return null;
   const quote = {
     stageIndex: index, optionId, priorityId, choice: option.label, priority: priority.label,
-    description: option.description, cost: option.cost + priority.cost, baseNeed,
+    description: option.description, cost: developmentCost(state, option.cost + priority.cost), baseNeed,
     ...change,
     quality: qualityDelta(parts)
   };

@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../src/config.js';
@@ -56,7 +57,7 @@ for (const [label, type, element, icon, cost, points] of [
     rosterForm(t, element);
     commission(type);
     assert.equal(runtime.S.items.length, 1);
-    assert.equal(runtime.S.cash, C.cash - cost);
+    assert.equal(runtime.S.cash, C.cash - developmentCost(runtime.S, cost));
     assert.equal(runtime.S.items[0].e, icon);
     assert.equal(runtime.S.items[0].element, element);
     const job = runtime.S.jobs['r:' + runtime.S.items[0].id];
@@ -64,7 +65,7 @@ for (const [label, type, element, icon, cost, points] of [
     assert.equal(job.prog, 0);
     assert.equal(job.stages.length, type[1] === 'w' ? 6 : 8);
     assert.equal(runtime.S.jobs.roster, undefined);
-    assert.equal(runtime.S.items[0].productionCost, cost);
+    assert.equal(runtime.S.items[0].productionCost, developmentCost(runtime.S, cost));
     assert.equal(runtime.S.items[0].done, 0);
   });
 }

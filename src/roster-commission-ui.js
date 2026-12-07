@@ -1,4 +1,6 @@
+import { developmentCost } from './development-costs.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
+import { runtime } from './state.js';
 import { friendlyRosterOption, friendlyRosterPriority, rosterStageBrief } from './roster-language.js';
 import { $f, esc, $ } from './utils.js';
 import { advisorButton } from './advisor-ui.js';
@@ -47,7 +49,7 @@ function rosterCommissionSection(kind = 'character', key = kind) {
         stage.options.map(entry => {
           const friendly = friendlyRosterOption(kind, index, entry);
           return '<option value="' + esc(entry.id) + '"' + (entry.id === option.id ? ' selected' : '') +
-            '>' + esc(friendly.label) + (entry.cost ? ' (+' + $f(entry.cost) + ')' : ' (included)') +
+            '>' + esc(friendly.label) + (entry.cost ? ' (+' + $f(developmentCost(runtime.S, entry.cost)) + ')' : ' (included)') +
             '</option>';
         }).join('') + '</select></label>' +
         '<p id="' + plan.prefix + '-plan-option-help-' + index +
@@ -57,7 +59,7 @@ function rosterCommissionSection(kind = 'character', key = kind) {
         '<select id="' + plan.prefix + '-plan-priority-' + index + '" onchange="' + plan.update + '">' +
         priorities.map(entry => '<option value="' + esc(entry.id) + '"' +
           (entry.id === 'balanced' ? ' selected' : '') + '>' +
-          esc(entry.label) + (entry.cost ? ' (+' + $f(entry.cost) + ')' : ' (included)') +
+          esc(entry.label) + (entry.cost ? ' (+' + $f(developmentCost(runtime.S, entry.cost)) + ')' : ' (included)') +
           '</option>').join('') + '</select></label>' +
         '<p id="' + plan.prefix + '-plan-priority-help-' + index +
           '" class="config-caption" aria-live="polite">' +
@@ -90,7 +92,7 @@ function refreshRosterCommissionExplanations(kind = 'character', key = kind) {
     const priorityHelp = $('#' + plan.prefix + '-plan-priority-help-' + index);
     if (optionHelp) optionHelp.textContent = friendlyRosterOption(kind, index, option).description;
     if (priorityHelp) priorityHelp.textContent = friendlyRosterPriority(priority).description;
-    extraCost += option.cost + priority.cost;
+    extraCost += developmentCost(runtime.S, option.cost + priority.cost);
   }
   const total = $('#' + plan.prefix + '-plan-total');
   if (total) total.textContent = ROSTER_PIPELINES[kind].length +

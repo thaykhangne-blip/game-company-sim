@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -149,8 +150,9 @@ test('four planned releases sustain a constrained live studio through real payro
     let state = runtime.S;
     const pointsBefore = state.research.points, cashBefore = state.cash, startDay = state.d;
     assert.equal(commissionUpdate(type), true);
-    totals.commissions += UPDATE_TYPES[type].cost;
-    close(state.cash, cashBefore - UPDATE_TYPES[type].cost, 'the configured update commission is paid once');
+    const commissionCost = developmentCost(state, UPDATE_TYPES[type].cost);
+    totals.commissions += commissionCost;
+    close(state.cash, cashBefore - commissionCost, 'the configured update commission is paid once');
     minimumCash = Math.min(minimumCash, state.cash);
     const updateId = state.updates.at(-1).id, key = 'u:' + updateId;
     const drafted = saveReleasePlan(state, { name: 'Planned ' + type + ' ' + (index + 1),

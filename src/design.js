@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
 import { qualityJobReady } from './quality.js';
@@ -80,7 +81,7 @@ function quoteDesign(state, jobKey, index, optionId, priorityId = 'balanced') {
     choice: option.label,
     priority: priority.label,
     description: option.description,
-    cost: round(option.cost + priority.cost),
+    cost: developmentCost(state, option.cost + priority.cost),
     baseNeed,
     ...change,
     satisfaction: round(option.satisfaction + priority.satisfaction),

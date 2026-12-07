@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { C, ASP, ASPECT_STAGES, INV, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
@@ -22,7 +23,7 @@ function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()
 function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])runtime.S.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
-const planCost=()=>ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
+const planCost=()=>developmentCost(runtime.S, ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0)),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
 const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+effects.facilityUpkeep+
  (runtime.S.ph==3?(runtime.S.mau*C.server * Math.pow(1.13,Math.min(25,Math.floor(runtime.S.d/336))) + (runtime.S.d>=336 ? 250 * Math.pow(1.16,Math.min(24,Math.floor(runtime.S.d/336)-1)) : 0)) * effects.serverCostMultiplier:0)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
@@ -40,7 +41,7 @@ function hire(role, change) {
  runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
  R();hud();return result.ok;
 }
-function beginProd(){if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();recordFinance(runtime.S,-planCost(),'expense','Game development','Initial game production investment');
+function beginProd(){const cost=planCost();if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<cost)return;runtime.S.cash-=cost;recordFinance(runtime.S,-cost,'expense','Game development','Initial game production investment');
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
 function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
@@ -53,7 +54,7 @@ function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.
 function improvementQuote(state, aspect) {
   const quality = state?.q?.[aspect];
   return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5
-    ? researchProductionQuote(state, 'improvement', 12000 * (1 + Math.floor(quality)), 20 + Math.round(quality) * 10) : null;
+    ? researchProductionQuote(state, 'improvement', developmentCost(state, 12000 * (1 + Math.floor(quality))), 20 + Math.round(quality) * 10) : null;
 }
 function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||!canCommissionForRelease(runtime.S)||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;recordFinance(runtime.S,-quote.cost,'expense','Game development','Live game quality improvement');
  const job=runtime.S.jobs['i:'+a]=stagedJob(a,quote.need,A[1]);job.researchSnapshot=quote;
