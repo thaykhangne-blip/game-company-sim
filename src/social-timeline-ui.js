@@ -33,6 +33,25 @@ function topicLabel(topic) {
     comm: 'Community', roster: 'Characters', banner: 'Gacha banners', release: 'Updates', studio: 'Official',
     community: 'Community' })[topic] || 'Community';
 }
+function pollMarkup(post, id) {
+  const poll = post.poll;
+  if (!id || !poll || !Array.isArray(poll.options)) return '';
+  const total = poll.options.reduce((sum, option) => sum + option.votes, 0);
+  const voted = Number.isSafeInteger(poll.voted);
+  return '<section class="x-poll" aria-label="Community poll"><b>' + esc(poll.question) + '</b>' +
+    '<div class="x-poll-options">' + poll.options.map((option, index) => {
+      const percent = total ? Math.round(option.votes / total * 100) : 0;
+      return '<button type="button" class="x-poll-option' +
+        (voted && poll.voted === index ? ' is-selected' : '') + '"' +
+        (voted ? ' disabled' : '') + ' onclick="voteSocialPoll(' + id + ',' + index + ')"' +
+        ' aria-label="Vote for ' + esc(option.label) + '">' +
+        (voted ? '<span class="x-poll-fill" style="width:' + percent + '%"></span>' : '') +
+        '<span>' + esc(option.label) + '</span>' +
+        (voted ? '<strong>' + percent + '%</strong>' : '') + '</button>';
+    }).join('') + '</div><small>' +
+    compact(total) + ' community votes' + (voted ? ' · Your vote is saved' : ' · Choose one') +
+    '</small></section>';
+}
 function postCard(post, state) {
   const profile = authorInfo(post, state), modern = post.socialVersion === 1;
   const id = modern && Number.isSafeInteger(post.id) ? post.id : 0;
@@ -56,38 +75,65 @@ function postCard(post, state) {
     '<span class="x-action x-action-static">♡ —</span>';
   const quoted = post.sys ? '' : '<span class="x-sentiment x-sentiment-' + color + '">' +
     (post.s > 0 ? 'Positive' : post.s < 0 ? 'Critical' : 'Discussion') + '</span>';
+  const responded = replies.some(reply => reply.author === 'studio');
   const replyList = showReplies ? '<div class="x-thread" role="region" aria-label="Replies to post">' +
-    (replies.length ? replies.map(reply => {
-      const person = profileFor(reply.author);
+    (replies.length ? replies.map((reply, index) => {
+      const official = reply.author === 'studio';
+      const person = official ? authorInfo({ sys: 1 }, state) : profileFor(reply.author);
+      const to = Number.isSafeInteger(reply.replyTo) && replies[reply.replyTo] ?
+        '<small class="x-reply-target">Replying to @' + esc(replies[reply.replyTo].author === 'studio' ?
+          'official' : replies[reply.replyTo].author) + '</small>' : '';
       return '<div class="x-reply">' + avatar(person) + '<div class="x-reply-body"><div class="x-author"><b>' +
-        esc(person.name) + '</b><span>@' + esc(person.handle) + '</span></div><p>' +
-        esc(reply.text) + '</p><small>♡ ' + compact(reply.likes) + ' likes</small></div></div>';
-    }).join('') : '<p class="mu">No replies yet.</p>') + '</div>' : '';
+        esc(person.name) + '</b>' + (official ? '<span class="x-verified" aria-label="Official studio">✓</span>' : '') +
+        '<span>@' + esc(person.handle) + '</span><span>· Day ' +
+        (Number.isSafeInteger(reply.day) ? reply.day + 1 : (post.day || 0) + 1) +
+        '</span></div>' + to + '<p>' + safePostText(reply.text) + '</p>' +
+        '<button type="button" class="x-reply-like' + (reply.liked ? ' is-liked' : '') +
+        '" aria-pressed="' + !!reply.liked + '" onclick="reactSocialReply(' + id + ',' + index +
+        ')" aria-label="Like reply">♡ ' + compact(reply.likes) + '</button></div></div>';
+    }).join('') : '<p class="mu">No replies yet.</p>') +
+    (!post.sys && id && !responded && replies.length < 12 ?
+      '<div class="x-studio-response"><strong>Respond as the studio</strong><div>' +
+      '<button type="button" onclick="respondSocialPost(' + id + ',\'thank\')">Thank player</button>' +
+      '<button type="button" onclick="respondSocialPost(' + id + ',\'acknowledge\')">Acknowledge feedback</button>' +
+      '<button type="button" onclick="respondSocialPost(' + id + ',\'ask\')">Ask a question</button>' +
+      '</div></div>' : !post.sys && responded ?
+        '<p class="x-studio-responded">✓ Your studio has joined this conversation</p>' : '') +
+    '</div>' : '';
   return '<article class="x-post" data-post-id="' + id + '">' + avatar(profile, true) +
     '<div class="x-post-body"><div class="x-author"><b>' + esc(profile.name) + '</b>' +
     (profile.official ? '<span class="x-verified" aria-label="Official studio">✓</span>' : '') +
     '<span>@' + esc(profile.handle) + '</span><span aria-hidden="true">·</span><span>' + day + '</span></div>' +
     '<div class="x-topic">' + esc(topicLabel(topic)) + ' ' + quoted + '</div><p>' + displayText +
-    '</p><div class="x-post-actions">' + replyControl + repostControl + likeControl +
+    '</p>' + pollMarkup(post, id) + '<div class="x-post-actions">' + replyControl + repostControl + likeControl +
     '<span class="x-action x-action-static" aria-label="Simulated views">▥ ' +
     compact(modern ? (post.likes || 0) * 18 + (post.reposts || 0) * 5 : 0) + '</span></div>' +
     replyList + '</div></article>';
 }
 function feedOrder(state) {
-  const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post => post && typeof post.t === 'string');
+  const filter = state.ui?.socialTopic || 'all';
+  const posts = (Array.isArray(state.posts) ? state.posts : []).filter(post =>
+    post && typeof post.t === 'string' &&
+    (filter === 'all' || (post.topic || post.a || (post.sys ? 'studio' : 'community')) === filter));
   if (state.ui?.socialFeed === 'latest') return posts.slice().sort((a, b) => (b.day ?? -1) - (a.day ?? -1) ||
     (b.id ?? 0) - (a.id ?? 0));
-  // "For you" ranks discussion by fictional engagement, with a recency
-  // bonus. Archived content is still visible below newer community activity.
-  const score = post => post.socialVersion === 1
-    ? Math.min(5000, (post.likes || 0) + (post.reposts || 0) * 3) +
-      Math.max(0, 100 - Math.max(0, (state.d || 0) - (post.day || 0)) * 4)
-    : 0;
-  return posts.slice().sort((a, b) => score(b) - score(a) || (b.day ?? -1) - (a.day ?? -1) ||
-    (b.id ?? 0) - (a.id ?? 0));
+  if (state.ui?.socialFeed === 'discussions') return posts.filter(post =>
+    post.poll || post.replies?.length >= 2 || post.t.includes('?')).sort((a, b) =>
+      (b.day ?? -1) - (a.day ?? -1) || (b.id ?? 0) - (a.id ?? 0));
+  // Recent and active conversations outrank older viral content.
+  const score = post => {
+    if (post.socialVersion !== 1) return 0;
+    const age = Math.max(0, (state.d || 0) - (post.day || 0));
+    const engagement = Math.min(2500, (post.likes || 0) + (post.reposts || 0) * 3 +
+      (post.replies?.length || 0) * 24);
+    return Math.round(engagement / (1 + age / 6)) + Math.max(0, 120 - age * 8);
+  };
+  return posts.slice().sort((a, b) => score(b) - score(a) ||
+    (b.day ?? -1) - (a.day ?? -1) || (b.id ?? 0) - (a.id ?? 0));
 }
 function topicTrends(state) {
-  const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys);
+  const posts = (state.posts || []).filter(post => post?.socialVersion === 1 && !post.sys &&
+    (state.d || 0) - post.day <= 28);
   const scores = new Map();
   for (const post of posts) scores.set(post.topic, (scores.get(post.topic) || 0) + 1);
   return [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
@@ -124,6 +170,10 @@ function socialTimeline(state) {
   const trends = topicTrends(state);
   const postsTotal = posts.length;
   const latest = state.ui?.socialFeed === 'latest';
+  const discussions = state.ui?.socialFeed === 'discussions';
+  const activeTopic = state.ui?.socialTopic || 'all';
+  const topics = [['all','All'],['roster','Characters'],['banner','Banners'],
+    ['gameplay','Gameplay'],['release','Updates'],['tech','Performance'],['comm','Community']];
   const satisfaction = Math.max(0, Math.min(100, Math.round(Number(state.sat) || 0)));
   const highlights = [
     ['👥 Players', live ? compact(state.mau) : 'Pre-launch'],
@@ -132,29 +182,36 @@ function socialTimeline(state) {
   ];
   return '<div class="x-shell">' +
     '<aside class="x-left-rail" aria-label="Timeline navigation"><div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
-    '<div class="x-rail-link x-rail-active">⌂ <span>Home</span></div>' +
-    '<div class="x-rail-link">⌕ <span>Explore</span></div>' +
-    '<div class="x-rail-link">☷ <span>Communities</span></div>' +
+    '<button type="button" class="x-rail-link x-rail-active" onclick="setSocialFeed(\'for-you\')">⌂ <span>Home</span></button>' +
+    '<button type="button" class="x-rail-link" onclick="setSocialFeed(\'latest\')">⌕ <span>Latest</span></button>' +
+    '<button type="button" class="x-rail-link" onclick="setSocialFeed(\'discussions\')">☷ <span>Discussions</span></button>' +
     '<div class="x-rail-profile">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
     '<div><strong>' + esc(state.g?.n || 'Your studio') + '</strong><small>@official</small></div></div></aside>' +
-    '<main class="x-main"><div class="x-timeline-head"><h3>Home</h3><small>Fictional player conversation • local simulation</small></div>' +
+    '<main class="x-main"><div class="x-timeline-head"><h3>Community feed</h3><small>Simulated player conversations · Saved with your game</small></div>' +
     '<div class="x-feed-tabs" role="group" aria-label="Timeline order">' +
-    '<button type="button" aria-pressed="' + !latest + '" class="' + (!latest ? 'active' : '') +
+    '<button type="button" aria-pressed="' + (!latest && !discussions) + '" class="' + (!latest && !discussions ? 'active' : '') +
     '" onclick="setSocialFeed(\'for-you\')">For you</button>' +
     '<button type="button" aria-pressed="' + latest + '" class="' + (latest ? 'active' : '') +
-    '" onclick="setSocialFeed(\'latest\')">Latest</button></div>' +
-    studioComposer(state) +
+    '" onclick="setSocialFeed(\'latest\')">Latest</button>' +
+    '<button type="button" aria-pressed="' + discussions + '" class="' + (discussions ? 'active' : '') +
+    '" onclick="setSocialFeed(\'discussions\')">Discussions</button></div>' +
+    '<div class="x-topic-filters" role="group" aria-label="Filter community topics">' +
+    topics.map(([topic,label]) => '<button type="button" class="' +
+      (activeTopic === topic ? 'active' : '') + '" aria-pressed="' + (activeTopic === topic) +
+      '" onclick="setSocialTopic(\'' + topic + '\')">' + esc(label) + '</button>').join('') +
+    '</div>' + studioComposer(state) +
     '<p class="x-feed-counter">' + postsTotal + ' saved post' + (postsTotal === 1 ? '' : 's') +
-    ' · Generated posts and threaded replies are stored with your game</p>' +
+    (activeTopic === 'all' ? '' : ' · ' + esc(topicLabel(activeTopic))) +
+    ' · New conversations appear as the game progresses</p>' +
     '<div class="social-post-list x-post-list">' + (posts.length ? posts.map(post => postCard(post, state)).join('') :
-      '<div class="empty-state"><h3>Your timeline is quiet</h3><p>Studio news and player conversations appear as time progresses.</p></div>') +
+      '<div class="empty-state"><h3>No conversations here yet</h3><p>Try another topic, or keep playing to hear from the community.</p></div>') +
     '</div></main><aside class="x-right-rail"><section class="x-side-card"><h3>Studio pulse</h3>' +
     highlights.map(([label, value]) => '<div class="x-pulse"><span>' + esc(label) +
       '</span><b>' + esc(value) + '</b></div>').join('') + '</section>' +
     '<section class="x-side-card"><h3>What’s happening</h3>' +
-    (trends.length ? trends.map(([topic, value]) => '<div class="x-trend"><small>Trending in your community</small><b>#' +
+    (trends.length ? trends.map(([topic, value]) => '<button type="button" class="x-trend" onclick="setSocialTopic(\'' + topic + '\')"><small>Trending this month</small><b>#' +
       esc(topicLabel(topic).replace(/\s/g, '')) + '</b><span>' + value + ' post' + (value === 1 ? '' : 's') +
-      '</span></div>').join('') :
+      '</span></button>').join('') :
       '<p class="mu">Player topics will trend after conversations begin.</p>') +
     '</section><section class="x-side-card"><h3>Community health</h3>' +
     ASP.map(([key, label]) => {

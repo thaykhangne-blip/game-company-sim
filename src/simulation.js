@@ -16,7 +16,7 @@ import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { roleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
-import { generatePost, generateWeeklyConversation } from './social-model.js';
+import { generatePost, generateWeeklyConversation, advanceSocialActivity } from './social-model.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { advanceMarket } from './market-model.js';
@@ -149,6 +149,7 @@ function social(){
   }
  }
  generateWeeklyConversation(runtime.S);
+ generateWeeklyConversation(runtime.S, 1);
  recordPlayerReview(runtime.S);
 }
 function live() {
@@ -249,6 +250,8 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  }
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
+ // Simulated player activity does not use the gameplay RNG.
+ advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();R()}
  if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
  hud()}
