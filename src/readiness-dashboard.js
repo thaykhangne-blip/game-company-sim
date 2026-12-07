@@ -111,7 +111,7 @@ function readinessSnapshot(state) {
       qaJob ? (qaJob.prog >= qaJob.need ? { percent: 99, status: 'Awaiting final QA pass' } :
         jobTile(qaJob)) : { percent: 0, status: 'QA not started' };
     tiles.push({ id: 'qa', label: 'QA', icon: '🧪', required: true,
-      ...result, pending: pending.overview || 0, destination: 'overview:qa' });
+      ...result, pending: pending.qa || 0, destination: 'qa' });
   }
 
   const banners = Array.isArray(state.bans) ? state.bans : [];
