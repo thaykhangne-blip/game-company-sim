@@ -1,4 +1,5 @@
-import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES, SOCIAL_CONTEXT_DATABASE } from './social-database.js';
+import { SOCIAL_PROFILES, REVIEW_HEADLINES } from './social-database.js';
+import { STUDIO_COMMENT_DATABASE } from './social-comment-database.js';
 
 const MAX_POSTS = 100;
 const MAX_REPLIES = 12;
@@ -57,6 +58,7 @@ function validSocialPost(post) {
     (post.poll == null || validPoll(post.poll)) &&
     (post.liked == null || typeof post.liked === 'boolean') &&
     (post.reposted == null || typeof post.reposted === 'boolean') &&
+    (post.postType == null || post.sys === 1 && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType)) &&
     post.t.length <= 1000;
 }
 function validSocialState(state) {
@@ -94,7 +96,10 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   const likes = system && !sponsored ? 0 :
     Math.max(0, Math.round(base * (.12 + (hash(seed + 'likes') % 180) / 100)));
   const id = ++state.socialPostId;
-  const basePost = { id, t: text, author: system ? 'studio' : person.handle, topic, s: sentiment, day };
+  const basePost = { id, t: text, author: system ? 'studio' : person.handle, topic, s: sentiment, day,
+    sys: system ? 1 : 0,
+    ...(system && sponsored && Object.hasOwn(STUDIO_COMMENT_DATABASE, options.postType || '')
+      ? { postType: options.postType } : {}) };
   const replies = [];
   if (!system || sponsored) {
     const total = 1 + hash(seed + 'reply-count') % INITIAL_REPLIES;
@@ -104,6 +109,8 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   const record = {
     id, socialVersion: 1, t: plain(text).slice(0, 1000), s: sentiment, day, sys: system ? 1 : 0,
     author: system ? 'studio' : person.handle, topic, ...(aspect ? { a: aspect } : {}),
+    ...(system && sponsored && Object.hasOwn(STUDIO_COMMENT_DATABASE, options.postType || '')
+      ? { postType: options.postType } : {}),
     likes, reposts: system && !sponsored ? 0 :
       Math.round(likes * (.03 + (hash(seed + 'reposts') % 19) / 100)),
     ...(sponsored ? { promoted: true } : {}), replies,

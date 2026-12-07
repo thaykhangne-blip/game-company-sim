@@ -80,7 +80,7 @@ function publishStudioPost(state, typeId, content) {
   migrateSocialPublicity(state);
   const response = state.ph === 3 && state.sat < 42 ? -1 : state.ph === 3 && state.sat >= 70 ? 1 : 0;
   const post = generatePost(state, quote.content, response, quote.type.topic,
-    { system: true, engagement: true, reach: quote.reach });
+    { system: true, engagement: true, reach: quote.reach, postType: quote.type.id });
   if (!post) return { ok: false, error: 'Could not publish the post.' };
   state.socialPublicity.hype = round2(Math.min(MAX_PUBLICITY,
     state.socialPublicity.hype + quote.gain));
