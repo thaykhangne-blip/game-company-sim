@@ -30,11 +30,16 @@ function effectChips(satisfaction, sales) {
 // The quick picks surface three distinct strategies without removing the rest
 // of the approved catalog. IDs, prices and simulation effects remain unchanged.
 function quickDesignOptions(options) {
-  const cheapest = [...options].sort((a, b) => a.cost - b.cost || a.work - b.work)[0];
-  const player = [...options].sort((a, b) => b.satisfaction - a.satisfaction || a.cost - b.cost)[0];
-  const collector = [...options].sort((a, b) => b.sales - a.sales || a.cost - b.cost)[0];
-  const featured = [...new Map([cheapest, player, collector].filter(Boolean).map(item => [item.id, item])).values()];
-  for (const option of options) if (featured.length < 3 && !featured.some(item => item.id === option.id)) featured.push(option);
+  const ranked = [
+    [...options].sort((a, b) => a.cost - b.cost || a.work - b.work),
+    [...options].sort((a, b) => b.satisfaction - a.satisfaction || a.cost - b.cost),
+    [...options].sort((a, b) => b.sales - a.sales || a.cost - b.cost)
+  ];
+  const featured = [];
+  for (const rank of ranked) {
+    const option = rank.find(item => !featured.some(chosen => chosen.id === item.id));
+    if (option) featured.push(option);
+  }
   return { featured, other: options.filter(option => !featured.some(item => item.id === option.id)) };
 }
 
@@ -67,9 +72,9 @@ function optionCard(option, group, selected, label) {
     '<b>' + esc(name) + '</b><span class="design-description">' + esc(caption) + '</span>' +
     '<span class="design-resources">' + esc(stats) + '</span>' +
     '<span class="design-mini-impact">' +
-      (option.satisfaction >= 0 ? 'Player experience +' : 'Player experience −') +
-      ' · ' + (option.sales >= 0 ? 'Banner appeal +' : 'Banner appeal −') +
-    '</span></span></label>';
+      (option.satisfaction > 0 ? 'Player happiness +' : option.satisfaction < 0 ? 'Player happiness −' : 'Player happiness =') +
+      ' · ' + (option.sales > 0 ? 'Banner appeal +' : option.sales < 0 ? 'Banner appeal −' : 'Banner appeal =') +
+    '</span><span class="design-option-detail">' + esc(description) + '</span></span></label>';
 }
 function approachChoices(options, selected) {
   const picks = quickDesignOptions(options);
