@@ -578,7 +578,8 @@ function R() {
   navigation.hidden = !runtime.S.g;
   if (!runtime.S.g) {
     navigation.innerHTML = '';
-    $('#main').innerHTML = splash();
+    // Keep backup imports accessible without displaying the game workspace tabs.
+    $('#main').innerHTML = ['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash();
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
