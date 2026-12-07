@@ -291,6 +291,18 @@ try {
     'weekly banner timeline on mobile');
   assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
     true, 'banner cards visibly identify Special characters in a real browser');
+  await evaluate('window.selectFinanceTab("live")');
+  const financeFeaturedNames = await evaluate('({' +
+    'limited: document.querySelector(\'[data-finance-banner-id="7"] strong\')?.textContent,' +
+    'weapon: document.querySelector(\'[data-finance-banner-id="8"] strong\')?.textContent,' +
+    'standard: document.querySelector(\'[data-finance-banner-id="6"] strong\')?.textContent' +
+    '})');
+  assert.deepEqual(financeFeaturedNames, {
+    limited: 'Current hero · Celestial Hero',
+    weapon: 'Future blade · Moon Sword',
+    standard: 'Permanent pool'
+  }, 'Finance report includes featured characters/weapons but keeps Standard banner labels');
+  await evaluate('window.selectLiveTab("banners")');
   const compactPlanner = await evaluate('(() => {' +
     'const plan = document.querySelector(".banner-new-planner");' +
     'const lineup = document.querySelector(".banner-lineup-panel");' +

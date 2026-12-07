@@ -7,6 +7,20 @@ const round = value => Math.round(value * 100) / 100;
 const pct = value => Number(value.toFixed(2));
 const fmt = value => $f(Number.isFinite(value) ? value : 0);
 
+// Display the featured roster member beside named limited/weapon banners.
+// Keep the actual banner name and sales records unchanged.
+function displayBannerName(state, banner, fallback) {
+  const name = banner.name || fallback || 'Banner #' + banner.id;
+  if (!['limited', 'weapon'].includes(banner.kind)) return name;
+  const ids = [banner.item, ...(Array.isArray(banner.pool) ? banner.pool : [])];
+  const featured = ids.map(id => state?.items?.find(item => item?.id === id))
+    .find(item => item && ['c', 'w'].includes(item.t?.[1]) &&
+      (banner.kind === 'weapon' ? item.t[1] === 'w' : item.t[1] === 'c'));
+  const itemName = featured?.n?.trim();
+  return itemName && !name.toLocaleLowerCase().includes(itemName.toLocaleLowerCase()) ?
+    name + ' · ' + itemName : name;
+}
+
 function financeBannerSales(state) {
   // These are weighted, simulated paid currency/ticket purchases attributable
   // to each banner. Never add them to Finance's revenue a second time.
@@ -22,7 +36,7 @@ function financeBannerSales(state) {
       ids.add(banner.id);
       const total = byId.get(banner.id);
       return {
-        id: banner.id, name: banner.name || total?.name || 'Banner #' + banner.id,
+        id: banner.id, name: displayBannerName(state, banner, total?.name),
         kind: banner.kind || total?.kind || 'limited',
         status: bannerState(state, banner),
         revenue: round(Math.max(0, total?.revenue || 0)),
