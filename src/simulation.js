@@ -8,7 +8,7 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease } from './release-planning.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
@@ -265,6 +265,7 @@ function commissionUpdate(type, featureId) {
   const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
   const quote = update ? researchProductionQuote(runtime.S, type, update.cost, update.need) : null;
   if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
+  else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
