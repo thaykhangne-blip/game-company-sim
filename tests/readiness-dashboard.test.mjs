@@ -25,8 +25,9 @@ test('readiness snapshots always include exactly the ten Development destination
   delete state.inv.story;
   const unplanned = readinessSnapshot(state);
   assert.equal(unplanned.ready, 5);
-  assert.equal(find(unplanned, 'story').percent, 0);
-  assert.equal(unplanned.percent, 83);
+  assert.equal(find(unplanned, 'story').percent, 50,
+    'legacy concept is complete, but the Story investment is still missing');
+  assert.equal(unplanned.percent, 92);
 });
 
 test('pre-production Story and Gameplay rings require their own concept selection and investment', t => {
