@@ -30,8 +30,8 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu">Higher skill means faster work. Employees in training work at half capacity.</p>' +
-    '<p class="mu">Training takes two work cycles.</p>' +
+    '<p class="mu">At skill 1, production staff deliver 4 work points per week; each skill level adds 15%. Training halves output.</p>' +
+    '<p class="mu">Training takes two weekly cycles. Starting late in the week means fewer calendar days.</p>' +
     '<p class="mu">Server costs are tracked separately.</p>' + notices(state) + '</section>';
 }
 
