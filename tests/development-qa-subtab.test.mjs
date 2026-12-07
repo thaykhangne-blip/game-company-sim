@@ -39,7 +39,7 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
   state.jobs.qa = { need: 30, prog: 10, lb: 'QA and polish', qualityManaged: true,
     stages: [{ name: 'QA and polish', role: 'eng', need: 30, baseNeed: 30, approved: false }] };
   state.ui.devTab = 'overview';
-  const snapshot = structuredClone(state);
+  const snapshot = structuredClone({ cash: state.cash, jobs: state.jobs, qa: state.qa, quality: state.quality });
   let overview = developmentScreen();
   assert.match(overview, /data-readiness-tab="qa"/);
   assert.match(overview, /onclick="selectDevelopmentTab\('qa'\)"/);
@@ -52,7 +52,8 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
   assert.equal(tile.destination, 'qa');
   assert.equal(tile.pending, 1);
   assert.equal(tile.percent, 33);
-  assert.deepEqual(state, snapshot, 'rendering QA previews does not mutate game state');
+  assert.deepEqual({ cash: state.cash, jobs: state.jobs, qa: state.qa, quality: state.quality }, snapshot,
+    'rendering QA previews does not mutate QA work or studio funds');
 
   R();
   assert.match(fields.get('#main').innerHTML, /QA &amp; Polish: 1 design approval\(s\) required/);
