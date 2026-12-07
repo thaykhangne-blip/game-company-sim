@@ -318,4 +318,4 @@ function recommendSavings(state) {
 export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
   recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
   recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
-  recommendFramework, recommendSavings, recommendPacks };
+  recommendFramework, recommendSavings, recommendPacks, recommendBannerLineup };
