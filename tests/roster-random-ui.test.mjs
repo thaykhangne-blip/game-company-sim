@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { addItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails } from '../src/roster.js';
+import { addItem, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan, toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails } from '../src/roster.js';
+import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from '../src/roster-catalog.js';
 import { rosterCard } from '../src/roster-production-ui.js';
 import { validSignatureWeapons } from '../src/signature-weapons.js';
 import { modal, mc, mclose, setup } from '../src/ui.js';
@@ -475,4 +476,91 @@ test('ordinary weapons remain unpaired, and removing a hero detaches their signa
   assert.equal(fields.get('#r-signature-toggle').disabled, true);
   mc(0);
   assert.equal(state.items[1].signatureCharacterId, undefined);
+});
+
+
+test('new characters configure and approve all eight development stages inside the commission screen', t => {
+  const { fields, state, container } = surfaces(t);
+  addItem('5c');
+  assert.match(container.innerHTML, /Plan all 8 development steps/);
+  assert.match(container.innerHTML, /will not need/);
+  for (let index = 0; index < 8; index++) {
+    assert.equal(fields.get('#roster-plan-option-' + index).options.length, 6);
+    assert.equal(fields.get('#roster-plan-priority-' + index).options.length, 4);
+  }
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#rn').value = 'Starlight Vanguard';
+  const stage0 = ROSTER_PIPELINES.character[0].options[1];
+  const stage5 = ROSTER_PIPELINES.character[5].options[2];
+  fields.get('#roster-plan-option-0').value = stage0.id;
+  fields.get('#roster-plan-priority-0').value = 'quality-focus';
+  fields.get('#roster-plan-option-5').value = stage5.id;
+  fields.get('#roster-plan-priority-5').value = 'collector-focus';
+  const extra = stage0.cost + stage5.cost +
+    2 * ROSTER_PRIORITIES.find(priority => priority.id === 'quality-focus').cost;
+  const before = ledger(state), base = quote('5c', draft(fields));
+  assert.equal(refreshCharacterCommissionPlan(), true);
+  assert.deepEqual(ledger(state), before, 'changing a stage choice never charges or creates a job');
+  assert.match(fields.get('#roster-plan-total').textContent, /8 development stages approved/);
+  assert.match(fields.get('#roster-plan-option-help-0').textContent, /personal|story/i);
+  assert.ok(fields.get('#rq').innerHTML.includes($f(base.cost + extra)));
+  mc(0);
+  assert.equal(runtime.modalOpen, false);
+  assert.equal(state.items.length, 1);
+  const item = state.items[0], job = state.jobs['r:' + item.id];
+  assert.equal(state.cash, before.cash - base.cost - extra);
+  assert.equal(item.productionCost, base.cost + extra);
+  assert.equal(job.stages.length, 8);
+  assert.ok(job.stages.every(stage => stage.approved === true));
+  assert.equal(job.stages[0].design.optionId, stage0.id);
+  assert.equal(job.stages[0].design.priorityId, 'quality-focus');
+  assert.equal(job.stages[5].design.optionId, stage5.id);
+  assert.equal(job.stages[5].design.priorityId, 'collector-focus');
+  assert.equal(job.stages[0].characterRole, item.role);
+  assert.equal(job.qualityManaged, true);
+  assert.equal(job.prog, 0);
+  assert.ok(job.stages.every(stage => !stage.qualityTest), 'QA must still run after each stage');
+  assert.ok(Math.abs(job.need - job.stages.reduce((sum, stage) => sum + stage.need, 0)) < 1e-6);
+  const saved = JSON.stringify(state);
+  assert.equal(load(saved), true, 'preapproved stages survive save/reload');
+  assert.deepEqual(runtime.S.jobs['r:' + item.id].stages.map(stage => stage.design),
+    job.stages.map(stage => stage.design));
+});
+
+test('unaffordable or incomplete character plans never partially charge or create roster jobs', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4c');
+  fields.get('#rr').value = state.framework.roles[0];
+  fields.get('#rn').value = 'Cassia';
+  fields.get('#roster-plan-option-2').value = ROSTER_PIPELINES.character[2].options[3].id;
+  fields.get('#roster-plan-priority-3').value = 'quality-focus';
+  assert.equal(refreshCharacterCommissionPlan(), true);
+  state.cash = quote('4c', draft(fields)).cost;
+  const before = ledger(state);
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.deepEqual(ledger(state), before);
+  assert.match(fields.get('#roster-commission-error').textContent, /Not enough money/);
+  fields.get('#roster-plan-option-2').value = 'invalid-choice';
+  const beforeBad = ledger(state);
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.deepEqual(ledger(state), beforeBad);
+  assert.match(fields.get('#roster-commission-error').textContent, /valid approaches/);
+  fields.get('#roster-plan-option-2').value = ROSTER_PIPELINES.character[2].options[0].id;
+  fields.get('#roster-plan-priority-3').value = 'balanced';
+  mc(0);
+  assert.equal(runtime.modalOpen, false);
+  assert.equal(state.items.length, 1);
+  assert.ok(state.jobs['r:1'].stages.every(stage => stage.approved));
+});
+
+test('weapon commissions keep their existing six-stage configuration flow', t => {
+  const { fields, state } = surfaces(t);
+  addItem('4w');
+  assert.equal(fields.has('#roster-character-plan'), false);
+  mc(0);
+  assert.equal(state.items.length, 1);
+  assert.equal(state.jobs['r:1'].stages.length, 6);
+  assert.ok(state.jobs['r:1'].stages.every(stage => !stage.approved));
 });
