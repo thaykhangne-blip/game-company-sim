@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
@@ -182,7 +183,7 @@ function assertValidDraft(value, state, weapon) {
 function quote(type, value) {
   const features = value.features.map(index => FEATURES[index]);
   return {
-    cost: RO[type][2] * (1 + value.complexity * .5) + features.reduce((sum, feature) => sum + feature[1], 0),
+    cost: developmentCost(runtime.S, RO[type][2] * (1 + value.complexity * .5) + features.reduce((sum, feature) => sum + feature[1], 0)),
     need: RO[type][3] * (1 + value.complexity * .5) + features.reduce((sum, feature) => sum + feature[2], 0)
   };
 }
@@ -499,8 +500,8 @@ test('new characters configure and approve all eight development stages inside t
   fields.get('#roster-plan-priority-0').value = 'quality-focus';
   fields.get('#roster-plan-option-5').value = stage5.id;
   fields.get('#roster-plan-priority-5').value = 'collector-focus';
-  const extra = stage0.cost + stage5.cost +
-    2 * ROSTER_PRIORITIES.find(priority => priority.id === 'quality-focus').cost;
+  const extra = developmentCost(state, stage0.cost + ROSTER_PRIORITIES.find(priority => priority.id === 'quality-focus').cost) +
+    developmentCost(state, stage5.cost + ROSTER_PRIORITIES.find(priority => priority.id === 'quality-focus').cost);
   const before = ledger(state), base = quote('5c', draft(fields));
   assert.equal(refreshCharacterCommissionPlan(), true);
   assert.deepEqual(ledger(state), before, 'changing a stage choice never charges or creates a job');
@@ -570,7 +571,7 @@ test('weapon creation now plans and approves all six production stages without a
   fields.get('#roster-weapon-plan-priority-2').value = 'collector-focus';
   const budget = state.cash;
   assert.equal(refreshRosterCommissionPlan(), true);
-  assert.ok(fields.get('#rq').innerHTML.includes($f(RO['4w'][2] + option.cost + 500)));
+  assert.ok(fields.get('#rq').innerHTML.includes($f(developmentCost(state, RO['4w'][2]) + developmentCost(state, option.cost + 500))));
   mc(0);
   assert.equal(state.items.length, 1);
   assert.equal(state.jobs['r:1'].stages.length, 6);
@@ -602,8 +603,8 @@ test('one click commissions a 5-star hero plus matching 5-star signature weapon 
   fields.get('#r-hero-weapon-complexity').value = '1';
   const before = ledger(state);
   assert.equal(refreshRosterCommissionPlan(), true);
-  const heroPrice = RO['5c'][2] + heroExtra.cost;
-  const weaponPrice = RO['5w'][2] * 1.5 + weaponExtra.cost;
+  const heroPrice = developmentCost(state, RO['5c'][2]) + developmentCost(state, heroExtra.cost);
+  const weaponPrice = developmentCost(state, RO['5w'][2] * 1.5) + developmentCost(state, weaponExtra.cost);
   assert.ok(fields.get('#rq').innerHTML.includes($f(heroPrice + weaponPrice)));
   assert.match(fields.get('#rq').innerHTML, /2 commissions together/);
   mc(0);
@@ -653,7 +654,7 @@ test('four-star hero automatically commissions a four-star signature weapon and 
   assert.equal(state.items[1].r, 4);
   assert.equal(state.items[1].n, "Stella's Oath");
   assert.equal(state.items[1].type, state.items[0].type);
-  assert.equal(state.cash, cash - RO['4c'][2] - RO['4w'][2]);
+  assert.equal(state.cash, cash - developmentCost(state, RO['4c'][2]) - developmentCost(state, RO['4w'][2]));
   assert.ok(state.jobs['r:' + state.items[1].id].stages.every(stage => stage.approved));
 });
 
