@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
-import { previewReleaseVersion, releaseReadiness, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
+import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
@@ -10,7 +10,6 @@ import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
-import { stageQualityFeedback } from './quality-ui.js';
 import { livePressure } from './live-pressure.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
@@ -297,46 +296,8 @@ function liveImprovementsScreen(state) {
     }).join('') + '</div></section>';
 }
 
-function liveReleaseQaScreen(state) {
-  const plans = (state.releasePlans || []).filter(plan =>
-    !['published', 'cancelled'].includes(plan.status));
-  return '<section class="c live-release-qa-screen" data-live-category="qa">' +
-    '<div class="workspace-header"><div><h3>Release QA</h3><p class="mu">Test your finished update before scheduling its release.</p></div>' +
-    '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' +
-    (plans.length ? plans.map(plan => {
-      const readiness = releaseReadiness(state, plan);
-      const qa = readiness.qa || { status: 'idle', need: 0, prog: 0 };
-      const canStart = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
-      const label = readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'Testing in progress' :
-        canStart ? 'Ready to test' : 'Waiting on packaged content';
-      return '<article class="live-qa-plan-card" data-live-qa-plan-id="' + plan.id + '">' +
-        '<div class="workspace-header"><div><h4>' + esc(plan.name) + '</h4>' +
-        '<p class="mu">Release v' + esc(previewReleaseVersion(state, plan.contentKeys, plan.updateKind)) +
-        ' · ' + plan.contentKeys.length + ' packaged item(s)</p></div>' +
-        '<span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' + label + '</span></div>' +
-        (qa.status === 'running' || readiness.qaPassed ? '<div class="live-work-bar" role="progressbar" ' +
-          'aria-valuenow="' + (readiness.qaPassed ? 100 :
-            qa.need ? Math.round(qa.prog / qa.need * 100) : 0) +
-          '" aria-valuemin="0" aria-valuemax="100"><i style="width:' +
-          (readiness.qaPassed ? 100 : qa.need ? Math.round(qa.prog / qa.need * 100) : 0) +
-          '%"></i></div>' : '') +
-        stageQualityFeedback(state.jobs?.['releaseqa:' + plan.id] ||
-          (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
-        '<div class="workspace-actions">' +
-        (!readiness.qaPassed && qa.status !== 'running' ?
-          '<button type="button" class="bt on" onclick="startReleasePlanQA(' + plan.id +
-          ')"' + (canStart ? '' : ' disabled') + '>Start release QA</button>' : '') +
-        '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
-        (readiness.qaPassed ? 'Complete release setup' : 'View package') + '</button></div>' +
-        (!readiness.contentReady ? '<p class="mu">Finish your planned content to unlock QA.</p>' : '') +
-        '</article>';
-    }).join('') : '<div class="empty-state"><p>No update has been created yet. Start one from Overview.</p>' +
-      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
-    '</section>';
-}
-
 // Compatibility helper for the old card and progress actions. They now route to
-// dedicated Live tabs, matching the five Release Planner readiness rings.
+// dedicated Live tabs, except QA which now lives inside Release Planner.
 function openLiveProject(action, id = 0, type = '') {
   const reduced = !!runtime.S?.settings?.reducedMotion;
   const jump = selector => {
