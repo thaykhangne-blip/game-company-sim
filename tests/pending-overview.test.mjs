@@ -21,9 +21,10 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.equal(pending.gameplay, undefined);
   R();
   const html = fields.get('#main').innerHTML;
-  assert.match(fields.get('#nav').innerHTML, /Development: design approval required/);
-  assert.match(html, /Story: design approval required/);
-  assert.match(html, /Economy: design approval required/);
+  assert.match(fields.get('#nav').innerHTML, /Development: 2 design approval\(s\) required/);
+  assert.match(html, /Story: 1 design approval\(s\) required/);
+  assert.match(html, /Economy: 1 design approval\(s\) required/);
+  assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
   assert.match(html, /data-readiness-tab="story" data-completion="0"/);
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
   assert.match(html, /Stage 1\/5 needs design/);
@@ -41,9 +42,12 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.equal(pendingDesignTabs(state).story, undefined, 'completed stages remain locked');
   state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: .8,
     mid: 5.1, pity: 90, featured: 50, carry: true };
-  assert.deepEqual(pendingDesignTabs(state), {});
+  assert.deepEqual(pendingDesignTabs(state), {}, 'launch shortages are not design approvals');
   R();
-  assert.doesNotMatch(fields.get('#nav').innerHTML, /pending-design-mark/);
+  assert.match(fields.get('#nav').innerHTML, /Development: Launch roster incomplete/);
+  assert.match(fields.get('#main').innerHTML, /Roster: Launch roster incomplete/);
+  assert.equal((fields.get('#nav').innerHTML.match(/pending-design-mark/g) || []).length, 1,
+    'parent navigation retains one launch warning after both design approvals clear');
 });
 
 test('Overview shows one clickable readiness ring per sub-tab with only compact handoff controls below', t => {
