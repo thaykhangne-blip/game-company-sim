@@ -343,9 +343,9 @@ function overviewTasks({ embedded = false } = {}) {
 function developmentNav() {
   const ui = normalizeNavigation();
   const pending = pendingDesignTabs(runtime.S);
-  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.filter(([key]) => runtime.S.ph !== 3 || !['banners','updates'].includes(key)).map(([key, label]) =>
+  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.filter(([key]) => runtime.S.ph === 3 ? !['banners','updates'].includes(key) : key !== 'live').map(([key, label]) =>
     '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
-    (pending[key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key] + ' design approval(s) required" ' : '') +
+    (pending[key === 'live' ? 'live' : key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key === 'live' ? 'live' : key] + ' design approval(s) required" ' : '') +
     'onclick="selectDevelopmentTab(\'' + key + '\')">' + label + pendingMark(pending[key]) + '</button>').join('') + '</nav>';
 }
 function developmentSummary() {
@@ -533,6 +533,7 @@ function developmentScreen() {
   const { devTab } = normalizeNavigation();
   let content;
   if (devTab === 'overview') content = developmentOverview();
+  else if (devTab === 'live') content = liveScreen();
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
@@ -544,7 +545,6 @@ const V={
 dev:developmentScreen,
 ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Starting roster requirement: 3 developed 5★ characters and 5 developed 4★ characters; weapons do not count. Current: '+esc(launchRosterSummary(launchRosterStatus(runtime.S)))+'. Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
 ban:bannerScreen,
-live:liveScreen,
 finance:financeScreen,
 market:marketScreen,
 social:socialScreen,
@@ -552,8 +552,8 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',live:'🎮 Live',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.4 · Studio verification &amp; interface polish</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+const TABS={dev:'🛠 Development',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.5 · Unified studio management</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -583,13 +583,12 @@ function R() {
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
-  const livePending = runtime.S.ph === 3 ? pending.updates || 0 : 0;
-  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
+  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0);
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending : key === 'live' ? livePending : 0;
+    const alert = key === 'dev' ? devPending : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
-      (alert ? 'aria-label="' + (key === 'dev' ? 'Development' : 'Live Operations') +
+      (alert ? 'aria-label="' + 'Development' +
         ': design approval required" title="' + alert + ' design approval(s) required" ' : '') +
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');

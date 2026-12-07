@@ -65,7 +65,7 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(elements.get('#nav').hidden, false);
   assert.match(elements.get('#nav').innerHTML, /Development/);
-  assert.match(elements.get('#nav').innerHTML, /Live/);
+  assert.doesNotMatch(elements.get('#nav').innerHTML, /Live/);
   assert.match(elements.get('#main').innerHTML, /Production readiness/);
   assert.doesNotMatch(elements.get('#main').innerHTML, /MAKE A GAME/);
 });
