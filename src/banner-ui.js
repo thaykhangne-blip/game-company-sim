@@ -281,7 +281,6 @@ function bannerScreen() {
     '<p class="mu">Different banner types can overlap. Banners of the same type cannot overlap. Each new banner costs ' + $f(C.bannerCost) +
     '; eligible edits are free. Rates use the approved gacha system.</p>' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') + '</section>' +
-    bannerCalendarScreen(state, planning) +
     '<details class="c banner-new-planner" data-detail-key="banner:new"' + (pendingRelease ? ' open' : '') + '>' +
     '<summary><b>Plan a new banner</b><span class="mu">' + (planning.editable ? 'Choose a type and lineup' : 'Planning currently locked') + '</span></summary>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
@@ -289,6 +288,7 @@ function bannerScreen() {
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
       '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></details>' +
+    bannerCalendarScreen(state, planning) +
     designImpactCard();
 }
 
