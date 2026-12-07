@@ -129,3 +129,38 @@ test('live circles show optional banners and active update jobs without inventin
   assert.equal(find(board, 'updates').percent, 0);
   assert.match(find(board, 'updates').status, /Plan your next update/);
 });
+
+
+test('post-production adds required QA circle, real progress and design alert, then hides it after launch', t => {
+  const { state } = gameFixture(t, 2);
+  state.qa = 0;
+  state.jobs.qa = { need: 30, prog: 10, stages: [{ name: 'Final QA', need: 30, approved: false }] };
+  const before = structuredClone(state);
+  let board = readinessSnapshot(state);
+  assert.equal(board.tiles.length, 11);
+  assert.equal(board.required, 9);
+  assert.ok(board.tiles.some(tile => tile.id === 'qa'));
+  assert.equal(find(board, 'qa').percent, 33);
+  assert.equal(find(board, 'qa').pending, 1);
+  assert.equal(find(board, 'qa').destination, 'overview:qa');
+  assert.equal(find(board, 'qa').required, true);
+  assert.equal(board.pendingCount >= 1, true);
+  assert.deepEqual(state, before, 'the QA ring uses a read-only snapshot');
+
+  state.jobs.qa.stages[0].approved = true;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').pending, 0);
+  state.jobs.qa.prog = 30;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').percent, 99, 'QA is not counted as complete until QA passes');
+  state.qa = 1;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').percent, 100);
+  assert.match(find(board, 'qa').status, /passed/);
+  state.ph = 3;
+  assert.equal(readinessSnapshot(state).tiles.some(tile => tile.id === 'qa'), false,
+    'the launch QA ring disappears after post-production ends');
+  state.ph = 1;
+  assert.equal(readinessSnapshot(state).tiles.some(tile => tile.id === 'qa'), false,
+    'QA does not appear during initial production');
+});
