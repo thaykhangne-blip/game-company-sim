@@ -15,7 +15,7 @@ import { load } from '../src/storage.js';
 import { publishReadyContent } from './helpers/release-workflow.mjs';
 
 const commissionUpdate = (...args) => { if (canDevelopLive(runtime.S, args[0])) planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
-const commission = (...args) => { planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
+const commission = (...args) => { if (canDevelopLive(runtime.S, args[0]?.[1] === 'w' ? 'weapon' : 'character')) planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
 const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
 function fixture(t, phase = 3) {
   const originals = Object.fromEntries(['document', 'matchMedia', 'localStorage'].map(key =>
