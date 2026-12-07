@@ -16,7 +16,7 @@ const UPDATE_DESCRIPTIONS = {
 function researchRequirement(type) {
   const topic = RESEARCH.find(item => item.id === requiredResearch(type));
   return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + topic.cost +
-    ' RP. <button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></p>' : '';
+    ' RP. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '';
 }
 
 function updateCard(type) {
@@ -45,7 +45,7 @@ function featureCards() {
         '</p><p>' + $f(quote.cost) + ' · ' + quote.need + ' work points · +' + RELEASE_REWARDS.feature + ' RP on release</p>' +
         (feature.stages ? '<p class="mu">' + feature.stages.map(([name]) => esc(name)).join(' → ') + '</p>' : '') +
         (research && !featureAllowed && !existing ? '<p class="workspace-notice">Requires <b>' + esc(research.name) + '</b> · ' + research.cost +
-          ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></p>' : '') +
+          ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '') +
         (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
           (!featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
@@ -68,11 +68,11 @@ function updatePipeline(update) {
         'No active production stages are available for this update.') + '</p>') + '</section>';
 }
 
-function updatesScreen() {
+function updatesScreen({ includePlans = true } = {}) {
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
-    '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in Training to unlock roster expansion, events, story chapters and features.</p>' +
+    '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in HR → Research to unlock roster expansion, events, story chapters and features.</p>' +
     '<p>Quality patches and aspect improvements are available immediately after launch, so there is always a way to earn more research points.</p>' +
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
@@ -82,12 +82,12 @@ function updatesScreen() {
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
-    '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
     '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button>' +
-    '<button class="bt" onclick="selectDevelopmentTab(\'banners\')">Plan banners</button></div>' +
+    '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
-    releasePlannerScreen() + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
+    (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectDevelopmentTab(\'roster\')">Open Roster</button></section></div>' +
