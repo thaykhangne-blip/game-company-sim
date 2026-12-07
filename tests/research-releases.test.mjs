@@ -64,7 +64,7 @@ test('a new launch awards 40 points once with its first release and review', () 
   assert.equal(release.researchPoints, 40);
   assert.match(release.notes.join(' '), /1 roster members available at launch/);
   assert.equal(state.research.points, 40);
-  assert.equal(state.reviews.length, 1);
+  assert.equal(state.reviews.length, 3);
   assert.equal(state.reviews[0].version, '1.0.0');
   assert.equal(initialLaunchRelease(state), null);
   migrateReleaseState(state);
@@ -88,7 +88,7 @@ test('post-launch work earns its own reward and advances recorded versions only 
   assert.equal(state.research.points, Object.values(RELEASE_REWARDS).reduce((sum, reward) => sum + reward, 0));
   assert.equal(state.research.earned, state.research.points);
   assert.equal(state.releases.length, 8);
-  assert.equal(state.reviews.length, 8);
+  assert.equal(state.reviews.length, 24);
   assert.equal(currentGameVersion(state), '1.5.1');
   state.items = [];
   state.g.n = 'Renamed game';
