@@ -189,15 +189,20 @@ try {
     'const lineup = document.querySelector(".banner-lineup-panel");' +
     'const calendar = document.querySelector(".banner-calendar");' +
     'if (!plan || !lineup || !calendar) return { nested: false };' +
-    'plan.open = true;' +
     'const buttons = [...plan.querySelectorAll(".banner-type-card > .bt")];' +
     'return { nested: lineup.contains(plan) && !lineup.contains(calendar),' +
     'preceding: !!(lineup.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING),' +
+    'alwaysVisible: plan.tagName === "SECTION" && getComputedStyle(plan).display !== "none" &&' +
+    'plan.getBoundingClientRect().height > 0 && buttons.every(button => button.getBoundingClientRect().height > 0),' +
+    'noticeRemoved: !lineup.textContent.includes("Planning window open") &&' +
+    '!lineup.textContent.includes("An unfinished live development project allows banner planning."),' +
     'buttonCount: buttons.length,' +
     'buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),' +
     'buttonFonts: buttons.map(button => parseFloat(getComputedStyle(button).fontSize)) }; })()');
   assert.equal(compactPlanner.nested, true, 'banner planner lives within the existing lineup frame');
   assert.equal(compactPlanner.preceding, true, 'lineup still precedes the calendar');
+  assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
+  assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
   assert.equal(compactPlanner.buttonCount, 4, 'all four plan controls remain available');
   assert.ok(compactPlanner.buttonHeights.every(height => height <= 36),
     'planning buttons should be visibly compact: ' + JSON.stringify(compactPlanner));
