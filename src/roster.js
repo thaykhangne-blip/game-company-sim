@@ -17,7 +17,7 @@ import { generateRosterField, generateRosterDraft } from './roster-random.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature, rosterQuickOptions } from './roster-language.js';
 import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
-import { characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
+import { rosterCommissionSection, characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
   readRosterCommissionPlan, refreshRosterCommissionExplanations } from './roster-commission-ui.js';
 import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, detachSignatureWeapons } from './signature-weapons.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
@@ -344,6 +344,8 @@ function refreshRosterCommissionPlan() {
   return valid && paired;
 }
 function refreshCharacterCommissionPlan() {
+  if (rosterDraftSession?.edit && rosterDraftSession.type[1] === 'c')
+    return refreshRosterCommissionPlan();
   return (activeRosterDraft('5c') || activeRosterDraft('4c')) ?
     refreshRosterCommissionPlan() : false;
 }
