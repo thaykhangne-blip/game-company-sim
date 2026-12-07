@@ -64,7 +64,7 @@ function researchScreen() {
       a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return '<section class="c research-compact-overview"><div class="research-compact-heading">' +
     '<div><h3>Research</h3><p class="mu">Spend research points to unlock new ways to grow your game.</p></div>' +
-    '<div class="research-points-balance"><strong>' + n(balance) + '</strong><span>Available research points</span></div></div>' +
+    '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + ready.length + '</b> ready now</span>' +
       '<span><b>' + completed.length + '/' + RESEARCH.length + '</b> unlocked</span>' +
       '<span><b>' + next.length + '</b> remaining</span></div>' +
