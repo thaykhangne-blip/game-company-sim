@@ -18,17 +18,20 @@ test('Features includes patch, chapter and feature commissions but not seasonal 
   assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
 });
 
-test('Events includes event production and the existing banner planner/calendar, not patch commissions', t => {
+test('Events contains event production only; Banners is an independent tab', t => {
   const { state } = gameFixture(t, 3);
   const html = tab(state, 'events');
   assert.match(html, /data-live-category="events"/);
   assert.match(html, /Commission event/);
   assert.match(html, /data-live-project-type="event"/);
   assert.doesNotMatch(html, /data-live-project-type="patch"/);
-  assert.match(html, /Banner lineup/);
-  assert.match(html, /Banner calendar/);
-  assert.match(html, /Past banner history/);
+  assert.doesNotMatch(html, /Banner lineup|Banner calendar|Past banner history/);
   assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
+  const banners = tab(state, 'banners');
+  assert.match(banners, /Banner lineup/);
+  assert.match(banners, /Banner calendar/);
+  assert.match(banners, /Past banner history/);
+  assert.doesNotMatch(banners, /data-live-project-type="event"/);
 });
 
 test('Roster retains character/weapon commissions and Improvements their own production controls', t => {
@@ -63,10 +66,10 @@ test('Release QA has its own plan status and eligible Start QA control', t => {
   assert.doesNotMatch(tab(state, 'features'), /startReleasePlanQA/);
 });
 
-test('readiness appears only in Release Planner and seven tabs do not include Projects, Banners or History', t => {
+test('readiness appears only in Release Planner and eight tabs exclude Projects and History', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'qa']);
+    ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'banners', 'qa']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create new update/);
   assert.doesNotMatch(noPlan, /data-live-readiness=/);
