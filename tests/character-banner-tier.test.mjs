@@ -119,10 +119,10 @@ test('banner advisor previews and applies a Special lineup without saving or cha
   assert.match(panel.innerHTML, /Standard banner/);
   const expected = new Set(recommendBannerLineup(state, 'standard').pool);
   assert.equal(applyStudioAdvisor(), true);
-  assert.deepEqual(controls.filter(control => control.checked).map(control =>
-    Number(control.id.slice('banner-pool-'.length))), [...expected].sort((a, b) => a - b).length ?
-    controls.filter(control => expected.has(Number(control.id.slice('banner-pool-'.length)))).map(control =>
-      Number(control.id.slice('banner-pool-'.length))) : []);
+  for (const control of controls) {
+    const id = Number(control.id.slice('banner-pool-'.length));
+    assert.equal(control.checked, expected.has(id), 'advisor applies only the suggested pool');
+  }
   assert.equal(refreshes, 2);
   assert.equal(state.cash, prior.cash);
 });
