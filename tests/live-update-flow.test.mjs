@@ -175,9 +175,11 @@ test('readiness rings appear in Release Planner only after creating the update a
   assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 6);
   const ids = ['features','roster','improvements','cosmetics','events','qa'];
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(match => match[1]), ids);
-  for (const id of ids) assert.ok(html.includes(id === 'qa' ?
-    'onclick="openLiveProject(\\'qa\\')"' : 'onclick="selectLiveTab(\\'' + id + '\\')"'),
-    'ring opens ' + (id === 'qa' ? 'QA in Release Planner' : id));
+  for (const id of ids) {
+    const action = id === 'qa' ? "openLiveProject('qa')" : "selectLiveTab('" + id + "')";
+    assert.ok(html.includes('onclick="' + action + '"'),
+      'ring opens ' + (id === 'qa' ? 'QA in Release Planner' : id));
+  }
   state.ui.liveTab = 'overview';
   assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
   state.ui.liveTab = 'events';
