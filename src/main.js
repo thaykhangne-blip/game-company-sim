@@ -43,6 +43,9 @@ function setStudioPostDraft(value) {
   if (typeof value !== 'string') return false;
   runtime.S.ui ||= {};
   runtime.S.ui.studioPostDraft = value.slice(0, 280);
+  // Preserve focus while typing; update the existing button without re-rendering.
+  const button = document.querySelector('.x-compose-submit');
+  if (button) button.disabled = runtime.S.ui.studioPostDraft.trim().length < 10;
   return true;
 }
 function submitStudioPost() {
