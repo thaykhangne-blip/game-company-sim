@@ -405,6 +405,32 @@ try {
     'if (!hire) return false; hire.click(); window.selectDevelopmentTab("story");' +
     'return window.runtime.S.staff.employees.some(employee => employee.role === "advisor"); })()');
   assert.equal(advisorRecruited, true, 'recruit a Game advisor from a valid candidate');
+  const advisorLimit = await evaluate(`(() => {
+    window.selectTrainingTab('recruitment');
+    const state = window.runtime.S;
+    const available = state.staff.candidates.filter(candidate => candidate.role === 'advisor');
+    const buttons = [...document.querySelectorAll('button[aria-label]')].filter(button =>
+      button.getAttribute('aria-label')?.includes(' as Game advisor'));
+    const cash = state.cash, count = state.staff.employees.filter(employee =>
+      employee.role === 'advisor').length;
+    const forced = available.length ? window.recruitStaff(available[0].id) : null;
+    const result = {
+      candidates: available.length, allDisabled: buttons.every(button => button.disabled),
+      forcedRejected: forced === false, countBefore: count,
+      countAfter: state.staff.employees.filter(employee => employee.role === 'advisor').length,
+      cashUnchanged: state.cash === cash
+    };
+    window.selectDevelopmentTab('story');
+    return result;
+  })()`);
+  assert.equal(advisorLimit.candidates, 2);
+  assert.equal(advisorLimit.allDisabled, true,
+    'a second Game advisor cannot be recruited through the UI');
+  assert.equal(advisorLimit.forcedRejected, true,
+    'a forced recruitment action is also rejected by the game model');
+  assert.equal(advisorLimit.countBefore, 1);
+  assert.equal(advisorLimit.countAfter, 1);
+  assert.equal(advisorLimit.cashUnchanged, true);
   const advisorOpened = await evaluate('(() => { const button = [...document.querySelectorAll("button")].find(el =>' +
     'el.getAttribute("onclick")?.includes("askStudioAdvisor(\'theme\'"));' +
     'if (!button) return false; button.click(); return true; })()');
