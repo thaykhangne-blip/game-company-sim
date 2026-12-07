@@ -12,6 +12,10 @@ const hash = text => {
 };
 const TYPES = ['crashes', 'lag', 'disconnects', 'combat', 'interface', 'progression'];
 const FRESH_TYPES = new Set(['launch', 'patch', 'event', 'chapter', 'feature', 'improvement']);
+const SATISFACTION_GRACE_DAYS = 6 * 7;
+const SATISFACTION_DECAY_RESPONSE = .008; // Much slower than the former 5% daily target adjustment.
+const SATISFACTION_PASSIVE_DECAY = .015; // Gentle decline between releases.
+const SATISFACTION_MAX_DAILY_DROP = .15; // Even adverse conditions cannot cause sudden collapse.
 const initialLiveHealth = () => ({ version: 1, lastDay: -1, nextId: 0, issues: [] });
 const issueValid = issue => !!issue && Number.isSafeInteger(issue.id) && issue.id > 0 &&
   TYPES.includes(issue.type) && [1, 2, 3].includes(issue.severity) &&
@@ -86,12 +90,29 @@ function advanceLiveHealth(state) {
 function freshness(state) {
   const day = Math.max(0, Math.floor(finite(state?.d)));
   const releases = (state?.releases || []).filter(release =>
-    FRESH_TYPES.has(release?.type) && Number.isFinite(release.day) && release.day <= day);
+    // A bundled release is an update even if its only content is cosmetic or roster work.
+    (FRESH_TYPES.has(release?.type) || Number.isSafeInteger(release?.planId) && release.planId > 0) &&
+    Number.isFinite(release.day) && release.day >= 0 && release.day <= day);
   const latest = releases.length ? Math.max(...releases.map(release => release.day)) :
     Math.max(0, Math.min(day, (Math.max(1, finite(state?.lw)) - 1) * 7));
   const days = Math.max(0, day - latest);
-  return { days, overdue: Math.max(0, days - 35), penalty: clamp(Math.max(0, days - 35) / 7 * 1.5, 0, 22) };
+  // New content keeps audience sentiment fresh for six full in-game weeks.
+  // Afterward staleness pressure climbs slowly instead of spiking in week six.
+  const overdue = Math.max(0, days - SATISFACTION_GRACE_DAYS);
+  return { days, overdue, penalty: clamp(overdue / 7 * .45, 0, 10) };
 }
+
+// Only passive satisfaction changes are paused: explicit publication bonuses
+// still apply immediately. Feedback, game quality, bugs and market conditions
+// continue to influence the target once the six-week window ends.
+function satisfactionAfterRelease(state, target) {
+  const current = clamp(finite(state?.sat), 0, 100);
+  if (freshness(state).days <= SATISFACTION_GRACE_DAYS) return current;
+  const desired = clamp(finite(target), 0, 100);
+  const change = (desired - current) * SATISFACTION_DECAY_RESPONSE - SATISFACTION_PASSIVE_DECAY;
+  return clamp(current + Math.max(-SATISFACTION_MAX_DAILY_DROP, change), 0, 100);
+}
+
 function characterControversy(item) {
   if (!item || !item.done || item.releasePending || item.t?.[1] !== 'c') return null;
   const role = String(item.role || '').toLowerCase(), element = String(item.element || '').toLowerCase();
@@ -149,4 +170,5 @@ function livePressure(state) {
     churnMultiplier: clamp((1 + stale * .035 + bugPenalty * .038 + backlash * .05) * rivals.churnMultiplier, 1, 3) };
 }
 export { initialLiveHealth, validLiveHealth, migrateLiveHealth, recordLiveRelease,
-  advanceLiveHealth, freshness, characterControversy, competitorThreat, livePressure };
+  advanceLiveHealth, freshness, satisfactionAfterRelease, SATISFACTION_GRACE_DAYS,
+  characterControversy, competitorThreat, livePressure };
