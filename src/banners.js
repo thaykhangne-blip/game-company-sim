@@ -1,4 +1,5 @@
 import { C, ASP, RO } from './config.js';
+import { recordFinance } from './finance-model.js';
 
 const BANNER_TYPES = [
   { id: 'standard', name: 'Standard banner', persistent: true, multiMember: true, itemKind: 'any',
@@ -178,6 +179,7 @@ function saveBanner(state, input, editId) {
   state.bans ??= [];
   if (!Array.isArray(state.bans)) return saveError('The banner schedule is invalid.');
   state.cash -= cost;
+  recordFinance(state,-cost,'expense','Banner planning','Set up new gacha banner');
   state.bid = id;
   state.bans.push(banner);
   return { ok: true, banner, cost };
@@ -197,6 +199,7 @@ function removeBanner(state, id) {
   state.bid = highestBannerId(state);
   state.bans = state.bans.filter(entry => entry !== banner);
   state.cash += C.bannerCost;
+  recordFinance(state,C.bannerCost,'refund','Refunds','Refunded unstarted banner');
   return { ok: true, banner, refund: C.bannerCost };
 }
 

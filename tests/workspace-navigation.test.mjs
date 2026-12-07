@@ -41,7 +41,9 @@ test('old saved navigation destinations migrate into the new workspace', () => {
     assert.equal(ui.socialTab, 'media');
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
-    { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research' });
+    { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research',
+      liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
+      marketView: 'month', marketRankingYear: 1 });
 });
 
 test('loading another save restores its destination and direct old routes still work', () => {
@@ -121,7 +123,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.equal(runtime.S.ui.devTab, 'roster');
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Commission more/);
-  assert.deepEqual(Object.keys(TABS), ['dev', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);

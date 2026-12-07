@@ -1,3 +1,4 @@
+import { liveScreen } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -37,7 +38,9 @@ test('HR navigation defaults legacy saves and preserves valid independent destin
   for (const trainingTab of [undefined, 'unknown', ['staff']]) {
     const state = { ui: { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab } };
     assert.deepEqual(normalizeNavigation(state, { tab: 'dev' }),
-      { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab: 'research' });
+      { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab: 'research',
+        liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
+        marketView: 'month', marketRankingYear: 1 });
   }
   for (const trainingTab of ['research', 'recruitment', 'staff', 'facilities']) {
     const state = { ui: { tab: 'training', trainingTab } };
@@ -191,7 +194,7 @@ test('Overview named dismissal confirms the selected employee and leaves other s
 test('Research shortcuts explicitly select Research while generic Training keeps its remembered tab', t => {
   const { state, fields } = gameFixture(t);
   selectTrainingTab('staff');
-  assert.match(developmentOverview(), /onclick="selectTrainingTab\('research'\)"/);
+  assert.match(liveScreen(), /onclick="selectTrainingTab\('research'\)"/);
   assert.match(rosterCtl(), /onclick="selectTrainingTab\('research'\)"/);
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
   assert.match(fields.get('#nav').innerHTML, /onclick="selectTab\('training'\)"/);

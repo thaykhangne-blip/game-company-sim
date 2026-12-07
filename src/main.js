@@ -8,7 +8,7 @@ import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
 import { save, load, dataModal } from './storage.js';
 import { mc, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
-import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab } from './navigation.js';
+import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft } from './settings.js';
 import { researchTopic } from './training-ui.js';
 import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
@@ -19,9 +19,11 @@ import { selectMarketingCampaign } from './marketing-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
 import { setReviewSort } from './app-store-ui.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
+import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
+import { marketPeriod } from './market-model.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
-Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
+Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
@@ -57,6 +59,43 @@ function submitStudioPost() {
   return result.ok;
 }
 Object.assign(window, { setStudioPostType, setStudioPostDraft, submitStudioPost });
+function transferStudioSavings(direction) {
+  const amount = Number($('#finance-amount')?.value);
+  const result = reserveTransfer(runtime.S, amount, direction);
+  runtime.S.ui ||= {};
+  runtime.S.ui.financeError = result.ok ? '' : result.error;
+  runtime.S.ui.financeMessage = result.ok ?
+    (direction === 'deposit' ? 'Deposit added to savings.' : 'Savings returned to operating cash.') : '';
+  R(); hud();
+  return result.ok;
+}
+function setFinanceLedgerYear(year) {
+  if (!Number.isSafeInteger(year) || year < 0 || year > dayYear(runtime.S.d)) return false;
+  runtime.S.ui.financeLedgerYear = year; R(); return true;
+}
+function setMarketRankingYear(year) {
+  if (!Number.isSafeInteger(year) || year < 1 || year > dayYear(runtime.S.d)) return false;
+  runtime.S.ui.marketRankingYear = year; R(); return true;
+}
+function setMarketView(view) {
+  if (!['day', 'month', 'year'].includes(view)) return false;
+  runtime.S.ui.marketView = view;
+  R(); return true;
+}
+function moveMarketPeriod(direction) {
+  if (direction !== 1 && direction !== -1) return false;
+  const ui = runtime.S.ui || {}, focus = Number.isSafeInteger(ui.marketFocusDay) ? ui.marketFocusDay : runtime.S.d;
+  const period = marketPeriod(ui.marketView || 'month', focus);
+  const next = Math.max(0, focus + direction * period.step);
+  if (next > runtime.S.d + 2 * YEAR_DAYS) return false;
+  ui.marketFocusDay = next;
+  R(); return true;
+}
+function resetMarketPeriod() {
+  delete runtime.S.ui.marketFocusDay; R(); return true;
+}
+Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setMarketRankingYear,
+  setMarketView, moveMarketPeriod, resetMarketPeriod });
 if(!load())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);

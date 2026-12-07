@@ -5,6 +5,7 @@ import { createRosterJob, rosterJobKey, rosterProgress } from './roster-producti
 import { resetRosterForFramework } from './roster-framework.js';
 import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
+import { recordFinance } from './finance-model.js';
 import { selectTab, selectTrainingTab } from './navigation.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
 import { generateRosterField, generateRosterDraft } from './roster-random.js';
@@ -383,6 +384,7 @@ function commission(t) {
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}), productionCost: quote.cost
   };
   runtime.S.cash -= quote.cost;
+  recordFinance(runtime.S,-quote.cost,'expense','Roster production','Creating new hero or weapon');
   runtime.S.items.push(item);
   runtime.S.jobs[rosterJobKey(item.id)] = createRosterJob(item);
   runtime.S.jobs[rosterJobKey(item.id)].qualityManaged = true;
@@ -435,6 +437,7 @@ function delItem(t) {
   if (index < 0) return;
   const item = runtime.S.items[index];
   runtime.S.cash += item.productionCost ?? item.cost ?? RO[t][2];
+  recordFinance(runtime.S,item.productionCost ?? item.cost ?? RO[t][2],'refund','Refunds','Cancelled roster commission');
   runtime.S.items.splice(index, 1);
   if (t[1] === 'c') detachSignatureWeapons(runtime.S, item.id);
   delete runtime.S.jobs[rosterJobKey(item.id)];

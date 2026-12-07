@@ -1,3 +1,5 @@
+import { recordFinance } from './finance-model.js';
+
 const STAFF_ROLES = [
   { id: 'des', name: 'Designer', production: true, description: 'Develops gameplay, stories and roster concepts.' },
   { id: 'art', name: 'Artist', production: true, description: 'Produces visual assets, animation, audio and roster presentation.' },
@@ -153,6 +155,7 @@ function hireProfile(state, preparation, profile, candidateId) {
   staff.employees.push(employee);
   if (candidateId !== undefined) staff.candidates = staff.candidates.filter(candidate => candidate.id !== candidateId);
   state.cash -= feeFor(profile.skill);
+  recordFinance(state,-feeFor(profile.skill),'expense','Staff recruitment','Hiring '+profile.name);
   install(state, preparation);
   return { ok: true, employee, cost: feeFor(profile.skill) };
 }
@@ -222,6 +225,7 @@ function trainEmployee(state, id) {
     fromSkill: quote.fromSkill, toSkill: quote.toSkill, cost: quote.cost };
   employee.training = training;
   state.cash -= quote.cost;
+  recordFinance(state,-quote.cost,'expense','Staff training','Employee skills training');
   install(state, preparation);
   return { ok: true, employee, training, cost: quote.cost };
 }
@@ -285,6 +289,7 @@ function upgradeFacility(state, id) {
   if (!quote.ok) return error(quote.error);
   preparation.staff.facilities[id] = quote.nextLevel;
   state.cash -= quote.cost;
+  recordFinance(state,-quote.cost,'expense','Facilities','Studio facility upgrade');
   install(state, preparation);
   return { ok: true, facility: facilityOf(id), level: quote.nextLevel, cost: quote.cost, upkeep: quote.upkeepAfter };
 }

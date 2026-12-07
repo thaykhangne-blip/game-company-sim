@@ -20,6 +20,11 @@ import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
 import { updateCashFeedback } from './cash-feedback.js';
+import { initialFinance } from './finance-model.js';
+import { initialMarket } from './market-model.js';
+import { financeScreen } from './finance-ui.js';
+import { marketScreen } from './market-ui.js';
+import { liveScreen } from './live-ui.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
@@ -76,6 +81,8 @@ function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
 function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game','<p class="mu">Starting studio funds: <b>'+$f(C.cash)+'</b>.</p><p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p class="mu">Choose the setting and RPG mechanics during pre-production.</p>',
  [['Create game',()=>{if(runtime.S.g||runtime.S.ph!==0)return false;const nme=($('#gn').value||'').replace(/[<>&"]/g,'').trim()||'Untitled Game';
   runtime.S.cash=C.cash;
+  runtime.S.finance=initialFinance(runtime.S);
+  runtime.S.market=initialMarket();
   runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,theme:null,mechanics:null,mon:1};
   news('🎮 '+nme+' enters pre-production. Choose a theme and RPG mechanics before production.');R();hud()}],['Cancel',()=>{}]])}
 function setGameTheme(id){if(!chooseGameTheme(runtime.S,id))return false;R();hud();return true}
@@ -86,7 +93,7 @@ function hint(){const ms=missing();let t;
  if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x, 3x or 10x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
  else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. Complete the missing characters in Development → Roster.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':'Launching in week '+runtime.S.lw+'. Plan an optional launch lineup in Development → Banners.';
- else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Development → Banners while a live development project is active.'}
+ else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Live Operations → Banners while a live development project is active.'}
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. Each choice affects workload, satisfaction and banner sales.';
  return'💡 '+t}
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
@@ -330,7 +337,7 @@ function overviewTasks({ embedded = false } = {}) {
 function developmentNav() {
   const ui = normalizeNavigation();
   const pending = pendingDesignTabs(runtime.S);
-  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.map(([key, label]) =>
+  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.filter(([key]) => runtime.S.ph !== 3 || !['banners','updates'].includes(key)).map(([key, label]) =>
     '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
     (pending[key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key] + ' design approval(s) required" ' : '') +
     'onclick="selectDevelopmentTab(\'' + key + '\')">' + label + pendingMark(pending[key]) + '</button>').join('') + '</nav>';
@@ -484,22 +491,15 @@ function readinessLaunch() {
     marketingScreen() + '</details></section>';
 }
 function readinessLive() {
-  const state = runtime.S;
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
-    '<div class="workspace-header"><div><h3>Live operations</h3>' +
-    '<p class="mu">Manage your next update, check audience reception and invest earned research points.</p></div></div>' +
-    '<div class="workspace-stats dashboard-live-stats">' +
-    '<div><span class="mu">Players</span><b>' + n(state.mau) + '</b></div>' +
-    '<div><span class="mu">Satisfaction</span><b>' + (state.sat | 0) + '%</b></div>' +
-    '<div><span class="mu">Last week revenue</span><b>' + $f(state.lr) + '</b></div>' +
-    '<div><span class="mu">Last week costs</span><b>' + $f(state.lc) + '</b></div>' +
-    '<div><span class="mu">Research</span><b>' + n(state.research?.points || 0) + ' RP</b></div></div>' +
-    '<div class="workspace-actions"><button class="bt on" onclick="selectDevelopmentTab(\'updates\')">Manage updates &amp; release QA</button>' +
-    '<button class="bt" onclick="selectTrainingTab(\'research\')">Research</button>' +
-    '<button class="bt" onclick="selectTab(\'social\')">Player reviews</button></div>' +
-    (state.mk != null ? '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:campaign-history">' +
-      '<summary><span><b>Launch campaign history</b><small>Review the committed audience contribution and campaign cost</small></span>' +
-      '<span class="mu">View campaign</span></summary>' + marketingScreen() + '</details>' : '') + '</section>';
+    '<div class="workspace-header"><div><h3>Your released game</h3>' +
+    '<p class="mu">Use Live Operations to manage players, upcoming content, releases and banners.</p></div>' +
+    '<span class="workspace-phase">Live</span></div>' +
+    '<div class="workspace-actions">' +
+    '<button class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button>' +
+    '<button class="bt" onclick="selectTab(\'finance\')">Finance</button>' +
+    '<button class="bt" onclick="selectMarketTab(\'trends\')">Consumer trends</button>' +
+    '</div></section>';
 }
 function developmentOverview() {
   const phase = runtime.S.ph;
@@ -526,13 +526,16 @@ const V={
 dev:developmentScreen,
 ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Starting roster requirement: 3 developed 5★ characters and 5 developed 4★ characters; weapons do not count. Current: '+esc(launchRosterSummary(launchRosterStatus(runtime.S)))+'. Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
 ban:bannerScreen,
+live:liveScreen,
+finance:financeScreen,
+market:marketScreen,
 social:socialScreen,
 training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.26 · Game concept and launch roster</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+const TABS={dev:'🛠 Development',live:'🎮 Live',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.0 · Studio management expansion</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -553,11 +556,17 @@ function R() {
   if (feed) feed.innerHTML = '';
   $('#wrap').style.gridTemplateColumns = 'minmax(0,1fr)';
   $('#wrap').style.gridTemplateRows = 'minmax(0,1fr)';
-  const pending = pendingDesignTabs(runtime.S), pendingTotal = Object.values(pending).reduce((sum, value) => sum + value, 0);
-  $('#nav').innerHTML = Object.keys(TABS).map(key => '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
-    (runtime.tab === key ? 'aria-current="page" ' : '') + (key === 'dev' && pendingTotal ?
-      'aria-label="Development: design approval required" title="' + pendingTotal + ' design approval(s) required" ' : '') +
-    'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(key === 'dev' ? pendingTotal : 0) + '</button>').join('');
+  const pending = pendingDesignTabs(runtime.S);
+  const livePending = runtime.S.ph === 3 ? pending.updates || 0 : 0;
+  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
+  $('#nav').innerHTML = Object.keys(TABS).map(key => {
+    const alert = key === 'dev' ? devPending : key === 'live' ? livePending : 0;
+    return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
+      (runtime.tab === key ? 'aria-current="page" ' : '') +
+      (alert ? 'aria-label="' + (key === 'dev' ? 'Development' : 'Live Operations') +
+        ': design approval required" title="' + alert + ' design approval(s) required" ' : '') +
+      'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
+  }).join('');
   $('#main').innerHTML = !runtime.S.g && runtime.tab === 'dev' ? splash() : V[runtime.tab]();
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
     if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);

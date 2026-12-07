@@ -2,6 +2,7 @@ import { RO } from './config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from './roster-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
 import { qualityJobReady } from './quality.js';
+import { recordFinance } from './finance-model.js';
 
 const EPSILON = 1e-8;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -155,6 +156,7 @@ function approveRosterStage(state, id, index, optionId, priorityId = 'balanced',
   }
   // Validate first; one approval is one charge, and other items are unaffected.
   state.cash -= quote.cost;
+  recordFinance(state,-quote.cost,'expense','Roster production','Approved hero or weapon production step');
   recordStageRevision(stage, quote, state.d);
   item.productionCost = finite(item.productionCost, finite(item.cost)) + quote.cost;
   job.need = round(job.need + quote.need - stage.need, 8);
