@@ -21,6 +21,7 @@ import { generatePost, generateWeeklyConversation, advanceSocialActivity } from 
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { advanceMarket } from './market-model.js';
+import { recordMarketShare } from './market-competition.js';
 import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure } from './live-pressure.js';
 import { pendingDecision } from './pending-decision.js';
@@ -250,7 +251,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
  }
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
- if(runtime.S.ph==3)live();
+ if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();R()}
