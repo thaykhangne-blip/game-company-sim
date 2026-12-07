@@ -1,6 +1,6 @@
 import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
-import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
+import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
 import { researchProductionQuote } from './research-progression.js';
@@ -121,17 +121,14 @@ function planCard(plan) {
 function releasePlannerScreen() {
   const state = runtime.S;
   if (!state.g || state.ph !== 3) return '<section class="c release-planner empty-state"><h3>Release planning opens after launch</h3><p>Bundle new content, complete release QA and choose when to publish your next update.</p></section>';
-  const available = availableReleaseContent(state), free = available.filter(content => content.reservedBy == null);
-  const plans = plansOf(state), active = plans.filter(activePlan), published = plans.filter(plan => plan.status === 'published').slice().reverse();
-  return '<section class="release-planner"><div class="c"><div class="workspace-header"><div><h2>Release planner</h2><p class="mu">Current version ' +
-    esc(currentGameVersion(state)) + ' · commission work, complete QA, and publish your next version.</p></div><button class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button></div><div class="workspace-stats"><div><span class="mu">Active plans</span><b>' + active.length +
-    '</b></div><div><span class="mu">Available content</span><b>' + free.length + '</b></div><div><span class="mu">Ready and unassigned</span><b>' +
-    free.filter(content => content.ready).length + '</b></div></div><p class="mu">First create a named Hotfix or Major update. Commission work in the dedicated Live tabs and package the finished content. '
-    + 'Pass the release QA gate, choose a week, then publish explicitly when that week arrives. Linked banners move with the release.</p>' +
-    (!free.length ? '<p class="mu">' + (available.length ? 'All available content is already reserved. Edit an active plan, or start another project below.' :
-      'Develop work under Features, Roster, Improvements or Events to make content available for a release.') + '</p>' : '') +
-    (state.ui?.releasePlanError ? '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
-    (state.ui?.releasePlanMessage ? '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') + '</div>' +
+  const plans = plansOf(state), active = plans.filter(activePlan),
+    published = plans.filter(plan => plan.status === 'published').slice().reverse();
+  return '<section class="release-planner">' +
+    // Keep actionable feedback without retaining the redundant summary card.
+    (state.ui?.releasePlanError ?
+      '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
+    (state.ui?.releasePlanMessage ?
+      '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Choose Create new update in Overview to name and classify your next version, then plan it here.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +

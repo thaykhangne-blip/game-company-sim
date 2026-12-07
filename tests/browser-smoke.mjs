@@ -186,6 +186,14 @@ try {
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
     'document.querySelectorAll("[data-live-readiness]").length === 5'),
     'Release Planner with five readiness rings');
+  const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
+    '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
+    '!document.querySelector("#live-releases .release-planner .workspace-header h2"),' +
+    ' readiness: !!document.querySelector("#live-releases .live-release-readiness"),' +
+    ' planCards: document.querySelectorAll("#live-releases .release-plan-grid .release-plan-card").length })');
+  assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
+  assert.equal(summaryRemoved.readiness, true, 'the five-circle readiness board is preserved');
+  assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
