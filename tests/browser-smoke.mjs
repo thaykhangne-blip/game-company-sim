@@ -292,11 +292,11 @@ try {
   assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
     true, 'banner cards visibly identify Special characters in a real browser');
   await evaluate('window.selectFinanceTab("live")');
-  const financeFeaturedNames = await evaluate('({
-    limited: document.querySelector(\'[data-finance-banner-id="7"] strong\')?.textContent,
-    weapon: document.querySelector(\'[data-finance-banner-id="8"] strong\')?.textContent,
-    standard: document.querySelector(\'[data-finance-banner-id="6"] strong\')?.textContent
-  })');
+  const financeFeaturedNames = await evaluate('({' +
+    'limited: document.querySelector(\'[data-finance-banner-id="7"] strong\')?.textContent,' +
+    'weapon: document.querySelector(\'[data-finance-banner-id="8"] strong\')?.textContent,' +
+    'standard: document.querySelector(\'[data-finance-banner-id="6"] strong\')?.textContent' +
+    '})');
   assert.deepEqual(financeFeaturedNames, {
     limited: 'Current hero · Celestial Hero',
     weapon: 'Future blade · Moon Sword',
