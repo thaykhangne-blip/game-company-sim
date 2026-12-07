@@ -92,7 +92,7 @@ function moveMarketPeriod(direction) {
   R(); return true;
 }
 function resetMarketPeriod() {
-  runtime.S.ui.marketFocusDay = runtime.S.d; R(); return true;
+  delete runtime.S.ui.marketFocusDay; R(); return true;
 }
 Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
