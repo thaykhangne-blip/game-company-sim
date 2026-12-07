@@ -1,16 +1,20 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime } from '../src/state.js';
-import { currentStage, improve } from '../src/development.js';
+import { currentStage, improve as rawImprove } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { createRosterJob, rosterCatalog, approveRosterStage } from '../src/roster-production.js';
-import { work, commissionUpdate } from '../src/simulation.js';
+import { work, commissionUpdate as rawCommissionUpdate } from '../src/simulation.js';
 import { saveBanner, bannerPlanningStatus, activeBanners } from '../src/banners.js';
-import { saveReleasePlan, startReleaseQA, publishReleasePlan, availableReleaseContent } from '../src/release-planning.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan, availableReleaseContent } from '../src/release-planning.js';
 import { resetRosterForFramework } from '../src/roster-framework.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 const week = state => Math.floor(state.d / 7) + 1;
 function develop(state, key) {
   for (let count = 0; state.jobs[key] && !state.jobs[key].releaseReady && count < 100; count++) {
