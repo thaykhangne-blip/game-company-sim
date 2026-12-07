@@ -16,7 +16,7 @@ function livePromotionsScreen(state) {
   const notice = state.ui?.promotionMessage;
   return '<section class="c live-promotion-screen" data-live-category="promotions">' +
     '<div class="workspace-header"><div><h3>Promotions</h3><p class="mu">' +
-      'Prepare limited-time shop discounts, bonus packages and community goodwill campaigns. Offers activate only after their version is released.</p></div>' +
+      'Prepare limited-time shop discounts, bonus packages and community goodwill campaigns. Offers activate only after their version is released, and shift with delayed releases.</p></div>' +
       '<button class="bt advisor-call" type="button" onclick="advisorCreatePromotion()"' +
       (!advisor.hired || !plan ? ' disabled' : '') + '>✦ Ask advisor to add</button></div>' +
     (plan ? '<p class="mu">Planning offers for <strong>' + esc(plan.name) + '</strong>' +
@@ -57,14 +57,15 @@ function livePromotionsScreen(state) {
       items.slice().reverse().map(promo => {
         const preset = PROMOTION_PRESETS.find(item => item.id === promo.presetId);
         const owner = state.releasePlans?.find(plan => plan.id === promo.planId);
+        const effectiveStart = Math.max(promo.startWeek,owner?.targetWeek || 0,owner?.publishedWeek || 0);
         const status = promotionStatus(state,promo);
         const pack = packs.find(pack => pack.id === promo.packId);
         const canRemove = owner && ['draft','qa','ready'].includes(owner.status);
         return '<tr data-promotion-id="' + promo.id + '"><td><strong>' + esc(preset.name) +
           '</strong><small>' + esc(pack?.name || 'All players') + ' · ' +
           preset.levels[promo.level] + (preset.pack ? '%' : ' points') + '</small></td>' +
-          '<td>' + esc(owner?.name || 'Unknown') + '</td><td>Week ' + promo.startWeek +
-          '–' + (promo.startWeek + promo.durationWeeks - 1) + '</td><td><span class="research-status">' +
+          '<td>' + esc(owner?.name || 'Unknown') + '</td><td>Week ' + effectiveStart +
+          '–' + (effectiveStart + promo.durationWeeks - 1) + '</td><td><span class="research-status">' +
           esc(status) + '</span></td><td>' +
           (canRemove ? '<button class="bt" onclick="removeLivePromotion(' + promo.id +
             ')">Remove and refund</button>' : '<small class="mu">Locked</small>') +
