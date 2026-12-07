@@ -85,4 +85,41 @@ function liveProjectReadiness(state) {
     pending: items.filter(item => item.pending).length };
 }
 
-export { CATEGORY, projectTile, liveProjectReadiness };
+// Only actionable work is flagged in Live navigation. Work in progress and
+// an empty studio do not produce permanent red warnings. Each nav marker is
+// deduplicated per tab, with specific reasons exposed through tooltips/ARIA.
+function liveAttentionTabs(state) {
+  const messages = {};
+  if (state?.ph !== 3) return messages;
+  const add = (id, message) => {
+    (messages[id] ||= []).push(message);
+  };
+  for (const tile of liveProjectReadiness(state).tiles) {
+    if (tile.pending) add(tile.id, tile.pending + ' production stage' +
+      (tile.pending === 1 ? '' : 's') + ' awaiting design approval');
+  }
+  for (const plan of state.releasePlans || []) {
+    if (['published', 'cancelled'].includes(plan?.status)) continue;
+    const readiness = releaseReadiness(state, plan);
+    const name = plan.name || 'Upcoming update';
+    if (!plan.contentKeys?.length)
+      add('releases', name + ': select content for the release package');
+    else if (readiness.missing.length)
+      add('releases', name + ': repair unavailable release content');
+    if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
+      add('qa', name + ': start Release QA');
+    if (readiness.qaPassed) {
+      if (readiness.bannerChoice === null)
+        add('releases', name + ': choose whether this release includes banners');
+      else if (readiness.bannerChoice === true && !readiness.bannersReady)
+        add('banners', name + ': complete and link its banner lineup');
+      if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
+        add('releases', name + ': set the release week');
+      if (plan.autoPublishError)
+        add('releases', name + ': ' + plan.autoPublishError);
+    }
+  }
+  return messages;
+}
+
+export { CATEGORY, projectTile, liveProjectReadiness, liveAttentionTabs };
