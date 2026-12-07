@@ -35,6 +35,7 @@ const roleOf = id => typeof id === 'string' ? STAFF_ROLES.find(role => role.id =
 const facilityOf = id => typeof id === 'string' ? FACILITIES.find(facility => facility.id === id) : undefined;
 const validSkill = skill => Number.isInteger(skill) && skill >= 1 && skill <= 5;
 const salaryFor = skill => 800 + 200 * (skill - 1);
+const salaryWithRaises = (skill, raises = 0) => Math.round(salaryFor(skill) * Math.pow(1.045, raises));
 const feeFor = skill => 2000 + 1200 * (skill - 1);
 const rounded = value => Number(value.toFixed(6));
 const error = message => ({ ok: false, error: message });
@@ -205,7 +206,7 @@ function trainingDetails(state, staff, id) {
   // still finishes at the second upcoming weekly boundary, not after 14 days.
   return { ok: !problem, available: !problem, error: problem, employeeId: employee?.id ?? null,
     fromSkill: employee?.skill ?? 0, toSkill: employee ? Math.min(5, employee.skill + 1) : 0,
-    cost, weeks: 2, salaryAfter: employee ? salaryFor(Math.min(5, employee.skill + 1)) : 0,
+    cost, weeks: 2, salaryAfter: employee ? salaryWithRaises(Math.min(5, employee.skill + 1), employee.raiseCount || 0) : 0,
     slots, used, capacityMultiplier: .5, startsWeek: weekOf(state), finishWeek: weekOf(state) + 2 };
 }
 
@@ -252,19 +253,30 @@ function advanceStaffWeek(state, week = weekOf(state)) {
   const preparation = prepared(state);
   if (!preparation || !positive(week) || week > weekOf(state)) return error('Choose a valid elapsed studio week.');
   const { staff } = preparation;
-  if (week <= staff.lastWeek) return { ok: true, week: staff.lastWeek, completed: [], changed: false };
-  const completed = [];
+  if (week <= staff.lastWeek) return { ok: true, week: staff.lastWeek, completed: [], raises: [], changed: false };
+  const completed = [], raises = [];
+  // Annual reviews are automatic and preserve existing skill-based salaries.
+  // Each employee earns a 4.5% raise for each year of tenure.
+  for (const employee of staff.employees) {
+    const hireWeek = employee.hiredWeek || 1;
+    const earned = Math.min(30, Math.max(0, Math.floor((week - hireWeek) / 48)));
+    if (earned > (employee.raiseCount || 0)) {
+      employee.raiseCount = earned;
+      employee.salary = salaryWithRaises(employee.skill, earned);
+      raises.push({ employeeId: employee.id, name: employee.name, salary: employee.salary });
+    }
+  }
   for (const employee of staff.employees) {
     if (!activeTraining(employee) || employee.training.finishWeek > week) continue;
     const training = { ...employee.training, status: 'completed', completedWeek: week };
-    employee.skill = training.toSkill; employee.salary = salaryFor(employee.skill); employee.training = null;
+    employee.skill = training.toSkill; employee.salary = salaryWithRaises(employee.skill, employee.raiseCount || 0); employee.training = null;
     rememberTraining(employee, training);
     completed.push({ employeeId: employee.id, name: employee.name, skill: employee.skill,
       salary: employee.salary, trainingId: training.id });
   }
   staff.lastWeek = week;
   install(state, preparation);
-  return { ok: true, week, completed, changed: true };
+  return { ok: true, week, completed, raises, changed: true };
 }
 
 function facilityDetails(state, staff, id) {
@@ -355,7 +367,8 @@ function validStaffState(state) {
   const validName = name => typeof name === 'string' && !!name.trim() && name.length <= 40;
   for (const employee of staff.employees) {
     if (!record(employee) || !positive(employee.id) || employee.id >= staff.nextEmployeeId || !validName(employee.name) ||
-        !roleOf(employee.role) || !validSkill(employee.skill) || employee.salary !== salaryFor(employee.skill) ||
+        !roleOf(employee.role) || !validSkill(employee.skill) || employee.salary !== salaryWithRaises(employee.skill, employee.raiseCount || 0) ||
+        (employee.raiseCount !== undefined && (!nonnegative(employee.raiseCount) || employee.raiseCount > 30)) ||
         !(positive(employee.hiredWeek) && employee.hiredWeek <= week || employee.hiredWeek === null && employee.legacy === true) ||
         !Array.isArray(employee.trainingHistory) || employee.trainingHistory.length > 40) return false;
     if (employee.training !== null && employee.training !== undefined &&
