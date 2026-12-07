@@ -70,7 +70,7 @@ test('real update work holds effects and rewards until engineer QA and the chose
   assert.equal(update.done, true);
   assert.equal(state.research.points, before.points + 10);
   assert.equal(state.releases.length, before.releases + 1);
-  assert.equal(state.reviews.length, 1);
+  assert.equal(state.reviews.length, 3);
   const completed = JSON.stringify(state);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   assert.equal(JSON.stringify(state), completed);
