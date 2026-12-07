@@ -219,9 +219,11 @@ test('live commissions are blocked without a named update plan and unlock after 
   assert.equal(commissionUpdate('patch'), true);
   assert.equal(commissionUpdate('event'), true);
   assert.equal(improve('gameplay'), true);
-  for (const [key, value] of Object.entries({ '#rn': 'New update hero', '#rr': 'Damage', '#rt': 'Sword',
+  for (const [key, value] of Object.entries({ '#rn': 'New update hero', '#rc': '0', '#rr': 'Damage', '#rt': 'Sword',
     '#rs': 'Heroic', '#rl': 'A new release hero.', '#re': 'Flame' })) fields.set(key, { value });
-  assert.equal(commission('4c'), true);
+  fields.set('#roster-commission-error', { textContent: '' });
+  fields.set('#rq', { innerHTML: '', textContent: '' });
+  assert.equal(commission('4c'), true, fields.get('#roster-commission-error')?.textContent);
   assert.equal(state.items.length, 1);
   assert.equal(state.updates.length, 2);
   assert.equal(bannerPlanningStatus(state).editable, false, 'commissioning does not bypass Release QA');
