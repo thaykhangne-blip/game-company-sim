@@ -21,7 +21,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'Release QA']];
+  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -172,8 +172,8 @@ function liveProjectDashboard(state) {
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind) : null;
   const rings = board.tiles.map(tile =>
     '<button type="button" class="readiness-circle-tile' +
-    (tile.pending ? ' has-pending' : '') +
-    '" data-live-readiness="' + tile.id + '" onclick="selectLiveTab(\'' + tile.id + '\')" aria-label="' +
+    (tile.pending || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
+    '" data-live-readiness="' + tile.id + '" onclick="' + (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') + '" aria-label="' +
     esc(tile.label + ': ' + tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
       '; open ' + tile.label) + '">' +
     '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
@@ -182,7 +182,7 @@ function liveProjectDashboard(state) {
     (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
       (tile.pending ? ' · ' + tile.pending + ' pending' : '') : 'No projects') +
     '</span>' +
-    (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+    (tile.pending || tile.id === 'qa' && tile.count && tile.percent < 100 ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
   return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
@@ -349,10 +349,14 @@ function openLiveProject(action, id = 0, type = '') {
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
     if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'qa'].includes(category)) return false;
+    if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
   }
-  if (action === 'qa') { selectLiveTab('qa'); return true; }
+  if (action === 'qa') {
+    selectLiveTab('releases');
+    return jump('[data-release-plan-qa]') || true;
+  }
   if (action === 'banner') { selectLiveTab('banners'); return true; }
   if (action === 'aspect') {
     if (!ASP.some(([key]) => key === type)) return false;
@@ -409,7 +413,7 @@ function liveScreen() {
     selected === 'events' ? liveContentWorkspace(state, 'events') :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
-    selected === 'qa' ? liveReleaseQaScreen(state) : liveOverview(state);
+    liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
 }
 
