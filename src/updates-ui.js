@@ -84,7 +84,7 @@ function updatesScreen({ includePlans = true } = {}) {
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
-    '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button>' +
+    '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
