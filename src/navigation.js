@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
@@ -8,6 +8,9 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['history', 'Version history']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
+const LIVE_TAB_IDS = ['overview', 'projects', 'releases', 'banners', 'health'];
+const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
+const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 
@@ -44,16 +47,20 @@ function hasPendingDesign(state = runtime.S) {
 function route(key) {
   if (key === 'ros') return { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
-  if (key === 'ban' || key === 'banners') return { tab: 'dev', devTab: 'banners' };
+  if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
+    { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
+  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'projects' } :
+    { tab: 'dev', devTab: 'updates' };
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };
 }
 
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research' };
+  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research',
+    liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
@@ -63,6 +70,18 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
+  state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(state.ui.liveTab) ? state.ui.liveTab : 'overview');
+  if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
+  if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
+  if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
+  if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = 1;
+  if (!Number.isSafeInteger(state.ui.marketFocusDay) || state.ui.marketFocusDay < 0) state.ui.marketFocusDay = state.d;
+  // Older saves parked in Development → Updates/Banners are moved to the new live home.
+  if (state.ph === 3 && state.ui.tab === 'dev' && ['updates', 'banners'].includes(state.ui.devTab)) {
+    state.ui.liveTab = state.ui.devTab === 'updates' ? 'projects' : 'banners';
+    state.ui.tab = 'live';
+    state.ui.devTab = 'overview';
+  }
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
   return state.ui;
@@ -77,6 +96,7 @@ function selectTab(key) {
   const destination = route(key);
   ui.tab = destination.tab;
   if (destination.devTab) ui.devTab = destination.devTab;
+  if (destination.liveTab) ui.liveTab = destination.liveTab;
   runtime.tab = ui.tab;
   if (runtime.S) observedNavigation.set(runtime, { state: runtime.S, tab: runtime.tab });
   renderNavigation();
@@ -85,6 +105,9 @@ function selectTab(key) {
 function selectDevelopmentTab(key) {
   const ui = normalizeNavigation();
   const destination = key === 'gacha' ? 'economy' : key;
+  if (runtime.S?.ph === 3 && (destination === 'updates' || destination === 'banners')) {
+    return selectLiveTab(destination === 'updates' ? 'projects' : 'banners');
+  }
   ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === destination) ? destination : 'overview';
   selectTab('dev');
 }
@@ -95,6 +118,18 @@ function selectSocialTab(key) {
   selectTab('social');
 }
 
+function selectLiveTab(key) {
+  normalizeNavigation().liveTab = LIVE_TAB_IDS.includes(key) ? key : 'overview';
+  selectTab('live');
+}
+function selectFinanceTab(key) {
+  normalizeNavigation().financeTab = FINANCE_TAB_IDS.includes(key) ? key : 'overview';
+  selectTab('finance');
+}
+function selectMarketTab(key) {
+  normalizeNavigation().marketTab = MARKET_TAB_IDS.includes(key) ? key : 'ranking';
+  selectTab('market');
+}
 function selectTrainingTab(key) {
   const ui = normalizeNavigation();
   ui.trainingTab = TRAINING_TABS.some(([id]) => id === key) ? key : 'research';
@@ -104,5 +139,6 @@ function selectTrainingTab(key) {
 export {
   TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, normalizeNavigation,
   setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab,
+  selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,
   pendingDesignTabs, hasPendingDesign
 };
