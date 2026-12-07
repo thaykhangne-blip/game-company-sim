@@ -1,5 +1,6 @@
 import { C, ASP, RO } from './config.js';
 import { recordFinance } from './finance-model.js';
+import { pendingReleasePlan, releaseReadiness } from './release-planning.js';
 
 const BANNER_TYPES = [
   { id: 'standard', name: 'Standard banner', persistent: true, multiMember: true, itemKind: 'any',
@@ -54,14 +55,14 @@ function bannerPlanningStatus(state) {
     return { editable: true, minWeek: state.lw, reason: '' };
   }
   if (state?.ph === 3) {
-    const jobs = isRecord(state.jobs) ? state.jobs : {};
-    const hasReleasePlan = state.releasePlans?.some(plan => ['draft', 'qa', 'ready'].includes(plan.status));
-    const hasReadyContent = Object.values(state.releaseContent || {}).some(content => !content.publishedPlanId);
-    if (hasReleasePlan || hasReadyContent || Object.entries(jobs).some(([key, job]) => liveJob(key, job))) {
-      return { editable: true, minWeek: currentWeek(state), reason: '' };
-    }
-    return { editable: false, minWeek: currentWeek(state),
-      reason: 'Start a live update, aspect improvement or roster production to edit the banner lineup.' };
+    const plan = pendingReleasePlan(state);
+    if (!plan) return { editable: false, minWeek: currentWeek(state),
+      reason: 'Create a new update in Live Operations → Overview before planning release banners.' };
+    if (!releaseReadiness(state, plan).qaPassed) return { editable: false, minWeek: currentWeek(state),
+      reason: 'Pass Release QA before planning banners for this update.' };
+    if (plan.bannerChoice !== true) return { editable: false, minWeek: currentWeek(state),
+      reason: 'Choose Yes to include banners in Release Planner after QA passes.' };
+    return { editable: true, minWeek: currentWeek(state), reason: '' };
   }
   return { editable: false, minWeek: null, reason: 'Banner planning opens during post-production.' };
 }
