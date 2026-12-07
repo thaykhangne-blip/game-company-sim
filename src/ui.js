@@ -11,7 +11,7 @@ import { designImpactCard, stageDesignSummary } from './design-ui.js';
 import { rosterCatalog, rosterProgress } from './roster-production.js';
 import { rosterCard, rosterStageSummary } from './roster-production-ui.js';
 import { stageEditStatus } from './stage-edit.js';
-import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab, pendingDesignTabs } from './navigation.js';
+import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab, selectDevelopmentTab, pendingDesignTabs } from './navigation.js';
 import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
 import { trainingScreen } from './training-ui.js';
