@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.25 — Circular production-readiness dashboard.** Development → Overview shows a single Production readiness board with ten clickable progress circles for the six core aspects, Economy (Gacha), Roster, Banners and Updates. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
+**Current version: v0.8.26 — Pre-production identity and starting launch roster.** Development → Overview shows a single Production readiness board with ten clickable progress circles for the six core aspects, Economy (Gacha), Roster, Banners and Updates. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
 
 ## Run locally
 
@@ -16,6 +16,8 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 
 ## Current gameplay
 
+- **Pre-production game identity:** The new-game dialog asks for name, logo and brand color. In Development → Overview, choose Fantasy, Space, Urban or Dark Fantasy as the theme; in Gameplay, choose Action RPG, Turn-Based RPG or Adventure RPG as the core mechanic. Both must be chosen before production and are locked afterward. Older saves keep their chosen setting through migration.
+- **Launch roster requirement:** The original launch requires at least **3 completed five-star characters and 5 completed four-star characters**; weapons and unfinished characters do not count. The Roster and Overview launch-readiness views show each rarity's count, and the game cannot launch until both are satisfied.
 - **Starting funds:** new games and resets begin with **$10,000,000**. Creating a game from an older empty save also uses the new starting budget. Loading an existing named game preserves its cash balance.
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.
 - **Development lifecycle:** pre-production, production, post-production and live operation, with animated progress indicators and reduced-motion support.
@@ -296,7 +298,7 @@ At 50% average coverage the effect is neutral. The fictional roster-breadth adju
 
 Post-production offers **Organic launch**, **Community preview**, **Creator showcase** and **Launch spotlight**. The paid packages cost $15,000, $40,000 and $90,000 with base reaches of 3,000, 8,000 and 18,000 players. Each explains its audience, creative and channel, plus which completed game aspects influence its fit.
 
-Fit is `0.75 + 0.30 × relevant quality / 5 + 0.15 × roster coverage + 0.10 for a matching genre`, capped at 0.75–1.25. The quoted campaign reach is rounded base reach times fit. Missing framework coverage uses a neutral 50%. Organic launch adds no paid reach and preserves the normal base launch audience.
+Fit is `0.75 + 0.30 × relevant quality / 5 + 0.15 × roster coverage + 0.10 for a matching theme`, capped at 0.75–1.25. The quoted campaign reach is rounded base reach times fit. Missing framework coverage uses a neutral 50%. Organic launch adds no paid reach and preserves the normal base launch audience.
 
 Committing pays once and freezes the reach quote. Later roster or quality changes do not rewrite it. The committed campaign cannot be changed or refunded. Older saves with only the previous marketing tier keep that tier's original launch reach without another charge.
 
