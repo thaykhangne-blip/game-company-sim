@@ -18,6 +18,7 @@ const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
+const canCommissionForRelease = state => state?.ph !== 3 || !!pendingReleasePlan(state);
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
 const bannerChoiceOf = plan => plan?.bannerChoice === null ? null :
@@ -562,7 +563,7 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan,
+export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
