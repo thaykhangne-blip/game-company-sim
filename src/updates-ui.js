@@ -5,6 +5,7 @@ import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from '.
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
+import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 
 const UPDATE_DESCRIPTIONS = {
