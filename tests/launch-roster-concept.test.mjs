@@ -85,13 +85,15 @@ test('fresh games require a pre-production theme and RPG mechanics before produc
   assert.equal(state.g.mechanics, 'turn-based-rpg');
 });
 
-test('new game creator only asks for game identity, not genre or monetization', t => {
+test('new game creator separately collects studio leadership and game identity, not genre or monetization', t => {
   const { state, fields } = gameFixture(t, 0);
   state.g = null;
   setup();
   const dialog = fields.get('#md').innerHTML;
-  assert.match(dialog, /Create your game/);
-  assert.match(dialog, /Name <input/);
+  assert.match(dialog, /Create your studio & game/);
+  assert.match(dialog, /Company name/);
+  assert.match(dialog, /CEO name/);
+  assert.match(dialog, /Game title/);
   assert.doesNotMatch(dialog, /<select id="gg"|Genre <select|Monetization model/);
 });
 
