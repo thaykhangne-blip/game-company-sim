@@ -3,26 +3,28 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen, openLiveProject } from '../src/live-ui.js';
-import { releasedUpdatesScreen } from '../src/updates-ui.js';
-import { runtime } from '../src/state.js';
+import { createUpdatePlan } from '../src/release-planning.js';
 
-test('Live Projects starts with five category circles, including character creation and release QA', t => {
+const CATEGORIES = ['features','roster','improvements','events','qa'];
+
+test('five release readiness circles are in Release Planner, not Overview', t => {
   const { state } = gameFixture(t, 3);
-  const board = liveProjectReadiness(state);
-  assert.equal(board.active, 0);
-  assert.equal(board.percent, 0);
-  assert.deepEqual(board.tiles.map(tile => tile.id),
-    ['updates', 'characters', 'weapons', 'improvements', 'qa']);
-  assert.ok(board.tiles.every(tile => tile.percent === 0 && !tile.pending));
-  const html = liveProjectDashboard(state);
+  assert.deepEqual(liveProjectReadiness(state).tiles.map(tile => tile.id), CATEGORIES);
+  assert.equal(liveProjectDashboard(state), '', 'no readiness shown before creating an update');
+  const plan = createUpdatePlan(state, 'Named major version', 'major');
+  assert.equal(plan.ok, true, plan.error);
+  state.ui.liveTab = 'releases';
+  const html = liveScreen();
   assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 5);
-  assert.match(html, /Character creation/);
-  assert.match(html, /openLiveProject\('category',0,'characters'\)/);
-  assert.match(html, /Production readiness/);
-  assert.doesNotMatch(html, /readiness-circle-alert/);
+  assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
+  assert.match(html, /New Features/);
+  assert.match(html, /New Characters &amp; Weapons/);
+  assert.match(html, /Release QA/);
+  state.ui.liveTab = 'overview';
+  assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
 });
 
-test('live pipeline percentages are calculated from actual stages and grouped under their own bars', t => {
+test('feature and event pipelines get independent readiness percentages', t => {
   const { state } = gameFixture(t, 3);
   state.updates = [
     { id: 1, type: 'patch', name: 'Reliability pass', done: false },
@@ -30,32 +32,27 @@ test('live pipeline percentages are calculated from actual stages and grouped un
     { id: 3, type: 'chapter', name: 'Published chapter', done: true },
     { id: 4, type: 'feature', name: 'Ready feature', done: false, ready: true }
   ];
-  state.jobs['u:1'] = { need: 20, prog: 5,
-    stages: [{ need: 10, name: 'Triage', approved: true }, { need: 10, name: 'Repair', approved: false }] };
-  state.jobs['u:2'] = { need: 10, prog: 4,
-    stages: [{ need: 10, name: 'Event pitch', approved: false }] };
+  state.jobs['u:1'] = { need: 20, prog: 5, stages:
+    [{ need: 10, name: 'Triage', approved: true }, { need: 10, name: 'Repair', approved: false }] };
+  state.jobs['u:2'] = { need: 10, prog: 4, stages:
+    [{ need: 10, name: 'Event pitch', approved: false }] };
   const board = liveProjectReadiness(state);
   assert.equal(board.active, 3);
   assert.equal(board.pending, 1);
-  assert.deepEqual(board.groups.updates.map(tile => tile.percent), [25, 40, 100]);
-  assert.equal(board.percent, 55);
-  assert.equal(board.tiles[0].percent, 55);
-  assert.match(board.groups.updates[0].status, /in progress/);
-  assert.match(board.groups.updates[1].status, /needs approval/);
-  assert.match(board.groups.updates[2].status, /Ready for release/);
-  assert.match(liveProjectDashboard(state), /has-pending/);
-  state.ui.liveTab = 'projects';
-  const html = liveScreen();
-  assert.match(html, /id="live-projects"/);
-  assert.match(html, /data-live-category="updates"/);
-  assert.match(html, /data-live-work-key="update:2"/);
-  assert.match(html, /live-work-bar/);
-  assert.doesNotMatch(html, /Published chapter/);
-  state.jobs['u:1'].prog = 10;
-  assert.equal(liveProjectReadiness(state).pending, 2);
+  assert.deepEqual(board.groups.features.map(item => item.percent), [25,100]);
+  assert.deepEqual(board.groups.events.map(item => item.percent), [40]);
+  assert.equal(board.tiles[0].percent, 63);
+  assert.equal(board.tiles[3].percent, 40);
+  state.ui.liveTab = 'features';
+  assert.match(liveScreen(), /Reliability pass/);
+  assert.doesNotMatch(liveScreen(), /Holiday event/);
+  state.ui.liveTab = 'events';
+  assert.match(liveScreen(), /Holiday event/);
+  assert.doesNotMatch(liveScreen(), /Reliability pass/);
+  assert.doesNotMatch(liveScreen(), /Published chapter/);
 });
 
-test('roster characters, weapons and improvements each get their own readiness category and bars', t => {
+test('characters and weapons share Roster readiness; banners contribute to Events', t => {
   const { state } = gameFixture(t, 3);
   state.items = [
     { id: 9, n: 'Solar Scout', t: '4c', done: 0 },
@@ -68,79 +65,49 @@ test('roster characters, weapons and improvements each get their own readiness c
     stages: [{ need: 30, name: 'Forge', approved: true }] };
   state.jobs['i:gameplay'] = { need: 12, prog: 3,
     stages: [{ need: 12, name: 'Mechanics', approved: true }] };
-  const board = liveProjectReadiness(state);
-  assert.equal(board.groups.characters[0].name, 'Solar Scout');
-  assert.equal(board.groups.weapons[0].name, 'Dawn Lance');
-  assert.equal(board.groups.improvements[0].name, 'gameplay improvement');
-  assert.deepEqual([board.tiles[1].percent, board.tiles[2].percent, board.tiles[3].percent], [50, 30, 25]);
-  state.ui.liveTab = 'projects';
+  state.bans = [{ id: 4, kind: 'limited', name: 'Solar banner', pool: [10],
+    item: 10, s: 12, w: 2, rate: .8 }];
   const before = JSON.stringify(state);
-  const html = liveScreen();
-  assert.match(html, /data-live-category="characters"/);
-  assert.match(html, /data-live-category="weapons"/);
-  assert.match(html, /data-live-category="improvements"/);
-  assert.match(html, /openLiveProject\('roster',9,''\)/);
-  assert.match(html, /openLiveProject\('aspect',0,'gameplay'\)/);
-  assert.equal(JSON.stringify(state), before, 'rendering does not change production state');
+  const board = liveProjectReadiness(state);
+  assert.deepEqual(board.groups.roster.map(item => item.name), ['Solar Scout', 'Dawn Lance']);
+  assert.equal(board.tiles[1].percent, 40);
+  assert.equal(board.tiles[2].percent, 25);
+  assert.equal(board.groups.events[0].name, 'Solar banner');
+  assert.equal(board.tiles[3].percent, 100);
+  assert.equal(JSON.stringify(state), before);
 });
 
-test('progress bars and readiness circles open the matching in-frame live pipeline', t => {
+test('readiness rings and progress links route to dedicated Live tabs', t => {
   const { state } = gameFixture(t, 3);
-  state.ui.liveTab = 'projects';
-  let scrolled;
-  const previousDocument = globalThis.document;
-  globalThis.document = { ...previousDocument,
+  let lastSelector;
+  const prior = globalThis.document;
+  globalThis.document = { ...prior,
     querySelector(selector) {
-      if (['[data-live-project-detail="3"]','[data-live-project-type="patch"]',
-          'details[data-live-roster-detail="9"]',
-          'details[data-detail-key="live:new-characters"]',
-          '[data-live-category="qa"]'].includes(selector)) {
-        return { tagName: 'DETAILS', open: false,
-          scrollIntoView(options) { scrolled = { selector, options }; } };
-      }
-      return previousDocument.querySelector(selector);
+      if (['[data-live-project-detail="3"]', '[data-live-project-type="patch"]',
+           '[data-live-roster-id="9"]', '[data-live-improvement="gameplay"]',
+           '.roster-commission-list'].includes(selector))
+        return { open: false, scrollIntoView() { lastSelector = selector; } };
+      return prior.querySelector(selector);
     }
   };
-  assert.equal(openLiveProject('update', 3), true);
-  assert.equal(scrolled.selector, '[data-live-project-detail="3"]');
-  assert.equal(scrolled.options.behavior, 'smooth');
-  assert.equal(openLiveProject('commission', 0, 'patch'), true);
-  assert.equal(scrolled.selector, '[data-live-project-type="patch"]');
-  assert.equal(openLiveProject('commission', 0, 'unknown'), false);
-  assert.equal(openLiveProject('update', -1), false);
-  assert.equal(openLiveProject('aspect', 0, 'script'), false);
+  for (const target of CATEGORIES) {
+    assert.equal(openLiveProject('category', 0, target), true);
+    assert.equal(state.ui.liveTab, target);
+  }
+  state.updates = [{ id: 3, type: 'event', name: 'Summer', done: false }];
+  assert.equal(openLiveProject('update', 3), false, 'missing simulated DOM target is handled');
+  assert.equal(state.ui.liveTab, 'events');
+  assert.equal(openLiveProject('aspect', 0, 'gameplay'), true);
+  assert.equal(lastSelector, '[data-live-improvement="gameplay"]');
+  assert.equal(state.ui.liveTab, 'improvements');
   assert.equal(openLiveProject('roster', 9), true);
-  assert.equal(scrolled.selector, 'details[data-live-roster-detail="9"]');
-  assert.equal(state.ui.liveTab, 'projects', 'roster work opens inside Projects');
-  assert.equal(openLiveProject('commission-roster', 0, 'characters'), true);
-  assert.equal(scrolled.selector, 'details[data-detail-key="live:new-characters"]');
-  assert.equal(openLiveProject('commission-roster', 0, 'bad'), false);
-  assert.equal(openLiveProject('category', 0, 'qa'), true);
-  assert.equal(scrolled.selector, '[data-live-category="qa"]');
-  assert.equal(state.ui.liveTab, 'projects', 'QA ring also stays on Projects');
+  assert.equal(lastSelector, '[data-live-roster-id="9"]');
+  assert.equal(state.ui.liveTab, 'roster');
+  assert.equal(openLiveProject('category', 0, 'unknown'), false);
 });
 
-test('history keeps released updates separate from active Projects', t => {
-  const { state } = gameFixture(t, 3);
-  state.updates = [
-    { id: 1, type: 'patch', name: 'Released fix', done: true },
-    { id: 2, type: 'event', name: 'Seasonal event', done: false }
-  ];
-  state.ui.liveTab = 'projects';
-  const projects = liveScreen();
-  assert.match(projects, /Seasonal event/);
-  assert.doesNotMatch(projects, /Released fix/);
-  state.ui.liveTab = 'history';
-  const history = liveScreen();
-  assert.match(history, /Released content history/);
-  assert.match(history, /Released fix/);
-  assert.doesNotMatch(history, /data-live-category="updates"/);
-  assert.match(releasedUpdatesScreen(), /released-update-history/);
-});
-
-test('the production board is not displayed before launch', t => {
+test('only launch-ready Live games can access version readiness', t => {
   const { state } = gameFixture(t, 2);
   assert.equal(liveProjectReadiness(state).active, 0);
-  assert.doesNotMatch(liveScreen(), /data-live-category=/);
-  assert.doesNotMatch(liveScreen(), /Production readiness/);
+  assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
 });
