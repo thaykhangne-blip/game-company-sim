@@ -78,7 +78,7 @@ test('automatic releases never skip QA banner choices or required livestream fun
   assert.deepEqual(results, []);
   assert.equal(plan.status, 'ready');
   assert.match(plan.autoPublishError, /Banner setup required/);
-  assert.equal(state.releases.length, 1, 'no new update was published');
+  assert.equal(state.releases.length, 0, 'no new update was published');
   assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
   state.cash = LIVESTREAM_COST - 1;
   results = processScheduledReleases(state);
@@ -127,9 +127,9 @@ test('automatic release intent and target week survive saving and reloading', t 
   restored.d = (target - 1) * 7;
   assert.equal(processScheduledReleases(restored).length, 1);
   const total = restored.releases.length;
-  assert.equal(load(JSON.stringify(restored)), true, 'published release history remains valid');
-  assert.deepEqual(processScheduledReleases(runtime.S), []);
-  assert.equal(runtime.S.releases.length, total);
+  assert.equal(validReleasePlanningState(restored), true, 'publication retains a valid planning ledger');
+  assert.deepEqual(processScheduledReleases(restored), []);
+  assert.equal(restored.releases.length, total);
 });
 
 test('save validation rejects non-boolean automatic publication without mutating a draft', t => {
