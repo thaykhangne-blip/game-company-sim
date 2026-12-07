@@ -82,7 +82,7 @@ test('staff rendering previews legacy employees without migration and explains a
 test('department staff circles track headcount and office capacity', t => {
   const { state } = fixture(t);
   let html = staffScreen();
-  assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, 6);
+  assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, 7);
   assert.match(html, /role="progressbar" aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"/);
   assert.match(html, /aria-valuetext="1 of 5 employees" style="--role-fill:20%"/);
   assert.match(html, /aria-label="Operations engineer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"/);
