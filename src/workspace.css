@@ -757,3 +757,52 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
 .studio-create-error{min-height:0;margin:0;font-size:12px}
 .studio-create-error:empty{display:none}
 @media(max-width:530px){.studio-create-fields{grid-template-columns:minmax(0,1fr)}.studio-create-field-full{grid-column:auto}}
+
+/* Development → Roster: one clear creation area above two parallel summaries. */
+.development-roster-create .workspace-header{margin-bottom:7px}
+.development-roster-create .workspace-header h3,
+.development-roster-columns .workspace-header h3{margin:0}
+.development-roster-columns{display:grid;grid-template-columns:minmax(330px,.8fr) minmax(0,1.45fr);
+  align-items:start;gap:14px;min-width:0}
+.development-roster-columns>.c{min-width:0;margin-bottom:0}
+.development-roster-columns .workspace-header{align-items:center;gap:8px;margin-bottom:8px}
+.development-roster-columns .research-status{font-size:12px;white-space:nowrap}
+.roster-panel-note{margin:0 0 14px;font-size:12px;line-height:1.5}
+.roster-composition-stats,.roster-composition-impact{display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.roster-composition-stats>div,.roster-composition-impact>div{min-width:0;padding:11px;
+  border-radius:11px;background:var(--pn2)}
+.roster-composition-stats .mu,.roster-composition-impact .mu{font-size:11px}
+.roster-composition-stats b,.roster-composition-impact b{display:block;
+  margin-top:5px;font-size:20px;font-variant-numeric:tabular-nums}
+.roster-coverage-list{display:grid;gap:0;margin:11px 0 0}
+.roster-coverage-row{padding:10px 0;border-bottom:1px solid #ffffff14;min-width:0}
+.roster-coverage-row:last-child{border-bottom:0}
+.roster-coverage-title{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:12px;font-weight:620}
+.roster-coverage-title b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.roster-coverage-bar{height:5px;border-radius:99px;background:#ffffff14;margin:8px 0 5px;overflow:hidden}
+.roster-coverage-bar i{display:block;height:100%;border-radius:inherit;background:var(--brand);
+  transition:width .35s ease}
+.roster-coverage-row>small{font-size:11px}
+.roster-composition-details{margin-top:13px;border-top:1px solid #ffffff18;padding-top:10px}
+.roster-composition-details>summary{font-size:12px;cursor:pointer;color:#ded8fb;font-weight:650}
+.roster-composition-details[open]>summary{margin-bottom:13px}
+.roster-coverage-breakdowns{display:grid;gap:9px;margin-top:11px}
+.roster-coverage-breakdown{padding:10px 12px;border:1px solid #ffffff15;
+  border-radius:10px;min-width:0;font-size:12px}
+.roster-coverage-breakdown p{margin:6px 0;overflow-wrap:anywhere;line-height:1.45}
+.roster-coverage-breakdown small{line-height:1.4;overflow-wrap:anywhere}
+.roster-composition-formula{font-size:11px;line-height:1.5;margin:12px 0 0}
+.development-roster-list .roster-grid{margin-top:10px}
+.roster-empty{margin:14px 0 0;line-height:1.5}
+@media(max-width:1100px){
+  .development-roster-columns{grid-template-columns:minmax(0,1fr)}
+  .development-roster-columns>.c{margin-bottom:0}
+}
+@media(max-width:540px){
+  .development-roster-columns .workspace-header{align-items:flex-start}
+  .development-roster-columns .research-status{white-space:normal}
+  .roster-composition-stats>div,.roster-composition-impact>div{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.roster-coverage-bar i{transition:none}}
