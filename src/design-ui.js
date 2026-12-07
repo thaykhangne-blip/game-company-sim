@@ -152,17 +152,25 @@ function refreshDesignQuote(clearError = true) {
   const cost = unchanged ? 0 : quote.cost;
   const affordable = runtime.S.cash >= cost;
   const capped = Math.abs(forecast.rawSatisfaction - forecast.satisfaction) > 0.001 || Math.abs(forecast.rawSales - forecast.sales) > 0.001;
-  $('#stage-quote').innerHTML = '<h3>Your configuration</h3><b>' + esc(quote.choice) + ' · ' + esc(quote.priority) + '</b>' +
-    '<div class="design-quote-metrics"><div><span>Pay on approval</span><strong>' + $f(cost) + '</strong></div>' +
-    '<div><span>Stage workload</span><strong>' + amount(quote.need) + ' pts</strong><small>Base: ' + amount(quote.baseNeed) + ' pts</small></div></div>' +
-    '<p class="design-effects">' + effectChips(quote.satisfaction, quote.sales) + '</p>' +
-    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
+  const choice = friendlyDesignOption(quote.catalogKey, { id: quote.optionId, label: quote.choice, description: quote.description });
+  const priorityName = priorityNames[quote.priorityId] || quote.priority;
+  const time = quote.estimatedWeeks == null ? 'Depends on staffing' :
+    'About ' + amount(quote.estimatedWeeks) + (quote.estimatedWeeks === 1 ? ' week' : ' weeks');
+  $('#stage-quote').innerHTML = '<h3>Your choice</h3><b>' + esc(choice.label) + ' · ' + esc(priorityName) + '</b>' +
+    '<p class="design-choice-summary">' + esc(choice.description) + '</p>' +
+    '<div class="design-quote-metrics"><div><span>Cost to approve</span><strong>' + $f(cost) + '</strong></div>' +
+    '<div><span>Estimated time</span><strong>' + esc(time) + '</strong><small>Before other work or staffing changes</small></div></div>' +
+    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Money left after approval: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
+    '<details class="design-technical-details"><summary>See detailed effects and workload</summary>' +
+    '<div class="design-quote-metrics"><div><span>Stage workload</span><strong>' + amount(quote.need) +
+    ' pts</strong><small>Base: ' + amount(quote.baseNeed) + ' pts</small></div></div>' +
+    '<p class="design-effects">' + effectChips(quote.satisfaction, quote.sales) + '</p>' +
     qualityPriorityPreview(runtime.S.jobs[key], quote.priorityId) +
     '<p class="mu">These effects activate when ' + esc(runtime.S.jobs[key].lb) + ' finishes. Approach and priority work multipliers combine.</p>' +
     '<div class="design-forecast"><b>Projection with this choice and approved work</b><div class="design-effects">' + effectChips(forecast.satisfaction, forecast.sales) + '</div>' +
     (overlappingUpdates() ? '<p class="mu">Updates of the same type overlap. This projection includes the choice you are viewing; the last update to finish determines that type’s released effects.</p>' : '') +
-    (capped ? '<small>Forecast includes the product limits: ±20 satisfaction points and ±50% paid banner sales.</small>' : '') + '</div>';
+    (capped ? '<small>Forecast includes the product limits: ±20 satisfaction points and ±50% paid banner sales.</small>' : '') + '</div></details>';
   if (approve) {
     approve.disabled = !affordable || unchanged;
     approve.textContent = quote.revision ? 'Apply reconfiguration' : 'Approve design';
@@ -183,7 +191,10 @@ function approveStage(key, index) {
 function recordEffects(key, record) {
   const option = STAGE_DESIGNS[key]?.options.find(item => item.id === record?.optionId);
   const priority = DESIGN_PRIORITIES.find(item => item.id === record?.priorityId);
-  return option && priority ? { option, priority, satisfaction: option.satisfaction + priority.satisfaction, sales: option.sales + priority.sales } : null;
+  const namedOption = friendlyDesignOption(key, option);
+  const namedPriority = priority ? { ...priority, label: priorityNames[priority.id] || priority.label } : null;
+  return namedOption && namedPriority ? { option: namedOption, priority: namedPriority,
+    satisfaction: option.satisfaction + priority.satisfaction, sales: option.sales + priority.sales } : null;
 }
 
 function slotLabel(key) {
