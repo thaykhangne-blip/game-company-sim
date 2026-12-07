@@ -4,6 +4,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 import { recommendBannerLineup } from '../src/advisor-engine.js';
+import { askStudioAdvisor, applyStudioAdvisor } from '../src/advisor-ui.js';
 import { characterBannerTier, characterBannerTierInfo,
   characterBannerTierLabel, characterBannerTierBadge } from '../src/character-banner-tier.js';
 
@@ -75,4 +76,53 @@ test('an expert advisor chooses tags suitable to Standard, Limited, Beginner and
   assert.equal(JSON.stringify(state),snapshot,'advice must not mutate the simulation');
   state.staff.employees = [];
   assert.equal(recommendBannerLineup(state,'limited'),null,'an advisor must be hired');
+});
+
+test('banner advisor previews and applies a Special lineup without saving or charging', t => {
+  const { state, fields } = gameFixture(t, 2);
+  state.staff = { employees: [{ id: 1, name: 'Selene', role: 'advisor', skill: 5 }] };
+  state.items = [
+    { id: 1, t: '5c', r: 5, n: 'Ordinary Star', done: 1, bannerTier: 'standard' },
+    { id: 2, t: '5c', r: 5, n: 'Festival Star', done: 1, bannerTier: 'limited' },
+    { id: 3, t: '5c', r: 5, n: 'Archon Star', done: 1, bannerTier: 'special' }
+  ];
+  fields.set('#banner-editor', { dataset: { bannerSession: 'abc' } });
+  fields.set('#banner-kind', { value: 'limited' });
+  fields.set('#bi', { value: '', disabled: false });
+  const panel = { innerHTML: '', isConnected: true, querySelector: () => null };
+  fields.set('#advisor-result', panel);
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let refreshes = 0;
+  globalThis.window = { refreshBannerEditor: token => {
+    assert.equal(token, 'abc'); refreshes++; return true;
+  } };
+  t.after(() => {
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else delete globalThis.window;
+  });
+  const prior = { cash: state.cash, banners: JSON.stringify(state.bans), items: JSON.stringify(state.items) };
+  assert.equal(askStudioAdvisor('banner'), true);
+  assert.match(panel.innerHTML, /Special/);
+  assert.match(panel.innerHTML, /Archon Star/);
+  assert.match(panel.innerHTML, /Apply to editor/);
+  assert.equal(applyStudioAdvisor(), true);
+  assert.equal(fields.get('#bi').value, '3');
+  assert.equal(refreshes, 1);
+  assert.equal(state.cash, prior.cash);
+  assert.equal(JSON.stringify(state.bans), prior.banners);
+  assert.equal(JSON.stringify(state.items), prior.items);
+
+  fields.get('#banner-kind').value = 'standard';
+  const controls = state.items.map(item => ({ id: 'banner-pool-' + item.id, checked: false }));
+  document.querySelectorAll = () => controls;
+  assert.equal(askStudioAdvisor('banner'), true);
+  assert.match(panel.innerHTML, /Standard banner/);
+  const expected = new Set(recommendBannerLineup(state, 'standard').pool);
+  assert.equal(applyStudioAdvisor(), true);
+  assert.deepEqual(controls.filter(control => control.checked).map(control =>
+    Number(control.id.slice('banner-pool-'.length))), [...expected].sort((a, b) => a - b).length ?
+    controls.filter(control => expected.has(Number(control.id.slice('banner-pool-'.length)))).map(control =>
+      Number(control.id.slice('banner-pool-'.length))) : []);
+  assert.equal(refreshes, 2);
+  assert.equal(state.cash, prior.cash);
 });
