@@ -15,6 +15,7 @@ import { validResearchProductionSnapshot } from './research-progression.js';
 import { migrateQuality, validateQualityState } from './quality.js';
 import { migrateMarketingState, validateMarketingState } from './marketing.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
+import { validGameConcept, migrateGameConcept } from './game-concept.js';
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -69,7 +70,7 @@ function validCoreState(state) {
       !Object.values(state.q).every(value => nonnegative(value) && value <= 5) ||
       !Object.values(state.cmp).every(nonnegative) || !Object.entries(state.jobs).every(([key, job]) => validJob(job, key))) return false;
   if (state.g == null ? state.ph !== 0 : !record(state.g) || typeof state.g.n !== 'string' ||
-      !integer(state.g.mon) || state.g.mon >= MON.length ||
+      !integer(state.g.mon) || state.g.mon >= MON.length || !validGameConcept(state.g) ||
       !['logo', 'genre', 'col'].every(key => optional(state.g[key], value => typeof value === 'string'))) return false;
   if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
@@ -133,6 +134,7 @@ function load(json) {
     const state = JSON.parse(text);
     if (!validCoreState(state)) return false;
     normalizeLegacyFields(state);
+    migrateGameConcept(state);
     runtime.S = state;
     migrateStages();
     migrateDesignState(state);
