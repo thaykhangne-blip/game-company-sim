@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,8 +100,8 @@ test('real update and improvement commissions use current quotes once and preser
   const original = structuredClone(state.jobs['u:1']);
   research(state, 'production-tooling', 'event-operations');
   assert.deepEqual(state.jobs['u:1'], original, 'purchasing research does not resize an existing update');
-  const quote = researchProductionQuote(state, 'event', UPDATE_TYPES.event.cost, UPDATE_TYPES.event.need);
-  assert.equal(quote.cost, 16200); assert.equal(quote.need, 22.8);
+  const quote = researchProductionQuote(state, 'event', developmentCost(state, UPDATE_TYPES.event.cost), UPDATE_TYPES.event.need);
+  assert.equal(quote.cost, 24300); assert.equal(quote.need, 22.8);
   state.cash = quote.cost;
   assert.match(updatesScreen(), /Event formats/); assert.match(updatesScreen(), /Combat challenge/);
   assert.equal(commissionUpdate('event'), true); assert.equal(state.cash, 0);
@@ -114,7 +115,7 @@ test('real update and improvement commissions use current quotes once and preser
   assert.deepEqual(job.researchSnapshot, saved, 'stage choices do not apply the commission discount again');
   state.cash = 100000;
   const improvement = improvementQuote(state, 'gameplay');
-  assert.equal(improvement.cost, 48000); assert.equal(improvement.need, 47.5);
+  assert.equal(improvement.cost, 72000); assert.equal(improvement.need, 47.5);
   assert.equal(improve('gameplay'), true);
   assert.deepEqual(state.jobs['i:gameplay'].researchSnapshot, improvement);
   near(state.jobs['i:gameplay'].stages.reduce((sum, stage) => sum + stage.baseNeed, 0), 47.5);
@@ -131,7 +132,7 @@ test('roster quote and commissioning share the 12.6% workload benefit without ch
   assert.deepEqual(state.jobs['r:1'], existing); assert.equal(state.items[0].need, 8);
   rosterFields(fields, 'Researched hero');
   const quote = rosterSpec('4c');
-  assert.equal(quote.need, 6.992); assert.equal(quote.cost, 6000);
+  assert.equal(quote.need, 6.992); assert.equal(quote.cost, 9000);
   assert.equal(quote.researchSnapshot.workMultiplier, .874);
   rosterQuote('4c'); assert.match(fields.get('#rq').innerHTML, /6\.992 pts/);
   assert.match(fields.get('#rq').innerHTML, /from 8 to 6\.992 work points/);
