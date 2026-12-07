@@ -708,6 +708,72 @@ try {
   assert.equal(tierPicker.hasArchon, false);
   assert.equal(tierPicker.quoted, true);
   assert.equal(tierPicker.untouched, true, 'choosing a tag does not commission or spend anything');
+
+  // A commissioned hero's Reconfigure button must reuse the full creation
+  // form, preselect its saved data, and safely update only its active stage.
+  const editingHero = await evaluate(`(() => {
+    const state = window.runtime.S, name = 'Browser Reconfigure Hero ' + (state.iid + 1);
+    document.querySelector('#rn').value = name;
+    document.querySelector('#rr').value = state.framework.roles[0];
+    document.querySelector('#md .modal-actions button').click();
+    const item = state.items.find(member => member.n === name);
+    if (!item) return { created:false, feedback:document.querySelector('#roster-commission-error')?.textContent };
+    const job = state.jobs['r:' + item.id];
+    const original = { id:item.id, name:item.n, style:item.style, role:item.role,
+      cost:item.productionCost, count:state.items.length, approved:!!job?.stages[0].approved };
+    const opened = window.reconfigureRosterItem(item.id, 0);
+    const modal = document.querySelector('#md .roster-creation-dialog');
+    const draft = document.querySelector('#roster-draft');
+    return { created:true, opened, original,
+      modern:!!modal && !!draft && !document.querySelector('#roster-stage-config'),
+      correctName:document.querySelector('#rn')?.value === item.n,
+      correctRole:document.querySelector('#rr')?.value === item.role,
+      lockedName:document.querySelector('#rn')?.disabled,
+      editableRole:!document.querySelector('#rr')?.disabled,
+      activeChoice:!document.querySelector('#roster-plan-option-0')?.disabled,
+      futureLocked:document.querySelector('#roster-plan-option-1')?.disabled,
+      quote:document.querySelector('#rq')?.textContent,
+      modalOverflow:modal?.scrollWidth > innerWidth + 2 };
+  })()`);
+  assert.equal(editingHero.created, true, JSON.stringify(editingHero));
+  assert.equal(editingHero.opened, true);
+  assert.equal(editingHero.original.approved, true);
+  assert.equal(editingHero.modern, true);
+  assert.equal(editingHero.correctName, true);
+  assert.equal(editingHero.correctRole, true);
+  assert.equal(editingHero.lockedName, true);
+  assert.equal(editingHero.editableRole, true);
+  assert.equal(editingHero.activeChoice, true);
+  assert.equal(editingHero.futureLocked, true);
+  assert.match(editingHero.quote, /Review changes/);
+  assert.equal(editingHero.modalOverflow, false);
+  const reconfigureScreenshot = await send('Page.captureScreenshot',
+    { format:'png', captureBeyondViewport:false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-roster-reconfigure.png',
+    Buffer.from(reconfigureScreenshot.data, 'base64'));
+
+  const heroRevision = await evaluate(`(() => {
+    const state = window.runtime.S, id = ${editingHero.original.id};
+    const job = state.jobs['r:' + id], beforeCash = state.cash;
+    const beforeCount = state.items.length;
+    const priority = document.querySelector('#roster-plan-priority-0');
+    priority.value = 'quality-focus';
+    priority.dispatchEvent(new Event('change', { bubbles:true }));
+    const preview = document.querySelector('#rq')?.textContent;
+    const submitDisabled = document.querySelector('#md .modal-actions button')?.disabled;
+    window.mc(0);
+    return { beforeCount, afterCount:state.items.length, charged:beforeCash - state.cash,
+      changed:job.stages[0].design?.priorityId,
+      revisions:job.stages[0].revisions, afterName:state.items.find(item => item.id === id)?.n,
+      preview, submitDisabled };
+  })()`);
+  assert.equal(heroRevision.beforeCount, heroRevision.afterCount);
+  assert.ok(heroRevision.charged > 0, 'reconfiguration charges only the incremental approved stage revision');
+  assert.equal(heroRevision.changed, 'quality-focus');
+  assert.equal(heroRevision.revisions, 1);
+  assert.equal(heroRevision.afterName, editingHero.original.name);
+  assert.match(heroRevision.preview, /Additional cost/);
+  assert.equal(heroRevision.submitDisabled, false);
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
