@@ -167,7 +167,9 @@ function validatePromotionState(state) {
         !Number.isFinite(promo.cost) || promo.cost < 0 ||
         !integer(promo.createdDay) || promo.createdDay > state.d ||
         (promo.activationDay != null && (!integer(promo.activationDay) || promo.activationDay > state.d)) ||
-        (preset.pack ? !packsOf(state).some(pack => pack.id === promo.packId) : promo.packId != null))
+        (preset.pack ? typeof promo.packId !== 'string' ||
+          !/^(starter|value|deluxe|collector|custom-[1-9][0-9]{0,8})$/.test(promo.packId) :
+          promo.packId != null))
       return false;
     seen.add(promo.id);
     countByPlan[promo.planId] = (countByPlan[promo.planId] || 0) + 1;
