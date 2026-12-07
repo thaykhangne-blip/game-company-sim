@@ -86,7 +86,8 @@ function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game
   runtime.S.cash=C.cash;
   runtime.S.finance=initialFinance(runtime.S);
   runtime.S.market=initialMarket();
-  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,theme:null,mechanics:null,mon:1};
+  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl:checked').value,theme:null,mechanics:null,mon:1};
+  runtime.tab='dev';runtime.S.ui={...runtime.S.ui,tab:'dev',devTab:'overview'};
   news('🎮 '+nme+' enters pre-production. Choose a theme and RPG mechanics before production.');R();hud()}],['Cancel',()=>{}]])}
 function setGameTheme(id){if(!chooseGameTheme(runtime.S,id))return false;R();hud();return true}
 function setGameMechanics(id){if(!chooseGameMechanics(runtime.S,id))return false;R();hud();return true}
@@ -552,7 +553,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.3 · Update packages & studio advisors</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.4 · Studio verification &amp; interface polish</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -573,10 +574,17 @@ function R() {
   if (feed) feed.innerHTML = '';
   $('#wrap').style.gridTemplateColumns = 'minmax(0,1fr)';
   $('#wrap').style.gridTemplateRows = 'minmax(0,1fr)';
+  const navigation = $('#nav');
+  navigation.hidden = !runtime.S.g;
+  if (!runtime.S.g) {
+    navigation.innerHTML = '';
+    $('#main').innerHTML = splash();
+    return;
+  }
   const pending = pendingDesignTabs(runtime.S);
   const livePending = runtime.S.ph === 3 ? pending.updates || 0 : 0;
   const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
-  $('#nav').innerHTML = Object.keys(TABS).map(key => {
+  navigation.innerHTML = Object.keys(TABS).map(key => {
     const alert = key === 'dev' ? devPending : key === 'live' ? livePending : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
@@ -584,7 +592,7 @@ function R() {
         ': design approval required" title="' + alert + ' design approval(s) required" ' : '') +
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
-  $('#main').innerHTML = !runtime.S.g && runtime.tab === 'dev' ? splash() : V[runtime.tab]();
+  $('#main').innerHTML = V[runtime.tab]();
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
     if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);
   }
