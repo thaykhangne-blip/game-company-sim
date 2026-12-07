@@ -122,7 +122,8 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.equal(runtime.tab, 'dev');
   assert.equal(runtime.S.ui.devTab, 'roster');
   assert.match(view.main(), /Combat framework/);
-  assert.match(view.main(), /Commission more/);
+  assert.match(view.main(), /Create roster/);
+  assert.match(view.main(), /development-roster-columns/);
   assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
