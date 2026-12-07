@@ -39,7 +39,7 @@ function qa(state, plan) {
   // commercial launch window only AFTER the content quality gate passes.
   for (const id of plan.__testBanners || []) {
     const banner = state.bans.find(entry => entry.id === id);
-    if (banner && !banner.startedDay && banner.s < week(state)) banner.s = week(state) + 1;
+    if (banner && !banner.startedDay && banner.s <= week(state)) banner.s = week(state) + 1;
   }
   const setup = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
     contentKeys: [...plan.contentKeys], bannerChoice: plan.__testBanners?.length > 0,
