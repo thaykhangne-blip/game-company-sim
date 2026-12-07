@@ -742,17 +742,22 @@ test('character creation saves the selected banner tag without changing rarity o
   assert.match(container.innerHTML, /Banner classification/);
   assert.match(container.innerHTML, /Standard/);
   assert.match(container.innerHTML, /Limited/);
-  assert.match(container.innerHTML, /Special \(Archon-tier\)/);
-  assert.equal(fields.get('#r-banner-tier').value, 'standard');
+  assert.match(container.innerHTML, /role="radiogroup" aria-labelledby="r-banner-tier-label"/);
+  assert.doesNotMatch(container.innerHTML, /Archon|<select id="r-banner-tier"/);
+  assert.equal(fields.get('#r-banner-tier-standard').checked, true);
+  assert.equal(fields.get('#r-banner-tier-limited').checked, false);
+  assert.equal(fields.get('#r-banner-tier-special').checked, false);
   fields.get('#rn').value = 'Astra Regent';
   fields.get('#rr').value = FRAMEWORK.roles[0];
   const cash = state.cash;
-  fields.get('#r-banner-tier').value = 'invalid';
+  fields.get('#r-banner-tier-standard').value = 'invalid';
   mc(0);
   assert.equal(state.items.length, 0);
   assert.equal(state.cash, cash);
   assert.match(fields.get('#roster-commission-error').textContent, /Standard, Limited or Special/);
-  fields.get('#r-banner-tier').value = 'special';
+  fields.get('#r-banner-tier-standard').value = 'standard';
+  fields.get('#r-banner-tier-standard').checked = false;
+  fields.get('#r-banner-tier-special').checked = true;
   mc(0);
   assert.equal(state.items.length, 1);
   assert.equal(state.items[0].bannerTier, 'special');
@@ -762,5 +767,6 @@ test('character creation saves the selected banner tag without changing rarity o
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.items[0].bannerTier, 'special');
   addItem('5w');
-  assert.doesNotMatch(container.innerHTML, /id="r-banner-tier"/, 'weapon commissions do not take character tags');
+  assert.doesNotMatch(container.innerHTML, /class="roster-tier-picker"/,
+    'weapon commissions do not take character tags');
 });

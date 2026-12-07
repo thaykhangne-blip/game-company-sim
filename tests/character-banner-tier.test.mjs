@@ -13,7 +13,7 @@ test('character banner tags are distinct from rarity; legacy heroes default to S
   assert.equal(characterBannerTier({ t:'4c', r:4, bannerTier:'limited' }), 'limited');
   assert.equal(characterBannerTier({ t:'5c', r:5, bannerTier:'special' }), 'special');
   assert.equal(characterBannerTier({ t:'5w', r:5, bannerTier:'special' }), null);
-  assert.equal(characterBannerTierLabel({ t:'5c', bannerTier:'special' }), 'Special (Archon-tier)');
+  assert.equal(characterBannerTierLabel({ t:'5c', bannerTier:'special' }), 'Special');
   assert.equal(characterBannerTierLabel({ t:'5c' }), 'Standard');
   assert.equal(characterBannerTierInfo({ t:'5c', bannerTier:'invalid' }).id, 'standard');
   assert.match(characterBannerTierBadge({ t:'5c', bannerTier:'special' }), /is-special/);

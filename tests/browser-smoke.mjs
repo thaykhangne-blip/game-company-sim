@@ -330,6 +330,35 @@ try {
   const bannerShot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/mobile-banner-calendar.png', Buffer.from(bannerShot.data, 'base64'));
+
+  // The hero creator shows direct radio tags, not a dropdown or separate box.
+  const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +
+    's.ph = 1; s.framework = {elements:["Fire"],roles:["Damage"],types:["Sword"],functions:["Damage"]};' +
+    'const cashBefore = s.cash, countBefore = s.items.length;' +
+    'window.addItem("5c"); const group = document.querySelector(".roster-tier-picker");' +
+    'if (!group) return { found:false, modal:document.querySelector("#md")?.textContent?.slice(0,150) };' +
+    'const options = [...group.querySelectorAll("input[type=radio]")].map(input=>input.value);' +
+    'const initial = group.querySelector("input:checked")?.value;' +
+    'group.querySelector("input[value=special]").click();' +
+    'return {found:true, options, initial, active:group.querySelector("input:checked")?.value,' +
+    'isRadioGroup:group.getAttribute("role")==="radiogroup",' +
+    'hasDropdown:!!document.querySelector("#r-banner-tier"),' +
+    'outerFrame:!!group.closest(".roster-banner-tier-field"),' +
+    'border:getComputedStyle(group.parentElement).borderTopWidth,' +
+    'hasArchon:document.querySelector("#roster-draft")?.textContent?.includes("Archon") || false,' +
+    'quoted:document.querySelector("#rq")?.textContent?.includes("Banner tag: Special"),' +
+    'untouched:s.cash===cashBefore && s.items.length===countBefore}; })()');
+  assert.equal(tierPicker.found, true, JSON.stringify(tierPicker));
+  assert.deepEqual(tierPicker.options, ['standard','limited','special']);
+  assert.equal(tierPicker.initial, 'standard');
+  assert.equal(tierPicker.active, 'special', 'tag click selects a single classification');
+  assert.equal(tierPicker.isRadioGroup, true, 'radio buttons share an accessible group');
+  assert.equal(tierPicker.hasDropdown, false);
+  assert.equal(tierPicker.outerFrame, false, 'classification uses the same field layout as other inputs');
+  assert.equal(tierPicker.border, '0px', 'extra field wrapper border was removed');
+  assert.equal(tierPicker.hasArchon, false);
+  assert.equal(tierPicker.quoted, true);
+  assert.equal(tierPicker.untouched, true, 'choosing a tag does not commission or spend anything');
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
