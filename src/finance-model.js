@@ -46,7 +46,7 @@ function migrateFinance(state) {
     // daily history must not be reconstructed from the annual total.
     const entries = finance.entries || [];
     const oldest = entries.length ? Math.min(...entries.map(entry => entry.day)) : state.d;
-    const coverage = entries.length >= LEDGER_LIMIT ? oldest + 1 : finance.sinceDay;
+    const coverage = entries.length >= LEDGER_LIMIT ? Math.min(state.d, oldest + 1) : finance.sinceDay;
     finance.revenueHistorySinceDay = Math.max(0, coverage);
     finance.revenueDays = {};
     for (const entry of entries) {
@@ -71,7 +71,7 @@ function validFinanceState(state) {
         f.revenueHistorySinceDay > state.d ||
         Object.keys(f.revenueDays).length > REVENUE_HISTORY_DAYS) return false;
     if (!Object.entries(f.revenueDays).every(([day, amount]) =>
-      /^(0|[1-9]\\d*)$/.test(day) && Number.isSafeInteger(Number(day)) &&
+      /^(0|[1-9][0-9]*)$/.test(day) && Number.isSafeInteger(Number(day)) &&
       Number(day) >= f.revenueHistorySinceDay && Number(day) <= state.d &&
       nonnegative(amount))) return false;
   }
