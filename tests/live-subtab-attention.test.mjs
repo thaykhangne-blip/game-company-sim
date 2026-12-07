@@ -43,7 +43,7 @@ test('Live Operations marks the specific subtabs with active unapproved producti
     assert.equal(marked(button(html, tab)), true, tab + ' has a red !');
     assert.match(button(html, tab), /aria-label="[^"]+ awaiting design approval"/);
   }
-  for (const tab of ['overview','releases','banners','qa'])
+  for (const tab of ['overview','releases','banners'])
     assert.equal(marked(button(html, tab)), false, tab + ' has no unrelated warning');
   R();
   assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
@@ -69,10 +69,10 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   let alerts = liveAttentionTabs(state);
   assert.ok(alerts.releases.some(message => /set the release week/.test(message)));
   assert.ok(alerts.banners.some(message => /banner lineup/.test(message)));
-  assert.equal(alerts.qa, undefined, 'passed QA does not display a QA warning');
+  assert.equal(alerts.qa, undefined, 'QA no longer has a separate tab');
   assert.equal(marked(button(liveScreen(), 'releases')), true);
   assert.equal(marked(button(liveScreen(), 'banners')), true);
-  assert.equal(marked(button(liveScreen(), 'qa')), false);
+  assert.doesNotMatch(liveScreen(), /onclick="selectLiveTab\('qa'\)"/);
   assert.match(button(liveScreen(), 'banners'), /Complete and link|complete and link/);
 
   plan.bannerChoice = false;
@@ -89,12 +89,14 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   const passedQA = structuredClone(plan.qa);
   plan.qa.status = 'idle'; plan.status = 'draft';
   alerts = liveAttentionTabs(state);
-  assert.ok(alerts.qa.some(message => /start Release QA/.test(message)));
+  assert.ok(alerts.releases.some(message => /start Release QA/.test(message)));
   assert.equal(alerts.banners, undefined);
-  assert.equal(marked(button(liveScreen(), 'qa')), true);
+  assert.equal(marked(button(liveScreen(), 'releases')), true);
+  assert.match(liveScreen(), /data-release-plan-qa="/);
+  assert.match(liveScreen(), /QA approval pending/);
   const started = startReleaseQA(state, plan.id);
   assert.equal(started.ok, true, started.error);
-  assert.equal(liveAttentionTabs(state).qa, undefined, 'running QA has no unhandled start action');
+  assert.equal(liveAttentionTabs(state).releases?.some(message => /start Release QA/.test(message)), false, 'running QA has no unhandled start action');
   delete state.jobs['releaseqa:' + plan.id];
   plan.qa = passedQA;
   plan.status = 'ready';
