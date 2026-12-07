@@ -2,6 +2,7 @@ import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES, LIVE_FEATURES } from './
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
+import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
@@ -213,7 +214,7 @@ function week(){
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
  for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', $'+employee.salary+' per week.');
- if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, pick pre-launch marketing and complete at least one roster member.');
+ if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;
