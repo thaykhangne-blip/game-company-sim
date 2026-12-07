@@ -26,6 +26,7 @@ const PRODUCTION_ROLES = STAFF_ROLES.filter(role => role.production).map(role =>
 const FIRST_NAMES = ['Mina', 'Kai', 'Rin', 'Sora', 'Theo', 'Ada', 'Lena', 'Noah', 'Jun', 'Iris', 'Ari', 'Niko', 'Eli', 'Maya'];
 const LAST_NAMES = ['Vale', 'Rowan', 'Aster', 'Reed', 'Park', 'Lin', 'Hart', 'Mori', 'Stone', 'Quinn', 'Wren', 'Lane', 'Lake', 'Moon'];
 const MAX_PROFILES = 1000;
+const MAX_GAME_ADVISORS = 1;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const positive = value => Number.isSafeInteger(value) && value > 0;
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
@@ -41,6 +42,7 @@ const rounded = value => Number(value.toFixed(6));
 const error = message => ({ ok: false, error: message });
 const officeLevel = staff => staff.facilities.office;
 const roleLimit = staff => 5 + 2 * officeLevel(staff);
+const hiringRoleLimit = (staff, role) => role === 'advisor' ? MAX_GAME_ADVISORS : roleLimit(staff);
 const headcountLimit = staff => 20 + 8 * officeLevel(staff);
 const trainingSlots = staff => 1 + staff.facilities.training;
 const activeTraining = employee => record(employee.training);
@@ -144,8 +146,10 @@ function refreshCandidates(state, random) {
 
 function hiringError(state, staff, role, fee) {
   if (!roleOf(role)) return 'Choose a valid staff role.';
+  if (role === 'advisor' && staff.employees.some(employee => employee.role === 'advisor'))
+    return 'Only one Game advisor can be hired. Dismiss the current advisor before recruiting another.';
   if (staff.employees.length >= headcountLimit(staff)) return 'The studio is full. Upgrade the office to add staff places.';
-  if (staff.employees.filter(employee => employee.role === role).length >= roleLimit(staff)) return 'This role has reached its limit. Upgrade the office to hire more.';
+  if (staff.employees.filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role)) return 'This role has reached its limit. Upgrade the office to hire more.';
   if (!finite(state.cash) || state.cash < fee) return 'There is not enough cash to pay this recruitment fee.';
   if (!positive(staff.nextEmployeeId) || !Number.isSafeInteger(staff.nextEmployeeId + 1)) return 'No more employee IDs are available.';
   return '';
@@ -393,6 +397,6 @@ function validStaffState(state) {
   return PRODUCTION_ROLES.every(role => state.st[role] === staff.employees.filter(employee => employee.role === role).length);
 }
 
-export { STAFF_ROLES, FACILITIES, salaryFor, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
+export { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, salaryFor, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
   hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
   facilityUpgradeQuote, upgradeFacility, roleCapacity, staffPayroll, staffEffects, staffSummary };
