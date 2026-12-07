@@ -1,10 +1,11 @@
 import { runtime } from './state.js';
 import { inlineAdvisor } from './advisor-ui.js';
+import { financeLiveReport } from './finance-live-report.js';
 import { esc, $f } from './utils.js';
 import { YEAR_DAYS, MONTH_DAYS, SAVINGS_APR, dayYear, gameDate,
   financeYear, financeLifetime, financePeriod } from './finance-model.js';
 
-const FINANCE_TABS = [['overview', 'Overview'], ['ledger', 'Transactions'], ['annual', 'Annual reports']];
+const FINANCE_TABS = [['overview', 'Overview'], ['live', 'Live Report'], ['ledger', 'Transactions'], ['annual', 'Annual reports']];
 const safe = value => Number.isFinite(value) ? value : 0;
 const fmt = value => $f(safe(value));
 const signed = value => (value >= 0 ? '+' : '−') + $f(Math.abs(value));
@@ -137,7 +138,7 @@ function financeScreen() {
   return '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
     '<p class="mu">Revenue, costs, profit, losses and interest — all in one place.</p></div></header>' +
     nav + '<div class="finance-screen">' +
-    (selected === 'ledger' ? financeLedger(state) :
+    (selected === 'live' ? financeLiveReport(state) : selected === 'ledger' ? financeLedger(state) :
       selected === 'annual' ? financeAnnual(state) : financeSummary(state)) + '</div>';
 }
 export { FINANCE_TABS, financeScreen, financeSummary, financeLedger, financeAnnual };
