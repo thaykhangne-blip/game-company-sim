@@ -297,8 +297,8 @@ test('facility screens expose actual immediate benefits, rising prices, upkeep a
   assert.match(html, /Studio office/);
   assert.match(html, /Training room/);
   assert.match(html, /QA lab/);
-  assert.match(html, /20 total staff places · 5 staff per role/);
-  assert.match(html, /28 total staff places · 7 staff per role/);
+  assert.match(html, /20 total staff places · 5 per standard role · 1 Game advisor/);
+  assert.match(html, /28 total staff places · 7 per standard role · 1 Game advisor/);
   assert.match(html, /\$25,000/);
   assert.match(html, /\$18,000/);
   assert.match(html, /\$22,000/);
