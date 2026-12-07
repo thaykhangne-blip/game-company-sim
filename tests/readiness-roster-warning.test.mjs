@@ -45,7 +45,8 @@ test('Post-production Roster warning remains until launch counts are complete, t
   assert.match(button, /readiness-circle-alert/);
   assert.match(button, /5★ characters 3\/3 · 4★ characters 0\/5/);
   state.ph = 3;
-  button = rosterButton(developmentScreen());
-  assert.doesNotMatch(button, /has-pending|readiness-circle-alert/,
-    'the original launch requirements are not re-enforced during live updates');
+  const archive = developmentScreen();
+  assert.match(archive, /Development archive/);
+  assert.doesNotMatch(archive, /data-readiness-tab="roster"|readiness-circle-alert/,
+    'original launch warnings are not rendered in the post-launch Development archive');
 });
