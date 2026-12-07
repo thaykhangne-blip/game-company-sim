@@ -1,3 +1,4 @@
+import { developmentCost } from '../src/development-costs.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RO } from '../src/config.js';
@@ -38,7 +39,7 @@ test('all eight selected approaches and delivery priorities retain their exact e
   const expectedExtra = picks.reduce((sum, pick, index) => sum +
     ROSTER_PIPELINES.character[index].options.find(option => option.id === pick.optionId).cost +
     ROSTER_PRIORITIES.find(priority => priority.id === pick.priorityId).cost, 0);
-  assert.equal(quote.extraCost, expectedExtra);
+  assert.equal(quote.extraCost, developmentCost(null, expectedExtra));
   assert.deepEqual(quote.job.stages.map(stage => stage.design), picks);
   assert.equal(quote.job.stages[0].cost, quote.summary[0].price);
   assert.ok(quote.job.stages.every(stage => stage.approved));
@@ -79,7 +80,7 @@ test('four- and five-star weapon commissions preapprove all six stages using the
     choices[2] = { optionId: ROSTER_PIPELINES.weapon[2].options[4].id,
       priorityId: 'quality-focus' };
     const custom = quoteRosterCommissionPlan(item, choices);
-    assert.equal(custom.extraCost, ROSTER_PIPELINES.weapon[2].options[4].cost + 500);
+    assert.equal(custom.extraCost, developmentCost(null, ROSTER_PIPELINES.weapon[2].options[4].cost + 500));
     assert.equal(custom.job.stages[2].design.optionId, choices[2].optionId);
     assert.ok(custom.work > 0);
     assert.equal(stageEditStatus(custom.job, 1).editable, false);
