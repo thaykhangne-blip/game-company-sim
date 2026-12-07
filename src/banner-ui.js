@@ -266,10 +266,11 @@ function bannerScreen() {
   const planning = bannerPlanningStatus(state), live = activeBanners(state);
   const banners = [...state.bans].sort((a, b) => a.s - b.s || a.id - b.id);
   const notice = state.ph === 2 ? '<p>Plan your launch lineup before release. Banners are optional: your game can launch with an empty lineup.</p>' :
-    '<p>Plan banner changes while an update, roster project or aspect improvement is in development. Existing banners continue running when the planning window closes.</p>';
+    '<p>New release banners unlock only after the update passes Release QA and you choose Yes to include banners in Release Planner. Existing live banners continue running.</p>';
   const gate = planning.editable ? '' :
-    '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="selectDevelopmentTab(\'' +
-    (state.ph === 2 ? 'overview' : 'updates') + '\')">' + (state.ph === 2 ? 'Set launch date in Overview' : 'Open Updates') + '</button></div>';
+    '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
+    (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
+    (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
   return releaseBannerChecklist(state) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Permanent pools and timed character, weapon and beginner banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
