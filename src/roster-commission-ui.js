@@ -22,6 +22,14 @@ function rosterCommissionSection(kind = 'character', key = kind) {
       'when you commission; you will not need to open Configure Stage at every step.</p>' +
     '<p class="config-caption">Upgrades cost extra today, but production still moves through each stage ' +
       'in order and must pass quality checks. You may revise the active unfinished stage later.</p>' +
+    '<div class="roster-commission-presets"><label for="' + plan.prefix + '-plan-preset">' +
+    '<b>Quick setup — apply to all ' + count + ' stages</b>' +
+    '<select id="' + plan.prefix + '-plan-preset" onchange="applyRosterCommissionPreset(\'' + key + '\', this.value)">' +
+    '<option value="balanced">Balanced (included, no extra cost)</option>' +
+    '<option value="quality">Better gameplay &amp; polish</option>' +
+    '<option value="collector">More collectible</option>' +
+    '<option value="fast">Finish sooner</option></select></label>' +
+    '<small>Start with one preset, then open any step below to customize it.</small></div>' +
     '<div class="roster-commission-steps">' +
     stages.map((stage, index) => {
       const option = stage.options[0];
