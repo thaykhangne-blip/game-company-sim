@@ -80,7 +80,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
-  if (!['day', 'month', 'year'].includes(state.ui.financeRevenueView)) state.ui.financeRevenueView = 'day';
+  if (state.ui.financeRevenueView != null && !['day', 'month', 'year'].includes(state.ui.financeRevenueView)) delete state.ui.financeRevenueView;
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
   if (!Number.isSafeInteger(state.ui.marketRankingYear) || state.ui.marketRankingYear < 1) state.ui.marketRankingYear = Math.floor((state.d || 0) / 336) + 1;
