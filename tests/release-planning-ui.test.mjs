@@ -105,7 +105,7 @@ test('release planner has a prelaunch explanation and renders live readiness wit
   content(state, 2, true);
   const before = structuredClone(state);
   const html = releasePlannerScreen();
-  assert.match(html, /Draft a release/);
+  assert.match(html, /Create new update/);
   assert.match(html, /Ready and unassigned/);
   assert.match(html, /publish explicitly/);
   assert.deepEqual(state, before);
@@ -253,7 +253,7 @@ test('selecting Yes redirects to Banners and requires a linked lineup before pub
   assert.equal(chooseReleaseBanners(release.id, true), false, 'cannot opt into release banners before QA');
   passQA(state, release);
   assert.equal(chooseReleaseBanners(release.id, true), true);
-  assert.equal(state.ui.liveTab, 'banners', 'Yes navigates directly to Banners');
+  assert.equal(state.ui.liveTab, 'banners', 'Yes navigates to the dedicated Banners tab');
   assert.equal(state.ui.releaseBannerPlanId, release.id);
   assert.match(fields.get('#main').innerHTML, /Banner setup.*Required/);
   assert.match(releaseBannerChecklist(state), /Link to release/);

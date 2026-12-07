@@ -114,7 +114,9 @@ function availableReleaseContent(state) {
 
 // Version numbers are created by the game from the packaged content at
 // publication, so drafts cannot reserve/collide on a number ahead of time.
-function previewReleaseVersion(state, keys) {
+function previewReleaseVersion(state, keys, updateKind = null) {
+  if (updateKind === 'hotfix') return nextVersion(state, 'patch');
+  if (updateKind === 'major') return nextVersion(state, 'event');
   const catalog = availableReleaseContent(state);
   const entries = (Array.isArray(keys) ? keys : []).map(key => catalog.find(item => item.key === key)).filter(Boolean);
   const kind = entries.find(item => !['patch', 'improvement'].includes(item.type))?.type || 'patch';
@@ -196,7 +198,8 @@ function releaseReadiness(state, idOrPlan) {
     baseNeed: scope.baseNeed, workMultiplier: scope.workMultiplier, sources: [...scope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
   const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
-  const reason = missing.length ? 'Selected content is unavailable. Edit the release package.' :
+  const reason = !plan.contentKeys.length ? 'Add at least one content pipeline to this update before starting Release QA.' :
+    missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
         bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
@@ -258,9 +261,16 @@ function saveReleasePlan(state, input, editId) {
     return fail('Choose whether to host a livestream.');
   if (input.bannerChoice !== undefined && input.bannerChoice !== null && typeof input.bannerChoice !== 'boolean')
     return fail('Choose Yes or No for release banners.');
+  if (input.updateKind !== undefined && input.updateKind !== null && !['hotfix', 'major'].includes(input.updateKind))
+    return fail('Choose a small hotfix or major update.');
+  if (plan?.updateKind && input.updateKind !== undefined && input.updateKind !== plan.updateKind)
+    return fail('The update type is fixed when the update is created.');
 
   const keys = input.contentKeys;
-  if (!Array.isArray(keys) || !keys.length || !keys.every(validContentKey) || !unique(keys))
+  const updateKind = plan?.updateKind || input.updateKind || null;
+  const draftShell = updateKind !== null && Array.isArray(keys) && keys.length === 0;
+  if (!Array.isArray(keys) || (!keys.length && !draftShell) ||
+      !keys.every(validContentKey) || !unique(keys))
     return fail('Select at least one unique content pipeline.');
   const sameContent = !!plan && sameSet(keys, plan.contentKeys);
   const scopeChanged = !!plan && !sameContent;
@@ -329,7 +339,7 @@ function saveReleasePlan(state, input, editId) {
     }
   }
   Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
-    livestream, bannerChoice, contentKeys: [...keys], bannerIds: [...ids],
+    livestream, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}), bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
   if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
@@ -337,6 +347,16 @@ function saveReleasePlan(state, input, editId) {
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   if (state.jobs[qaKey(saved.id)]) state.jobs[qaKey(saved.id)].lb = 'Release QA: ' + saved.name;
   return { ok: true, plan: saved };
+}
+
+// A new version is named and its increment selected BEFORE any development.
+// Empty content is allowed only for this explicit draft shell; it cannot enter
+// QA or be published until at least one real pipeline is assigned and finished.
+function createUpdatePlan(state, name, updateKind) {
+  if (!['hotfix', 'major'].includes(updateKind))
+    return fail('Choose a small hotfix or a major update.');
+  return saveReleasePlan(state, { name, notes: '', contentKeys: [],
+    updateKind, targetWeek: null });
 }
 
 function setReleaseBannerChoice(state, id, includeBanners) {
@@ -462,6 +482,7 @@ function publishReleasePlan(state, id) {
   // 1,200-character editor value by splitting it into bounded ledger entries.
   const notes = plan.notes.trim() ? plan.notes.match(/[\s\S]{1,300}/g) : delivered.map(item => item.name);
   const release = recordRelease(state, { key: 'plan:' + id, type, name: plan.name, notes,
+    updateKind: plan.updateKind || undefined,
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
@@ -508,7 +529,10 @@ function validReleasePlanningState(state) {
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
-        !Array.isArray(plan.contentKeys) || !plan.contentKeys.length || !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
+        (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
+        !Array.isArray(plan.contentKeys) ||
+        (!plan.contentKeys.length && !(plan.updateKind && ['draft','cancelled'].includes(plan.status))) ||
+        !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||
         !(plan.targetWeek === null || positive(plan.targetWeek)) || !integer(plan.createdDay) ||
@@ -535,7 +559,7 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan,
+export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };

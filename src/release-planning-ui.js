@@ -26,7 +26,8 @@ let releaseModalSession = null;
 let releaseModalSequence = 0;
 
 function contentRoute(content) {
-  return content.itemId ? 'roster' : ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(content.aspect) ? content.aspect : 'updates';
+  return content.itemId ? 'roster' : content.aspect ? 'improvements' :
+    content.type === 'event' ? 'events' : 'features';
 }
 
 function contentSummary(content, key = '') {
@@ -35,7 +36,7 @@ function contentSummary(content, key = '') {
     (complete ? 'ok' : 'mu') + '">' + (complete ? 'Production complete' : work(content.prog) + ' / ' + work(content.need) + ' work points') + '</span></div>' +
     bars(complete ? 1 : content.prog, complete ? 1 : content.need, key) + '<small>' + esc(CONTENT_TYPES[content.type] || 'Content') +
     (complete ? ' · held for publication' : ' · ' + work(content.remaining) + ' work points remain') + '</small>' +
-    (!complete ? '<button class="bt" onclick="selectDevelopmentTab(\'' + contentRoute(content) + '\')">Open production</button>' : '') + '</div>';
+    (!complete ? '<button class="bt" onclick="selectLiveTab(\'' + contentRoute(content) + '\')">Open production</button>' : '') + '</div>';
 }
 
 function planCard(plan) {
@@ -45,13 +46,13 @@ function planCard(plan) {
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
-  const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys);
+  const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind);
   const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Release plan #' + plan.id +
-    ' · v' + esc(plannedVersion) + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
+    ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
     '<div class="release-plan-meta"><span>' + content.filter(item => item.ready).length + ' / ' + plan.contentKeys.length + ' content items ready</span><span>' +
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ? 'Release week ' + plan.targetWeek : 'Release week not set') + '</span></div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
@@ -123,16 +124,15 @@ function releasePlannerScreen() {
   const available = availableReleaseContent(state), free = available.filter(content => content.reservedBy == null);
   const plans = plansOf(state), active = plans.filter(activePlan), published = plans.filter(plan => plan.status === 'published').slice().reverse();
   return '<section class="release-planner"><div class="c"><div class="workspace-header"><div><h2>Release planner</h2><p class="mu">Current version ' +
-    esc(currentGameVersion(state)) + ' · package content, complete QA, and publish your next version.</p></div><button class="bt on" onclick="openReleasePlanEditor()"' +
-    (free.length ? '' : ' disabled') + '>Draft a release</button></div><div class="workspace-stats"><div><span class="mu">Active plans</span><b>' + active.length +
+    esc(currentGameVersion(state)) + ' · commission work, complete QA, and publish your next version.</p></div><button class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button></div><div class="workspace-stats"><div><span class="mu">Active plans</span><b>' + active.length +
     '</b></div><div><span class="mu">Available content</span><b>' + free.length + '</b></div><div><span class="mu">Ready and unassigned</span><b>' +
-    free.filter(content => content.ready).length + '</b></div></div><p class="mu">Build patches, chapters, features, roster or improvements, then package any combination into the next automatically numbered version. Completed content waits for publication. '
+    free.filter(content => content.ready).length + '</b></div></div><p class="mu">First create a named Hotfix or Major update. Commission work in the dedicated Live tabs and package the finished content. '
     + 'Pass the release QA gate, choose a week, then publish explicitly when that week arrives. Linked banners move with the release.</p>' +
     (!free.length ? '<p class="mu">' + (available.length ? 'All available content is already reserved. Edit an active plan, or start another project below.' :
-      'Start a live project below, in Roster or in an aspect’s sub-tab to make content available for a release.') + '</p>' : '') +
+      'Develop work under Features, Roster, Improvements or Events to make content available for a release.') + '</p>' : '') +
     (state.ui?.releasePlanError ? '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
     (state.ui?.releasePlanMessage ? '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') + '</div>' +
-    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active release plan</h3><p>Choose available content to prepare a release. Drafting a plan preserves its current production progress.</p></div>') +
+    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Choose Create new update in Overview to name and classify your next version, then plan it here.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.</small>' +
@@ -210,7 +210,7 @@ function openReleasePlanEditor(id, selectedKey) {
   }).join('');
   const body = releasePackageEditor({
     plan, token: session.token, refresh, contentOptions,
-    version: previewReleaseVersion(state, selected)
+    version: previewReleaseVersion(state, selected, plan?.updateKind)
   });
   modal(plan ? 'Edit release plan' : 'Draft a release', body, [['Save draft', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
@@ -230,7 +230,7 @@ function refreshReleasePlanEditor(token) {
   const qaReset = !!session.plan && !sameSelection(draft.contentKeys, session.plan.contentKeys);
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
-  const version = previewReleaseVersion(runtime.S, draft.contentKeys);
+  const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
   const preview = $('#release-plan-preview');

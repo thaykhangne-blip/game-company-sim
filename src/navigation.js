@@ -8,7 +8,8 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'projects', 'roster', 'releases', 'banners', 'history'];
+const LIVE_TAB_IDS = ['overview', 'releases', 'features', 'roster', 'improvements', 'events', 'banners', 'qa'];
+const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
@@ -55,7 +56,7 @@ function route(key) {
     { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
   if (key === 'feed') return { tab: 'social' };
-  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'projects' } :
+  if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'features' } :
     { tab: 'dev', devTab: 'updates' };
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };
 }
@@ -76,7 +77,8 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
-  state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(state.ui.liveTab) ? state.ui.liveTab : 'overview');
+  const savedLiveTab = legacyLiveTab(state.ui.liveTab);
+  state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
@@ -88,12 +90,12 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (state.ph === 3 && state.ui.tab === 'dev' &&
       ['live', 'updates', 'banners', 'roster'].includes(legacyDevTab)) {
     const old = legacyDevTab;
-    state.ui.liveTab = old === 'updates' ? 'projects' : old === 'banners' ? 'banners' :
+    state.ui.liveTab = old === 'updates' ? 'features' : old === 'banners' ? 'banners' :
       old === 'roster' ? 'roster' : state.ui.liveTab;
     state.ui.tab = 'live';
     state.ui.devTab = 'overview';
   }
-  if (state.ui.liveTab === 'health') state.ui.liveTab = 'overview';
+
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
   return state.ui;
@@ -123,7 +125,9 @@ function selectDevelopmentTab(key) {
       return selectTab('dev');
     }
     return selectLiveTab(destination === 'roster' ? 'roster' :
-      destination === 'banners' ? 'banners' : 'projects');
+      destination === 'banners' ? 'banners' :
+        ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
+          'improvements' : 'features');
   }
   ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === destination) ? destination : 'overview';
   selectTab('dev');
@@ -137,7 +141,8 @@ function selectSocialTab(key) {
 
 function selectLiveTab(key) {
   const ui = normalizeNavigation();
-  ui.liveTab = LIVE_TAB_IDS.includes(key) ? key : 'overview';
+  const next = legacyLiveTab(key);
+  ui.liveTab = LIVE_TAB_IDS.includes(next) ? next : 'overview';
   selectTab('live');
 }
 function selectFinanceTab(key) {
