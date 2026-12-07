@@ -691,3 +691,35 @@
 .roster-signature-feature b{font-size:12px}
 .roster-signature-feature small{font-size:11px;color:var(--mu);line-height:1.4}
 @media(max-width:600px){.roster-signature-details{padding:10px}}
+
+
+/* v0.9.3 — In-game studio advisor: consultation is optional and never pays for a choice. */
+.advisor-toolbar,.advisor-inline{border:1px solid var(--pn2);border-radius:13px;
+  background:color-mix(in srgb,var(--brand) 9%,var(--pn));margin:14px 0;padding:12px 14px}
+.advisor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.advisor-toolbar>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.advisor-toolbar strong{font-size:13px}
+.advisor-toolbar small{font-size:11px;color:var(--mu);line-height:1.5}
+.advisor-toolbar>.bt{flex-shrink:0}
+.advisor-inline{margin:10px 0}
+.advisor-mini{margin:6px 0 12px}
+.advisor-call{border:1px solid var(--brand)!important;
+  background:color-mix(in srgb,var(--brand) 14%,var(--pn))!important}
+.advisor-call:hover,.advisor-call:focus-visible{
+  background:color-mix(in srgb,var(--brand) 26%,var(--pn))!important}
+.advisor-result:empty{display:none}
+.advisor-result:not(:empty){margin:10px 0}
+.advisor-advice{border:1px solid var(--pn2);border-radius:13px;
+  background:var(--pn);padding:14px;font-size:13px;line-height:1.55}
+.advisor-advice-head{display:flex;flex-direction:column;gap:4px}
+.advisor-advice-head>b{font-size:15px}
+.advisor-advice-head>small{color:var(--mu);font-size:11px}
+.advisor-advice p{margin:9px 0}
+.advisor-advice .advisor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:13px}
+.advisor-advice .advisor-actions>.mu{font-size:11px;line-height:1.5;max-width:390px}
+.roster-commission-presets .advisor-mini{margin:0 0 6px}
+.roster-commission-fields .advisor-mini{margin:0}
+@media(max-width:600px){.advisor-toolbar{align-items:flex-start;flex-direction:column}
+.advisor-toolbar>.bt{align-self:stretch}
+.advisor-advice{padding:11px}}
+@media(prefers-reduced-motion:reduce){.advisor-call{transition:none!important}}

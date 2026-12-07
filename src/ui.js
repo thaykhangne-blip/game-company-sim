@@ -11,7 +11,7 @@ import { designImpactCard, stageDesignSummary } from './design-ui.js';
 import { rosterCatalog, rosterProgress } from './roster-production.js';
 import { rosterCard, rosterStageSummary } from './roster-production-ui.js';
 import { stageEditStatus } from './stage-edit.js';
-import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab, pendingDesignTabs } from './navigation.js';
+import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab, selectDevelopmentTab, pendingDesignTabs } from './navigation.js';
 import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
 import { trainingScreen } from './training-ui.js';
@@ -19,6 +19,7 @@ import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
+import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
@@ -61,11 +62,12 @@ function stageView(job, key) {
   }).join('') + '</div>';
 }
 function modal(title, body, buttons, className = '') {
+  const advisorContext = advisorModalContext(body);
   runtime.MB = buttons.map(item => item[1]);
   runtime.modalOpen = true;
   $('#md').hidden = false;
   $('#md').innerHTML = '<div class="' + esc(className) + '" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
-    '<h2 id="modal-title" style="margin-top:0">' + title + '</h2><div>' + body + '</div><p class="modal-actions">' +
+    '<h2 id="modal-title" style="margin-top:0">' + title + '</h2>' + (advisorContext ? advisorToolbar(advisorContext) : '') + '<div>' + body + '</div><p class="modal-actions">' +
     buttons.map((item, index) => '<button class="bt" onclick="mc(' + index + ')">' + item[0] + '</button>').join('') + '</p></div>';
 }
 function mc(index) {
@@ -185,7 +187,7 @@ function team() {
 function invCard(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
   return '<div class="c"><h3>Investment plan</h3><p class="mu">Higher investment raises potential quality and adds development work. Choose each aspect’s budget before production begins.</p>' +
-    selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span><div class="investment-options">' +
+    selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span>' + (runtime.S.ph === 0 ? inlineAdvisor('investment', key) : '') + '<div class="investment-options">' +
       INV.map((level, index) => '<button class="bt ' + (runtime.S.inv[key] === index ? 'on' : '') + '" aria-pressed="' + (runtime.S.inv[key] === index) +
         '" onclick="runtime.S.inv[\'' + key + '\']=' + index + ';R();hud()" ' + (runtime.S.ph ? 'disabled' : '') + '>' + level[0] +
         '<span>' + (level[1] ? $f(level[1]) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
@@ -220,8 +222,8 @@ function aspectContent(aspect) {
 }
 function aspects(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
-  return (aspectKey === 'story' && runtime.S.ph === 0 ? '<section class="c"><h3>Choose your world theme</h3><p class="mu">Choose the setting for your gacha RPG before production begins. The theme affects launch audience fit and locks when production starts.</p>' + conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</section>' : '') +
-    (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
+  return (aspectKey === 'story' && runtime.S.ph === 0 ? '<section class="c"><h3>Choose your world theme</h3><p class="mu">Choose the setting for your gacha RPG before production begins. The theme affects launch audience fit and locks when production starts.</p>' + inlineAdvisor('theme') + conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</section>' : '') +
+    (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + inlineAdvisor('mechanics') + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
     (aspectKey ? '' : gachaCard()) + selected.map(aspectContent).join('');
 }
 function pendingMark(count) {
@@ -354,7 +356,7 @@ function readinessBoard() {
   const summary = readinessSnapshot(runtime.S);
   return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
-    '<p class="mu">Choose a progress circle to open that Development sub-tab. Each percentage shows the work or planning completed in that area.</p></div>' +
+    '<p class="mu">Choose a progress circle to open its area. During post-production, the QA circle opens final testing in Overview.</p></div>' +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
@@ -366,7 +368,8 @@ function readinessBoard() {
         (tile.required ? '. Required area.' : '. Optional or later area.') + ' Open ' + tile.label + '.';
       return '<button type="button" class="' + classes + '" data-readiness-tab="' + esc(tile.id) +
         '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
-        '%" aria-label="' + esc(accessible) + '" onclick="selectDevelopmentTab(\'' + tile.id + '\')">' +
+        '%" aria-label="' + esc(accessible) + '" onclick="' + (tile.destination === 'overview:qa' ? 'openReadinessQA()' :
+          'selectDevelopmentTab(\'' + tile.id + '\')') + '">' +
         '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
         tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
         tile.icon + '</span> ' + esc(tile.label) + '</span>' +
@@ -378,6 +381,17 @@ function readinessBoard() {
       ' active design approval' + (summary.pendingCount === 1 ? '' : 's') +
       ' required. Open the marked circle to configure the current stage.</p>' : '') + '</section>';
 }
+function openReadinessQA() {
+  if (runtime.S.ph !== 2) return false;
+  // Navigate first; rendering the Overview creates the live QA section.
+  selectDevelopmentTab('overview');
+  const section = document.querySelector?.('[data-overview-section="launch-qa"]');
+  section?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  const drawer = section?.querySelector?.('details[data-detail-key="overview:qa"]');
+  if (drawer && !runtime.S.qa) drawer.open = true;
+  return true;
+}
+
 function readinessCheck(label, done, note, tab = null) {
   return '<div class="readiness-check"><span class="readiness-check-icon ' +
     (done ? 'is-ready' : 'needs-work') + '" aria-hidden="true">' + (done ? '✓' : '○') +
@@ -535,7 +549,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.0 · Studio management expansion</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.3 · Update packages & studio advisors</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -601,4 +615,4 @@ setNavigationRenderer(() => {
   if (main) main.scrollTop = 0;
 });
 
-export { stageView, modal, mc, mclose, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentScreen, V, TABS, splash, R };
+export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentScreen, V, TABS, splash, R };

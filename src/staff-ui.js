@@ -45,6 +45,9 @@ function roleCards(summary) {
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
       const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
+        role.id === 'advisor' ? (employed ?
+          'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
+          ' / 5 · train for better judgement' : 'Hire to unlock design and strategy recommendations') :
         '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition (30% cap)';
       return '<article class="role-capacity-card" aria-label="' + esc(role.name) + ': ' + employed + ' of ' + limit +
         ' employees, ' + fill + '% filled">' +
@@ -57,13 +60,15 @@ function roleCards(summary) {
         '<h4>' + esc(role.name) + '</h4><p class="role-capacity-impact">' + esc(impact) +
         '</p></article>';
     }).join('') + '</div>' +
-    '<p class="mu">Staff limits increase with office upgrades. Production roles share their weekly capacity across active jobs; operations and marketing provide live business benefits. Training temporarily halves their contribution.</p></section>';
+    '<p class="mu">Staff limits increase with office upgrades. Production roles share weekly capacity; operations and marketing provide live business benefits. Advisors give optional recommendations across configuration screens. Training temporarily reduces staff contribution and advisor reliability.</p></section>';
 }
 
 function employeeContribution(employee) {
   const factor = employee.training ? .5 : 1;
   if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' work points / week';
   if (employee.role === 'ops') return count(2 * employee.skill * factor, 2) + '% server-cost saving before team cap';
+  if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
+    (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');
   return '+' + count(1.5 * employee.skill * factor, 2) + '% player acquisition before team cap';
 }
 

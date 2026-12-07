@@ -5,6 +5,7 @@ import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from '.
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
+import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 
 const UPDATE_DESCRIPTIONS = {
@@ -78,12 +79,12 @@ function updatesScreen({ includePlans = true } = {}) {
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterAllowed = canDevelopLive(state, 'roster');
-  return header + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
+  return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
-    '<button class="bt" onclick="selectSocialTab(\'history\')">Version history</button>' +
+    '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +

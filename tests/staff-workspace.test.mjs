@@ -61,7 +61,7 @@ test('HR remembers its sub-tab across workspaces and save reloads', t => {
   selectTab('dev');
   assert.equal(state.ui.devTab, 'audio');
   selectTab('social');
-  assert.equal(state.ui.socialTab, 'history');
+  assert.equal(state.ui.socialTab, 'reviews');
   selectTab('training');
   assert.equal(state.ui.trainingTab, 'staff');
   selectTrainingTab('facilities');

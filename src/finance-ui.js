@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { inlineAdvisor } from './advisor-ui.js';
 import { esc, $f } from './utils.js';
 import { YEAR_DAYS, MONTH_DAYS, SAVINGS_APR, dayYear, gameDate,
   financeYear, financeLifetime, financePeriod } from './finance-model.js';
@@ -72,7 +73,7 @@ function financeSavings(state) {
     '<div class="finance-pair"><span>Money in reserve</span><b>' + fmt(reserve) +
     '</b></div><div class="finance-pair"><span>Estimated next weekly interest</span><b>' +
     fmt(reserve * SAVINGS_APR / (YEAR_DAYS / 7)) +
-    '</b></div><div class="finance-savings-form">' +
+    '</b></div>' + inlineAdvisor('savings') + '<div class="finance-savings-form">' +
     '<label for="finance-amount">Transfer amount ($)</label><input id="finance-amount" type="number" min="0.01" step="0.01" placeholder="e.g. 50000" ' +
     (state.g ? '' : 'disabled ') + '>' +
     '<div class="workspace-actions"><button type="button" class="bt on" onclick="transferStudioSavings(\'deposit\')"' +

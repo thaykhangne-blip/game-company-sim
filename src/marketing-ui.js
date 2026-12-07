@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign, commitMarketingCampaign, marketingSummary } from './marketing.js';
 import { R, hud } from './ui.js';
+import { inlineAdvisor } from './advisor-ui.js';
 
 const count = value => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
@@ -23,6 +24,7 @@ function marketingScreen() {
   }
   if (state.ph !== 2) return '<section class="c"><h3>Launch marketing</h3><p class="mu">Campaign selection opens in post-production. Completed game quality, theme and available roster breadth determine each package’s audience fit.</p></section>';
   return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3><p class="mu">Predefined audience, creative and channel packages. Prices and audience fit are fictional game presets.</p></div></div>' +
+    inlineAdvisor('marketing') +
     (state.ui?.marketingError ? '<p class="bad" role="alert">' + esc(state.ui.marketingError) + '</p>' : '') +
     '<p>Review the completed game and roster before committing. Each package is paid once; its quoted reach and fit are saved for launch.</p><div class="workspace-grid">' +
     MARKETING_CAMPAIGNS.map(campaign => {

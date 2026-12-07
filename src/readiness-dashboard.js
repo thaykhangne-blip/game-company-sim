@@ -73,26 +73,23 @@ function readinessSnapshot(state) {
   tiles.push({ id: 'roster', label: 'Roster', icon: '🧑‍🎤', required: phase !== 0,
     ...rosterValue, pending: pending.roster || 0 });
 
+  // Final launch QA is a required circle only during post-production.
+  // It is hidden in pre-production/production and once the title goes live.
+  if (phase === 2) {
+    const qaJob = jobs.qa;
+    const result = state.qa ? { percent: 100, status: 'Final QA passed' } :
+      qaJob ? (qaJob.prog >= qaJob.need ? { percent: 99, status: 'Awaiting final QA pass' } :
+        jobTile(qaJob)) : { percent: 0, status: 'QA not started' };
+    tiles.push({ id: 'qa', label: 'QA', icon: '🧪', required: true,
+      ...result, pending: pending.overview || 0, destination: 'overview:qa' });
+  }
+
   const banners = Array.isArray(state.bans) ? state.bans : [];
   tiles.push({ id: 'banners', label: 'Banners', icon: '🎟️', required: false,
     percent: phase >= 2 && banners.length ? 100 : 0,
     status: phase < 2 ? 'Unlocks in post-production' :
       banners.length ? banners.length + ' configured' : 'Optional · no banners planned',
     pending: pending.banners || 0 });
-
-  const updateJobs = Object.entries(jobs).filter(([key, job]) => key.startsWith('u:') &&
-    Number.isFinite(job?.need) && Number.isFinite(job?.prog) && job.prog < job.need);
-  const drafts = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
-  const updateNeed = updateJobs.reduce((sum, [, job]) => sum + job.need, 0);
-  const updateDone = updateJobs.reduce((sum, [, job]) => sum + job.prog, 0);
-  const updates = phase < 3 ? { percent: 0, status: 'Unlocks after launch' } :
-    updateJobs.length ? { percent: fraction(updateDone, updateNeed),
-      status: updateJobs.length + ' active update pipeline' + (updateJobs.length === 1 ? '' : 's') } :
-      drafts.length ? { percent: 100, status: drafts.length + ' release draft' +
-        (drafts.length === 1 ? '' : 's') + ' awaiting QA/publication' } :
-        { percent: 0, status: 'Plan your next update' };
-  tiles.push({ id: 'updates', label: 'Updates', icon: '🧩', required: false,
-    ...updates, pending: pending.updates || 0 });
 
   // Phase 0 only requires the six aspect plans; later production needs those
   // aspects plus the completed Gacha system and roster. Optional tabs never

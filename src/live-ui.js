@@ -9,6 +9,7 @@ import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
+import { liveReleaseDashboard } from './live-release-dashboard.js';
 
 const LIVE_TABS = [['overview', 'Command center'], ['projects', 'Projects'],
   ['releases', 'Release planner'], ['banners', 'Banners'], ['health', 'Player health']];
@@ -53,7 +54,7 @@ function liveOverview(state) {
   const projects = (state.updates || []).filter(update => !update.done);
   const trend = marketTrend(state.d);
   const alerts = liveAlerts(state);
-  return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
+  return liveReleaseDashboard(state) + '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>' + esc(state.g.n) + ' · ' + esc(version) + '</h3>' +
     '<p class="mu">Your game is live. Keep players happy while planning your next update.</p></div>' +
     '<span class="live-status">● Game live</span></div>' +
@@ -61,12 +62,9 @@ function liveOverview(state) {
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Player satisfaction', Math.round(finite(state.sat)) + '%', 'Affects retention and spending') +
     metric('Last week sales', $f(finite(state.lr)), 'Revenue before operating costs') +
-    metric('Banners running', String(active.length), 'Limited and standard banners') +
-    metric('Active projects', String(projects.length), 'Unreleased updates under development') +
-    metric('Release plans', String(plans.length), 'Draft, QA or scheduled') +
     '</div><div class="live-action-grid">' +
     '<button class="live-action" onclick="selectLiveTab(\'projects\')"><b>🛠 Start development</b><span>Produce a patch, event, chapter or new feature.</span></button>' +
-    '<button class="live-action" onclick="selectLiveTab(\'releases\')"><b>🚀 Prepare a release</b><span>Bundle content, complete QA and choose a release week.</span></button>' +
+    '<button class="live-action" onclick="selectLiveTab(\'releases\')"><b>🚀 Prepare a release</b><span>Package content, complete QA and choose a release week.</span></button>' +
     '<button class="live-action" onclick="selectLiveTab(\'banners\')"><b>🎟 Plan banners</b><span>Manage launch-ready heroes, weapons and banner schedules.</span></button>' +
     '<button class="live-action" onclick="selectLiveTab(\'health\')"><b>💬 Check player health</b><span>Track satisfaction, feedback and recent player trends.</span></button>' +
     '</div></section>' +

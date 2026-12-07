@@ -7,7 +7,8 @@ import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCom
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate } from './simulation.js';
 import { save, load, dataModal } from './storage.js';
-import { mc, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
+import { mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
+import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft } from './settings.js';
 import { researchTopic } from './training-ui.js';
@@ -18,12 +19,13 @@ import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, 
 import { selectMarketingCampaign } from './marketing-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies } from './social-model.js';
 import { setReviewSort } from './app-store-ui.js';
+import { setCriticVersion } from './critic-model.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
 import { marketPeriod } from './market-model.js';
 import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
-Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
+Object.assign(window,{runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
@@ -32,7 +34,22 @@ function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, act
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
 function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }
 function setStoreReviewSort(sort) { const ok = setReviewSort(runtime.S, sort); if (ok) R(); return ok; }
-Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort });
+function changeCriticVersion(version) {
+  const ok = setCriticVersion(runtime.S, version);
+  if (ok) R();
+  return ok;
+}
+function openStoreVersionHistory() {
+  selectSocialTab('reviews');
+  const section = document.querySelector?.('#store-version-history');
+  if (section) {
+    section.open = true;
+    section.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }
+  return !!section;
+}
+Object.assign(window, { reactSocialPost, toggleSocialThread, setSocialFeed, setStoreReviewSort,
+  changeCriticVersion, openStoreVersionHistory });
 function setStudioPostType(type) {
   if (!STUDIO_POST_TYPES.some(item => item.id === type)) return false;
   runtime.S.ui ||= {};

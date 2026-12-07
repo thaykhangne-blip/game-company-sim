@@ -2,6 +2,7 @@ import { esc } from './utils.js';
 import { currentGameVersion } from './releases.js';
 import { gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { reviewHeadline } from './social-model.js';
+import { storeVersionHistory } from './store-version-history.js';
 
 const finite = value => Number.isFinite(value) ? value : 0;
 const amount = value => Math.max(0, Math.floor(finite(value)));
@@ -122,8 +123,8 @@ function storePage(state) {
     '<div><small>CURRENT VERSION ' + esc(current) + '</small><strong>' + (currentTotal ? currentAverage.toFixed(1) : '—') + ' ★</strong><span>' + currentTotal + ' ratings since this release</span></div></div>' +
     screenshotPanels(state) +
     '<section class="store-section"><div class="store-section-head"><h3>What’s New</h3>' +
-      '<button type="button" onclick="selectSocialTab(\'history\')">Version History ›</button></div>' +
-      latestUpdate(state) + '</section>' +
+      '<button type="button" onclick="openStoreVersionHistory()">View all versions ›</button></div>' +
+      latestUpdate(state) + '</section>' + storeVersionHistory(state) +
     '<section class="store-section"><div class="store-section-head"><h3>Ratings &amp; Reviews</h3>' +
       '<span>' + total + ' saved review' + (total === 1 ? '' : 's') + '</span></div>' +
       '<div class="store-rating-summary review-summary"><div><div class="review-rating">' +

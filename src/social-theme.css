@@ -253,3 +253,93 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .store-version-ratings span{font-size:12px;color:#76828d}
 @media(max-width:540px){.x-composer{padding:12px 10px}.x-compose-top{gap:9px}
  .store-version-ratings{gap:8px}.store-version-ratings>div{padding:10px}.store-version-ratings strong{font-size:18px}}
+
+
+/* Embedded App Store release history (formerly its own Social tab). */
+.store-history-section{scroll-margin-top:16px}
+.store-history-details{margin-top:10px;border:1px solid #dfe2e9;border-radius:14px;overflow:hidden}
+.store-history-details>summary{cursor:pointer;padding:16px;font-size:14px;font-weight:750;list-style:none;display:flex;align-items:center;justify-content:space-between;color:#202537}
+.store-history-details>summary::-webkit-details-marker{display:none}
+.store-history-details>summary::after{content:'⌄';font-size:19px;color:#69758f}
+.store-history-details[open]>summary::after{transform:rotate(180deg)}
+.store-history-list{display:grid;gap:0;border-top:1px solid #e5e7eb}
+.store-history-release{padding:16px;border-bottom:1px solid #e8eaef}
+.store-history-release:last-child{border-bottom:0}
+.store-history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.store-history-head strong{display:block;font-size:13px;color:#202537}
+.store-history-head h4{font-size:15px;margin:6px 0;color:#1b2332}
+.store-history-head span:not(.store-history-reward){font-size:12px;color:#6b7180}
+.store-history-reward{color:#5a6574;font-size:11px;white-space:nowrap}
+.store-history-release ul{margin:12px 0 0;padding-left:19px;color:#434b60;font-size:13px;line-height:1.6}
+.store-history-stream{font-size:12px;color:#a44742;margin:12px 0 0}
+
+/* Fictional critic aggregator; Metacritic-inspired without real-world data. */
+.critic-shell{background:#f6f7fa;color:#181d29;border:1px solid #dee2e8;border-radius:17px;overflow:hidden}
+.critic-site-header{background:#171a25;color:#fff;display:flex;gap:11px;align-items:center;padding:13px 22px}
+.critic-site-header strong{font-size:20px;letter-spacing:-.03em}
+.critic-site-icon{height:27px;width:27px;border-radius:6px;background:#ffcc38;color:#1b1c23;display:grid;place-items:center;font-size:17px;font-weight:900}
+.critic-sim-label{margin-left:auto;font-size:10px;color:#c7c9d0;text-align:right}
+.critic-content{padding:24px;display:grid;gap:23px}
+.critic-breadcrumb{font-size:12px;color:#697184}
+.critic-game-header{display:flex;align-items:center;gap:17px}
+.critic-game-logo{width:84px;height:84px;flex-shrink:0;border-radius:17px;display:grid;place-items:center;font-size:45px;background:linear-gradient(135deg,#343854,#996ea3)}
+.critic-game-header h2{font-size:25px;line-height:1.2;margin:0 0 5px;overflow-wrap:anywhere}
+.critic-game-header p{font-size:12px;color:#697184;margin:5px 0;line-height:1.5}
+.critic-version-section{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:15px 0;border-top:1px solid #e2e5ea;border-bottom:1px solid #e2e5ea}
+.critic-version-section h3{font-size:15px;margin:0 0 5px}
+.critic-version-section p{font-size:12px;margin:0}
+.critic-version-picker{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.critic-version-option{font:inherit;cursor:pointer;padding:8px 11px;border-radius:10px;border:1px solid #d7dce4;background:#fff;color:#3a4454;font-size:12px}
+.critic-version-option.on{background:#1a1e29;color:#fff;border-color:#1a1e29}
+.critic-release-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.critic-release-heading small{font-size:11px;color:#697184;font-weight:800;letter-spacing:.06em}
+.critic-release-heading h3{font-size:20px;margin:7px 0}
+.critic-release-heading p{font-size:12px;color:#697184;margin:0}
+.critic-number-note{font-size:11px;color:#697184}
+.critic-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.critic-score-card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #e2e4e9;border-radius:13px;padding:22px 16px;min-width:0}
+.critic-score-card h3{font-size:16px;margin:0 0 4px}
+.critic-score-card p{font-size:12px;color:#555f72;line-height:1.5;margin:0 0 5px}
+.critic-score-card small{font-size:11px;color:#7b8494}
+.critic-score-circle,.critic-user-circle{width:75px;height:75px;flex-shrink:0;display:grid;place-items:center;border-radius:10px;color:#fff}
+.critic-score-circle b,.critic-user-circle b{font-weight:800;font-size:32px}
+.critic-score-circle.positive,.critic-review-score.positive{background:#34a05a}
+.critic-score-circle.mixed,.critic-review-score.mixed{background:#e5b640;color:#1d2631}
+.critic-score-circle.negative,.critic-review-score.negative{background:#c34b4b}
+.critic-user-circle{background:#3a8ea6;border-radius:50%}
+.critic-store-link{background:none;border:0;color:#2352ad;cursor:pointer;font-size:12px;padding:0;text-align:left;text-decoration:underline;font-weight:700}
+.critic-review-summary,.critic-reviews{background:#fff;border:1px solid #e2e4e9;border-radius:13px;padding:18px}
+.critic-review-summary>h3,.critic-section-head h3{font-size:17px;margin:0 0 14px}
+.critic-review-summary>p{color:#6b7280;font-size:11px;line-height:1.55;margin:13px 0 0}
+.critic-verdict-bars{display:grid;gap:10px}
+.critic-verdict-bars>div{display:grid;grid-template-columns:74px minmax(0,1fr) 24px;align-items:center;gap:11px;font-size:12px;color:#464c5c}
+.critic-verdict-bars b{text-align:right}
+.critic-meter{height:9px;background:#edf0f4;border-radius:999px;overflow:hidden}
+.critic-meter i{height:100%;display:block;border-radius:999px}
+.critic-meter i.positive{background:#34a05a}
+.critic-meter i.mixed{background:#e5b640}
+.critic-meter i.negative{background:#c34b4b}
+.critic-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.critic-section-head span{font-size:12px;color:#6b7280}
+.critic-review-card{display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-bottom:1px solid #e7e9ed}
+.critic-review-card:last-child{border-bottom:0}
+.critic-review-score{width:44px;height:44px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;color:#fff;font-size:18px;font-weight:800}
+.critic-review-card h4{font-size:14px;margin:0 0 5px}
+.critic-review-card p{font-size:13px;color:#384253;line-height:1.65;margin:0 0 7px}
+.critic-review-card small{color:#777f8e;font-size:11px}
+.critic-empty{text-align:center;padding:45px 20px;border:1px dashed #d1d7e1;border-radius:12px}
+.critic-empty h3{font-size:18px}
+.critic-empty p{font-size:13px;color:#6b7280;max-width:430px;margin:10px auto}
+@media(max-width:660px){
+.critic-content{padding:15px;gap:17px}
+.critic-site-header{padding:11px 15px}
+.critic-site-header strong{font-size:17px}
+.critic-overview{grid-template-columns:1fr}
+.critic-score-card{padding:15px}
+.critic-score-circle,.critic-user-circle{height:58px;width:58px}
+.critic-score-circle b,.critic-user-circle b{font-size:25px}
+.critic-game-logo{width:61px;height:61px;font-size:32px}
+.critic-game-header h2{font-size:20px}
+.critic-release-heading{align-items:start;flex-direction:column}
+.store-history-head{flex-direction:column}
+}

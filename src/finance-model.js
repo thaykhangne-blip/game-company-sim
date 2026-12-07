@@ -8,7 +8,7 @@ const LEDGER_LIMIT = 1500;
 const CATEGORIES = [
   'Base game sales', 'Gacha purchases', 'Payroll', 'Servers', 'Game development',
   'Content development', 'Roster production', 'Staff recruitment', 'Staff training',
-  'Facilities', 'Launch marketing', 'Banner planning', 'Research & QA',
+  'Facilities', 'Launch marketing', 'Live marketing', 'Banner planning', 'Research & QA',
   'Refunds', 'Interest', 'Savings transfers', 'Other income', 'Other expenses'
 ];
 const money = amount => Math.round((amount + Number.EPSILON) * 100) / 100;

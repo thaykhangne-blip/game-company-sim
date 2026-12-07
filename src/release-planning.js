@@ -1,7 +1,8 @@
 import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
-import { RELEASE_REWARDS, recordRelease } from './releases.js';
+import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
+import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { qualityJobReady } from './quality.js';
@@ -107,6 +108,14 @@ function availableReleaseContent(state) {
     reservedBy: plansOf(state).find(plan => activePlan(plan) && plan.contentKeys?.includes(descriptor.key))?.id ?? null }));
 }
 
+// Version numbers are created by the game from the packaged content at
+// publication, so drafts cannot reserve/collide on a number ahead of time.
+function previewReleaseVersion(state, keys) {
+  const catalog = availableReleaseContent(state);
+  const entries = (Array.isArray(keys) ? keys : []).map(key => catalog.find(item => item.key === key)).filter(Boolean);
+  const kind = entries.find(item => !['patch', 'improvement'].includes(item.type))?.type || 'patch';
+  return nextVersion(state, kind);
+}
 function bannerProblems(state, plan) {
   const errors = [];
   for (const id of plan.bannerIds || []) {
@@ -220,6 +229,8 @@ function saveReleasePlan(state, input, editId) {
   if (plan && !activePlan(plan)) return fail('Published and cancelled release plans are locked.');
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 80 ||
       (input.notes !== undefined && (typeof input.notes !== 'string' || input.notes.length > 1200))) return fail('Use a release name of 1–80 characters and notes of at most 1,200 characters.');
+  if (input.livestream !== undefined && typeof input.livestream !== 'boolean')
+    return fail('Choose whether to host a livestream.');
   const keys = input.contentKeys, ids = input.bannerIds === undefined ? [] : input.bannerIds;
   if (!Array.isArray(keys) || !keys.length || !keys.every(validContentKey) || !unique(keys)) return fail('Select at least one unique content pipeline.');
   if (!Array.isArray(ids) || !ids.every(positive) || !unique(ids)) return fail('Select valid, unique banners.');
@@ -257,7 +268,8 @@ function saveReleasePlan(state, input, editId) {
       if (banner?.releasePlanId === saved.id) delete banner.releasePlanId;
     }
   }
-  Object.assign(saved, { name: input.name.trim(), notes: input.notes || '', contentKeys: [...keys], bannerIds: [...ids],
+  Object.assign(saved, { name: input.name.trim(), notes: input.notes || '', livestream: input.livestream === true,
+    contentKeys: [...keys], bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
   if (!sameBanners || !sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
@@ -333,6 +345,9 @@ function publishReleasePlan(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
   if (!readiness.ready) return fail(readiness.reason || 'This release is not ready to publish.');
   if (state.releases?.some(release => release.key === 'plan:' + id || release.planId === id)) return fail('This release has already been published.');
+  const show = livestreamQuote(state, plan.livestream === true);
+  if (show.enabled && (!Array.isArray(state.posts) || !finite(state.cash) || state.cash < show.cost))
+    return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
   const entries = plan.contentKeys.map(key => state.releaseContent[key]);
   const scheduled = bannerSchedule(state, plan.bannerIds, plan.bannerOffsets, weekOf(state));
   if (scheduled === null) return fail('Publishing now would overlap another banner of the same type. Edit the release week or lineup.');
@@ -354,6 +369,16 @@ function publishReleasePlan(state, id) {
   const notes = plan.notes.trim() ? plan.notes.match(/[\s\S]{1,300}/g) : delivered.map(item => item.name);
   const release = recordRelease(state, { key: 'plan:' + id, type, name: plan.name, notes,
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
+  if (plan.livestream === true) {
+    const stream = hostReleaseLivestream(state, release);
+    // The livestream is simulated once, on publication, never on draft/edit.
+    if (stream) {
+      plan.livestreamHosted = true;
+      plan.livestreamViewers = stream.viewers;
+      release.livestream = true;
+      release.livestreamViewers = stream.viewers;
+    }
+  }
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
   plan.contents = delivered.map(item => ({ type: item.type, name: item.name, key: item.key }));
@@ -383,6 +408,9 @@ function validReleasePlanningState(state) {
   for (const plan of plans) {
     if (!record(plan) || !positive(plan.id) || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.length > 80 ||
         typeof plan.notes !== 'string' || plan.notes.length > 1200 ||
+        (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
+        (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
+        (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         !Array.isArray(plan.contentKeys) || !plan.contentKeys.length || !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
@@ -411,6 +439,6 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
+export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
   completeReleaseQA, completeReleaseContent, publishReleasePlan, migrateReleasePlanning,
   reconcileReleasePlanning, validReleasePlanningState };

@@ -82,7 +82,7 @@ test('staff rendering previews legacy employees without migration and explains a
 test('department staff circles track headcount and office capacity', t => {
   const { state } = fixture(t);
   let html = staffScreen();
-  assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, 6);
+  assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, 7);
   assert.match(html, /role="progressbar" aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"/);
   assert.match(html, /aria-valuetext="1 of 5 employees" style="--role-fill:20%"/);
   assert.match(html, /aria-label="Operations engineer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"/);
@@ -102,7 +102,7 @@ test('weekly candidates stay stable during rendering; recruitment charges one fe
   const { state, writes } = fixture(t);
   const cash = state.cash;
   assert.equal(refreshRecruitment(), true);
-  assert.equal(state.staff.candidates.length, 18);
+  assert.equal(state.staff.candidates.length, 21);
   const before = structuredClone(state);
   const html = staffScreen();
   assert.match(recruitmentScreen(), /Candidates refreshed this week/);
@@ -111,7 +111,7 @@ test('weekly candidates stay stable during rendering; recruitment charges one fe
   assert.match(recruitmentScreen(), /\$2,000/);
   assert.match(html, /\$3,200/);
   assert.match(recruitmentScreen(), /\$4,400/);
-  assert.equal([...recruitmentScreen().matchAll(/onclick="recruitStaff\(/g)].length, 18);
+  assert.equal([...recruitmentScreen().matchAll(/onclick="recruitStaff\(/g)].length, 21);
   assert.doesNotMatch(html, /Weekly recruitment|onclick="recruitStaff\(/);
   staffScreen(); recruitmentScreen(); facilitiesScreen();
   assert.deepEqual(state, before);

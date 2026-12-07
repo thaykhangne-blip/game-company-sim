@@ -56,8 +56,8 @@ test('Overview shows one clickable readiness ring per sub-tab with only compact 
   R();
   const html = fields.get('#main').innerHTML;
   assert.equal(html.split('data-overview-section="production-readiness"').length - 1, 1);
-  assert.equal(html.split('class="readiness-circle-tile').length - 1, 10);
-  assert.equal(html.split('data-readiness-tab=').length - 1, 10);
+  assert.equal(html.split('class="readiness-circle-tile').length - 1, 9);
+  assert.equal(html.split('data-readiness-tab=').length - 1, 9);
   assert.match(html, /data-readiness-tab="economy" data-completion="40"/);
   assert.match(html, /aria-label="Economy, 40% complete/);
   assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
@@ -138,7 +138,7 @@ test('pre-production uses compact readiness checks; post-production keeps QA, ma
   assert.doesNotMatch(html, /Detailed task list|Aspect summary|<h3>Team<\/h3>/);
 });
 
-test('live dashboard keeps update readiness and small release controls without long stage lists', t => {
+test('Development drops Updates ring and Live Operations owns version packaging', t => {
   const { state, fields } = gameFixture(t, 3);
   state.jobs['i:story'] = stagedJob('story', 20, 'Story');
   state.updates = [{ id: 2, type: 'patch', name: 'Daily fixes', done: false }];
@@ -149,8 +149,9 @@ test('live dashboard keeps update readiness and small release controls without l
   state.ui.devTab = 'overview';
   R();
   let html = fields.get('#main').innerHTML;
-  assert.match(html, /data-readiness-tab="updates" data-completion="50"/);
-  assert.match(html, /1 active update pipeline/);
+  assert.doesNotMatch(html, /data-readiness-tab="updates"/);
+  assert.match(liveScreen(), /NEXT VERSION/);
+  assert.match(liveScreen(), /Package version/);
   assert.match(html, /Your released game/);
   assert.match(html, /Open Live Operations/);
   assert.match(liveScreen(), /Research/);

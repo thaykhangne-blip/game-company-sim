@@ -7,20 +7,20 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 
 const find = (snapshot, id) => snapshot.tiles.find(tile => tile.id === id);
 
-test('readiness snapshots always include exactly the ten Development destinations, not Overview', t => {
+test('readiness snapshots show nine Development areas and reserve the post-production QA circle', t => {
   const { state } = gameFixture(t, 0);
   const before = structuredClone(state);
   const board = readinessSnapshot(state);
   assert.deepEqual(board.tiles.map(tile => tile.id),
-    [...ASP.map(([id]) => id), 'economy', 'roster', 'banners', 'updates']);
-  assert.equal(board.tiles.length, 10);
+    [...ASP.map(([id]) => id), 'economy', 'roster', 'banners']);
+  assert.equal(board.tiles.length, 9);
   assert.equal(board.required, 6, 'future and optional areas do not block planning');
   assert.equal(board.ready, 6, 'all six preproduction investments are planned in fixture');
   assert.equal(board.percent, 100);
   assert.equal(find(board, 'economy').percent, 0);
   assert.equal(find(board, 'roster').percent, 0);
   assert.equal(find(board, 'banners').required, false);
-  assert.equal(find(board, 'updates').required, false);
+  assert.equal(find(board, 'updates'), undefined, 'Updates belongs in Live Operations');
   assert.deepEqual(state, before, 'rendering data never charges work or changes the save');
   delete state.inv.story;
   const unplanned = readinessSnapshot(state);
@@ -70,7 +70,7 @@ test('production rings show real stage work, Gacha approvals and weighted roster
   assert.equal(find(board, 'economy').pending, 1);
   assert.equal(board.percent, 71);
   assert.equal(find(board, 'banners').status, 'Unlocks in post-production');
-  assert.equal(find(board, 'updates').status, 'Unlocks after launch');
+  assert.equal(find(board, 'updates'), undefined);
 
   state.gacha = { currency: 'Crystals', cost: 160, rate: .8, mid: 5, pity: 90, featured: 50,
     access: 'Earned and purchased', carry: true };
@@ -116,16 +116,48 @@ test('live circles show optional banners and active update jobs without inventin
   let board = readinessSnapshot(state);
   assert.equal(find(board, 'story').percent, 50);
   assert.equal(find(board, 'banners').percent, 100);
-  assert.equal(find(board, 'updates').percent, 30);
-  assert.match(find(board, 'updates').status, /1 active update pipeline/);
+  assert.equal(find(board, 'updates'), undefined, 'Live update progress must not appear in Development readiness');
   assert.equal(board.required, 8);
   assert.deepEqual(state, before);
   delete state.jobs['u:2'];
   board = readinessSnapshot(state);
-  assert.equal(find(board, 'updates').percent, 100);
-  assert.match(find(board, 'updates').status, /awaiting QA\/publication/);
+  assert.equal(find(board, 'updates'), undefined);
   state.releasePlans = [];
   board = readinessSnapshot(state);
-  assert.equal(find(board, 'updates').percent, 0);
-  assert.match(find(board, 'updates').status, /Plan your next update/);
+  assert.equal(find(board, 'updates'), undefined);
+});
+
+
+test('post-production adds required QA circle, real progress and design alert, then hides it after launch', t => {
+  const { state } = gameFixture(t, 2);
+  state.qa = 0;
+  state.jobs.qa = { need: 30, prog: 10, stages: [{ name: 'Final QA', need: 30, approved: false }] };
+  const before = structuredClone(state);
+  let board = readinessSnapshot(state);
+  assert.equal(board.tiles.length, 10);
+  assert.equal(board.required, 9);
+  assert.ok(board.tiles.some(tile => tile.id === 'qa'));
+  assert.equal(find(board, 'qa').percent, 33);
+  assert.equal(find(board, 'qa').pending, 1);
+  assert.equal(find(board, 'qa').destination, 'overview:qa');
+  assert.equal(find(board, 'qa').required, true);
+  assert.equal(board.pendingCount >= 1, true);
+  assert.deepEqual(state, before, 'the QA ring uses a read-only snapshot');
+
+  state.jobs.qa.stages[0].approved = true;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').pending, 0);
+  state.jobs.qa.prog = 30;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').percent, 99, 'QA is not counted as complete until QA passes');
+  state.qa = 1;
+  board = readinessSnapshot(state);
+  assert.equal(find(board, 'qa').percent, 100);
+  assert.match(find(board, 'qa').status, /passed/);
+  state.ph = 3;
+  assert.equal(readinessSnapshot(state).tiles.some(tile => tile.id === 'qa'), false,
+    'the launch QA ring disappears after post-production ends');
+  state.ph = 1;
+  assert.equal(readinessSnapshot(state).tiles.some(tile => tile.id === 'qa'), false,
+    'QA does not appear during initial production');
 });
