@@ -2,7 +2,7 @@
 
 A browser management game about developing and running a gacha title. Plan the game, hire specialists, commission characters and weapons, design the gacha system, then manage launch and live updates.
 
-**Current version: v0.8.28 — Studio publishing, publicity and release-driven App Store reviews.** Development → Overview shows a single Production readiness board with ten clickable progress circles for the six core aspects, Economy (Gacha), Roster, Banners and Updates. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
+**Current version: v0.8.29 — HR workspace and separate Recruitment sub-tab.** Development → Overview shows a single Production readiness board with ten clickable progress circles for the six core aspects, Economy (Gacha), Roster, Banners and Updates. Each circle shows a percentage, current status and pending-design alert where relevant. The previous lifecycle tracker, repeated task list, aspect summary and large staff controls are replaced by compact pre-production/production handoff, post-production QA and launch controls, or live-operations cards underneath the board. Quality reports and marketing setup remain available in expandable sections, while the full pipeline controls remain in their own sub-tabs.
 
 ## Run locally
 
@@ -32,14 +32,14 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 - **Launch and live operation:** complete QA, choose a predefined audience/creative/channel campaign with a fitted reach quote, and schedule launch. Run banners, improve game aspects, research new production capabilities, and commission events, chapters, patches and features through their own configurable pipelines.
 - **Banner lineup:** plan optional launch banners in post-production and reopen planning whenever live content is in development. Different banner types can run together, with separate revenue and combined income.
 - **Cash feedback:** sales, payroll and other balance changes show temporary signed green or red amounts next to total funds. Notifications also expire while paused and respect reduced motion.
-- **Research and releases:** earn research points after the initial launch and every completed live release. Spend them in Training to unlock new roster members, events, chapters and features. Each release records a game version, notes and a player-response snapshot.
+- **Research and releases:** earn research points after the initial launch and every completed live release. Spend them in HR → Research to unlock new roster members, events, chapters and features. Each release records a game version, notes and a player-response snapshot.
 - **Studio social marketing:** Publish a 10–280 character official teaser, development diary, character spotlight or release announcement on Social → Timeline. Posts create fictional likes and threaded player responses, increase a capped 0–100 publicity score, and have a three-in-game-day cooldown. Publicity decays gradually and increases initial launch reach and live player discovery; it is separate from banner hype and does not print money or bypass QA/production gates.
 - **Automatic release ratings:** Every initial launch and published update now creates three distinct saved simulated player reviews tied to the exact version. The App Store listing shows overall star ratings and ratings for the current version, refreshing its totals, histogram and review cards on publication; normal weekly feedback continues separately. Legacy saves retain their historical reviews without replaying them.
 - **X-inspired social timeline:** Social → Timeline shows a fictional social feed with avatars, player handles, sentiment, contextual conversations from a local persona/template database, threaded replies, simulated engagement, working like/repost controls and For you/Latest ordering. Posts and replies are generated during simulation, not rendering, and survive export/import. Existing studio updates and pre-v0.8.27 posts remain viewable.
 - **App Store-inspired page:** Social → App Store shows an illustrative game listing with the game's icon, world theme, RPG type, version, storefront preview panels, latest update notes, rating distribution, sortable review cards, category and information. Screenshots are illustrative CSS-generated feature previews, not actual in-game captures. Store ratings and reviews remain simulated, not real App Store data.
 - **Player feedback:** Social retains the separate Version history sub-tab. Saved reviews are generated after releases and during live weeks, with all content escaped when rendered.
 
-The simulation currently manages one game. Roster items have separate production queues, and named employees share their role capacity across eligible work. The Overview shows compact staff counts and cost summaries, with links to Training → Staff and Facilities for recruitment, dismissal and development.
+The simulation currently manages one game. Roster items have separate production queues, and named employees share their role capacity across eligible work. The Overview shows compact staff counts and cost summaries, with links to HR → Staff and Facilities for employee development and management, and HR → Recruitment for candidate selection and hiring.
 
 Gacha configuration groups currency/access, pull cost and rarity rates, and guarantees/featured rewards into separate frames. Roster creation groups identity/concept, combat profile, production scope and optional features. Related fields share aligned columns on wider screens and stack into individual rows on phones. Both dialogs use the mechanics modal's action footer and show their production cost and workload before approval. Framework setup uses the same layout for packages, character categories and weapon categories.
 
@@ -49,7 +49,7 @@ Gacha configuration groups currency/access, pull cost and rarity rates, and guar
 |---|---|
 | Development | Overview, Gameplay, Story, Art, Audio, Technology, Community, Economy (including Gacha), Roster, Banners and Updates sub-tabs |
 | Social | Social media posts, saved reviews with rating distribution, and version history |
-| Training | Research, Staff and Facilities sub-tabs: prerequisite paths and benefits, named recruitment and employee development, office/training/QA upgrades |
+| HR | Research, Recruitment, Staff and Facilities sub-tabs: prerequisite paths and benefits, dedicated candidate recruitment, employee training and dismissal, office/training/QA upgrades |
 | Settings | Autosave, pause while hidden, reduced motion, manual saves, backup export/import and confirmed reset |
 
 Each aspect sub-tab contains only that aspect's investment choices, stages, progress and live improvement work. Overview now focuses on circular Production readiness shortcuts, followed by compact phase-specific controls: budget/staff planning, production handoff, QA/marketing/launch scheduling or live operations. Quality history is in a collapsible report. The old social sidebar has been removed. Top-level and sub-tab selections persist in saves, and earlier Roster/Banners/Data/Feed destinations map to their new locations. Settings is available before creating a game.
@@ -58,7 +58,7 @@ Each aspect sub-tab contains only that aspect's investment choices, stages, prog
 
 ### Recruiting and production capacity
 
-Open **Training → Staff** after creating a game. **Find candidates** generates one skill-1, skill-2 and skill-3 candidate for each of the six roles. The list is stable for that game week. Refreshing is explicit and free; returning to the screen, loading a save and advancing a week do not silently replace candidates.
+Open **HR → Recruitment** after creating a game. **Find candidates** generates one skill-1, skill-2 and skill-3 candidate for each of the six roles. The list is stable for that game week. Refreshing is explicit and free; returning to the screen, loading a save and advancing a week do not silently replace candidates.
 
 | Role | Contribution |
 |---|---|
@@ -71,7 +71,7 @@ Open **Training → Staff** after creating a game. **Find candidates** generates
 
 Skills range from **1 to 5**. A production employee provides `4 × (1 + 0.15 × (skill − 1))` work points per weekly cycle: 4 points at skill 1 and 6.4 at skill 5. Each role's capacity is divided across its eligible jobs; adding jobs cannot duplicate staff output. Research discounts the workload when a project is commissioned, while staff skills determine how much of that saved workload is completed each cycle.
 
-Recruitment costs `$2,000 + $1,200 × (skill − 1)` once. Weekly salary is `$800 + $200 × (skill − 1)`. Recruitment is available through **Training → Staff**, linked from Overview. Both paths enforce the current office's role and total headcount limits. Dismissal names the affected employee and requires an in-game confirmation; it ends their contribution and future salary without refunding recruitment or training fees.
+Recruitment costs `$2,000 + $1,200 × (skill − 1)` once. Weekly salary is `$800 + $200 × (skill − 1)`. Recruitment is available through **HR → Recruitment**, linked from Overview. Both paths enforce the current office's role and total headcount limits. Dismissal names the affected employee and requires an in-game confirmation; it ends their contribution and future salary without refunding recruitment or training fees.
 
 Operations discounts only live server costs. Marketing increases acquisition before churn; it does not multiply already-purchased currency revenue. Their business contributions are also halved while the employee trains.
 
@@ -85,7 +85,7 @@ Canceling a course restores full contribution without a skill gain or refund. Di
 
 ### Facilities
 
-Open **Training → Facilities**. Every facility starts at level 0 and stops at level 3. Upgrades apply immediately and are permanent. The upgrade price is the table's base price multiplied by the new level; weekly upkeep is the per-level amount multiplied by the current level.
+Open **HR → Facilities**. Every facility starts at level 0 and stops at level 3. Upgrades apply immediately and are permanent. The upgrade price is the table's base price multiplied by the new level; weekly upkeep is the per-level amount multiplied by the current level.
 
 | Facility | Base upgrade price | Weekly upkeep per level | Benefit per level |
 |---|---:|---:|---|
@@ -182,7 +182,7 @@ The initial launch awards **40 research points (RP)**. New live content requires
 | Cooperative live content | 65 RP | Event production methods + Feature laboratory | Cooperative raids |
 | Repeatable encounter systems | 75 RP | Production tooling + Feature laboratory | Endless expeditions |
 
-Research spends points once and immediately unlocks the capability. Training groups topics into **Production methods, Roster development, Live operations, and Game systems and stories**. Each topic shows its own price, the cost of unowned prerequisites, a nonduplicated purchase order and the remaining RP shortfall. Purchases remain individual, so the displayed path never spends points automatically. Prelaunch roster production stays available without research. After launch, quality patches and aspect improvements are always available, allowing the studio to earn more points even when other content is locked. Jobs already in progress in an older save can finish without buying a newly required unlock.
+Research spends points once and immediately unlocks the capability. HR → Research groups topics into **Production methods, Roster development, Live operations, and Game systems and stories**. Each topic shows its own price, the cost of unowned prerequisites, a nonduplicated purchase order and the remaining RP shortfall. Purchases remain individual, so the displayed path never spends points automatically. Prelaunch roster production stays available without research. After launch, quality patches and aspect improvements are always available, allowing the studio to earn more points even when other content is locked. Jobs already in progress in an older save can finish without buying a newly required unlock.
 
 | Completed release | Research reward |
 |---|---:|
@@ -453,7 +453,7 @@ Saves from the earlier monthly simulation are not migrated. If browser storage i
 | `tests/studio-staff.test.mjs` | Recruitment, skills, capacity, training, office limits, facilities, operating effects and validated migration |
 | `tests/staff-ui.test.mjs` | Read-only staff/facility screens, affordable actions, escaping and stale confirmation guards |
 | `tests/staff-integration.test.mjs` | Actual weekly payroll/work/training order, business effects, processed-week guards and import chronology |
-| `tests/staff-workspace.test.mjs` | Persisted Training sub-tabs, real action bindings, upgraded hiring limits, Overview capacities and research shortcuts |
+| `tests/staff-workspace.test.mjs` | Persisted HR sub-tabs (including Recruitment), real action bindings, upgraded hiring limits, Overview capacities and research shortcuts |
 | `tests/staff-quality.test.mjs` | Actual QA lab risks, minimum-risk floor, research/repair composition and truthful UI previews |
 | `tests/cash-feedback.test.mjs` | Notification reconciliation, fixed lifetimes, paused cleanup, reset baselines, reduced motion and actual HUD replacement |
 | `package.json` | Native ES-module configuration and the `npm test` command; no dependencies |
