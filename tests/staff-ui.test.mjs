@@ -386,7 +386,7 @@ test('Advisor recruitment controls show one slot and disable extra candidates af
 
   const employee = state.staff.employees.find(entry => entry.role === 'advisor');
   assert.equal(confirmDismissStaff(employee.id), true);
-  mc(0);
+  mc(1);
   assert.equal(staffSummary(state).counts.advisor, 0);
   assert.match(staffScreen(), /aria-label="Game advisor staff capacity" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"/);
   assert.doesNotMatch(recruitmentScreen(), /Advisor position filled/);
