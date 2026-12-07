@@ -532,6 +532,11 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
     assert.equal(state.over, 0);
   }
   assert.equal(prodDone(), true, 'initial production must not stall behind a removed shared queue');
+  for (let index = 0; index < 7; index++) state.items.push({
+    id: state.iid + index + 1, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
+    n: 'Additional launch hero ' + index, done: 1, pw: 70
+  });
+  state.iid += 7;
   assert.ok(weeks >= 8 && weeks < 80);
   toPost();
   assert.equal(state.ph, 2);
