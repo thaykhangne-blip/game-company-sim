@@ -8,6 +8,7 @@ import { updatesScreen } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
+import { marketingScreen } from './marketing-ui.js';
 
 const LIVE_TABS = [['overview', 'Command center'], ['projects', 'Projects'],
   ['releases', 'Release planner'], ['banners', 'Banners'], ['health', 'Player health']];
@@ -86,7 +87,9 @@ function liveOverview(state) {
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Research</button>' +
     '<button class="bt" onclick="selectTab(\'finance\')">Studio finances</button>' +
     '</div><p class="mu">Detailed game-aspect and roster production remain available in Development. ' +
-    'Live Operations coordinates the release pipeline, production planning and ongoing audience management.</p></section>';
+    'Live Operations coordinates the release pipeline, production planning and ongoing audience management.</p></section>' +
+    (state.mk != null ? '<details class="c dashboard-drawer" data-detail-key="live:launch-campaign">' +
+      '<summary>Launch campaign history</summary>' + marketingScreen() + '</details>' : '');
 }
 function playerHealth(state) {
   const history = (state.hist || []).slice(-12);
