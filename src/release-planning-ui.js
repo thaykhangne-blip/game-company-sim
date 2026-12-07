@@ -271,7 +271,11 @@ function openReleaseSchedule(id) {
   const session = makeSession('schedule', checked.plan), plan = checked.plan;
   const body = '<div id="release-schedule-editor" class="config-form" data-release-session="' + session.token + '"><p class="design-brief">' + esc(plan.name) +
     '</p><fieldset class="config-frame"><legend>Publication week</legend><label class="config-field" for="release-target-week"><span>Target week</span><input id="release-target-week" type="number" min="' +
-    wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Publish explicitly on or after the target week, once all content and release QA are complete.</small></label></fieldset>' +
+    wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Scheduling uses the in-game week clock.</small></label></fieldset>' +
+    '<fieldset class="config-frame"><legend>Publication mode</legend>' +
+    '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
+    (plan.autoPublish !== false ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
+    '<small>Recommended · No second click. Content, Release QA, banner choices and livestream funds must be ready. If a requirement is missing, publication waits and retries.</small></span></label></fieldset>' +
     '<p class="config-caption">The chosen week preserves passed QA. Linked banners move with the release; a late publication shifts their dates together.</p>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
   modal('Schedule release', body, [['Save release week', session.submit], ['Cancel', () => {
@@ -285,15 +289,17 @@ function saveReleaseSchedule() {
   if (!session) return false;
   const field = $('#release-target-week');
   const targetWeek = typeof field?.value === 'string' && field.value.trim() ? Number(field.value) : null;
+  const autoPublish = $('#release-auto-publish')?.checked === true;
   if (targetWeek == null) return modalError('Choose a target week before saving the schedule.');
   const plan = session.plan;
   const result = savePlan(runtime.S, { name: plan.name, notes: plan.notes,
     livestream: plan.livestream === true, contentKeys: [...plan.contentKeys],
-    bannerIds: [...(plan.bannerIds || [])], targetWeek }, plan.id);
+    bannerIds: [...(plan.bannerIds || [])], targetWeek, autoPublish }, plan.id);
   if (!result.ok) return modalError(result.error || 'This release week could not be saved.');
   releaseModalSession = null;
   mclose();
-  return planFeedback(result, 'Release scheduled for week ' + targetWeek + '. Publish it explicitly when the week arrives and the banner checklist is complete.');
+  return planFeedback(result, autoPublish ? 'Automatic release queued for week ' + targetWeek + '. It will publish when the week arrives and all requirements are met.' :
+    'Manual release week saved. Use Publish release when the selected week arrives.');
 }
 
 function chooseReleaseBanners(id, include) {
