@@ -26,12 +26,12 @@ test('Live Operations remains a separate top-level workspace and launched Develo
   assert.match(marketScreen(), /Yearly studio ranking/);
 });
 
-test('nine Live tabs follow the new release-first workflow', t => {
+test('eight Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
     ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'],
-    ['banners', 'Banners'], ['qa', 'Release QA']
+    ['banners', 'Banners']
   ]);
   for (const [key, title] of LIVE_TABS) {
     state.ui.liveTab = key;
@@ -75,13 +75,13 @@ test('old Development and Live tab destinations migrate to the seven-tab layout'
   assert.equal(runtime.S.ui.liveTab, 'releases');
 });
 
-test('new Live destinations survive save reload and keep selected Release QA', t => {
+test('saved Release QA destination migrates into Release Planner', t => {
   const { state } = gameFixture(t, 3);
   state.ui = { tab: 'live', devTab: 'overview', liveTab: 'qa' };
-  assert.equal(normalizeNavigation().liveTab, 'qa');
+  assert.equal(normalizeNavigation().liveTab, 'releases');
   assert.match(V.live(), /Release QA/);
   assert.equal(load(JSON.stringify(state)), true);
-  assert.equal(runtime.S.ui.liveTab, 'qa');
+  assert.equal(runtime.S.ui.liveTab, 'releases');
 });
 
 test('Overview includes the new update creation button and live charts', t => {
