@@ -630,5 +630,5 @@ function delItem(t) {
 }
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
-  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, randomizeRosterField, randomizeRoster, toggleRosterSignature,
+  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, addItem, commission, rosterDetails, delItem };
