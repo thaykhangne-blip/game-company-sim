@@ -39,7 +39,7 @@ function researchCard(state, topic) {
         return '<li>' + esc(required?.name || id) + ' · ' + (required?.cost ?? 0) + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
     (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
-      '" onclick="researchTopic(\\'' + topic.id + '\\')" ' + (status.available ? '' : 'disabled') +
+      '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
       '>' + (status.available ? 'Research · ' + topic.cost + ' RP' : 'Locked') +
       '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>') + '</article>';
 }
