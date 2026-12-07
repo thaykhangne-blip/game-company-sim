@@ -1,5 +1,6 @@
 import { ASP, MK } from './config.js';
 import { rosterComposition } from './quality.js';
+import { recordFinance } from './finance-model.js';
 
 // Campaign reach and audience fit are fictional game-balance presets.
 const MARKETING_CAMPAIGNS = [
@@ -64,6 +65,7 @@ function commitMarketingCampaign(state, id) {
     composition: quote.composition, genre: state.g.theme || state.g.genre || '', genreMatch: quote.genreMatch,
     committedDay: integer(state.d) ? state.d : 0 };
   state.cash -= quote.cost;
+  recordFinance(state,-quote.cost,'expense','Launch marketing','Launch marketing campaign');
   state.mk = saved.tier;
   state.marketingCampaign = saved;
   return { ok: true, campaign: saved };
