@@ -8,7 +8,7 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'projects', 'roster', 'releases', 'banners', 'health'];
+const LIVE_TAB_IDS = ['overview', 'projects', 'roster', 'releases', 'banners', 'history'];
 const FINANCE_TAB_IDS = ['overview', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'trends'];
 const observedNavigation = new WeakMap();
@@ -92,8 +92,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
     state.ui.tab = 'live';
     state.ui.devTab = 'overview';
   }
-  if (state.ph === 3 && state.ui.tab === 'live' && state.ui.liveTab === 'health')
-    state.ui.liveTab = 'overview';
+  if (state.ui.liveTab === 'health') state.ui.liveTab = 'overview';
   targetRuntime.tab = state.ui.tab;
   observedNavigation.set(targetRuntime, { state, tab: state.ui.tab });
   return state.ui;
