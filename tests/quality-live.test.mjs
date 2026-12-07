@@ -56,9 +56,15 @@ function readyMember(state, id = 1) {
   state.items.push(item); state.iid = Math.max(state.iid, id); return item;
 }
 
+function finishReleaseSetup(state, plan) {
+  const result = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
+    contentKeys: [...plan.contentKeys], bannerChoice: false,
+    targetWeek: Math.floor(state.d / 7) + 1 }, plan.id);
+  assert.equal(result.ok, true, result.error);
+}
 function draft(state, keys) {
   const result = saveReleasePlan(state, { name: 'Quality checked update', notes: 'Verified repairs and new content.',
-    contentKeys: keys, targetWeek: wk() });
+    contentKeys: keys, targetWeek: null });
   assert.equal(result.ok, true, result.error);
   return result.plan;
 }
@@ -189,6 +195,7 @@ test('failed publication QA remains blocked across save/reload and publishes onc
   assert.equal(restored.jobs['releaseqa:' + plan.id], undefined);
   assert.equal(restoredPlan.qa.quality.status, 'passed');
   assert.equal(restoredPlan.qa.quality.roll, repair.roll);
+  finishReleaseSetup(restored, restoredPlan);
   assert.equal(publishReleasePlan(restored, plan.id).ok, true);
   assert.equal(restored.research.points, 10);
   assert.equal(restored.releases.length, 1);
@@ -226,6 +233,7 @@ test('completed update and release QA history are validated atomically during im
   const plan = draft(state, ['u:1']);
   startReleaseQA(state, plan.id);
   for (let attempt = 0; state.jobs['releaseqa:' + plan.id] && attempt < 10; attempt++) { state.d += 7; work(); }
+  finishReleaseSetup(state, plan);
   assert.equal(publishReleasePlan(state, plan.id).ok, true);
   assert.ok(state.updates[0].production.stages[0].qualityTest);
   const before = structuredClone(state), corrupted = structuredClone(state);
@@ -290,6 +298,8 @@ test('a modest live studio sustains three gated releases while salaries, retenti
       currentPlan = draft(state, ready.map(content => content.key));
       assert.equal(startReleaseQA(state, currentPlan.id).ok, true);
     }
+    if (currentPlan && releaseReadiness(state, currentPlan).qaPassed && currentPlan.bannerChoice === null)
+      finishReleaseSetup(state, currentPlan);
     if (currentPlan && releaseReadiness(state, currentPlan).ready) {
       assert.equal(publishReleasePlan(state, currentPlan.id).ok, true);
       currentPlan = null; completed++;
