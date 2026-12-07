@@ -190,9 +190,9 @@ try {
     ' timelineWidth: document.querySelector(".banner-timeline-scroll").scrollWidth,' +
     ' weeks: document.querySelectorAll(".banner-timeline-week").length,' +
     ' lanes: document.querySelectorAll(".banner-timeline-lane").length,' +
-    ' hasCurrent: !!document.querySelector("[data-banner-timeline-id=7]"),' +
-    ' hasPastOnTimeline: !!document.querySelector("[data-banner-timeline-id=5]"),' +
-    ' hasPastInHistory: !!document.querySelector("[data-banner-history-id=5]") })');
+    ' hasCurrent: [...document.querySelectorAll("[data-banner-timeline-id]")].some(node => node.dataset.bannerTimelineId === "7"),' +
+    ' hasPastOnTimeline: [...document.querySelectorAll("[data-banner-timeline-id]")].some(node => node.dataset.bannerTimelineId === "5"),' +
+    ' hasPastInHistory: [...document.querySelectorAll("[data-banner-history-id]")].some(node => node.dataset.bannerHistoryId === "5") })');
   assert.equal(bannerLayout.weeks, 6);
   assert.equal(bannerLayout.lanes, 4);
   assert.equal(bannerLayout.hasCurrent, true);
@@ -202,7 +202,7 @@ try {
     'weekly columns should scroll inside the mobile banner calendar');
   assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,
     'the full page must not overflow horizontally when week columns scroll internally');
-  await evaluate('document.querySelector("[data-banner-timeline-id=7]").click()');
+  await evaluate('[...document.querySelectorAll("[data-banner-timeline-id]")].find(node => node.dataset.bannerTimelineId === "7").click()');
   assert.equal(await evaluate('document.querySelector("#banner-current-details").open'), true,
     'selecting a timeline block reveals full banner details');
   await evaluate('document.querySelector(".banner-history > summary").click()');
