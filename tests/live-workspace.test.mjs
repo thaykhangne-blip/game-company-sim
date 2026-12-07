@@ -26,12 +26,12 @@ test('Live Operations remains a separate top-level workspace and launched Develo
   assert.match(marketScreen(), /Yearly studio ranking/);
 });
 
-test('seven Live tabs follow the new release-first workflow', t => {
+test('eight Live tabs follow the new release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
     ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['events', 'Events'],
-    ['qa', 'Release QA']
+    ['banners', 'Banners'], ['qa', 'Release QA']
   ]);
   for (const [key, title] of LIVE_TABS) {
     state.ui.liveTab = key;
@@ -48,7 +48,7 @@ test('seven Live tabs follow the new release-first workflow', t => {
 test('old Development and Live tab destinations migrate to the seven-tab layout', t => {
   const { state } = gameFixture(t, 3);
   for (const [old, expected] of [
-    ['live','overview'], ['updates','features'], ['banners','events'], ['roster','roster']
+    ['live','overview'], ['updates','features'], ['banners','banners'], ['roster','roster']
   ]) {
     state.ui = { tab: 'dev', devTab: old, liveTab: 'overview' };
     const nav = normalizeNavigation();
@@ -56,13 +56,13 @@ test('old Development and Live tab destinations migrate to the seven-tab layout'
     assert.equal(nav.liveTab, expected);
   }
   for (const [old, expected] of [
-    ['projects','releases'], ['history','releases'], ['banners','events'], ['health','overview']
+    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview']
   ]) {
     state.ui = { tab: 'live', devTab: 'overview', liveTab: old };
     assert.equal(normalizeNavigation().liveTab, expected);
   }
   selectDevelopmentTab('banners');
-  assert.equal(state.ui.liveTab, 'events');
+  assert.equal(state.ui.liveTab, 'banners');
   selectDevelopmentTab('story');
   assert.equal(state.ui.liveTab, 'improvements');
   selectDevelopmentTab('updates');
