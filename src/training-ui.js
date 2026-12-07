@@ -16,59 +16,68 @@ const points = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 function researchCard(state, topic) {
   const status = researchStatus(state, topic.id);
   const budget = researchUnlockBudget(state, topic.id, RESEARCH);
-  const prerequisites = topic.requires.map(id => {
-    const prerequisite = RESEARCH.find(entry => entry.id === id);
-    const complete = state.research?.unlocked?.[id] === true;
-    return '<span class="' + (complete ? 'ok' : 'mu') + '">' + (complete ? '✓ ' : '') + esc(prerequisite?.name || id) + '</span>';
-  }).join(', ');
-  const label = status.unlocked ? 'Research complete' : status.available ? 'Research for ' + topic.cost + ' RP' :
-    state.ph !== 3 ? 'Available after launch' : status.missing.length ? 'Prerequisite needed' : 'Need ' + Math.ceil(topic.cost - status.points) + ' more RP';
-  return '<article class="c research-card' + (status.unlocked ? ' is-unlocked' : '') + '">' +
-    '<div class="workspace-header"><h3>' + esc(topic.name) + '</h3><span class="research-cost">' + topic.cost + ' RP</span></div>' +
-    '<p>' + esc(topic.description) + '</p><div class="config-frame"><strong>' + (topic.effects ? 'Production benefit' : 'Unlocks') + '</strong><p class="research-unlocks">' +
-    (topic.effectDescription ? esc(topic.effectDescription) : topic.unlocks.filter(id => UNLOCK_LABELS[id]).map(id => esc(UNLOCK_LABELS[id])).join(' · ')) + '</p></div>' +
-    '<p class="research-prerequisites"><span class="mu">Prerequisite: </span>' + (prerequisites || 'None') + '</p>' +
-    (!status.unlocked && budget.ok ? '<div class="config-frame research-budget"><strong>Remaining path: ' + budget.totalCost + ' RP</strong>' +
-      '<p class="mu">' + (budget.prerequisiteCost ? budget.prerequisiteCost + ' RP of prerequisites + ' + topic.cost + ' RP for this topic. ' : '') +
-      (budget.shortfall ? 'Earn ' + n(budget.shortfall) + ' more RP to fund this path; ' + Math.ceil(budget.shortfall / RELEASE_REWARDS.patch) +
-        ' published quality patches at ' + RELEASE_REWARDS.patch + ' RP would cover it. Other content and bundles can earn more.' :
-        'Your current balance covers this path. Complete any remaining prerequisites before this topic.') + '</p>' +
-      (budget.missing.length ? '<details data-detail-key="research-path:' + topic.id + '"><summary>Research order</summary><ol>' + budget.path.map(id => {
-        const entry = RESEARCH.find(topic => topic.id === id);
-        return '<li>' + esc(entry.name) + ' · ' + entry.cost + ' RP</li>';
-      }).join('') + '</ol></details>' : '') + '</div>' : '') +
-    '<p class="research-status ' + (status.unlocked ? 'ok' : 'mu') + '">' +
-    (status.unlocked ? '✓ Available in Development.' : status.available ? 'Ready to research.' : esc(status.reason)) + '</p>' +
-    '<button class="bt' + (status.available ? ' on' : '') + '" onclick="researchTopic(\'' + topic.id + '\')"' +
-    (status.available ? '' : ' disabled') + '>' + esc(label) + '</button></article>';
+  const branch = RESEARCH_BRANCHES.find(entry => entry.topics.includes(topic.id));
+  const benefit = topic.effectDescription || topic.unlocks.filter(id => UNLOCK_LABELS[id])
+    .map(id => UNLOCK_LABELS[id]).join(' · ') || topic.description;
+  const missing = status.missing.map(id => RESEARCH.find(item => item.id === id)?.name || id);
+  const mode = status.unlocked ? 'done' : status.available ? 'ready' : 'locked';
+  const reason = status.unlocked ? 'Research complete' : state.ph !== 3 ? 'Available after launch' :
+    missing.length ? 'Requires ' + missing.join(' + ') :
+      status.points < topic.cost ? 'Need ' + n(topic.cost - status.points) + ' more RP' : 'Ready to research';
+  return '<article class="research-compact-card research-' + mode + '">' +
+    '<div class="research-compact-main"><div class="research-compact-title"><h4>' + esc(topic.name) +
+    '</h4><span class="research-compact-price">' + (status.unlocked ? '✓ Unlocked' : topic.cost + ' RP') +
+    '</span></div><span class="research-compact-branch">' + esc(branch?.name || 'Research') + '</span>' +
+    '<p class="research-compact-benefit">' + esc(benefit) + '</p>' +
+    '<p class="research-compact-reason' + (status.unlocked ? ' ok' : '') + '">' + esc(reason) + '</p>' +
+    (!status.unlocked && budget.ok && budget.missing.length ?
+      '<details class="research-compact-details" data-detail-key="research-path:' + topic.id +
+      '"><summary>View unlock path</summary><p>Remaining path: ' + n(budget.totalCost) +
+      ' RP' + (budget.shortfall ? ' · ' + n(budget.shortfall) + ' RP short' : '') +
+      '</p><ol>' + budget.path.map(id => {
+        const required = RESEARCH.find(item => item.id === id);
+        return '<li>' + esc(required?.name || id) + ' · ' + (required?.cost ?? 0) + ' RP</li>';
+      }).join('') + '</ol></details>' : '') + '</div>' +
+    (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
+      '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
+      '>' + (status.available ? 'Research · ' + topic.cost + ' RP' : 'Locked') +
+      '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>') + '</article>';
 }
 
-function researchBranchSection(state, branch) {
-  const topics = branch.topics.map(id => RESEARCH.find(topic => topic.id === id)).filter(Boolean);
-  const completed = topics.filter(topic => researchStatus(state, topic.id).unlocked).length;
-  const next = topics.map(topic => ({ topic, budget: researchUnlockBudget(state, topic.id, RESEARCH) }))
-    .filter(entry => entry.budget.ok && !entry.budget.unlocked).sort((a, b) => a.budget.totalCost - b.budget.totalCost)[0];
-  const first = next ? RESEARCH.find(topic => topic.id === next.budget.path[0]) : null;
-  return '<section class="research-branch" aria-labelledby="research-' + branch.id + '"><header class="workspace-header"><div><h3 id="research-' + branch.id + '">' +
-    esc(branch.name) + '</h3><p class="mu">' + esc(branch.description) + '</p></div><span class="research-status">' + completed + ' / ' + topics.length +
-    ' completed</span></header>' + (next ? '<p class="config-caption"><b>Next step:</b> ' + esc(first.name) + ' · ' + first.cost + ' RP. ' +
-      (next.budget.shortfall ? n(next.budget.shortfall) + ' more RP funds the remaining path to ' + esc(next.topic.name) + '.' :
-        'The remaining path to ' + esc(next.topic.name) + ' is affordable.') + '</p>' : '<p class="ok">This research branch is complete.</p>') +
-    '<div class="workspace-grid research-list">' + topics.map(topic => researchCard(state, topic)).join('') + '</div></section>';
+function researchSection(id, title, note, entries, state) {
+  if (!entries.length) return '';
+  return '<section class="research-compact-section" aria-labelledby="' + id + '">' +
+    '<header class="workspace-header"><div><h3 id="' + id + '">' + title +
+    '</h3><p class="mu">' + note + '</p></div><span class="research-status">' +
+    entries.length + '</span></header><div class="research-compact-list">' +
+    entries.map(topic => researchCard(state, topic)).join('') + '</div></section>';
 }
 
 function researchScreen() {
   const state = runtime.S, live = state.ph === 3;
-  const balance = points(state.research?.points), earned = points(state.research?.earned);
-  const completed = RESEARCH.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
-  return '<section class="c workspace-panel"><div class="m workspace-stats"><div><span class="mu">Available research</span><b>' + n(balance) + ' RP</b></div>' +
-    '<div><span class="mu">Research earned</span><b>' + n(earned) + ' RP</b></div><div><span class="mu">Topics completed</span><b>' + completed + ' / ' + RESEARCH.length + '</b></div></div>' +
-    '<p>' + (live ? 'Research unlocks new update types in Development. Points are awarded when a release ships, so complete development pipelines to fund the next unlock.' :
-      'Research becomes available when your game goes live. Your initial release awards ' + RELEASE_REWARDS.launch + ' RP; shipping updates earns more.') + '</p>' +
-    '<p class="mu">Quality patches and improvements are available after launch without research. Research is a permanent unlock for this game.</p>' +
+  const balance = points(state.research?.points);
+  const statuses = RESEARCH.map(topic => ({ topic, status: researchStatus(state, topic.id) }));
+  const completed = statuses.filter(entry => entry.status.unlocked).map(entry => entry.topic);
+  const ready = statuses.filter(entry => entry.status.available).map(entry => entry.topic);
+  const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
+    .sort((a, b) => a.status.missing.length - b.status.missing.length ||
+      a.topic.cost - b.topic.cost).map(entry => entry.topic);
+  return '<section class="c research-compact-overview"><div class="research-compact-heading">' +
+    '<div><h3>Research</h3><p class="mu">Spend research points to unlock new ways to grow your game.</p></div>' +
+    '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
+    '<div class="research-compact-stats"><span><b>' + ready.length + '</b> ready now</span>' +
+      '<span><b>' + completed.length + '/' + RESEARCH.length + '</b> unlocked</span>' +
+      '<span><b>' + next.length + '</b> remaining</span></div>' +
+    (!live ? '<p class="research-compact-note">Available after launch · Your initial release grants ' +
+      RELEASE_REWARDS.launch + ' RP.</p>' :
+      '<p class="research-compact-note">Earn more research points by publishing game updates. Unlocks are permanent.</p>') +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
-    (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') + '</section>' +
-    RESEARCH_BRANCHES.map(branch => researchBranchSection(state, branch)).join('');
+    (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
+    '</section>' +
+    researchSection('research-ready', 'Ready to research', 'Spend your points on an available upgrade.', ready, state) +
+    researchSection('research-upcoming', live ? 'Coming up' : 'Available after launch',
+      'See what you need to unlock next.', next, state) +
+    researchSection('research-complete', 'Completed', 'Your permanent studio upgrades.', completed, state);
 }
 
 function trainingScreen() {

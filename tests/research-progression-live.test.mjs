@@ -214,7 +214,7 @@ test('Training displays branch budgets and concrete benefits without changing re
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
   const before = JSON.stringify(state), html = trainingScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'Research order', 'Remaining path: 205 RP', 'Next step:']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 205 RP', 'Coming up']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);

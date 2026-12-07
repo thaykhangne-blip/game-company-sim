@@ -277,3 +277,64 @@ html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,ht
   .readiness-overall small{white-space:normal}
 }
 html[data-reduced-motion="true"] .readiness-circle-tile{transition:none;transform:none}
+
+
+/* Streamlined HR research and department capacity circles */
+.research-compact-overview{padding:20px}
+.research-compact-heading{display:flex;justify-content:space-between;gap:18px;align-items:center}
+.research-compact-heading h3{font-size:22px;margin:0 0 5px}
+.research-compact-heading .mu{margin:0;max-width:430px}
+.research-points-balance{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:12px 22px;min-width:145px;background:var(--pn2);border-radius:16px}
+.research-points-balance strong{font-size:30px;line-height:1.2;color:var(--g)}
+.research-points-balance span{font-size:11px;color:var(--mu);text-align:center}
+.research-compact-stats{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.research-compact-stats>span{padding:8px 12px;background:var(--pn2);border-radius:999px;font-size:12px}
+.research-compact-stats b{color:var(--g)}
+.research-compact-note{font-size:13px;color:var(--mu);margin:12px 0 0}
+.research-compact-section{margin:18px 0 24px}
+.research-compact-section>.workspace-header{margin-bottom:12px}
+.research-compact-section h3{margin:0;font-size:17px}
+.research-compact-section .workspace-header .mu{margin:4px 0 0;font-size:12px}
+.research-compact-list{display:grid;gap:9px}
+.research-compact-card{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  border:1px solid var(--pn2);background:var(--pn);border-radius:14px;padding:14px 16px;min-width:0}
+.research-compact-main{flex:1;min-width:0}
+.research-compact-title{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.research-compact-title h4{font-size:14px;margin:0}
+.research-compact-price{font-size:12px;font-weight:650;color:var(--g)}
+.research-compact-branch{display:inline-block;color:var(--mu);font-size:11px;margin-top:4px}
+.research-compact-benefit{font-size:12px;line-height:1.45;margin:8px 0 0;color:var(--fg,var(--tx))}
+.research-compact-reason{font-size:11px;margin:7px 0 0;color:var(--mu)}
+.research-compact-card>.bt{flex-shrink:0}
+.research-compact-card.research-ready{border-color:#6ee7a85c}
+.research-compact-card.research-done{opacity:.8}
+.research-compact-check{color:var(--g);font-size:20px;font-weight:700;padding:0 7px}
+.research-compact-details{font-size:12px;margin-top:9px;color:var(--mu)}
+.research-compact-details summary{cursor:pointer}
+.research-compact-details ol{padding-left:20px;margin:5px 0}
+.role-capacity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.role-capacity-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;
+  min-width:0;background:var(--pn);border:1px solid var(--pn2);border-radius:15px;padding:17px 10px}
+.role-capacity-ring{--role-fill:0%;position:relative;width:110px;height:110px;border-radius:50%;
+  display:grid;place-items:center;background:conic-gradient(var(--brand,#7c5cff) 0 var(--role-fill),var(--pn2) var(--role-fill) 100%);
+  flex-shrink:0}
+.role-capacity-inner{width:83px;height:83px;border-radius:50%;background:var(--pn);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.role-capacity-inner strong{font-size:24px;line-height:1.2}
+.role-capacity-inner strong span{font-size:15px;font-weight:500;color:var(--mu)}
+.role-capacity-inner small{font-size:11px;color:var(--mu)}
+.role-capacity-card h4{font-size:13px;margin:4px 0 0;line-height:1.4}
+.role-capacity-impact{font-size:11px;color:var(--mu);margin:0;line-height:1.4}
+@media(max-width:850px){.role-capacity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){
+  .research-compact-heading{align-items:flex-start;flex-direction:column}
+  .research-points-balance{align-items:flex-start;width:100%}
+  .research-compact-card{align-items:flex-start;flex-direction:column;gap:10px}
+  .research-compact-card>.bt{align-self:stretch}
+  .role-capacity-ring{width:92px;height:92px}
+  .role-capacity-inner{width:69px;height:69px}
+  .role-capacity-inner strong{font-size:21px}
+  .role-capacity-card{padding:14px 6px}
+}
+@media(max-width:350px){.role-capacity-grid{grid-template-columns:1fr}}
