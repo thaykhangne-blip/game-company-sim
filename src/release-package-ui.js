@@ -10,15 +10,15 @@ function releasePackageEditor({
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> ' +
       'Choose what goes into this version</legend>' +
       '<p class="config-caption">Choose one or more planned or completed content items. ' +
-      'The same item cannot belong to two active releases.</p>' +
+      'The same item cannot belong to two active releases. You can save an empty package and return after commissioning work.</p>' +
       '<div class="release-selection-options">' + (contentOptions ||
-        '<p class="mu">No content available yet. Develop something first in Development → Live Operations → Projects.</p>') +
+        '<p class="mu">No content available yet. Commission work under Features, Roster, Improvements or Events.</p>') +
       '</div><p class="mu">You can also create more content and return to this package later.</p></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> ' +
       'Name this version</legend>' +
       '<div class="release-auto-version"><small>Automatically assigned next version</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
-      '<p class="mu">The version number is generated from the types of content being released. ' +
+      '<p class="mu">For newly created updates, version numbering follows the Hotfix or Major choice from Overview. ' +
       'If another update ships first, this number will update automatically.</p></div>' +
       '<div class="config-fields"><label class="config-field config-field-wide" for="rp-name">' +
       '<span>Update name</span><input id="rp-name" maxlength="80" value="' +
