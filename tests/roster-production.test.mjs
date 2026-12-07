@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, RO } from '../src/config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from '../src/roster-catalog.js';
+import { defaultCharacterCommissionPlan, quoteCharacterCommissionPlan } from '../src/roster-commission-plan.js';
 import {
   createRosterJob, rosterJobKey, currentRosterStage, rosterCatalog,
   quoteRosterStage, approveRosterStage, rosterQuality, rosterImpact,
@@ -68,6 +69,26 @@ function finishDesign(state, item, priority = 'balanced') {
   }
   assert.equal(item.done, 1, 'a staffed, approved pipeline should finish');
 }
+
+test('an eight-stage preplanned character advances through real work and QA without more configuration', () => {
+  const state = fresh();
+  const { item, key } = addDesign(state);
+  const plan = quoteCharacterCommissionPlan(item, defaultCharacterCommissionPlan());
+  assert.ok(plan);
+  state.jobs[key] = plan.job;
+  state.jobs[key].qualityManaged = true;
+  const initialCash = state.cash;
+  for (let week = 0; !item.done && week < 100; week++) {
+    state.d += 7;
+    work();
+  }
+  assert.equal(item.done, 1, 'the character completes with no repeated Configure Stage actions');
+  assert.equal(state.cash, initialCash, 'stage fees are not charged a second time');
+  assert.equal(item.production.stages.length, 8);
+  assert.ok(item.production.stages.every(stage => stage.approved));
+  assert.ok(item.production.stages.every(stage => stage.qualityTest?.status === 'passed'),
+    'every stage still passes QA after its workload finishes');
+});
 
 test('each character and weapon stage offers six usable presets and a free baseline', () => {
   assert.equal(ROSTER_PIPELINES.character.length, 8);
