@@ -88,6 +88,16 @@ function removePromotion(state,id) {
   recordFinance(state,promotion.cost,'income','Refunds','Cancelled unlaunched promotion');
   return { ok:true };
 }
+// Cancelling an unshipped version releases its campaign budget exactly once.
+function cancelPlanPromotions(state, planId) {
+  const selected = allPromotions(state).filter(promo => promo.planId === planId);
+  if (!selected.length) return { ok:true, count:0, refund:0 };
+  const refund = round(selected.reduce((sum,promo) => sum + promo.cost,0));
+  state.livePromotions = allPromotions(state).filter(promo => promo.planId !== planId);
+  state.cash += refund;
+  if (refund > 0) recordFinance(state,refund,'income','Refunds','Cancelled version: unused promotions');
+  return { ok:true, count:selected.length, refund };
+}
 function promotionStart(state,promotion) {
   const plan = planOf(state,promotion.planId);
   if (plan?.status !== 'published') return null;
@@ -185,5 +195,5 @@ function migratePromotions(state) {
   return state;
 }
 export { PROMOTION_PRESETS, currentWeek, quotePromotion, addPromotion, removePromotion,
-  promotionStatus, activePromotions, promotionPackOffer, advanceLivePromotions,
+  promotionStatus, activePromotions, promotionPackOffer, advanceLivePromotions, cancelPlanPromotions,
   recommendPromotion, validatePromotionState, migratePromotions };
