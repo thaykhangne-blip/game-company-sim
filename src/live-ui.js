@@ -68,7 +68,7 @@ function liveAlerts(state) {
 function historyChart(state, field, label, format) {
   const history = (state.hist || []).slice(-12);
   if (!history.length) return '<div class="live-dashboard-chart"><h4>' + esc(label) +
-    '</h4><p class="mu">Weekly history will appear after simulation advances.</p></div>';
+    '</h4><p class="mu">Your weekly trends will appear here.</p></div>';
   const values = history.map(row => Math.max(0, finite(row[field])));
   const maximum = Math.max(1, ...values);
   const bars = values.map((value, index) =>
@@ -87,7 +87,7 @@ function liveOverview(state) {
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
-    '<p class="mu">Live game v' + esc(version) + ' · Audience, sales and player sentiment at a glance.</p></div>' +
+    '<p class="mu">Version ' + esc(version) + ' · Players, revenue and feedback.</p></div>' +
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
     (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
@@ -100,7 +100,7 @@ function liveOverview(state) {
     metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
     '</div></section>' +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
-    '<p class="mu">Previous 12 weeks, based on simulated results.</p></div>' +
+    '<p class="mu">Your last 12 weeks.</p></div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
     '<div class="live-dashboard-charts">' +
     historyChart(state, 'mau', 'Active players', value => Math.round(value).toLocaleString()) +
@@ -113,7 +113,7 @@ function liveOverview(state) {
       '<p class="mu">' + esc(alert.detail) + '</p></div>' +
       '<button class="bt" onclick="' + (alert.route === 'research' ? "selectTrainingTab('research')" :
         "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') + '</div>' :
-      '<p class="ok">No urgent issues in the current simulation snapshot.</p>') +
+      '<p class="ok">All clear for now.</p>') +
     '<div class="workspace-actions">' +
     '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open release readiness</button>' +
     '<button class="bt" onclick="selectLiveTab(\'roster\')">Commission characters</button>' +
@@ -142,7 +142,7 @@ function playerHealth(state) {
     '</div>' +
     (pressure.controversies.length ? '<h4>Character controversies</h4>' +
       pressure.controversies.map(item => '<p class="mu"><b>' + esc(item.name) + '</b>: ' + esc(item.reason) + '</p>').join('') : '') +
-    (pressure.bugsReported ? '<p class="mu">Published patches remove the worst known issues first. Allowing them to age increases dissatisfaction, churn and lost sales.</p>' : '') +
+    (pressure.bugsReported ? '<p class="mu">Unfixed bugs can hurt player satisfaction and sales.</p>' : '') +
     '<h4>Recent player population</h4>' +
     (history.length ? '<div class="live-players-chart" role="img" aria-label="Simulated player population in the last ' +
       history.length + ' saved weeks">' + history.map((row, index) =>
@@ -176,7 +176,7 @@ function liveProjectDashboard(state) {
     tile.count + '</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
     esc(tile.label) + '</span><span class="readiness-circle-status">' +
     (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
-      (tile.pending ? ' · ' + tile.pending + ' need approval' : '') : 'No active work') +
+      (tile.pending ? ' · ' + tile.pending + ' pending' : '') : 'No projects') +
     '</span>' +
     (tile.pending ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
@@ -186,9 +186,9 @@ function liveProjectDashboard(state) {
     '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
     '<p class="mu">' + (plan ? '<b>' + esc(plan.name) + '</b> · ' +
       (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
-        'Legacy content-based update') + '. ' : '') +
-    'Each circle counts active projects in its category. There is no minimum content requirement to plan an update. ' +
-    'Select a circle to open its Live Operations tab.</p>' +
+        'Update') + '. ' : '') +
+    '' +
+    'Choose an area to manage your work.</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') +
     '</small></div></div><div class="readiness-circle-grid">' + rings + '</div>' +
@@ -242,12 +242,12 @@ function liveContentWorkspace(state, category) {
   const canCommission = canCommissionForRelease(state);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
-    (isEvent ? 'Commission seasonal events here. Configure banner lineups separately in the Banners tab.' :
-      'Develop quality hotfixes, chapters and gameplay features for upcoming versions.') +
+    (isEvent ? 'Create seasonal events for your next update.' :
+      'Create fixes, story chapters and new game features.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
     action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
-      '</div>' : '<p class="mu">No active production in this category.</p>') +
+      '</div>' : '<p class="mu">Nothing in production yet.</p>') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: isEvent ? ['event'] : ['patch', 'chapter'], includeFeatures: !isEvent }) + '</section>';
 }
@@ -256,7 +256,7 @@ function liveImprovementsScreen(state) {
   const jobs = liveProjectReadiness(state).groups.improvements;
   return '<section class="c live-improvement-screen" data-live-category="improvements">' +
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
-    '<p class="mu">Invest in quality upgrades and configure their production stages for the next release.</p>' +
+    '<p class="mu">Improve your game with targeted upgrades.</p>' +
     '</div></div>' +
     (jobs.length ? '<div class="live-work-list">' + jobs.map(entry => {
       const job = state.jobs?.['i:' + entry.area];
@@ -281,7 +281,7 @@ function liveImprovementsScreen(state) {
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (!canCommissionForRelease(state) || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
-        (job ? '<p class="mu">Configure each production step in the progress card above.</p>' : '') + '</section>';
+        (job ? '<p class="mu">Manage stages in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';
 }
 
@@ -289,7 +289,7 @@ function liveReleaseQaScreen(state) {
   const plans = (state.releasePlans || []).filter(plan =>
     !['published', 'cancelled'].includes(plan.status));
   return '<section class="c live-release-qa-screen" data-live-category="qa">' +
-    '<div class="workspace-header"><div><h3>Release QA</h3><p class="mu">Run final QA after all selected content is complete. QA approval unlocks scheduling, banners and livestreams in Release Planner.</p></div>' +
+    '<div class="workspace-header"><div><h3>Release QA</h3><p class="mu">Test your finished update before scheduling its release.</p></div>' +
     '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' +
     (plans.length ? plans.map(plan => {
       const readiness = releaseReadiness(state, plan);
@@ -316,7 +316,7 @@ function liveReleaseQaScreen(state) {
           ')"' + (canStart ? '' : ' disabled') + '>Start release QA</button>' : '') +
         '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
         (readiness.qaPassed ? 'Complete release setup' : 'View package') + '</button></div>' +
-        (!readiness.contentReady ? '<p class="mu">Add content in Release Planner and finish its production before QA can begin.</p>' : '') +
+        (!readiness.contentReady ? '<p class="mu">Finish your planned content to unlock QA.</p>' : '') +
         '</article>';
     }).join('') : '<div class="empty-state"><p>No update has been created yet. Start one from Overview.</p>' +
       '<button type="button" class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
@@ -378,7 +378,7 @@ function liveScreen() {
       'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
     '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    '<p class="mu">Create versions in Overview, plan releases and develop work in its own production tab.</p></div>' +
+    '<p class="mu">Plan updates, develop content and prepare your next release.</p></div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +

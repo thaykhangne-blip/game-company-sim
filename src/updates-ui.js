@@ -41,7 +41,7 @@ function featureCards() {
   const state = runtime.S, update = UPDATE_TYPES.feature,
     researchAllowed = canDevelopLive(state, 'feature'), allowed = researchAllowed && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
-  return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
+  return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Build new gameplay features, from concept to testing.</p>' +
     (!researchAllowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
       const featureAllowed = canDevelopFeature(state, feature.id), research = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
@@ -75,7 +75,7 @@ function updatePipeline(update) {
 function updatesScreen({ includePlans = true, compact = false, embedded = false,
   types = ['patch','event','chapter'], includeFeatures = true } = {}) {
   const state = runtime.S;
-  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Plan the next release, develop each stage and earn research points when it ships.</p></div></header>';
+  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Develop content for your next release.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in HR → Research to unlock roster expansion, events, story chapters and features.</p>' +
     '<p>Quality patches and aspect improvements are available immediately after launch, so there is always a way to earn more research points.</p>' +
@@ -88,8 +88,8 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     ' live-new-projects" data-detail-key="live:new-updates">' +
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
-    '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
-    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Create a new update in Overview to unlock commissions. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
+    '<p class="mu">Choose what to make for this update.</p>' +
+    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Plan an update before starting new projects. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
     types.filter(type => ['patch','event','chapter'].includes(type)).map(updateCard).join('') + '</div>' +
@@ -97,18 +97,18 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
-    '<p class="mu">Approve each stage to begin work. Specialists share their capacity across all active projects. Released choices affect satisfaction and paid banner demand; commissioning alone does not award research.</p>' +
+    '<p class="mu">Approve each production stage to keep your projects moving.</p>' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
     '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
-    '<p class="mu">Starting a live update, roster member or aspect improvement reopens banner planning for as long as that work remains unfinished.</p>' +
+    '<p class="mu">Banners unlock after Release QA passes and you choose Yes in Release Planner.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
-    '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
+    '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Create characters and weapons for your next update.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
-    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No update is in production. Choose a new project above.</p></section>');
+    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No active projects. Commission something new to get started.</p></section>');
 }
 
 function releasedUpdatesScreen() {

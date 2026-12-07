@@ -18,7 +18,7 @@ function financeSummary(state) {
   const since = state.finance?.sinceDay || 0;
   const savings = safe(state.finance?.savings);
   return '<section class="finance-hero c"><div class="workspace-header"><div><h3>Studio finances</h3>' +
-    '<p class="mu">See where your money comes from, where it goes, and whether the studio is profitable.</p></div>' +
+    '<p class="mu">Track income, spending and profit.</p></div>' +
     '<span class="research-status">Year ' + year + ' · Month ' + (Math.floor(state.d % YEAR_DAYS / MONTH_DAYS) + 1) +
     '</span></div><div class="finance-metric-grid">' +
     label('Available cash', state.cash, 'Spendable for game production') +
@@ -27,7 +27,7 @@ function financeSummary(state) {
     label('This year expenses', annual.expense, 'Payroll, servers and investment') +
     label('This year profit / loss', annual.profit, annual.profit >= 0 ? 'Net profit' : 'Operating loss') +
     label('Interest earned', annual.interest, 'Paid into savings, not operating cash') +
-    '</div><p class="finance-disclaimer">All figures are part of this fictional studio simulation. ' +
+    '</div><p class="finance-disclaimer">' +
     'Detailed transaction tracking started on ' + esc(gameDate(since)) +
     '; earlier imported saves do not invent missing financial records.</p></section>' +
     '<div class="finance-summary-columns"><section class="c workspace-panel"><h3>This month</h3>' +
@@ -53,7 +53,7 @@ function financeSources(annual) {
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const maximum = Math.max(1, ...categoryEntries.map(([, value]) => Math.abs(value)));
   return '<section class="c workspace-panel"><h3>Where the money goes (this year)</h3>' +
-    '<p class="mu">Sales and purchases count as revenue. Payroll, production, servers and marketing count as costs. Savings transfers are not profit or loss.</p>' +
+    '<p class="mu">See how income and expenses add up over the year.</p>' +
     (categoryEntries.length ? '<div class="finance-breakdown">' +
       categoryEntries.map(([name, amount]) => '<div class="finance-breakdown-row"><div><b>' +
         esc(name) + '</b><span class="' + (amount < 0 ? 'finance-negative' : 'ok') + '">' +
@@ -82,7 +82,7 @@ function financeSavings(state) {
       (!state.g || reserve <= 0 ? ' disabled' : '') + '>Withdraw</button></div></div>' +
     (state.ui?.financeError ? '<p class="bad" role="alert">' + esc(state.ui.financeError) + '</p>' : '') +
     (state.ui?.financeMessage ? '<p class="ok" role="status">' + esc(state.ui.financeMessage) + '</p>' : '') +
-    '<p class="mu">Transfers only move money between operating cash and savings. Savings earn simple weekly interest and remain available to withdraw; they do not increase studio sales or market rankings.</p></section>';
+    '<p class="mu">Savings earn weekly interest. Move funds back to cash anytime.</p></section>';
 }
 function financeLedger(state) {
   const rows = (state.finance?.entries || []).slice(0, 150);
@@ -92,7 +92,7 @@ function financeLedger(state) {
     .sort((a, b) => b - a);
   const filtered = selected === 0 ? rows : rows.filter(row => dayYear(row.day) === selected);
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Transactions</h3>' +
-    '<p class="mu">Each sale, payment, refund, reserve transfer and interest credit appears in the ledger.</p></div>' +
+    '<p class="mu">Your latest income and expenses.</p></div>' +
     '<label for="finance-ledger-year">Period <select id="finance-ledger-year" onchange="setFinanceLedgerYear(Number(this.value))">' +
     '<option value="0"' + (selected === 0 ? ' selected' : '') + '>Recent (all years)</option>' +
     available.map(year => '<option value="' + year + '"' + (selected === year ? ' selected' : '') +
@@ -112,7 +112,7 @@ function financeAnnual(state) {
   const available = [...new Set(years)].sort((a, b) => b - a);
   const rows = available.map(year => ({ year, ...financeYear(state, year) }));
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Annual financial reports</h3>' +
-    '<p class="mu">Compare game revenue, operating costs, interest and profit for every recorded studio year.</p></div>' +
+    '<p class="mu">Compare your studio’s yearly results.</p></div>' +
     '<button type="button" class="bt" onclick="selectMarketTab(\'ranking\')">Compare studio rankings</button></div>' +
     '<div class="finance-table-scroll"><table class="finance-table"><thead><tr>' +
     '<th>Year</th><th>Game revenue</th><th>Expenses</th><th>Refunds</th><th>Interest</th><th>Net profit / loss</th>' +

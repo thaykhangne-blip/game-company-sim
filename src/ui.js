@@ -186,7 +186,7 @@ function team() {
           '">Dismiss ' + esc(employee.name) + '</button>' : '') + '</div>' +
         (full || atLimit ? '<p class="mu">' + (full ? 'Studio is full.' : 'Role limit reached.') + ' Upgrade the office to hire more.</p>' : '') +
         '</article>';
-    }).join('') + '</div><p class="mu">Capacity includes skills and the reduced contribution of employees in training. ' +
+    }).join('') + '</div><p class="mu">Training temporarily reduces staff availability. ' +
     'Open Staff to choose an employee, review their salary or start training.</p></section>';
 }
 function invCard(aspectKey) {
@@ -339,7 +339,7 @@ function overviewTasks({ embedded = false } = {}) {
     '<div class="workspace-header"><h4>Production tasks</h4><span class="research-status">' +
     rows.length + ' tasks</span></div>' + taskRows + '</div>';
   return '<section class="c overview-task-list"><div class="workspace-header"><div><h3>Detailed task list</h3>' +
-    '<p class="mu">Open an area for changes, or expand an active pipeline to review and configure individual stages.</p>' +
+    '<p class="mu">Choose an area to manage its production stages.</p>' +
     '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
 function developmentNav() {
@@ -363,7 +363,7 @@ function readinessBoard() {
   const summary = readinessSnapshot(runtime.S);
   return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
-    '<p class="mu">Choose a progress circle to open its area. During post-production, the QA circle opens final testing in Overview.</p></div>' +
+    '<p class="mu">Choose an area to manage production.</p></div>' +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
