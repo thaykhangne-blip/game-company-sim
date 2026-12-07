@@ -354,7 +354,7 @@ function readinessBoard() {
   const summary = readinessSnapshot(runtime.S);
   return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
-    '<p class="mu">Choose a progress circle to open that Development sub-tab. Each percentage shows the work or planning completed in that area.</p></div>' +
+    '<p class="mu">Choose a progress circle to open its area. During post-production, the QA circle opens final testing in Overview.</p></div>' +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
@@ -366,7 +366,8 @@ function readinessBoard() {
         (tile.required ? '. Required area.' : '. Optional or later area.') + ' Open ' + tile.label + '.';
       return '<button type="button" class="' + classes + '" data-readiness-tab="' + esc(tile.id) +
         '" data-completion="' + tile.percent + '" style="--readiness-progress:' + tile.percent +
-        '%" aria-label="' + esc(accessible) + '" onclick="selectDevelopmentTab(\'' + tile.id + '\')">' +
+        '%" aria-label="' + esc(accessible) + '" onclick="' + (tile.destination === 'overview:qa' ? 'openReadinessQA()' :
+          'selectDevelopmentTab(\'' + tile.id + '\')') + '">' +
         '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
         tile.percent + '%</b></span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
         tile.icon + '</span> ' + esc(tile.label) + '</span>' +
@@ -378,6 +379,17 @@ function readinessBoard() {
       ' active design approval' + (summary.pendingCount === 1 ? '' : 's') +
       ' required. Open the marked circle to configure the current stage.</p>' : '') + '</section>';
 }
+function openReadinessQA() {
+  if (runtime.S.ph !== 2) return false;
+  // Navigate first; rendering the Overview creates the live QA section.
+  selectDevelopmentTab('overview');
+  const section = document.querySelector?.('[data-overview-section="launch-qa"]');
+  section?.scrollIntoView?.({ behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  const drawer = section?.querySelector?.('details[data-detail-key="overview:qa"]');
+  if (drawer && !runtime.S.qa) drawer.open = true;
+  return true;
+}
+
 function readinessCheck(label, done, note, tab = null) {
   return '<div class="readiness-check"><span class="readiness-check-icon ' +
     (done ? 'is-ready' : 'needs-work') + '" aria-hidden="true">' + (done ? '✓' : '○') +
@@ -601,4 +613,4 @@ setNavigationRenderer(() => {
   if (main) main.scrollTop = 0;
 });
 
-export { stageView, modal, mc, mclose, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentScreen, V, TABS, splash, R };
+export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentScreen, V, TABS, splash, R };
