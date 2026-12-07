@@ -177,6 +177,42 @@ try {
   assert.equal(phone.tabs, 7);
   assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), true);
 
+  // HR Staff is a real table; it scrolls horizontally within its panel on phones.
+  const staffHire = await evaluate('(() => { window.selectTrainingTab("recruitment");' +
+    'window.refreshRecruitment();' +
+    'const hire = [...document.querySelectorAll("button")].find(button =>' +
+    'button.getAttribute("onclick")?.startsWith("recruitStaff(") && !button.disabled);' +
+    'if (!hire) return false; hire.click(); window.selectTrainingTab("staff"); return true; })()');
+  assert.equal(staffHire, true, 'can recruit an employee before testing HR Staff');
+  const staffTable = await evaluate('(() => { const scroll = document.querySelector("#staff-table-scroll");' +
+    'const table = scroll?.querySelector("table");' +
+    'return { exists: !!table, headers: table?.querySelectorAll("thead th").length,' +
+    'rows: table?.querySelectorAll("tr.staff-employee-row").length,' +
+    'details: table?.querySelectorAll("tr.staff-training-row").length,' +
+    'scrollWidth: scroll?.scrollWidth, clientWidth: scroll?.clientWidth,' +
+    'pageWidth: document.documentElement.scrollWidth, viewport: innerWidth,' +
+    'oldCards: document.querySelectorAll(".staff-employees-section article.workspace-panel").length }; })()');
+  assert.equal(staffTable.exists, true);
+  assert.equal(staffTable.headers, 7);
+  assert.ok(staffTable.rows >= 1);
+  assert.equal(staffTable.rows, staffTable.details);
+  assert.equal(staffTable.oldCards, 0);
+  assert.ok(staffTable.scrollWidth > staffTable.clientWidth, 'staff columns scroll inside their panel');
+  assert.ok(staffTable.pageWidth <= staffTable.viewport + 2, 'the HR table cannot overflow the page');
+  const staffPersistence = await evaluate('(() => { const el = document.querySelector("#staff-table-scroll");' +
+    'el.scrollLeft = 215; document.querySelector(".staff-training-details").open = true;' +
+    'const previous = el.scrollLeft; window.R(); const updated = document.querySelector("#staff-table-scroll");' +
+    'return { previous, scroll: updated.scrollLeft,' +
+    ' detailsOpen: document.querySelector(".staff-training-details")?.open }; })()');
+  assert.ok(staffPersistence.previous > 0);
+  assert.equal(staffPersistence.scroll, staffPersistence.previous, 'table horizontal scroll survives redraw');
+  assert.equal(staffPersistence.detailsOpen, true, 'training row stays open after redraw');
+  await mkdir('artifacts/browser-smoke', { recursive: true });
+  const staffScreenshot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: false }, sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-staff-table.png',
+    Buffer.from(staffScreenshot.data, 'base64'));
+
   await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Settings")).click()');
   await waitFor(() => evaluate('!!document.querySelector("#setting-reducedMotion")'), 'Settings on mobile');
   await send('Emulation.setEmulatedMedia',
