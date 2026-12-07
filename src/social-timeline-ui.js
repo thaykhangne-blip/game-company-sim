@@ -59,6 +59,7 @@ function postCard(post, state) {
   const showReplies = id > 0 && state.ui?.socialThreadId === id;
   const color = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
   const topic = post.topic || post.a || (post.sys ? 'studio' : 'community');
+  const officialType = post.sys ? STUDIO_POST_TYPES.find(type => type.id === post.postType) : null;
   const day = modern && Number.isFinite(post.day) ? 'Day ' + (post.day + 1) : 'Archived';
   const displayText = safePostText(post.t);
   const replyControl = id ? '<button type="button" class="x-action' + (showReplies ? ' x-action-selected' : '') +
@@ -104,7 +105,7 @@ function postCard(post, state) {
     '<div class="x-post-body"><div class="x-author"><b>' + esc(profile.name) + '</b>' +
     (profile.official ? '<span class="x-verified" aria-label="Official studio">✓</span>' : '') +
     '<span>@' + esc(profile.handle) + '</span><span aria-hidden="true">·</span><span>' + day + '</span></div>' +
-    '<div class="x-topic">' + esc(topicLabel(topic)) + ' ' + quoted + '</div><p>' + displayText +
+    '<div class="x-topic">' + esc(officialType?.label || topicLabel(topic)) + ' ' + quoted + '</div><p>' + displayText +
     '</p>' + pollMarkup(post, id) + '<div class="x-post-actions">' + replyControl + repostControl + likeControl +
     '<span class="x-action x-action-static" aria-label="Simulated views">▥ ' +
     compact(modern ? (post.likes || 0) * 18 + (post.reposts || 0) * 5 : 0) + '</span></div>' +
