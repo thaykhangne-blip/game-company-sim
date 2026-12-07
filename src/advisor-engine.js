@@ -6,7 +6,7 @@ import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
 import { MARKET_STUDIOS, marketTrend } from './market-model.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign } from './marketing.js';
-import { INV, UPDATE_TYPES, PACKAGES } from './config.js';
+import { ASP, INV, UPDATE_TYPES, PACKAGES } from './config.js';
 import { requiredResearch, canDevelopLive, RESEARCH } from './research.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
