@@ -124,6 +124,8 @@ test('readiness rings appear in Release Planner only after creating the update a
   state.ui.liveTab = 'overview';
   assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
   state.ui.liveTab = 'events';
+  assert.doesNotMatch(liveScreen(), /Banner calendar/);
+  state.ui.liveTab = 'banners';
   assert.match(liveScreen(), /Banner calendar/);
   state.ui.liveTab = 'qa';
   assert.match(liveScreen(), /Release QA/);
