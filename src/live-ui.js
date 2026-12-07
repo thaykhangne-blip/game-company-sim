@@ -21,7 +21,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['events', 'Events'], ['qa', 'Release QA']];
+  ['events', 'Events'], ['banners', 'Banners'], ['qa', 'Release QA']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -212,7 +212,7 @@ function liveContentWorkspace(state, category) {
   const action = isEvent ? 'event' : 'feature';
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
-    (isEvent ? 'Commission seasonal events and manage their release banners below.' :
+    (isEvent ? 'Commission seasonal events here. Configure banner lineups separately in the Banners tab.' :
       'Develop quality hotfixes, chapters and gameplay features for upcoming versions.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
     action + '\')">+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
@@ -307,7 +307,7 @@ function openLiveProject(action, id = 0, type = '') {
     return true;
   }
   if (action === 'qa') { selectLiveTab('qa'); return true; }
-  if (action === 'banner') { selectLiveTab('events'); return true; }
+  if (action === 'banner') { selectLiveTab('banners'); return true; }
   if (action === 'aspect') {
     if (!ASP.some(([key]) => key === type)) return false;
     selectLiveTab('improvements');
@@ -354,7 +354,8 @@ function liveScreen() {
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
-    selected === 'events' ? liveContentWorkspace(state, 'events') + bannerScreen() :
+    selected === 'events' ? liveContentWorkspace(state, 'events') :
+    selected === 'banners' ? bannerScreen() :
     selected === 'qa' ? liveReleaseQaScreen(state) : liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
 }
