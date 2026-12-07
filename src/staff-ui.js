@@ -204,7 +204,7 @@ function recruitmentScreen() {
 }
 
 function facilityBenefit(id, level) {
-  if (id === 'office') return (20 + 8 * level) + ' total staff places · ' + (5 + 2 * level) + ' staff per role';
+  if (id === 'office') return (20 + 8 * level) + ' total staff places · ' + (5 + 2 * level) + ' per standard role · 1 Game advisor';
   if (id === 'training') return (1 + level) + ' simultaneous training slot' + (level ? 's' : '');
   return (3 * level) + ' percentage point reduction in test failure risk';
 }
