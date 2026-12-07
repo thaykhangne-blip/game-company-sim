@@ -30,9 +30,9 @@ function pendingDecision(state) {
       const readiness = releaseReadiness(state, plan);
       return readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle';
     });
-    if (readyForQA) return { kind: 'release-qa', area: 'qa',
+    if (readyForQA) return { kind: 'release-qa', area: 'releases',
       message: 'All production for ' + (readyForQA.name || 'the update') +
-        ' is finished. Open Live Operations → Release QA to start testing.' };
+        ' is finished. Open Live Operations → Release Planner to start QA.' };
     // The second player hand-off begins as soon as Release QA passes. Keep
     // time paused only while an actual scheduling/banner decision is missing;
     // once the lineup (or explicit No banners) and week are set, simulation
