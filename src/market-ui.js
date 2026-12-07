@@ -122,11 +122,11 @@ function marketScreen() {
   return '<header class="workspace-header"><div><h2>🌐 Market</h2>' +
     '<p class="mu">Track fictional competitors, upcoming releases and changing player interests.</p></div>' +
     '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>' +
-    '<div class="subnav" role="group" aria-label="Market sections">' +
-    MARKET_TABS.map(([id, name]) => '<button type="button" class="subnav-button ' +
-      (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) +
-      '" onclick="selectMarketTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
-    '</div><div class="market-screen">' +
+    '<nav class="subnav" aria-label="Market sections">' +
+    MARKET_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
+      (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
+      'onclick="selectMarketTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
+    '</nav><div class="market-screen">' +
     (selected === 'releases' ? marketCalendar(state) :
       selected === 'trends' ? marketTrends(state) : marketRanking(state)) + '</div>';
 }
