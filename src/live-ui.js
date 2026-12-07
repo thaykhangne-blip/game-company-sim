@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
-import { previewReleaseVersion, releaseReadiness, pendingReleasePlan } from './release-planning.js';
+import { previewReleaseVersion, releaseReadiness, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
@@ -239,12 +239,13 @@ function liveContentWorkspace(state, category) {
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
   const title = isEvent ? 'Events' : 'New Features';
   const action = isEvent ? 'event' : 'feature';
+  const canCommission = canCommissionForRelease(state);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
     (isEvent ? 'Commission seasonal events here. Configure banner lineups separately in the Banners tab.' :
       'Develop quality hotfixes, chapters and gameplay features for upcoming versions.') +
     '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
-    action + '\')">+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
+    action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : 'new feature') + '</button></div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">No active production in this category.</p>') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
@@ -278,7 +279,7 @@ function liveImprovementsScreen(state) {
         '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
         (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
-          (state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
+          (!canCommissionForRelease(state) || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
         (job ? '<p class="mu">Configure each production step in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';
