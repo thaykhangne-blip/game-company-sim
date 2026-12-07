@@ -118,9 +118,9 @@ test('reviews calculate ratings from saved feedback and escape all display field
   assert.deepEqual(state, before);
 });
 
-test('version history uses saved release names and notes after roster changes', () => {
+test('App Store version history uses saved release names and notes after roster changes', () => {
   const state = fresh(3);
-  state.ui.socialTab = 'history';
+  state.ui.socialTab = 'reviews';
   state.items = [];
   state.releases = [{ id: 1, key: 'roster:7', version: '1.1.0', type: 'character', name: '<img old hero>',
     notes: ['<script>Original release notes</script>'], week: 4, researchPoints: 12, satisfaction: 80, players: 3000 }];
