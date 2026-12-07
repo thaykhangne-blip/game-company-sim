@@ -117,7 +117,7 @@ function setup() {
       name: normalizeStudioField($('#studio-name')?.value, COMPANY_NAME_LIMIT),
       ceo: normalizeStudioField($('#ceo-name')?.value, CEO_NAME_LIMIT)
     };
-    const gameName = normalizeStudioField($('#gn')?.value, 22);
+    const gameName = normalizeStudioField(($('#gn')?.value || '').replace(/[<>&"]/g, ''), 22);
     const missing = !studio.name ? $('#studio-name') : !studio.ceo ? $('#ceo-name') :
       !gameName ? $('#gn') : null;
     if (!validStudioIdentity(studio) || !gameName) {
@@ -670,7 +670,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.13 · Streamlined release planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.20 · Studio identity and visual polish</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');
