@@ -73,6 +73,16 @@ function readinessSnapshot(state) {
   tiles.push({ id: 'roster', label: 'Roster', icon: '🧑‍🎤', required: phase !== 0,
     ...rosterValue, pending: pending.roster || 0 });
 
+  // Final launch QA is a required circle only during post-production.
+  // It is hidden in pre-production/production and once the title goes live.
+  if (phase === 2) {
+    const qaJob = jobs.qa;
+    const result = state.qa ? { percent: 100, status: 'Final QA passed' } :
+      qaJob ? jobTile(qaJob) : { percent: 0, status: 'QA not started' };
+    tiles.push({ id: 'qa', label: 'QA', icon: '🧪', required: true,
+      ...result, pending: pending.overview || 0, destination: 'overview:qa' });
+  }
+
   const banners = Array.isArray(state.bans) ? state.bans : [];
   tiles.push({ id: 'banners', label: 'Banners', icon: '🎟️', required: false,
     percent: phase >= 2 && banners.length ? 100 : 0,
