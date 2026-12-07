@@ -549,7 +549,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.0 · Studio management expansion</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.3 · Update packages & studio advisors</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
