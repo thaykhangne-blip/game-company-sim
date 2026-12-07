@@ -148,3 +148,26 @@ test('an empty live schedule keeps four labeled lanes and expandable history wit
   assert.match(html, /No banners have ended yet/);
   assert.match(html, /Past banner history/);
 });
+
+test('Plan a new banner appears above the calendar, before and after launch', t => {
+  const { state } = gameFixture(t, 2);
+  state.lw = 4;
+  const check = html => {
+    const planner = html.indexOf('class="c banner-new-planner"');
+    const calendar = html.indexOf('class="c banner-calendar"');
+    const history = html.indexOf('class="c banner-history"');
+    assert.ok(planner >= 0, 'expandable planner is present');
+    assert.ok(calendar > planner, 'planning appears before the timeline');
+    assert.ok(history > calendar, 'past history remains below the calendar');
+    assert.match(html, /data-detail-key="banner:new"/);
+    assert.match(html, /<summary><b>Plan a new banner<\/b>/);
+    assert.match(html, /WEEK /, 'the schedule remains available');
+  };
+  const before = JSON.stringify(state);
+  check(bannerScreen());
+  assert.equal(JSON.stringify(state), before, 'prelaunch rendering does not mutate state');
+  state.ph = 3;
+  const liveBefore = JSON.stringify(state);
+  check(bannerScreen());
+  assert.equal(JSON.stringify(state), liveBefore, 'live rendering does not mutate state');
+});
