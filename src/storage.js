@@ -25,6 +25,8 @@ import { validSocialPublicity, migrateSocialPublicity } from './social-publicity
 import { validFinanceState, migrateFinance } from './finance-model.js';
 import { validMarketState, migrateMarket } from './market-model.js';
 import { validLiveHealth, migrateLiveHealth } from './live-pressure.js';
+import { validateEventCalendarState } from './live-event-calendar.js';
+import { validatePromotionState, migratePromotions } from './live-promotions.js';
 
 const validOrigin = item => item.characterOrigin == null ||
   item.characterOrigin === 'original' || item.characterOrigin === 'variant' &&
@@ -118,7 +120,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validStaffState(state) &&
+    validateQualityState(state) && validateMarketingState(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) &&
     validAdvisorChat(state);
 }
 
@@ -171,6 +173,7 @@ function load(json) {
     normalizeSettings(state);
     migrateReleaseState(state);
     migrateReleasePlanning(state);
+    migratePromotions(state);
     reconcileReleasePlanning(state);
     migratePlayerEconomy(state);
     migrateEconomyPacks(state);
