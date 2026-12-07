@@ -3,8 +3,10 @@ import { ASP, PHASES } from './config.js';
 import { esc, cl, n, $f } from './utils.js';
 import { designImpact } from './design.js';
 import { currentGameVersion } from './releases.js';
+import { socialTimeline } from './social-timeline-ui.js';
+import { storePage } from './app-store-ui.js';
 
-const SOCIAL_TABS = [['media', 'Social media'], ['reviews', 'Reviews'], ['history', 'Version history']];
+const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['history', 'Version history']];
 const RELEASE_LABELS = {
   launch: 'Initial release', patch: 'Quality patch', event: 'Seasonal event', chapter: 'Story chapter',
   feature: 'Feature update', character: 'New character', weapon: 'New weapon', improvement: 'Game improvement'
@@ -26,39 +28,7 @@ function metric(label, value) {
   return '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
 }
 
-function socialMedia(state) {
-  const live = state.ph === 3, satisfaction = cl(number(state.sat, 60));
-  const impact = designImpact(state);
-  const sentiment = satisfaction >= 70 ? 'Mostly positive' : satisfaction >= 45 ? 'Mixed' : 'Mostly negative';
-  const metrics = live ? [
-    ['Players', n(nonnegative(state.mau))], ['Satisfaction', Math.round(satisfaction) + '%'],
-    ['Sentiment', sentiment], ['Design satisfaction', signed(number(impact.satisfaction)) + ' pts'],
-    ['Banner sales modifier', signed(number(impact.sales)) + '%'], ['Banner revenue today', $f(nonnegative(state.bannerRevenue))],
-    ['Revenue last week', $f(number(state.lr))], ['Costs last week', $f(number(state.lc))]
-  ] : [['Phase', PHASES[state.ph] || 'Not started'], ['Release status', 'In development']];
-  const posts = Array.isArray(state.posts) ? state.posts.filter(post => post && typeof post.t === 'string') : [];
-  const aspects = ASP.map(([key, label, icon]) => {
-    const available = Number.isFinite(state.q?.[key]) && (live || state.ph > 1);
-    const quality = available ? cl(state.q[key] * 20) : 0;
-    const complaints = count(state.cmp?.[key]);
-    return '<div class="config-frame"><div class="workspace-header"><strong>' + icon + ' ' + esc(label) + '</strong><span class="mu">' +
-      (available ? Math.round(quality) + '% quality' : 'Not released') + '</span></div>' +
-      '<div class="bar" role="progressbar" aria-label="' + esc(label) + ' quality" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-      Math.round(quality) + '"><i style="width:' + quality + '%;background:' + (quality < 50 ? 'var(--bad)' : quality < 70 ? 'var(--g)' : 'var(--ok)') + '"></i></div>' +
-      '<small class="mu">' + (live ? n(complaints) + ' cumulative complaint' + (complaints === 1 ? '' : 's') : 'Player feedback starts after launch.') + '</small></div>';
-  }).join('');
-  return '<section class="c workspace-panel"><h3>Player reception</h3><p class="mu">Simulated player feedback from your game’s audience. Development choices affect satisfaction and banner sales after they ship.</p>' +
-    '<div class="m workspace-stats">' + metrics.map(([label, value]) => metric(label, value)).join('') + '</div></section>' +
-    '<div class="workspace-grid"><section class="c workspace-panel"><h3>Reception by aspect</h3>' + aspects + '</section>' +
-    '<section class="c workspace-panel"><div class="workspace-header"><h3>Social media</h3><span class="mu">' + posts.length + ' saved post' + (posts.length === 1 ? '' : 's') + '</span></div>' +
-    '<div class="social-post-list">' + (posts.length ? posts.map(post => {
-      const aspect = ASP.find(([key]) => key === post.a);
-      const type = post.sys ? 'Studio update' : post.s > 0 ? 'Positive feedback' : post.s < 0 ? 'Negative feedback' : 'Player post';
-      return '<article class="social-post' + (post.sys ? ' sys' : '') + '"><div class="social-post-meta"><span>' +
-        (post.sys ? '📢 ' : post.s > 0 ? '🟢 ' : post.s < 0 ? '🔴 ' : '💬 ') + type + '</span>' +
-        (aspect ? '<span>' + esc(aspect[1]) + '</span>' : post.a === 'roster' ? '<span>Roster</span>' : '') + '</div><p>' + postText(post.t) + '</p></article>';
-    }).join('') : empty('No posts yet', 'Studio news and audience reactions will appear as development progresses.')) + '</div></section></div>';
-}
+function socialMedia(state) { return socialTimeline(state); }
 
 function stars(rating) {
   const value = cl(Math.round(number(rating)), 0, 5);
@@ -68,32 +38,11 @@ function stars(rating) {
 function gameHeader(state) {
   const game = state.g;
   return '<div class="social-app-header"><div class="social-app-icon" aria-hidden="true">' + esc(game?.logo || '🎮') + '</div><div><h3>' +
-    esc(game?.n || 'Your next game') + '</h3><p class="mu">' + esc(game?.genre || 'Create a game to begin') + ' · ' +
+    esc(game?.n || 'Your next game') + '</h3><p class="mu">' + esc(game?.theme || game?.genre || 'Create a game to begin') + ' · ' +
     (state.ph === 3 ? 'Version ' + esc(currentGameVersion(state)) : 'Not released') + '</p></div></div>';
 }
 
-function playerReviews(state) {
-  const reviews = (Array.isArray(state.reviews) ? state.reviews : []).filter(review => review &&
-    Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
-  const total = reviews.length;
-  const average = total ? reviews.reduce((sum, review) => sum + review.rating, 0) / total : 0;
-  const distribution = [5, 4, 3, 2, 1].map(rating => {
-    const amount = reviews.filter(review => review.rating === rating).length;
-    const percentage = total ? amount / total * 100 : 0;
-    return '<div class="review-distribution-row"><span>' + rating + ' ★</span><div class="bar" role="progressbar" aria-label="' + rating +
-      '-star reviews" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + amount + '"><i style="width:' + percentage + '%"></i></div><span>' + amount + '</span></div>';
-  }).join('');
-  return '<section class="c workspace-panel">' + gameHeader(state) + '<p class="mu">Simulated player reviews of your released game. Ratings are saved when players react to a release and during live operation.</p>' +
-    '<div class="review-summary"><div><div class="review-rating">' + (total ? average.toFixed(1) : '—') + '</div>' +
-    (total ? stars(average) : '<span class="mu">No rating yet</span>') + '<p class="mu">' + total + ' saved review' + (total === 1 ? '' : 's') + '</p></div>' +
-    '<div class="review-distribution">' + distribution + '</div></div></section>' +
-    '<section class="c workspace-panel"><h3>Ratings and reviews</h3><div class="review-list">' +
-    (total ? reviews.map(review => '<article class="review-card"><div class="workspace-header"><strong>@' + esc(review.author || 'player') + '</strong>' + stars(review.rating) + '</div>' +
-      '<p>' + esc(review.text) + '</p><div class="review-meta"><span>Version ' + esc(review.version || 'Unrecorded') + '</span><span>Week ' +
-      Math.max(1, count(review.week) || Math.floor(nonnegative(review.day) / 7) + 1) + '</span></div></article>').join('') :
-      empty(state.ph === 3 ? 'Waiting for player reviews' : 'Your game is not live yet', state.ph === 3 ?
-        'Reviews will appear as players experience your released game and future updates.' : 'Launch your game to start collecting ratings and reviews.')) + '</div></section>';
-}
+function playerReviews(state) { return storePage(state); }
 
 function versionHistory(state) {
   const releases = (Array.isArray(state.releases) ? state.releases : []).filter(release => release && typeof release === 'object').slice().reverse();
@@ -115,7 +64,7 @@ function versionHistory(state) {
 function socialScreen() {
   const state = runtime.S;
   const active = SOCIAL_TABS.some(([key]) => key === state.ui?.socialTab) ? state.ui.socialTab : 'media';
-  return '<header class="workspace-header"><div><h2>📱 Social</h2><p class="mu">Follow player reactions, reviews and your game’s release history.</p></div></header>' +
+  return '<header class="workspace-header"><div><h2>📱 Social</h2><p class="mu">Explore a fictional player timeline, your app listing and version history.</p></div></header>' +
     '<nav class="subnav" aria-label="Social views">' + SOCIAL_TABS.map(([key, label]) =>
       '<button id="social-tab-' + key + '" class="bt subnav-button' + (key === active ? ' on' : '') + '"' +
       (key === active ? ' aria-current="page"' : '') + ' onclick="selectSocialTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
