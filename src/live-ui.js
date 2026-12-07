@@ -143,11 +143,11 @@ function playerHealth(state) {
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'overview';
-  const nav = '<div class="subnav" role="group" aria-label="Live operations sections">' +
-    LIVE_TABS.map(([id, name]) => '<button type="button" class="subnav-button ' +
-      (selected === id ? 'on' : '') + '" aria-pressed="' + (selected === id) +
-      '" onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
-      '</div>';
+  const nav = '<nav class="subnav" aria-label="Live operations sections">' +
+    LIVE_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
+      (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
+      'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
+      '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
     '<p class="mu">Run your released game: plan new content, publish updates, manage banners and listen to players.</p></div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
