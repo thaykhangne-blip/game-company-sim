@@ -215,7 +215,18 @@ function live() {
 function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
  runtime.S.lastProcessedWeek=wk();
- const k=pay();runtime.S.cash-=k;recordCashChange(runtime.S,-k,'Payroll and servers');runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
+ const k=pay(), effects=staffEffects(runtime.S);
+ const payroll=staffPayroll(runtime.S), facility=effects.facilityUpkeep;
+ const servers=k-payroll-facility;
+ runtime.S.cash-=payroll;
+ recordFinance(runtime.S,-payroll,'expense','Payroll','Weekly employee salaries');
+ runtime.S.cash-=facility;
+ recordFinance(runtime.S,-facility,'expense','Facilities','Weekly studio facility upkeep');
+ runtime.S.cash-=servers;
+ recordFinance(runtime.S,-servers,'expense','Servers','Weekly online game hosting');
+ recordCashChange(runtime.S,-k,'Payroll and servers');
+ accrueFinanceInterest(runtime.S);
+ runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training
  // ends after that work, so its higher capacity and salary begin next week.
  work();social();
