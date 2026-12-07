@@ -187,7 +187,7 @@ function invCard(aspectKey) {
 function rosterCtl() {
   const allowed = runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in Training for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open Training</button></div>' : '') +
+  return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in HR → Research for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '') +
     Object.keys(RO).map(type => {
       const option = RO[type], count = runtime.S.items.filter(item => item.t === type).length;
       return '<div class="roster-commission-row"><div><b>' + option[0] + '</b><small class="mu">' + count + ' in roster · ' + option[3] + ' base work points</small></div><div>' +
@@ -412,14 +412,14 @@ function readinessPreproduction() {
     readinessCheck('Core RPG mechanics', mechanicsReady,
       mechanicsReady ? gameMechanicsLabel(runtime.S.g) + ' selected' : 'Choose an RPG type in Gameplay', 'gameplay') +
     readinessCheck('Core team', haveStaff, haveStaff ? 'Required specialists hired' :
-      'Hire ' + missing().map(role => ROLE[role]).join(', ') + ' in Training') +
+      'Hire ' + missing().map(role => ROLE[role]).join(', ') + ' in HR → Recruitment') +
     readinessCheck('Investment plan', planned, planned ?
       'All six aspect budgets selected' : 'Select a budget in each aspect circle') +
     readinessCheck('Production funds', affordable, 'Planned budget ' + $f(planCost()) +
       ' · available ' + $f(runtime.S.cash)) + '</div>' +
     '<div class="workspace-actions"><button class="bt on" onclick="beginProd()" ' +
     (concept.ready && haveStaff && planned && affordable ? '' : 'disabled') + '>Begin production</button>' +
-    '<button class="bt" onclick="selectTrainingTab(\'staff\')">Hire specialists</button></div></section>';
+    '<button class="bt" onclick="selectTrainingTab(\'recruitment\')">Hire specialists</button></div></section>';
 }
 function readinessProduction() {
   const state = runtime.S, ready = prodDone(), countReady = state.items.filter(item => item.done).length;
@@ -531,7 +531,7 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',social:'📱 Social',training:'🔬 Training',settings:'⚙ Settings'};
+const TABS={dev:'🛠 Development',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.8.26 · Game concept and launch roster</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button></div>'}
 function R() {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
