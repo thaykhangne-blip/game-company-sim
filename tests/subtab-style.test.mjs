@@ -15,7 +15,7 @@ test('all workspace subtabs use Development button styling and active-page seman
     marketTab: 'trends', socialTab: 'reviews', trainingTab: 'staff'
   });
   const workspaces = [
-    ['Development', developmentNav(), 'Story', 9],
+    ['Development', developmentNav(), 'Story', 10],
     ['Live Operations', liveScreen(), 'Player health', 5],
     ['Finance', financeScreen(), 'Annual reports', 3],
     ['Market', marketScreen(), 'Consumer trends', 3],
