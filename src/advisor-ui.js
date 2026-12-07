@@ -7,7 +7,7 @@ import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
 import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { advisorStatus, recommendStage, recommendRosterStage, recommendRosterPlan,
   recommendConcept, recommendInvestment, recommendCampaign, recommendGacha,
-  recommendUpdate, recommendFramework, recommendSavings } from './advisor-engine.js';
+  recommendUpdate, recommendFramework, recommendSavings, recommendPacks } from './advisor-engine.js';
 
 let lastAdvice = null;
 const tabName = key => ({
@@ -103,7 +103,14 @@ function dataFromDraft(state, context, target = '') {
   if (context === 'marketing') return { recommendation: recommendCampaign(state) };
   if (context === 'updates') return { recommendation: recommendUpdate(state) };
   if (context === 'framework') return { recommendation: recommendFramework(state) };
-  if (context === 'gacha' || context === 'packs') return { recommendation: recommendGacha(state) };
+  if (context === 'gacha') return { recommendation: recommendGacha(state) };
+  if (context === 'packs') {
+    if (!$('#economy-pack-editor-grid') && !document.querySelector?.('.economy-pack-editor-grid')) return null;
+    const packs = [...document.querySelectorAll('.economy-pack-editor')].map(element => ({
+      id: element.dataset.packId, price: Number($('#pack-' + element.dataset.packId + '-price')?.value)
+    }));
+    return { recommendation: recommendPacks(state, packs) };
+  }
   if (context === 'savings') return { recommendation: recommendSavings(state) };
   if (context === 'banner') {
     if (!$('#banner-editor')) return null;
@@ -140,10 +147,12 @@ function summarize(context, data) {
     return { title: 'Plan all ' + r.stages.length + ' ' + data.kind + ' steps',
       reason: r.reason, details: 'Extra stage charges: ' + $f(r.extraCost) +
         '. All choices remain editable before commissioning.' };
-  if (context === 'gacha' || context === 'packs')
+  if (context === 'gacha')
     return { title: 'Player-friendly gacha design',
       reason: r.reason, details: 'Suggested: ' + r.cost + ' currency/pull · 5★ ' +
         r.rate + '% · 4★ ' + r.mid + '% · pity ' + r.pity + '.' };
+  if (context === 'packs') return { title: 'Adjust pack value',
+    reason: r.reason, details: r.choices.length + ' packs can be updated in the editor without saving them yet.' };
   if (context === 'theme' || context === 'mechanics')
     return { title: r.name, reason: r.reason, details: '' };
   if (context === 'investment')
@@ -247,9 +256,8 @@ function applyStudioAdvisor() {
       field('gy', r.carry, true); }
   }
   else if (context === 'packs') {
-    // Purchasing power is displayed in the recommendation but packs are not
-    // overwritten automatically because names, tiers and quantities vary.
-    ok = false;
+    ok = r.choices.every(choice => field('pack-' + choice.id + '-units', choice.units));
+    refresh = () => window.refreshEconomyPacksQuote?.();
   }
   else if (context === 'framework') {
     ok = field('framework-package', r.id);
