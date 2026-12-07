@@ -531,7 +531,7 @@ function validReleasePlanningState(state) {
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
         !Array.isArray(plan.contentKeys) ||
-        (!plan.contentKeys.length && !(plan.updateKind && plan.status === 'draft')) ||
+        (!plan.contentKeys.length && !(plan.updateKind && ['draft','cancelled'].includes(plan.status))) ||
         !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||
