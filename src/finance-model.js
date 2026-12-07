@@ -88,6 +88,7 @@ function validFinanceState(state) {
 }
 function append(state, amount, kind, category, note = '', day = state.d) {
   const f = migrateFinance(state);
+  pruneRevenueDays(f, state.d);
   if (!valid(amount) || Math.abs(amount) < .005 || !moneyKind.has(kind) ||
       !CATEGORIES.includes(category)) return null;
   const rounded = money(amount);
