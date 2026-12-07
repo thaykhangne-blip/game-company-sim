@@ -1,3 +1,4 @@
+import { developmentCost } from './development-costs.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm, rnd } from './state.js';
 import { $, esc, options, $f } from './utils.js';
@@ -120,7 +121,7 @@ function rosterSpecFrom(t, complexity, selectedFeatures) {
       new Set(selectedFeatures).size !== selectedFeatures.length) return null;
   const features = selectedFeatures.map(index => FEATURES[index]);
   const snapshot = researchProductionQuote(runtime.S, t[1] === 'w' ? 'weapon' : 'character',
-    base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5,
+    developmentCost(runtime.S, base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5),
     base[3] + features.reduce((total, feature) => total + feature[2], 0) + complexity * base[3] * .5);
   return {
     cost: snapshot.cost, need: snapshot.need,
@@ -149,7 +150,7 @@ function pairedSignatureDraft(heroType, heroName) {
   const choices = readRosterCommissionPlan('weapon', 'paired');
   const plan = quote && choices ? quoteRosterCommissionPlan({
     t: type, id: runtime.S.iid + 2, n: name, role, need: quote.need
-  }, choices) : null;
+  }, choices, runtime.S) : null;
   return { t: type, name, role, type: weaponType, style, lore, quote, plan,
     total: quote && plan ? quote.cost + plan.extraCost : 0 };
 }
@@ -168,7 +169,7 @@ function rosterQuote(type) {
   const plan = choices ? quoteRosterCommissionPlan({
     t: type, id: runtime.S.iid + 1, n: $('#rn')?.value || '', role: $('#rr')?.value,
     need: quote.need
-  }, choices) : null;
+  }, choices, runtime.S) : null;
   if (choices) refreshRosterCommissionExplanations(planKind, planKind);
   const companion = !weapon ? pairedSignatureDraft(type, $('#rn')?.value) : null;
   if (companion?.plan) refreshRosterCommissionExplanations('weapon', 'paired');
@@ -632,7 +633,7 @@ function commission(t) {
   const nextId = state.iid + 1;
   const planned = planRequested && quote ? quoteRosterCommissionPlan({
     t, id: nextId, n: name, role, need: quote.need
-  }, choices) : null;
+  }, choices, runtime.S) : null;
   const paired = !weapon && $('#r-add-signature')?.checked ?
     pairedSignatureDraft(t, name) : null;
   const ownCost = (quote?.cost || 0) + (planned?.extraCost || 0);
