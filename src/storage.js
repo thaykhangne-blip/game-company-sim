@@ -4,6 +4,7 @@ import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
 import { validSignatureWeapons } from './signature-weapons.js';
+import { validCharacterBannerTier } from './character-banner-tier.js';
 import { migrateReleaseState } from './releases.js';
 import { normalizeSettings } from './settings.js';
 import { normalizeNavigation, selectTab } from './navigation.js';
@@ -86,7 +87,8 @@ function validCoreState(state) {
   if (!state.items.every(item => record(item) && integer(item.id) && item.id > 0 &&
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
-      optional(item.researchSnapshot, validResearchProductionSnapshot) && validOrigin(item))) return false;
+      optional(item.researchSnapshot, validResearchProductionSnapshot) && validOrigin(item) &&
+      optional(item.bannerTier, value => item.t?.[1] === 'c' && validCharacterBannerTier(value)))) return false;
   if (!validSignatureWeapons(state) || !state.bans.every(validBanner) ||
       !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state) ||
       !validFinanceState(state) || !validMarketState(state) || !validLiveHealth(state)) return false;
