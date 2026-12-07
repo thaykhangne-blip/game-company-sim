@@ -44,8 +44,8 @@ function roleCards(summary) {
       const limit = Math.max(1, summary.roleLimit);
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
       const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
-        count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving' :
-        '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition';
+        count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
+        '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition (30% cap)';
       return '<article class="role-capacity-card" aria-label="' + esc(role.name) + ': ' + employed + ' of ' + limit +
         ' employees, ' + fill + '% filled">' +
         '<div class="role-capacity-ring" role="progressbar" aria-label="' + esc(role.name) +
