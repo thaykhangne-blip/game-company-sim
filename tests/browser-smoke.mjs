@@ -206,6 +206,40 @@ try {
     Buffer.from(desktopWorkspace.data, 'base64'));
   await evaluate('window.selectTab("dev")');
 
+  // The prelaunch Roster view puts Create roster beneath Combat framework and
+  // aligns the composition and roster list in parallel on desktop.
+  const desktopRoster = await evaluate(`(() => {
+    const state = window.runtime.S;
+    const phase = state.ph, framework = state.framework;
+    state.ph = 1;
+    state.framework = { elements: ['Fire','Ice'], roles: ['Damage','Support'],
+      types: ['Sword','Bow'], functions: ['Damage','Healing'] };
+    window.selectDevelopmentTab('roster');
+    const main = document.querySelector('#development-roster');
+    const columns = main?.querySelector('.development-roster-columns');
+    const composition = columns?.querySelector('.roster-composition-card')?.getBoundingClientRect();
+    const roster = columns?.querySelector('.development-roster-list')?.getBoundingClientRect();
+    const order = ['Combat framework','Create roster','Roster composition','Roster'].map(name =>
+      [...main?.querySelectorAll('h3') || []].find(node => node.textContent.trim() === name));
+    const result = { exists: !!columns, x: composition?.x, y: composition?.y,
+      rightX: roster?.x, rightY: roster?.y, leftRight: composition?.right,
+      rightWidth: roster?.width, order: order.map(node => !!node),
+      createAfterFramework: order[0] && order[1] &&
+        !!(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING),
+      detailHidden: !columns.querySelector('.roster-composition-details').open };
+    state.ph = phase; state.framework = framework;
+    window.selectDevelopmentTab('overview');
+    return result;
+  })()`);
+  assert.equal(desktopRoster.exists, true);
+  assert.deepEqual(desktopRoster.order, [true, true, true, true]);
+  assert.equal(desktopRoster.createAfterFramework, true);
+  assert.ok(desktopRoster.rightX >= desktopRoster.leftRight - 2,
+    'Roster list appears to the right of composition on a wide screen');
+  assert.ok(Math.abs(desktopRoster.y - desktopRoster.rightY) <= 2,
+    'parallel roster panels are top-aligned');
+  assert.equal(desktopRoster.detailHidden, true);
+
   // Shop editor: the browser Add/Remove button handlers must exist, and new
   // cards must not recreate the modal or discard edits in the existing cards.
   const packDialog = await evaluate(`(() => {
@@ -304,6 +338,29 @@ try {
   assert.equal(phone.tabs, 7);
   assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), true);
 
+  const mobileRoster = await evaluate(`(() => {
+    const state = window.runtime.S;
+    const phase = state.ph, framework = state.framework;
+    state.ph = 1;
+    state.framework = { elements: ['Fire'], roles: ['Damage'],
+      types: ['Sword'], functions: ['Damage'] };
+    window.selectDevelopmentTab('roster');
+    const panels = document.querySelectorAll('.development-roster-columns > .c');
+    const left = panels[0]?.getBoundingClientRect(), right = panels[1]?.getBoundingClientRect();
+    const result = { count: panels.length, width: window.innerWidth,
+      leftX: left?.x, rightX: right?.x, bottom: left?.bottom, nextTop: right?.top,
+      pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 2 };
+    state.ph = phase; state.framework = framework;
+    window.selectDevelopmentTab('overview');
+    return result;
+  })()`);
+  assert.equal(mobileRoster.count, 2);
+  assert.ok(Math.abs(mobileRoster.leftX - mobileRoster.rightX) <= 2,
+    'compact roster panels stack on the same left edge');
+  assert.ok(mobileRoster.nextTop >= mobileRoster.bottom,
+    'the roster list stacks beneath composition on phones');
+  assert.equal(mobileRoster.pageOverflow, false);
+
   // HR Staff is a real table; it scrolls horizontally within its panel on phones.
   const staffHire = await evaluate('(() => { window.selectTrainingTab("recruitment");' +
     'window.refreshRecruitment();' +
@@ -348,6 +405,32 @@ try {
     'if (!hire) return false; hire.click(); window.selectDevelopmentTab("story");' +
     'return window.runtime.S.staff.employees.some(employee => employee.role === "advisor"); })()');
   assert.equal(advisorRecruited, true, 'recruit a Game advisor from a valid candidate');
+  const advisorLimit = await evaluate(`(() => {
+    window.selectTrainingTab('recruitment');
+    const state = window.runtime.S;
+    const available = state.staff.candidates.filter(candidate => candidate.role === 'advisor');
+    const buttons = [...document.querySelectorAll('button[aria-label]')].filter(button =>
+      button.getAttribute('aria-label')?.includes(' as Game advisor'));
+    const cash = state.cash, count = state.staff.employees.filter(employee =>
+      employee.role === 'advisor').length;
+    const forced = available.length ? window.recruitStaff(available[0].id) : null;
+    const result = {
+      candidates: available.length, allDisabled: buttons.every(button => button.disabled),
+      forcedRejected: forced === false, countBefore: count,
+      countAfter: state.staff.employees.filter(employee => employee.role === 'advisor').length,
+      cashUnchanged: state.cash === cash
+    };
+    window.selectDevelopmentTab('story');
+    return result;
+  })()`);
+  assert.equal(advisorLimit.candidates, 2);
+  assert.equal(advisorLimit.allDisabled, true,
+    'a second Game advisor cannot be recruited through the UI');
+  assert.equal(advisorLimit.forcedRejected, true,
+    'a forced recruitment action is also rejected by the game model');
+  assert.equal(advisorLimit.countBefore, 1);
+  assert.equal(advisorLimit.countAfter, 1);
+  assert.equal(advisorLimit.cashUnchanged, true);
   const advisorOpened = await evaluate('(() => { const button = [...document.querySelectorAll("button")].find(el =>' +
     'el.getAttribute("onclick")?.includes("askStudioAdvisor(\'theme\'"));' +
     'if (!button) return false; button.click(); return true; })()');

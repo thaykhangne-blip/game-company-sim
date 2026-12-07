@@ -65,16 +65,49 @@ function rosterCompositionCard() {
   const state = runtime.S;
   if (!state?.g) return '';
   const composition = rosterComposition(state);
-  return '<section class="c"><div class="workspace-header"><div><h3>Roster composition</h3><p class="mu">Completed characters and weapons cover the categories in your combat framework. Members held for a release do not count yet.</p></div></div>' +
-    '<div class="workspace-stats">' + metric('Available characters', count(composition.characters, 0)) + metric('Available weapons', count(composition.weapons, 0)) +
-    metric('Average category coverage', composition.coverage === null ? 'No framework' : count(composition.coverage * 100, 1) + '%') +
-    metric('Satisfaction modifier', signed(composition.satisfactionDelta) + ' pts') + metric('Purchase interest', composition.demandMultiplier.toFixed(3) + '×') + '</div>' +
-    '<div class="workspace-grid">' + composition.categories.map(category => '<article class="config-frame"><h4>' + esc(category.name) + '</h4><p><b>' +
-      category.covered + ' / ' + category.total + '</b> defined categories covered.</p>' +
-      (category.total ? '<div class="design-effects">' + category.counts.map(entry => '<span class="design-effect">' + esc(entry.name) + ' · ' + count(entry.count, 0) +
-        '</span>').join('') + '</div><p class="' + (category.missing.length ? 'mu' : 'ok') + '">' + (category.missing.length ? 'Unfilled: ' + category.missing.map(esc).join(', ') :
-          'All defined categories are represented.') + '</p>' : '<p class="mu">This category list is not defined; it has no effect on coverage.</p>') + '</article>').join('') +
-    '</div><p class="mu">' + esc(composition.formula) + '</p></section>';
+  const names = {
+    'character-roles': 'Combat roles',
+    'character-elements': 'Elements',
+    'character-types': 'Hero weapons',
+    'weapon-functions': 'Weapon effects',
+    'weapon-types': 'Weapon types'
+  };
+  const coverage = composition.coverage === null ? '—' : count(composition.coverage * 100, 0) + '%';
+  const rows = composition.categories.map(category => {
+    const percent = category.total ? Math.round(category.covered / category.total * 100) : 0;
+    const status = !category.total ? 'Not set' : category.missing.length ?
+      category.missing.length + ' missing' : 'Complete';
+    return '<div class="roster-coverage-row">' +
+      '<div class="roster-coverage-title"><span>' + esc(names[category.id] || category.name) +
+        '</span><b>' + category.covered + ' / ' + category.total + '</b></div>' +
+      '<div class="roster-coverage-bar" aria-hidden="true"><i style="width:' + percent + '%"></i></div>' +
+      '<small class="' + (category.total && !category.missing.length ? 'ok' : 'mu') +
+        '">' + esc(status) + '</small></div>';
+  }).join('');
+  const breakdown = composition.categories.map(category =>
+    '<div class="roster-coverage-breakdown"><b>' + esc(names[category.id] || category.name) + '</b>' +
+    (category.total ? '<p class="mu">' + category.counts.map(entry =>
+      esc(entry.name) + ': ' + count(entry.count, 0)).join(' · ') + '</p>' +
+      (category.missing.length ? '<small class="mu">Missing: ' +
+        category.missing.map(esc).join(', ') + '</small>' : '') :
+      '<p class="mu">Not defined in the framework.</p>') + '</div>').join('');
+  return '<section class="c roster-composition-card">' +
+    '<div class="workspace-header"><h3>Roster composition</h3>' +
+      '<span class="research-status">' + coverage + ' coverage</span></div>' +
+    '<p class="mu roster-panel-note">Finished members count toward coverage.</p>' +
+    '<div class="roster-composition-stats">' +
+      metric('Characters', count(composition.characters, 0)) +
+      metric('Weapons', count(composition.weapons, 0)) +
+    '</div>' +
+    '<div class="roster-coverage-list">' + rows + '</div>' +
+    '<details class="roster-composition-details">' +
+      '<summary>Coverage details &amp; effects</summary>' +
+      '<div class="roster-composition-impact">' +
+        metric('Satisfaction', signed(composition.satisfactionDelta) + ' pts') +
+        metric('Purchase interest', composition.demandMultiplier.toFixed(3) + '×') +
+      '</div><div class="roster-coverage-breakdowns">' + breakdown + '</div>' +
+      '<p class="mu roster-composition-formula">' + esc(composition.formula) + '</p>' +
+    '</details></section>';
 }
 
 export { qualityPriorityPreview, stageQualityFeedback, qualityOverview, rosterCompositionCard };

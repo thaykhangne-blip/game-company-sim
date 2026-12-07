@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 import { esc } from './utils.js';
-import { STAFF_ROLES, FACILITIES, validStaffState, staffSummary, trainingQuote,
+import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
   facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
   cancelEmployeeTraining, dismissEmployee, upgradeFacility } from './studio-staff.js';
 import { modal, R, hud } from './ui.js';
@@ -41,7 +41,7 @@ function roleCards(summary) {
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>' +
     '<div class="role-capacity-grid">' + STAFF_ROLES.map(role => {
       const employed = summary.counts[role.id] || 0;
-      const limit = Math.max(1, summary.roleLimit);
+      const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : Math.max(1, summary.roleLimit);
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
       const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
@@ -60,7 +60,7 @@ function roleCards(summary) {
         '<h4>' + esc(role.name) + '</h4><p class="role-capacity-impact">' + esc(impact) +
         '</p></article>';
     }).join('') + '</div>' +
-    '<p class="mu">Upgrade your office to hire more people. Training reduces an employee’s capacity until they finish.</p></section>';
+    '<p class="mu">Office upgrades expand standard roles. You can hire only one Game advisor at a time.</p></section>';
 }
 
 function employeeContribution(employee) {
@@ -143,6 +143,8 @@ function employeesTable(state, summary) {
 }
 
 function candidateProblem(state, summary, candidate) {
+  if (candidate.role === 'advisor' && summary.counts.advisor >= MAX_GAME_ADVISORS)
+    return 'Advisor position filled. Dismiss your current Game advisor to recruit another.';
   if (summary.headcount >= summary.headcountLimit) return 'Studio is full. Upgrade the office to hire more staff.';
   if (summary.counts[candidate.role] >= summary.roleLimit) return 'Role limit reached. Upgrade the office to hire more staff.';
   if (state.cash < candidate.fee) return 'Insufficient cash for the recruitment fee.';
@@ -195,14 +197,14 @@ function recruitmentScreen() {
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
     '<section class="c workspace-panel"><div class="m workspace-stats">' +
     metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
-    metric('Role limit', summary.roleLimit + ' per role') +
+    metric('Standard role limit', summary.roleLimit + ' each · Advisor ' + MAX_GAME_ADVISORS) +
     metric('Weekly payroll', money(summary.payroll)) +
     metric('Available funds', money(state.cash)) + '</div>' + notices(state) + '</section>' +
     recruitment(state, summary);
 }
 
 function facilityBenefit(id, level) {
-  if (id === 'office') return (20 + 8 * level) + ' total staff places · ' + (5 + 2 * level) + ' staff per role';
+  if (id === 'office') return (20 + 8 * level) + ' total staff places · ' + (5 + 2 * level) + ' per standard role · 1 Game advisor';
   if (id === 'training') return (1 + level) + ' simultaneous training slot' + (level ? 's' : '');
   return (3 * level) + ' percentage point reduction in test failure risk';
 }

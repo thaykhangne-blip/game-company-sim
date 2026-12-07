@@ -661,7 +661,30 @@ function developmentScreen() {
 const V={
 dev:developmentScreen,
 live:liveScreen,
-ros(){if(runtime.S.ph<1)return frameworkCard()+'<div class="c"><h3>🔒 Roster is locked</h3><p>The roster unlocks when you press Begin production. Finish your team and investment plan first.</p></div>';const it=runtime.S.items;return frameworkCard()+rosterCompositionCard()+'<div class="c"><h3>Roster ('+it.filter(i=>i.done).length+' ready, '+it.length+' planned)</h3><p class="mu">Starting roster requirement: 3 developed 5★ characters and 5 developed 4★ characters; weapons do not count. Current: '+esc(launchRosterSummary(launchRosterStatus(runtime.S)))+'. Characters have eight stages; weapons have six. Each stage needs an approved approach and its specialist before work begins.</p>'+(it.length?'<div class="g roster-grid">'+it.map(rosterCard).join('')+'</div>':'<p class="mu">Your roster is empty. Commission characters and weapons below.</p>')+'</div><div class="c"><h3>Commission more</h3>'+rosterCtl()+'</div>'},
+  ros() {
+    if (runtime.S.ph < 1) return frameworkCard() +
+      '<section class="c"><h3>🔒 Roster is locked</h3>' +
+      '<p>Begin production to create characters and weapons. Finish your team and investment plan first.</p></section>';
+    const state = runtime.S, items = state.items || [];
+    const ready = items.filter(item => item.done).length;
+    const planned = items.length - ready;
+    const launch = launchRosterStatus(state);
+    const create = '<section class="c development-roster-create">' +
+      '<div class="workspace-header"><div><h3>Create roster</h3>' +
+        '<p class="mu">Choose a character or weapon to develop.</p></div></div>' +
+      rosterCtl() + '</section>';
+    const roster = '<section class="c development-roster-list">' +
+      '<div class="workspace-header"><h3>Roster</h3>' +
+        '<span class="research-status">' + ready + ' ready · ' + planned + ' planned</span></div>' +
+      '<p class="mu roster-panel-note">Launch characters: 5★ ' +
+        launch.fiveStar + '/' + launch.requiredFiveStar + ' · 4★ ' +
+        launch.fourStar + '/' + launch.requiredFourStar + '</p>' +
+      (items.length ? '<div class="g roster-grid">' + items.map(rosterCard).join('') +
+        '</div>' : '<p class="mu roster-empty">No roster members yet. Use Create roster above to begin.</p>') +
+      '</section>';
+    return frameworkCard() + create +
+      '<div class="development-roster-columns">' + rosterCompositionCard() + roster + '</div>';
+  },
 ban:bannerScreen,
 finance:financeScreen,
 market:marketScreen,
@@ -671,7 +694,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.22 · Investment advice and shop packs</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.23 · Roster workspace refresh</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');

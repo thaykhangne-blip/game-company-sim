@@ -316,3 +316,49 @@ test('saved candidates and active training round-trip without rerolls, repeated 
   assert.equal(JSON.stringify(restored), completed);
   assert.equal(validStaffState(restored), true);
 });
+
+test('only one Game advisor may be recruited, even after upgrading office capacity', () => {
+  const state = fixture();
+  assert.equal(refreshCandidates(state).ok, true);
+  const first = state.staff.candidates.find(entry => entry.role === 'advisor' && entry.skill === 3);
+  const second = state.staff.candidates.find(entry => entry.role === 'advisor' && entry.skill === 2);
+  assert.ok(first && second);
+  const hired = recruitEmployee(state, first.id);
+  assert.equal(hired.ok, true);
+  assert.equal(hired.employee.role, 'advisor');
+  assert.equal(hired.employee.skill, 3);
+  const afterFirst = JSON.stringify(state), cash = state.cash;
+  const duplicate = recruitEmployee(state, second.id);
+  assert.equal(duplicate.ok, false);
+  assert.match(duplicate.error, /Only one Game advisor/);
+  assert.equal(hireBaselineEmployee(state, 'advisor').ok, false,
+    'direct baseline hiring cannot bypass the one-advisor limit');
+  assert.equal(JSON.stringify(state), afterFirst,
+    'rejecting an extra advisor does not charge cash, consume candidates or alter the team');
+  assert.equal(state.cash, cash);
+  assert.equal(upgradeFacility(state, 'office').ok, true);
+  const upgraded = JSON.stringify(state);
+  assert.match(recruitEmployee(state, second.id).error, /Only one Game advisor/);
+  assert.equal(JSON.stringify(state), upgraded, 'larger offices never add advisor slots');
+  assert.equal(validStaffState(state), true);
+  const snapshot = JSON.parse(JSON.stringify(state));
+  assert.equal(validStaffState(snapshot), true, 'the single advisor survives save/restore');
+
+  assert.equal(dismissEmployee(state, hired.employee.id).ok, true);
+  assert.equal(staffSummary(state).counts.advisor, 0);
+  assert.equal(recruitEmployee(state, second.id).ok, true,
+    'dismissing an advisor releases the slot for a replacement');
+  assert.equal(staffSummary(state).counts.advisor, 1);
+  assert.equal(state.staff.employees.find(entry => entry.role === 'advisor').skill, 2);
+  assert.equal(validStaffState(state), true);
+});
+
+test('a studio can still recruit other specialties after its advisor slot is filled', () => {
+  const state = fixture();
+  const advisor = baseline(state, 'advisor');
+  assert.equal(advisor.role, 'advisor');
+  assert.equal(hireBaselineEmployee(state, 'eng').ok, true);
+  assert.equal(hireBaselineEmployee(state, 'des').ok, true);
+  assert.equal(staffSummary(state).counts.advisor, 1);
+  assert.equal(staffSummary(state).headcount, 3);
+});

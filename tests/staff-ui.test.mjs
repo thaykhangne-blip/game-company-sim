@@ -297,8 +297,8 @@ test('facility screens expose actual immediate benefits, rising prices, upkeep a
   assert.match(html, /Studio office/);
   assert.match(html, /Training room/);
   assert.match(html, /QA lab/);
-  assert.match(html, /20 total staff places · 5 staff per role/);
-  assert.match(html, /28 total staff places · 7 staff per role/);
+  assert.match(html, /20 total staff places · 5 per standard role · 1 Game advisor/);
+  assert.match(html, /28 total staff places · 7 per standard role · 1 Game advisor/);
   assert.match(html, /\$25,000/);
   assert.match(html, /\$18,000/);
   assert.match(html, /\$22,000/);
@@ -362,4 +362,34 @@ test('maximum skills and optional business roles show truthful contributions wit
   assert.equal(startStaffTraining(employee.id), false);
   assert.match(state.ui.staffError, /maximum skill level/);
   assert.deepEqual(economicState(state), before);
+});
+
+test('Advisor recruitment controls show one slot and disable extra candidates after hiring', t => {
+  const { state } = fixture(t);
+  assert.equal(refreshRecruitment(), true);
+  const offers = state.staff.candidates.filter(candidate => candidate.role === 'advisor');
+  assert.equal(offers.length, 3, 'the candidate list still offers advisor skill levels');
+  assert.equal(recruitStaff(offers[2].id), true);
+  assert.equal(staffSummary(state).counts.advisor, 1);
+  const html = recruitmentScreen();
+  for (const offer of offers.slice(0, 2)) {
+    assert.match(html, new RegExp('onclick="recruitStaff\\(' + offer.id + '\\)"[^>]* disabled'));
+  }
+  assert.match(html, /Advisor position filled/);
+  assert.match(html, /Dismiss your current Game advisor/);
+  assert.match(staffScreen(), /aria-label="Game advisor staff capacity" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1"/);
+  assert.match(staffScreen(), /1 of 1 employees/);
+
+  const before = economicState(state);
+  assert.equal(recruitStaff(offers[0].id), false);
+  assert.deepEqual(economicState(state), before, 'a forced click cannot hire or charge a second advisor');
+
+  const employee = state.staff.employees.find(entry => entry.role === 'advisor');
+  assert.equal(confirmDismissStaff(employee.id), true);
+  mc(1);
+  assert.equal(staffSummary(state).counts.advisor, 0);
+  assert.match(staffScreen(), /aria-label="Game advisor staff capacity" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"/);
+  assert.doesNotMatch(recruitmentScreen(), /Advisor position filled/);
+  assert.equal(recruitStaff(offers[0].id), true);
+  assert.equal(staffSummary(state).counts.advisor, 1);
 });
