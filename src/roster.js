@@ -480,62 +480,106 @@ function addItem(type) {
 }
 function commission(t) {
   if (typeof t !== 'string' || !Object.hasOwn(RO, t) || !runtime.S.g || runtime.S.ph < 1) return false;
-  if (!canDevelopLive(runtime.S, t[1] === 'w' ? 'weapon' : 'character')) {
+  const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
+  if (!canDevelopLive(state, kind)) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = 'Unlock Roster expansion in HR → Research before creating more heroes or weapons.';
     return false;
   }
-  const weapon = t[1] === 'w', quote = rosterSpec(t);
-  const name = $('#rn')?.value.trim(), element = weapon ? undefined : $('#re')?.value;
+  const quote = rosterSpec(t), name = $('#rn')?.value.trim();
+  const element = weapon ? undefined : $('#re')?.value;
   const role = $('#rr')?.value, type = $('#rt')?.value, style = $('#rs')?.value;
   const lore = $('#rl')?.value.trim() || '';
   const hasSignature = weapon && !!$('#r-signature-toggle')?.checked;
   const signatureId = hasSignature ? Number($('#r-signature-character')?.value) : null;
-  const planRequested = !weapon && !!$('#roster-character-plan');
-  const choices = planRequested ? readCharacterCommissionPlan() : null;
-  const planned = planRequested && quote ? quoteCharacterCommissionPlan({
-    t, id: runtime.S.iid + 1, n: name, role, need: quote.need
+  const planRequested = !!$('#' + (weapon ? 'roster-weapon-plan' : 'roster-character-plan'));
+  const choices = planRequested ? readRosterCommissionPlan(kind, kind) : null;
+  const nextId = state.iid + 1;
+  const planned = planRequested && quote ? quoteRosterCommissionPlan({
+    t, id: nextId, n: name, role, need: quote.need
   }, choices) : null;
-  const totalCost = (quote?.cost || 0) + (planned?.extraCost || 0);
+  const paired = !weapon && $('#r-add-signature')?.checked ?
+    pairedSignatureDraft(t, name) : null;
+  const ownCost = (quote?.cost || 0) + (planned?.extraCost || 0);
+  const totalCost = ownCost + (paired?.total || 0);
   let error = '';
-  if (!quote || !frameworkReady(weapon) || !runtime.S.framework.types.includes(type) ||
-      !(weapon ? runtime.S.framework.functions : runtime.S.framework.roles).includes(role) ||
-      (!weapon && !runtime.S.framework.elements.includes(element)) || !STYLES.includes(style)) {
+  if (!quote || !frameworkReady(weapon) || !state.framework.types.includes(type) ||
+      !(weapon ? state.framework.functions : state.framework.roles).includes(role) ||
+      (!weapon && !state.framework.elements.includes(element)) || !STYLES.includes(style)) {
     error = 'Choose valid categories, a visual style and a production scope.';
   } else if (!name || name.length > 40 || lore.length > 300 ||
-      runtime.S.items.some(item => item.n.toLowerCase() === name.toLowerCase())) {
+      state.items.some(item => item.n.toLowerCase() === name.toLowerCase())) {
     error = 'Enter a unique name of up to 40 characters and keep concept notes within 300 characters.';
-  } else if (hasSignature && !compatibleSignatureTarget(runtime.S, signatureId, type)) {
+  } else if (hasSignature && !compatibleSignatureTarget(state, signatureId, type)) {
     error = 'Choose an existing hero for this signature weapon. Its weapon type must match the hero’s weapon.';
   } else if (planRequested && !planned) {
-    error = 'Choose valid approaches and delivery priorities for all eight development steps.';
-  } else if (runtime.S.cash < totalCost) {
-    error = 'Not enough money for this character and its development choices. Choose cheaper options or fewer extras.';
+    error = 'Choose valid approaches and delivery priorities for all ' +
+      (weapon ? 'six' : 'eight') + ' development steps.';
+  } else if (paired && (!frameworkReady(true) || !canDevelopLive(state, 'weapon') ||
+      !paired.quote || !paired.plan || paired.t !== t[0] + 'w' ||
+      !state.framework.functions.includes(paired.role) || !state.framework.types.includes(paired.type) ||
+      !STYLES.includes(paired.style))) {
+    error = 'Choose valid signature weapon settings and all six development-stage options.';
+  } else if (paired && (!paired.name || paired.name.length > 40 || paired.lore.length > 300 ||
+      paired.name.toLowerCase() === name.toLowerCase() ||
+      state.items.some(item => item.n.toLowerCase() === paired.name.toLowerCase()))) {
+    error = 'Choose a unique signature weapon name of up to 40 characters.';
+  } else if (!Number.isSafeInteger(nextId) || nextId <= 0 ||
+      (paired && !Number.isSafeInteger(nextId + 1))) {
+    error = 'Cannot commission another roster item with the current save data.';
+  } else if (state.cash < totalCost) {
+    error = 'Not enough money for the complete commission. Choose cheaper options or fewer extras.';
   }
   if (error) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = error;
     return false;
   }
+  // The two items and their QA-managed jobs are fully validated and constructed
+  // before ANY money, roster IDs or jobs are changed.
   const item = {
-    id: ++runtime.S.iid, t, r: RO[t][1], e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
+    id: nextId, t, r: RO[t][1],
+    e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
-    ...(planned ? { need: planned.job.need } : {}), productionCost: totalCost
+    ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
-  runtime.S.cash -= totalCost;
-  recordFinance(runtime.S,-totalCost,'expense','Roster production',
-    planned ? 'Character commission and eight pre-approved development steps' : 'Creating new hero or weapon');
-  runtime.S.items.push(item);
-  runtime.S.jobs[rosterJobKey(item.id)] = planned ? planned.job : createRosterJob(item);
-  runtime.S.jobs[rosterJobKey(item.id)].qualityManaged = true;
-  if (runtime.S.ph === 3) {
-    const job = runtime.S.jobs[rosterJobKey(item.id)];
-    job.releaseManaged = true;
-    job.researchSnapshot = { ...quote.researchSnapshot, sources: [...quote.researchSnapshot.sources] };
+  const companion = paired ? {
+    id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: '⚔️',
+    n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
+    type: item.type, style: paired.style, lore: paired.lore, ...paired.quote,
+    need: paired.plan.job.need, productionCost: paired.total,
+    signatureCharacterId: item.id
+  } : null;
+  const job = planned ? planned.job : createRosterJob(item);
+  job.qualityManaged = true;
+  const companionJob = companion ? paired.plan.job : null;
+  if (companionJob) companionJob.qualityManaged = true;
+  if (state.ph === 3) {
+    for (const [production, spec] of [[job, quote], ...(companionJob ? [[companionJob, paired.quote]] : [])]) {
+      production.releaseManaged = true;
+      production.researchSnapshot = { ...spec.researchSnapshot,
+        sources: [...spec.researchSnapshot.sources] };
+    }
+  }
+  state.items.push(item);
+  state.jobs[rosterJobKey(item.id)] = job;
+  if (companion) {
+    state.items.push(companion);
+    state.jobs[rosterJobKey(companion.id)] = companionJob;
+  }
+  state.iid = companion ? companion.id : item.id;
+  state.cash -= ownCost;
+  recordFinance(state, -ownCost, 'expense', 'Roster production',
+    'Commission ' + item.n + (planned ? ' with pre-approved stages' : ''));
+  if (companion) {
+    state.cash -= paired.total;
+    recordFinance(state, -paired.total, 'expense', 'Roster production',
+      'Matching signature weapon for ' + item.n);
   }
   rosterDraftSession = null;
   R(); hud();
+  return true;
 }
 
 function rosterDetails(id) {
