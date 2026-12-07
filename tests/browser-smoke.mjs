@@ -100,10 +100,10 @@ try {
     const keyCode = value === 'Enter' ? 13 : 9;
     const fields = { key: value, code: value, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
     await send('Input.dispatchKeyEvent', {
-      type: 'rawKeyDown', ...fields, ...(value === 'Enter' ? { text: '\\r', unmodifiedText: '\\r' } : {})
+      type: 'rawKeyDown', ...fields, ...(value === 'Enter' ? { text: '\r', unmodifiedText: '\r' } : {})
     }, sessionId);
     if (value === 'Enter') await send('Input.dispatchKeyEvent', {
-      type: 'char', ...fields, text: '\\r', unmodifiedText: '\\r'
+      type: 'char', ...fields, text: '\r', unmodifiedText: '\r'
     }, sessionId);
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...fields }, sessionId);
   };
