@@ -163,8 +163,8 @@ test('a stale creation modal cannot create a second update after a plan is start
 test('readiness rings appear in Release Planner only after creating the update and route to five tabs', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'releases';
-  assert.doesNotMatch(liveScreen(), /class="readiness-circle-tile/);
-  assert.equal(liveProjectDashboard(state), '');
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 5);
+  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 5);
   createUpdatePlan(state, 'Major changes', 'major');
   const html = liveScreen();
   assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 5);

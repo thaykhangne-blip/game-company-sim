@@ -10,7 +10,11 @@ const CATEGORIES = ['features','roster','improvements','events','qa'];
 test('five release readiness circles are in Release Planner, not Overview', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(liveProjectReadiness(state).tiles.map(tile => tile.id), CATEGORIES);
-  assert.equal(liveProjectDashboard(state), '', 'no readiness shown before creating an update');
+  const empty = liveProjectDashboard(state);
+  assert.equal((empty.match(/class="readiness-circle-tile/g) || []).length, 5,
+    'readiness remains visible without a release plan');
+  assert.deepEqual([...empty.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
+  assert.doesNotMatch(empty, /readiness-circle-inner"><b>\d+%/);
   const plan = createUpdatePlan(state, 'Named major version', 'major');
   assert.equal(plan.ok, true, plan.error);
   state.ui.liveTab = 'releases';
@@ -20,6 +24,9 @@ test('five release readiness circles are in Release Planner, not Overview', t =>
   assert.match(html, /New Features/);
   assert.match(html, /New Characters &amp; Weapons/);
   assert.match(html, /Release QA/);
+  assert.match(html, /Production readiness · v1\.1\.0/);
+  assert.doesNotMatch(html, /readiness-circle-inner"><b>\d+%/);
+  assert.doesNotMatch(html, /--readiness-progress:/);
   state.ui.liveTab = 'overview';
   assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
 });
@@ -43,6 +50,12 @@ test('feature and event pipelines get independent readiness percentages', t => {
   assert.deepEqual(board.groups.events.map(item => item.percent), [40]);
   assert.equal(board.tiles[0].percent, 63);
   assert.equal(board.tiles[3].percent, 40);
+  assert.deepEqual(board.tiles.map(tile => tile.count), [2,0,0,1,0]);
+  const html = liveProjectDashboard(state);
+  assert.match(html, /data-live-readiness="features"/);
+  assert.match(html, /readiness-circle-inner"><b>2<\/b>/);
+  assert.match(html, /readiness-circle-inner"><b>1<\/b>/);
+  assert.doesNotMatch(html, /% complete/);
   state.ui.liveTab = 'features';
   assert.match(liveScreen(), /Reliability pass/);
   assert.doesNotMatch(liveScreen(), /Holiday event/);

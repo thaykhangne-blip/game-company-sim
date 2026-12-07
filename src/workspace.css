@@ -558,6 +558,8 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 
 /* v0.9.12: distinct Live workspaces and the five-ring release readiness board */
 .live-release-readiness{margin:10px 0 14px}
+.live-release-readiness .readiness-circle-ring{background:var(--readiness-ring);box-shadow:0 4px 16px #00000015}
+.live-release-readiness .readiness-circle-tile:not(.has-pending){--readiness-ring:var(--brand)}
 .live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .live-content-workspace .workspace-header>.bt{flex:0 0 auto}
 .live-content-workspace>.live-new-projects{margin:12px 0;border:1px solid var(--pn2);
