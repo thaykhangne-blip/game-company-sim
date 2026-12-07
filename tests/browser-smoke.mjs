@@ -206,6 +206,56 @@ try {
     Buffer.from(desktopWorkspace.data, 'base64'));
   await evaluate('window.selectTab("dev")');
 
+  // Final QA and testing reports live in a separate Development subtab. The
+  // postproduction circle must navigate there and retain pending design markers.
+  const qaSubtab = await evaluate(`(() => {
+    const state = window.runtime.S;
+    const prev = { phase: state.ph, qa: state.qa, job: state.jobs.qa };
+    state.ph = 2;
+    state.qa = 0;
+    state.jobs.qa = { need: 30, prog: 10, qualityManaged: true, lb: 'QA and polish',
+      stages: [{ name: 'QA and polish', role: 'eng', need: 30,
+        baseNeed: 30, approved: false }] };
+    window.selectDevelopmentTab('overview');
+    const main = document.querySelector('#main');
+    const circle = main?.querySelector('[data-readiness-tab="qa"]');
+    const overviewClean = !main?.querySelector('[data-qa-section="launch-qa"]') &&
+      !main?.querySelector('[data-detail-key="qa:quality"]') &&
+      !main?.textContent.includes('Production testing and quality reports');
+    const circleTarget = circle?.getAttribute('onclick');
+    circle?.click();
+    const qa = document.querySelector('#development-qa');
+    const qaTab = [...document.querySelectorAll('.development-subnav button')].find(
+      button => button.getAttribute('onclick') === "selectDevelopmentTab('qa')");
+    const result = {
+      overviewClean, circleTarget, active: state.ui.devTab,
+      qaTitle: !!qa?.textContent.includes('QA & polish'),
+      detail: !!qa?.querySelector('[data-detail-key="qa:launch"]'),
+      reports: !!qa?.querySelector('[data-detail-key="qa:quality"]'),
+      configure: !!qa?.querySelector('button[onclick="configureStage(\\'qa\\',0)"]'),
+      pending: qaTab?.querySelector('.pending-design-mark')?.textContent,
+      selected: qaTab?.getAttribute('aria-current'),
+      width: qa?.getBoundingClientRect().width,
+      available: document.querySelector('#main')?.clientWidth
+    };
+    state.ph = prev.phase;
+    state.qa = prev.qa;
+    if (prev.job === undefined) delete state.jobs.qa;
+    else state.jobs.qa = prev.job;
+    window.selectDevelopmentTab('overview');
+    return result;
+  })()`);
+  assert.equal(qaSubtab.overviewClean, true);
+  assert.equal(qaSubtab.circleTarget, "selectDevelopmentTab('qa')");
+  assert.equal(qaSubtab.active, 'qa');
+  assert.equal(qaSubtab.qaTitle, true);
+  assert.equal(qaSubtab.detail, true);
+  assert.equal(qaSubtab.reports, true);
+  assert.equal(qaSubtab.configure, true, 'existing stage designer works from QA tab');
+  assert.equal(qaSubtab.pending, '!');
+  assert.equal(qaSubtab.selected, 'page');
+  assert.ok(qaSubtab.width >= qaSubtab.available * .96);
+
   // The prelaunch Roster view puts Create roster beneath Combat framework and
   // aligns the composition and roster list in parallel on desktop.
   const desktopRoster = await evaluate(`(() => {
