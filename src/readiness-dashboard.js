@@ -2,7 +2,7 @@ import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
 import { gameConceptStatus } from './game-concept.js';
-import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
+import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
 
 // Read-only snapshot for Overview. The production engine remains the source of
 // truth for stage progress and transition gates; these are navigation previews.
@@ -95,7 +95,7 @@ function readinessSnapshot(state) {
     prelaunch ? {
       percent: launchRosterProgress(state, items, launch),
       status: launchRosterSummary(launch),
-      alert: !launch.ready
+      alert: launchRosterNeedsAttention(state)
     } :
     items.length === 0 ? { percent: 0, status: 'Commission roster members' } :
       { percent: roster.finished === items.length ? 100 : fraction(roster.done, roster.need),

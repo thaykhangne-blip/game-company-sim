@@ -37,7 +37,7 @@ import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './
 import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
-import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
+import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
@@ -403,10 +403,22 @@ function developmentNav() {
   const ui = normalizeNavigation();
   const pending = pendingDesignTabs(runtime.S);
   if (runtime.S.ph === 3) return '';
-  return '<nav class="subnav development-subnav" aria-label="Development areas">' + DEVELOPMENT_TABS.map(([key, label]) =>
-    '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
-    (pending[key] ? 'aria-label="' + esc(label) + ': design approval required" title="' + pending[key] + ' design approval(s) required" ' : '') +
-    'onclick="selectDevelopmentTab(\'' + key + '\')">' + label + pendingMark(pending[key]) + '</button>').join('') + '</nav>';
+  const launchWarning = launchRosterNeedsAttention(runtime.S);
+  const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
+  return '<nav class="subnav development-subnav" aria-label="Development areas">' +
+    DEVELOPMENT_TABS.map(([key, label]) => {
+      const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
+      const reason = [
+        designCount ? designCount + ' design approval(s) required' : '',
+        rosterWarning ? 'Launch roster incomplete: ' + launchSummary : ''
+      ].filter(Boolean).join(' · ');
+      return '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' +
+        (ui.devTab === key ? 'aria-current="page" ' : '') +
+        (reason ? 'aria-label="' + esc(label + ': ' + reason) +
+          '" title="' + esc(reason) + '" ' : '') +
+        'onclick="selectDevelopmentTab(\'' + key + '\')">' +
+        label + pendingMark(designCount || rosterWarning) + '</button>';
+    }).join('') + '</nav>';
 }
 function developmentSummary() {
   return '<section class="c"><h3>Aspect summary</h3><div class="aspect-summary-grid">' + ASP.map(([key, name, icon]) => {
@@ -700,7 +712,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.24 · Roster reconfiguration</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.25 · Roster warning navigation</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
   const tableBefore = document.querySelector?.('#staff-table-scroll');
@@ -740,12 +752,18 @@ function R() {
   const pending = pendingDesignTabs(runtime.S);
   const livePending = runtime.S.ph === 3 ? pending.live || 0 : 0;
   const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
+  const launchWarning = launchRosterNeedsAttention(runtime.S);
+  const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending : key === 'live' ? livePending : 0;
+    const alert = key === 'dev' ? devPending || launchWarning : key === 'live' ? livePending : 0;
+    const title = key === 'dev' ? [
+      devPending ? devPending + ' design approval(s) required' : '',
+      launchWarning ? 'Launch roster incomplete: ' + launchSummary : ''
+    ].filter(Boolean).join(' · ') : alert ? alert + ' design approval(s) required' : '';
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
-      (alert ? 'aria-label="' + (key === 'live' ? 'Live Operations' : 'Development') +
-        ': design approval required" title="' + alert + ' design approval(s) required" ' : '') +
+      (title ? 'aria-label="' + esc((key === 'live' ? 'Live Operations' : 'Development') +
+        ': ' + title) + '" title="' + esc(title) + '" ' : '') +
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = V[runtime.tab]();
