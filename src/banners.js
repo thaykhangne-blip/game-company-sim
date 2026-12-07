@@ -90,6 +90,31 @@ function bannerPool(state, banner) {
   });
 }
 
+// A launch banner must be a genuine scheduled Standard pool, available from
+// the initial launch week. A future-week Standard, a Limited banner, or a
+// damaged/unfinished pool cannot satisfy the launch gate.
+function launchStandardBannerStatus(state) {
+  const launchWeek = positiveInteger(state?.lw) ? state.lw : null;
+  const matching = !launchWeek ? [] : bannersOf(state).filter(banner => {
+    if (kindOf(state, banner) !== 'standard' || banner.s !== launchWeek ||
+        banner.w !== null || !validRate(banner.rate) ||
+        bannerState(state, banner) !== 'scheduled') return false;
+    const expected = poolIds(banner), pool = availableBannerPool(state, banner);
+    return expected.length > 0 && new Set(expected).size === expected.length &&
+      pool.length === expected.length;
+  });
+  return { ready: matching.length >= 1, count: matching.length, required: 1,
+    launchWeek, remaining: matching.length ? 0 : 1 };
+}
+function launchStandardBannerNeedsAttention(state) {
+  return !!state?.g && state.ph === 2 && !launchStandardBannerStatus(state).ready;
+}
+function launchStandardBannerSummary(status) {
+  return 'Standard banner ' + Math.min(status.count, status.required) + '/' + status.required +
+    (status.launchWeek ? ' · Launch week ' + status.launchWeek : ' · Set launch week first') +
+    ' · Limited optional';
+}
+
 function activeBanners(state) {
   return bannersOf(state).filter(banner => bannerState(state, banner) === 'active' && availableBannerPool(state, banner).length > 0);
 }
@@ -242,4 +267,5 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
 }
 
 export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
+  launchStandardBannerStatus, launchStandardBannerNeedsAttention, launchStandardBannerSummary,
   saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners };
