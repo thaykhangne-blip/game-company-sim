@@ -18,6 +18,7 @@ import { migrateQuality, validateQualityState } from './quality.js';
 import { migrateMarketingState, validateMarketingState } from './marketing.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
+import { validStudioIdentity } from './studio-identity.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
 import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
 import { validFinanceState, migrateFinance } from './finance-model.js';
@@ -81,6 +82,7 @@ function validCoreState(state) {
       !Object.values(state.inv).every(value => integer(value) && value < INV.length) ||
       !Object.values(state.q).every(value => nonnegative(value) && value <= 5) ||
       !Object.values(state.cmp).every(nonnegative) || !Object.entries(state.jobs).every(([key, job]) => validJob(job, key))) return false;
+  if (!optional(state.studio, validStudioIdentity)) return false;
   if (state.g == null ? state.ph !== 0 : !record(state.g) || typeof state.g.n !== 'string' ||
       !integer(state.g.mon) || state.g.mon >= MON.length || !validGameConcept(state.g) ||
       !['logo', 'genre', 'col'].every(key => optional(state.g[key], value => typeof value === 'string'))) return false;
