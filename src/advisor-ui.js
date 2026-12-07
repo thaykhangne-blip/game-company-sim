@@ -176,6 +176,7 @@ let lastConversationContext = null;
 function askStudioAdvisor(context, target = '') {
   const state = runtime.S, status = advisorStatus(state);
   if (!state?.g) return false;
+  renderAdvisorChat();
   lastConversationContext = { context, target };
   if (!status.hired) {
     lastAdvice = null;
@@ -207,7 +208,7 @@ function askStudioAdvisor(context, target = '') {
   // Historical advice is always preserved, but an Apply action belongs only to
   // the current editor and the latest advisor snapshot.
   const editor = $('#md')?.querySelector?.('[data-advisor-context]') ||
-    $('#main')?.querySelector?.('[data-advisor-inline]') || $('#md') || $('#main');
+    $('#main')?.querySelector?.('[data-advisor-inline]') || $('#md')?.firstElementChild || $('#main');
   lastAdvice = canApply && message ? { state, context, target, data,
     advisorId: status.advisor.id, skill: status.skill,
     sourceNode: editor, sourceUi: state.ui?.tab, messageId: message.id } : null;
