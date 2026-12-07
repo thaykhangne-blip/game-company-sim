@@ -95,6 +95,45 @@ test('a previously approved alternative stays visible when reconfiguring', t => 
   assert.match(html, /Change design:/);
 });
 
+test('Technology uses player-facing game features, with advanced numbers out of the way', t => {
+  const { elements, selection } = interfaceFixture(t);
+  const job = runtime.S.jobs['a:tech'] = stagedJob('tech', 20, 'Game technology');
+  elements.get('#stage-config').dataset.jobKey = 'a:tech';
+  selection.approach = stageCatalog('a:tech', job, 0).options[0].id;
+  configureStage('a:tech', 0);
+  const html = elements.get('#md').innerHTML;
+  assert.match(html, /How reliably will players log in and connect to your game/);
+  assert.match(html, /Start with one main server/);
+  assert.match(html, /Players far away may have slower connections/);
+  assert.match(html, /Keep the summon shop running/);
+  assert.doesNotMatch(html, /Focused single-region stack|Resilient service boundaries|Rapid monolithic build/);
+  const quote = elements.get('#stage-quote').innerHTML;
+  assert.match(quote, /Your choice/);
+  assert.match(quote, /Start with one main server/);
+  assert.match(quote, /Cost to approve/);
+  assert.match(quote, /Estimated time/);
+  assert.match(quote, /<details class="design-technical-details">/);
+  assert.match(quote, /See detailed effects and workload/);
+  assert.match(quote, /Stage workload/);
+  assert.match(quote, /Banner sales/);
+});
+
+test('player-facing copy is visible in every Development aspect without hiding tradeoffs', t => {
+  const { elements, selection } = interfaceFixture(t);
+  for (const aspect of ['gameplay', 'story', 'art', 'audio', 'tech', 'comm']) {
+    const job = runtime.S.jobs['a:' + aspect] = stagedJob(aspect, 20, aspect);
+    selection.approach = stageCatalog('a:' + aspect, job, 0).options[0].id;
+    elements.get('#stage-config').dataset.jobKey = 'a:' + aspect;
+    configureStage('a:' + aspect, 0);
+    const html = elements.get('#md').innerHTML;
+    assert.match(html, /More interest in pulls|Less interest in pulls|No change to pull interest/);
+    assert.match(html, /Happier players|Less happy players|No change to player mood/);
+    assert.match(html, /No extra cost|Less work|More work/);
+    assert.match(html, /class="design-description"/);
+    assert.equal((html.match(/name="stage-approach"/g) || []).length, 6);
+  }
+});
+
 test('the configuration action applies the current preview and closes its modal', t => {
   const { elements, selection, job } = interfaceFixture(t);
   configureStage('a:gameplay', 0);
