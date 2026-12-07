@@ -209,6 +209,7 @@ test('unfinished jobs cannot deliver effects and repeated event releases replace
 function liveFixture(priorityId, access = 'Earned and purchased', withBanner = true) {
   const state = fresh(3);
   state.d = 43; // Exercise reception after the six-week satisfaction grace window.
+  state.q = Object.fromEntries(ASP.map(([key]) => [key, 4]));
   state.mau = 10000;
   state.sat = 60;
   state.act = withBanner ? 1 : 0;
@@ -224,7 +225,7 @@ function liveFixture(priorityId, access = 'Earned and purchased', withBanner = t
 test('player care raises satisfaction while collector focus increases actual paid banner sales', () => {
   const care = liveFixture('player-care');
   const collectors = liveFixture('collector-focus');
-  assert.ok(care.sat > collectors.sat);
+  assert.ok(care.sat > collectors.sat, 'player-care priority should raise live satisfaction: ' + care.sat + ' vs ' + collectors.sat);
   assert.ok(collectors.bannerRevenue > care.bannerRevenue);
   assert.ok(collectors.drev > care.drev);
   closeTo(collectors.drev - collectors.bannerRevenue, care.drev - care.bannerRevenue, 'design sales effects must not multiply base revenue');
