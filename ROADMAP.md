@@ -36,6 +36,10 @@ Merge completed increments into `main` and update this roadmap with each increme
 | 0.8.25 | Simplify Development → Overview to one clickable circular Production readiness board for all ten non-Overview sub-tabs; real stage/roster/update progress percentages with pending-design indicators and optional-area labeling; compact phase-specific pre-production, handoff, launch QA, marketing/date, and live-operation controls; detailed quality/marketing forms in expandable sections; shortcuts to Training replace the large inline staff panel; no changes to production gates or save data |
 | 0.8.26 | Move theme selection to pre-production (Fantasy, Space, Urban, Dark Fantasy) and core RPG mechanics to Gameplay (Action, Turn-Based, Adventure); remove genre prompt from the new-game dialog and retain neutral monetization; require both choices before production, then lock them; migrate legacy concepts and update marketing theme fit; require 3 finished 5★ and 5 finished 4★ characters for launch, excluding weapons, drafts and unpublished items; add rarity readiness messages, regression tests and updated launch fixtures |
 
+## v0.8.26 follow-up — Theme setup placement
+
+- Move the world theme selector from Overview into Development → Story during pre-production. Keep the core RPG-type selector in Development → Gameplay. Overview shows two separate readiness checks linking to these respective sub-tabs, and Story/Gameplay readiness rings include selection completion. The existing production gate and saved selections remain unchanged.
+
 ## Current checkpoint
 
 **Current development increment: v0.8.26.** The earlier v0.8.21 six-increment batch is complete. Subsequent v0.8.22–v0.8.25 changes streamlined Economy, production readiness and the dashboard. This increment enforces a complete eight-character launch roster and moves theme and gameplay-type choices into pre-production while preserving older saves.
