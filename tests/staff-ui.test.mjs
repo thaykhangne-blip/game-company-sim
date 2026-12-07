@@ -79,6 +79,52 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.deepEqual(state, before);
 });
 
+test('HR Staff renders employees as an accessible seven-column table instead of cards', t => {
+  const { state } = fixture(t);
+  const before = economicState(state);
+  const html = staffScreen();
+  assert.match(html, /id="staff-table-scroll" role="region" aria-label="Studio employee table" tabindex="0"/);
+  assert.match(html, /<table class="staff-table">/);
+  assert.match(html, /<thead><tr><th scope="col">Employee<\/th><th scope="col">Role<\/th>/);
+  for (const heading of ['Skill', 'Weekly salary', 'Contribution', 'Status', 'Actions'])
+    assert.match(html, new RegExp('<th scope="col">' + heading + '</th>'));
+  assert.equal((html.match(/class="staff-employee-row"/g) || []).length, state.staff.employees.length);
+  assert.equal((html.match(/class="staff-training-row"/g) || []).length, state.staff.employees.length);
+  assert.equal((html.match(/<td colspan="7"><details data-detail-key="staff-training:/g) || []).length,
+    state.staff.employees.length, 'training details span the table beneath each employee');
+  for (const employee of state.staff.employees) {
+    assert.match(html, new RegExp('data-staff-employee-id="' + employee.id + '"'));
+    assert.match(html, new RegExp('data-staff-training-id="' + employee.id + '"'));
+    assert.match(html, new RegExp('onclick="confirmDismissStaff\\(' + employee.id + '\\)"'));
+  }
+  assert.doesNotMatch(html, /<article class="c workspace-panel"><div class="workspace-header"><div><h4>/,
+    'the former full-size employee cards are gone');
+  assert.deepEqual(economicState(state), before, 'table rendering must not change staff or money');
+});
+
+test('table rows show current training and preserve individual employee actions', t => {
+  const { state } = fixture(t);
+  const employee = state.staff.employees[0];
+  let html = staffScreen();
+  assert.match(html, new RegExp('onclick="startStaffTraining\\(' + employee.id + '\\)"'));
+  assert.match(html, /Training details &amp; history/);
+  assert.equal(startStaffTraining(employee.id), true);
+  html = staffScreen();
+  assert.match(html, new RegExp('data-staff-employee-id="' + employee.id + '"'));
+  assert.match(html, /staff-status is-training/);
+  assert.match(html, /Training in progress/);
+  assert.match(html, /Cancel training/);
+  assert.match(html, new RegExp('onclick="confirmCancelStaffTraining\\(' + employee.id + '\\)"'));
+  assert.doesNotMatch(html, new RegExp('onclick="startStaffTraining\\(' + employee.id + '\\)"'));
+  assert.match(html, /Current contribution is halved/);
+  state.d = 14;
+  advanceStaffWeek(state);
+  html = staffScreen();
+  assert.match(html, /Training history \(1\)/);
+  assert.match(html, /staff-status is-available/);
+  assert.match(html, /Weekly salary/);
+});
+
 test('department staff circles track headcount and office capacity', t => {
   const { state } = fixture(t);
   let html = staffScreen();

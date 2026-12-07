@@ -618,6 +618,8 @@ const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Fin
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.13 · Streamlined release planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 let lastMotionView = null;
 function R() {
+  const tableBefore = document.querySelector?.('#staff-table-scroll');
+  const staffScroll = tableBefore ? { top: tableBefore.scrollTop, left: tableBefore.scrollLeft } : null;
   const previousChartBars = captureChartMotion($('#main'));
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
@@ -661,6 +663,11 @@ function R() {
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = V[runtime.tab]();
+  const tableAfter = document.querySelector?.('#staff-table-scroll');
+  if (staffScroll && tableAfter) {
+    tableAfter.scrollTop = staffScroll.top;
+    tableAfter.scrollLeft = staffScroll.left;
+  }
   markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
   lastMotionView = motionView;
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {

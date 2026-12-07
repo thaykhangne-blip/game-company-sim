@@ -80,23 +80,66 @@ function trainingHistory(employee) {
       ' · ' + money(entry.cost) + ' paid</li>').join('') + '</ul></details>';
 }
 
-function employeeCard(state, employee) {
+function employeeRows(state, employee) {
   const quote = trainingQuote(state, employee.id), training = employee.training;
-  const trainingContent = training ? '<div class="config-frame"><h5>Training in progress</h5><p>Skill ' + training.fromSkill + ' → ' + training.toSkill +
-    ' · finishes in week ' + training.finishWeek + ' · ' + Math.max(0, training.finishWeek - weekOf(state)) + ' weekly cycle(s) remaining</p>' +
-    '<p class="mu">' + money(training.cost) + ' paid. Current contribution is halved. Weekly salary becomes ' + money(quote.salaryAfter) + ' after completion.</p>' +
-    '<button type="button" class="bt" onclick="confirmCancelStaffTraining(' + employee.id + ')" aria-label="Cancel training for ' + esc(employee.name) + '">Cancel training</button></div>' :
+  const role = roleOf(employee.role)?.name || employee.role;
+  const status = training ? 'Training' : employee.skill >= 5 ? 'Max skill' : 'Available';
+  const trainingContent = training ?
+    '<div class="staff-training-summary"><h5>Training in progress</h5>' +
+    '<p>Skill ' + training.fromSkill + ' → ' + training.toSkill + ' · finishes in week ' +
+    training.finishWeek + ' · ' + Math.max(0, training.finishWeek - weekOf(state)) +
+    ' weekly cycle(s) remaining</p>' +
+    '<p class="mu">' + money(training.cost) + ' paid. Current contribution is halved. Weekly salary becomes ' +
+    money(quote.salaryAfter) + ' after completion.</p></div>' :
     employee.skill >= 5 ? '<p class="ok">Maximum skill reached (5 / 5).</p>' :
-      '<div class="config-frame"><h5>Next skill level</h5><p>Skill ' + quote.fromSkill + ' → ' + quote.toSkill + ' · ' + quote.weeks + ' weekly work cycles · ' + money(quote.cost) +
-      ' training fee</p><p>Completes in week ' + quote.finishWeek + '.</p><p class="mu">Uses one training slot. Contribution is halved during training; salary becomes ' + money(quote.salaryAfter) + ' / week after completion.</p>' +
-      (!quote.available ? '<p class="mu">' + esc(quote.error) + '</p>' : '') +
-      '<button type="button" class="bt on" onclick="startStaffTraining(' + employee.id + ')" aria-label="Train ' + esc(employee.name) + ' to skill ' + quote.toSkill + '"' +
-      disabled(quote.available) + '>Train for ' + money(quote.cost) + '</button></div>';
-  return '<article class="c workspace-panel"><div class="workspace-header"><div><h4>' + esc(employee.name) + '</h4><p class="mu">' + esc(roleOf(employee.role)?.name || employee.role) +
-    ' · ' + (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) + '</p></div><span class="research-status' + (training ? '' : ' ok') + '">' +
-    (training ? 'Training' : 'Available') + '</span></div><div class="m">' + metric('Skill', employee.skill + ' / 5') + metric('Weekly salary', money(employee.salary)) +
-    metric('Current contribution', employeeContribution(employee)) + '</div>' + trainingContent + trainingHistory(employee) +
-    '<div class="workspace-actions"><button type="button" class="bt" onclick="confirmDismissStaff(' + employee.id + ')" aria-label="Dismiss ' + esc(employee.name) + '">Dismiss employee</button></div></article>';
+      '<div class="staff-training-summary"><h5>Next skill level</h5><p>Skill ' + quote.fromSkill +
+      ' → ' + quote.toSkill + ' · ' + quote.weeks + ' weekly work cycles · ' + money(quote.cost) +
+      ' training fee</p><p>Completes in week ' + quote.finishWeek +
+      '.</p><p class="mu">Uses one training slot. Contribution is halved during training; salary becomes ' +
+      money(quote.salaryAfter) + ' / week after completion.</p>' +
+      (!quote.available ? '<p class="mu">' + esc(quote.error) + '</p>' : '') + '</div>';
+  const trainingAction = training ?
+    '<button type="button" class="bt staff-action-secondary" onclick="confirmCancelStaffTraining(' +
+      employee.id + ')" aria-label="Cancel training for ' + esc(employee.name) +
+      '">Cancel training</button>' : employee.skill < 5 ?
+    '<button type="button" class="bt on staff-action-primary" onclick="startStaffTraining(' +
+      employee.id + ')" aria-label="Train ' + esc(employee.name) + ' to skill ' + quote.toSkill +
+      '" title="' + esc(quote.available ? 'Train for ' + money(quote.cost) +
+        ' · finishes in week ' + quote.finishWeek : quote.error) + '"' +
+      disabled(quote.available) + '>Train · ' + money(quote.cost) + '</button>' : '';
+  const remaining = training ? Math.max(0, training.finishWeek - weekOf(state)) : 0;
+  return '<tr class="staff-employee-row" data-staff-employee-id="' + employee.id + '">' +
+    '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong><small>' +
+    (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) +
+    '</small></th>' +
+    '<td>' + esc(role) + '</td>' +
+    '<td class="staff-skill-cell"><strong>' + employee.skill + '</strong> / 5</td>' +
+    '<td class="staff-money-cell">' + money(employee.salary) + '</td>' +
+    '<td class="staff-contribution-cell">' + esc(employeeContribution(employee)) + '</td>' +
+    '<td><span class="staff-status' + (training ? ' is-training' :
+      employee.skill >= 5 ? ' is-max' : ' is-available') + '">' + status + '</span>' +
+    (training ? '<small class="staff-status-detail">' + remaining + ' cycle' +
+      (remaining === 1 ? '' : 's') + ' left</small>' : '') + '</td>' +
+    '<td class="staff-actions-cell"><div class="staff-row-actions">' + trainingAction +
+    '<button type="button" class="bt staff-action-dismiss" onclick="confirmDismissStaff(' +
+      employee.id + ')" aria-label="Dismiss ' + esc(employee.name) + '">Dismiss</button>' +
+    '</div></td></tr>' +
+    '<tr class="staff-training-row" data-staff-training-id="' + employee.id +
+    '"><td colspan="7"><details data-detail-key="staff-training:' + employee.id +
+    '" class="staff-training-details"><summary>Training details &amp; history · ' +
+      esc(employee.name) + '</summary><div class="staff-training-body">' +
+      trainingContent + trainingHistory(employee) + '</div></details></td></tr>';
+}
+
+function employeesTable(state, summary) {
+  return '<div class="staff-table-scroll" id="staff-table-scroll" role="region" ' +
+    'aria-label="Studio employee table" tabindex="0"><table class="staff-table">' +
+    '<thead><tr><th scope="col">Employee</th><th scope="col">Role</th>' +
+    '<th scope="col">Skill</th><th scope="col">Weekly salary</th>' +
+    '<th scope="col">Contribution</th><th scope="col">Status</th>' +
+    '<th scope="col">Actions</th></tr></thead><tbody>' +
+    summary.employees.map(employee => employeeRows(state, employee)).join('') +
+    '</tbody></table></div>';
 }
 
 function candidateProblem(state, summary, candidate) {
@@ -134,8 +177,11 @@ function staffScreen() {
   return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Manage your team and improve their skills.</p></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
-    staffOverview(state, summary) + roleCards(summary) + '<section class="workspace-panel"><h3>Your employees</h3>' +
-    (summary.employees.length ? '<div class="workspace-grid">' + summary.employees.map(employee => employeeCard(state, employee)).join('') + '</div>' :
+    staffOverview(state, summary) + roleCards(summary) +
+    '<section class="workspace-panel staff-employees-section"><div class="workspace-header">' +
+    '<div><h3>Your employees</h3><p class="mu">Compare roles, skills, pay and availability in one view.</p></div>' +
+    '<span class="research-status">' + summary.employees.length + ' staff</span></div>' +
+    (summary.employees.length ? employeesTable(state, summary) :
       '<div class="c empty-state"><p>Your studio has no employees. Visit HR → Recruitment to hire a team.</p>' +
       '<button type="button" class="bt on" onclick="selectTrainingTab(\'recruitment\')">Open Recruitment</button></div>') + '</section>';
 }
