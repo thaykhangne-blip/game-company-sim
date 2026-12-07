@@ -18,6 +18,32 @@ test('Features includes patch, chapter and feature commissions but not seasonal 
   assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
 });
 
+test('active update progress cards include the stage approval controls with no duplicate lower panel', t => {
+  const { state } = gameFixture(t, 3);
+  state.updates = [{ id: 1, type: 'chapter', name: 'Story chapter', done: false }];
+  state.jobs['u:1'] = { prog: 0, need: 20, designGroup: 'update:chapter',
+    stages: [{ name: 'Narrative', role: 'des', need: 10, approved: false },
+      { name: 'Integration', role: 'eng', need: 10, approved: false }] };
+  const html = tab(state, 'features');
+  assert.match(html, /class="live-work-progress-card"/);
+  assert.match(html, /data-live-project-detail="1"/);
+  assert.match(html, /Narrative/);
+  assert.match(html, /Integration/);
+  assert.match(html, /configureStage\('u:1',0\)/);
+  assert.equal((html.match(/data-detail-key="live:update:1"/g) || []).length, 1);
+  assert.doesNotMatch(html, /View production stages/);
+});
+
+test('active improvement stages are displayed beside the top progress, not repeated below', t => {
+  const { state } = gameFixture(t, 3);
+  state.jobs['i:gameplay'] = { prog: 0, need: 10, designGroup: 'improve:gameplay',
+    stages: [{ name: 'Planning', role: 'des', need: 10, approved: false }] };
+  const html = tab(state, 'improvements');
+  assert.match(html, /data-detail-key="live:improvement:gameplay"/);
+  assert.match(html, /Configure each production step in the progress card above/);
+  assert.equal((html.match(/class="stage-list"/g) || []).length, 1);
+});
+
 test('Events contains event production only; Banners is an independent tab', t => {
   const { state } = gameFixture(t, 3);
   const html = tab(state, 'events');
