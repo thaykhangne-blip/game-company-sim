@@ -726,7 +726,9 @@ function addItem(type, editing = null) {
     FEATURES.map((feature, index) => {
       const copy = friendlyRosterFeature(feature);
       return '<div class="roster-feature-option"><label class="design-option" for="rf' + index +
-        '"><input type="checkbox" id="rf' + index + '" onchange="rosterQuote(\'' + type +
+        '"><input type="checkbox" id="rf' + index + '"' +
+        (isEditing && item.features?.includes(feature[0]) ? ' checked' : '') +
+        scopeLocked + ' onchange="rosterQuote(\'' + type +
         '\')"><span class="design-option-body"><b>' + esc(copy.name) + '</b>' +
         '<span class="design-description">' + esc(copy.description) + '</span>' +
         '<span class="design-resources">' + $f(feature[1]) + ' extra · +' + feature[2] +
@@ -734,14 +736,20 @@ function addItem(type, editing = null) {
         randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
     }).join('') +
     '</div></fieldset>' +
-    (weapon ? '<details class="roster-advanced-config"><summary><b>Production setup</b><small>6 stages pre-approved · Optional adjustments</small></summary>' +
-      weaponCommissionSection() + '</details>' :
+    (weapon ? '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+      '><summary><b>Production setup</b><small>' +
+      (isEditing ? 'Current stage editable · Other stages locked' : '6 stages pre-approved · Optional adjustments') +
+      '</small></summary>' + rosterCommissionSection('weapon', 'weapon', editing) + '</details>' :
       heroSignatureSection +
-      '<details class="roster-advanced-config"><summary><b>Production setup</b><small>8 stages pre-approved · Optional adjustments</small></summary>' +
-      characterCommissionSection() + '</details>') +
+      '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+      '><summary><b>Production setup</b><small>' +
+      (isEditing ? 'Current stage editable · Other stages locked' : '8 stages pre-approved · Optional adjustments') +
+      '</small></summary>' + rosterCommissionSection('character', 'character', editing) + '</details>') +
     '<div id="rq" class="design-quote config-summary" aria-live="polite"></div>' +
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
-  modal('Create ' + RO[type][0], body, [['Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
+  modal(isEditing ? 'Reconfigure ' + esc(item.n) : 'Create ' + RO[type][0],
+    body, [[isEditing ? (editing.job.stages[editing.index].approved ?
+      'Apply reconfiguration' : 'Approve stage') : 'Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
     ['Cancel', () => { if (rosterDraftSession === session) rosterDraftSession = null; }]],
   'design-dialog config-dialog roster-creation-dialog');
   rosterQuote(type);
@@ -916,7 +924,7 @@ function delItem(t) {
 }
 
 export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
-  rosterSpec, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
+  rosterSpec, rosterQuote, reconfigureRosterItem, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
   applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, setCharacterOrigin, chooseCharacterBase, releasedBaseCharacters,
   addItem, commission, rosterDetails, delItem };
