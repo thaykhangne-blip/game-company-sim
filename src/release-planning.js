@@ -116,9 +116,9 @@ function availableReleaseContent(state) {
 
 // Version numbers are created by the game from the packaged content at
 // publication, so drafts cannot reserve/collide on a number ahead of time.
-function previewReleaseVersion(state, keys, updateKind = null) {
+function previewReleaseVersion(state, keys, updateKind = null, versionBump = null) {
   if (updateKind === 'hotfix') return nextVersion(state, 'patch');
-  if (updateKind === 'major') return nextVersion(state, 'event');
+  if (updateKind === 'major') return nextVersion(state, versionBump === 'generation' ? 'generation' : 'event');
   const catalog = availableReleaseContent(state);
   const entries = (Array.isArray(keys) ? keys : []).map(key => catalog.find(item => item.key === key)).filter(Boolean);
   const kind = entries.find(item => !['patch', 'improvement'].includes(item.type))?.type || 'patch';
@@ -269,6 +269,11 @@ function saveReleasePlan(state, input, editId) {
     return fail('Choose a small hotfix or major update.');
   if (plan?.updateKind && input.updateKind !== undefined && input.updateKind !== plan.updateKind)
     return fail('The update type is fixed when the update is created.');
+  if (input.versionBump !== undefined &&
+      (input.versionBump !== 'generation' || (plan?.updateKind || input.updateKind) !== 'major'))
+    return fail('Only a major update can jump to the next generation.');
+  if (plan && input.versionBump !== undefined && input.versionBump !== plan.versionBump)
+    return fail('The version jump is fixed when the update is created.');
 
   const keys = input.contentKeys;
   const updateKind = plan?.updateKind || input.updateKind || null;
@@ -347,7 +352,9 @@ function saveReleasePlan(state, input, editId) {
     }
   }
   Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
-    livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}), bannerIds: [...ids],
+    livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}),
+    ...(input.versionBump === 'generation' || plan?.versionBump === 'generation' ? { versionBump: 'generation' } : {}),
+    bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
   delete saved.autoPublishError;
   if (!sameContent) resetQA(state, saved);
@@ -361,13 +368,15 @@ function saveReleasePlan(state, input, editId) {
 // A new version is named and its increment selected BEFORE any development.
 // Empty content is allowed only for this explicit draft shell; it cannot enter
 // QA or be published until at least one real pipeline is assigned and finished.
-function createUpdatePlan(state, name, updateKind) {
+function createUpdatePlan(state, name, updateKind, versionBump = null) {
   if (pendingReleasePlan(state))
     return fail('An update is already in planning. Finish or cancel it before creating another.');
   if (!['hotfix', 'major'].includes(updateKind))
     return fail('Choose a small hotfix or a major update.');
+  if (versionBump !== null && (updateKind !== 'major' || versionBump !== 'generation'))
+    return fail('Only major updates can jump to the next generation.');
   return saveReleasePlan(state, { name, notes: '', contentKeys: [],
-    updateKind, targetWeek: null });
+    updateKind, ...(versionBump ? { versionBump } : {}), targetWeek: null });
 }
 
 function setReleaseBannerChoice(state, id, includeBanners) {
@@ -493,7 +502,7 @@ function publishReleasePlan(state, id) {
   // 1,200-character editor value by splitting it into bounded ledger entries.
   const notes = plan.notes.trim() ? plan.notes.match(/[\s\S]{1,300}/g) : delivered.map(item => item.name);
   const release = recordRelease(state, { key: 'plan:' + id, type, name: plan.name, notes,
-    updateKind: plan.updateKind || undefined,
+    updateKind: plan.updateKind || undefined, versionBump: plan.versionBump || undefined,
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
@@ -568,6 +577,7 @@ function validReleasePlanningState(state) {
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
+        (plan.versionBump !== undefined && (plan.versionBump !== 'generation' || plan.updateKind !== 'major')) ||
         !Array.isArray(plan.contentKeys) ||
         (!plan.contentKeys.length && !(plan.updateKind && ['draft','cancelled'].includes(plan.status))) ||
         !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
