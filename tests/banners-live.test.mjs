@@ -288,14 +288,17 @@ test('a real weekly tick reports daily sales and payroll as separate cash change
   assert.deepEqual(observeCash(state).map(event => event.id), ids, 'rendering does not count the transactions again');
 });
 
-test('the real launch action succeeds with an empty optional banner lineup', t => {
+test('the real launch rejects an empty lineup and starts after scheduling a Standard banner', t => {
   const { state } = fixture(t);
   assert.deepEqual(state.bans, []);
+  state.d = (state.lw - 1) * 7;
+  assert.equal(launchGame(), false, 'an empty banner lineup is no longer launch-ready');
+  plan(state, 'standard', [1, 2]);
   launch(state);
   assert.equal(state.ph, 3);
   const balance = state.cash;
   live();
-  assert.equal(state.bannerRevenue, 0);
+  assert.ok(state.bannerRevenue >= 0);
   assert.ok(state.drev > 0);
   closeTo(state.cash - balance, state.drev);
 });
