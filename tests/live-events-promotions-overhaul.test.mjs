@@ -13,7 +13,7 @@ import { eventRows, eventSchedule, setEventWeek, clearEventWeek,
 import { PROMOTION_PRESETS, quotePromotion, addPromotion, removePromotion, promotionStatus,
   promotionPackOffer, advanceLivePromotions, recommendPromotion, validatePromotionState,
   migratePromotions } from '../src/live-promotions.js';
-import { availablePacks } from '../src/economy-packs.js';
+import { availablePacks, chooseEconomyPack } from '../src/economy-packs.js';
 import { load } from '../src/storage.js';
 
 function setupEvents(t) {
@@ -152,10 +152,28 @@ test('published promotions modify real pack prices, bonuses and stop at end week
   const adjusted = availablePacks(state,state.gacha.cost).find(p => p.id === pack.id);
   assert.equal(adjusted.priceCents,399,'the discount changes the purchase price of a real shop offer');
   assert.equal(adjusted.promotionActive,true);
+  const starter = state.economyPacks.packs[0];
+  assert.equal(promotionPackOffer(state,starter).priceCents,starter.priceCents,
+    'promotions target only their chosen pack');
   state.d += 14;
   assert.equal(promotionStatus(state,state.livePromotions[0]),'ended');
   assert.equal(promotionPackOffer(state,pack).priceCents,pack.priceCents);
   assert.equal(validatePromotionState(state),true);
+});
+
+test('discounts on starter packs lower actual shopping thresholds', t => {
+  const { state } = gameFixture(t);
+  const plan = createUpdatePlan(state,'Starter discounts','major').plan;
+  const week = Math.floor(state.d / 7) + 1, starter = state.economyPacks.packs[0];
+  assert.equal(addPromotion(state,{planId:plan.id,presetId:'discount',packId:starter.id,
+    level:1,startWeek:week}).ok,true);
+  plan.status = 'published'; plan.publishedWeek = week;
+  const offer = availablePacks(state,state.gacha.cost).find(pack => pack.id === starter.id);
+  assert.equal(offer.priceCents,79,'a 20% discount on a 99-cent pack is not rounded back up to full price');
+  const selected = chooseEconomyPack(state,{ budgetCents:90,shortage:160,
+    pullCost:state.gacha.cost,access:state.gacha.access,profileId:'casual' });
+  assert.equal(selected.id,starter.id,'players can actually buy the discounted offer');
+  assert.equal(selected.priceCents,79);
 });
 
 test('community offers raise satisfaction just once and do not create artificial revenue', t => {
