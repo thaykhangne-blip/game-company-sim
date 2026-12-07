@@ -1,6 +1,7 @@
 import { ASP } from './config.js';
 import { esc } from './utils.js';
 import { profileFor } from './social-model.js';
+import { STUDIO_POST_TYPES, socialPublicityStatus } from './social-publicity.js';
 
 const count = value => Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
 const compact = value => count(value) >= 1000000 ? (count(value) / 1000000).toFixed(1) + 'M'
@@ -91,6 +92,32 @@ function topicTrends(state) {
   for (const post of posts) scores.set(post.topic, (scores.get(post.topic) || 0) + 1);
   return [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
 }
+function studioComposer(state) {
+  const status = socialPublicityStatus(state);
+  const selectedType = STUDIO_POST_TYPES.find(type => type.id === state.ui?.studioPostType) || STUDIO_POST_TYPES[0];
+  const draft = typeof state.ui?.studioPostDraft === 'string' ? state.ui.studioPostDraft : '';
+  const error = typeof state.ui?.studioPostError === 'string' ? state.ui.studioPostError : '';
+  const options = STUDIO_POST_TYPES.map(type =>
+    '<option value="' + type.id + '"' + (type.id === selectedType.id ? ' selected' : '') +
+      '>' + esc(type.label) + '</option>').join('');
+  return '<section class="x-composer" aria-label="Official studio posting">' +
+    '<div class="x-compose-top">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
+    '<div><strong>@official · Create a post</strong><small>Promote your game and generate player hype.</small></div></div>' +
+    '<label class="x-compose-label" for="studio-post-type">Post category</label>' +
+    '<select id="studio-post-type" onchange="setStudioPostType(this.value)">' + options + '</select>' +
+    '<label class="x-compose-label" for="studio-post-draft">Write your announcement</label>' +
+    '<textarea id="studio-post-draft" maxlength="280" rows="3" placeholder="' +
+      esc(selectedType.example) + '" oninput="setStudioPostDraft(this.value)">' + esc(draft) + '</textarea>' +
+    '<div class="x-compose-bottom"><div><b>📣 Publicity ' + Math.round(status.hype) + '/100</b>' +
+      '<small>' + (status.daysRemaining ? 'Next post in ' + status.daysRemaining +
+        ' in-game day(s)' : 'Ready to publish') + ' · Hype fades over time</small>' +
+      (error ? '<p class="x-compose-error" role="alert">' + esc(error) + '</p>' : '') + '</div>' +
+    '<button type="button" class="x-compose-submit" onclick="submitStudioPost()" ' +
+      (!status.ready || draft.trim().length < 10 ? 'disabled' : '') + '>Post</button></div>' +
+    '<p class="x-compose-footnote">10–280 characters · One post every 3 in-game days · ' +
+    'Publicity improves launch reach and live player discovery.</p></section>';
+}
+
 function socialTimeline(state) {
   const posts = feedOrder(state);
   const live = state.ph === 3;
@@ -101,7 +128,7 @@ function socialTimeline(state) {
   const highlights = [
     ['👥 Players', live ? compact(state.mau) : 'Pre-launch'],
     ['💖 Satisfaction', live ? satisfaction + '%' : '—'],
-    ['💬 Posts', compact(postsTotal)]
+    ['📣 Publicity', Math.round(socialPublicityStatus(state).hype) + '/100'], ['💬 Posts', compact(postsTotal)]
   ];
   return '<div class="x-shell">' +
     '<aside class="x-left-rail" aria-label="Timeline navigation"><div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
@@ -116,9 +143,7 @@ function socialTimeline(state) {
     '" onclick="setSocialFeed(\'for-you\')">For you</button>' +
     '<button type="button" aria-pressed="' + latest + '" class="' + (latest ? 'active' : '') +
     '" onclick="setSocialFeed(\'latest\')">Latest</button></div>' +
-    '<div class="x-compose-preview">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
-    '<div><b>Your studio community</b><span>Watch reactions as players discover your game and its updates.</span></div>' +
-    '<span class="x-live-dot">' + (live ? '● Live' : '○ Pre-launch') + '</span></div>' +
+    studioComposer(state) +
     '<p class="x-feed-counter">' + postsTotal + ' saved post' + (postsTotal === 1 ? '' : 's') +
     ' · Generated posts and threaded replies are stored with your game</p>' +
     '<div class="social-post-list x-post-list">' + (posts.length ? posts.map(post => postCard(post, state)).join('') :
