@@ -66,6 +66,8 @@ test('matched rival launches and banners add measurable player churn and reduce 
   const matchLaunch = matched.launches.find(row => row.studioId === 'solstice');
   const matchBanner = matched.banners.find(row => row.studioId === 'solstice');
   assert.ok(matchLaunch && matchBanner);
+  assert.ok(matchLaunch.momentum >= .7 && matchLaunch.momentum <= 1.5);
+  assert.ok(matchBanner.momentum >= .7 && matchBanner.momentum <= 1.5);
   state.g.theme = 'urban'; state.g.mechanics = 'turn-based-rpg';
   const distant = marketCompetition(state);
   assert.ok(matchLaunch.weight > distant.launches.find(row => row.studioId === 'solstice').weight);
