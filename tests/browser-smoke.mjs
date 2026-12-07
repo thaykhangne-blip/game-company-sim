@@ -682,7 +682,8 @@ try {
 
   // The hero creator shows direct radio tags, not a dropdown or separate box.
   const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +
-    's.ph = 1; s.framework = {elements:["Fire"],roles:["Damage"],types:["Sword"],functions:["Damage"]};' +
+    's.ph = 1; s.iid = Math.max(s.iid || 0, ...s.items.map(item => item.id || 0));' +
+    's.framework = {elements:["Fire"],roles:["Damage"],types:["Sword"],functions:["Damage"]};' +
     'const cashBefore = s.cash, countBefore = s.items.length;' +
     'window.addItem("5c"); const group = document.querySelector(".roster-tier-picker");' +
     'if (!group) return { found:false, modal:document.querySelector("#md")?.textContent?.slice(0,150) };' +
