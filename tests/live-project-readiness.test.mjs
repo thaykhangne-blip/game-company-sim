@@ -84,7 +84,7 @@ test('roster characters, weapons and improvements each get their own readiness c
   assert.equal(JSON.stringify(state), before, 'rendering does not change production state');
 });
 
-test('progress bar shortcuts navigate to the right live section and open the relevant pipeline', t => {
+test('progress bars and readiness circles open the matching in-frame live pipeline', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'projects';
   let scrolled;
@@ -92,8 +92,11 @@ test('progress bar shortcuts navigate to the right live section and open the rel
   globalThis.document = { ...previousDocument,
     querySelector(selector) {
       if (['[data-live-project-detail="3"]','[data-live-project-type="patch"]',
-          '[data-live-roster-id="9"]'].includes(selector)) {
-        return { open: false, scrollIntoView(options) { scrolled = { selector, options }; } };
+          'details[data-live-roster-detail="9"]',
+          'details[data-detail-key="live:new-characters"]',
+          '[data-live-category="qa"]'].includes(selector)) {
+        return { tagName: 'DETAILS', open: false,
+          scrollIntoView(options) { scrolled = { selector, options }; } };
       }
       return previousDocument.querySelector(selector);
     }
@@ -107,10 +110,14 @@ test('progress bar shortcuts navigate to the right live section and open the rel
   assert.equal(openLiveProject('update', -1), false);
   assert.equal(openLiveProject('aspect', 0, 'script'), false);
   assert.equal(openLiveProject('roster', 9), true);
-  assert.equal(state.ui.tab, 'live');
-  assert.equal(state.ui.liveTab, 'roster');
+  assert.equal(scrolled.selector, 'details[data-live-roster-detail="9"]');
+  assert.equal(state.ui.liveTab, 'projects', 'roster work opens inside Projects');
+  assert.equal(openLiveProject('commission-roster', 0, 'characters'), true);
+  assert.equal(scrolled.selector, 'details[data-detail-key="live:new-characters"]');
+  assert.equal(openLiveProject('commission-roster', 0, 'bad'), false);
   assert.equal(openLiveProject('category', 0, 'qa'), true);
-  assert.equal(state.ui.liveTab, 'releases');
+  assert.equal(scrolled.selector, '[data-live-category="qa"]');
+  assert.equal(state.ui.liveTab, 'projects', 'QA ring also stays on Projects');
 });
 
 test('history keeps released updates separate from active Projects', t => {
