@@ -198,7 +198,8 @@ test('malformed optional counters and containers normalize without losing unrela
   assert.equal(state.research.note, 'keep');
   assert.equal(state.customField, 17);
   assert.equal(initialLaunchRelease(state).id, 1);
-  assert.equal(state.reviews[0].id, 1);
+  assert.deepEqual(state.reviews.map(review => review.id), [3, 2, 1],
+    'new releases generate three distinct saved player reviews');
   const other = live({ research: { points: 25, earned: 10, unlocked: { events: 'true', extra: true } } });
   migrateResearchState(other);
   assert.equal(other.research.earned, 25);
