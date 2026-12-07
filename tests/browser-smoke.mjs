@@ -262,7 +262,7 @@ try {
   // Real browser layout check for the new horizontally scrollable schedule.
   // The data is deliberately synthetic and does not alter game production rules.
   await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.d = 70;' +
-    's.items = [{id:1,t:"5c",r:5,n:"Celestial Hero",e:"✦",done:1},' +
+    's.items = [{id:1,t:"5c",r:5,n:"Celestial Hero",e:"✦",done:1,bannerTier:"special"},' +
     '{id:2,t:"5w",r:5,n:"Moon Sword",e:"⚔️",done:1}];' +
     's.bans = [{id:5,kind:"limited",name:"Past festival",pool:[1],item:1,s:1,w:2,rate:.8},' +
     '{id:6,kind:"standard",name:"Permanent pool",pool:[1],item:1,s:1,w:null,rate:.8},' +
@@ -271,6 +271,8 @@ try {
     's.bid = 8; s.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
+  assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
+    true, 'banner cards visibly identify Special characters in a real browser');
   const compactPlanner = await evaluate('(() => {' +
     'const plan = document.querySelector(".banner-new-planner");' +
     'const lineup = document.querySelector(".banner-lineup-panel");' +
