@@ -27,6 +27,7 @@ import { initialMarket } from './market-model.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen } from './live-ui.js';
+import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
@@ -615,10 +616,13 @@ settings:settingsScreen
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.9.13 · Streamlined release planning</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+let lastMotionView = null;
 function R() {
+  const previousChartBars = captureChartMotion($('#main'));
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
   normalizeNavigation();
+  const motionView = motionViewKey(runtime.tab, runtime.S.ui);
   const active = document.activeElement;
   const saveSelection = runtime.tab === 'settings' && active?.id === 'settings-save' ? {
     start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection,
@@ -641,6 +645,8 @@ function R() {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
     $('#main').innerHTML = ['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash();
+    markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
+    lastMotionView = motionView;
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
@@ -655,6 +661,8 @@ function R() {
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = V[runtime.tab]();
+  markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
+  lastMotionView = motionView;
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
     if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);
   }
@@ -669,6 +677,7 @@ function R() {
       editor.scrollLeft = saveSelection.scrollLeft;
     }
   }
+  animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
     if (!fill) return;
