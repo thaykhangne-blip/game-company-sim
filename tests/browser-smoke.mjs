@@ -183,8 +183,8 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("[name=new-live-update-kind]").length'), 2);
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event";' +
     'document.querySelector("[value=major][name=new-live-update-kind]").checked = true; window.mc(0)');
-  await waitFor(() => evaluate('!!document.querySelector("#live-releases") &&
-    document.querySelectorAll("[data-live-readiness]").length === 5'),
+  await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
+    'document.querySelectorAll("[data-live-readiness]").length === 5'),
     'Release Planner with five readiness rings');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
