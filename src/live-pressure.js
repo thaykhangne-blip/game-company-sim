@@ -110,7 +110,12 @@ function satisfactionAfterRelease(state, target) {
   if (freshness(state).days <= SATISFACTION_GRACE_DAYS) return current;
   const desired = clamp(finite(target), 0, 100);
   const change = (desired - current) * SATISFACTION_DECAY_RESPONSE - SATISFACTION_PASSIVE_DECAY;
-  return clamp(current + Math.max(-SATISFACTION_MAX_DAILY_DROP, change), 0, 100);
+  // Smoothly approach the max daily drop instead of clamping multiple design
+  // outcomes to the same number. Better game decisions must still matter.
+  const slowed = change < 0
+    ? -SATISFACTION_MAX_DAILY_DROP * Math.tanh(-change / SATISFACTION_MAX_DAILY_DROP)
+    : change;
+  return clamp(current + slowed, 0, 100);
 }
 
 function characterControversy(item) {
