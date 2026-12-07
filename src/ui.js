@@ -23,6 +23,7 @@ import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
 import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
+import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
@@ -704,6 +705,7 @@ function R() {
     $('#main').innerHTML = ['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash();
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
+    renderAdvisorChat();
     return;
   }
   const pending = pendingDesignTabs(runtime.S);
@@ -739,6 +741,7 @@ function R() {
       editor.scrollLeft = saveSelection.scrollLeft;
     }
   }
+  renderAdvisorChat();
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
