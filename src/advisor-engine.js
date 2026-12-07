@@ -217,17 +217,7 @@ function recommendPacks(state, packs) {
     .map(pack => ({ id: pack.id, price: pack.price,
       units: Math.min(100000, Math.max(1, Math.round(pack.price * pull / pricePerPull))) }));
   return choices.length ? { choices,
-    reason: 'These quantities give players roughly 
-  if (!advisorStatus(state).hired) return null;
-  const reserve = Math.max(0, Math.floor(Math.max(0, state.cash) * (advisorStatus(state).skill >= 4 ? .12 : .05) / 100) * 100);
-  return { amount: reserve,
-    reason: 'This is a suggested liquid reserve deposit, not an investment return promise. Keep enough cash for payroll, production and upcoming releases. Deposits are optional.' };
-}
-export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
-  recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
-  recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
-  recommendFramework, recommendSavings, recommendPacks };
- + pricePerPull.toFixed(2) +
+    reason: 'These quantities give players roughly $' + pricePerPull.toFixed(2) +
       ' per pull at the current currency cost, without silently changing your pack prices. ' +
       (status.skill <= 2 ? 'This conservative offer may have low value for players.' :
         'The stronger value proposition may improve goodwill but reduces revenue per pull.') +
@@ -235,11 +225,12 @@ export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice
 }
 function recommendSavings(state) {
   if (!advisorStatus(state).hired) return null;
-  const reserve = Math.max(0, Math.floor(Math.max(0, state.cash) * (advisorStatus(state).skill >= 4 ? .12 : .05) / 100) * 100);
+  const reserve = Math.max(0, Math.floor(Math.max(0, state.cash) *
+    (advisorStatus(state).skill >= 4 ? .12 : .05) / 100) * 100);
   return { amount: reserve,
     reason: 'This is a suggested liquid reserve deposit, not an investment return promise. Keep enough cash for payroll, production and upcoming releases. Deposits are optional.' };
 }
 export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
   recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
   recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
-  recommendFramework, recommendSavings };
+  recommendFramework, recommendSavings, recommendPacks };
