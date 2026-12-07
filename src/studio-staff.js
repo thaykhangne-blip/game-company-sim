@@ -8,7 +8,9 @@ const STAFF_ROLES = [
   { id: 'ops', name: 'Operations engineer', production: false,
     description: 'Reduces live server costs by 2% per skill point, up to a 25% total saving.' },
   { id: 'marketing', name: 'Marketing specialist', production: false,
-    description: 'Improves player acquisition by 1.5% per skill point, up to a 30% total bonus.' }
+    description: 'Improves player acquisition by 1.5% per skill point, up to a 30% total bonus.' },
+  { id: 'advisor', name: 'Game advisor', production: false,
+    description: 'Offers optional recommendations on game design, roster, economy, launch and live updates. More skill means better judgement.' }
 ];
 
 const FACILITIES = [
