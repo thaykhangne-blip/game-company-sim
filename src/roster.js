@@ -457,7 +457,7 @@ function rosterDetails(id) {
     '<div><span>Status</span><strong>' + (item.done ? 'Ready' : Math.floor(progress.percent) + '%') + '</strong>' +
     (item.done ? '<small>Power ' + esc(item.pw) + (item.production?.completedWeek ? ' · Finished week ' + esc(item.production.completedWeek) : '') + '</small>' : '') +
     '</div></div>' + bars(progress.percent, 100, 'roster-detail:' + id) +
-    '<p class="mu">Specialists share their weekly work with all eligible projects. Approval and staffing are required for each stage.</p></fieldset>' +
+    '<p class="mu">Specialists share their weekly work with other projects. New characters can have all eight stages approved during commission; older jobs and weapons may still need individual approvals. Staffing and QA remain required at every stage.</p></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Quality and player response</legend>' +
     rosterQualityPanel(item) + '</fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' + (item.done ? 'Production history' : 'Individual pipeline') + '</legend>' +
