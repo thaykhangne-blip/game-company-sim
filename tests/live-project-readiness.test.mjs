@@ -52,7 +52,7 @@ test('feature and event pipelines get independent readiness percentages', t => {
   assert.doesNotMatch(liveScreen(), /Published chapter/);
 });
 
-test('characters and weapons share Roster readiness; banners contribute to Events', t => {
+test('characters and weapons share Roster readiness; Banners stay separate from Events', t => {
   const { state } = gameFixture(t, 3);
   state.items = [
     { id: 9, n: 'Solar Scout', t: '4c', done: 0 },
@@ -72,8 +72,9 @@ test('characters and weapons share Roster readiness; banners contribute to Event
   assert.deepEqual(board.groups.roster.map(item => item.name), ['Solar Scout', 'Dawn Lance']);
   assert.equal(board.tiles[1].percent, 40);
   assert.equal(board.tiles[2].percent, 25);
-  assert.equal(board.groups.events[0].name, 'Solar banner');
-  assert.equal(board.tiles[3].percent, 100);
+  assert.deepEqual(board.groups.events, [], 'an active/scheduled banner is not an Event commission');
+  assert.equal(board.tiles[3].percent, 0);
+  assert.equal(board.tiles[3].status, 'No active work');
   assert.equal(JSON.stringify(state), before);
 });
 
