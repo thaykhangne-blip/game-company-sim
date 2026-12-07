@@ -662,3 +662,43 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
   .bt,.readiness-circle-tile,.live-work-progress-summary{transition:none!important}
   .bt:hover:not(:disabled),.readiness-circle-tile:hover{transform:none}
 }
+
+
+/* Live content catalogs: simple preset selection with no manual stage setup. */
+.live-preset-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.live-preset-card{display:flex;flex-direction:column;gap:9px;min-height:200px;padding:16px;border:1px solid #ffffff1a;border-radius:13px;background:#ffffff05}
+.live-preset-head{display:flex;align-items:center;gap:10px}
+.live-preset-head>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffffff12;font-size:20px}
+.live-preset-head h4{margin:0;font-size:15px}
+.live-preset-card p{margin:0;line-height:1.5}
+.live-preset-card>.bt{align-self:flex-start;margin-top:auto}
+.live-preset-card>label{display:grid;gap:6px;font-size:12px;font-weight:600}
+.live-preset-card select{width:100%;min-width:0;max-width:100%;border:1px solid #ffffff24;border-radius:8px;padding:8px;background:var(--pn2);color:var(--tx)}
+/* A focused character brief, with optional production details out of the way. */
+.roster-creation-intro{border-radius:13px;padding:17px 18px;background:linear-gradient(110deg,#44356a66,#ffffff05);border:1px solid #ffffff1a}
+.roster-creation-intro h3{font-size:20px;letter-spacing:-.02em;margin:5px 0}
+.roster-creation-intro p{margin:0;max-width:64ch}
+.roster-creation-kicker{color:#c2b0ff;letter-spacing:.09em;font-size:10px;font-weight:800}
+.roster-origin-selection{border-color:#ffffff24}
+.roster-origin-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.roster-origin-card{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff05;cursor:pointer;min-width:0}
+.roster-origin-card:has(input:checked){background:color-mix(in srgb,var(--brand) 16%,var(--pn));border-color:var(--brand)}
+.roster-origin-card:has(input:disabled){opacity:.47;cursor:not-allowed}
+.roster-origin-card input{margin:3px 0 0;accent-color:var(--brand)}
+.roster-origin-card span{display:grid;gap:5px;min-width:0}
+.roster-origin-card b{font-size:13px}
+.roster-origin-card small{font-size:11px;line-height:1.4;color:var(--mu)}
+.roster-variant-choice{padding:13px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff06}
+.roster-variant-choice[hidden]{display:none!important}
+.roster-variant-choice select{width:100%;margin-top:7px}
+.roster-advanced-config{border:1px solid #ffffff25;border-radius:13px;padding:0 14px;background:#ffffff05}
+.roster-advanced-config>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 0;cursor:pointer;list-style:none}
+.roster-advanced-config>summary::-webkit-details-marker{display:none}
+.roster-advanced-config>summary small{color:var(--mu);font-size:11px}
+.roster-advanced-config[open]>summary{border-bottom:1px solid #ffffff18}
+.roster-advanced-config>.config-frame{margin-top:12px}
+.roster-variant-lineage{padding:10px 13px;background:color-mix(in srgb,var(--brand) 15%,var(--pn));border-radius:10px}
+.advisor-next-steps{margin:10px 0;padding:13px 15px;border:1px solid #ffffff18;border-radius:11px;background:#ffffff06}
+.advisor-next-steps strong{font-size:12px}
+.advisor-next-steps ol{padding-left:22px;margin:8px 0 0;display:grid;gap:8px;line-height:1.5;font-size:12px}
+@media(max-width:620px){.roster-origin-options{grid-template-columns:minmax(0,1fr)}.roster-advanced-config>summary{align-items:flex-start;flex-direction:column}.live-preset-card{min-height:unset}}
