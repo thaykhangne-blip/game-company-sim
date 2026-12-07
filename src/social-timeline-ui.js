@@ -170,6 +170,10 @@ function socialTimeline(state) {
   const trends = topicTrends(state);
   const postsTotal = posts.length;
   const latest = state.ui?.socialFeed === 'latest';
+  const discussions = state.ui?.socialFeed === 'discussions';
+  const activeTopic = state.ui?.socialTopic || 'all';
+  const topics = [['all','All'],['roster','Characters'],['banner','Banners'],
+    ['gameplay','Gameplay'],['release','Updates'],['tech','Performance'],['comm','Community']];
   const satisfaction = Math.max(0, Math.min(100, Math.round(Number(state.sat) || 0)));
   const highlights = [
     ['👥 Players', live ? compact(state.mau) : 'Pre-launch'],
@@ -178,29 +182,36 @@ function socialTimeline(state) {
   ];
   return '<div class="x-shell">' +
     '<aside class="x-left-rail" aria-label="Timeline navigation"><div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
-    '<div class="x-rail-link x-rail-active">⌂ <span>Home</span></div>' +
-    '<div class="x-rail-link">⌕ <span>Explore</span></div>' +
-    '<div class="x-rail-link">☷ <span>Communities</span></div>' +
+    '<button type="button" class="x-rail-link x-rail-active" onclick="setSocialFeed(\'for-you\')">⌂ <span>Home</span></button>' +
+    '<button type="button" class="x-rail-link" onclick="setSocialFeed(\'latest\')">⌕ <span>Latest</span></button>' +
+    '<button type="button" class="x-rail-link" onclick="setSocialFeed(\'discussions\')">☷ <span>Discussions</span></button>' +
     '<div class="x-rail-profile">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
     '<div><strong>' + esc(state.g?.n || 'Your studio') + '</strong><small>@official</small></div></div></aside>' +
-    '<main class="x-main"><div class="x-timeline-head"><h3>Home</h3><small>Fictional player conversation • local simulation</small></div>' +
+    '<main class="x-main"><div class="x-timeline-head"><h3>Community feed</h3><small>Simulated player conversations · Saved with your game</small></div>' +
     '<div class="x-feed-tabs" role="group" aria-label="Timeline order">' +
-    '<button type="button" aria-pressed="' + !latest + '" class="' + (!latest ? 'active' : '') +
+    '<button type="button" aria-pressed="' + (!latest && !discussions) + '" class="' + (!latest && !discussions ? 'active' : '') +
     '" onclick="setSocialFeed(\'for-you\')">For you</button>' +
     '<button type="button" aria-pressed="' + latest + '" class="' + (latest ? 'active' : '') +
-    '" onclick="setSocialFeed(\'latest\')">Latest</button></div>' +
-    studioComposer(state) +
+    '" onclick="setSocialFeed(\'latest\')">Latest</button>' +
+    '<button type="button" aria-pressed="' + discussions + '" class="' + (discussions ? 'active' : '') +
+    '" onclick="setSocialFeed(\'discussions\')">Discussions</button></div>' +
+    '<div class="x-topic-filters" role="group" aria-label="Filter community topics">' +
+    topics.map(([topic,label]) => '<button type="button" class="' +
+      (activeTopic === topic ? 'active' : '') + '" aria-pressed="' + (activeTopic === topic) +
+      '" onclick="setSocialTopic(\'' + topic + '\')">' + esc(label) + '</button>').join('') +
+    '</div>' + studioComposer(state) +
     '<p class="x-feed-counter">' + postsTotal + ' saved post' + (postsTotal === 1 ? '' : 's') +
-    ' · Generated posts and threaded replies are stored with your game</p>' +
+    (activeTopic === 'all' ? '' : ' · ' + esc(topicLabel(activeTopic))) +
+    ' · New conversations appear as the game progresses</p>' +
     '<div class="social-post-list x-post-list">' + (posts.length ? posts.map(post => postCard(post, state)).join('') :
-      '<div class="empty-state"><h3>Your timeline is quiet</h3><p>Studio news and player conversations appear as time progresses.</p></div>') +
+      '<div class="empty-state"><h3>No conversations here yet</h3><p>Try another topic, or keep playing to hear from the community.</p></div>') +
     '</div></main><aside class="x-right-rail"><section class="x-side-card"><h3>Studio pulse</h3>' +
     highlights.map(([label, value]) => '<div class="x-pulse"><span>' + esc(label) +
       '</span><b>' + esc(value) + '</b></div>').join('') + '</section>' +
     '<section class="x-side-card"><h3>What’s happening</h3>' +
-    (trends.length ? trends.map(([topic, value]) => '<div class="x-trend"><small>Trending in your community</small><b>#' +
+    (trends.length ? trends.map(([topic, value]) => '<button type="button" class="x-trend" onclick="setSocialTopic(\'' + topic + '\')"><small>Trending this month</small><b>#' +
       esc(topicLabel(topic).replace(/\s/g, '')) + '</b><span>' + value + ' post' + (value === 1 ? '' : 's') +
-      '</span></div>').join('') :
+      '</span></button>').join('') :
       '<p class="mu">Player topics will trend after conversations begin.</p>') +
     '</section><section class="x-side-card"><h3>Community health</h3>' +
     ASP.map(([key, label]) => {
