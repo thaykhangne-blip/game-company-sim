@@ -83,12 +83,17 @@
 #main :is(input,select,textarea):focus-visible{box-shadow:0 0 0 3px #9e80ff22}
 #md:not([hidden]){animation:motion-overlay-enter var(--motion-standard) ease-out both}
 #md:not([hidden])>div{animation:motion-dialog-enter 300ms var(--motion-ease) both}
-/* Revealed content animates without moving the scroll container or changing its position. */
-#main details[open] > :not(summary){animation:motion-view-rise var(--motion-standard) ease-out both}
-#main details[open] > :nth-child(3){animation-delay:30ms}
-#main .live-work-progress-card[open] > .live-work-progress-stages{
-  animation:motion-view-rise var(--motion-standard) ease-out both;
+/* Native details transitions: no replay on weekly rerenders. Unsupported browsers fall back to instant content. */
+#main details{interpolate-size:allow-keywords}
+#main details::details-content{
+  opacity:0;block-size:0;overflow:clip;
+  transition:opacity var(--motion-standard) ease,block-size var(--motion-standard) var(--motion-ease),
+    content-visibility var(--motion-standard) allow-discrete;
 }
+#main details[open]::details-content{opacity:1;block-size:auto}
+#main details>summary{transition:color var(--motion-quick),background-color var(--motion-quick)}
+#main details>summary:hover{color:var(--tx)}
+#main .live-work-progress-card[open]>.live-work-progress-summary{background:#ffffff08}
 #main .live-status{animation:motion-status-pulse 2.6s ease-in-out 2}
 @media(max-width:620px){
   :root{--motion-gentle:340ms;--motion-chart:530ms}
