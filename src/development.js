@@ -3,6 +3,7 @@ import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
 import { initialLaunchRelease } from './releases.js';
 import { launchSocialReach } from './social-publicity.js';
+import { recordFinance } from './finance-model.js';
 import { rescheduleLaunchBanners } from './banners.js';
 import { researchProductionQuote } from './research-progression.js';
 import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
@@ -38,7 +39,7 @@ function hire(role, change) {
  runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
  R();hud();return result.ok;
 }
-function beginProd(){if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();
+function beginProd(){if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<planCost())return;runtime.S.cash-=planCost();recordFinance(runtime.S,-planCost(),'expense','Game development','Initial game production investment');
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
 function toPost(){if(runtime.S.ph!=1||!prodDone())return;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: you can now schedule banners.');R();hud()}
@@ -53,7 +54,7 @@ function improvementQuote(state, aspect) {
   return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5
     ? researchProductionQuote(state, 'improvement', 12000 * (1 + Math.floor(quality)), 20 + Math.round(quality) * 10) : null;
 }
-function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;
+function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||runtime.S.jobs['i:'+a]||runtime.S.cash<quote.cost)return false;runtime.S.cash-=quote.cost;recordFinance(runtime.S,-quote.cost,'expense','Game development','Live game quality improvement');
  const job=runtime.S.jobs['i:'+a]=stagedJob(a,quote.need,A[1]);job.researchSnapshot=quote;
  runtime.S.improvementId=(runtime.S.improvementId||0)+1;
  job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;job.qualityManaged=true;R();hud();return true}
