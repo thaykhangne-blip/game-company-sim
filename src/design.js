@@ -1,6 +1,7 @@
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
 import { qualityJobReady } from './quality.js';
+import { recordFinance } from './finance-model.js';
 
 const EPSILON = 1e-8;
 const round = (value, digits = 2) => Number(value.toFixed(digits));
@@ -113,6 +114,7 @@ function approveDesign(state, jobKey, index, optionId, priorityId = 'balanced') 
 
   // Validate everything before charging. Identical submissions cannot charge or add rework.
   state.cash -= quote.cost;
+  recordFinance(state,-quote.cost,'expense','Game development','Approved development design step');
   recordStageRevision(stage, quote, state.d);
   job.need = round(job.need + quote.need - stage.need, 8);
   stage.baseNeed = quote.baseNeed;
