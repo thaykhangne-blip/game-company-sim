@@ -68,10 +68,9 @@ function revenueLineChart(series) {
     (i === 0 ? 'M' : 'L') + x(point.index) + ',' + y(point.value)).join(' ');
   const area = run => line(run) + ' L' + x(run.at(-1).index) + ',' + baseline +
     ' L' + x(run[0].index) + ',' + baseline + ' Z';
-  const markers = known.length > 16 ?
-    points.map((point, index) => ({ ...point, index })).filter(point =>
-      point.value != null && (point.index % 2 === 0 || point.index === points.length - 1)) :
-    points.map((point, index) => ({ ...point, index })).filter(point => point.value != null);
+  // Every day has a hoverable value, even when labels are abbreviated.
+  const markers = points.map((point, index) => ({ ...point, index }))
+    .filter(point => point.value != null);
   const labels = points.map((point, index) => ({ ...point, index }))
     .filter((point, index) => index === 0 || index === points.length - 1 ||
       index % Math.max(1, Math.ceil((points.length - 1) / 5)) === 0);
