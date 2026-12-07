@@ -150,7 +150,8 @@ test('planning explains production and launch-date gates with a mandatory Standa
   assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
   assert.match(html, /<section class="banner-new-planner" aria-label="Plan a new banner">/);
   assert.doesNotMatch(html, /<details class="banner-new-planner"/);
-  assert.equal((html.match(/onclick="openBannerEditor\(null,/g) || []).length, 4);
+  assert.equal((html.match(/onclick="openBannerEditor\(null,/g) || []).length, 5,
+    'four banner types plus the required Standard quick action');
   assert.equal(state.bans.length, 0);
 });
 
