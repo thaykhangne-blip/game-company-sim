@@ -184,15 +184,15 @@ try {
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event";' +
     'document.querySelector("[value=major][name=new-live-update-kind]").checked = true; window.mc(0)');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
-    'document.querySelectorAll("[data-live-readiness]").length === 5'),
-    'Release Planner with five readiness rings');
+    'document.querySelectorAll("[data-live-readiness]").length === 6'),
+    'Release Planner with six readiness rings');
   const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-header h2"),' +
     ' readiness: !!document.querySelector("#live-releases .live-release-readiness"),' +
     ' planCards: document.querySelectorAll("#live-releases .release-plan-grid .release-plan-card").length })');
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
-  assert.equal(summaryRemoved.readiness, true, 'the five-circle readiness board is preserved');
+  assert.equal(summaryRemoved.readiness, true, 'the six-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
@@ -201,8 +201,8 @@ try {
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
-    'Improvements','Events','Banners','Release QA']);
-  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','events','qa']);
+    'Improvements','Cosmetics','Events','Banners','Release QA']);
+  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa']);
   assert.match(readinessUi.version, /v1.1.0/);
   assert.equal(readinessUi.planName, 'Starfall event');
   assert.equal(readinessUi.kind, 'major');
