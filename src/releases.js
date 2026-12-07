@@ -183,7 +183,10 @@ function recordRelease(state, options = {}) {
     Number.isSafeInteger(options.researchPoints) && options.researchPoints >= 0;
   const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type];
   const notes = (Array.isArray(options.notes) ? options.notes : [options.notes]).map(note => text(note, 300)).filter(Boolean).slice(0, 12);
-  const release = { id: ++state.releaseId, key, version: nextVersion(state, type), type,
+  const increment = bundled && ['hotfix', 'major'].includes(options.updateKind) ?
+    options.updateKind === 'hotfix' ? 'patch' : 'event' : type;
+  const release = { id: ++state.releaseId, key, version: nextVersion(state, increment), type,
+    ...(bundled && ['hotfix', 'major'].includes(options.updateKind) ? { updateKind: options.updateKind } : {}),
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
     researchPoints, satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
     ...(Number.isInteger(options.itemId) && options.itemId > 0 ? { itemId: options.itemId } : {}),
