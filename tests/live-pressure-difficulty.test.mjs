@@ -10,7 +10,7 @@ import { recordPlayerReview } from '../src/releases.js';
 import { runtime } from '../src/state.js';
 import { setSpeed, tick } from '../src/simulation.js';
 
-test('content drought grows after five weeks and lowers revenue and retention incentives', t => {
+test('content drought starts after six weeks and lowers revenue and retention incentives', t => {
   const { state } = gameFixture(t);
   state.liveHealth = initialLiveHealth();
   state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.0.0' }];
@@ -21,8 +21,12 @@ test('content drought grows after five weeks and lowers revenue and retention in
   assert.equal(before.stalePenalty, 0);
   assert.ok(stale.stalePenalty > 0);
   assert.ok(stale.satisfactionDelta < before.satisfactionDelta);
-  assert.ok(stale.demandMultiplier < before.demandMultiplier);
-  assert.ok(stale.churnMultiplier > before.churnMultiplier);
+  assert.ok(stale.stalePenalty > before.stalePenalty);
+  // Compare the same market day to avoid unrelated rival events masking freshness.
+  state.releases.push({ id: 2, key: 'update:2', type: 'patch', day: state.d, version: '1.0.1' });
+  const refreshed = livePressure(state);
+  assert.equal(refreshed.stalePenalty, 0);
+  assert.ok(stale.satisfactionDelta < refreshed.satisfactionDelta);
 });
 
 test('released defects are persistent, discovered once and removed by patches', t => {

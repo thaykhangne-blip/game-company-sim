@@ -392,15 +392,16 @@ test('unfinished or unfeatured roster quality cannot boost sales and paid-access
 
 test('combat reception starts after seven live banner days and survives a reload', () => {
   function reception(combat, reload) {
-    const state = salesFixture({ ...neutralQuality, combat, polish: combat });
+    const state = salesFixture({ ...neutralQuality, combat, polish: combat }, { day: 43 });
+    state.bans[0].s = 7; // Keep the banner active after the release's six-week stable period.
     live();
-    assert.equal(state.bans[0].startedDay, 0);
+    assert.equal(state.bans[0].startedDay, 43);
     const first = state.sat;
-    state.d = 6;
+    state.d = 49;
     live();
     const sixth = state.sat;
     if (reload) assert.equal(load(JSON.stringify(state)), true);
-    runtime.S.d = 7;
+    runtime.S.d = 50;
     live();
     return { first, sixth, seventh: runtime.S.sat, startedDay: runtime.S.bans[0].startedDay };
   }
@@ -409,7 +410,7 @@ test('combat reception starts after seven live banner days and survives a reload
   closeTo(strong.first, weak.first);
   closeTo(strong.sixth, weak.sixth);
   assert.ok(strong.seventh > weak.seventh);
-  assert.equal(strong.startedDay, 0, 'loading must not restart the reception delay');
+  assert.equal(strong.startedDay, 43, 'loading must not restart the reception delay');
   const control = reception(90, false);
   closeTo(strong.seventh, control.seventh);
 });

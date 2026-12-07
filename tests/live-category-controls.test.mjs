@@ -73,7 +73,7 @@ test('Roster retains character/weapon commissions and Improvements their own pro
   assert.doesNotMatch(improvements, /data-live-project-type="event"/);
 });
 
-test('Release QA has its own plan status and eligible Start QA control', t => {
+test('Release QA status and Start QA control live in Release Planner', t => {
   const { state } = gameFixture(t, 3);
   state.updates = [{ id: 1, type: 'patch', name: 'Urgent repair', bonus: 3, done: false }];
   const job = { need: 10, prog: 10, roles: ['eng'], lb: 'Urgent repair',
@@ -83,19 +83,20 @@ test('Release QA has its own plan status and eligible Start QA control', t => {
   const draft = saveReleasePlan(state, { name: 'Emergency maintenance', notes: '',
     contentKeys: ['u:1'], targetWeek: null });
   assert.equal(draft.ok, true, draft.error);
-  const html = tab(state, 'qa');
-  assert.match(html, /data-live-category="qa"/);
+  const html = tab(state, 'releases');
+  assert.match(html, /data-release-plan-qa="/, 'Release QA is inside the planner');
   assert.match(html, /Emergency maintenance/);
-  assert.match(html, /Ready to test/);
+  assert.match(html, /Ready for QA/);
   assert.match(html, new RegExp('startReleasePlanQA\\(' + draft.plan.id + '\\)'));
-  assert.match(html, /Open Release Planner/);
+  assert.match(html, /QA approval pending/);
+  assert.doesNotMatch(html, /data-live-category="qa"/);
   assert.doesNotMatch(tab(state, 'features'), /startReleasePlanQA/);
 });
 
-test('readiness appears only in Release Planner and nine tabs exclude Projects and History', t => {
+test('readiness appears only in Release Planner and eight tabs exclude QA, Projects and History', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners', 'qa']);
+    ['overview', 'releases', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'banners']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create new update/);
   assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 6,

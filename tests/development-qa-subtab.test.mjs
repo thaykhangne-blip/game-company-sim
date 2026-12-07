@@ -95,7 +95,7 @@ test('Legacy QA shortcut, saved QA subtab and post-launch navigation continue to
   state.ph = 3;
   selectDevelopmentTab('qa');
   assert.equal(state.ui.tab, 'live');
-  assert.equal(state.ui.liveTab, 'qa');
+  assert.equal(state.ui.liveTab, 'releases', 'post-launch QA lives inside Release Planner');
   assert.equal(openReadinessQA(), false, 'original-game QA shortcut is gated after launch');
   state.ph = 0;
   assert.equal(openReadinessQA(), false, 'final QA cannot open before post-production');

@@ -206,15 +206,17 @@ test('unfinished jobs cannot deliver effects and repeated event releases replace
   assert.equal(first.count, 4);
 });
 
-function liveFixture(priorityId, access = 'Earned and purchased', withBanner = true) {
+function liveFixture(priorityId, access = 'Earned and purchased', withBanner = true, day = 43) {
   const state = fresh(3);
+  state.d = day; // Satisfaction responds only after the six-week grace window.
+  state.q = Object.fromEntries(ASP.map(([key]) => [key, 4]));
   state.mau = 10000;
   state.sat = 60;
   state.act = withBanner ? 1 : 0;
   state.hype = 50;
   state.gacha = { access, rate: 0.8, cost: 160, mid: 5.1, pity: 90, featured: 50, carry: true };
   state.items = [{ id: 1, n: 'Featured hero', e: '✦', pw: 70, t: '5c', r: 5, done: 1 }];
-  state.bans = withBanner ? [{ id: 1, item: 1, s: 1, w: 3, rate: 0.8 }] : [];
+  state.bans = withBanner ? [{ id: 1, item: 1, s: day === 0 ? 1 : 7, w: 3, rate: 0.8 }] : [];
   releaseDesigns(state, 'a:gameplay', completedJob('a:gameplay', priorityId));
   live();
   return structuredClone(state);
@@ -223,11 +225,15 @@ function liveFixture(priorityId, access = 'Earned and purchased', withBanner = t
 test('player care raises satisfaction while collector focus increases actual paid banner sales', () => {
   const care = liveFixture('player-care');
   const collectors = liveFixture('collector-focus');
-  assert.ok(care.sat > collectors.sat);
-  assert.ok(collectors.bannerRevenue > care.bannerRevenue);
-  assert.ok(collectors.drev > care.drev);
-  closeTo(collectors.drev - collectors.bannerRevenue, care.drev - care.bannerRevenue, 'design sales effects must not multiply base revenue');
-  closeTo(collectors.cash - care.cash, collectors.bannerRevenue - care.bannerRevenue);
+  assert.ok(care.sat > collectors.sat, 'player-care priority should raise live satisfaction: ' + care.sat + ' vs ' + collectors.sat);
+  // Separate sales-effect timing from the six-week satisfaction grace period.
+  const launchCare = liveFixture('player-care', 'Earned and purchased', true, 0);
+  const launchCollectors = liveFixture('collector-focus', 'Earned and purchased', true, 0);
+  assert.ok(launchCollectors.bannerRevenue > launchCare.bannerRevenue);
+  assert.ok(launchCollectors.drev > launchCare.drev);
+  closeTo(launchCollectors.drev - launchCollectors.bannerRevenue,
+    launchCare.drev - launchCare.bannerRevenue, 'design sales effects must not multiply base revenue');
+  closeTo(launchCollectors.cash - launchCare.cash, launchCollectors.bannerRevenue - launchCare.bannerRevenue);
 });
 
 test('design sales effects cannot create paid banner revenue without a paid active banner', () => {

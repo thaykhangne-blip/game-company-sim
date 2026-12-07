@@ -37,7 +37,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
   const plan = packageWithTwoProjects(state);
   assert.equal(releaseReadiness(state, plan).contentReady, false);
   assert.equal(pendingDecision(state), null, 'unfinished production is not a QA prompt');
-  assert.equal(liveAttentionTabs(state).qa, undefined);
+  assert.equal((liveAttentionTabs(state).releases || []).some(reason => /start Release QA/.test(reason)), false);
 
   // Use a stub interval so a real 1x clock is enabled without a background tick.
   const oldSetInterval = globalThis.setInterval, oldClearInterval = globalThis.clearInterval;
@@ -62,10 +62,11 @@ test('Live clock pauses at the final planned production completion and marks Rel
 
     const decision = pendingDecision(state);
     assert.equal(decision.kind, 'release-qa');
-    assert.equal(decision.area, 'qa');
-    assert.match(decision.message, /Open Live Operations → Release QA/);
-    assert.ok(liveAttentionTabs(state).qa.some(reason => /start Release QA/.test(reason)));
-    assert.match(liveScreen(), /Release QA<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+    assert.equal(decision.area, 'releases');
+    assert.match(decision.message, /Open Live Operations → Release Planner/);
+    assert.ok(liveAttentionTabs(state).releases.some(reason => /start Release QA/.test(reason)));
+    assert.match(liveScreen(), /data-release-plan-qa="/);
+    assert.match(liveScreen(), /QA approval pending/);
     R();
     assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
     assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
