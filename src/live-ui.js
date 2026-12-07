@@ -74,7 +74,7 @@ function historyChart(state, field, label, format) {
   const bars = values.map((value, index) =>
     '<div class="live-chart-column"><div class="live-chart-bar">' +
     '<i data-motion-chart="live:' + field + ':week:' +
-    Math.max(1, Math.floor(state.d / 7) - history.length + index + 1) +
+    (Math.floor(state.d / 7) - history.length + index + 1) +
     '" data-motion-axis="height" style="height:' + Math.max(2, Math.round(value / maximum * 100)) +
     '%" title="' + esc(format(value)) + '"></i></div><small>W' +
     (Math.max(1, Math.floor(state.d / 7) - history.length + index + 1)) + '</small></div>').join('');
@@ -149,7 +149,7 @@ function playerHealth(state) {
     (history.length ? '<div class="live-players-chart" role="img" aria-label="Simulated player population in the last ' +
       history.length + ' saved weeks">' + history.map((row, index) =>
       '<div class="live-chart-column"><div class="live-chart-bar"><i data-motion-chart="health:players:week:' +
-      Math.max(1, Math.floor(state.d / 7) - history.length + index + 1) +
+      (Math.floor(state.d / 7) - history.length + index + 1) +
       '" data-motion-axis="height" style="height:' +
       Math.round(finite(row.mau) / max * 100) + '%"></i></div><small>W' +
       (Math.floor(state.d / 7) - history.length + index + 1) + '</small></div>').join('') +
