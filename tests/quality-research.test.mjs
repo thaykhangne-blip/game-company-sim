@@ -1,15 +1,18 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime, wk } from '../src/state.js';
-import { commissionUpdate, work } from '../src/simulation.js';
+import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
 import { currentStage } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { unlockResearch } from '../src/research.js';
-import { saveReleasePlan, startReleaseQA, releaseReadiness, publishReleasePlan } from '../src/release-planning.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, releaseReadiness, publishReleasePlan } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 test('research-adjusted bundled QA retains decimal scope and repair work through reload and publication', t => {
   const { state } = gameFixture(t);
   state.research.points = state.research.earned = 100;

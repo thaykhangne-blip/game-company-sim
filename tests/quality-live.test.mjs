@@ -1,16 +1,17 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import { liveScreen } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
 import { runtime, wk } from '../src/state.js';
-import { beginProd, currentStage, toPost, stagedJob, improve, avgQ, launchGame } from '../src/development.js';
+import { beginProd, currentStage, toPost, stagedJob, improve as rawImprove, avgQ, launchGame } from '../src/development.js';
 import { stageCatalog, approveDesign, releaseDesigns } from '../src/design.js';
 import { stageEditStatus } from '../src/stage-edit.js';
 import { saveGacha } from '../src/gacha.js';
-import { commission } from '../src/roster.js';
+import { commission as rawCommission } from '../src/roster.js';
 import { rosterCatalog, approveRosterStage, completeRosterJob } from '../src/roster-production.js';
-import { work, live, week, commissionUpdate } from '../src/simulation.js';
-import { completeReleaseContent, completeReleaseQA, saveReleasePlan, startReleaseQA, publishReleasePlan,
+import { work, live, week, commissionUpdate as rawCommissionUpdate } from '../src/simulation.js';
+import { completeReleaseContent, completeReleaseQA, saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan,
   availableReleaseContent, releaseReadiness } from '../src/release-planning.js';
 import { finishStageTest, finishReleaseQATest, qualitySummary, qualityJobReady, rosterComposition } from '../src/quality.js';
 import { quoteMarketingCampaign, marketingLaunchPlayers } from '../src/marketing.js';
@@ -20,6 +21,10 @@ import { initialLaunchRelease } from '../src/releases.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const commission = (...args) => { planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
+const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 function approveCurrent(state, key, priority = 'balanced') {
   const job = state.jobs[key], active = job?.stages && currentStage(job);
   if (!active || active.stage.approved) return;

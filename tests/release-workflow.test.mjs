@@ -1,16 +1,20 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime } from '../src/state.js';
-import { currentStage, improve } from '../src/development.js';
+import { currentStage, improve as rawImprove } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { createRosterJob, rosterCatalog, approveRosterStage } from '../src/roster-production.js';
-import { work, commissionUpdate } from '../src/simulation.js';
+import { work, commissionUpdate as rawCommissionUpdate } from '../src/simulation.js';
 import { saveBanner, bannerPlanningStatus, activeBanners } from '../src/banners.js';
-import { saveReleasePlan, startReleaseQA, publishReleasePlan, availableReleaseContent } from '../src/release-planning.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan, availableReleaseContent, setReleaseBannerChoice, setReleaseBannerLinked } from '../src/release-planning.js';
 import { resetRosterForFramework } from '../src/roster-framework.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 const week = state => Math.floor(state.d / 7) + 1;
 function develop(state, key) {
   for (let count = 0; state.jobs[key] && !state.jobs[key].releaseReady && count < 100; count++) {
@@ -95,16 +99,19 @@ test('a bundle publishes an improvement and developed hero once while linked ban
   assert.equal(hero.done, 1);
   assert.equal(hero.releasePending, true);
   assert.equal(state.research.points, 0);
-  assert.equal(bannerPlanningStatus(state).editable, true);
+  assert.equal(bannerPlanningStatus(state).editable, false, 'banner planning must wait for QA and Yes');
   assert.equal(improve('gameplay'), true);
   develop(state, 'i:gameplay');
   assert.equal(state.q.gameplay, 3, 'finished improvement has not reached players');
   const content = availableReleaseContent(state).filter(content => content.ready);
-  const banner = saveBanner(state, { kind: 'limited', name: 'Aurora debut', pool: [hero.id], s: week(state) + 1, w: 3 });
-  assert.equal(banner.ok, true, banner.error);
-  const plan = draft(state, content.map(content => content.key), { bannerIds: [banner.banner.id], targetWeek: week(state) + 1 });
+  const plan = draft(state, content.map(content => content.key), { targetWeek: week(state) + 1 });
   assert.equal(activeBanners(state).length, 0);
   qa(state, plan);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  assert.equal(bannerPlanningStatus(state).editable, true, 'QA and the Yes choice unlock banner setup');
+  const banner = saveBanner(state, { kind: 'limited', name: 'Aurora debut', pool: [hero.id], s: week(state) + 1, w: 3 });
+  assert.equal(banner.ok, true, banner.error);
+  assert.equal(setReleaseBannerLinked(state, plan.id, banner.banner.id, true).ok, true);
   assert.equal(activeBanners(state).length, 0, 'calendar advancement cannot publish roster content');
   assert.equal(publishReleasePlan(state, plan.id).ok, true);
   assert.equal(state.q.gameplay, 4);

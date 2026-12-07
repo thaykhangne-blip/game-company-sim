@@ -1,3 +1,5 @@
+import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { setReleaseBannerChoice } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
@@ -265,20 +267,19 @@ test('same-kind overlap is shown in the open draft and another kind can run conc
   assert.equal(state.cash, balance - C.bannerCost);
 });
 
-test('live planning opens only for unfinished update, roster or aspect work', t => {
+test('live banner planning requires passed QA and an explicit Yes choice', t => {
   const { state } = fixture(t, 3);
-  assert.match(bannerScreen(), /Open Updates/);
+  assert.match(bannerScreen(), /Open Release Planner/);
   assert.match(bannerScreen(), /Banner planning is locked/);
   assert.equal(openBannerEditor(), false);
-  state.jobs.qa = { need: 10, prog: 0, roles: ['eng'] };
-  state.jobs['u:1'] = { need: 10, prog: 10, roles: ['eng'] };
-  assert.equal(openBannerEditor(), false);
-  state.jobs['u:1'].prog = 1;
+  state.jobs['u:90'] = { need: 10, prog: 1, roles: ['eng'] };
+  assert.equal(openBannerEditor(), false, 'unfinished work cannot unlock banners');
+  const release = enablePostQABanners(state);
   assert.equal(openBannerEditor(), true);
   mc(1);
-  delete state.jobs['u:1'];
-  state.jobs['i:story'] = { need: 10, prog: 0, roles: ['des'] };
-  assert.equal(openBannerEditor(), true);
+  assert.equal(setReleaseBannerChoice(state, release.id, false).ok, true);
+  assert.equal(openBannerEditor(), false, 'choosing No locks the banner editor');
+  assert.match(bannerScreen(), /Choose Yes to include banners/);
 });
 
 test('active permanent banners allow free pool/name changes but retain schedule and runtime history', t => {
@@ -286,7 +287,7 @@ test('active permanent banners allow free pool/name changes but retain schedule 
   const banner = plan(state, 'standard', [1]);
   Object.assign(banner, { hype: 45, startedDay: 21, dailyRevenue: 432 });
   state.ph = 3; state.d = 21;
-  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  enablePostQABanners(state);
   const balance = state.cash;
   assert.equal(openBannerEditor(banner.id), true);
   assert.equal(fields.get('#banner-kind').disabled, true);
@@ -312,7 +313,7 @@ test('active and ended timed banners stay locked while future banner removal ref
   const active = plan(state, 'limited', [1]);
   const future = plan(state, 'weapon', [2], 8);
   state.ph = 3; state.d = 21;
-  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  enablePostQABanners(state);
   assert.equal(openBannerEditor(active.id), false);
   assert.match(bannerScreen(), /lineup and schedule are locked/);
   const balance = state.cash;
@@ -329,16 +330,16 @@ test('active and ended timed banners stay locked while future banner removal ref
 
 test('closing a live planning window rejects an open draft without erasing its fields', t => {
   const { state, fields, modal } = fixture(t, 3);
-  state.jobs['u:1'] = { need: 10, prog: 0, roles: ['eng'] };
+  const release = enablePostQABanners(state);
   openBannerEditor(null, 'limited');
   fields.get('#banner-name').value = 'Pending live plan'; fields.get('#bi').value = '1';
-  delete state.jobs['u:1'];
+  assert.equal(setReleaseBannerChoice(state, release.id, false).ok, true);
   const balance = state.cash;
   mc(0);
   assert.equal(runtime.modalOpen, true);
   assert.equal(modal.hidden, false);
   assert.equal(fields.get('#banner-name').value, 'Pending live plan');
-  assert.match(fields.get('#banner-editor-error').textContent, /Start a live update/);
+  assert.match(fields.get('#banner-editor-error').textContent, /Choose Yes/);
   assert.equal(state.cash, balance);
   assert.equal(state.bans.length, 0);
 });

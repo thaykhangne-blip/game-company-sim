@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { work } from '../../src/simulation.js';
-import { availableReleaseContent, saveReleasePlan, startReleaseQA, publishReleasePlan } from '../../src/release-planning.js';
+import { availableReleaseContent, saveReleasePlan, startReleaseQA, publishReleasePlan, pendingReleasePlan } from '../../src/release-planning.js';
+import { savePlannedRelease } from './planned-live-work.mjs';
 
 function publishReadyContent(state, jobKey) {
   const content = availableReleaseContent(state).find(content => content.jobKey === jobKey && content.ready);
   if (!content) return null;
-  const result = saveReleasePlan(state, { name: 'Release ' + content.name, notes: 'Verified production release.',
+  const result = savePlannedRelease(state, { name: 'Release ' + content.name, notes: 'Verified production release.',
     contentKeys: [content.key], targetWeek: null });
   assert.equal(result.ok, true, result.error);
   const plan = result.plan;

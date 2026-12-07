@@ -1,17 +1,20 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime, wk } from '../src/state.js';
-import { commissionUpdate, work } from '../src/simulation.js';
+import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
 import { currentStage } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { unlockResearch } from '../src/research.js';
-import { saveReleasePlan, startReleaseQA, publishReleasePlan, releaseReadiness } from '../src/release-planning.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan, releaseReadiness } from '../src/release-planning.js';
 import { migrateStaffState, upgradeFacility, staffEffects } from '../src/studio-staff.js';
 import { qualityPriorityPreview, qualityOverview, stageQualityFeedback } from '../src/quality-ui.js';
 import { facilitiesScreen } from '../src/staff-ui.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 function approve(state, key, priority = 'balanced') {
   const job = state.jobs[key], active = currentStage(job);
   if (!active || active.stage.approved) return;

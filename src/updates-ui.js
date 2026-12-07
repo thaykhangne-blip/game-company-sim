@@ -7,6 +7,7 @@ import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { bars, stageView } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
+import { canCommissionForRelease } from './release-planning.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -21,7 +22,8 @@ function researchRequirement(type) {
 }
 
 function updateCard(type) {
-  const state = runtime.S, update = UPDATE_TYPES[type], allowed = canDevelopLive(state, type);
+  const state = runtime.S, update = UPDATE_TYPES[type], researchAllowed = canDevelopLive(state, type),
+    allowed = researchAllowed && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, type, update.cost, update.need);
   return '<section class="c workspace-panel" data-live-project-type="' + esc(type) + '"><h3>' + esc(update.name) + '</h3><p class="mu">' +
     UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
@@ -29,17 +31,18 @@ function updateCard(type) {
     (quote.sources.length ? '<p class="ok">Research applied: ' + (quote.workMultiplier < 1 ? '5% less work' : '') +
       (quote.workMultiplier < 1 && quote.costMultiplier < 1 ? ' · ' : '') + (quote.costMultiplier < 1 ? '10% lower commission cost' : '') + '.</p>' : '') +
     '<p class="ok">Release reward: +' +
-    RELEASE_REWARDS[type] + ' RP</p>' + (!allowed ? researchRequirement(type) : '') +
+    RELEASE_REWARDS[type] + ' RP</p>' + (!researchAllowed ? researchRequirement(type) : '') +
     '<button class="bt on" onclick="commissionUpdate(\'' + type + '\')"' +
     (!allowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
     '</button>' + (allowed && state.cash < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
 }
 
 function featureCards() {
-  const state = runtime.S, update = UPDATE_TYPES.feature, allowed = canDevelopLive(state, 'feature');
+  const state = runtime.S, update = UPDATE_TYPES.feature,
+    researchAllowed = canDevelopLive(state, 'feature'), allowed = researchAllowed && canCommissionForRelease(state);
   const quote = researchProductionQuote(state, 'feature', update.cost, update.need);
   return '<section class="c workspace-panel" data-live-project-type="feature"><h3>New game features</h3><p class="mu">Each predefined feature gets a separate four-stage pipeline: specification, prototype, implementation and release verification. A feature can be developed once per game.</p>' +
-    (!allowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
+    (!researchAllowed ? researchRequirement('feature') : '') + '<div class="workspace-grid">' + LIVE_FEATURES.map(feature => {
       const existing = state.updates?.find(item => item.featureId === feature.id);
       const featureAllowed = canDevelopFeature(state, feature.id), research = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
       return '<article class="research-card"><h4>' + esc(feature.name) + '</h4><p class="mu">' + esc(feature.description) +
@@ -49,7 +52,7 @@ function featureCards() {
           ' RP after its prerequisites. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '') +
         (existing ? '<span class="research-status">' + (existing.done ? 'Released' : existing.ready ? 'Awaiting publication' : 'In development') + '</span>' :
           '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + feature.id + '\')"' +
-          (!featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
+          (!allowed || !featureAllowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop feature</button>') + '</article>';
     }).join('') + '</div></section>';
 }
 
@@ -79,12 +82,14 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
-  const rosterAllowed = canDevelopLive(state, 'roster');
+  const rosterResearchAllowed = canDevelopLive(state, 'roster');
+  const rosterAllowed = rosterResearchAllowed && canCommissionForRelease(state);
   if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
     ' live-new-projects" data-detail-key="live:new-updates">' +
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
     '<p class="mu">New projects develop in stages, then join a version after release QA.</p>' +
+    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Create a new update in Overview to unlock commissions. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
     types.filter(type => ['patch','event','chapter'].includes(type)).map(updateCard).join('') + '</div>' +
@@ -101,7 +106,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(updateCard).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Commission new roster members through their individual eight-stage character or six-stage weapon pipelines.</p>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
-    (!rosterAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
+    (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
     (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No update is in production. Choose a new project above.</p></section>');
 }

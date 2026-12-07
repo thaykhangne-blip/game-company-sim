@@ -1,21 +1,26 @@
+import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime } from '../src/state.js';
 import { LIVE_FEATURES, UPDATE_TYPES } from '../src/config.js';
 import { RESEARCH, researchStatus, unlockResearch, canDevelopFeature } from '../src/research.js';
 import { ADVANCED_FEATURES, researchProductionQuote, validResearchProductionSnapshot, researchUnlockBudget } from '../src/research-progression.js';
-import { commissionUpdate, work } from '../src/simulation.js';
-import { currentStage, improve, improvementQuote } from '../src/development.js';
+import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
+import { currentStage, improve as rawImprove, improvementQuote } from '../src/development.js';
 import { stageCatalog, approveDesign, quoteDesign } from '../src/design.js';
 import { rosterCatalog, approveRosterStage } from '../src/roster-production.js';
-import { commission, rosterSpec, rosterQuote } from '../src/roster.js';
-import { saveReleasePlan, startReleaseQA, completeReleaseQA, releaseReadiness, publishReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
+import { commission as rawCommission, rosterSpec, rosterQuote } from '../src/roster.js';
+import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, completeReleaseQA, releaseReadiness, publishReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { updatesScreen } from '../src/updates-ui.js';
 import { trainingScreen } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const commission = (...args) => { planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
+const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
+const saveReleasePlan = (...args) => savePlannedRelease(...args);
 const week = state => Math.floor(state.d / 7) + 1;
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, actual + ' should equal ' + expected);
 function research(state, ...ids) {

@@ -1,3 +1,4 @@
+import { planBeforeCommission } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, RO } from '../src/config.js';
@@ -583,6 +584,7 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   assert.ok(state.bannerRevenue > 0);
   fields.get('#rn').value = 'Live weapon';
   fields.delete('#re');
+  planBeforeCommission(state, 'roster');
   commission('4w');
   const weapon = state.items.at(-1);
   assert.equal(weapon.element, undefined);

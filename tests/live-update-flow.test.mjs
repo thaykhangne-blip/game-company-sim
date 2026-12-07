@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
+import { commissionUpdate } from '../src/simulation.js';
+import { improve } from '../src/development.js';
+import { commission } from '../src/roster.js';
+import { bannerPlanningStatus } from '../src/banners.js';
+import { rosterCtl } from '../src/ui.js';
 import { mc } from '../src/ui.js';
 import { openNewLiveUpdate, newLiveUpdateOptions } from '../src/live-update-creation.js';
 import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.js';
@@ -192,4 +197,36 @@ test('old content-first release plans retain their previous version logic on loa
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.releasePlans[0].updateKind, undefined);
   assert.equal(validReleasePlanningState(runtime.S), true);
+});
+
+test('live commissions are blocked without a named update plan and unlock after creation', t => {
+  const { state, fields } = gameFixture(t, 3);
+  state.research.unlocked.events = true;
+  state.research.unlocked['roster-expansion'] = true;
+  const before = JSON.stringify({ cash: state.cash, jobs: state.jobs, updates: state.updates, items: state.items });
+  assert.equal(commissionUpdate('patch'), false);
+  assert.equal(commissionUpdate('event'), false);
+  assert.equal(improve('gameplay'), false);
+  assert.equal(commission('4c'), false);
+  assert.equal(bannerPlanningStatus(state).editable, false);
+  assert.equal(JSON.stringify({ cash: state.cash, jobs: state.jobs, updates: state.updates, items: state.items }),
+    before, 'blocked commissions must be atomic');
+  state.ui.liveTab = 'features';
+  assert.match(liveScreen(), /Commission new feature[^<]*<\/button>/);
+  assert.match(rosterCtl(), /Plan an update first/);
+  const plan = createUpdatePlan(state, 'Opening day content', 'major');
+  assert.equal(plan.ok, true, plan.error);
+  assert.equal(commissionUpdate('patch'), true);
+  assert.equal(commissionUpdate('event'), true);
+  assert.equal(improve('gameplay'), true);
+  for (const [key, value] of Object.entries({ '#rn': 'New update hero', '#rc': '0', '#rr': 'Damage', '#rt': 'Sword',
+    '#rs': 'Heroic', '#rl': 'A new release hero.', '#re': 'Flame' })) fields.set(key, { value });
+  fields.set('#roster-commission-error', { textContent: '' });
+  fields.set('#rq', { innerHTML: '', textContent: '' });
+  assert.equal(commission('4c'), true, fields.get('#roster-commission-error')?.textContent);
+  assert.equal(state.items.length, 1);
+  assert.equal(state.updates.length, 2);
+  assert.equal(bannerPlanningStatus(state).editable, false, 'commissioning does not bypass Release QA');
+  assert.equal(cancelReleasePlan(state, plan.plan.id).ok, true);
+  assert.equal(commissionUpdate('patch'), false, 'cancelling the plan locks new commissions again');
 });

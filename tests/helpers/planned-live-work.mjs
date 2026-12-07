@@ -1,0 +1,55 @@
+// Test fixtures explicitly start a release before commissioning new live work.
+// This mirrors the Overview > Create new update action in normal gameplay.
+import assert from 'node:assert/strict';
+import { createUpdatePlan, pendingReleasePlan, saveReleasePlan, completeReleaseContent, startReleaseQA, completeReleaseQA, setReleaseBannerChoice } from '../../src/release-planning.js';
+import { finishReleaseQATest } from '../../src/quality.js';
+
+function planBeforeCommission(state, kind = 'patch') {
+  if (state?.ph !== 3) return null;
+  const existing = pendingReleasePlan(state);
+  if (existing) return existing;
+  const result = createUpdatePlan(state, 'Planned live update', kind === 'patch' ? 'hotfix' : 'major');
+  assert.equal(result.ok, true, result.error);
+  return result.plan;
+}
+
+function savePlannedRelease(state, input, editId) {
+  if (editId === undefined) {
+    const draft = pendingReleasePlan(state);
+    if (draft && draft.contentKeys?.length === 0 && draft.status === 'draft')
+      return saveReleasePlan(state, input, draft.id);
+  }
+  return saveReleasePlan(state, input, editId);
+}
+
+// A real passed QA release with an explicit Yes decision for testing the live
+// banner editor. It exercises the actual model gate rather than bypassing it.
+function enablePostQABanners(state) {
+  assert.equal(state.ph, 3);
+  state.g ||= { n: 'Banner planning fixture', mon: 1 };
+  state.updates ||= [];
+  state.jobs ||= {};
+  const id = Math.max(0, ...state.updates.map(update => update.id || 0)) + 1;
+  const key = 'u:' + id;
+  state.updates.push({ id, type: 'patch', name: 'Banner setup test patch', bonus: 3, done: false });
+  const job = { need: 10, prog: 10, roles: ['eng'], lb: 'Banner setup test patch',
+    designGroup: 'update:patch', releaseManaged: true };
+  state.jobs[key] = job;
+  assert.equal(completeReleaseContent(state, key, job), true);
+  const plan = planBeforeCommission(state, 'patch');
+  const saved = saveReleasePlan(state, { name: plan.name, notes: '',
+    contentKeys: [key] }, plan.id);
+  assert.equal(saved.ok, true, saved.error);
+  const start = startReleaseQA(state, plan.id);
+  assert.equal(start.ok, true, start.error);
+  const qa = state.jobs['releaseqa:' + plan.id];
+  qa.prog = qa.need;
+  assert.equal(finishReleaseQATest(state, plan.id, { roll: 1 }).status, 'passed');
+  const completed = completeReleaseQA(state, plan.id);
+  assert.equal(completed.ok, true, completed.error);
+  const choice = setReleaseBannerChoice(state, plan.id, true);
+  assert.equal(choice.ok, true, choice.error);
+  return plan;
+}
+
+export { planBeforeCommission, savePlannedRelease, enablePostQABanners };

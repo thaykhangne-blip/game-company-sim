@@ -28,6 +28,7 @@ import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen } from './live-ui.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
@@ -198,9 +199,10 @@ function invCard(aspectKey) {
     '<p class="mu">Total game investment: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
 }
 function rosterCtl(kind = null) {
-  const allowed = runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster');
+  const allowed = (runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster')) && canCommissionForRelease(runtime.S);
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  return (!allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in HR → Research for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '') +
+  return (!canCommissionForRelease(runtime.S) ? '<div class="workspace-notice"><b>Plan an update first</b><p>Create a new update in Overview before commissioning characters or weapons.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
+    !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in HR → Research for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '') +
     Object.keys(RO).filter(type => kind === null || kind === (type[1] === 'c' ? 'character' : 'weapon')).map(type => {
       const option = RO[type], count = runtime.S.items.filter(item => item.t === type).length;
       return '<div class="roster-commission-row"><div><b>' + option[0] + '</b><small class="mu">' + count + ' in roster · ' + option[3] + ' base work points</small></div><div>' +
