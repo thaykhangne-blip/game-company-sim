@@ -111,19 +111,16 @@ function characterControversy(item) {
   return reason ? { id: item.id, name: item.n, reason, severity } : null;
 }
 function competitorThreat(state) {
-  const day = Math.max(0, Math.floor(finite(state?.d))), theme = state?.g?.theme;
-  const mechanics = state?.g?.mechanics;
+  const day = Math.max(0, Math.floor(finite(state?.d)));
   const launches = competitorCalendar(Math.max(0, day - 14), day, day);
   const rivals = launches.map(event => ({ event, studio: MARKET_STUDIOS.find(studio => studio.id === event.studioId) }))
     .filter(row => row.studio);
-  const threat = rivals.reduce((sum, row) => sum + .42 +
-    (theme && theme === row.studio.theme ? .32 : 0) +
-    (mechanics && mechanics === row.studio.mechanics ? .28 : 0), 0);
-  const trend = marketTrend(day);
-  const mismatch = (theme && theme !== trend.theme ? .65 : 0) +
-    (mechanics && mechanics !== trend.mechanics ? .55 : 0);
+  // Competing releases hurt everyone; keep the result stable across legacy
+  // concept migration, which can fill missing theme/mechanics fields on load.
+  const threat = rivals.reduce((sum, row) => sum + .58 +
+    (row.event.day >= day - 3 ? .15 : 0), 0);
   const highest = rivals.sort((a, b) => b.event.day - a.event.day)[0];
-  return { level: clamp(threat + mismatch, 0, 8), name: highest?.studio?.name || 'Rival studios',
+  return { level: clamp(threat, 0, 8), name: highest?.studio?.name || 'Rival studios',
     recentReleases: rivals.length };
 }
 function livePressure(state) {
