@@ -73,16 +73,21 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   const person = system ? null : (handleOf(options.author) || choose(SOCIAL_PROFILES, seed + ':author'));
   const mood = getSentiment(sentiment);
   const topic = allowedAspects.has(aspect) ? aspect : system ? 'studio' : 'community';
-  const base = system ? 0 : Math.min(60000, Math.max(10, Math.floor((state.mau || 500) * .012)));
-  const likes = system ? 0 : Math.max(0, Math.round(base * (.12 + (hash(seed + 'likes') % 180) / 100)));
+  const sponsored = system && options.engagement === true;
+  const base = sponsored ? Math.max(10, Math.min(60000, Math.floor(options.reach || 500))) :
+    system ? 0 : Math.min(60000, Math.max(10, Math.floor((state.mau || 500) * .012)));
+  const likes = system && !sponsored ? 0 :
+    Math.max(0, Math.round(base * (.12 + (hash(seed + 'likes') % 180) / 100)));
   const id = ++state.socialPostId;
-  const replies = system ? [] : Array.from({ length: 1 + hash(seed + 'reply-count') % MAX_REPLIES },
-    (_, index) => replyDatabaseEntry(state, { t: text, author: person.handle }, index, mood));
+  const replies = system && !sponsored ? [] :
+    Array.from({ length: 1 + hash(seed + 'reply-count') % MAX_REPLIES },
+      (_, index) => replyDatabaseEntry(state, { t: text, author: system ? 'studio' : person.handle }, index, mood));
   const record = {
     id, socialVersion: 1, t: plain(text).slice(0, 1000), s: sentiment, day, sys: system ? 1 : 0,
     author: system ? 'studio' : person.handle, topic, ...(aspect ? { a: aspect } : {}),
-    likes, reposts: system ? 0 : Math.round(likes * (.03 + (hash(seed + 'reposts') % 19) / 100)),
-    replies
+    likes, reposts: system && !sponsored ? 0 :
+      Math.round(likes * (.03 + (hash(seed + 'reposts') % 19) / 100)),
+    ...(sponsored ? { promoted: true } : {}), replies
   };
   state.posts.unshift(record);
   state.posts = state.posts.slice(0, MAX_POSTS);
