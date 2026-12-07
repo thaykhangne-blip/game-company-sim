@@ -1,4 +1,5 @@
 import { developmentCost, developmentYear } from './development-costs.js';
+import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { $, n, esc, cl, $f } from './utils.js';
@@ -84,14 +85,62 @@ function mc(index) {
   }
 }
 function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
-function setup(){if(runtime.S.g||runtime.S.ph!==0)return;modal('Create your game','<p class="mu">Starting studio funds: <b>'+$f(C.cash)+'</b>.</p><p>Name <input id="gn" maxlength="22" value="Starfall Chronicles"></p><p>Logo<br>'+LOGOS.map((l,i)=>'<label class="opt"><input type="radio" name="lg" value="'+l+'" '+(i?'':'checked')+'><span>'+l+'</span></label>').join('')+'</p><p>Brand color<br>'+COLS.map((c,i)=>'<label class="opt"><input type="radio" name="cl" value="'+c+'" '+(i?'':'checked')+'><span style="background:'+c+'">&nbsp;&nbsp;&nbsp;</span></label>').join('')+'</p><p class="mu">Choose the setting and RPG mechanics during pre-production.</p>',
- [['Create game',()=>{if(runtime.S.g||runtime.S.ph!==0)return false;const nme=($('#gn').value||'').replace(/[<>&"]/g,'').trim()||'Untitled Game';
-  runtime.S.cash=C.cash;
-  runtime.S.finance=initialFinance(runtime.S);
-  runtime.S.market=initialMarket();
-  runtime.S.g={n:nme,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value,theme:null,mechanics:null,mon:1};
-  runtime.tab='dev';runtime.S.ui={...runtime.S.ui,tab:'dev',devTab:'overview'};
-  news('🎮 '+nme+' enters pre-production. Choose a theme and RPG mechanics before production.');R();hud()}],['Cancel',()=>{}]])}
+function setup() {
+  if (runtime.S.g || runtime.S.ph !== 0) return;
+  const form = '<div class="studio-create-form">' +
+    '<p class="mu">Build your own studio. Starting funds: <b>' + $f(C.cash) + '</b>.</p>' +
+    '<div class="studio-create-fields">' +
+      '<label class="studio-create-field" for="studio-name"><span>Company name</span>' +
+        '<input id="studio-name" type="text" maxlength="' + COMPANY_NAME_LIMIT +
+          '" value="Aurora Games" autocomplete="organization" required></label>' +
+      '<label class="studio-create-field" for="ceo-name"><span>CEO name</span>' +
+        '<input id="ceo-name" type="text" maxlength="' + CEO_NAME_LIMIT +
+          '" value="Alex Morgan" autocomplete="name" required></label>' +
+      '<label class="studio-create-field studio-create-field-full" for="gn"><span>Game title</span>' +
+        '<input id="gn" type="text" maxlength="22" value="Starfall Chronicles" required></label>' +
+    '</div>' +
+    '<fieldset class="studio-create-options"><legend>Game logo</legend>' +
+      LOGOS.map((logo, i) => '<label class="opt"><input type="radio" name="lg" value="' +
+        esc(logo) + '" ' + (i ? '' : 'checked') + '><span>' + esc(logo) + '</span></label>').join('') +
+    '</fieldset>' +
+    '<fieldset class="studio-create-options"><legend>Brand color</legend>' +
+      COLS.map((color, i) => '<label class="opt"><input type="radio" name="cl" value="' +
+        esc(color) + '" ' + (i ? '' : 'checked') + '><span style="background:' +
+        esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
+    '</fieldset>' +
+    '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
+    '<p class="mu">Choose the world theme and core RPG mechanics in Development after starting your studio.</p>' +
+  '</div>';
+  modal('Create your studio & game', form, [['Create game', () => {
+    if (runtime.S.g || runtime.S.ph !== 0) return false;
+    const studio = {
+      name: normalizeStudioField($('#studio-name')?.value, COMPANY_NAME_LIMIT),
+      ceo: normalizeStudioField($('#ceo-name')?.value, CEO_NAME_LIMIT)
+    };
+    const gameName = normalizeStudioField($('#gn')?.value, 22);
+    const missing = !studio.name ? $('#studio-name') : !studio.ceo ? $('#ceo-name') :
+      !gameName ? $('#gn') : null;
+    if (!validStudioIdentity(studio) || !gameName) {
+      const error = $('#studio-create-error');
+      if (error) error.textContent = 'Enter a company name, CEO name and game title before starting.';
+      missing?.focus?.();
+      return false;
+    }
+    runtime.S.cash = C.cash;
+    runtime.S.finance = initialFinance(runtime.S);
+    runtime.S.market = initialMarket();
+    runtime.S.studio = studio;
+    runtime.S.g = {
+      n: gameName, logo: $('input[name=lg]:checked').value,
+      col: $('input[name=cl]:checked').value, theme: null, mechanics: null, mon: 1
+    };
+    runtime.tab = 'dev';
+    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'overview' };
+    news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
+      gameName + '. Choose a theme and RPG mechanics before production.');
+    R(); hud();
+  }], ['Cancel', () => {}]], 'studio-create-dialog');
+}
 function setGameTheme(id){if(!chooseGameTheme(runtime.S,id))return false;R();hud();return true}
 function setGameMechanics(id){if(!chooseGameMechanics(runtime.S,id))return false;R();hud();return true}
 function feedModal(){selectTab('social')}
@@ -108,7 +157,11 @@ function hint(){const ms=missing();let t;
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
- $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i>'+esc(g.n)+'</div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+ const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
+ const label = studio ? studio.name : g.n;
+ const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
+ $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
+ (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
  '<div style="margin-left:auto">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  $('#hint').innerHTML=hint();const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
@@ -413,7 +466,8 @@ function readinessPeople() {
   const staff = staffSummary(runtime.S);
   return '<section class="c dashboard-compact" data-overview-section="team-quickview">' +
     '<div class="workspace-header"><div><h3>Studio resources</h3><p class="mu">' +
-    staff.headcount + ' / ' + staff.headcountLimit + ' employees · ' + $f(staff.weeklyCost) +
+    (validStudioIdentity(runtime.S.studio) ? '<strong>' + esc(runtime.S.studio.name) +
+      '</strong> · CEO ' + esc(runtime.S.studio.ceo) + ' · ' : '') + staff.headcount + ' / ' + staff.headcountLimit + ' employees · ' + $f(staff.weeklyCost) +
     ' weekly staff and facility costs</p></div><div class="workspace-actions">' +
     '<button class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'facilities\')">Facilities</button></div></div></section>';
