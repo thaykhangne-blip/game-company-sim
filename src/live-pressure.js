@@ -1,4 +1,4 @@
-import { MARKET_STUDIOS, competitorCalendar, marketTrend } from './market-model.js';
+import { marketCompetition } from './market-competition.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -111,17 +111,13 @@ function characterControversy(item) {
   return reason ? { id: item.id, name: item.n, reason, severity } : null;
 }
 function competitorThreat(state) {
-  const day = Math.max(0, Math.floor(finite(state?.d)));
-  const launches = competitorCalendar(Math.max(0, day - 14), day, day);
-  const rivals = launches.map(event => ({ event, studio: MARKET_STUDIOS.find(studio => studio.id === event.studioId) }))
-    .filter(row => row.studio);
-  // Competing releases hurt everyone; keep the result stable across legacy
-  // concept migration, which can fill missing theme/mechanics fields on load.
-  const threat = rivals.reduce((sum, row) => sum + .58 +
-    (row.event.day >= day - 3 ? .15 : 0), 0);
-  const highest = rivals.sort((a, b) => b.event.day - a.event.day)[0];
-  return { level: clamp(threat, 0, 8), name: highest?.studio?.name || 'Rival studios',
-    recentReleases: rivals.length };
+  const market = marketCompetition(state);
+  return { level: market.level, name: market.strongest?.studio || 'Rival studios',
+    recentReleases: market.launches.length, activeBanners: market.banners.length,
+    marketShare: market.sharePercent, response: market.response,
+    acquisitionMultiplier: market.acquisitionMultiplier,
+    churnMultiplier: market.churnMultiplier, demandMultiplier: market.demandMultiplier,
+    satisfactionPenalty: market.satisfactionPenalty };
 }
 function livePressure(state) {
   const fresh = freshness(state), day = Math.max(0, Math.floor(finite(state?.d)));
@@ -143,12 +139,14 @@ function livePressure(state) {
   const stale = fresh.penalty, competition = rivals.level;
   return { daysSinceUpdate: fresh.days, overdueDays: fresh.overdue, stalePenalty: stale,
     bugsOpen: issues.length, bugsReported: observed, bugPenalty, rivalPressure: competition,
-    rivalName: rivals.name, rivalReleases: rivals.recentReleases, controversies, backlash,
-    satisfactionDelta: -(stale + bugPenalty + competition * .55 + backlash),
+    rivalName: rivals.name, rivalReleases: rivals.recentReleases,
+    rivalBanners: rivals.activeBanners, marketShare: rivals.marketShare,
+    rivalResponse: rivals.response, controversies, backlash,
+    satisfactionDelta: -(stale + bugPenalty + rivals.satisfactionPenalty + backlash),
     revenueMultiplier: clamp(1 - stale * .011 - bugPenalty * .013 - competition * .018 - backlash * .027, .40, 1),
-    demandMultiplier: clamp(1 - stale * .012 - bugPenalty * .016 - competition * .027 - backlash * .05, .38, 1),
-    acquisitionMultiplier: clamp(1 - stale * .018 - competition * .035 - backlash * .04, .35, 1),
-    churnMultiplier: clamp(1 + stale * .035 + bugPenalty * .038 + competition * .035 + backlash * .05, 1, 3) };
+    demandMultiplier: clamp((1 - stale * .012 - bugPenalty * .016 - backlash * .05) * rivals.demandMultiplier, .38, 1),
+    acquisitionMultiplier: clamp((1 - stale * .018 - backlash * .04) * rivals.acquisitionMultiplier, .35, 1),
+    churnMultiplier: clamp((1 + stale * .035 + bugPenalty * .038 + backlash * .05) * rivals.churnMultiplier, 1, 3) };
 }
 export { initialLiveHealth, validLiveHealth, migrateLiveHealth, recordLiveRelease,
   advanceLiveHealth, freshness, characterControversy, competitorThreat, livePressure };
