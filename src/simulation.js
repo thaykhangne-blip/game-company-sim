@@ -21,6 +21,8 @@ import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { advanceMarket } from './market-model.js';
 import { modal, hud, R } from './ui.js';
+import { advanceLiveHealth, livePressure } from './live-pressure.js';
+import { pendingDecision } from './pending-decision.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
 function post(t,s,a){return generatePost(runtime.S,t,s,a,{author:pick(NM)})}
@@ -146,12 +148,20 @@ function social(){
    post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
   }
  }
+ const pressure = livePressure(runtime.S);
+ if (pressure.overdueDays > 0) post('It has been ' + pressure.daysSinceUpdate + ' days since meaningful new content. We need an update.', -1, 'release');
+ if (pressure.bugsReported) post('There are ' + pressure.bugsReported + ' reported bugs that still need a proper fix.', -1, 'tech');
+ if (pressure.controversies.length) {
+   const item = pressure.controversies[0];
+   post(esc(item.name) + ': ' + item.reason.toLowerCase() + '.', -1, 'roster');
+ }
  generateWeeklyConversation(runtime.S);
  recordPlayerReview(runtime.S);
 }
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
   const playerResponse = gachaPlayerResponse(runtime.S);
+  const pressure = livePressure(runtime.S);
   const banners = activeBanners(runtime.S);
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
@@ -185,7 +195,7 @@ function live() {
   runtime.S.activeBannerIds = banners.map(banner => banner.id);
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
-  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier *
+  const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier *
     (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
@@ -203,13 +213,13 @@ function live() {
   recordFinance(runtime.S, runtime.S.bannerRevenue, 'revenue', 'Gacha purchases', 'Daily player pack purchases');
   recordCashChange(runtime.S, revenue, 'Sales');
   runtime.S.wr += revenue;
-  const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
-    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0);
-  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50);
+  const organic = ((1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
+    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) * pressure.acquisitionMultiplier;
+  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + (organic + liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta);
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
   runtime.S.sat += (targetSatisfaction - runtime.S.sat) * .05;
 }
 function week(){
@@ -232,7 +242,68 @@ function week(){
  work();social();
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
- for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', $'+employee.salary+' per week.');
+ for(const employee of staffWeek.completed||[])news('🎓 '+esc(employee.name)+' completed training: skill '+employee.skill+', 
+ if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
+ save();
+ if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
+ if (runtime.speed && pendingDecision(runtime.S)) { setSpeed(0); return; }
+ runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
+ if(runtime.S.ph===3) {
+   const discovered=advanceLiveHealth(runtime.S);
+   if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
+ }
+ if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
+ if(runtime.S.ph==3)live();
+ if(runtime.S.d%7==0){week();R()}
+ if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
+ hud()}
+function setSpeed(s){if(![0,1,2].includes(s))return false;
+ const blocked=s>0?pendingDecision(runtime.S):null;
+ runtime.speed=blocked?0:s;
+ clearInterval(runtime.timer);runtime.timer=null;
+ if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]);
+ hud();return !blocked}
+function commissionUpdate(type, featureId) {
+  const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;
+  runtime.S.ui ??= {};
+  let error = '';
+  const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
+  const quote = update ? researchProductionQuote(runtime.S, type, update.cost, update.need) : null;
+  if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
+  else if (!canDevelopLive(runtime.S, type)) {
+    const topic = RESEARCH.find(item => item.id === requiredResearch(type));
+    error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
+  } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (feature && !canDevelopFeature(runtime.S, feature.id)) {
+    const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
+    error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
+  }
+  else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id)) {
+    error = 'This feature is already in development or released.';
+  } else if (!quote || runtime.S.cash < quote.cost) error = 'The studio cannot afford this update.';
+  if (error) { runtime.S.ui.updateError = error; R(); return false; }
+  delete runtime.S.ui.updateError;
+  runtime.S.updates ??= [];
+  const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
+  const name = feature ? feature.name : update.name;
+  runtime.S.cash -= quote.cost;
+  recordFinance(runtime.S,-quote.cost,'expense','Content development','New live update development');
+  runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false, researchSnapshot: { ...quote, sources: [...quote.sources] },
+    ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
+  runtime.S.jobs['u:' + id] = {
+    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, qualityManaged: true, researchSnapshot: quote,
+    stages: (feature?.stages || update.stages).map(([name, role, weight]) => ({
+      name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100
+    }))
+  };
+  R(); hud();
+  return true;
+}
+
+export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate };
++employee.salary+' per week.');
+ if (staffWeek.raises?.length) news('📈 Annual salary review: ' + staffWeek.raises.length + ' employees received automatic raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
