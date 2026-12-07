@@ -46,7 +46,10 @@ function fixture(t, phase = 2) {
     items: ['5c', '4c', '5w', '4w'].map((type, index) => ({
       id: index + 1, t: type, r: RO[type][1], n: ['Aster', 'Mira', 'Dawn Oath', 'Mooncrest'][index],
       e: type[1] === 'w' ? '⚔️' : '✦', done: 1, need: RO[type][3], pw: 70, quality: quality()
-    })), iid: 4
+    })).concat(Array.from({ length: 6 }, (_, index) => ({
+      id: index + 5, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
+      n: 'Additional launch hero ' + (index + 1), e: '✦', done: 1, need: 16, pw: 70, quality: quality()
+    }))), iid: 10
   });
   runtime.tab = 'dev';
   runtime.modalOpen = false;
