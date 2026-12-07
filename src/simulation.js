@@ -14,10 +14,12 @@ import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
-import { roleCapacity, staffEffects, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
+import { roleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
 import { generatePost, generateWeeklyConversation } from './social-model.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
+import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
+import { advanceMarket } from './market-model.js';
 import { modal, hud, R } from './ui.js';
 
 function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
@@ -195,7 +197,10 @@ function live() {
   runtime.S.bannerRevenue = economy.revenue;
   const revenue = baseRevenue + runtime.S.bannerRevenue;
   runtime.S.drev = revenue;
-  runtime.S.cash += revenue;
+  runtime.S.cash += baseRevenue;
+  recordFinance(runtime.S, baseRevenue, 'revenue', 'Base game sales', 'Daily base game spending');
+  runtime.S.cash += runtime.S.bannerRevenue;
+  recordFinance(runtime.S, runtime.S.bannerRevenue, 'revenue', 'Gacha purchases', 'Daily player pack purchases');
   recordCashChange(runtime.S, revenue, 'Sales');
   runtime.S.wr += revenue;
   const organic = (1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
@@ -220,7 +225,7 @@ function week(){
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()))news('⏳ Launch delayed: finish QA, choose marketing, and prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + ').');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
-function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;decaySocialPublicity(runtime.S);
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph==3)live();
  if(runtime.S.d%7==0){week();R()}hud()}
@@ -249,6 +254,7 @@ function commissionUpdate(type, featureId) {
   const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
   const name = feature ? feature.name : update.name;
   runtime.S.cash -= quote.cost;
+  recordFinance(runtime.S,-quote.cost,'expense','Content development','New live update development');
   runtime.S.updates.push({ id, type, name, bonus: update.bonus, done: false, researchSnapshot: { ...quote, sources: [...quote.sources] },
     ...(feature ? { featureId: feature.id, description: feature.description } : {}) });
   runtime.S.jobs['u:' + id] = {
