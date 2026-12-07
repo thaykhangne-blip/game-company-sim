@@ -74,7 +74,7 @@ function researchScreen() {
       '<p class="research-compact-note">Earn more research points by publishing game updates. Unlocks are permanent.</p>') +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
-    '</section>' +
+    '</section>' + inlineAdvisor('research') +
     researchSection('research-ready', 'Ready to research', 'Spend your points on an available upgrade.', ready, state) +
     researchSection('research-upcoming', live ? 'Coming up' : 'Available after launch',
       'See what you need to unlock next.', next, state) +
