@@ -542,7 +542,7 @@ function addItem(type, editing = null) {
   }
   if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
   const item = editing?.item || null, scopeLocked = isEditing ? ' disabled' : '';
-  const roleLocked = isEditing && editing.index !== 0 ? ' disabled' : '';
+  const roleLocked = isEditing && (weapon || editing.index !== 0) ? ' disabled' : '';
   const selections = (values, saved) => isEditing ? rosterSelectOptions(values, saved) : options(values);
   const session = { state: runtime.S, framework: runtime.S.framework, type,
     edit: editing, token: String(++rosterDraftSequence), submit: null };
