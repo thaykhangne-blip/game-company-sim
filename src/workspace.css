@@ -133,6 +133,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .release-plan-actions>.bt{margin:0;min-height:40px}
 .release-plan-qa{margin:13px 0;padding:12px;border:1px solid #ffffff16;border-radius:12px}
 .release-plan-qa p{font-size:13px;line-height:1.5;margin:8px 0}
+.release-plan-setup{margin:13px 0;padding:14px;border:1px solid var(--pn2);border-radius:12px;background:var(--pn)}
+.release-plan-setup.is-locked{opacity:.8}
+.release-plan-setup h4{margin:0 0 10px}
+.release-plan-setup>.release-plan-actions{align-items:center}
+.release-banner-choice{margin:0 0 12px;padding:10px;border:1px solid var(--pn2);border-radius:10px}
+.release-banner-choice>legend{font-size:13px;font-weight:700}
+.release-choice-option{display:flex;align-items:center;gap:9px;padding:9px 10px;margin:5px 0;
+  border-radius:9px;background:var(--pn2);cursor:pointer;font-size:13px}
+.release-choice-option input{accent-color:var(--brand)}
+.release-banner-task{margin:12px 0;padding:10px;border-radius:10px;background:var(--pn2)}
+.release-banner-task>p{margin:0 0 10px;font-size:13px;line-height:1.5}
+.release-banner-checklist{margin:0 0 14px;border:1px solid var(--pn2)}
+.release-banner-candidates{display:grid;gap:8px;margin:12px 0}
+.release-banner-choice-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px;border:1px solid var(--pn2);padding:11px;border-radius:10px}
+.release-banner-choice-row span{min-width:0;overflow-wrap:anywhere}
+.release-banner-choice-row small{color:var(--mu)}
+.release-stream-toggle{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--pn2);
+  border-radius:10px;min-width:0}
+.release-stream-toggle input{accent-color:var(--brand);margin-top:2px}
+.release-stream-toggle span{display:grid;gap:3px}
+.release-stream-toggle small{font-size:11px;color:var(--mu)}
+@media(max-width:600px){.release-banner-choice-row>.bt{width:100%}}
 .release-plan-message{margin:12px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .release-selection-options{display:grid;gap:9px;max-height:360px;overflow:auto;scrollbar-width:thin;padding:3px}
 .release-selection-option{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:12px;border:1px solid var(--pn2);border-radius:12px;background:var(--pn);cursor:pointer}
