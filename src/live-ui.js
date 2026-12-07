@@ -5,7 +5,7 @@ import { currentGameVersion } from './releases.js';
 import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
-import { updatesScreen, updatePipeline, releasedUpdatesScreen } from './updates-ui.js';
+import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
@@ -259,9 +259,10 @@ function liveContentWorkspace(state, category) {
     (isEvent ? eventCalendarScreen(state) : '') +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
+    (!isEvent && !isCosmetic ? featureCards() : '') +
     updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: isEvent ? ['event'] : isCosmetic ? ['cosmetic'] : ['patch', 'chapter'],
-      includeFeatures: !isEvent && !isCosmetic }) +
+      includeFeatures: false }) +
     (isCosmetic ? '<div class="workspace-panel"><h4>Released cosmetics</h4>' +
       ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
         (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
