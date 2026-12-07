@@ -420,11 +420,13 @@ test('positive and negative roster reception posts escape commissioned names', (
     live();
     state.d = 6;
     social();
-    assert.equal(state.posts.filter(entry => entry.a === 'roster').length, 0,
-      'roster reception must wait for seven live banner days');
+    const receptionPosts = () => state.posts.filter(entry => entry.a === 'roster' &&
+      /well balanced and polished|more combat tuning and polish/.test(entry.t));
+    assert.equal(receptionPosts().length, 0,
+      'banner reception must wait for seven live banner days, even if other roster chatter exists');
     state.d = 7;
     social();
-    const reactions = state.posts.filter(entry => entry.a === 'roster');
+    const reactions = receptionPosts();
     assert.equal(reactions.length, 1);
     assert.equal(reactions[0].s, sentiment);
     assert.ok(reactions[0].t.includes('&lt;img src=x onerror=&quot;window.attacked=1&quot;&gt;&amp; &quot;Hero&quot;'));
