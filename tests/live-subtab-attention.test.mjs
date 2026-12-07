@@ -96,7 +96,7 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   assert.match(liveScreen(), /QA approval pending/);
   const started = startReleaseQA(state, plan.id);
   assert.equal(started.ok, true, started.error);
-  assert.equal(liveAttentionTabs(state).releases?.some(message => /start Release QA/.test(message)), false, 'running QA has no unhandled start action');
+  assert.equal((liveAttentionTabs(state).releases || []).some(message => /start Release QA/.test(message)), false, 'running QA has no unhandled start action');
   delete state.jobs['releaseqa:' + plan.id];
   plan.qa = passedQA;
   plan.status = 'ready';
