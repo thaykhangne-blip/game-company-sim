@@ -151,7 +151,7 @@ try {
   assert.equal(await evaluate('!!document.querySelector("#finance-banner-sales")'), true,
     'sales by banner appears in Finance Live Report');
   assert.equal(await evaluate('document.querySelectorAll(".finance-period-controls button").length'), 3);
-  await evaluate('document.querySelector("[onclick=\\"setFinanceRevenueView(\\\'month\\\')\\"]").click()');
+  await evaluate('Array.from(document.querySelectorAll(".finance-period-controls button")).find(button => button.textContent.trim() === "Month").click()');
   assert.equal(await evaluate('window.runtime.S.ui.financeRevenueView'), 'month');
   await evaluate('window.setFinanceRevenueView("year")');
   const yearChart = await evaluate('({ selected: document.querySelector(".finance-period-controls .on")?.textContent,' +
