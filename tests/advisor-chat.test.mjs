@@ -13,6 +13,7 @@ import { load } from '../src/storage.js';
 
 function advisorFixture(t, phase = 0) {
   const fixture = gameFixture(t, phase);
+  fixture.state.d = 0;
   fixture.state.st = { des: 1, art: 1, eng: 1, cm: 1 };
   migrateStaffState(fixture.state);
   const hire = hireBaselineEmployee(fixture.state, 'advisor');
