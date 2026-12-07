@@ -670,7 +670,8 @@ try {
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
   assert.equal(summaryRemoved.readiness, true, 'the six-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
-  const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.textContent.trim()),' +
+  const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
+    ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "Release Planner")?.querySelector(".pending-design-mark")?.textContent,' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
     ' planName: window.runtime.S.releasePlans[0]?.name,' +
@@ -679,6 +680,8 @@ try {
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
     'Improvements','Cosmetics','Events','Banners','Release QA']);
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa']);
+  assert.equal(readinessUi.releaseWarning, '!',
+    'newly drafted release requires packaging content and shows a red subtab warning');
   assert.match(readinessUi.version, /v1.1.0/);
   assert.equal(readinessUi.planName, 'Starfall event');
   assert.equal(readinessUi.kind, 'major');
