@@ -83,7 +83,7 @@ function setGameMechanics(id){if(!chooseGameMechanics(runtime.S,id))return false
 function feedModal(){selectTab('social')}
 function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
- if(runtime.S.ph==0)t=!gameConceptStatus(runtime.S).ready?'Choose your theme and RPG mechanics in Development → Overview.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
+ if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x, 3x or 10x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
  else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. Complete the missing characters in Development → Roster.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':'Launching in week '+runtime.S.lw+'. Plan an optional launch lineup in Development → Banners.';
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Development → Banners while a live development project is active.'}
@@ -213,7 +213,8 @@ function aspectContent(aspect) {
 }
 function aspects(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
-  return (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
+  return (aspectKey === 'story' && runtime.S.ph === 0 ? '<section class="c"><h3>Choose your world theme</h3><p class="mu">Choose the setting for your gacha RPG before production begins. The theme affects launch audience fit and locks when production starts.</p>' + conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</section>' : '') +
+    (aspectKey === 'gameplay' && runtime.S.ph === 0 ? '<section class="c"><h3>Core RPG mechanics</h3><p class="mu">Choose the gameplay format for your gacha RPG before beginning production. This choice locks when production starts.</p>' + conceptChoices(RPG_TYPES, runtime.S.g?.mechanics, 'setGameMechanics') + '</section>' : '') +
     (aspectKey ? '' : gachaCard()) + selected.map(aspectContent).join('');
 }
 function pendingMark(count) {
@@ -400,24 +401,22 @@ function conceptChoices(options, current, callback) {
 }
 function readinessPreproduction() {
   const concept = gameConceptStatus(runtime.S);
+  const themeReady = concept.theme || concept.legacy, mechanicsReady = concept.mechanics || concept.legacy;
   const haveStaff = !missing().length, planned = invSet(), affordable = runtime.S.cash >= planCost();
   return '<section class="c dashboard-compact" data-overview-section="planning-controls">' +
     '<div class="workspace-header"><h3>Before production</h3><span class="research-status">' +
-    [concept.ready, haveStaff, planned, affordable].filter(Boolean).length + ' / 4 ready</span></div>' +
+    [themeReady, mechanicsReady, haveStaff, planned, affordable].filter(Boolean).length + ' / 5 ready</span></div>' +
     '<div class="readiness-check-grid">' +
-    readinessCheck('Game identity and mechanics', concept.ready,
-      concept.ready ? gameThemeLabel(runtime.S.g) + ' · ' + gameMechanicsLabel(runtime.S.g) :
-        'Choose a world theme and a core RPG type below') +
+    readinessCheck('World theme', themeReady,
+      themeReady ? gameThemeLabel(runtime.S.g) + ' selected' : 'Choose a world theme in Story', 'story') +
+    readinessCheck('Core RPG mechanics', mechanicsReady,
+      mechanicsReady ? gameMechanicsLabel(runtime.S.g) + ' selected' : 'Choose an RPG type in Gameplay', 'gameplay') +
     readinessCheck('Core team', haveStaff, haveStaff ? 'Required specialists hired' :
       'Hire ' + missing().map(role => ROLE[role]).join(', ') + ' in Training') +
     readinessCheck('Investment plan', planned, planned ?
       'All six aspect budgets selected' : 'Select a budget in each aspect circle') +
     readinessCheck('Production funds', affordable, 'Planned budget ' + $f(planCost()) +
       ' · available ' + $f(runtime.S.cash)) + '</div>' +
-    '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Choose your world theme</legend>' +
-    '<p class="mu">Your theme defines the setting and helps determine launch audience fit.</p>' +
-    conceptChoices(GAME_THEMES, runtime.S.g?.theme, 'setGameTheme') + '</fieldset>' +
-    '<div class="workspace-actions"><button type="button" class="bt" onclick="selectDevelopmentTab(\'gameplay\')">Configure core RPG mechanics in Gameplay</button></div></div>' +
     '<div class="workspace-actions"><button class="bt on" onclick="beginProd()" ' +
     (concept.ready && haveStaff && planned && affordable ? '' : 'disabled') + '>Begin production</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'staff\')">Hire specialists</button></div></section>';

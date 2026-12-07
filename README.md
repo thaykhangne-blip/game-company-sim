@@ -16,7 +16,7 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Serve t
 
 ## Current gameplay
 
-- **Pre-production game identity:** The new-game dialog asks for name, logo and brand color. In Development → Overview, choose Fantasy, Space, Urban or Dark Fantasy as the theme; in Gameplay, choose Action RPG, Turn-Based RPG or Adventure RPG as the core mechanic. Both must be chosen before production and are locked afterward. Older saves keep their chosen setting through migration.
+- **Pre-production game identity:** The new-game dialog asks for name, logo and brand color. In Development → Story, choose Fantasy, Space, Urban or Dark Fantasy as the theme; in Development → Gameplay, choose Action RPG, Turn-Based RPG or Adventure RPG as the core mechanic. Overview links to these dedicated setup screens and shows both readiness checks. Both must be chosen before production and are locked afterward. Older saves keep their chosen setting through migration.
 - **Launch roster requirement:** The original launch requires at least **3 completed five-star characters and 5 completed four-star characters**; weapons and unfinished characters do not count. The Roster and Overview launch-readiness views show each rarity's count, and the game cannot launch until both are satisfied.
 - **Starting funds:** new games and resets begin with **$10,000,000**. Creating a game from an older empty save also uses the new starting budget. Loading an existing named game preserves its cash balance.
 - **Daily simulation:** pause or select 1x, 3x or 10x speed. Development work and payroll are processed weekly. The clock pauses while a modal is open. Settings controls whether switching away from the page also pauses the simulation.

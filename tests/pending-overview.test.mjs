@@ -107,6 +107,10 @@ test('pre-production uses compact readiness checks; post-production keeps QA, ma
   let html = fields.get('#main').innerHTML;
   for (const [, label] of ASP) assert.ok(html.includes(' ' + label + '</span>'), 'missing tile: ' + label);
   assert.match(html, /Before production/);
+  assert.match(html, /Choose a world theme in Story|World theme/);
+  assert.match(html, /onclick="selectDevelopmentTab\('story'\)"/);
+  assert.match(html, /onclick="selectDevelopmentTab\('gameplay'\)"/);
+  assert.doesNotMatch(html, /onclick="setGameTheme\(/);
   assert.match(html, /Core team/);
   assert.match(html, /Investment plan/);
   assert.match(html, /Production funds/);
