@@ -35,8 +35,8 @@ function staffOverview(state, summary) {
 }
 
 function roleCards(summary) {
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits</h3>' +
-    '<p class="mu">See how much room each department has to grow.</p></div>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits ' + helpTip('Hiring capacity increases with office upgrades.') + '</h3>' +
+    '</div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>' +
     '<div class="role-capacity-grid">' + STAFF_ROLES.map(role => {
       const employed = summary.counts[role.id] || 0;
@@ -176,7 +176,7 @@ function staffScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Staff');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio staff</h2><p class="mu">Manage your team and improve their skills.</p></div>' +
+  return '<header class="workspace-header"><div><h2>Studio staff ' + helpTip('Manage your team’s skills, training and contribution.') + '</h2></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
     staffOverview(state, summary) + roleCards(summary) +
@@ -192,7 +192,7 @@ function recruitmentScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Recruitment</h2><p class="mu">Hire specialists. New candidates arrive every week.</p></div>' +
+  return '<header class="workspace-header"><div><h2>Recruitment ' + helpTip('New candidates are available every in-game week.') + '</h2></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">View employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
     '<section class="c workspace-panel"><div class="m workspace-stats">' +
@@ -213,7 +213,7 @@ function facilitiesScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Facility');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio facilities</h2><p class="mu">Expand hiring capacity, training space and testing quality.</p></div>' +
+  return '<header class="workspace-header"><div><h2>Studio facilities ' + helpTip('Expand hiring, training capacity and testing quality.') + '</h2></div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button></header>' +
     staffOverview(state, summary) + '<div class="workspace-grid">' + FACILITIES.map(facility => {
       const quote = facilityUpgradeQuote(state, facility.id), maximum = quote.level >= facility.maxLevel;
