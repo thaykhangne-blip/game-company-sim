@@ -496,8 +496,11 @@ test('Edit package preview displays the empty warning and updates Polish as scop
   assert.match(releasePlannerScreen(),/data-polish-underfill="3"/);
   assert.match(releasePlannerScreen(),/Edit package <span class="pending-design-mark"/);
   for(let id=1;id<=3;id++){
-    content(state,id,false);
+    const key=content(state,id,false);
     state.updates.at(-1).type='feature';
+    // Keep jobs tiny to isolate the content-count curve from schedule pressure.
+    state.jobs[key].need=1;
+    state.jobs[key].prog=0;
   }
   assert.equal(openReleasePlanEditor(plan.id),true);
   const preview=()=>fields.get('#release-plan-preview').innerHTML;
