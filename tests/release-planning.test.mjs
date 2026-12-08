@@ -9,6 +9,7 @@ import { initialFinance } from '../src/finance-model.js';
 import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
 import { finishReleaseQATest } from '../src/quality.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
 import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
   completeReleaseQA, completeReleaseContent, publishReleasePlan, setReleaseBannerChoice,
   setReleaseBannerLinked, setReleaseLivestream, migrateReleasePlanning,
@@ -74,6 +75,9 @@ function finishSetup(state, plan, overrides = {}) {
     bannerIds: ids, livestream: details.livestream === true,
     targetWeek: details.targetWeek ?? Math.floor(state.d / 7) + 1 }, plan.id);
   assert.equal(result.ok, true, result.error);
+  for (const update of (state.updates || []).filter(row =>
+    row.type === 'event' && plan.contentKeys.includes('u:' + row.id)))
+    assert.equal(setEventWeek(state, update.id, result.plan.targetWeek).ok, true);
   return result;
 }
 function passQA(state, plan) {
