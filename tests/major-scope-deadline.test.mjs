@@ -9,7 +9,9 @@ import { liveProjectReadiness, liveAttentionTabs } from '../src/live-project-rea
 import { liveProjectDashboard, liveScreen } from '../src/live-ui.js';
 import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseContent,
   startReleaseQA, processScheduledReleases, setMajorCheckpointTarget,
-  confirmMajorCheckpointPlan } from '../src/release-planning.js';
+  confirmMajorCheckpointPlan, acknowledgeReleaseDelay, completeReleaseQA,
+  setReleaseBannerChoice, validReleasePlanningState } from '../src/release-planning.js';
+import { finishReleaseQATest } from '../src/quality.js';
 import { releasePolish } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
@@ -149,36 +151,55 @@ test('missing major-series categories flag their matching subtabs while minor pl
   assert.equal(liveAttentionTabs(state).roster,undefined);
 });
 
-test('a fully scoped but overloaded 2.0 release still finishes commissioned work and QA on its fixed deadline',t=>{
+test('a fully scoped but overloaded 2.0 release extends by two weeks instead of creating fake work',t=>{
   const {state}=gameFixture(t,3);
   const originalWeek=week(state),targetWeek=originalWeek+6;
   const plan=majorPackage(state,{characters:2,largeWork:true,targetWeek});
-  assert.equal(plan.minimumReleaseWeek,targetWeek);
-  assert.equal(plan.targetWeek,targetWeek);
-  assert.equal(plan.autoPublish,true);
   const initial=plan.initialPolishScore;
   const projected=releasePolish(state,plan);
-  assert.ok(projected.productionWeeks>projected.leadWeeks,'the workload exceeds studio capacity');
-  assert.ok(projected.score<initial,'excessive scope reduces Polish from the initial forecast');
-  assert.equal(projected.featureCount,5,'required major-version features stay within the eight-feature budget');
+  assert.ok(projected.productionWeeks>projected.leadWeeks);
+  assert.ok(projected.score<initial);
   const html=releasePlannerScreen();
   assert.match(html,/data-polish-deadline-shortfall="\d+"/);
-  assert.match(html,/scope exceeds the planned window/);
-  assert.match(html,/instead of moving the release date/);
-  assert.equal(pendingDecision(state),null,'work in progress keeps the clock free');
-  state.d=(targetWeek-1)*7;
+  assert.match(html,/two weeks/);
+  assert.equal(pendingDecision(state),null);
+  state.d=(targetWeek-2)*7;
+  assert.equal(pendingDecision(state)?.kind,'release-extension');
+  const before=state.sat;
+  const extended=acknowledgeReleaseDelay(state,plan.id);
+  assert.equal(extended.ok,true);
+  assert.equal(extended.penalty,3);
+  assert.equal(state.sat,before-3);
+  assert.equal(plan.targetWeek,targetWeek+2);
+  assert.equal(processScheduledReleases(state).length,0);
+  assert.equal(state.updates.filter(update=>update.done).length,0,'no content completes itself');
+  assert.equal(state.jobs['u:13'].prog,0);
+  assert.equal(plan.qa.status,'idle');
+  assert.equal(validReleasePlanningState(state),true);
+
+  // Ordinary production and the final QA check can subsequently finish before
+  // the revised release week. Publication should happen on that same week.
+  for(const key of plan.contentKeys.filter(key=>key.startsWith('u:'))){
+    const job=state.jobs[key];job.prog=job.need;
+    assert.equal(completeReleaseContent(state,key,job),true,key);
+  }
+  assert.deepEqual(processScheduledReleases(state),[],'auto-start QA once the full package is finished');
+  assert.equal(plan.qa.status,'running');
+  const qa=state.jobs['releaseqa:'+plan.id];
+  qa.prog=qa.need;
+  assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
+  assert.equal(completeReleaseQA(state,plan.id).ok,true);
+  assert.ok(week(state)<plan.targetWeek);
+  const finishedPolish=releasePolish(state,plan);
   const published=processScheduledReleases(state);
-  assert.equal(published.length,1,'automatic publishing completes production at the chosen week');
+  assert.equal(published.length,1,'release publishes without another date click');
   assert.equal(plan.status,'published');
-  assert.equal(plan.targetWeek,targetWeek,'deadline never slides');
-  assert.equal(plan.publishedWeek,targetWeek);
-  assert.equal(plan.qa.status,'passed','QA finishes with the committed production');
-  assert.equal(plan.polishScore,projected.score);
-  assert.equal(state.releases.at(-1).polishScore,projected.score);
+  assert.equal(plan.publishedWeek,week(state));
+  assert.equal(plan.polishScore,finishedPolish.score);
   assert.equal(state.releases.at(-1).version,'2.0.0');
   assert.equal(state.updates.filter(update=>update.done).length,13);
   assert.equal(state.jobs['u:13'],undefined);
-  assert.deepEqual(processScheduledReleases(state),[],'release and rewards are once-only');
+  assert.deepEqual(processScheduledReleases(state),[]);
 });
 
 test('a due major series with an unfinished scope cannot publish automatically',t=>{
