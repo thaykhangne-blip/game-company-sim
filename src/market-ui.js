@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc, $f } from './utils.js';
 import { dayYear, gameDate } from './finance-model.js';
 import { MARKET_STUDIOS, marketTrend, studioRankings, competitorCalendar, marketPeriod } from './market-model.js';
@@ -177,8 +178,7 @@ function marketCalendar(state) {
           'Patch' : event.kind === 'event' ? 'Event' : 'Feature') + '</span></article>').join('') +
       '</div>' : '<div class="empty-state"><p>No competitor updates are scheduled in this view. ' +
       'Try a different month or switch to Year.</p></div>') +
-    '<p class="market-footnote">This is a simulated release calendar generated from each competitor’s stable schedule. ' +
-    'Releases shown in the future are forecasts within the game, not real-world announcements.</p></section>';
+    '<div class="market-footnote">Calendar source ' + helpTip('Competitor schedules are generated in-game. Future entries are simulated forecasts, not real announcements.') + '</div></section>';
 }
 function marketTrends(state) {
   const trend = marketTrend(state.d);
