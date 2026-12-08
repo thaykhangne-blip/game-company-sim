@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { esc } from './utils.js';
 import { currentGameVersion } from './releases.js';
 import { gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
@@ -133,7 +134,7 @@ function storePage(state) {
         '<div class="review-distribution">' + distributionMarkup(reviews) + '</div></div>' +
       '<div class="store-feedback-disclaimer">Ratings and reviews are generated from simulated players and saved with the game. New player reviews and ratings appear when a launch or update is published.</div>' +
       reviewCards(state, reviews) + '</section>' +
-    '<section class="store-section"><h3>App Privacy</h3><p>Simulation-only app listing. No real account information or external store data is used.</p></section>' +
+    '<section class="store-section"><h3>App Privacy ' + helpTip('This is a simulated store listing. No real account or external app-store data is used.') + '</h3></section>' +
     '<section class="store-section store-information"><h3>Information</h3>' +
       '<div><span>Seller</span><strong>Your Studio</strong></div>' +
       '<div><span>Category</span><strong>Games · Role Playing</strong></div>' +
