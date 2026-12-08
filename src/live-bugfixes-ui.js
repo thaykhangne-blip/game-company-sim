@@ -29,7 +29,7 @@ function bugFixingScreen(state = runtime.S) {
       (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update to assemble a package') +
       '</p><button type="button" class="bt on" onclick="' +
       (canPackage ? 'openReleasePlanEditor(' + plan.id + ')' :
-        plan ? 'selectLiveTab(\\'releases\\')' : 'openNewLiveUpdate()') + '">' +
+        plan ? 'selectLiveTab(\'releases\')' : 'openNewLiveUpdate()') + '">' +
       (canPackage ? 'Open Edit package' : plan ? 'Finish release checkpoints' :
         'Create new update') + '</button></div>' +
     (state.ui?.bugFixError ? '<p class="bad" role="alert">' + esc(state.ui.bugFixError) + '</p>' : '') +
