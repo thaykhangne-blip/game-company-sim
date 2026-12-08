@@ -164,7 +164,14 @@
 /* Live player-feedback triage and major-version release checklist. */
 .bug-fixing-screen .workspace-header{align-items:center}
 .bug-table-scroll{max-width:100%;overflow-x:auto}
-.bug-fixing-table{width:100%;min-width:680px}
+.bug-fixing-table{width:100%;min-width:850px;table-layout:fixed}
+.bug-fixing-table th:first-child{width:12%}
+.bug-fixing-table th:nth-child(2){width:31%}
+.bug-fixing-table th:nth-child(3){width:11%}
+.bug-fixing-table th:nth-child(4){width:16%}
+.bug-fixing-table th:nth-child(5){width:13%}
+.bug-fixing-table th:nth-child(6){width:17%}
+.bug-fixing-table td:last-child .bt{white-space:normal;text-align:center;width:100%;font-size:12px;padding:7px 9px}
 .bug-fixing-table td{vertical-align:middle}
 .bug-fixing-table td small{display:block;margin-top:4px;opacity:.75}
 .bug-fixing-table td:nth-child(2){min-width:220px}

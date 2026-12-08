@@ -34,6 +34,9 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
   assert.ok(listed[0].score>listed[1].score);
   const html=bugFixingScreen(state);
   assert.match(html,/data-live-bug-fixing="true"/);
+  assert.match(html,/<th>Actions<\/th>/);
+  assert.match(html,/Work this update/);
+  assert.match(html,/Not assigned/);
   assert.match(html,/Game crashes/);
   assert.match(html,/Interface defects/);
   assert.doesNotMatch(html,/Connection failures/,'undiscovered issues cannot be reported as player feedback');
@@ -53,6 +56,10 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
   const job=state.jobs[bugKey(1)];
   assert.ok(job&&job.roles.includes('eng'));
+  const queued=bugFixingScreen(state);
+  assert.match(queued,/In this update/);
+  assert.match(queued,/Remove from queue/);
+  assert.match(queued,/data-bug-id="1"/);
   assert.equal(releaseReadiness(state,plan).contentReady,false);
   job.prog=job.need;
   assert.equal(releaseReadiness(state,plan).contentReady,true);

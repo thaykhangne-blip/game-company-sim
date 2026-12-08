@@ -7,7 +7,8 @@ import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage } from './live-event-calendar.js';
-import { finishStageTest, finishReleaseQATest, qualityJobReady } from './quality.js';
+import { qualityJobReady } from './quality.js';
+import { automaticSocialPost } from './social-model.js';
 import { cancelPlanPromotions } from './live-promotions.js';
 import { majorScopeStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
   checkpointTargetValid,checkpointPlanningStatus,isMajorSeries } from './release-scope.js';
@@ -245,7 +246,9 @@ function releaseReadiness(state, idOrPlan) {
   const qa = { status: qaPassed ? 'passed' : running ? 'running' : 'idle', need: totalQA,
     baseNeed: qaScope.baseNeed, workMultiplier: qaScope.workMultiplier, sources: [...qaScope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
-  const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
+  // Once a delayed release passes final QA, it may ship before the revised week.
+  const due = positive(plan.targetWeek) && (weekOf(state) >= plan.targetWeek ||
+    positive(plan.delayCount) && qaPassed);
   const reason = !planningReady ? 'Approve every major-version checkpoint in Release Planner before starting production.' :
     plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
     catalog.find(item=>item.key===key)?.type!=='patch') ?
@@ -393,13 +396,14 @@ function saveReleasePlan(state, input, editId) {
   const qaPassed = !!plan && sameContent && sameBugs && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
       (!plan?.minimumReleaseWeek && !initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
-      requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan) ||
+      requestedChoice !== bannerChoiceOf(plan) ||
       (!initialSchedule && requestedAuto !== (plan?.autoPublish === true))))
     return fail('Pass release QA before setting banners, the release week or a livestream.');
   // A changed content selection invalidates QA and all prior release decisions.
   const ids = changedScope ? [] : requestedIds;
   const targetWeek = changedScope && !plan?.minimumReleaseWeek ? null : requestedWeek;
-  const livestream = changedScope ? false : requestedStream;
+  // A livestream is part of the package and survives content edits.
+  const livestream = requestedStream;
   const autoPublish = changedScope && !plan?.minimumReleaseWeek ? false : requestedAuto;
   const bannerChoice = changedScope ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
@@ -733,88 +737,95 @@ function publishReleasePlan(state, id) {
   return { ok: true, plan, release };
 }
 
-// The studio completes selected, commissioned production and Release QA by
-// its promised date. Earlier stages still use ordinary weekly work allocation;
-// an end-of-schedule production push covers any remaining committed workload.
-// Low polish, rather than arbitrary deadline failure, is the economic tradeoff.
-function finishScheduledProduction(state, plan) {
-  if (!plan || !plan.contentKeys.length && !plannedBugIds(plan).length && !plan.endgameRotationId) return false;
-  if (plan.endgameRotationId) {
-    const progress = endgameProgress(state,plan);
-    if (!progress.job) return false;
-    progress.job.prog = progress.job.need;
+// One week before every committed release date, unfinished production or QA
+// requires an explicit, unavoidable two-week extension acknowledgement.
+// This is a pure check shared by the UI, time gate and saved-game recovery.
+function releaseDeadlineDecision(state) {
+  if (state?.ph !== 3) return null;
+  const week = weekOf(state);
+  for (const plan of plansOf(state)) {
+    if (!activePlan(plan) || !positive(plan.targetWeek) ||
+        !hasPackagedScope(plan) || week < plan.targetWeek - 1) continue;
+    const readiness = releaseReadiness(state, plan);
+    if (readiness.qaPassed) continue;
+    const count = (plan.delayCount || 0) + 1;
+    return { kind: 'release-extension', area: 'releases', planId: plan.id,
+      week, count, oldWeek: plan.targetWeek, newWeek: plan.targetWeek + 2,
+      satisfactionPenalty: 3 * count,
+      message: 'Version ' + plan.name + ' has unfinished production or Release QA. ' +
+        'A mandatory two-week extension and player satisfaction penalty must be acknowledged.' };
   }
-  for (const key of plan.contentKeys) {
-    if (state.releaseContent?.[key]) continue;
-    const jobKey = key.startsWith('improvement:') ?
-      Object.keys(state.jobs || {}).find(k => state.jobs[k]?.releaseKey === key) : key;
-    const job = jobKey && state.jobs?.[jobKey];
-    if (!job || job.releaseManaged !== true || !validJob(job)) return false;
-    if (Array.isArray(job.stages)) {
-      let end = 0;
-      for (const [index, stage] of job.stages.entries()) {
-        if (!stage.approved) {
-          stage.approved = true;
-          stage.choice ||= 'Scheduled production';
-        }
-        end += stage.need;
-        job.prog = Math.min(job.need, end);
-        if (job.qualityManaged === true && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
-          const test = finishStageTest(state, jobKey, index, { roll: .99 });
-          if (test.status !== 'passed') return false;
-        }
-      }
-    }
-    job.prog = job.need;
-    if (!completeReleaseContent(state, jobKey, job, { roll: .5 })) return false;
+  return null;
+}
+function acknowledgeReleaseDelay(state, id) {
+  const decision = releaseDeadlineDecision(state);
+  if (!decision || decision.planId !== id) return fail('No unfinished release requires a delay.');
+  const plan = planOf(state, id);
+  if (!positive(decision.newWeek)) return fail('The release calendar cannot be extended further.');
+  const previousWeek = plan.targetWeek, nextWeek = decision.newWeek;
+  if (!positive(plan.originalTargetWeek)) plan.originalTargetWeek = previousWeek;
+  plan.targetWeek = nextWeek;
+  plan.delayCount = decision.count;
+  plan.lastDelayWeek = decision.week;
+  plan.delayPenaltyTotal = Number(((plan.delayPenaltyTotal || 0) +
+    decision.satisfactionPenalty).toFixed(2));
+  plan.autoPublish = true;
+  delete plan.autoPublishError;
+  state.sat = Number(Math.max(0, Math.min(100,
+    (Number.isFinite(state.sat) ? state.sat : 65) - decision.satisfactionPenalty)).toFixed(2));
+  // Move only this version's linked schedules: keep their relative offsets.
+  for (const update of state.updates || []) {
+    if (update.type === 'event' && plan.contentKeys.includes('u:' + update.id) &&
+        positive(update.eventStartWeek) && update.eventStartWeek >= previousWeek)
+      update.eventStartWeek += 2;
   }
-  for(const id of plannedBugIds(plan)){
-    const issue=issueOf(state,id),job=state.jobs?.[bugKey(id)];
-    if(!issue||!validJob(job))return false;
-    job.prog=job.need;
+  for (const banner of state.bans || []) {
+    if (plan.bannerIds?.includes(banner.id) && positive(banner.s) &&
+        !finite(banner.startedDay)) banner.s += 2;
   }
-  if (!releaseReadiness(state, plan).contentReady) return false;
-  if (!releaseReadiness(state, plan).qaPassed) {
-    if (plan.qa?.status !== 'running') {
-      const start = startReleaseQA(state, plan.id);
-      if (!start.ok) return false;
-    }
-    const qaJob = state.jobs?.[qaKey(plan.id)];
-    if (!qaJob) return false;
-    qaJob.prog = qaJob.need;
-    if (qaJob.qualityManaged === true) {
-      const result = finishReleaseQATest(state, plan.id, { roll: .99 });
-      if (result.status !== 'passed') return false;
-    }
-    if (!completeReleaseQA(state, plan.id).ok) return false;
-  }
-  // A new version defaults to no optional banners unless explicitly enabled.
-  // The date cannot be held hostage by an unanswered optional Yes/No question.
-  if (bannerChoiceOf(plan) === null || plan.bannerChoice === true && !plan.bannerIds.length) {
-    plan.bannerChoice = false;
-    plan.bannerIds = [];
-    plan.bannerOffsets = {};
-  }
-  if (plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
-    plan.livestream = false;
-  return true;
+  automaticSocialPost(state, 'release', 'release-delay:' + plan.id + ':' + decision.count,
+    'Official update: ' + plan.name + ' has been delayed from Week ' + previousWeek +
+    ' to Week ' + nextWeek + ' for additional development and testing. ' +
+    'We apologize for the wait and will release as soon as final QA is complete.',
+    'release', -1);
+  return {ok:true, plan, penalty:decision.satisfactionPenalty,
+    previousWeek, nextWeek, count:plan.delayCount};
 }
 
-// Called by the in-game clock, not a real-world timer. Automatic publication
-// uses the same validated/manual publication transaction, so QA, linked
-// banners, affordability, versioning and research rewards cannot be bypassed.
-// Legacy plans with no explicit autoPublish flag remain manual.
+// Automatic publication never fabricates production or QA completion. Delayed
+// versions start QA when ready and publish as soon as final QA passes.
 function processScheduledReleases(state) {
   if (state?.ph !== 3) return [];
   const published = [];
   for (const plan of plansOf(state)) {
     if (!activePlan(plan) || plan.autoPublish !== true ||
-        !positive(plan.targetWeek) || weekOf(state) < plan.targetWeek) continue;
-    if (plan.minimumReleaseWeek && !finishScheduledProduction(state, plan)) {
-      plan.autoPublishError = releaseReadiness(state,plan).reason ||
-        'A selected content record requires repair before publication.';
+        !positive(plan.targetWeek)) continue;
+    const delayed = positive(plan.delayCount);
+    if (!delayed && weekOf(state) < plan.targetWeek) continue;
+    if (releaseDeadlineDecision(state)?.planId === plan.id) continue;
+    let readiness = releaseReadiness(state, plan);
+    if (delayed && readiness.contentReady && !readiness.qaPassed &&
+        readiness.qa.status === 'idle') {
+      startReleaseQA(state, plan.id);
+      readiness = releaseReadiness(state, plan);
+    }
+    if (!readiness.qaPassed) {
+      if (weekOf(state) >= plan.targetWeek)
+        plan.autoPublishError = readiness.reason || 'Production or Release QA is still unfinished.';
       continue;
     }
+    // No unanswered optional banner decision can hold a delayed build once
+    // it passes final QA. Already selected valid banners are retained.
+    if (delayed && !readiness.bannersReady &&
+        (plan.bannerChoice === null || plan.bannerChoice === true && !(plan.bannerIds || []).length)) {
+      plan.bannerChoice = false;
+      plan.bannerIds = [];
+      plan.bannerOffsets = {};
+    }
+    // If a livestream became unaffordable during the delay, publication
+    // proceeds without the optional promotional event.
+    if (delayed && plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
+      plan.livestream = false;
     const result = publishReleasePlan(state, plan.id);
     if (result.ok) {
       published.push(result);
@@ -856,6 +867,11 @@ function validReleasePlanningState(state) {
           (plan.status === 'published' || plan.status === 'qa' || plan.status === 'ready' ||
             plan.contentKeys?.length || plannedBugIds(plan).length || plan.endgameRotationId)) ||
         (plan.autoPublish !== undefined && typeof plan.autoPublish !== 'boolean') ||
+        (plan.delayCount !== undefined && (!integer(plan.delayCount) || plan.delayCount > 10000)) ||
+        (plan.originalTargetWeek !== undefined && !positive(plan.originalTargetWeek)) ||
+        (plan.lastDelayWeek !== undefined && !positive(plan.lastDelayWeek)) ||
+        (plan.delayPenaltyTotal !== undefined && (!finite(plan.delayPenaltyTotal) ||
+          plan.delayPenaltyTotal < 0 || plan.delayPenaltyTotal > 200000000)) ||
         (plan.autoPublishError !== undefined && (typeof plan.autoPublishError !== 'string' ||
           plan.autoPublishError.length > 300)) ||
         (plan.bannerChoice !== undefined && plan.bannerChoice !== null && typeof plan.bannerChoice !== 'boolean') ||
@@ -907,7 +923,8 @@ function validReleasePlanningState(state) {
         !positive(plan.createdWeek) ||
         plan.minimumReleaseWeek !== plan.createdWeek + 6 ||
         !positive(plan.targetWeek) || plan.targetWeek < plan.minimumReleaseWeek ||
-        plan.status !== 'published' && plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS)) return false;
+        plan.status !== 'published' && plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS +
+          2 * (plan.delayCount || 0))) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
     if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
@@ -939,5 +956,5 @@ export { hasPackagedScope,setMajorCheckpointTarget,confirmMajorCheckpointPlan,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
-  processScheduledReleases, finishScheduledProduction,
+  processScheduledReleases, releaseDeadlineDecision, acknowledgeReleaseDelay,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };

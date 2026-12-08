@@ -1,7 +1,7 @@
 import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, contentOptions, version
+  plan, token, refresh, contentOptions, version, livestreamCost
 }) {
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
@@ -24,6 +24,18 @@ function releasePackageEditor({
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +
       '</label></div></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
+      'Developer livestream</legend>' +
+      (plan?.updateKind === 'hotfix' ?
+        '<p class="mu">Minor bugfix updates cannot include a livestream.</p>' :
+        '<label class="release-stream-toggle" for="rp-livestream">' +
+        '<input id="rp-livestream" type="checkbox"' +
+        (plan?.livestream === true ? ' checked' : '') +
+        ' onchange="' + refresh + '">' +
+        '<span><b>Host a developer livestream for this update</b>' +
+        '<small>Optional · ' + esc(livestreamCost || '$8.0K') +
+        ' charged on release · Adds community hype and viewers</small></span></label>') +
+      '</fieldset>' +
     '<section class="config-frame release-after-qa"><h3>Release QA</h3><small>Changing included content after QA resets approval.</small></section>' +
     '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';

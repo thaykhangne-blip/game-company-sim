@@ -129,12 +129,12 @@ function generateWeeklyConversation(state, slot = 0) {
 }
 // Official teasers, releases and hype coexist with player discussion posts;
 // routine system/production logs are not surfaced as social messages.
-function automaticSocialPost(state, kind, key, text, topic = 'release') {
+function automaticSocialPost(state, kind, key, text, topic = 'release', sentiment = 1) {
   if (!state?.g || !Array.isArray(state.posts) || !['hype','teaser','release'].includes(kind) ||
       typeof key !== 'string' || key.length > 110 ||
       state.posts.some(post => post.autoKey === key)) return null;
   const reach = Math.max(350,Math.min(28000,Math.round((Number(state.mau)||0)*.035)));
-  const post = generatePost(state,String(text).slice(0,280),1,topic,{
+  const post = generatePost(state,String(text).slice(0,280),sentiment,topic,{
     system:true, engagement:true,
     postType:kind === 'release' ? 'announcement' : 'teaser',
     reach

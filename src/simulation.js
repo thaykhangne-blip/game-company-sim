@@ -10,7 +10,7 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases, acknowledgeReleaseDelay } from './release-planning.js';
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
@@ -282,8 +282,35 @@ function week(){
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
+function showMandatoryReleaseDelay(requestedSpeed = 0) {
+  const choice = pendingDecision(runtime.S);
+  if (runtime.modalOpen || choice?.kind !== 'release-extension') return false;
+  const name = esc(runtime.S.releasePlans?.find(plan => plan.id === choice.planId)?.name || 'this update');
+  const body = '<p><b>' + name + '</b> cannot meet its original release deadline. ' +
+    'The remaining development stages and final Release QA must be completed before publication.</p>' +
+    '<p>The date is extended from <b>Week ' + choice.oldWeek +
+    '</b> to <b>Week ' + choice.newWeek + '</b> (two weeks). ' +
+    'This is extension #' + choice.count + ', with <b>-' + choice.satisfactionPenalty +
+    ' player satisfaction</b>. The delay will be announced on Social.</p>' +
+    '<p class="mu">The extension is mandatory. A further two-week delay and larger penalty ' +
+    'will apply if QA is still incomplete one week before the next deadline. ' +
+    'Once final QA passes, publication happens automatically.</p>';
+  modal('⏳ Release delay required', body, [['Acknowledge extension', () => {
+    const result = acknowledgeReleaseDelay(runtime.S, choice.planId);
+    if (!result.ok) return false;
+    R(); hud();
+    if (requestedSpeed > 0) setSpeed(requestedSpeed);
+    return true;
+  }]], 'release-extension-dialog');
+  return true;
+}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
- if (runtime.speed && pendingDecision(runtime.S)) { setSpeed(0); return; }
+ if (runtime.speed && pendingDecision(runtime.S)) {
+   const wasRunning = runtime.speed;
+   setSpeed(0);
+   showMandatoryReleaseDelay(wasRunning);
+   return;
+ }
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
  if(runtime.S.ph===3) {
    const discovered=advanceLiveHealth(runtime.S);
@@ -298,16 +325,24 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
- if(runtime.S.d%7==0){week();R()}
+ if(runtime.S.d%7==0){week();
+   // Publish in the same tick as the final QA check.
+   if(runtime.S.ph===3)processScheduledReleases(runtime.S);
+   R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if(runtime.tab === 'finance' && runtime.S.ui?.financeTab === 'live') R();
- if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
+ if (runtime.speed && pendingDecision(runtime.S)) {
+   const wasRunning=runtime.speed;
+   setSpeed(0);
+   showMandatoryReleaseDelay(wasRunning);
+ }
  hud()}
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;
  if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]);
+ if(blocked?.kind==='release-extension')showMandatoryReleaseDelay(s);
  hud();return !blocked}
 function commissionUpdate(type, featureId, targetId = null) {
   const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;

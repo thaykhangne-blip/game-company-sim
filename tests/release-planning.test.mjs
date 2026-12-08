@@ -435,7 +435,7 @@ test('release setup cannot be forged before QA and a fresh plan requires an expl
   const before = JSON.stringify(state);
   const base = { name: plan.name, notes: plan.notes, contentKeys: plan.contentKeys };
   for (const options of [
-    { targetWeek: 5 }, { livestream: true }, { bannerChoice: false }, { bannerChoice: true },
+    { targetWeek: 5 }, { bannerChoice: false }, { bannerChoice: true },
     { bannerIds: [1] }
   ]) {
     const result = saveReleasePlan(state, { ...base, ...options }, plan.id);
@@ -443,6 +443,9 @@ test('release setup cannot be forged before QA and a fresh plan requires an expl
     assert.match(result.error, /QA/);
     assert.equal(JSON.stringify(state), before, 'a blocked decision must not change state');
   }
+  const packageStream=saveReleasePlan(state,{...base,livestream:true},plan.id);
+  assert.equal(packageStream.ok,true,'livestream may be chosen in Edit package before QA');
+  assert.equal(plan.livestream,true);
   assert.equal(releaseReadiness(state, plan).bannersReady, false);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, false);

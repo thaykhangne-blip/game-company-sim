@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { migrateStaffState } from '../src/studio-staff.js';
-import { live } from '../src/simulation.js';
+import { live, setSpeed } from '../src/simulation.js';
+import { mc } from '../src/ui.js';
+import { finishStageTest, finishReleaseQATest } from '../src/quality.js';
+import { pendingDecision } from '../src/pending-decision.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
-  validReleasePlanningState } from '../src/release-planning.js';
+  validReleasePlanningState, releaseDeadlineDecision, acknowledgeReleaseDelay,
+  toggleReleaseBugFix, completeReleaseContent, startReleaseQA, completeReleaseQA,
+  setReleaseBannerChoice } from '../src/release-planning.js';
 import { gameWeek, recommendedUpdateWeeks, assessUpdateDeadline, releasePolish, polishSalesEffect } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { load } from '../src/storage.js';
@@ -93,41 +98,68 @@ test('shorter deadlines give significantly lower polish, negative satisfaction a
   assert.ok(long.salesMultiplier > measured.salesMultiplier);
 });
 
-test('the release schedule always completes commissioned tasks and QA at the deadline', t => {
+test('a missed one-week warning requires a two-week extension without fabricating production', t => {
   const { state } = gameFixture(t, 3), now = gameWeek(state);
-  const plan = createUpdatePlan(state, 'Guaranteed festival', 'major','minor', now+6).plan;
-  commissionedEvent(state,plan);
-  const priorCash=state.cash;
-  jumpTo(state,now+6);
-  const results=processScheduledReleases(state);
-  assert.equal(results.length,1, 'release must ship at its scheduled week');
-  assert.equal(plan.status,'published');
-  assert.equal(plan.qa.status,'passed');
-  assert.equal(state.updates[0].done,true);
-  assert.equal(state.jobs['u:1'],undefined);
-  assert.equal(state.releases.at(-1).version,'1.1.0');
-  assert.ok(state.releases.at(-1).polishScore >= 0);
-  assert.equal(plan.polishScore, state.releases.at(-1).polishScore);
-  assert.ok(state.cash <= priorCash);
-  assert.equal(state.rushedReleases,undefined,'no rushed-release penalties');
-  assert.equal(validReleasePlanningState(state),true);
-  assert.equal(load(JSON.stringify(state)),true);
-  assert.equal(runtime.S.releasePlans[0].polishScore,plan.polishScore);
-  assert.deepEqual(processScheduledReleases(runtime.S),[],'cannot publish twice');
+  const plan = createUpdatePlan(state, 'Guaranteed festival', 'major', 'minor', now + 6).plan;
+  commissionedEvent(state, plan);
+  const original = plan.targetWeek, firstJob = state.jobs['u:1'];
+  jumpTo(state, original - 1);
+  assert.equal(releaseDeadlineDecision(state).kind, 'release-extension');
+  assert.equal(pendingDecision(state).kind, 'release-extension');
+  assert.deepEqual(processScheduledReleases(state), [], 'clock cannot auto-finish missing stages');
+  assert.equal(firstJob.prog, 3);
+  const sat = state.sat;
+  const first = acknowledgeReleaseDelay(state, plan.id);
+  assert.equal(first.ok, true);
+  assert.equal(first.penalty, 3);
+  assert.equal(plan.targetWeek, original + 2);
+  assert.equal(plan.originalTargetWeek, original);
+  assert.equal(plan.delayCount, 1);
+  assert.equal(state.sat, sat - 3);
+  assert.match(state.posts.find(post => post.autoKey === 'release-delay:' + plan.id + ':1')?.t || '',
+    /delayed from Week/);
+  assert.equal(acknowledgeReleaseDelay(state, plan.id).ok, false, 'no duplicated penalty');
+  assert.equal(releaseDeadlineDecision(state), null);
+  jumpTo(state, plan.targetWeek - 1);
+  const second = acknowledgeReleaseDelay(state, plan.id);
+  assert.equal(second.ok, true);
+  assert.equal(second.penalty, 6, 'every later extension causes a harsher satisfaction loss');
+  assert.equal(plan.targetWeek, original + 4);
+  assert.equal(plan.delayPenaltyTotal, 9);
+  assert.equal(state.posts.filter(post => post.autoKey?.startsWith('release-delay:')).length, 2);
+  assert.equal(validReleasePlanningState(state), true);
+  assert.equal(load(JSON.stringify(state)), true, 'two-week delay metadata must survive a reload');
+  assert.equal(runtime.S.releasePlans[0].delayCount, 2);
 });
 
-test('the planner presents numeric projected polish and publishes the final score', t => {
+test('the planner publishes a finished build only after real production and final QA', t => {
   const { state } = gameFixture(t, 3), now = gameWeek(state);
   const plan = createUpdatePlan(state,'Quality-first version','major','minor',now+10).plan;
   const html = releasePlannerScreen();
   assert.match(html,/Projected Polish <strong>\d+\/100<\/strong>/);
   assert.match(html,/Recommended: \d+ weeks/);
   commissionedEvent(state,plan);
+  // Simulate genuinely completed staged work and QA, not the old forced
+  // end-of-deadline jump in finishScheduledProduction.
+  const job=state.jobs['u:1'];
+  let done=0;
+  for(const [index,stage] of job.stages.entries()){
+    stage.approved=true;
+    stage.choice='Reviewed production';
+    done+=stage.need; job.prog=done;
+    assert.equal(finishStageTest(state,'u:1',index,{roll:.99}).status,'passed');
+  }
+  assert.equal(completeReleaseContent(state,'u:1',job),true);
+  assert.equal(startReleaseQA(state,plan.id).ok,true);
+  const qa=state.jobs['releaseqa:'+plan.id];
+  qa.prog=qa.need;
+  assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
+  assert.equal(completeReleaseQA(state,plan.id).ok,true);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
   jumpTo(state,now+10);
   assert.equal(processScheduledReleases(state).length,1);
-  const history = releasePlannerScreen();
-  assert.match(history,new RegExp('Polish ' + plan.polishScore + '/100'));
-  assert.doesNotMatch(history,/Rushed release|Announce extension/);
+  const history=releasePlannerScreen();
+  assert.match(history,new RegExp('Polish '+plan.polishScore+'/100'));
 });
 
 test('low-polish versions lower actual daily sales while high polish improves sales', t => {
@@ -144,4 +176,58 @@ test('low-polish versions lower actual daily sales while high polish improves sa
   runtime.S = clean; live(); const highRevenue=clean.drev;
   runtime.S = worse; live(); const lowRevenue=worse.drev;
   assert.ok(highRevenue > lowRevenue, 'polish affects real game sales');
+});
+
+test('an acknowledged delay publishes automatically as soon as final Release QA passes', t => {
+  const {state}=gameFixture(t,3), now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Crash maintenance','hotfix','minor',now+6).plan;
+  state.liveHealth={version:1,lastDay:state.d,nextId:1,issues:[
+    {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}]};
+  assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
+  jumpTo(state,plan.targetWeek-1);
+  assert.equal(acknowledgeReleaseDelay(state,plan.id).ok,true);
+  const revised=plan.targetWeek;
+  assert.equal(pendingDecision(state),null,'mandatory extension clears the pause');
+  const job=state.jobs['bugfix:1'];
+  job.prog=job.need;
+  assert.deepEqual(processScheduledReleases(state),[],'final QA starts automatically');
+  assert.equal(plan.qa.status,'running');
+  state.jobs['releaseqa:'+plan.id].prog=state.jobs['releaseqa:'+plan.id].need;
+  assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
+  assert.equal(completeReleaseQA(state,plan.id).ok,true);
+  assert.ok(gameWeek(state)<revised,'release date has not yet arrived');
+  assert.equal(processScheduledReleases(state).length,1,'ship immediately after QA');
+  assert.equal(plan.status,'published');
+  assert.equal(plan.publishedWeek,gameWeek(state));
+  assert.deepEqual(processScheduledReleases(state),[],'no duplicate publication');
+});
+
+test('mandatory release delay opens a one-action modal and resumes after acknowledgement', t => {
+  const {state,fields}=gameFixture(t,3), now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Late bugfixes','hotfix','minor',now+6).plan;
+  state.liveHealth={version:1,lastDay:state.d,nextId:1,issues:[
+    {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}]};
+  assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
+  jumpTo(state,plan.targetWeek-1);
+  const originalSetInterval=globalThis.setInterval;
+  const originalClearInterval=globalThis.clearInterval;
+  globalThis.setInterval=()=>({test:true});
+  globalThis.clearInterval=()=>{};
+  try{
+    assert.equal(setSpeed(1),false,'cannot skip a mandatory extension');
+    assert.equal(runtime.speed,0);
+    assert.equal(runtime.modalOpen,true);
+    assert.equal(runtime.MB.length,1,'no reject or cancel action');
+    assert.match(fields.get('#md').innerHTML,/Acknowledge extension/);
+    assert.match(fields.get('#md').innerHTML,/-3 player satisfaction/);
+    assert.equal(plan.delayCount,undefined,'the penalty applies only on acknowledgement');
+    mc(0);
+    assert.equal(plan.delayCount,1);
+    assert.equal(runtime.modalOpen,false);
+    assert.equal(runtime.speed,1,'normal progression resumes after acknowledgement');
+  }finally{
+    runtime.speed=0; runtime.timer=null;
+    globalThis.setInterval=originalSetInterval;
+    globalThis.clearInterval=originalClearInterval;
+  }
 });
