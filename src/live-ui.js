@@ -248,8 +248,8 @@ function liveUpdateProgressCard(state, entry) {
 // update plan; its production and QA must still finish before it can run.
 function eventWorkspace(state) {
   const prelaunch = state.ph !== 3;
-  const items = prelaunch ? (state.updates || []).filter(update => update.launchEvent === true) : [];
-  const entries = prelaunch ? items.map(update => {
+  const items = (state.updates || []).filter(update => update.launchEvent === true);
+  const launchEntries = items.map(update => {
     const job = state.jobs?.['u:' + update.id];
     const stage = job?.stages?.find((stage,index,stages) =>
       job.prog < stages.slice(0,index+1).reduce((sum,part) => sum + part.need,0) - 1e-8);
@@ -259,7 +259,10 @@ function eventWorkspace(state) {
       status:update.done ? 'Ready for launch · QA passed' :
         stage && !stage.approved ? 'Needs stage approval' :
           percent === 100 ? 'Awaiting QA result' : 'In production' };
-  }) : liveProjectReadiness(state).groups.events.filter(entry => entry.type !== 'banner');
+  });
+  const entries = prelaunch ? launchEntries :
+    [...launchEntries.filter(entry => entry.percent < 100),
+      ...liveProjectReadiness(state).groups.events.filter(entry => entry.type !== 'banner')];
   const canCommission = prelaunch ? [1,2].includes(state.ph) : canCommissionForRelease(state);
   const drawer = prelaunch ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
