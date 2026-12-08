@@ -1509,6 +1509,42 @@ try {
   assert.ok(await evaluate('!!document.querySelector(".store-review-grid .empty-state")'),
     'App Store retains its unrated message');
 
+  // Confirmed reset must persist a fresh title screen; the saved game must
+  // still be importable afterward through the actual Settings controls.
+  await evaluate('window.selectTab("settings")');
+  const beforeReset = await evaluate('window.exportSave()');
+  assert.ok(JSON.parse(beforeReset).g?.n,'exported state is a real playable save');
+  const resetConfirmed = await evaluate(`(() => {
+    window.confirmResetGame();
+    const buttons=[...document.querySelectorAll('#md .modal-actions button')];
+    const reset=buttons.find(button=>button.textContent.includes('Reset game'));
+    if (!reset) return false;
+    reset.click();
+    return window.runtime.S.g === null &&
+      JSON.parse(localStorage.getItem('gachaTycoon080')).ph === 0 &&
+      localStorage.getItem('gachaTycoon080:previous') === null &&
+      !window.runtime.saveProtection;
+  })()`);
+  assert.equal(resetConfirmed,true,'confirmed reset persists fresh game and clears prior backup');
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.ph === 0 && !!document.querySelector("#splash .big")'),
+    'reset to title persists through browser reload');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  const importedAfterReset = await evaluate(`(() => {
+    window.selectTab('settings');
+    document.querySelector('#settings-save').value = ${JSON.stringify(beforeReset)};
+    const imported=window.importSave();
+    return { imported,game:window.runtime.S.g?.n,
+      saved:JSON.parse(localStorage.getItem('gachaTycoon080')).g?.n,
+      recovery:window.runtime.saveProtection };
+  })()`);
+  assert.deepEqual(importedAfterReset,{
+    imported:true,game:'Browser Smoke RPG',saved:'Browser Smoke RPG',recovery:null
+  },'Settings can import a pre-reset backup and resume game');
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
+    'imported game restored across another full reload');
+
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
