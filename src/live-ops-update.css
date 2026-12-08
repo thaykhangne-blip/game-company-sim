@@ -160,3 +160,23 @@
 .release-plan-polish span{font-size:13px;font-weight:600}
 .release-plan-polish strong{font-size:18px;font-variant-numeric:tabular-nums;color:#bbadff}
 .release-plan-polish small{font-size:12px;opacity:.82}
+
+/* Live player-feedback triage and major-version release checklist. */
+.bug-fixing-screen .workspace-header{align-items:center}
+.bug-table-scroll{max-width:100%;overflow-x:auto}
+.bug-fixing-table{width:100%;min-width:680px}
+.bug-fixing-table td{vertical-align:middle}
+.bug-fixing-table td small{display:block;margin-top:4px;opacity:.75}
+.bug-fixing-table td:nth-child(2){min-width:220px}
+.bug-fixing-table td:nth-child(4){min-width:120px}
+.bug-fixing-table .live-work-bar{height:5px;min-width:88px;margin-top:8px}
+.release-major-checklist{border:1px solid var(--line,#575077);border-radius:12px;padding:16px;margin-top:14px}
+.release-major-checklist .release-plan-item-heading{margin-bottom:10px}
+.release-major-requirements{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.release-major-requirements .bt{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.release-major-requirements .is-pending{border-color:#ad6b81;color:#ffc6d2}
+.release-major-requirements .is-complete{border-color:#377766;color:#8ee1c4}
+@media(max-width:700px){
+  .release-major-requirements{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .release-major-requirements .bt{font-size:12px}
+}
