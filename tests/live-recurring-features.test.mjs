@@ -63,13 +63,16 @@ function publish(state,plan,keys) {
 test('Feature catalog embeds both recurring options, preserves six tables, and removes commission drawer',t=>{
   const state=fixture(t);
   const recurring=LIVE_FEATURES.filter(feature=>feature.recurring);
-  assert.deepEqual(recurring.map(feature=>[feature.id,feature.updateType]),
+  assert.deepEqual(recurring.slice(0,2).map(feature=>[feature.id,feature.updateType]),
     [['quality-patch','patch'],['story-chapter','chapter']]);
+  assert.equal(recurring.length,10);
+  assert.ok(recurring.some(f=>f.id==='map-expansion' && f.updateType==='feature'));
+  assert.ok(recurring.some(f=>f.id==='gear-sets' && f.updateType==='feature'));
   assert.ok(LIVE_FEATURES.filter(feature=>!feature.recurring).every(feature=>!feature.updateType));
   assert.ok(LIVE_FEATURES.every(feature=>LIVE_FEATURE_GROUPS.some(group=>group.id===feature.group)));
   const html=liveScreen();
   assert.equal((html.match(/<table class="feature-table"/g)||[]).length,LIVE_FEATURE_GROUPS.length);
-  assert.equal((html.match(/data-recurring-feature="/g)||[]).length,2);
+  assert.equal((html.match(/data-recurring-feature="/g)||[]).length,recurring.length);
   const patch=htmlRow(html,'quality-patch'),chapter=htmlRow(html,'story-chapter');
   assert.match(patch,/data-recurring-feature="patch"/);
   assert.match(chapter,/data-recurring-feature="chapter"/);

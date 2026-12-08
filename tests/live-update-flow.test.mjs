@@ -60,7 +60,7 @@ test('a named hotfix or major update starts as an empty, valid and QA-locked pla
   assert.equal(previewReleaseVersion(state, hotfix.plan.contentKeys, hotfix.plan.updateKind), '1.0.1');
   assert.equal(previewReleaseVersion(state, major.plan.contentKeys, major.plan.updateKind), '1.1.0');
   assert.equal(releaseReadiness(state, major.plan).contentReady, false);
-  assert.match(releaseReadiness(state, major.plan).reason, /Add at least one content pipeline/);
+  assert.match(releaseReadiness(state, major.plan).reason, /Select bugs to fix|Quality patch/);
   assert.equal(startReleaseQA(state, major.plan.id).ok, false);
   assert.equal(publishReleasePlan(state, major.plan.id).ok, false);
   assert.equal(validReleasePlanningState(state), true);
@@ -190,8 +190,8 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   assert.equal(openNewLiveUpdate(), true);
   const html = fields.get('#md').innerHTML;
   assert.match(html, /Version series/);
-  assert.match(html, /Next feature version/);
-  assert.match(html, /Next major version/);
+  assert.match(html, /Feature-series update/);
+  assert.match(html, /Major version \(2\.0 \/ 3\.0\)/);
   assert.match(html, /v1\.5\.0/);
   assert.match(html, /v2\.0\.0/);
   fields.set('#new-live-update-name', { value: 'Season Two' });
@@ -217,8 +217,8 @@ test('the Overview creation modal chooses update type and navigates to Release P
   assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.0.1','1.1.0']);
   assert.match(liveOverview(state), /openNewLiveUpdate\(\)/);
   assert.equal(openNewLiveUpdate(), true);
-  assert.match(fields.get('#md').innerHTML, /Small hotfix/);
-  assert.match(fields.get('#md').innerHTML, /Major update/);
+  assert.match(fields.get('#md').innerHTML, /Minor bugfix/);
+  assert.match(fields.get('#md').innerHTML, /Content update/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
   assert.match(fields.get('#md').innerHTML, /Planned release week/);
   assert.match(fields.get('#md').innerHTML, /Minimum: 6 weeks/);
@@ -279,12 +279,12 @@ test('a stale creation modal cannot create a second update after a plan is start
 test('readiness rings appear in Release Planner only after creating the update and route to six tabs', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 6);
-  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 6);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 7);
+  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 7);
   createUpdatePlan(state, 'Major changes', 'major');
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 6);
-  const ids = ['features','roster','improvements','cosmetics','events','qa'];
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 7);
+  const ids = ['features','roster','improvements','cosmetics','events','qa','bugfix'];
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(match => match[1]), ids);
   for (const id of ids) {
     const action = id === 'qa' ? "openLiveProject('qa')" : "selectLiveTab('" + id + "')";
