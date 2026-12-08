@@ -13,6 +13,7 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
+import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
@@ -33,7 +34,7 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
   (help ? '<small>' + esc(help) + '</small>' : '') + '</div>';
 function liveAlerts(state) {
   const signals = [], pressure = livePressure(state);
-  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
+  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceSubstantial + ' days since substantial update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
     detail: 'Neglected bugs compound dissatisfaction. Choose reported issues in Bug Fixing, then include them in Edit package.', route: 'bugfix', priority: 'attention' });
@@ -162,7 +163,7 @@ function liveOverview(state) {
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
     metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
-    metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
+    metric('Last substantial update', pressure.daysSinceSubstantial + ' days', pressure.overdueDays ? 'Fresh content is overdue' : 'Time since a meaningful release') +
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
@@ -171,9 +172,13 @@ function liveOverview(state) {
       '<div class="live-stat-grid">' +
         metric('Market reach',Math.round(lifecycle.saturation*100) + '%','Of estimated reachable audience') +
         metric('Content fatigue',Math.round(lifecycle.releaseFatigue*100) + '%',
-          lifecycle.releaseCycles + ' published updates assessed') +
+          lifecycle.recentReleaseCycles + ' in the last 24 weeks · ' + lifecycle.releaseCycles + ' total') +
+        metric('Shop value',Math.round(lifecycle.shopValueIndex*100) + '%','Compared with accessible standard pack value') +
+        metric('Promotion fatigue',Math.round(lifecycle.promotionFatigue*100) + '%',
+          lifecycle.recentOffers + ' offers in the last 24 weeks') +
         metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
+        metric('Distribution fees',$f(weeklyPlatformFees(state)),'22% blended fee on recorded game sales this week') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +

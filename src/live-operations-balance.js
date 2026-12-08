@@ -3,8 +3,10 @@
 // No RNG, hidden extra sales, or new save fields. A healthy studio can sustain
 // growth, but repeated shallow releases cannot compound forever.
 import { marketPosition } from './market-competition.js';
+import { shopCommercialPressure } from './shop-balance.js';
 
 const YEAR_DAYS = 336;
+const FATIGUE_WINDOW_DAYS = 168; // six in-game months of release history
 const clamp = (value,low,high) => Math.min(high,Math.max(low,value));
 const finite = n => typeof n === 'number' && Number.isFinite(n);
 const number = (n,otherwise=0) => finite(n) ? n : otherwise;
@@ -33,8 +35,12 @@ function operationsDrivers(state) {
     (state.launchPublishedWeek-1)*7 : isDay(state?.lw)&&state.lw>0?(state.lw-1)*7:day;
   const age=Math.max(0,day-(isDay(start)?start:fallback));
   const versions=recentVersions(state);
+  // The number of lifetime updates affects upkeep/complexity, not loyalty
+  // forever. A studio releasing polished work for 5 years should not hit the
+  // fatigue cap merely for having published 40 updates in its history.
+  const recent=versions.filter(release=>release.day>=day-FATIGUE_WINDOW_DAYS);
   let fatigue=0,previous=null;
-  for(const release of versions.slice(-6)){
+  for(const release of recent.slice(-6)){
     const depth=releaseDepth(release);
     if(!depth.meaningful)fatigue+=.054;
     else fatigue-=depth.major ? .065 : Math.min(.036,depth.scope*.009);
@@ -43,7 +49,7 @@ function operationsDrivers(state) {
     previous=release;
   }
   const releaseFatigue=clamp(Math.max(0,fatigue)+
-    Math.max(0,versions.length-3)*.018,0,.46);
+    Math.max(0,recent.length-3)*.018,0,.46);
   // Every published game system has code, QA, moderation and support to carry.
   const distinctFeatures=new Set(versions.flatMap(release=>
     Array.isArray(release.contentKeys)?release.contentKeys.filter(key=>typeof key==='string'):[])).size;
@@ -60,43 +66,50 @@ function operationsDrivers(state) {
   const population=clamp(number(state?.mau),0,1e9);
   const saturation=clamp(population/Math.max(1,addressable),0,1);
   return { ageDays:age,yearsLive:age/YEAR_DAYS,releaseCycles:versions.length,
-    releaseFatigue,shippedContent:distinctFeatures,complexity,
+    recentReleaseCycles:recent.length,releaseFatigue,shippedContent:distinctFeatures,complexity,
     saturation,addressable,averageQuality,population };
 }
 function liveOperationsPressure(state) {
-  const m=operationsDrivers(state);
-  if(state?.ph!==3)return { ...m,acquisitionMultiplier:1,churnMultiplier:1,
+  const m=operationsDrivers(state),shop=shopCommercialPressure(state);
+  if(state?.ph!==3)return { ...m,...shop,acquisitionMultiplier:1,churnMultiplier:1,
     baseRevenueMultiplier:1,gachaDemandMultiplier:1,satisfactionDelta:0,
     weeklyOperationsCost:0,signal:'Pre-launch',advice:'Plan a stable first launch.' };
   const years=clamp(m.yearsLive,0,9);
   const acquisitionMultiplier=clamp(1-.70*Math.pow(m.saturation,.82)-
     .40*m.releaseFatigue-.028*years,.27,1);
-  const churnMultiplier=clamp(1+.62*m.saturation+
-    1.35*m.releaseFatigue+.062*years,1,3);
+  const churnMultiplier=clamp((1+.62*m.saturation+
+    1.35*m.releaseFatigue+.062*years)*(1+.18*shop.promotionFatigue+
+      Math.max(0,-shop.shopValueAdjustment)*.10),1,3);
   const baseRevenueMultiplier=clamp(1-.43*m.saturation-
     .72*m.releaseFatigue-.042*years,.37,1);
-  const gachaDemandMultiplier=clamp(1-.23*m.saturation-
-    .51*m.releaseFatigue-.025*years,.55,1);
+  const gachaDemandMultiplier=clamp((1-.23*m.saturation-
+    .51*m.releaseFatigue-.025*years)*shop.shopDemandMultiplier,.45,1.16);
   const satisfactionDelta=-(m.releaseFatigue*10+
+    shop.promotionFatigue*3+Math.max(0,-shop.shopValueAdjustment)*2+
     Math.max(0,m.yearsLive-1)*.3);
   const yearlyInflation=1+Math.min(.9,m.yearsLive*.14);
   const weeklyOperationsCost=state.ph===3 ? Math.round(
     (280+m.population*.045)*m.complexity*yearlyInflation) : 0;
   const signal=m.releaseFatigue>=.25?'Content fatigue':
+    shop.promotionFatigue>=.14?'Promotion fatigue':
     m.saturation>=.8?'Mature audience':m.complexity>=1.55?'Rising service costs':
       m.saturation>=.5?'Audience saturation':'Growing studio';
   const advice=m.releaseFatigue>=.25?
     'Publish substantial, varied content rather than relying on small repetitive updates.' :
+    shop.promotionFatigue>=.14?
+      'Too many repeated discounts encourage players to wait for deals. Space out campaigns and improve the regular shop value.' :
+    shop.shopValueAdjustment<-.10?
+      'Affordable pull packs offer poor value. Improve your player-facing prices or bonuses rather than relying on expensive promotions.' :
     m.saturation>=.65?
       'The market is maturing: improve retention, offer compelling updates, and watch payroll and service costs.' :
       m.complexity>=1.55?
         'Every shipped system needs maintenance. Reserve funds for support, QA and ongoing service.' :
         'Build a loyal audience, but keep reserves for rising costs and changing demand.';
-  return { ...m,acquisitionMultiplier,churnMultiplier,
+  return { ...m,...shop,acquisitionMultiplier,churnMultiplier,
     baseRevenueMultiplier,gachaDemandMultiplier,satisfactionDelta,
     weeklyOperationsCost,signal,advice };
 }
 function weeklyLiveOperationsCost(state){
   return liveOperationsPressure(state).weeklyOperationsCost;
 }
-export { operationsDrivers,releaseDepth,liveOperationsPressure,weeklyLiveOperationsCost };
+export { FATIGUE_WINDOW_DAYS,operationsDrivers,releaseDepth,liveOperationsPressure,weeklyLiveOperationsCost };

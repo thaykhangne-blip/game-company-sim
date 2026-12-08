@@ -138,6 +138,14 @@ function performanceSignals(state) {
     heading:'Repetition is affecting player interest',
     description:'The simulation estimates '+rate(100*drivers.releaseFatigue)+
       ' release fatigue. Larger, more varied updates can help retention and spending demand.'});
+  if(drivers.promotionFatigue>=.10)signals.push({
+    heading:'Discount saturation is weakening demand',
+    description:'Repeated pack campaigns over the last six months have produced '+
+      rate(100*drivers.promotionFatigue)+
+      ' promotion fatigue. Discounts still lower each sale price, so check campaign cost against actual paid purchases.'});
+  if(drivers.shopValueAdjustment<-.10)signals.push({
+    heading:'The regular shop is difficult to afford',
+    description:'Few accessible offers have competitive currency value. Improve everyday pack pricing or rewards to support sustained purchases.'});
   if(drivers.saturation>=.65)signals.push({
     heading:'Your audience is approaching market capacity',
     description:rate(100*drivers.saturation)+

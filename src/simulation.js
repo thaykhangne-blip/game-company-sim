@@ -24,6 +24,7 @@ import { advanceSocialActivity } from './social-model.js';
 import { refreshSocialTimeline } from './social-ui.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
+import { weeklyPlatformFees } from './platform-fees.js';
 import { advanceMarket } from './market-model.js';
 import { recordMarketShare } from './market-competition.js';
 import { modal, hud, R } from './ui.js';
@@ -263,7 +264,8 @@ function week(){
  const k=pay(), effects=staffEffects(runtime.S);
  const payroll=staffPayroll(runtime.S), facility=effects.facilityUpkeep;
  const service=runtime.S.ph===3 ? weeklyLiveOperationsCost(runtime.S)*effects.serverCostMultiplier : 0;
- const servers=Math.max(0,k-payroll-facility-service);
+ const platform=weeklyPlatformFees(runtime.S);
+ const servers=Math.max(0,k-payroll-facility-service-platform);
  runtime.S.cash-=payroll;
  recordFinance(runtime.S,-payroll,'expense','Payroll','Weekly employee salaries');
  runtime.S.cash-=facility;
@@ -272,9 +274,13 @@ function week(){
  recordFinance(runtime.S,-servers,'expense','Servers','Weekly online game hosting');
  if(service>0){
    runtime.S.cash-=service;
-   recordFinance(runtime.S,-service,'expense','Live service operations','Weekly support, content maintenance and platform services');
+   recordFinance(runtime.S,-service,'expense','Live service operations','Weekly support and content maintenance');
  }
- recordCashChange(runtime.S,-k,'Payroll, hosting and operations');
+ if(platform>0){
+   runtime.S.cash-=platform;
+   recordFinance(runtime.S,-platform,'expense','Platform fees','Blended digital distribution and payment processing on last seven days of game sales');
+ }
+ recordCashChange(runtime.S,-k,'Payroll, hosting, platform fees and operations');
  accrueFinanceInterest(runtime.S);
  runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training

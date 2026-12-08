@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.3**  
-**Latest update:** Advanced Live Analytics (P1)  
+**Application version:** **v0.11.4**  
+**Latest update:** Long-horizon balance and QA (P1)  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -16,8 +16,8 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Launch | Shipped | Roster minimums, required Standard banner, launch QA, marketing; General/Flagship event scheduling opens only in Post-production after a launch week is selected |
 | Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles, improvements, cosmetics, date-gated events, End-game Operations, shop-style Promotions and banners |
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
-| Live engagement | Shipped | 26 one-time features plus recurring Quality patch and Story chapter, date-gated General/Flagship event calendar and time-limited promotions |
-| Finance, Market and Social | Shipped (v0.11.3 analytics) | Revenue charts, release-to-release audience and spending comparisons, earned/paid pull funnel, banner setup contribution, modeled player-response drivers, fictional competitors, reviews and social feed |
+| Live engagement | Shipped (v0.11.4 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
+| Finance, Market and Social | Shipped (v0.11.4 balance) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
 | Save protection | Shipped (v0.11.2) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
@@ -27,14 +27,14 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-These are **planned**, not implemented. Version numbers and delivery dates are not committed until a milestone is scoped.
+Remaining work is **planned**, not implemented. Completed milestones stay here for traceability; future versions and delivery dates are not committed until scoped.
 
 | Priority | Status | Milestone | Goals / completion criteria |
 |---|---|---|---|
 | **P0** | **Shipped (v0.11.2)** | **Save reliability and recovery audit** | Old-version/partial-save, storage fault and multi-reload regression tests; blocked reads never look like absent saves; failed archive/import/restore/reset cannot silently replace the original; Chromium Settings import/export, backup restoration and reset round-trips. Additional browser engines remain a separate verification task. |
 | **P1** | **Shipped (v0.11.3)** | **Advanced live analytics** | Per-version modeled daily survival (not a true return cohort), satisfaction and revenue/day deltas; wallet-weighted engagement/purchases and earned/paid pull equivalents; banner gross paid sales minus tracked setup fees (not full profit); fatigue, saturation and bug drivers. Tracking starts at update for older saves without inventing earlier data. |
-| **P1** | In progress | **Long-horizon balance and QA** | The first multi-year lifecycle balance patch is shipped; further scenarios should stress promotion pricing, release planning, player cohorts and imperfect studio strategies across years |
-| **P2** | Planned | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
+| **P1** | **Shipped (v0.11.4)** | **Long-horizon balance and QA** | Multi-year scenarios compare varied vs shallow content, no updates, excess staffing, and unaffordable monetization with real wallet/cohort revenue and accounting. Recent 24-week release quality drives fatigue (no permanent penalty for longevity); tiny hotfixes no longer endlessly freeze satisfaction. Shop affordability, bounded promotion incentives and temporary discount fatigue affect purchasing. Weekly 22% fictional platform fees use actual last-seven-day gross game receipts without double counting or retroactive backfill. Full production QA/deadline rules retain separate workflow regressions. |
+| **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
 The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11.3; **v0.9.16 reliability** was addressed by v0.11.2. More sophisticated true returning-player cohorts would require explicit cohort simulation; Firefox/Safari coverage remains a separate UX task.
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.11.4 — Long-horizon economy balance & QA** | Done | Fix permanent lifetime update fatigue with a recent 24-week window, keeping lifetime support complexity. Require substantial release scope for six-week satisfaction protection; shallow hotfixes still publish and temporarily ease staleness but cannot indefinitely freeze sentiment. Model everyday shop value, temporary sale lift and repeated-discount fatigue; charge a transparent, once-weekly 22% fictional storefront/payment fee against seven days of real booked game sales. Surface pressure in Live Overview/Finance Analytics. Compare five controlled three-year strategies using real wallet spending, staffing, maintenance, market and saved ledgers; assert cohort revenue, no double booking and browser layout. No save-key or schema migration; existing data stays intact. |
 | **v0.11.3 — Advanced Live Analytics** | Done | Introduce Finance → Analytics for cumulative release-period revenue with per-day comparisons, average satisfaction, audience movement, modeled daily survival and 64-wallet engagement/purchase funnel. Separate earned versus purchased currency/ticket pull equivalents; report each banner’s attributed paid sales, recorded setup cost and partial contribution, marking unknown legacy fees. Explain content fatigue, saturation and reported bug pressure; keep bounded version observations and safe old-save migration with no fabricated past. No change to cash, probabilities, production pace or player satisfaction formulas. |
 | **v0.11.2 — Save reliability & recovery audit** | Done | Fail closed when localStorage reads are denied or previously valid primary bytes become corrupt; prevent poisoned backup rotation; archive originals before deliberate restore/import; verify migrations before accepting them. Roll back unsuccessful import, backup restore, or reset without leaving an unsaved replacement running. Expose previous/archived save export controls and test old-version, partial/corrupt JSON, storage permission/quota faults, seven reloads, and real browser import/recovery/reset flows. Save key and game mechanics unchanged. |
 | **v0.11.1 — Package handoff & Polish scope curve** | Done | Prevent Live time progression after creating an update until commissioned content is attached to Edit package, or selected bugfix/End-game scope is assigned; flag Edit package with ! and retain checkpoint-planning-first behavior for new 2.x/3.x releases. Keep the original timing-based Polish forecast at creation, with incremental penalties when 1.x feature-series packages contain fewer than three or more than eight content items. Show live scope/score warnings inside the editor and planner; retain high-feature and deadline overload handling, and ensure hotfix/major versions remain compatible. |
@@ -91,7 +92,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Let Live Operations create and edit real shop bundles; keep original Development packs immutable after launch except for version-based discount campaigns. Grant optional contents only on paid player purchases.
 - [x] Display all released Live roster elements, roles, rarity and weapon categories in circular counters, with queued work called out separately.
 - [x] Expand live audience analytics with measured per-version simulation snapshots, daily survival proxies, satisfaction/revenue trends, spending funnels, banner contribution and explanatory drivers (v0.11.3).
-- [ ] Complete follow-on balancing for complex gacha, promotion pricing and staffing strategies against long-term retention (initial long-horizon audience and service-cost balancing shipped in v0.11.0).
+- [x] Complete follow-on gacha shop pricing, promotion cadence, staffing and shallow-vs-varied release tests across three simulated years; v0.11.4 includes new financial costs and preserves real release QA constraints (initial lifecycle balance shipped in v0.11.0).
 
 ### UX and architecture
 

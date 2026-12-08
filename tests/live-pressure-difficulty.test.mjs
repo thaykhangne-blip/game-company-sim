@@ -25,7 +25,10 @@ test('content drought starts after six weeks and lowers revenue and retention in
   // Compare the same market day to avoid unrelated rival events masking freshness.
   state.releases.push({ id: 2, key: 'update:2', type: 'patch', day: state.d, version: '1.0.1' });
   const refreshed = livePressure(state);
-  assert.equal(refreshed.stalePenalty, 0);
+  assert.ok(refreshed.stalePenalty>0,
+    'a hotfix cannot erase a 120-day substantial-content drought');
+  assert.ok(refreshed.stalePenalty<stale.stalePenalty,
+    'maintenance provides a small, temporary relief without renewing a six-week grace');
   assert.ok(stale.satisfactionDelta < refreshed.satisfactionDelta);
 });
 

@@ -92,19 +92,37 @@ function advanceLiveHealth(state) {
   health.lastDay = day;
   return found;
 }
+// Six-week passive satisfaction grace is earned by the *scope* of content,
+// not the mere act of publishing a patch. Otherwise weekly hotfix spam can
+// freeze satisfaction indefinitely. Legacy standalone feature/chapter
+// releases predate packaged scopes and retain their meaningful-content status.
+function substantialRelease(release) {
+  const content=Array.isArray(release?.contentKeys)?release.contentKeys:null;
+  const scope=content?new Set(content.filter(key=>typeof key==='string')).size:0;
+  return release?.type==='launch' || scope>=3 ||
+    content===null && ['feature','chapter'].includes(release?.type);
+}
 function freshness(state) {
   const day = Math.max(0, Math.floor(finite(state?.d)));
   const releases = (state?.releases || []).filter(release =>
-    // A bundled release is an update even if its only content is cosmetic or roster work.
     (FRESH_TYPES.has(release?.type) || Number.isSafeInteger(release?.planId) && release.planId > 0) &&
     Number.isFinite(release.day) && release.day >= 0 && release.day <= day);
-  const latest = releases.length ? Math.max(...releases.map(release => release.day)) :
-    Math.max(0, Math.min(day, (Math.max(1, finite(state?.lw)) - 1) * 7));
+  const launchFallback = Math.max(0, Math.min(day, (Math.max(1, finite(state?.lw)) - 1) * 7));
+  const latest = releases.length ? Math.max(...releases.map(release => release.day)) : launchFallback;
+  const substantial = releases.filter(substantialRelease);
+  const lastSubstantial = substantial.length ?
+    Math.max(...substantial.map(release=>release.day)) : launchFallback;
   const days = Math.max(0, day - latest);
-  // New content keeps audience sentiment fresh for six full in-game weeks.
-  // Afterward staleness pressure climbs slowly instead of spiking in week six.
-  const overdue = Math.max(0, days - SATISFACTION_GRACE_DAYS);
-  return { days, overdue, penalty: clamp(overdue / 7 * .45, 0, 10) };
+  const substantialDays = Math.max(0, day - lastSubstantial);
+  const rawOverdue = Math.max(0, substantialDays - SATISFACTION_GRACE_DAYS);
+  // Finishing maintenance gives brief partial relief but never substitutes
+  // for a fresh substantial version or clears an accumulated content drought.
+  const minor = releases.filter(release=>!substantialRelease(release));
+  const lastMinor=minor.length?Math.max(...minor.map(release=>release.day)):-Infinity;
+  const minorReliefDays=day-lastMinor<=7?Math.min(rawOverdue,7):0;
+  const overdue=Math.max(0,rawOverdue-minorReliefDays);
+  return {days,substantialDays,overdue,minorReliefDays,
+    penalty:clamp(overdue/7*.45,0,10)};
 }
 
 // Only passive satisfaction changes are paused: explicit publication bonuses
@@ -112,7 +130,7 @@ function freshness(state) {
 // continue to influence the target once the six-week window ends.
 function satisfactionAfterRelease(state, target) {
   const current = clamp(finite(state?.sat), 0, 100);
-  if (freshness(state).days <= SATISFACTION_GRACE_DAYS) return current;
+  if (freshness(state).substantialDays <= SATISFACTION_GRACE_DAYS) return current;
   const desired = clamp(finite(target), 0, 100);
   const change = (desired - current) * SATISFACTION_DECAY_RESPONSE - SATISFACTION_PASSIVE_DECAY;
   // Smoothly approach the max daily drop instead of clamping multiple design
@@ -169,7 +187,8 @@ function livePressure(state) {
   const backlash = clamp(controversies.reduce((sum, issue) => sum + issue.severity, 0), 0, 10);
   const stale = fresh.penalty, competition = rivals.level;
   const polishRevenueMultiplier = polishSalesEffect(state);
-  return { daysSinceUpdate: fresh.days, overdueDays: fresh.overdue, stalePenalty: stale,
+  return { daysSinceUpdate: fresh.days, daysSinceSubstantial: fresh.substantialDays,
+    overdueDays: fresh.overdue, stalePenalty: stale,
     bugsOpen: issues.length, bugsReported: observed, bugPenalty, rivalPressure: competition,
     rivalName: rivals.name, rivalReleases: rivals.recentReleases,
     rivalBanners: rivals.activeBanners, marketShare: rivals.marketShare,
@@ -182,5 +201,5 @@ function livePressure(state) {
     churnMultiplier: clamp((1 + stale * .035 + bugPenalty * .038 + backlash * .05) * rivals.churnMultiplier, 1, 3) };
 }
 export { initialLiveHealth, validLiveHealth, migrateLiveHealth, recordLiveRelease,
-  advanceLiveHealth, freshness, satisfactionAfterRelease, SATISFACTION_GRACE_DAYS,
+  advanceLiveHealth, freshness, substantialRelease, satisfactionAfterRelease, SATISFACTION_GRACE_DAYS,
   characterControversy, competitorThreat, livePressure };
