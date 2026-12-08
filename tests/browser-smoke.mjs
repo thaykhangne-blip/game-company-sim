@@ -855,6 +855,70 @@ try {
   assert.equal(overhaul.created, true, 'offer can be added to a planned version');
   assert.equal(overhaul.promotions, 1, 'promotion is stored exactly once');
 
+  // Exercise the storefront and Live-only editor using real Chromium inputs.
+  const shopFlow = await evaluate(`(() => {
+    const old = structuredClone(window.runtime.S), state=window.runtime.S;
+    try {
+      state.ph=3;
+      state.items.push({id:991,t:'4w',r:4,n:'Chrono Blade',done:1,releasePending:false});
+      state.iid=Math.max(state.iid||0,991);
+      window.selectLiveTab('promotions');
+      const front=document.querySelector('[data-live-shop="true"]');
+      const base=front?.querySelector('[data-shop-pack="starter"]');
+      const originalLocked=!!base?.querySelector('.promotion-shop-lock');
+      const originalNoEdit=!base?.querySelector('[onclick*="openLiveShopPackEditor"]');
+      const originalDiscount=!!base?.querySelector('[onclick*="openShopDiscount"]');
+      const cannotEditOriginal=!window.openLiveShopPackEditor('starter');
+      const opened=window.openLiveShopPackEditor();
+      const name=document.querySelector('#live-shop-pack-name');
+      const price=document.querySelector('#live-shop-pack-price');
+      const weapon=document.querySelector('#live-shop-reward-weaponId');
+      if (name && price && weapon) {
+        name.value='Browser bundle';
+        price.value='5.99';
+        weapon.value='991';
+        document.querySelector('#live-shop-reward-materials').value='25';
+      }
+      const created=opened && window.saveLiveShopPackEditor();
+      window.mclose();
+      const pack=state.economyPacks.packs.find(pack=>pack.name==='Browser bundle');
+      const editable=pack && window.openLiveShopPackEditor(pack.id);
+      if (editable) {
+        document.querySelector('#live-shop-pack-price').value='6.99';
+      }
+      const saved=editable && window.saveLiveShopPackEditor();
+      window.mclose();
+      window.selectLiveTab('promotions');
+      const updated=state.economyPacks.packs.find(item=>item.id===pack?.id);
+      const card=document.querySelector('[data-shop-pack="'+pack?.id+'"]');
+      return { front:!!front, originalLocked, originalNoEdit, originalDiscount,
+        cannotEditOriginal, opened, created:!!created, editable:!!editable,
+        saved:!!saved, newCard:!!card, reward:updated?.rewards.weaponId,
+        material:updated?.rewards.materials, newPrice:updated?.priceCents,
+        cardPrice:card?.querySelector('.promotion-shop-price strong')?.textContent.trim(),
+        origin:card?.dataset.packOrigin };
+    } finally {
+      window.runtime.S=old;
+      window.mclose();
+      window.selectLiveTab('events');
+    }
+  })()`);
+  assert.equal(shopFlow.front,true,'shopfront replaces the old list-only Promotions UI');
+  assert.equal(shopFlow.originalLocked,true,'Development pack is visibly locked');
+  assert.equal(shopFlow.originalNoEdit,true,'Development pack has no Edit button');
+  assert.equal(shopFlow.originalDiscount,true,'Development pack still offers timed discounts');
+  assert.equal(shopFlow.cannotEditOriginal,true,'browser editing action enforces model lock');
+  assert.equal(shopFlow.opened,true);
+  assert.equal(shopFlow.created,true,'pack can be created from a real modal');
+  assert.equal(shopFlow.editable,true);
+  assert.equal(shopFlow.saved,true,'Live-created pack can be edited');
+  assert.equal(shopFlow.newCard,true);
+  assert.equal(shopFlow.origin,'live');
+  assert.equal(shopFlow.reward,991,'released weapon is saved in the pack');
+  assert.equal(shopFlow.material,25,'upgrade items are saved in the pack');
+  assert.equal(shopFlow.newPrice,699);
+  assert.equal(shopFlow.cardPrice,'$6.99');
+
   const liveRosterCircles = await evaluate(`(() => {
     const old = structuredClone(window.runtime.S),state = window.runtime.S;
     try {
