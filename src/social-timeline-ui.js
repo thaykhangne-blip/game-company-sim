@@ -167,7 +167,7 @@ function socialTimeline(state) {
       '</strong><small>@official</small></div></div></aside>' +
     '<main class="x-main x-announcement-main">' +
     '<div class="x-timeline-head"><h3>Community feed</h3>' +
-      '<small>Official announcements · Live</small></div>' +
+      '<small>Announcements · Live</small></div>' +
     '<div class="x-topic-filters x-type-filters" role="group" aria-label="Filter posts by type">' +
       POST_TYPES.map(([id,label]) =>
         '<button type="button" data-post-type="' + id + '" class="' +
