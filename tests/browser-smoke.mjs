@@ -420,9 +420,15 @@ try {
       const eventId = created ? state.updates.at(-1).id : null;
       const project = !!document.querySelector('[data-live-project-detail="' + eventId + '"]');
       const week = Math.floor(state.d / 7) + 2;
+      const blockedInProduction = created && !window.placeLiveEvent(week);
+      state.ph = 2;
+      const blockedWithoutDate = created && !window.placeLiveEvent(week);
+      state.lw = week;
+      window.selectDevelopmentTab('events');
       const placed = created && window.selectLiveEvent(eventId) && window.placeLiveEvent(week);
       const scheduled = created ? state.updates.at(-1).eventStartWeek : null;
       return { categories, calendar, advisor, created, project, placed, scheduled, week,
+        blockedInProduction,blockedWithoutDate,
         launchScoped: created && state.updates.at(-1).launchEvent === true };
     } finally {
       window.runtime.S = old;
@@ -434,6 +440,8 @@ try {
   assert.equal(developmentEvents.advisor, true, 'Development Events retains advisor scheduling');
   assert.equal(developmentEvents.created, true, 'an event can be commissioned before the game launches');
   assert.equal(developmentEvents.project, true, 'the event has visible production stages');
+  assert.equal(developmentEvents.blockedInProduction,true, 'production does not allow launch event dates');
+  assert.equal(developmentEvents.blockedWithoutDate,true, 'post-production needs a chosen launch date');
   assert.equal(developmentEvents.placed, true, 'manual calendar placement works before launch');
   assert.equal(developmentEvents.scheduled, developmentEvents.week);
   assert.equal(developmentEvents.launchScoped, true, 'pre-launch events are assigned to the original launch');
@@ -806,6 +814,10 @@ try {
       window.selectLiveTab('events');
       const calendar = !!document.querySelector('.event-calendar-grid');
       const commissioned = window.commissionUpdate('event', 'combat');
+      const blockedBeforeDate = commissioned && !window.placeLiveEvent(Math.floor(state.d/7) + 1);
+      const draft = (state.releasePlans || []).find(plan => ['draft','qa','ready'].includes(plan.status));
+      if (draft) draft.targetWeek = Math.floor(state.d/7) + 1;
+      window.selectLiveTab('events');
       const item = document.querySelector('.event-backlog-row .event-calendar-item');
       const target = document.querySelector('.event-calendar-week');
       let moved = false, eventStartWeek = null;
@@ -822,7 +834,7 @@ try {
       const created = window.createLivePromotion('discount');
       const promotions = state.livePromotions?.length || 0;
       return { featureGroups, featureTables, recurringRows, obsoleteFeatureDrawer,
-        calendar, commissioned, moved, eventStartWeek, offers, created, promotions };
+        calendar, commissioned, blockedBeforeDate, moved, eventStartWeek, offers, created, promotions };
     } finally {
       window.runtime.S = previous;
       window.selectLiveTab('events');
@@ -836,6 +848,8 @@ try {
     'the old Feature commission-content box has been removed');
   assert.equal(overhaul.calendar, true, 'Events displays a weekly calendar');
   assert.equal(overhaul.commissioned, true, 'general event can be commissioned');
+  assert.equal(overhaul.blockedBeforeDate,true,
+    'event cannot be placed while update release date has not been selected');
   assert.equal(overhaul.moved, true, 'drag/drop schedules the event in the target week');
   assert.ok(overhaul.offers >= 4, 'Promotion contains discounts, bundles and goodwill offers');
   assert.equal(overhaul.created, true, 'offer can be added to a planned version');
