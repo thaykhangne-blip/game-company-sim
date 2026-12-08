@@ -9,7 +9,7 @@ const RESEARCH_BRANCHES = [
     topics: ['roster-expansion', 'roster-tooling', 'character-bonds'] },
   { id: 'live-operations', name: 'Live operations',
     description: 'Build repeatable events and progress toward cooperative content.',
-    topics: ['events', 'event-operations', 'cooperative-operations'] },
+    topics: ['events', 'endgame-operations', 'event-operations', 'cooperative-operations'] },
   { id: 'game-systems', name: 'Game systems and stories',
     description: 'Expand the world, add features and unlock more involved quest and encounter systems.',
     topics: ['world-expansion', 'feature-lab', 'branching-narratives', 'endless-content'] }
