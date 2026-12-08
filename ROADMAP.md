@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.5**  
-**Latest feature update:** End-game Operations (RP-gated challenge rotations, difficulty tuning, release QA and feedback)  
+**Application version:** **v0.10.6**  
+**Latest feature update:** Release Polish scope budget and recurring feature commission fix  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.10.6 — Scope-driven release Polish** | Done | Each new content release has an eight-feature base Polish budget. Every new feature above the threshold reduces projected and published Polish and related satisfaction and sales, while retaining the original creation estimate for comparison. Live package editor previews scope warnings immediately, and Release Planner displays the final projected penalty. Fixed Map Expansion and the other newly added recurring feature buttons to pass their preset IDs, with new commission/regression tests. |
 | **v0.10.5 — End-game Operations** | Done | Unlock through research (55 RP, requires Events); commission an optional per-version challenge rotation (boss gauntlet, wave onslaught, tactical theater, endless ascent). Configure HP, objectives, squads, stage count, affixes, team blessings, roster restrictions and rewards; show estimated clear rates, difficulty complaints, satisfaction and recommended tuning. Integrate development workload, revision rework, release QA, scheduled publication and save migration. Skipped updates preserve the currently live challenge lineup. |
 
 ## Earlier completed
