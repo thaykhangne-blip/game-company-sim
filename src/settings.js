@@ -48,13 +48,17 @@ function settingsScreen() {
     '</div></section><section class="c workspace-panel settings-data"><h3>Save data</h3>' +
     (recoveryStatus() ? '<p class="bad" role="alert">' +
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
+      recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
       'The existing browser save did not load. Automatic saving is paused to protect the original.') + '</p>' : '') +
     '<p class="mu">Save in this browser, export a text backup, or paste an existing backup to continue your game. Import replaces the current game after the save is validated.</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
-    ((hasStoredBackup() || storedSaveText()) ?
+    ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
       '<div class="settings-actions workspace-actions save-recovery-actions">' +
-      '<button class="bt" onclick="exportStoredSave()">Export original browser save</button>' +
+      (storedSaveText() != null ? '<button class="bt" onclick="exportStoredSave()">Export original browser save</button>' : '') +
+      (hasStoredBackup() ? '<button class="bt" onclick="exportStoredSave(\\'backup\\')">Export previous autosave</button>' : '') +
+      (storedSaveText('unreadable') != null ?
+        '<button class="bt" onclick="exportStoredSave(\\'unreadable\\')">Export archived original</button>' : '') +
       (hasStoredBackup() ? '<button class="bt" onclick="restoreStoredBackup()">Restore previous autosave</button>' : '') +
       (recoveryStatus() === 'backup' ?
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
@@ -121,7 +125,9 @@ function exportStoredSave(kind = 'current') {
     field.focus?.();
     field.select?.();
   }
-  settingsMessage('Original stored data selected. Copy it somewhere safe before attempting recovery.');
+  const label = kind === 'backup' ? 'Previous autosave' :
+    kind === 'unreadable' ? 'Archived original' : 'Current browser save';
+  settingsMessage(label + ' selected. Copy the text somewhere safe before attempting recovery.');
   return text;
 }
 function acceptRecoveredSave() {
@@ -142,6 +148,8 @@ function restoreStoredBackup() {
     '<p>Export the current browser data first if you might need it.</p>', [
     ['Cancel', () => {}],
     ['Restore autosave', () => {
+      const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
+        mem: runtime.mem };
       if (!loadSavedBackup()) {
         settingsMessage('The previous autosave failed validation and was not restored.', true);
         return false;
@@ -151,13 +159,27 @@ function restoreStoredBackup() {
       runtime.S.ui ||= {};
       runtime.S.ui.tab = 'settings';
       const persisted = save({ force: true, replace: true });
-      settingsMessage(persisted ? 'Previous autosave restored. Your game is paused.' :
-        'The backup was loaded for this session but cannot be saved safely. Export your game data.', !persisted);
+      if (!persisted) {
+        restorePreviousSession(previous);
+        settingsMessage('Restore could not be written safely. Your previous game remains active, and the backup is unchanged. Export a copy and check browser storage.', true);
+        R(); hud();
+        return false;
+      }
+      settingsMessage('Previous autosave restored. Your game is paused.');
       R(); hud();
     }]
   ], 'config-dialog');
   return true;
 }
+// Failed import/restore/reset must not leave an unsaved replacement active
+// or let a pending in-memory save silently take precedence on next startup.
+function restorePreviousSession(previous) {
+  runtime.S = previous.state;
+  runtime.tab = previous.tab;
+  runtime.saveProtection = runtime.saveProtection || previous.protection || null;
+  runtime.mem = previous.mem || null;
+}
+
 function importSave() {
   const field = $('#settings-save');
   if (field) setSaveDraft(field.value);
@@ -165,6 +187,8 @@ function importSave() {
     settingsMessage('Paste a save backup before importing.', true);
     return false;
   }
+  const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
+    mem: runtime.mem };
   if (!load(saveDraft)) {
     settingsMessage('This backup is not a valid game save. Check the text and try again; your current game is unchanged.', true);
     return false;
@@ -175,10 +199,14 @@ function importSave() {
   runtime.S.ui ||= {};
   runtime.S.ui.tab = 'settings';
   const persisted = save({ force: true, replace: true });
-  settingsMessage(persisted ? 'Backup imported. The simulation is paused; choose a speed when you are ready.' :
-    'Backup imported and paused. Browser storage is unavailable, so keep your backup text.', !persisted);
-  R();
-  hud();
+  if (!persisted) {
+    restorePreviousSession(previous);
+    settingsMessage('Import failed: browser storage could not safely preserve the original. The previous game remains active; keep your backup text and check site storage.', true);
+    R(); hud();
+    return false;
+  }
+  settingsMessage('Backup imported. The simulation is paused; choose a speed when you are ready.');
+  R(); hud();
   return true;
 }
 
@@ -187,17 +215,25 @@ function confirmResetGame() {
     '<p>Your preferences will be kept. This cannot be undone without an exported backup.</p>', [
     ['Cancel', () => {}],
     ['Reset game', () => {
+      const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
+        mem: runtime.mem };
       const preferences = { ...normalizeSettings(runtime.S) };
       setSpeed(0);
       init();
       runtime.S.settings = preferences;
       runtime.tab = 'dev';
       runtime.S.ui = { tab: 'dev', devTab: 'overview', socialTab: 'media' };
-      setSaveDraft('');
       const persisted = saveResetGame();
-      settingsMessage(persisted ? 'Reset complete. A fresh game is saved and autosave is available.' :
-        'Reset could not be saved in browser storage. The original save is still protected. Export your data or check site storage permissions.', !persisted);
-      if (!persisted) runtime.tab = 'settings';
+      if (!persisted) {
+        restorePreviousSession(previous);
+        runtime.tab = 'settings';
+        runtime.S.ui ||= {};
+        runtime.S.ui.tab = 'settings';
+        settingsMessage('Reset could not be saved safely. Your previous session remains active. Export your data and check browser site-storage permissions.', true);
+      } else {
+        setSaveDraft('');
+        settingsMessage('Reset complete. A fresh game is saved and autosave is available.');
+      }
       R();
       hud();
     }]
