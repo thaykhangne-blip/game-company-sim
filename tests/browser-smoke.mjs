@@ -743,7 +743,7 @@ try {
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Bug Fixing','Features','Roster',
-    'Improvements','Cosmetics','Events','Promotion','Banners']);
+    'Improvements','Cosmetics','Events','End-game','Promotion','Banners']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','qa','bugfix']);
   assert.equal(readinessUi.releaseWarning, '!',
