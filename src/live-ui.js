@@ -270,22 +270,23 @@ function eventWorkspace(state) {
         (update.commissionPlanId === active.id ||
           active.contentKeys?.includes('u:' + update.id));
     });
-  const canCommission = prelaunch ? [1,2].includes(state.ph) : canCommissionForRelease(state);
-  const drawer = prelaunch ?
+  const canCommission = canCommissionForRelease(state);
+  const drawer = prelaunch ? (canCommission ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
     '' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
-    eventPresetCards() + '</details>' :
+    eventPresetCards() + '</details>' : '') :
     updatesScreen({ includePlans:false, compact:true, embedded:true, types:['event'], includeFeatures:false });
   return '<section class="c live-content-workspace" data-live-category="events"' +
     (prelaunch ? ' data-development-events="launch"' : '') + '>' +
     '<div class="workspace-header"><div><h3>Events</h3>' +
     '<p class="mu">' + (prelaunch ?
+      state.ph === 2 ? 'Post-production: schedule the events commissioned during production.' :
       'Plan launch events using the same calendar and event formats as Live Operations.' :
       'Choose a ready-made event format. No stage configuration required.') +
-    '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
-    (canCommission ? '' : ' disabled') + '>+ Commission event</button></div>' +
+    '</p></div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
+    (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
     eventCalendarScreen(state) +
     (entries.length ? '<div class="live-work-list">' +
       entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +

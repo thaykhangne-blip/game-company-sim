@@ -376,15 +376,18 @@ test('optional livestream costs money and raises community hype exactly once whe
   assert.equal(result.release.livestream, true);
   assert.ok(result.release.livestreamViewers > 0);
   assert.equal(state.cash, cash - LIVESTREAM_COST);
-  assert.equal(state.posts.length, beforePosts + 1);
-  assert.match(state.posts[0].t, /Crescent Festival/);
-  assert.match(state.posts[0].t, /1\.0\.1/);
+  assert.equal(state.posts.length, beforePosts + 2,
+    'livestream publicity and official release announcement are distinct saved posts');
+  assert.equal(state.posts.filter(post => post.autoKind === 'release').length, 1);
+  const announcement = state.posts.find(post => post.autoKind === 'release');
+  assert.match(announcement.t, /Crescent Festival/);
+  assert.match(announcement.t, /1\.0\.1/);
   assert.equal(state.socialPublicity.hype, 14);
   assert.equal(state.finance.entries.filter(entry => entry.category === 'Live marketing').length, 1);
   assert.equal(state.finance.entries.find(entry => entry.category === 'Live marketing').amount, -LIVESTREAM_COST);
   assert.equal(publishReleasePlan(state, plan.id).ok, false, 'publishing again is rejected');
   assert.equal(state.cash, cash - LIVESTREAM_COST, 'no double spending');
-  assert.equal(state.posts.length, beforePosts + 1, 'no duplicate livestream posts');
+  assert.equal(state.posts.length, beforePosts + 2, 'no duplicate livestream or release announcement posts');
   assert.equal(validReleasePlanningState(state), true);
 });
 
@@ -409,7 +412,8 @@ test('unaffordable livestream blocks publication atomically and can be turned of
   assert.equal(changed.ok, true, changed.error);
   assert.equal(releaseReadiness(state, plan).qaPassed, true, 'changing marketing preference keeps QA passed');
   assert.equal(publishReleasePlan(state, plan.id).ok, true);
-  assert.equal(state.posts.length, 0);
+  assert.equal(state.posts.length, 1, 'publication posts the automatic release announcement without hosting a livestream');
+  assert.equal(state.posts[0].autoKind, 'release');
   assert.equal(state.cash, LIVESTREAM_COST - 1);
 });
 

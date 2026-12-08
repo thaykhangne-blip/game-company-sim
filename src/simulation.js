@@ -20,7 +20,8 @@ import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
-import { generatePost, generateWeeklyConversation, advanceSocialActivity } from './social-model.js';
+import { advanceSocialActivity } from './social-model.js';
+import { refreshSocialTimeline } from './social-ui.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { advanceMarket } from './market-model.js';
@@ -30,8 +31,9 @@ import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './liv
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 
-function news(t){generatePost(runtime.S,t,0,undefined,{system:true})}
-function post(t,s,a){return generatePost(runtime.S,t,s,a,{author:pick(NM)})}
+// Internal simulation notifications no longer clutter the social timeline.
+function news(t){return false}
+function post(t,s,a){return false}
 function work() {
   if (runtime.S.ph < 1) return;
   reconcileReleasePlanning(runtime.S);
@@ -160,23 +162,15 @@ function work() {
     }
   }
 }
+// Player complaints still affect the model, and App Store reviews continue
+// on their original cadence. Only promotional moments become social posts.
 function social(){
- if(runtime.S.ph==2&&runtime.S.mk>0)post('so hyped for '+runtime.S.g.n+', wishlisted!',1);
- if(runtime.S.ph<3)return;
- const rec=ASP.map(a=>[a[0],(runtime.S.q[a[0]]||0)*20]).sort((x,y)=>x[1]-y[1]);
- rec.slice(0,2).forEach(r=>{if(r[1]<65){runtime.S.cmp[r[0]]=(runtime.S.cmp[r[0]]||0)+Math.round(runtime.S.mau/400*(65-r[1])/65)+1;post(BAD[r[0]],-1,r[0])}});
- const b=rec[rec.length-1];if(b[1]>=70)post(GOOD[b[0]],1,b[0]);
- for(const ab of activeBanners(runtime.S)){
-  post(ab.rate<.6?'these banner rates are brutal':'fair rates on this banner, thank you',ab.rate<.6?-1:1);
-  const pool=availableBannerPool(runtime.S,ab),reception=pool.reduce((sum,item)=>sum+rosterImpact(item).satisfaction,0)/(pool.length||1);
-  if(Number.isFinite(ab.startedDay)&&runtime.S.d-ab.startedDay>=7&&Math.abs(reception)>=1){
-   const name=pool.length===1?pool[0].n:(ab.name||'The banner roster');
-   post(esc(name)+(reception>0?' feels well balanced and polished':' needs more combat tuning and polish'),reception>0?1:-1,'roster');
-  }
- }
- generateWeeklyConversation(runtime.S);
- generateWeeklyConversation(runtime.S, 1);
- recordPlayerReview(runtime.S);
+  if(runtime.S.ph!==3)return;
+  const rec=ASP.map(a=>[a[0],(runtime.S.q[a[0]]||0)*20]).sort((a,b)=>a[1]-b[1]);
+  for(const [aspect,quality] of rec.slice(0,2))if(quality<65)
+    runtime.S.cmp[aspect]=(runtime.S.cmp[aspect]||0)+
+      Math.round(runtime.S.mau/400*(65-quality)/65)+1;
+  recordPlayerReview(runtime.S);
 }
 function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
@@ -286,6 +280,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();R()}
+ else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if(runtime.tab === 'finance' && runtime.S.ui?.financeTab === 'live') R();
  if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
  hud()}
@@ -310,7 +305,9 @@ function commissionUpdate(type, featureId, targetId = null) {
   const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
   if (!update || runtime.S.ph !== 3 && !launchEvent)
     error = 'Updates become available after the game goes live.';
-  else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';
+  else if (!canCommissionForRelease(runtime.S)) error = runtime.S.ph === 2 ?
+    'New event commissions are locked in post-production. Schedule existing events instead.' :
+    'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';

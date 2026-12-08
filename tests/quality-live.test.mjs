@@ -92,9 +92,11 @@ test('new user-created production, roster, gacha, launch QA, improvement and upd
   commission('4c');
   assert.equal(state.jobs['r:1'].qualityManaged, true);
   state.items[0].done = 1;
+  state.items.push(...Array.from({length:3},(_,i)=>({id:i+2,t:'5c',r:5,n:'Five '+i,done:1})),
+    ...Array.from({length:4},(_,i)=>({id:i+5,t:'4c',r:4,n:'Four '+i,done:1})));
   state.jobs = {};
   state.q = Object.fromEntries(ASP.map(([key]) => [key, 3]));
-  toPost();
+  assert.equal(toPost(),true);
   assert.equal(state.jobs.qa.qualityManaged, true);
   state.ph = 3;
   assert.equal(commissionUpdate('patch'), true);

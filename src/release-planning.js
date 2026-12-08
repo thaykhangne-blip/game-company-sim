@@ -22,7 +22,10 @@ const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
-const canCommissionForRelease = state => state?.ph !== 3 || !!pendingReleasePlan(state);
+// Production is the final opportunity to expand launch scope. Post-production
+// is reserved for finishing planned work, QA, banners and event scheduling.
+const canCommissionForRelease = state => state?.ph !== 2 &&
+  (state?.ph !== 3 || !!pendingReleasePlan(state));
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
 const bannerChoiceOf = plan => plan?.bannerChoice === null ? null :

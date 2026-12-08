@@ -223,7 +223,7 @@ test('a feature uses four configured stages, locks completed work and cannot be 
 });
 
 test('old live saves can finish active event and hero work without buying new research', t => {
-  const { state } = fixture(t, 2);
+  const { state } = fixture(t, 1);
   commission('4c');
   approveCurrent(state, 'r:1');
   work();

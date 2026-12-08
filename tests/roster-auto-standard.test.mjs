@@ -105,7 +105,7 @@ test('auto-fill selects the mandatory missing rarity then builds underrepresente
 });
 
 test('automatic weapons target missing functions and types and never receive character banner tags', t => {
-  const {state}=prepared(t,2);
+  const {state}=prepared(t,1);
   const result=autoCommissionRosterModel(state,'5w',()=>0);
   assert.equal(result.ok,true,result.error);
   assert.equal(result.item.t,'5w');

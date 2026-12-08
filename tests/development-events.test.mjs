@@ -77,8 +77,8 @@ test('Launch Event commissions cost real money and use managed approved stages w
   assert.equal(load(JSON.stringify(state)),true,'pre-launch event pipeline survives save/reload');
 });
 
-test('Launch flagship limit blocks duplicate spending while General events remain unlimited', t => {
-  const { state } = prelaunch(t,2);
+test('Production flagship limit blocks duplicate spending while General events remain unlimited', t => {
+  const { state } = prelaunch(t,1);
   assert.equal(commissionUpdate('event','headline-story'),true);
   const before=state.cash;
   assert.equal(commissionUpdate('event','world-festival'),false);
@@ -127,11 +127,12 @@ test('Event date controls are locked during Production and until a launch date i
 });
 
 test('Prelaunch manual week placement, removal and advisor schedule use the shared saved calendar', t => {
-  const { state } = prelaunch(t,2);
-  state.lw=15; // actual first event cannot precede the planned initial game launch
+  const { state } = prelaunch(t,1);
   assert.equal(commissionUpdate('event','headline-story'),true);
   assert.equal(commissionUpdate('event','combat'),true);
   assert.equal(commissionUpdate('event','login'),true);
+  state.ph=2;
+  state.lw=15; // commissioning is frozen but previously created events can be scheduled
   const ids=state.updates.map(item=>item.id);
   assert.equal(setEventWeek(state,ids[0],14).ok,false,'must wait for launch');
   assert.equal(setEventWeek(state,ids[0],15).ok,true);
@@ -154,9 +155,10 @@ test('Prelaunch manual week placement, removal and advisor schedule use the shar
 });
 
 test('launch activities remain inactive before publication and shift with delayed launch', t => {
-  const { state }=prelaunch(t,2);
-  state.lw=14;
+  const { state }=prelaunch(t,1);
   assert.equal(commissionUpdate('event','headline-story'),true);
+  state.ph=2;
+  state.lw=14;
   const update=state.updates[0], id=update.id;
   assert.equal(setEventWeek(state,id,14).ok,true);
   // Production finishes before the game ships; no audience or update is created yet.
@@ -232,12 +234,13 @@ test('postlaunch event commissioning continues to need research and a release pl
 
 
 test('post-production flags only commissioned launch events lacking scheduled dates', t => {
-  const { state, fields } = prelaunch(t,2);
-  state.lw = 14;
-  assert.equal(postProductionAttention(state).events, '', 'optional events should not generate a warning');
-  assert.doesNotMatch(developmentNav(), /Events<span class="pending-design-mark"/);
+  const { state, fields } = prelaunch(t,1);
   assert.equal(commissionUpdate('event','login'), true);
   assert.equal(commissionUpdate('event','casual'), true);
+  state.ph=2;
+  state.lw = 14;
+  assert.match(postProductionAttention(state).events, /2 commissioned launch events/);
+  assert.match(developmentNav(), /Events<span class="pending-design-mark"/);
   assert.match(postProductionAttention(state).events, /2 commissioned launch events/);
   state.ui.devTab = 'overview';
   R();

@@ -13,8 +13,7 @@ function socialScreen() {
   const active = SOCIAL_TABS.some(([key]) => key === state.ui?.socialTab) ?
     state.ui.socialTab : 'media';
   return '<header class="workspace-header"><div><h2>📱 Social</h2>' +
-    '<p class="mu">Follow your community, read player reviews and check version history, ' +
-      'and see how critics rate your game.</p></div></header>' +
+    '<p class="mu">Announcements, player reviews and critic scores.</p></div></header>' +
     '<nav class="subnav" aria-label="Social views">' +
       SOCIAL_TABS.map(([key, label]) => '<button id="social-tab-' + key +
         '" class="bt subnav-button' + (key === active ? ' on' : '') + '"' +
@@ -24,4 +23,20 @@ function socialScreen() {
     active + '">' + (active === 'reviews' ? storePage(state) :
       active === 'critics' ? criticPage(state) : socialTimeline(state)) + '</div>';
 }
-export { SOCIAL_TABS, socialScreen };
+// Update the visible Social panel every simulated day without navigating away.
+// Preserve scroll positions when the feed receives new posts.
+function refreshSocialTimeline(state = runtime.S) {
+  if (!state || runtime.tab !== 'social' || state.ui?.socialTab !== 'media') return false;
+  const panel = document.querySelector?.('#social-panel');
+  if (!panel) return false;
+  const main = document.querySelector?.('#main');
+  const oldBody = panel.querySelector?.('.x-main');
+  const outerScroll = main?.scrollTop, panelScroll = panel.scrollTop, bodyScroll = oldBody?.scrollTop;
+  panel.innerHTML = socialTimeline(state);
+  if (main && Number.isFinite(outerScroll)) main.scrollTop = outerScroll;
+  if (Number.isFinite(panelScroll)) panel.scrollTop = panelScroll;
+  const newBody = panel.querySelector?.('.x-main');
+  if (newBody && Number.isFinite(bodyScroll)) newBody.scrollTop = bodyScroll;
+  return true;
+}
+export { SOCIAL_TABS, socialScreen, refreshSocialTimeline };
