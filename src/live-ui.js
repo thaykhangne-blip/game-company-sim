@@ -428,7 +428,7 @@ function liveScreen() {
         '</button>';
     }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    helpTip('Commission content, prepare releases, and manage live operations.') + '</div>' +
+    helpTip('Plan releases, develop features, and manage the live game.') + '</div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
