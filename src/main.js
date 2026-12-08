@@ -15,6 +15,7 @@ import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump } from './advisor-chat-view.js';
 import { openLiveProject } from './live-ui.js';
 import { toggleBugFixAssignment } from './live-bugfixes-ui.js';
+import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
 import { createLivePromotion, removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
@@ -45,7 +46,7 @@ function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
-Object.assign(window,{commissionCosmeticPreset,toggleBugFixAssignment});
+Object.assign(window,{commissionCosmeticPreset,toggleBugFixAssignment,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
