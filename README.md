@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.1-7658ed)
+![Version](https://img.shields.io/badge/version-v0.11.2-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.1** |
+| **Application version** | **v0.11.2** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.1).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.2).
 
 ## Features
 
@@ -59,7 +59,9 @@ Serve the files over HTTP because the game uses JavaScript modules. There is **n
 
 Progress is stored in your **current browser and site origin**, not in GitHub or a cloud account. Use **Settings → Save data → Export backup** to keep an external copy before switching devices or clearing browser data.
 
-The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) prevents unreadable saves from being silently overwritten, retains a previous autosave, and provides recovery options. It cannot recreate saves overwritten before the protection was introduced.
+The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) and **v0.11.2 recovery audit** prevent unreadable saves from being silently overwritten, retain a previous autosave, and provide recovery options. An inaccessible browser storage area is **not** treated as an empty game; autosave and destructive reset stay blocked until access is restored. If the primary save is unreadable, a valid previous autosave is loaded **read-only** until you explicitly accept it.
+
+In **Settings → Save data**, export the current browser save, previous autosave, or archived original if present, before attempting restoration or reset. Import and backup restoration must safely archive the old primary and finish saving before replacing the running session; a storage failure leaves the previous game active. Confirmed reset writes and verifies a fresh save. The save key remains `gachaTycoon080` for compatibility. The application does not provide cloud sync, cannot recover files erased outside the game, and cannot bypass browser storage quota or permissions. Keep an external backup for long-running studios.
 
 ## Development and tests
 
