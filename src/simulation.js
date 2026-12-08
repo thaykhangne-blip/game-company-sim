@@ -102,7 +102,7 @@ function work() {
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
-      if (result.ok) news('✔ Release QA passed. Time paused: choose a banner lineup (or No banners) and schedule publication in Live Operations → Release Planner.');
+      if (result.ok) news('✔ Release QA passed. Time paused: choose a banner lineup (or No banners) and schedule every packaged event in Live Operations → Events before publication.');
       continue;
     }
     if (!qualityJobReady(job)) continue;
