@@ -40,6 +40,7 @@ import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
+import { chooseAutoRosterType, previewAutoRoster, autoCommissionRosterModel } from './roster-auto.js';
 import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandardBannerNeedsAttention } from './banners.js';
 
 function stageView(job, key) {
@@ -264,17 +265,73 @@ function invCard(aspectKey) {
         '<span>' + (level[1] ? $f(developmentCost(runtime.S, level[1])) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
     '<p class="mu">Total game investment: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
 }
+function autoCommissionRoster(request = 'auto') {
+  const result = autoCommissionRosterModel(runtime.S, request);
+  runtime.S.ui ||= {};
+  runtime.S.ui.rosterAutoNotice = result.ok ?
+    'Created ' + result.item.n + ' · ' + result.type[0] + '★ ' +
+    (result.type.endsWith('w') ? 'weapon' : 'Standard character') +
+    ' · production stages approved; work and QA remain required.' : result.error;
+  runtime.S.ui.rosterAutoError = !result.ok;
+  R(); hud();
+  return result.ok;
+}
 function rosterCtl(kind = null) {
-  const allowed = (runtime.S.ph !== 3 || canDevelopLive(runtime.S, 'roster')) && canCommissionForRelease(runtime.S);
+  const state = runtime.S, live = state.ph === 3;
+  const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state);
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  return (!canCommissionForRelease(runtime.S) ? '<div class="workspace-notice"><b>Plan an update first</b><p>Create a new update in Overview before commissioning characters or weapons.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
-    !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') + ' required</b><p>Unlock new live characters and weapons in HR → Research for ' + (research?.cost || 20) + ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '') +
-    Object.keys(RO).filter(type => kind === null || kind === (type[1] === 'c' ? 'character' : 'weapon')).map(type => {
-      const option = RO[type], count = runtime.S.items.filter(item => item.t === type).length;
-      return '<div class="roster-commission-row"><div><b>' + option[0] + '</b><small class="mu">' + count + ' in roster · ' + option[3] + ' base work points</small></div><div>' +
-        '<button class="bt" onclick="delItem(\'' + type + '\')" aria-label="Remove one ' + option[0] + '" ' + (runtime.S.ph || !count ? 'disabled' : '') + '>−</button>' +
-        '<button class="bt" onclick="addItem(\'' + type + '\')" ' + (!allowed || runtime.S.cash < option[2] ? 'disabled' : '') + '>+ Commission · ' + $f(option[2]) + '</button></div></div>';
-    }).join('');
+  const notice = !canCommissionForRelease(state) ?
+    '<div class="workspace-notice"><b>Plan an update first</b><p>Create a new update in Overview before commissioning characters or weapons.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
+    !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
+    ' required</b><p>Unlock live roster expansion in HR → Research for ' + (research?.cost || 20) +
+    ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '';
+  return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
+    const types = Object.keys(RO).filter(type => +type[0] === rarity &&
+      (kind == null || kind === (type.endsWith('w') ? 'weapon' : 'character')));
+    if (!types.length) return '';
+    return '<section class="roster-rarity-group rarity-' + rarity + '" data-roster-rarity="' + rarity + '">' +
+      '<div class="roster-rarity-heading"><span class="roster-rarity-emblem">' +
+      (rarity === 5 ? '✦ ✦ ✦ ✦ ✦' : '★ ★ ★ ★') +
+      '</span><div><b>' + rarity + '★ roster</b><small>' +
+      (rarity === 5 ? 'Premium rarity · higher production investment' : 'Core rarity · accessible production') +
+      '</small></div></div><div class="roster-rarity-options">' +
+      types.map(type => {
+        const option = RO[type], count = state.items.filter(item => item.t === type).length;
+        const basePrice = developmentCost(state, option[2]), auto = previewAutoRoster(state, type);
+        return '<article class="roster-commission-row roster-choice-card" data-roster-choice="' + type +
+          '"><div class="roster-choice-details"><span class="roster-choice-icon" aria-hidden="true">' +
+          (type.endsWith('w') ? '⚔️' : '👤') + '</span><div><b>' + esc(option[0]) +
+          '</b><small class="mu">' + count + ' commissioned · ' + option[3] +
+          ' base work points</small></div></div><div class="roster-choice-actions">' +
+          '<button class="bt roster-remove-button" onclick="delItem(\'' + type +
+          '\')" aria-label="Remove one ' + esc(option[0]) + '" ' +
+          (state.ph || !count ? 'disabled' : '') + '>−</button>' +
+          '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
+          (!allowed || state.cash < basePrice ? 'disabled' : '') +
+          '>Customize · ' + $f(basePrice) + '+</button>' +
+          (!live ? '<button class="bt roster-auto-button" onclick="autoCommissionRoster(\'' + type +
+          '\')" ' + (!auto.ok ? 'disabled' : '') +
+          ' aria-label="Auto-create Standard ' + esc(option[0]) +
+          ' to fill missing roster roles and categories">✦ Auto-create</button>' : '') +
+          '</div></article>';
+      }).join('') + '</div></section>';
+  }).join('') + '</div>';
+}
+function rosterCreationPanel() {
+  const state = runtime.S, live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
+  const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
+  return '<section class="c development-roster-create roster-creation-shared">' +
+    '<div class="workspace-header"><div><h3>Create roster</h3><p class="mu">' +
+    (live ? 'Commission new characters and weapons for your next live update.' :
+      'Customize a commission or instantly create a Standard member to fill roster gaps.') +
+    '</p></div>' + (!live ? '<button class="bt on roster-auto-next" onclick="autoCommissionRoster(\'auto\')"' +
+    (!auto?.ok ? ' disabled' : '') + '>✦ Auto-fill next gap' +
+    (next ? ' · ' + next[0] + '★ ' + (next.endsWith('w') ? 'weapon' : 'character') : '') +
+    '</button>' : '') + '</div>' +
+    (notice && !live ? '<p class="' + (state.ui?.rosterAutoError ? 'bad' : 'ok') +
+      ' roster-auto-notice" role="status">' + esc(notice) + '</p>' : '') +
+    (!live ? '<p class="mu roster-auto-help">Auto-create immediately commissions an original Standard character or regular weapon with balanced, preapproved stages. It targets the least-covered roles and categories; production fees and QA still apply.</p>' : '') +
+    '<div class="roster-commission-list">' + rosterCtl() + '</div></section>';
 }
 function liveWorkspace(){return updatesScreen()}
 function aspectContent(aspect) {
@@ -670,17 +727,18 @@ function liveRosterScreen() {
   const published = (state.items || []).filter(item => item.done && !item.releasePending);
   const characters = active.filter(item => item.t?.[1] === 'c');
   const weapons = active.filter(item => item.t?.[1] === 'w');
-  return '<section class="c"><div class="workspace-header"><div><h3>Character &amp; weapon studio</h3>' +
-    '<p class="mu">Commission characters and signature weapons, finish their stages, then package completed work into a release.</p></div>' +
+  const list = '<section class="c development-roster-list"><div class="workspace-header"><h3>Roster</h3>' +
     '<span class="research-status">' + active.length + ' active · ' + published.length + ' released</span></div>' +
     '<div class="workspace-stats"><div><span>Characters in pipeline</span><strong>' + characters.length +
     '</strong></div><div><span>Weapons in pipeline</span><strong>' + weapons.length +
     '</strong></div><div><span>Awaiting release</span><strong>' + active.filter(item => item.releasePending).length +
-    '</strong></div></div><div class="roster-commission-list">' + rosterCtl() + '</div></section>' +
-    '<section class="c"><h3>Active roster development</h3>' +
+    '</strong></div></div>' +
     (active.length ? '<div class="g roster-grid">' +
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
-      '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') + '</section>' +
+      '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
+    '</section>';
+  return rosterCreationPanel() +
+    '<div class="development-roster-columns">' + rosterCompositionCard() + list + '</div>' +
     '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
     published.length + ')</summary>' + (published.length ?
       '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :
@@ -713,10 +771,7 @@ live:liveScreen,
     const ready = items.filter(item => item.done).length;
     const planned = items.length - ready;
     const launch = launchRosterStatus(state);
-    const create = '<section class="c development-roster-create">' +
-      '<div class="workspace-header"><div><h3>Create roster</h3>' +
-        '<p class="mu">Choose a character or weapon to develop.</p></div></div>' +
-      rosterCtl() + '</section>';
+    const create = rosterCreationPanel();
     const roster = '<section class="c development-roster-list">' +
       '<div class="workspace-header"><h3>Roster</h3>' +
         '<span class="research-status">' + ready + ' ready · ' + planned + ' planned</span></div>' +
@@ -855,4 +910,4 @@ setNavigationRenderer(() => {
   if (main) main.scrollTop = 0;
 });
 
-export { stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
+export { autoCommissionRoster, rosterCreationPanel, stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
