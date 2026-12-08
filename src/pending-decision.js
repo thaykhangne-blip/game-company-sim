@@ -1,5 +1,6 @@
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness } from './release-planning.js';
+import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision } from './release-scope.js';
 
 function pendingDecision(state) {
@@ -22,6 +23,11 @@ function pendingDecision(state) {
   }
   if (state.ph === 3) {
     const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];
+    const needsPlan=plans.find(plan=>['draft','qa','ready'].includes(plan?.status)&&
+      checkpointRequired(plan)&&!checkpointReady(plan));
+    if(needsPlan)return {kind:'major-planning',area:'releases',
+      message:'Finish the mandatory 2.0 / 3.0 checkpoint plan for '+(needsPlan.name||'this update')+
+        ' in Live Operations → Release Planner before production can begin.'};
     // A major x.0 version may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
