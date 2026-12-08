@@ -43,7 +43,7 @@ function roleCards(summary) {
       const employed = summary.counts[role.id] || 0;
       const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : Math.max(1, summary.roleLimit);
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
-      const impact = role.production ? count(summary.capacity[role.id], 2) + ' base pts/week · ' +
+      const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week (base) · ' +
     count(liveUpdateRoleCapacity({ ...state, ph: 3 }, role.id), 2) + ' Live pts/week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
         role.id === 'advisor' ? (employed ?
@@ -66,7 +66,7 @@ function roleCards(summary) {
 
 function employeeContribution(employee) {
   const factor = employee.training ? .5 : 1;
-  if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' base work points / week · Live sprints gain team synergy';
+  if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' work points / week (base) · Live sprints gain team synergy';
   if (employee.role === 'ops') return count(2 * employee.skill * factor, 2) + '% server-cost saving before team cap';
   if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
     (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');
