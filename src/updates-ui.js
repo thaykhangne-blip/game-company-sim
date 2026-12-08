@@ -68,13 +68,13 @@ function featureCards() {
           recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
             'Available';
       const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost &&
-        (plan.updateKind!=='hotfix'||type==='patch') && !repeated.length;
+        (plan.updateKind!=='hotfix'||type==='patch') && (type!=='feature'||!repeated.length);
       const action = existing ? '<span class="mu">' +
         (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
         '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
         (recurring ? '' : ',\'' + esc(feature.id) + '\'') + ')"' +
         (enabled ? '' : ' disabled') + '>' +
-        (recurring && repeated.length ? 'Commissioned' : 'Develop') + '</button>' +
+        (recurring && repeated.length ? type==='feature'?'Commissioned':'Develop another' : 'Develop') + '</button>' +
         (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
           'onclick="selectTrainingTab(\'research\')">Research</button>' : '');
       return '<tr data-live-feature="' + esc(feature.id) + '"' +

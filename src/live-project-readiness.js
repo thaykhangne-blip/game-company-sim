@@ -6,8 +6,6 @@ import { reportedBugList } from './live-bugfixes.js';
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
 const CATEGORY = [
-  { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
-    detail: 'Fix player-reported technical problems' },
   { id: 'features', label: 'New Features', icon: '🛠️',
     detail: 'Patches, new features and story chapters' },
   { id: 'roster', label: 'New Characters & Weapons', icon: '🧑‍🎤',
@@ -19,7 +17,9 @@ const CATEGORY = [
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
-    detail: 'Test the combined package before release' }
+    detail: 'Test the combined package before release' },
+  { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
+    detail: 'Fix player-reported technical problems' },
 ];
 
 const safe = value => Number.isFinite(value) ? value : 0;
