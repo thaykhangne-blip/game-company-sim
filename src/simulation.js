@@ -31,6 +31,7 @@ import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './liv
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 import { advanceEndgameDay } from './live-endgame.js';
+import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -179,12 +180,14 @@ function live() {
   const playerResponse = gachaPlayerResponse(runtime.S);
   const pressure = livePressure(runtime.S);
   const endgame = advanceEndgameDay(runtime.S);
+  const lifecycle = liveOperationsPressure(runtime.S);
   const banners = activeBanners(runtime.S);
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
   const composition = rosterComposition(runtime.S);
-  const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) * pressure.polishRevenueMultiplier;
+  const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) *
+    pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier;
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
@@ -213,7 +216,7 @@ function live() {
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
   const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier * pressure.polishRevenueMultiplier *
-    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier });
+    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);
@@ -231,13 +234,16 @@ function live() {
   recordCashChange(runtime.S, revenue, 'Sales');
   runtime.S.wr += revenue;
   const organic = ((1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
-    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) * pressure.acquisitionMultiplier;
-  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier * endgame.churnMultiplier;
+    (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) *
+    pressure.acquisitionMultiplier * lifecycle.acquisitionMultiplier;
+  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) *
+    pressure.churnMultiplier * endgame.churnMultiplier * lifecycle.churnMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + (organic * (1 + eventAcquisitionBonus(runtime.S)) +
     liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta);
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta +
+    composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta + lifecycle.satisfactionDelta);
   runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
 }
 function week(){
@@ -245,14 +251,19 @@ function week(){
  runtime.S.lastProcessedWeek=wk();
  const k=pay(), effects=staffEffects(runtime.S);
  const payroll=staffPayroll(runtime.S), facility=effects.facilityUpkeep;
- const servers=k-payroll-facility;
+ const service=runtime.S.ph===3 ? weeklyLiveOperationsCost(runtime.S)*effects.serverCostMultiplier : 0;
+ const servers=Math.max(0,k-payroll-facility-service);
  runtime.S.cash-=payroll;
  recordFinance(runtime.S,-payroll,'expense','Payroll','Weekly employee salaries');
  runtime.S.cash-=facility;
  recordFinance(runtime.S,-facility,'expense','Facilities','Weekly studio facility upkeep');
  runtime.S.cash-=servers;
  recordFinance(runtime.S,-servers,'expense','Servers','Weekly online game hosting');
- recordCashChange(runtime.S,-k,'Payroll and servers');
+ if(service>0){
+   runtime.S.cash-=service;
+   recordFinance(runtime.S,-service,'expense','Live service operations','Weekly support, content maintenance and platform services');
+ }
+ recordCashChange(runtime.S,-k,'Payroll, hosting and operations');
  accrueFinanceInterest(runtime.S);
  runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training
