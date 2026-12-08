@@ -49,7 +49,8 @@ function reportedBugList(state) {
 // an Engineering production job and starts its actual work.
 function shortlistedBugIds(state) {
   return Array.isArray(state?.ui?.bugFixCandidates) ?
-    state.ui.bugFixCandidates.filter(validId) : [];
+    state.ui.bugFixCandidates.filter(id => validId(id) &&
+      Number.isSafeInteger(issueOf(state,id)?.observedDay)) : [];
 }
 function shortlistBugFix(state, id, selected) {
   if (state?.ph !== 3 || !validId(id) || typeof selected !== 'boolean')
