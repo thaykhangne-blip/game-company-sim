@@ -76,8 +76,11 @@ function quoteLiveShopPack(state, input = {}, id = null) {
   const nextId = !existing ? shop.nextId : null;
   if (!existing && (!Number.isSafeInteger(nextId) || nextId < 1 || nextId > 999999999))
     return { ok:false,error:'No more shop pack IDs are available.' };
+  const currentPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status));
   const pack = { id:existing?.id || 'custom-'+nextId, name, priceCents, units,
-    enabled:input.enabled, source:'live', rewards:rewardQuote.rewards };
+    enabled:input.enabled, source:'live', rewards:rewardQuote.rewards,
+    ...(existing?.createdPlanId ? {createdPlanId:existing.createdPlanId} :
+      currentPlan?.updateKind==='major' ? {createdPlanId:currentPlan.id} : {}) };
   const candidate = { version:2, nextId:existing ? shop.nextId : nextId+1,
     packs: existing ? shop.packs.map(other => other.id === id ? pack : other) :
       [...shop.packs,pack] };

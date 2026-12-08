@@ -3,6 +3,8 @@
 import { canonicalDesign, stageDesignKey } from './design.js';
 import { rosterImpact } from './roster-production.js';
 import { releasePolish } from './update-timing.js';
+import { majorScopeStatus } from './release-scope.js';
+import { plannedBugIds } from './live-bugfixes.js';
 
 const round = value => Number(value.toFixed(2));
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -59,6 +61,7 @@ function releaseSatisfaction(state, plan, entries) {
     }
   }
   const polish = Number.isSafeInteger(plan?.createdWeek) ? releasePolish(state, plan) : null;
+  const major = majorScopeStatus(state,plan);
   const factors = {
     content: round((plan?.updateKind === 'major' ? .8 : .55) + 1.4 * Math.sqrt(weight)),
     aspects: round(aspectCount ? clamp((aspectTotal / aspectCount - 3) * .45, -.9, .9) : 0),
@@ -67,9 +70,13 @@ function releaseSatisfaction(state, plan, entries) {
     qa: round((plan?.qa?.status === 'passed' ? .3 : 0) +
       (testCount ? clamp(testTotal / testCount * .14, -.16, .16) : 0)),
     variety: round(Math.min(3, Math.max(0, types.size - 1)) * .16),
-    ...(polish ? { polish: polish.satisfaction } : {})
+    ...(polish ? { polish: polish.satisfaction } : {}),
+    ...(major.required ? {scope:Number((-major.featureDeficit*.48+
+      Math.min(1.3,Math.max(0,major.counts.features-8)*.18)).toFixed(2))} : {}),
+    ...(plannedBugIds(plan).length ? {bugs:Number(Math.min(2.4,plannedBugIds(plan).length*.65).toFixed(2))} : {})
   };
-  const potential = types.size ? round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), -7, 8)) : 0;
+  const potential = types.size || plannedBugIds(plan).length ?
+    round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), -7, 8)) : 0;
   const current = clamp(finite(state?.sat) ? state.sat : 0, 0, 100);
   return { potential, gain: round(clamp(potential, -current, 100 - current)), factors };
 }
