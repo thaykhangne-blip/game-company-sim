@@ -8,6 +8,7 @@ import { hire, pay, setMk, launchGame, currentStage } from '../src/development.j
 import { tick, live, commissionUpdate as rawCommissionUpdate } from '../src/simulation.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { saveBanner } from '../src/banners.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
 import { unlockResearch } from '../src/research.js';
 import { RELEASE_REWARDS } from '../src/releases.js';
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
@@ -185,6 +186,9 @@ test('four planned releases sustain a constrained live studio through real payro
     const scheduled = saveReleasePlan(state, { name: drafted.plan.name, notes: drafted.plan.notes,
       contentKeys: [...drafted.plan.contentKeys], bannerChoice: false, targetWeek: wk() + 1 }, planId);
     assert.equal(scheduled.ok, true, scheduled.error);
+    if (type === 'event') assert.equal(
+      setEventWeek(state, updateId, scheduled.plan.targetWeek).ok, true,
+      'post-QA event must be explicitly placed on the calendar');
     waitFor(() => wk() >= runtime.S.releasePlans.find(plan => plan.id === planId).targetWeek, 'scheduled release date');
     state = runtime.S;
     assert.equal(state.research.points, pointsBefore, 'QA completion does not award research');

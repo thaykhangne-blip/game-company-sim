@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { work } from '../../src/simulation.js';
+import { setEventWeek } from '../../src/live-event-calendar.js';
 import { availableReleaseContent, saveReleasePlan, startReleaseQA, publishReleasePlan, pendingReleasePlan } from '../../src/release-planning.js';
 import { savePlannedRelease } from './planned-live-work.mjs';
 
@@ -20,6 +21,10 @@ function publishReadyContent(state, jobKey) {
     contentKeys: [...plan.contentKeys], bannerChoice: false,
     targetWeek: Math.floor(state.d / 7) + 1 }, plan.id);
   assert.equal(setup.ok, true, setup.error);
+  const publishedWeek = Math.floor(state.d / 7) + 1;
+  for (const update of (state.updates || []).filter(row =>
+    row.type === 'event' && plan.contentKeys.includes('u:' + row.id)))
+    assert.equal(setEventWeek(state, update.id, publishedWeek).ok, true);
   const shipped = publishReleasePlan(state, plan.id);
   assert.equal(shipped.ok, true, shipped.error);
   return plan;

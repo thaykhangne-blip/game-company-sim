@@ -15,7 +15,6 @@ import { liveOperationsPressure } from './live-operations-balance.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
-import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
@@ -23,7 +22,7 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
+const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
@@ -35,7 +34,7 @@ function liveAlerts(state) {
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Schedule repairs in Bug Fixing.', route: 'bugfix', priority: 'attention' });
+    detail: 'Neglected bugs compound dissatisfaction. Choose repairs in Release Planner → Edit package.', route: 'releases', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
     route: 'banners', priority: 'attention' });
@@ -386,8 +385,8 @@ function openLiveProject(action, id = 0, type = '') {
     return true;
   };
   if (action === 'category') {
-    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'bugfix'].includes(category)) return false;
+    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'releases' })[type] || type;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'releases'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
@@ -464,7 +463,6 @@ function liveScreen() {
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
-    selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'endgame' ? endgameScreen(state) :
     selected === 'promotions' ? livePromotionsScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :

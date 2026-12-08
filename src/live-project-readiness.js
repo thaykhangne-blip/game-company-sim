@@ -22,8 +22,6 @@ const CATEGORY = [
     detail: 'Limited-time player activities' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
     detail: 'Test the combined package before release' },
-  { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
-    detail: 'Fix player-reported technical problems' },
 ];
 
 const safe = value => Number.isFinite(value) ? value : 0;
@@ -44,13 +42,6 @@ function liveProjectReadiness(state) {
     status: 'No active work', count: 0, pending: 0, scopeMissing: [] }));
   const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
   if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
-  const issues=reportedBugList(state).filter(issue=>issue.observed);
-  for(const issue of issues)groups.bugfix.push({
-    key:'bugfix:'+issue.id,name:issue.title,category:'bugfix',id:issue.id,type:'bugfix',
-    percent:issue.work?Math.min(100,Math.round(issue.progress/issue.work*100)):0,
-    status:issue.ready?'Ready for QA':issue.planId?'In progress':'Awaiting assignment',
-    pending:issue.priority==='Critical'&&!issue.planId
-  });
   for (const update of state.updates || []) {
     // Pre-launch event commissions belong to the original game, not the
     // next release package's Production Readiness ring.
@@ -134,7 +125,7 @@ function liveAttentionTabs(state) {
   }
   if(reportedBugList(state).some(issue=>issue.observed &&
       ['Critical','High'].includes(issue.priority)&&!issue.planId))
-    add('bugfix','High-priority player reports await repairs');
+    add('releases','High-priority player reports await selection in Edit package');
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
     const readiness = releaseReadiness(state, plan);
@@ -146,7 +137,7 @@ function liveAttentionTabs(state) {
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
     if(readiness.bugIds?.length&&!readiness.bugsReady)
-      add('bugfix',name+': complete selected bug fixes');
+      add('releases',name+': complete packaged bug fixes before Release QA');
     if(readiness.majorScope?.required&&!readiness.scopeReady)
       add('releases',name+': major-version content checklist incomplete');
     for(const requirement of majorScopeDecision(state,plan,readiness) || [])
@@ -161,6 +152,11 @@ function liveAttentionTabs(state) {
         add('banners', name + ': complete and link its banner lineup');
       if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
         add('releases', name + ': set the release week');
+      if (!readiness.eventsReady) {
+        add('events', name + ': schedule ' + readiness.eventSchedule.missing.length +
+          ' packaged event(s) before publication');
+        add('releases', name + ': finish event calendar after Release QA');
+      }
       if (plan.autoPublishError)
         add('releases', name + ': ' + plan.autoPublishError);
     }

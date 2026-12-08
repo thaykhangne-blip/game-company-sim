@@ -4,7 +4,9 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { LIVE_FEATURES } from '../src/config.js';
 import { reportedBugList,bugKey } from '../src/live-bugfixes.js';
-import { bugFixingScreen } from '../src/live-bugfixes-ui.js';
+import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
+import { normalizeNavigation } from '../src/navigation.js';
 import { majorScopeStatus,REQUIREMENTS } from '../src/release-scope.js';
 import { criticReview, CRITIC_OUTLETS } from '../src/critic-model.js';
 import { commissionUpdate } from '../src/simulation.js';
@@ -32,15 +34,11 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
   assert.equal(listed.length,3);
   assert.equal(listed[0].id,1);
   assert.ok(listed[0].score>listed[1].score);
-  const html=bugFixingScreen(state);
-  assert.match(html,/data-live-bug-fixing="true"/);
-  assert.match(html,/<th>Actions<\/th>/);
-  assert.match(html,/Work this update/);
-  assert.match(html,/Not assigned/);
-  assert.match(html,/Game crashes/);
-  assert.match(html,/Interface defects/);
-  assert.doesNotMatch(html,/Connection failures/,'undiscovered issues cannot be reported as player feedback');
-  assert.ok(html.indexOf('Game crashes')<html.indexOf('Interface defects'));
+  assert.ok(!LIVE_TABS.some(([id])=>id==='bugfix'),'bug assignment has moved to Edit package');
+  assert.doesNotMatch(liveScreen(),/data-live-bug-fixing|>Bug Fixing<\/button>/);
+  assert.ok(listed.find(issue=>issue.id===3).observed===false,
+    'undiscovered issues remain excluded from package selection');
+  assert.equal(listed.filter(issue=>issue.observed).length,2);
   assert.deepEqual(state.liveHealth.issues,[
     {id:1,type:'crashes',severity:3,introducedDay:62,observedDay:63},
     {id:2,type:'interface',severity:1,introducedDay:67,observedDay:69},
@@ -56,10 +54,10 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
   const job=state.jobs[bugKey(1)];
   assert.ok(job&&job.roles.includes('eng'));
-  const queued=bugFixingScreen(state);
-  assert.match(queued,/In this update/);
-  assert.match(queued,/Remove from queue/);
-  assert.match(queued,/data-bug-id="1"/);
+  const queued=releasePlannerScreen();
+  assert.match(queued,/data-release-bug-count="1"/);
+  assert.match(queued,/Edit package/);
+  assert.doesNotMatch(queued,/Work this update|Remove from queue/);
   assert.equal(releaseReadiness(state,plan).contentReady,false);
   job.prog=job.need;
   assert.equal(releaseReadiness(state,plan).contentReady,true);
@@ -183,4 +181,13 @@ test('recurring gear and map content can be commissioned again in later updates,
   assert.equal(state.updates.filter(u=>u.featureId==='map-expansion').length,2);
   assert.notEqual(state.updates.at(-1).commissionPlanId,first.id);
   assert.ok(LIVE_FEATURES.filter(f=>f.recurring).length>=10);
+});
+
+test('saved Bug Fixing tab migrates to Release Planner instead of showing obsolete table',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.tab='live';
+  state.ui.liveTab='bugfix';
+  normalizeNavigation(state);
+  assert.equal(state.ui.liveTab,'releases');
+  assert.doesNotMatch(liveScreen(),/data-live-bug-fixing/);
 });

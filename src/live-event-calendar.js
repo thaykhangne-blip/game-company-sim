@@ -65,6 +65,21 @@ function eventRows(state) {
 function assignedFlagships(state, planId) {
   return eventRows(state).filter(row => row.plan.id === planId && row.category === 'flagship');
 }
+// Final post-QA release setup must explicitly date every event included in
+// this version's package. Unpackaged commissions never block publication.
+// Old or past-due dates are not silently moved into a released event calendar.
+function releaseEventScheduleStatus(state, plan) {
+  const included = (plan?.contentKeys || []).filter(key => /^u:[1-9]\d*$/.test(key));
+  const events = included.map(key => (state?.updates || []).find(update =>
+    update.id === Number(key.slice(2)) && update.type === 'event')).filter(Boolean);
+  const earliest = Math.max(currentWeek(state), positive(plan?.targetWeek) ? plan.targetWeek : 0);
+  const missing = events.filter(update => !positive(update.eventStartWeek) ||
+    update.eventStartWeek < earliest);
+  return { ready: missing.length === 0, count: events.length,
+    scheduled: events.length - missing.length,
+    missing: missing.map(update => ({ id: update.id, name: update.name })) };
+}
+
 function eventSchedule(state, updateId) {
   const row = eventRows(state).find(row => row.update.id === updateId);
   if (!row) return { ok: false, error: 'Event or release plan not found.' };
@@ -182,6 +197,6 @@ function validateEventCalendarState(state) {
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }
 export { CALENDAR_WEEKS, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
-  assignedFlagships, eventSchedule, eventSchedulingPermission, setEventWeek, clearEventWeek,
+  assignedFlagships, releaseEventScheduleStatus, eventSchedule, eventSchedulingPermission, setEventWeek, clearEventWeek,
   validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
   activeLiveEvents, eventAcquisitionBonus, validateEventCalendarState };

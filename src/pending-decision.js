@@ -31,15 +31,13 @@ function pendingDecision(state) {
     if(needsPlan)return {kind:'major-planning',area:'releases',
       message:'Finish the mandatory 2.0 / 3.0 checkpoint plan for '+(needsPlan.name||'this update')+
         ' in Live Operations → Release Planner before production can begin.'};
-    // Commissioned work alone does not unblock the clock. The player must
-    // attach it in Edit package (or explicitly assign selected bugfix work).
+    // Commissioned work alone does not unblock the clock. The player selects
+    // both commissioned content and bug fixes inside Edit package.
     const emptyPackage=plans.find(plan=>['draft','qa','ready'].includes(plan?.status) &&
       checkpointReady(plan) && !hasPackagedScope(plan));
     if(emptyPackage)return {kind:'release-package',area:'releases',
       message:'The release package for '+(emptyPackage.name||'the next update')+
-        ' is empty. Open Release Planner → Edit package and add commissioned content.'+
-        (emptyPackage.updateKind==='hotfix' ?
-          ' Alternatively, assign reported bugs in Bug Fixing.' : '')+
+        ' is empty. Open Release Planner → Edit package and add commissioned content or player-reported bugs.'+
         ' The game clock stays paused until content is selected.'};
     // A major x.0 version may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
@@ -71,13 +69,11 @@ function pendingDecision(state) {
     if (readyForQA) return { kind: 'release-qa', area: 'releases',
       message: 'All production for ' + (readyForQA.name || 'the update') +
         ' is finished. Open Live Operations → Release Planner to start QA.' };
-    // The second player hand-off begins as soon as Release QA passes. Keep
-    // time paused only while an actual scheduling/banner decision is missing;
-    // once the lineup (or explicit No banners) and week are set, simulation
-    // can resume to the automatic publication week.
+    // Once Release QA passes, stop for the explicit banner decision and
+    // every packaged event's calendar date. Even delayed releases must not
+    // skip this post-QA setup checkpoint.
     for (const plan of plans) {
-      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan) ||
-          plan.delayCount > 0) continue;
+      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan)) continue;
       const readiness = releaseReadiness(state, plan);
       if (!readiness.qaPassed) continue;
       const releaseName = plan.name || 'the update';
@@ -93,6 +89,13 @@ function pendingDecision(state) {
         return { kind: 'release-setup', area: 'releases',
           message: 'Release QA passed for ' + releaseName +
             '. Schedule its release week in Live Operations → Release Planner.' };
+      if (!readiness.eventsReady) {
+        const missing = readiness.eventSchedule?.missing || [];
+        return { kind: 'release-setup', area: 'events', count: missing.length,
+          message: 'Release QA passed for ' + releaseName + ', but ' + missing.length +
+            ' packaged event' + (missing.length === 1 ? ' needs' : 's need') +
+            ' scheduling. Open Live Operations → Events to place every event on the calendar.' };
+      }
     }
     // Manual releases still pause when due. Opted-in automatic releases must
     // continue ticking, so the scheduler can publish on their chosen week.
