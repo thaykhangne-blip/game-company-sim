@@ -28,7 +28,7 @@ test('Development Events uses the shared Live calendar, categories, advisor and 
   assert.match(html, /data-live-category="events"/);
   assert.match(html, /Event calendar/);
   assert.match(html, /data-event-calendar-week="/);
-  assert.match(html, /Drag launch events onto a week/);
+  assert.match(html, /Schedule launch events after entering Post-production and setting the launch date/);
   assert.match(html, /ondrop="dropLiveEvent/);
   assert.match(html, /advisorArrangeLiveEvents/);
   assert.match(html, /data-event-category="flagship"/);
@@ -90,6 +90,39 @@ test('Launch flagship limit blocks duplicate spending while General events remai
   const tampered=structuredClone(state);
   tampered.updates.push({id:999,type:'event',name:'Second flagship',eventCategory:'flagship',launchEvent:true});
   assert.equal(validateEventCalendarState(tampered),false);
+});
+
+test('Event date controls are locked during Production and until a launch date is chosen in Post-production', t => {
+  const {state} = prelaunch(t,1);
+  assert.equal(commissionUpdate('event','login'),true);
+  const id=state.updates[0].id, week=Math.floor(state.d/7)+3;
+  let html=developmentScreen();
+  assert.match(html,/event-scheduling-lock/);
+  assert.match(html,/only during Post-production/);
+  assert.match(html,/draggable="false"/);
+  assert.match(html,/event-calendar-place"[^>]* disabled/);
+  assert.equal(setEventWeek(state,id,week).ok,false);
+  assert.equal(clearEventWeek(state,id).ok,false);
+  assert.equal(proposeAdvisorEventSchedule(state,0,5),null);
+  state.lw=week;
+  assert.equal(setEventWeek(state,id,week).ok,false,
+    'even a chosen date cannot enable event dragging during Production');
+  state.ph=2;
+  state.lw=null;
+  html=developmentScreen();
+  assert.match(html,/Set a launch date in Development/);
+  assert.match(html,/draggable="false"/);
+  assert.equal(setEventWeek(state,id,week).ok,false);
+  assert.equal(proposeAdvisorEventSchedule(state,0,5),null);
+  state.lw=week;
+  html=developmentScreen();
+  assert.match(html,/draggable="true"/);
+  assert.equal(setEventWeek(state,id,week).ok,true);
+  assert.equal(eventSchedule(state,id).start,week);
+  state.ph=1;
+  assert.equal(clearEventWeek(state,id).ok,false,'locked state cannot unschedule a date');
+  state.ph=2;
+  assert.equal(clearEventWeek(state,id).ok,true);
 });
 
 test('Prelaunch manual week placement, removal and advisor schedule use the shared saved calendar', t => {
