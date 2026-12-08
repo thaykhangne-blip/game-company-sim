@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm, rnd } from './state.js';
@@ -79,11 +80,11 @@ function openFrameworkEditor(state) {
     Object.entries(PACKAGES).map(([key, preset]) => '<option value="' + key + '">' + esc(preset.label) + '</option>').join('') +
     '</select><small>Loading a package fills the lists below. You can edit every category before saving.</small></label></div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Decide how heroes fight</legend>' +
-    '<p class="config-caption">These choices will appear when you create heroes. Example: Flame element + Healer role.</p><div class="config-fields">' +
+    '<div class="config-fields">' +
     field('elements', 'One element name per line, or separate names with commas.') +
     field('roles', 'One combat role per line, or separate roles with commas.') + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Choose weapons and their effects</legend>' +
-    '<p class="config-caption">Heroes can equip these weapon kinds. Each weapon you create has a purpose, such as dealing damage or healing.</p><div class="config-fields">' +
+    '<div class="config-fields">' +
     field('types', 'These types appear in both character and weapon creation.') +
     field('functions', 'Define what a weapon does, such as damage, support or healing.') + '</div></fieldset>' +
     '<p class="config-caption">Each list supports up to 30 categories, with 40 characters per name.</p>' +
@@ -612,7 +613,7 @@ function addItem(type, editing = null) {
       (frameworkReady(true) ? '' : 'disabled ') +
       'onchange="toggleHeroSignature(\'' + type + '\')">' +
       '<span><b>Also create a matching ' + type[0] + '★ signature weapon</b>' +
-      '<small>One click commissions two roster items. No separate weapon creation needed.</small></span></label>' +
+      '</span></label>' +
     (frameworkReady(true) ? '' : '<p class="bad">Add weapon functions in the Combat framework to enable this option.</p>') +
     '<div id="r-hero-signature-details" class="roster-signature-details" hidden>' +
       '<h3>Signature weapon details</h3>' +
@@ -624,7 +625,7 @@ function addItem(type, editing = null) {
       '<label class="config-field"><span>What should this weapon do?</span>' +
         '<select id="r-hero-weapon-function" onchange="rosterQuote(\'' + type + '\')">' +
         options(runtime.S.framework.functions) + '</select>' +
-        '<small>Choose its effect. Weapon type automatically matches the hero.</small></label>' +
+        '</label>' +
       '<label class="config-field"><span>Weapon appearance</span>' +
         '<select id="r-hero-weapon-style">' + options(STYLES) + '</select></label>' +
       '<label class="config-field"><span>Weapon detail level</span>' +
@@ -636,7 +637,7 @@ function addItem(type, editing = null) {
           'placeholder="What makes this weapon special?"></textarea></label>' +
       '</div>' +
       '<details class="roster-signature-extras"><summary>Optional weapon special touches</summary>' +
-        '<p class="config-caption">The weapon can have its own extras, separate from the hero.</p>' +
+        '' +
         '<div class="roster-signature-feature-list">' +
         FEATURES.map((feature, index) => {
           const copy = friendlyRosterFeature(feature);
@@ -662,7 +663,7 @@ function addItem(type, editing = null) {
     (isEditing ? '<p class="config-caption roster-edit-notice">Already commissioned · Identity, appearance and scope are read-only. ' +
       'Only the current unfinished production step can be reconfigured.</p>' :
       '<div class="roster-random-toolbar"><div><b>Quick start</b>' +
-      '<p>Generate a draft, then refine any detail.</p></div>' +
+      '</div>' +
       '<button type="button" class="bt on roster-random-all" aria-label="Randomize all roster details" ' +
       'title="Create an editable random design" onclick="randomizeRoster(\'' + type + '\',\'' +
       session.token + '\')">🎲 Generate draft</button></div>') +
@@ -679,7 +680,7 @@ function addItem(type, editing = null) {
           ' checked' : '') + scopeLocked +
         ' onchange="rosterQuote(\'' + type + '\')">' +
         '<span>' + entry.label + '</span></label>').join('') +
-      '</div><small>Choose where this hero fits in banners. Rarity and creation cost stay the same.</small></div>') +
+      '</div></div>') +
     field('style', 'Overall look', '<select id="rs"' + scopeLocked + '>' +
       selections(STYLES, item?.style) + '</select>',
       'This changes the appearance, not the price.') +
@@ -710,8 +711,8 @@ function addItem(type, editing = null) {
     '</div></fieldset>' +
     signatureSection +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
-    (weapon ? '4' : '3') + '</span> How detailed should it be?</legend>' +
-    '<p class="config-caption">More detail means higher appeal, but also more time and a bigger budget.</p>' +
+    (weapon ? '4' : '3') + '</span> How detailed should it be? ' + helpTip('Higher detail improves collection appeal while increasing cost and work.') + '</legend>' +
+    '' +
     '<div class="config-fields">' +
     field('complexity', 'Level of detail',
       '<select id="rc" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
@@ -721,7 +722,7 @@ function addItem(type, editing = null) {
       'Standard is simplest. Detailed adds extra polish. Showpiece is the most ambitious.', true) +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
-    (weapon ? '5' : '4') + '</span> Special touches (optional)</legend>' +
+    (weapon ? '5' : '4') + '</span> Special touches (optional) ' + helpTip('Optional upgrades increase collection appeal, budget and production workload. Use Surprise me to select a random combination.') + '</legend>' +
     '<div class="roster-feature-heading"><p class="config-caption">These extras make the creation stand out, but add cost and development time.</p>' +
     randomButton('features', 'all optional features', '🎲 Surprise me') +
     '</div><div class="design-options">' +
