@@ -563,11 +563,42 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transform:none}
 
 
-/* Live Operations: six evenly sized Release Planner readiness cards in a desktop row. */
+/* Eight honest completion rings (including post-QA Banners) fit in one desktop row. */
 .live-release-readiness{margin:10px 0 14px}
-.live-release-readiness .readiness-circle-ring{background:var(--readiness-ring);box-shadow:0 4px 16px #00000015}
-.live-release-readiness .readiness-circle-tile:not(.has-pending){--readiness-ring:var(--brand)}
-.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.live-release-readiness .readiness-circle-ring{
+  background:conic-gradient(var(--readiness-ring) var(--readiness-progress,0%),var(--readiness-ring-track) 0);
+  box-shadow:0 4px 16px #00000015}
+.live-release-readiness .readiness-circle-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.live-release-readiness .readiness-circle-pct{font-size:11px;font-weight:700;color:var(--mu);line-height:1}
+.live-release-readiness .readiness-circle-tile:not(.has-pending):not(.is-complete):not(.is-optional){--readiness-ring:var(--brand)}
+.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+.live-overview-calendar{margin:12px 0 16px}
+.live-overview-calendar .workspace-header{align-items:center}
+.live-calendar-summary{display:flex;gap:8px 18px;flex-wrap:wrap;margin:4px 0 12px;font-size:12px;color:var(--mu)}
+.live-calendar-summary b{color:var(--tx);font-size:15px}
+.live-calendar-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+  scrollbar-width:thin;border:1px solid var(--pn2);border-radius:12px}
+.live-calendar-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.live-calendar-grid{display:grid;grid-template-columns:repeat(8,minmax(154px,1fr));min-width:1232px}
+.live-calendar-week{min-width:0;min-height:202px;border-right:1px solid var(--pn2);background:var(--pn)}
+.live-calendar-week:last-child{border-right:0}
+.live-calendar-week.is-current{background:color-mix(in srgb,var(--brand) 9%,var(--pn))}
+.live-calendar-week-heading{display:flex;gap:4px;align-items:center;flex-wrap:wrap;
+  min-height:42px;padding:9px 10px;border-bottom:1px solid var(--pn2);font-size:13px}
+.live-calendar-week-heading small{font-size:10px;font-weight:700;color:var(--brand)}
+.live-calendar-lane{min-height:78px;padding:9px 8px;display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.live-calendar-lane + .live-calendar-lane{border-top:1px dashed var(--pn2)}
+.live-calendar-lane-label{font-size:10px;letter-spacing:.06em;font-weight:800;color:var(--mu)}
+.live-calendar-none{padding:6px 4px}
+.live-calendar-chip{display:grid;gap:3px;padding:6px 8px;border-radius:8px;
+  border-left:3px solid var(--brand);background:color-mix(in srgb,var(--brand) 13%,var(--pn2));
+  min-width:0;overflow-wrap:anywhere}
+.live-calendar-chip-banners{border-left-color:#ff97b8;background:color-mix(in srgb,#ff97b8 12%,var(--pn2))}
+.live-calendar-chip b{font-size:11px;line-height:1.35}
+.live-calendar-chip small{font-size:10px;color:var(--mu)}
+.live-calendar-footnote{font-size:11px;margin:10px 0 0;line-height:1.45}
+@media(max-width:620px){.live-overview-calendar .workspace-header{align-items:stretch}
+  .live-overview-calendar .workspace-actions>.bt{flex:1 1 auto}}
 .live-content-workspace .workspace-header>.bt{flex:0 0 auto}
 .live-content-workspace>.live-new-projects{margin:12px 0;border:1px solid var(--pn2);
   padding:12px;border-radius:12px;background:var(--pn)}
