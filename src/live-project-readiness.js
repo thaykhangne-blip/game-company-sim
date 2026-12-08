@@ -19,7 +19,9 @@ const CATEGORY = [
   { id: 'endgame', label: 'End-game', icon: '🏆',
     detail: 'Optional challenge rotation and balance adjustments' },
   { id: 'events', label: 'Events', icon: '🎉',
-    detail: 'Limited-time player activities' },
+    detail: 'Limited-time player activities and their calendar dates' },
+  { id: 'banners', label: 'Banners', icon: '🎟️',
+    detail: 'Post-QA banner decision and linked limited or standard lineup' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
     detail: 'Test the combined package before release' },
 ];
@@ -37,11 +39,41 @@ function projectTile(job, finished, released = false) {
     pending: !!stage && !stage.approved };
 }
 
+// A banner is release setup, not development work: make the choice itself
+// visible even if no banner was commissioned. A hotfix explicitly needs none.
+function bannerSetupTile(state, plan, readiness) {
+  if (!plan) return { percent: 0, pending: 0, status: 'No planned release', optional: true };
+  if (plan.updateKind === 'hotfix')
+    return { percent: 100, pending: 0, status: 'Not needed for hotfix', optional: true };
+  const ids = Array.isArray(plan.bannerIds) ? plan.bannerIds : [];
+  if (readiness.bannerChoice === false)
+    return { percent: 100, pending: 0, status: 'No banners · confirmed', complete: true };
+  if (readiness.bannerChoice === null) return {
+    percent: 0, pending: readiness.qaPassed ? 1 : 0,
+    status: readiness.qaPassed ? 'Choose banners or no banners' : 'Decision opens after QA',
+    optional: !readiness.qaPassed
+  };
+  const invalid = new Set(readiness.bannerIssues || []);
+  const valid = ids.filter(id => !invalid.has('banner:' + id)).length;
+  return {
+    percent: readiness.bannersReady ? 100 : ids.length ? Math.floor(valid / ids.length * 100) : 0,
+    pending: readiness.qaPassed && !readiness.bannersReady ? 1 : 0,
+    status: readiness.bannersReady ? valid + ' linked · Lineup ready' :
+      ids.length ? valid + '/' + ids.length + ' banners valid' : 'Link at least one banner',
+    complete: readiness.bannersReady
+  };
+}
+
 function liveProjectReadiness(state) {
   const empty = CATEGORY.map(category => ({ ...category, percent: 0,
     status: 'No active work', count: 0, pending: 0, scopeMissing: [] }));
   const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
-  if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
+  if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0, actions: 0 };
+  const activePlans = (state.releasePlans || []).filter(plan =>
+    plan && !['published', 'cancelled'].includes(plan.status));
+  const readinessById = new Map(activePlans.map(plan => [plan.id, releaseReadiness(state, plan)]));
+  const focusedPlan = activePlans.find(plan => plan.id === state.ui?.activeReleasePlanId) || activePlans[0];
+  const focusedReadiness = focusedPlan ? readinessById.get(focusedPlan.id) : null;
   for (const update of state.updates || []) {
     // Pre-launch event commissions belong to the original game, not the
     // next release package's Production Readiness ring.
@@ -69,9 +101,18 @@ function liveProjectReadiness(state) {
       name: (ASP.find(([id]) => id === area)?.[1] || area) + ' improvement',
       area, category: 'improvements', ...projectTile(job, !!job.releaseReady) });
   }
-  for (const plan of state.releasePlans || []) {
-    if (['published', 'cancelled'].includes(plan.status)) continue;
-    const readiness = releaseReadiness(state, plan);
+  // The Banners ring represents the upcoming version's actual linked lineup,
+  // never unrelated banners already running in the live game.
+  if (focusedPlan) for (const id of focusedPlan.bannerIds || []) {
+    const banner = (state.bans || []).find(item => item.id === id);
+    const invalid = focusedReadiness.bannerIssues.includes('banner:' + id);
+    groups.banners.push({ key: 'banner:' + id, id,
+      name: banner?.name || 'Missing banner #' + id, category: 'banners', type: 'banner',
+      percent: invalid ? 0 : 100, status: invalid ? 'Lineup needs repair' : 'Linked to release',
+      pending: invalid && focusedReadiness.qaPassed });
+  }
+  for (const plan of activePlans) {
+    const readiness = readinessById.get(plan.id);
     groups.qa.push({ key: 'qa:' + plan.id, id: plan.id,
       name: 'v' + (plan.version || 'next') + ' · ' + plan.name, category: 'qa',
       percent: readiness.qaPassed ? 100 :
@@ -80,34 +121,53 @@ function liveProjectReadiness(state) {
       status: readiness.qaPassed ? 'QA passed' :
         readiness.qa.status === 'running' ? 'QA in progress' :
           readiness.contentReady ? 'Ready to test' : 'Waiting for packaged content',
-      pending: false });
+      pending: readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle' });
   }
-  for (const plan of state.releasePlans || []) {
-    if (['published','cancelled'].includes(plan.status)) continue;
+  for (const plan of activePlans) {
     const progress = endgameProgress(state,plan);
     if (progress.rotation) groups.endgame.push({key:'endgame:'+progress.rotation.id,
       name:progress.rotation.name,category:'endgame',percent:progress.percent,
       status:progress.ready?'Ready for Release QA':'Challenge development in progress',pending:false});
   }
   const scopeGaps=Object.fromEntries(CATEGORY.map(category => [category.id,[]]));
-  for (const plan of state.releasePlans || []) {
-    if (['published','cancelled'].includes(plan.status)) continue;
-    for (const requirement of majorScopeDecision(state,plan,releaseReadiness(state,plan)) || []) {
+  for (const plan of activePlans) {
+    for (const requirement of majorScopeDecision(state,plan,readinessById.get(plan.id)) || []) {
       if (scopeGaps[requirement.tab]) scopeGaps[requirement.tab].push(requirement);
     }
   }
   const items = Object.values(groups).flat();
+  const bannerSetup = bannerSetupTile(state, focusedPlan, focusedReadiness);
+  const unscheduledEvents = focusedReadiness?.qaPassed && !focusedReadiness.eventsReady ?
+    focusedReadiness.eventSchedule?.missing.length || 0 : 0;
   const tiles = CATEGORY.map(category => {
     const entries = groups[category.id], count = entries.length;
-    const pending = entries.filter(item => item.pending).length;
-    return { ...category, count, pending, scopeMissing:scopeGaps[category.id],
-      percent: count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0,
-      status: count ? count + (count === 1 ? ' item' : ' items') +
-        (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work' };
+    let pending = entries.filter(item => item.pending).length;
+    let percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
+    let status = count ? count + (count === 1 ? ' item' : ' items') +
+      (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
+    if (category.id === 'banners') {
+      pending = bannerSetup.pending;
+      percent = bannerSetup.percent;
+      status = bannerSetup.status;
+    } else if (category.id === 'events' && unscheduledEvents) {
+      // Fully developed events still require an explicit post-QA calendar date.
+      pending += unscheduledEvents;
+      percent = Math.min(percent, 90);
+      status = unscheduledEvents + ' event' + (unscheduledEvents === 1 ? '' : 's') +
+        ' need calendar dates';
+    } else if (category.id === 'qa' && count === 1) {
+      status = entries[0].status;
+    }
+    return { ...category, count, pending, scopeMissing: scopeGaps[category.id],
+      percent, status,
+      complete: category.id === 'banners' ? bannerSetup.complete === true :
+        count > 0 && percent === 100 && pending === 0,
+      optional: category.id === 'banners' ? bannerSetup.optional === true : count === 0 };
   });
   return { tiles, groups, active: items.length,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length) : 0,
-    pending: items.filter(item => item.pending).length };
+    pending: tiles.reduce((total,tile) => total + tile.pending, 0),
+    actions: tiles.filter(tile => tile.pending || tile.scopeMissing.length).length };
 }
 
 // Only actionable work is flagged in Live navigation. Work in progress and
@@ -120,7 +180,12 @@ function liveAttentionTabs(state) {
     (messages[id] ||= []).push(message);
   };
   for (const tile of liveProjectReadiness(state).tiles) {
-    if (tile.pending) add(tile.id, tile.pending + ' production stage' +
+    if (!tile.pending) continue;
+    if (tile.id === 'banners') add('banners', tile.status);
+    else if (tile.id === 'qa') add('releases', 'Release QA is ready to start');
+    else if (tile.id === 'events' && tile.status.includes('calendar dates'))
+      add('events', tile.status);
+    else add(tile.id, tile.pending + ' production stage' +
       (tile.pending === 1 ? '' : 's') + ' awaiting design approval');
   }
   if(reportedBugList(state).some(issue=>issue.observed &&
@@ -146,8 +211,10 @@ function liveAttentionTabs(state) {
     if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
-      if (readiness.bannerChoice === null)
+      if (readiness.bannerChoice === null) {
         add('releases', name + ': choose whether this release includes banners');
+        add('banners', name + ': awaiting banner selection in Release Planner');
+      }
       else if (readiness.bannerChoice === true && !readiness.bannersReady)
         add('banners', name + ': complete and link its banner lineup');
       if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
