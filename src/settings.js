@@ -56,9 +56,9 @@ function settingsScreen() {
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
       '<div class="settings-actions workspace-actions save-recovery-actions">' +
       (storedSaveText() != null ? '<button class="bt" onclick="exportStoredSave()">Export original browser save</button>' : '') +
-      (hasStoredBackup() ? '<button class="bt" onclick="exportStoredSave(\\'backup\\')">Export previous autosave</button>' : '') +
+      (hasStoredBackup() ? '<button class="bt" onclick="exportStoredSave(\'backup\')">Export previous autosave</button>' : '') +
       (storedSaveText('unreadable') != null ?
-        '<button class="bt" onclick="exportStoredSave(\\'unreadable\\')">Export archived original</button>' : '') +
+        '<button class="bt" onclick="exportStoredSave(\'unreadable\')">Export archived original</button>' : '') +
       (hasStoredBackup() ? '<button class="bt" onclick="restoreStoredBackup()">Restore previous autosave</button>' : '') +
       (recoveryStatus() === 'backup' ?
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
