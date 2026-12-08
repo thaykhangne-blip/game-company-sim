@@ -35,6 +35,7 @@ test('old games gain default enabled offers without changing finances, wallets o
 
 test('shop configuration validates all offers atomically and does not charge the studio', () => {
   const state = shopGame(), fresh = defaultEconomyPacks();
+  state.ph=1; // Prelaunch Development pack editor
   const before = structuredClone(state);
   let changed = fresh.packs.map(pack => ({ ...pack }));
   changed[0].units = 0;
@@ -69,8 +70,10 @@ test('light, regular, collector and ticket customers choose only affordable, usa
 
 test('paid purchases use actual pack costs; no enabled affordable pack means no paid sales', () => {
   const affordable = shopGame(), unavailable = shopGame();
+  unavailable.ph=1;
   const inaccessible = defaultEconomyPacks().packs.map(pack => ({ ...pack, priceCents: 9999 }));
   assert.equal(configureEconomyPacks(unavailable, inaccessible).ok, true);
+  unavailable.ph=3;
   const first = runPlayerEconomyDay(affordable, { random: () => 0 });
   const second = runPlayerEconomyDay(unavailable, { random: () => 0 });
   assert.ok(first.revenue > 0);
@@ -99,7 +102,8 @@ test('ticket packs grant whole tickets and shop edits never reprice existing wal
   assert.ok(state.playerEconomy.wallets.every(wallet => Number.isInteger(wallet.paidTickets)));
   const oldWallets = structuredClone(state.playerEconomy.wallets);
   const changed = defaultEconomyPacks().packs.map(pack => ({ ...pack, units: pack.units + 160 }));
-  assert.equal(configureEconomyPacks(state, changed).ok, true);
+  assert.equal(configureEconomyPacks(state, changed).ok, false,
+    'Development shop packs cannot be edited once the game is live');
   assert.deepEqual(state.playerEconomy.wallets, oldWallets);
 });
 
@@ -166,11 +170,13 @@ test('v0.8.23 four-pack saves migrate without changing prices, wallets or income
   assert.strictEqual(migrateEconomyPacks(state), after);
 });
 
-test('custom packs can be commissioned and removed while existing sales history stays intact', () => {
+test('prelaunch custom packs become immutable after launch and old sales history stays intact', () => {
   const state = shopGame();
+  state.ph=1;
   const custom = { id: 'custom-1', name: 'Moonlight supply', priceCents: 99, units: 960, enabled: true };
   assert.equal(configureEconomyPacks(state, [custom]).ok, true);
   assert.equal(state.economyPacks.nextId, 2);
+  state.ph=3;
   assert.equal(chooseEconomyPack(state, { budgetCents: 100, shortage: 500, pullCost: 160,
     access: 'Earned and purchased', profileId: 'regular' }).id, custom.id);
   const report = runPlayerEconomyDay(state, { random: () => 0 });
@@ -180,19 +186,21 @@ test('custom packs can be commissioned and removed while existing sales history 
   assert.ok(Math.abs(report.packSales[0].revenue - report.revenue) < .01);
   assert.equal(validatePlayerEconomyState(state), true);
   const cash = state.cash, historical = structuredClone(state.playerEconomy.lastReport);
-  assert.equal(configureEconomyPacks(state, defaultEconomyPacks().packs).ok, true);
-  assert.equal(state.economyPacks.nextId, 2, 'removed IDs are not recycled');
+  assert.equal(configureEconomyPacks(state, defaultEconomyPacks().packs).ok, false,
+    'prelaunch packs remain immutable after launch');
+  assert.equal(state.economyPacks.nextId, 2, 'old IDs remain stable');
   assert.deepEqual(state.playerEconomy.lastReport, historical);
   assert.equal(state.cash, cash);
   state.d = 1;
   const next = runPlayerEconomyDay(state, { random: () => 0 });
-  assert.ok(!next.packSales.some(pack => pack.id === custom.id));
+  assert.ok(next.packSales.some(pack => pack.id === custom.id),
+    'the locked original offer remains in the player shop');
   assert.equal(state.playerEconomy.history[0].packSales[0].name, custom.name);
   assert.equal(validatePlayerEconomyState(state), true);
 });
 
 test('custom pack validation rejects duplicate names, IDs, over-limit lists and corrupted imports', t => {
-  const { state } = gameFixture(t);
+  const { state } = gameFixture(t,1);
   const original = structuredClone(state.economyPacks), cash = state.cash;
   const first = { id: 'custom-1', name: 'Premium treats', priceCents: 199, units: 320, enabled: true };
   const second = { ...first, id: 'custom-2' };
