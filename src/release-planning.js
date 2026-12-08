@@ -594,7 +594,10 @@ function publishReleasePlan(state, id) {
   // source records cannot leave a half-published bundle or partial rewards.
   const preview = clone(state);
   for (const entry of entries) if (!applyCompletedContent(preview, entry.jobKey, entry.job, { record: false })) return fail('A selected content item can no longer be delivered. Edit the plan to replace it.');
-  const rewards = entries.reduce((sum, entry) => sum + RELEASE_REWARDS[entry.type], 0);
+  const fixedIssueIds=[...plannedBugIds(plan)];
+  const majorScope=majorScopeStatus(state,plan);
+  const rewards=entries.reduce((total,entry)=>total+RELEASE_REWARDS[entry.type],0)+
+    Math.min(20,fixedIssueIds.length*4);
   const type = entries.find(entry => !['patch', 'improvement'].includes(entry.type))?.type || 'patch';
   const delivered = [];
   for (const entry of entries) {
@@ -616,9 +619,18 @@ function publishReleasePlan(state, id) {
   const release = recordRelease(state, { key: 'plan:' + id, type, name: plan.name, notes,
     updateKind: plan.updateKind || undefined,
     ...(plan.updateKind === 'major' ? { versionBump: plan.versionBump || 'minor' } : {}),
-    planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
+    planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards,
+    fixedIssueIds, ...(majorScope.required ? {
+      majorFeatureCount:majorScope.counts.features,
+      reviewPenalty:majorScope.reviewPenalty
+    } : {}) });
   plan.satisfactionGain = reception.gain;
   plan.satisfactionFactors = reception.factors;
+  if(majorScope.required){
+    plan.majorFeatureCount=majorScope.counts.features;
+    plan.reviewPenalty=majorScope.reviewPenalty;
+  }
+  plan.fixedIssueIds=[...fixedIssueIds];
   if (polish) {
     plan.polishScore = polish.score;
     plan.recommendedWeeks = polish.recommendedWeeks;
@@ -642,7 +654,8 @@ function publishReleasePlan(state, id) {
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
   delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
-  plan.contents = delivered.map(item => ({ type: item.type, name: item.name, key: item.key }));
+  plan.contents=delivered.map(item=>({type:item.type,name:item.name,key:item.key}));
+  for(const issueId of fixedIssueIds)delete state.jobs?.[bugKey(issueId)];
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   return { ok: true, plan, release };
 }
@@ -807,6 +820,14 @@ function validReleasePlanningState(state) {
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
     if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
+    if(plan.updateKind==='hotfix' && activePlan(plan) &&
+      plan.contentKeys.some(key => {
+        const source=availableReleaseContent(state).find(item=>item.key===key);
+        return source&&source.type!=='patch';
+      })) return false;
+    if(plan.reviewPenalty!==undefined &&
+      (!integer(plan.reviewPenalty)||plan.reviewPenalty>16))return false;
+    if(plan.majorFeatureCount!==undefined&&!integer(plan.majorFeatureCount))return false;
     if (activePlan(plan) && plans.some(other => other.id !== plan.id && activePlan(other) &&
       (plan.contentKeys.some(key => other.contentKeys?.includes(key)) || plan.bannerIds.some(id => other.bannerIds?.includes(id))))) return false;
   }
