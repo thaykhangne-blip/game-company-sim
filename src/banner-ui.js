@@ -273,27 +273,25 @@ function bannerScreen() {
   const planning = bannerPlanningStatus(state), live = activeBanners(state);
   const standard = state.ph === 2 ? launchStandardBannerStatus(state) : null;
   const banners = [...state.bans].sort((a, b) => a.s - b.s || a.id - b.id);
-  const notice = state.ph === 2 ? '<p>At least one Standard banner with finished roster members must start in the launch week. Limited, Weapon and Beginner banners are optional.</p>' :
-    '<p>Pass Release QA and select Yes for banners in Release Planner to make changes.</p>';
+  const notice = '';
   const gate = planning.editable ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
-    '<div class="workspace-header"><div><h3>Standard banner for launch</h3>' +
+    '<div class="workspace-header"><div><h3>Standard banner for launch ' + helpTip('Requires a finished character or weapon pool scheduled for the launch week. Other banner types are optional.') + '</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +
     '<span class="' + (standard.ready ? 'ok' : 'bad') + '">' +
     (standard.ready ? '✓ Launch requirement met' : '! Required before launch') + '</span></div>' +
-    (standard.ready ? '<p class="mu">Your Standard pool is scheduled for launch. Other banner types remain optional.</p>' :
-      '<p class="mu">Choose your launch week in Overview, then schedule a Standard banner using completed characters or weapons.</p>' +
+    (standard.ready ? '' :
+      '' +
       '<button type="button" class="bt on" onclick="openBannerEditor(null,\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
   return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Manage your standard, limited and weapon banners.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
-    '<p class="mu">Different banner types can run together. New banners cost ' + $f(C.bannerCost) +
-    '; eligible edits are free. Rates use the approved gacha system.</p>' +
+    '' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '<section class="banner-new-planner" aria-label="Plan a new banner">' +
     '<h3>Plan a new banner</h3>' +
