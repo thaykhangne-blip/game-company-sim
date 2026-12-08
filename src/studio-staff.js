@@ -318,6 +318,23 @@ function roleCapacity(state, role) {
     sum + 4 * (1 + .15 * (employee.skill - 1)) * (activeTraining(employee) ? .5 : 1), 0));
 }
 
+// Live updates are shorter, focused production sprints rather than an entire
+// game's development cycle. Every available specialist adds capacity, while a
+// skilled team also collaborates more efficiently. Only Live release-managed
+// projects use this boost; launch development and legacy jobs are unchanged.
+function liveUpdateRoleCapacity(state, role) {
+  const base = roleCapacity(state, role);
+  if (base <= 0 || state?.ph !== 3) return base;
+  const workers = viewStaff(state).employees.filter(employee => employee.role === role);
+  const effective = workers.reduce((sum, employee) => sum + (activeTraining(employee) ? .5 : 1), 0);
+  if (!effective) return 0;
+  const skill = workers.reduce((sum, employee) =>
+    sum + employee.skill * (activeTraining(employee) ? .5 : 1), 0) / effective;
+  const teamSynergy = 1 + .16 * Math.max(0, Math.min(6, effective) - 1);
+  const skillSynergy = 1 + .20 * (skill - 1);
+  return rounded(base * Math.min(7.5, 2.8 * teamSynergy * skillSynergy));
+}
+
 function staffPayroll(state) {
   return viewStaff(state).employees.reduce((sum, employee) => sum + employee.salary, 0);
 }
@@ -399,4 +416,4 @@ function validStaffState(state) {
 
 export { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, salaryFor, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
   hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
-  facilityUpgradeQuote, upgradeFacility, roleCapacity, staffPayroll, staffEffects, staffSummary };
+  facilityUpgradeQuote, upgradeFacility, roleCapacity, liveUpdateRoleCapacity, staffPayroll, staffEffects, staffSummary };

@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
   facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
-  cancelEmployeeTraining, dismissEmployee, upgradeFacility } from './studio-staff.js';
+  cancelEmployeeTraining, dismissEmployee, upgradeFacility, liveUpdateRoleCapacity } from './studio-staff.js';
 import { modal, R, hud } from './ui.js';
 
 const count = (value, digits = 0) => (Number.isFinite(value) ? value : 0).toLocaleString('en-US', { maximumFractionDigits: digits });
@@ -30,7 +30,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu">At skill 1, production staff deliver 4 work points per week; each skill level adds 15%. Training halves output.</p>' +
+    '<p class="mu">Core production begins at 4 work points per person per week; each skill level adds 15%. Live update sprints run 2.8× faster at baseline, with extra team-size and skill synergy. Training halves individual output.</p>' +
     '<p class="mu">Training takes two weekly cycles. Starting late in the week means fewer calendar days.</p>' +
     '<p class="mu">Server costs are tracked separately.</p>' + notices(state) + '</section>';
 }
@@ -43,7 +43,8 @@ function roleCards(summary) {
       const employed = summary.counts[role.id] || 0;
       const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : Math.max(1, summary.roleLimit);
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
-      const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week' : role.id === 'ops' ?
+      const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week (base) · ' +
+    count(liveUpdateRoleCapacity({ ...runtime.S, ph: 3 }, role.id), 2) + ' Live pts/week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
         role.id === 'advisor' ? (employed ?
           'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
@@ -65,7 +66,7 @@ function roleCards(summary) {
 
 function employeeContribution(employee) {
   const factor = employee.training ? .5 : 1;
-  if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' work points / week';
+  if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' work points / week (base) · Live sprints gain team synergy';
   if (employee.role === 'ops') return count(2 * employee.skill * factor, 2) + '% server-cost saving before team cap';
   if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
     (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');

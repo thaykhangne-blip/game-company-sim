@@ -18,7 +18,7 @@ import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
-import { roleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
+import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
 import { save } from './storage.js';
 import { generatePost, generateWeeklyConversation, advanceSocialActivity } from './social-model.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
@@ -55,10 +55,14 @@ function work() {
       if (key.startsWith('r:')) return !!rosterCatalog(job, index) && current.stage.approved;
       return !stageCatalog(key, job, index) || current.stage.approved;
     });
+    const sprintCapacity = liveUpdateRoleCapacity(runtime.S, role);
     for (const key of eligible) {
       const job = runtime.S.jobs[key];
       const cap = active[key]?.end ?? job.need;
-      job.prog = Math.min(cap, job.prog + capacity / eligible.length);
+      const liveSprint = runtime.S.ph === 3 && (job.releaseManaged === true ||
+        key.startsWith('releaseqa:'));
+      const throughput = liveSprint ? sprintCapacity : capacity;
+      job.prog = Math.min(cap, job.prog + throughput / eligible.length);
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
