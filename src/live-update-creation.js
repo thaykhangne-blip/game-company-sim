@@ -4,6 +4,7 @@ import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
+import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, updateTiming } from './update-timing.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -41,6 +42,7 @@ function openNewLiveUpdate() {
   creationSession = session;
   const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
+  const earliest = minimumUpdateWeek(state);
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
     session.token + '">' +
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
@@ -63,7 +65,15 @@ function openNewLiveUpdate() {
       ' onchange="refreshNewLiveVersionChoices()"><span><b>' +
       esc(option.name) + '</b><strong>v' + esc(option.version) + '</strong>' +
       '<small>' + esc(option.description) + '</small></span></label>').join('') +
-    '</div></fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
+    '</div></fieldset>' +
+    '<fieldset class="config-frame"><legend>Release date</legend>' +
+    '<label class="config-field" for="new-live-release-week"><span>Planned release week</span>' +
+    '<input id="new-live-release-week" type="number" min="' + earliest +
+    '" max="' + (gameWeek(state) + MAX_UPDATE_LEAD_WEEKS) + '" step="1" value="' + earliest +
+    '" oninput="refreshNewLiveReleaseTiming()">' +
+    '<small>At least 6 weeks from now (week ' + gameWeek(state) + ').</small></label>' +
+    '<p id="new-live-timing-impact" class="mu" aria-live="polite">Polish +0.00 · Player patience −0.00 · 6 weeks until release</p>' +
+    '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   modal('Create new update', body, [
     ['Create update', () => submitNewLiveUpdate(session)],
     ['Cancel', () => { if (creationSession === session) creationSession = null; }]
@@ -82,6 +92,21 @@ function refreshNewLiveVersionChoices() {
   return kind === 'major';
 }
 
+function refreshNewLiveReleaseTiming() {
+  if (!creationSession || creationSession.state !== runtime.S) return false;
+  const field = $('#new-live-release-week'), output = $('#new-live-timing-impact');
+  if (!field || !output) return false;
+  const week = Number(field.value), min = minimumUpdateWeek(runtime.S);
+  const valid = Number.isSafeInteger(week) && week >= min &&
+    week <= gameWeek(runtime.S) + MAX_UPDATE_LEAD_WEEKS;
+  const timing = valid ? updateTiming(runtime.S,
+    { minimumReleaseWeek: min, createdWeek: gameWeek(runtime.S), targetWeek: week }, week) : null;
+  output.textContent = timing ? 'Polish +' + timing.polish.toFixed(2) +
+    ' · Player patience −' + timing.patience.toFixed(2) + ' · ' +
+    timing.plannedWeeks + ' weeks until release' : 'Choose week ' + min + ' or later.';
+  return valid;
+}
+
 function submitNewLiveUpdate(session = creationSession) {
   if (!session || session !== creationSession || session.state !== runtime.S ||
       !runtime.MB?.some(callback => typeof callback === 'function')) return false;
@@ -93,7 +118,15 @@ function submitNewLiveUpdate(session = creationSession) {
   const name = $('#new-live-update-name')?.value;
   const kind = $('input[name="new-live-update-kind"]:checked')?.value;
   const versionBump = kind === 'major' ? $('input[name="new-live-version-bump"]:checked')?.value || 'minor' : 'minor';
-  const result = createUpdatePlan(runtime.S, name, kind, versionBump);
+  const dateField = $('#new-live-release-week');
+  const targetWeek = typeof dateField?.value === 'string' && dateField.value.trim() ?
+    Number(dateField.value) : null;
+  if (!Number.isSafeInteger(targetWeek)) {
+    const error = $('#new-live-update-error');
+    if (error) error.textContent = 'Choose a release date at least six weeks away.';
+    return false;
+  }
+  const result = createUpdatePlan(runtime.S, name, kind, versionBump, targetWeek);
   if (!result.ok) {
     const error = $('#new-live-update-error');
     if (error) error.textContent = result.error;
@@ -109,5 +142,5 @@ function submitNewLiveUpdate(session = creationSession) {
   return true;
 }
 
-export { openNewLiveUpdate, submitNewLiveUpdate, refreshNewLiveVersionChoices,
+export { openNewLiveUpdate, submitNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming,
   newLiveUpdateOptions, newLiveVersionOptions };
