@@ -4,7 +4,9 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
-  validReleasePlanningState } from '../src/release-planning.js';
+  validReleasePlanningState, completeReleaseContent, startReleaseQA, completeReleaseQA,
+  setReleaseBannerChoice } from '../src/release-planning.js';
+import { finishReleaseQATest } from '../src/quality.js';
 import { gameWeek, releasePolish, featurePolishPressure,
   FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
 
@@ -78,6 +80,16 @@ test('the published release records the same overloaded Polish forecast as the p
   featurePack(state,9,plan);
   const quote=releasePolish(state,plan);
   assert.ok(quote.overloadPenalty>0);
+  for(const key of plan.contentKeys) {
+    const job=state.jobs[key];job.prog=job.need;
+    assert.equal(completeReleaseContent(state,key,job),true);
+  }
+  assert.equal(startReleaseQA(state,plan.id).ok,true);
+  const qa=state.jobs['releaseqa:'+plan.id];
+  qa.prog=qa.need;
+  assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
+  assert.equal(completeReleaseQA(state,plan.id).ok,true);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
   state.d=(plan.targetWeek-1)*7;
   const results=processScheduledReleases(state);
   assert.equal(results.length,1,'date-bound version auto-publishes');
