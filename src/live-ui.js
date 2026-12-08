@@ -3,11 +3,12 @@ import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
-import { activeBanners } from './banners.js';
+import { activeBanners, bannerState } from './banners.js';
+import { currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
-import { bannerScreen, bannerCalendarScreen } from './banner-ui.js';
+import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
@@ -15,6 +16,7 @@ import { liveOperationsPressure } from './live-operations-balance.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
+import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
@@ -22,7 +24,7 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
+const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
@@ -34,7 +36,7 @@ function liveAlerts(state) {
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Choose repairs in Release Planner → Edit package.', route: 'releases', priority: 'attention' });
+    detail: 'Neglected bugs compound dissatisfaction. Choose reported issues in Bug Fixing, then include them in Edit package.', route: 'bugfix', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
     route: 'banners', priority: 'attention' });
@@ -86,6 +88,63 @@ function historyChart(state, field, label, format) {
     ' for the previous ' + history.length + ' weeks">' + bars + '</div></div>';
 }
 
+// The Overview is the live-service calendar, combining current/published
+// activity across versions. The dedicated tabs remain scoped to the update
+// currently being planned; unfinished future commissions never appear here.
+function liveOverviewCalendar(state) {
+  const now = currentWeek(state);
+  const weekNumbers = Array.from({ length: 8 }, (_, index) => now + index);
+  const events = eventRows(state).flatMap(row => {
+    if (row.plan.status !== 'published' || !row.update.done) return [];
+    const start = eventSchedule(state,row.update.id).start;
+    if (!Number.isSafeInteger(start) || start + row.duration <= now) return [];
+    return [{ name: row.update.name, start, end: start + row.duration,
+      kind: row.category === 'flagship' ? 'Flagship event' : 'Event' }];
+  });
+  const banners = (state.bans || []).flatMap(banner => {
+    const owner = (state.releasePlans || []).find(plan =>
+      plan.id === (banner.releasePlanId || banner.planningPlanId));
+    if (owner && owner.status !== 'published') return [];
+    if (!['active','scheduled'].includes(bannerState(state,banner))) return [];
+    return [{ name: banner.name || 'Banner #' + banner.id, start: banner.s,
+      end: banner.w == null ? Infinity : banner.s + banner.w,
+      kind: banner.kind === 'standard' ? 'Standard banner' : 'Banner' }];
+  });
+  const chips = (rows,week,type) => {
+    const active = rows.filter(row => row.start <= week && week < row.end);
+    return '<div class="live-calendar-lane" data-live-lane="' + type + '">' +
+      '<small class="live-calendar-lane-label">' + (type === 'events' ? 'EVENTS' : 'BANNERS') +
+      '</small>' + (active.length ? active.slice(0,3).map(row =>
+        '<div class="live-calendar-chip live-calendar-chip-' + type +
+        '" title="' + esc(row.name + ' · ' + row.kind) + '">' +
+        '<b>' + esc(row.name) + '</b><small>' + esc(row.kind) +
+        (row.start === week ? ' · Starts' : '') + '</small></div>').join('') +
+        (active.length > 3 ? '<small class="mu">+' + (active.length - 3) +
+        ' more</small>' : '') : '<small class="mu live-calendar-none">—</small>') +
+      '</div>';
+  };
+  return '<section class="c live-overview-calendar" aria-label="Combined live events and banners calendar">' +
+    '<div class="workspace-header"><div><h3>Live calendar</h3>' +
+    '<p class="mu">Current and upcoming events and banners across published versions · ' +
+    'Week ' + now + '–' + (now+7) + '</p></div>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\'events\')">' +
+    'Plan Events</button><button class="bt" onclick="selectLiveTab(\'banners\')">' +
+    'Plan Banners</button></div></div>' +
+    '<div class="live-calendar-summary"><span><b>' + events.length +
+    '</b> current/upcoming events</span><span><b>' + banners.length +
+    '</b> current/upcoming banners</span></div>' +
+    '<div class="live-calendar-scroll" tabindex="0" aria-label="Scroll to see eight weeks of live events and banners">' +
+    '<div class="live-calendar-grid" role="list">' + weekNumbers.map(week =>
+      '<div class="live-calendar-week' + (week === now ? ' is-current' : '') +
+      '" role="listitem" data-live-calendar-week="' + week + '">' +
+      '<div class="live-calendar-week-heading"><strong>Week ' + week + '</strong>' +
+      (week === now ? '<small>Current</small>' : '') + '</div>' +
+      chips(events,week,'events') + chips(banners,week,'banners') + '</div>').join('') +
+    '</div></div>' +
+    '<p class="mu live-calendar-footnote">Only released events and live or scheduled banners appear here. ' +
+    'Use the Events or Banners tab to plan the current update.</p></section>';
+}
+
 function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state),
     lifecycle = liveOperationsPressure(state);
@@ -116,8 +175,7 @@ function liveOverview(state) {
         metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
-    '<div class="live-overview-calendars" aria-label="Live release calendars">' +
-    eventCalendarScreen(state, 'overview') + bannerCalendarScreen(state) + '</div>' +
+    liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
     '<p class="mu">Your last 12 weeks.</p></div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
@@ -134,9 +192,8 @@ function liveOverview(state) {
         "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') + '</div>' :
       '<p class="ok">All clear for now.</p>') +
     '<div class="workspace-actions">' +
-    '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open release readiness</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'roster\')">Commission characters</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'releases\')">Plan next release</button>' +
+    '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' +
+    '<button class="bt" onclick="selectLiveTab(\'roster\')">Manage roster</button>' +
     '</div></section>';
 }
 
@@ -191,23 +248,26 @@ function liveProjectDashboard(state) {
   const plan = focused || plans[0];
   const board = liveProjectReadiness(state);
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
-  const rings = board.tiles.map(tile =>
-    '<button type="button" class="readiness-circle-tile' +
-    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
-    '" data-live-readiness="' + tile.id + '" onclick="' + (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') + '" aria-label="' +
-    esc(tile.label + ': ' + tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
-      (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
-        rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
-      '; open ' + tile.label) + '">' +
-    '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
-    tile.count + '</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
-    esc(tile.label) + '</span><span class="readiness-circle-status">' +
-    (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
-      (tile.pending ? ' · ' + tile.pending + ' pending' : '') : 'No projects') +
-      (tile.scopeMissing?.length ? ' · Requirements missing' : '') +
-    '</span>' +
-    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
-    '</button>').join('');
+  const rings = board.tiles.map(tile => {
+    const needsAction = !!(tile.pending || tile.scopeMissing?.length);
+    const percent = Math.max(0, Math.min(100, tile.percent));
+    return '<button type="button" class="readiness-circle-tile' +
+      (needsAction ? ' has-pending' : tile.complete ? ' is-complete' : tile.optional ? ' is-optional' : '') +
+      '" style="--readiness-progress:' + percent + '%" data-live-readiness="' + tile.id +
+      '" data-readiness-percent="' + percent + '" onclick="' +
+      (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') +
+      '" aria-label="' + esc(tile.label + ': ' + percent + '% ready. ' + tile.status +
+        (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
+          rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
+        '. Open ' + tile.label) + '">' +
+      '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
+      tile.count + '</b><small class="readiness-circle-pct">' + percent + '%</small></span></span>' +
+      '<span class="readiness-circle-name">' + tile.icon + ' ' + esc(tile.label) + '</span>' +
+      '<span class="readiness-circle-status">' + esc(tile.status) +
+      (tile.scopeMissing?.length ? ' · Requirements missing' : '') + '</span>' +
+      (needsAction ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+      '</button>';
+  }).join('');
   return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
     (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
@@ -218,10 +278,13 @@ function liveProjectDashboard(state) {
     '' +
     'Choose an area to manage your work.</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
-    '</strong><small>active item' + (board.active === 1 ? '' : 's') +
-    '</small></div></div><div class="readiness-circle-grid">' + rings + '</div>' +
-    (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
-      ' production stage(s) awaiting a decision.</p>' : '') +
+    '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
+    (board.actions ? '<small class="bad">' + board.actions + ' area' +
+      (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
+    '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
+    (board.actions ? '<p class="bad readiness-design-note">! ' + board.actions +
+      ' area' + (board.actions === 1 ? '' : 's') +
+      ' need attention. Open a highlighted circle for details.</p>' : '') +
     '</section>';
 }
 
@@ -332,12 +395,16 @@ function liveContentWorkspace(state, category) {
     (!isCosmetic ? featureCards() : '') +
     (isCosmetic ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
-    (isCosmetic ? '<div class="workspace-panel"><h4>Released cosmetics</h4>' +
-      ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
-        (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
-          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') :
-        '') +
-      '</div>' : '') + '</section>';
+    (isCosmetic ? (() => {
+      const published = (state.updates || []).filter(update =>
+        update.type === 'cosmetic' && update.done).slice().reverse();
+      return published.length ? '<details class="workspace-panel live-cosmetics-history">' +
+        '<summary>Released cosmetics (' + published.length + ')</summary>' +
+        published.slice(0,6).map(update =>
+          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') +
+        (published.length > 6 ? '<p class="mu">+' + (published.length-6) +
+          ' older items in the release history.</p>' : '') + '</details>' : '';
+    })() : '') + '</section>';
 }
 
 function liveImprovementsScreen(state) {
@@ -385,8 +452,8 @@ function openLiveProject(action, id = 0, type = '') {
     return true;
   };
   if (action === 'category') {
-    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'releases' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'releases'].includes(category)) return false;
+    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'bugfix' })[type] || type;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'banners', 'qa', 'releases', 'bugfix'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
@@ -459,6 +526,7 @@ function liveScreen() {
     '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
   const body = selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
+    selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :

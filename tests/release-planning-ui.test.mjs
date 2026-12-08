@@ -10,7 +10,7 @@ import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, 
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
 import { releaseBannerChecklist, linkReleaseBanner } from '../src/banner-ui.js';
-import { bugKey } from '../src/live-bugfixes.js';
+import { bugKey, shortlistBugFix } from '../src/live-bugfixes.js';
 
 const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
   ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
@@ -543,6 +543,11 @@ test('Edit package includes reported bug fixing and commits selected repairs to 
     {id:2,type:'interface',severity:1,introducedDay:state.d,observedDay:null}
   ]};
   assert.equal(openReleasePlanEditor(plan.id),true);
+  assert.doesNotMatch(modal.innerHTML,/id="rp-bug-0"/,
+    'reports do not bypass the Bug Fixing shortlist'); 
+  mc(1);
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  assert.equal(openReleasePlanEditor(plan.id),true);
   assert.match(modal.innerHTML,/data-release-package-bugs="true"/);
   assert.match(modal.innerHTML,/Game crashes/);
   assert.match(modal.innerHTML,/id="rp-bug-0"/);
@@ -574,6 +579,7 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   state.liveHealth={version:1,lastDay:state.d,nextId:2,issues:[
     {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}
   ]};
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
   assert.equal(openReleasePlanEditor(plan.id),true);
   fields.get('#rp-bug-0').checked=true;
   assert.equal(refreshReleasePlanEditor(),true);

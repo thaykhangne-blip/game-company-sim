@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
+    ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['banners', 'Banners']
   ]);
@@ -45,7 +45,7 @@ test('Live tabs follow the release-first workflow', t => {
   }
 });
 
-test('old Development and Live tab destinations migrate to the seven-tab layout', t => {
+test('old Development and Live tab destinations migrate to current Live Operations tabs', t => {
   const { state } = gameFixture(t, 3);
   for (const [old, expected] of [
     ['live','overview'], ['updates','features'], ['banners','banners'], ['roster','roster']
@@ -56,7 +56,7 @@ test('old Development and Live tab destinations migrate to the seven-tab layout'
     assert.equal(nav.liveTab, expected);
   }
   for (const [old, expected] of [
-    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','releases']
+    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','bugfix']
   ]) {
     state.ui = { tab: 'live', devTab: 'overview', liveTab: old };
     assert.equal(normalizeNavigation().liveTab, expected);
@@ -95,6 +95,9 @@ test('Overview includes the new update creation button and live charts', t => {
   assert.equal((html.match(/class="live-dashboard-chart"/g) || []).length, 2);
   assert.match(html, /selectLiveTab\('releases'\)/);
   assert.doesNotMatch(html, /data-live-readiness=|Launch campaign history/);
+  assert.match(html, /aria-label="Combined live events and banners calendar"/);
+  assert.match(html, /data-live-calendar-week=/);
+  assert.doesNotMatch(html, /class="banner-calendar"|class="event-calendar-grid"/);
 });
 
 test('Live Operations is locked until launch and prelaunch Development is still interactive', t => {
@@ -115,4 +118,37 @@ test('urgent production alerts flag only the current blocked stage', t => {
   assert.equal(liveAlerts(state).some(alert => /Development needs a design choice/.test(alert.label)), false);
   state.jobs['u:1'].prog = 10;
   assert.equal(liveAlerts(state).some(alert => /Development needs a design choice/.test(alert.label)), true);
+});
+
+test('Overview combines published live Events and Banners without showing unshipped plans',t=>{
+  const {state}=gameFixture(t,3), now=Math.floor(state.d/7)+1;
+  state.releasePlans=[
+    {id:91,name:'Published version',status:'published',contentKeys:['u:71'],
+      targetWeek:now,publishedWeek:now},
+    {id:92,name:'Unreleased version',status:'draft',contentKeys:['u:72'],
+      targetWeek:now+3}
+  ];
+  state.updates ||= [];
+  state.updates.push(
+    {id:71,type:'event',name:'Live Festival',done:true,commissionPlanId:91,
+      eventStartWeek:now},
+    {id:72,type:'event',name:'Secret Unreleased Event',done:false,
+      commissionPlanId:92,eventStartWeek:now+3}
+  );
+  state.bans.push(
+    {id:81,kind:'limited',name:'Live Hero Banner',pool:[1],item:1,
+      s:now,w:3,rate:.8,releasePlanId:91},
+    {id:82,kind:'weapon',name:'Secret Unreleased Banner',pool:[2],item:2,
+      s:now+3,w:3,rate:.8,releasePlanId:92}
+  );
+  const before=JSON.stringify(state), html=liveOverview(state);
+  assert.match(html,/aria-label="Combined live events and banners calendar"/);
+  assert.match(html,/Live Festival/);
+  assert.match(html,/Live Hero Banner/);
+  assert.doesNotMatch(html,/Secret Unreleased Event|Secret Unreleased Banner/);
+  assert.equal((html.match(/data-live-calendar-week="/g)||[]).length,8);
+  assert.match(html,/data-live-lane="events"/);
+  assert.match(html,/data-live-lane="banners"/);
+  assert.doesNotMatch(html,/class="banner-calendar"|class="event-calendar-grid"/);
+  assert.equal(JSON.stringify(state),before,'Overview calendar is a pure read-only view');
 });

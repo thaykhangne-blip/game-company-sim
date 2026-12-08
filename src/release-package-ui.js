@@ -15,7 +15,7 @@ function releasePackageEditor({
       'Bug fixing · select repairs for this update</legend>' +
       '<p class="mu">Selected reports become Engineering production jobs and enter Release QA with the rest of the package.</p>' +
       '<div class="release-selection-options">' + (bugOptions ||
-        '<p class="mu">No unresolved player-reported bugs available.</p>') + '</div></fieldset>' +
+        '<p class="mu">No bug fixes shortlisted yet. Go to Live Operations → Bug Fixing to choose reported issues, then reopen Edit package.</p>') + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
       'Name this version</legend>' +
       '<div class="release-auto-version"><small>Version ' + '' + '</small>' +

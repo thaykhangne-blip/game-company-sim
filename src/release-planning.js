@@ -740,6 +740,8 @@ function publishReleasePlan(state, id) {
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
   plan.contents=delivered.map(item=>({type:item.type,name:item.name,key:item.key}));
   for(const issueId of fixedIssueIds)delete state.jobs?.[bugKey(issueId)];
+  if (Array.isArray(state.ui?.bugFixCandidates))
+    state.ui.bugFixCandidates = state.ui.bugFixCandidates.filter(id => !fixedIssueIds.includes(id));
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   return { ok: true, plan, release };
 }

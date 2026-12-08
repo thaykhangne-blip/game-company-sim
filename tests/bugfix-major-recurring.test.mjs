@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { LIVE_FEATURES } from '../src/config.js';
-import { reportedBugList,bugKey } from '../src/live-bugfixes.js';
+import { reportedBugList,bugKey,shortlistBugFix,shortlistedBugIds } from '../src/live-bugfixes.js';
 import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { normalizeNavigation } from '../src/navigation.js';
@@ -34,8 +34,11 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
   assert.equal(listed.length,3);
   assert.equal(listed[0].id,1);
   assert.ok(listed[0].score>listed[1].score);
-  assert.ok(!LIVE_TABS.some(([id])=>id==='bugfix'),'bug assignment has moved to Edit package');
-  assert.doesNotMatch(liveScreen(),/data-live-bug-fixing|>Bug Fixing<\/button>/);
+  assert.ok(LIVE_TABS.some(([id])=>id==='bugfix'),'Bug Fixing is the triage catalog');
+  state.ui.liveTab='bugfix';
+  assert.match(liveScreen(),/data-live-bug-fixing="true"/);
+  assert.match(liveScreen(),/Choose for package/);
+  assert.doesNotMatch(liveScreen(),/Connection failures/,'unconfirmed reports are hidden');
   assert.ok(listed.find(issue=>issue.id===3).observed===false,
     'undiscovered issues remain excluded from package selection');
   assert.equal(listed.filter(issue=>issue.observed).length,2);
@@ -51,13 +54,16 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   const result=createUpdatePlan(state,'Crash fixes','hotfix','minor',Math.floor(state.d/7)+7);
   assert.equal(result.ok,true,result.error);
   const plan=result.plan;
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
   assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
   const job=state.jobs[bugKey(1)];
   assert.ok(job&&job.roles.includes('eng'));
   const queued=releasePlannerScreen();
-  assert.match(queued,/data-release-bug-count="1"/);
-  assert.match(queued,/Edit package/);
-  assert.doesNotMatch(queued,/Work this update|Remove from queue/);
+  assert.match(queued,/data-release-bug-progress="1"/);
+  assert.match(queued,/Bug fix · Game crashes/);
+  assert.match(queued,/role="progressbar"/);
+  assert.doesNotMatch(queued,/data-release-bug-count=|Repairing ·/);
+  assert.match(queued,/Open production/);
   assert.equal(releaseReadiness(state,plan).contentReady,false);
   job.prog=job.need;
   assert.equal(releaseReadiness(state,plan).contentReady,true);
@@ -79,6 +85,8 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   assert.ok(!runtime.S.liveHealth.issues.some(issue=>issue.id===1));
   assert.ok(runtime.S.liveHealth.issues.some(issue=>issue.id===2));
   assert.equal(runtime.S.jobs[bugKey(1)],undefined);
+  assert.deepEqual(shortlistedBugIds(runtime.S),[],
+    'published fixes leave no stale triage candidates or packaging warnings');
   assert.equal(toggleReleaseBugFix(runtime.S,1,true).ok,false);
 });
 test('minor bugfix plans refuse event and feature production as well as arbitrary package content',t=>{
@@ -183,11 +191,60 @@ test('recurring gear and map content can be commissioned again in later updates,
   assert.ok(LIVE_FEATURES.filter(f=>f.recurring).length>=10);
 });
 
-test('saved Bug Fixing tab migrates to Release Planner instead of showing obsolete table',t=>{
+test('saved Bug Fixing tab remains accessible for player bug triage',t=>{
   const {state}=gameFixture(t,3);
   state.ui.tab='live';
   state.ui.liveTab='bugfix';
   normalizeNavigation(state);
-  assert.equal(state.ui.liveTab,'releases');
-  assert.doesNotMatch(liveScreen(),/data-live-bug-fixing/);
+  assert.equal(state.ui.liveTab,'bugfix');
+  assert.match(liveScreen(),/data-live-bug-fixing/);
+});
+
+test('shortlist → Edit package → normal production progress is saved without premature work',t=>{
+  const {state}=gameFixture(t,3);
+  reports(state);
+  assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered issues cannot be selected');
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  assert.deepEqual(shortlistedBugIds(state),[1]);
+  assert.equal(state.jobs[bugKey(1)],undefined,'shortlisting never starts Engineering work');
+  const plan=createUpdatePlan(state,'Crash recovery','hotfix','minor',Math.floor(state.d/7)+7).plan;
+  assert.equal(saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[],bugFixIds:[1]},plan.id).ok,true);
+  const job=state.jobs[bugKey(1)];
+  assert.ok(job&&job.roles.includes('eng'));
+  assert.equal(job.prog,0);
+  job.prog=job.need/2;
+  const html=releasePlannerScreen();
+  assert.match(html,/data-release-bug-progress="1"/);
+  assert.match(html,/Bug fix · Game crashes/);
+  assert.match(html,/24 \/ 48 work points/);
+  assert.doesNotMatch(html,/data-release-bug-count=|Repairing ·/);
+  state.ui.liveTab='bugfix';
+  assert.match(liveScreen(),/Engineering · 50%/);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.deepEqual(shortlistedBugIds(runtime.S),[1]);
+  assert.equal(runtime.S.jobs[bugKey(1)].prog,24);
+  assert.equal(shortlistBugFix(runtime.S,1,false).ok,false,
+    'unassign through Edit package before removing the shortlist');
+});
+
+test('removed or unconfirmed issues cannot leave stale shortlist warnings',t=>{
+  const {state}=gameFixture(t,3);
+  reports(state);
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  assert.deepEqual(shortlistedBugIds(state),[1]);
+  state.liveHealth.issues=state.liveHealth.issues.filter(issue=>issue.id!==1);
+  assert.deepEqual(shortlistedBugIds(state),[],'fixed report no longer appears as a candidate');
+  assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered reports remain unselectable');
+});
+
+test('Bug Fixing routes major 2.0 plans through mandatory checkpoints before Edit package',t=>{
+  const {state}=gameFixture(t,3);
+  reports(state);
+  const plan=createUpdatePlan(state,'Next era','major','major',Math.floor(state.d/7)+8);
+  assert.equal(plan.ok,true,plan.error);
+  state.ui.liveTab='bugfix';
+  const html=liveScreen();
+  assert.match(html,/Finish release checkpoints/);
+  assert.match(html,/selectLiveTab\('releases'\)/);
+  assert.doesNotMatch(html,/onclick="openReleasePlanEditor\(1\)"/);
 });
