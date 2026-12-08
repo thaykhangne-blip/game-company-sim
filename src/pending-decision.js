@@ -1,5 +1,6 @@
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness } from './release-planning.js';
+import { majorScopeDecision } from './release-scope.js';
 
 function pendingDecision(state) {
   if (!state?.g || state.over) return null;
@@ -21,6 +22,24 @@ function pendingDecision(state) {
   }
   if (state.ph === 3) {
     const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];
+    // A major x.0 version may have no production left, but still need a
+    // required character, weapon, event, cosmetic, feature or promotion. Do
+    // not let idle weeks slip by while Release QA is blocked by that decision.
+    for (const plan of plans) {
+      if (!['draft','qa','ready'].includes(plan?.status)) continue;
+      const missing = majorScopeDecision(state,plan,releaseReadiness(state,plan));
+      if (!missing?.length) continue;
+      const first=missing[0];
+      const summary=missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ');
+      return { kind:'major-scope', area:first.tab, count:missing.length,
+        message:'All commissioned production for ' + (plan.name || 'the major update') +
+          ' is complete, but version requirements are missing: ' + summary +
+          '. Open Live Operations → ' + (first.tab === 'roster' ? 'Roster' :
+            first.tab === 'features' ? 'Features' :
+            first.tab === 'cosmetics' ? 'Cosmetics' :
+            first.tab === 'events' ? 'Events' : 'Promotion') +
+          ' to complete the checklist before Release QA.' };
+    }
     // A prepared package is an actionable hand-off: pause when its final
     // selected production item is done, so players can explicitly start QA.
     // No QA prompt for empty drafts, running tests or already-tested plans.
