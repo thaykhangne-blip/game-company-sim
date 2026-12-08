@@ -3,7 +3,7 @@ import { R, hud } from './ui.js';
 import { esc } from './utils.js';
 import { advisorStatus } from './advisor-engine.js';
 import { CALENDAR_WEEKS, currentWeek, eventPlanningPlan, eventRows, eventSchedule,
-  setEventWeek, clearEventWeek, proposeAdvisorEventSchedule, applyAdvisorEventSchedule } from './live-event-calendar.js';
+  setEventWeek, clearEventWeek, eventSchedulingPermission, proposeAdvisorEventSchedule, applyAdvisorEventSchedule } from './live-event-calendar.js';
 
 let selection = null;
 let viewWeek = null;
@@ -32,6 +32,7 @@ function eventCalendarScreen(state) {
   const now = currentWeek(state), start = calendarWeekStart(state);
   const rows = calendarEventRows(state);
   const active = eventPlanningPlan(state), advisor = advisorStatus(state), prelaunch = state.ph !== 3;
+  const gate = eventSchedulingPermission(state,active), canSchedule = gate.ok;
   const activeRows = rows.filter(row => row.plan.id === active?.id);
   const notice = typeof state.ui?.eventCalendarMessage === 'string' ? state.ui.eventCalendarMessage : '';
   const activeSelection = rows.some(row => row.update.id === selection) ? selection : activeRows[0]?.update.id || null;
@@ -39,12 +40,13 @@ function eventCalendarScreen(state) {
   const weeks = Array.from({ length: CALENDAR_WEEKS }, (_, i) => start + i);
   const tile = (row, compact) => {
     const { update, category } = row, info = eventSchedule(state, update.id);
+    const movable = !info.locked && eventSchedulingPermission(state,row.plan).ok;
     return '<div class="event-calendar-item ' + (category === 'flagship' ? 'is-flagship' : '') +
-      '" draggable="' + (!info.locked) + '" data-event-calendar-id="' + update.id +
+      '" draggable="' + movable + '" data-event-calendar-id="' + update.id +
       '" ondragstart="startLiveEventDrag(event,' + update.id + ')" role="listitem">' +
       '<b>' + esc(update.name) + '</b><small>' + (category === 'flagship' ? '★ Flagship' : 'General') +
       (compact ? '' : ' · ' + row.duration + '-week run') + '</small>' +
-      (!compact && info.start && !info.locked ?
+      (!compact && info.start && movable ?
         '<button type="button" class="bt event-unschedule" onclick="clearLiveEvent(' + update.id +
         ')">Remove date</button>' : '') + '</div>';
   };
@@ -52,18 +54,20 @@ function eventCalendarScreen(state) {
     (prelaunch ? 'Launch event calendar' : 'Live event calendar') + '">' +
     '<div class="workspace-header"><div><h3>Event calendar</h3><p class="mu">' +
     (prelaunch ?
-      'Drag launch events onto a week, or choose an event and use Place. One flagship is allowed for launch; event dates shift if launch is delayed.' :
-      'Drag a commissioned event onto a week, or choose it and use Place. Flagship: one per version. Dates shift automatically if the release is delayed.') +
+      'Schedule launch events after entering Post-production and setting the launch date. One flagship per launch; dates shift if launch is delayed.' :
+      'Drag events into weeks after setting the update release date in Release Planner. One flagship per version; dates shift if release is delayed.') +
     '</p></div><div class="workspace-actions">' +
     '<button type="button" class="bt advisor-call" onclick="advisorArrangeLiveEvents()"' +
-      (!advisor.hired || !activeRows.length ? ' disabled' : '') +
+      (!advisor.hired || !activeRows.length || !canSchedule ? ' disabled' : '') +
     '>✦ Ask advisor to arrange</button></div></div>' +
     (active ? '<p class="mu">Planning for <b>' + esc(active.name) + '</b>' +
       (active.targetWeek ? (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek :
         prelaunch ? ' · Choose a launch week in Development → Overview' :
           ' · Set release week in Release Planner after QA') + '</p>' :
       '<p class="mu">Create a new update in Overview to commission and plan new events.</p>') +
-    (!advisor.hired ? '<p class="mu">Hire a Game advisor in Training → Recruitment for automatic event scheduling.</p>' : '') +
+    (!canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
+       esc(gate.error) + '</p>' : '') +
+     (!advisor.hired ? '<p class="mu">Hire a Game advisor in Training → Recruitment for automatic event scheduling.</p>' : '') +
     '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
     (activeRows.length ? activeRows.map(row => '<option value="' + row.update.id + '"' +
       (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
@@ -87,14 +91,15 @@ function eventCalendarScreen(state) {
         return week >= startWeek && week < startWeek + row.duration;
       }).map(row => tile(row, true)).join('') +
       '</div><button type="button" class="bt event-calendar-place" onclick="placeLiveEvent(' + week +
-      ')"' + (!activeRows.length ? ' disabled' : '') + '>+ Place</button></div>').join('') +
+      ')"' + (!activeRows.length || !canSchedule ? ' disabled' : '') + '>+ Place</button></div>').join('') +
     '</div></div>' +
     '<div class="event-calendar-backlog"><h4>Event commissions</h4>' +
     (rows.length ? '<div class="event-calendar-backlog-list" role="list">' + rows.map(row => {
       const info = eventSchedule(state, row.update.id);
       return '<div class="event-backlog-row">' + tile(row, false) +
         '<small class="mu">' + (info.start ? 'Scheduled week ' + info.start :
-          'Unscheduled · drag into calendar') + (row.plan.status === 'published' ? ' · Published' : '') + '</small></div>';
+          (eventSchedulingPermission(state,row.plan).ok ? 'Unscheduled · drag into calendar' :
+             'Unscheduled · release date required')) + (row.plan.status === 'published' ? ' · Published' : '') + '</small></div>';
     }).join('') + '</div>' : '<p class="mu">Commission an event below to place it on the calendar.</p>') +
     '</div></section>';
 }
@@ -124,13 +129,17 @@ function placeLiveEvent(week) {
 function clearLiveEvent(id) { return report(clearEventWeek(runtime.S, id), 'Event removed from calendar.'); }
 function startLiveEventDrag(event, id) {
   const info = eventSchedule(runtime.S, id);
-  if (!info.ok || info.locked) { event?.preventDefault?.(); return false; }
+  if (!info.ok || info.locked || !eventSchedulingPermission(runtime.S,info.plan).ok) {
+    event?.preventDefault?.(); return false;
+  }
   selection = id;
   event?.dataTransfer?.setData('text/plain', String(id));
   if (event?.dataTransfer) event.dataTransfer.effectAllowed = 'move';
   return true;
 }
 function allowLiveEventDrop(event) {
+  const info = eventSchedule(runtime.S,selection);
+  if (!info.ok || info.locked || !eventSchedulingPermission(runtime.S,info.plan).ok) return false;
   event?.preventDefault?.();
   if (event?.dataTransfer) event.dataTransfer.dropEffect = 'move';
   return true;
