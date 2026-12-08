@@ -2,7 +2,7 @@ import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
-import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish } from './update-timing.js';
+import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
@@ -390,6 +390,11 @@ function saveReleasePlan(state, input, editId) {
     livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}),
     ...(updateKind === 'major' ? { versionBump } : {}), bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
+  // Keep the reference workload stable while jobs progress, avoiding
+  // artificial polish inflation the moment production completes. An amended
+  // package gets a new staffing/scope estimate before QA is restarted.
+  if (updateKind && (!plan || scopeChanged) && plan?.qa?.status !== 'passed')
+    saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
   if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
@@ -546,7 +551,8 @@ function publishReleasePlan(state, id) {
   }
   // Content, aspect quality, selected stage designs, roster quality and QA
   // determine one capped gain per publication (not per individual job).
-  const polish = releasePolish(state, plan, weekOf(state));
+  const polish = Number.isSafeInteger(plan.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
+    releasePolish(state, plan, plan.targetWeek) : null;
   const reception = releaseSatisfaction(state, plan, entries);
   state.sat = Math.max(0, Math.min(100, Number((state.sat + reception.gain).toFixed(2))));
   state.updateBoost = Math.max(state.updateBoost || 0, reception.potential);
@@ -559,12 +565,16 @@ function publishReleasePlan(state, id) {
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
   plan.satisfactionGain = reception.gain;
   plan.satisfactionFactors = reception.factors;
-  plan.polishScore = polish.score;
-  plan.recommendedWeeks = polish.recommendedWeeks;
+  if (polish) {
+    plan.polishScore = polish.score;
+    plan.recommendedWeeks = polish.recommendedWeeks;
+  }
   release.satisfactionGain = reception.gain;
   release.satisfactionFactors = { ...reception.factors };
-  release.polishScore = polish.score;
-  release.polishSalesMultiplier = polish.salesMultiplier;
+  if (polish) {
+    release.polishScore = polish.score;
+    release.polishSalesMultiplier = polish.salesMultiplier;
+  }
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
     // The livestream is simulated once, on publication, never on draft/edit.
@@ -700,6 +710,8 @@ function validReleasePlanningState(state) {
         (plan.satisfactionGain !== undefined && (!finite(plan.satisfactionGain) ||
           plan.satisfactionGain < -7 || plan.satisfactionGain > 8)) ||
         (plan.polishScore !== undefined && (!integer(plan.polishScore) || plan.polishScore > 100)) ||
+        (plan.polishWorkWeeks !== undefined && (!integer(plan.polishWorkWeeks) ||
+          plan.polishWorkWeeks < 6 || plan.polishWorkWeeks > 52)) ||
         (plan.recommendedWeeks !== undefined && (!integer(plan.recommendedWeeks) || plan.recommendedWeeks < 6 || plan.recommendedWeeks > 52)) ||
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
@@ -711,7 +723,9 @@ function validReleasePlanningState(state) {
           (plan.updateKind !== 'major' || !['minor', 'major'].includes(plan.versionBump))) ||
         !Array.isArray(plan.contentKeys) ||
         (!plan.contentKeys.length && !(plan.updateKind &&
-          (['draft','cancelled'].includes(plan.status) || plan.status === 'published'))) ||
+          (['draft','cancelled'].includes(plan.status) ||
+            plan.status === 'published' && positive(plan.releaseId) &&
+            typeof plan.version === 'string'))) ||
         !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||
