@@ -35,7 +35,7 @@ import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
-import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
+import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
@@ -737,8 +737,7 @@ function liveRosterScreen() {
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
       '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
     '</section>';
-  return rosterCreationPanel() +
-    '<div class="development-roster-columns">' + rosterCompositionCard() + list + '</div>' +
+  return rosterCreationPanel() + liveRosterCompositionCard() + list +
     '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
     published.length + ')</summary>' + (published.length ?
       '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :
