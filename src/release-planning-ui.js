@@ -33,8 +33,9 @@ function deadlinePolishNotice(polish) {
     shortage + ' week' + (shortage===1?'':'s') + '.</strong>' +
     '<p>Current staffing and workload suggest ' + polish.productionWeeks +
     ' weeks including QA, but the scheduled release allows ' + polish.leadWeeks +
-    '. Commissioned content and QA are completed at the deadline, with reduced final Polish (' +
-    polish.score + '/100) instead of moving the release date. The major-version checklist must still be met.</p></div>';
+    '. If unfinished one week before the deadline, production is extended by two weeks ' +
+    'after a mandatory acknowledgement. Every extension triggers a Social announcement and an escalating satisfaction loss. ' +
+    'Nothing is auto-completed; Release QA must genuinely pass.</p></div>';
 }
 function packagePolishNotice(polish) {
   if (!polish.scopeRangeApplies) return '';
@@ -143,6 +144,11 @@ function planCard(plan) {
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
       'Release week not set') + '</span></div>' +
+    (plan.delayCount ? '<p class="bad" role="status" data-release-delay-count="' + plan.delayCount +
+      '">Production extended ' + plan.delayCount + ' time' + (plan.delayCount===1?'':'s') +
+      ' · Original Week ' + plan.originalTargetWeek + ' · Current Week ' + plan.targetWeek +
+      ' · -' + (plan.delayPenaltyTotal || 0) + ' satisfaction from delays. ' +
+      'Automatic publication follows final Release QA.</p>' : '') +
     '<div class="release-plan-polish" data-release-polish-score="' + polish.score + '">' +
       '<span>Projected Polish <strong>' + polish.score + '/100</strong></span>' +
       '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
@@ -310,7 +316,8 @@ function editablePlan(id) {
 function readPlanDraft(session) {
   const name = $('#rp-name')?.value, notes = $('#rp-notes')?.value;
   if (typeof name !== 'string' || typeof notes !== 'string') return null;
-  return { name, notes,
+  return { name, notes, livestream: session.plan?.updateKind === 'hotfix' ? false :
+    $('#rp-livestream')?.checked === true,
     contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked)
       .map(content => content.key) };
 }
@@ -340,7 +347,8 @@ function openReleasePlanEditor(id, selectedKey) {
   }).join('');
   const body = releasePackageEditor({
     plan, token: session.token, refresh, contentOptions,
-    version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump)
+    version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump),
+    livestreamCost: $f(livestreamQuote(state, true).cost)
   });
   modal(plan ? 'Edit release plan' : 'Draft a release', body, [['Save draft', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
@@ -374,7 +382,8 @@ function refreshReleasePlanEditor(token) {
   if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
-    '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div></div>' +
+    '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
+    '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
     polish.featureCount + ' / ' + polish.featureThreshold + ' within the base Polish budget.' +
     (polish.atFeatureThreshold ? ' The next feature will reduce Polish.' : '') + '</p>' +
