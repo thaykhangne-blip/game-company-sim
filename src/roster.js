@@ -734,8 +734,7 @@ function addItem(type, editing = null) {
         '\')"><span class="design-option-body"><b>' + esc(copy.name) + '</b>' +
         '<span class="design-description">' + esc(copy.description) + '</span>' +
         '<span class="design-resources">' + $f(feature[1]) + ' extra · +' + feature[2] +
-        ' work points</span><small>+ ' + feature[3] + ' collection appeal</small></span></label>' +
-        randomButton('feature:' + index, feature[0].toLowerCase()) + '</div>';
+        ' work points</span><small>+ ' + feature[3] + ' collection appeal</small></span></label></div>';
     }).join('') +
     '</div></fieldset>' +
     (weapon ? '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
