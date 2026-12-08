@@ -64,7 +64,8 @@ function postCard(post, state) {
   const officialType=post.sys?STUDIO_POST_TYPES.find(type=>type.id===post.postType):null;
   const tagLabel=post.sys?(officialType?.label || ({hype:'Hype',teaser:'Teaser',release:'Release'})[group] || 'Official'):
     post.poll?'Community poll':'Player discussion';
-  const postTypeTag='<button type="button" class="x-post-type-tag x-post-type-' + group +
+  const tagClass=post.poll&&!post.sys?'polls':group;
+  const postTypeTag='<button type="button" class="x-post-type-tag x-post-type-' + tagClass +
     '" onclick="setSocialPostType(\'' + (post.sys?group:post.poll?'polls':'players') + '\')" aria-label="Filter ' +
     esc(tagLabel) + ' posts">' + esc(tagLabel) + '</button>';
   const day = modern && Number.isFinite(post.day) ? 'Day ' + (post.day + 1) : 'Archived';
