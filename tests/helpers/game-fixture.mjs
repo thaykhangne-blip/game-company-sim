@@ -12,7 +12,8 @@ function gameFixture(t, phase = 3) {
     querySelector: key => fields.get(key) ?? null, querySelectorAll: () => [],
     documentElement: { style: { setProperty() {} }, setAttribute() {} } };
   globalThis.matchMedia = () => ({ matches: true });
-  globalThis.localStorage = { setItem: (key, value) => stored.set(key, value), getItem: key => stored.get(key) ?? null };
+  globalThis.localStorage = { setItem: (key, value) => stored.set(key, value),
+    getItem: key => stored.get(key) ?? null, removeItem: key => stored.delete(key) };
   init();
   const state = runtime.S;
   Object.assign(state, { ph: phase, rs: 1234, d: 70,
