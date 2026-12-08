@@ -70,22 +70,28 @@ function work() {
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
-  // Use the stage captured before work was allocated. A failed boundary test
-  // extends that stage before completion can release its designs or content.
-  for (const [key, current] of Object.entries(active)) {
-    const job = runtime.S.jobs[key];
-    if (!job || job.qualityManaged !== true || !Array.isArray(job.stages)) continue;
-    // A completed job has no currentStage(), so an untested last stage can
-    // otherwise strand cosmetics and other live content at 100% forever.
-    // Recover that last gate on subsequent ticks, including after a save/load.
-    const finalIndex = job.stages.length - 1;
-    const finalPending = !current && finalIndex >= 0 && job.prog >= job.need - 1e-8 &&
-      !qualityJobReady({ qualityManaged: true, stages: [job.stages[finalIndex]] });
-    const index = current?.index ?? (finalPending ? finalIndex : -1);
-    if (index < 0) continue;
-    const result = finishStageTest(runtime.S, key, index, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
-    if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
-    else if (result.changed && result.record?.defects > 0) news('✔ ' + esc(job.lb) + ': ' + esc(result.feedback));
+  // Check every reached stage boundary, not just the stage active this week.
+  // An earlier missed QA result must not strand fully worked cosmetics or events.
+  // Tests still run in order, and a failure adds real repair work before release.
+  for (const [key, job] of Object.entries(runtime.S.jobs)) {
+    if (job?.qualityManaged !== true || !Array.isArray(job.stages)) continue;
+    let boundary = 0;
+    for (const [index, stage] of job.stages.entries()) {
+      boundary += stage.need;
+      if (job.prog < boundary - 1e-8) break;
+      if (qualityJobReady({ qualityManaged: true, stages: [stage] })) continue;
+      // Older saves may have advanced beyond an untested earlier stage.
+      // If its recovered QA found defects, first finish the added workload.
+      if (stage.qualityTest?.status === 'rework' && job.prog > boundary + 1e-8 &&
+          job.prog < job.need - 1e-8) break;
+      const result = finishStageTest(runtime.S, key, index, {
+        qualityBonus: staffEffects(runtime.S).qualityBonus / 100,
+        recoverMissed: job.prog > boundary + 1e-8
+      });
+      if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
+      else if (result.changed && result.record?.defects > 0) news('✔ ' + esc(job.lb) + ': ' + esc(result.feedback));
+      if (result.status !== 'passed') break;
+    }
   }
   for (const key of Object.keys(runtime.S.jobs)) {
     const job = runtime.S.jobs[key];

@@ -71,3 +71,58 @@ test('missed outfit QA never bypasses testing, duplicates rewards, or spends ext
   assert.equal(JSON.stringify(state.releaseContent),saved,
     'a finished production job cannot deliver the outfit twice');
 });
+
+test('completed outfit with a missing intermediate QA gate heals after reload', t => {
+  const { state, key, updateId } = strandedOutfit(t);
+  const job = state.jobs[key];
+  // Simulate a legacy save that passed its last stage but skipped the middle.
+  job.prog = job.need;
+  delete job.stages[1].qualityTest;
+  assert.equal(finishStageTest(state, key, 2, { roll: .99 }).status, 'passed');
+  assert.equal(validateQualityState(state), true, 'older save remains loadable');
+  assert.equal(load(JSON.stringify(state)), true);
+  const restored = runtime.S, recovered = restored.jobs[key];
+  for (let tick = 0; tick < 30 && !recovered.releaseReady; tick++) {
+    restored.d += 7;
+    work();
+  }
+  assert.equal(recovered.releaseReady, true, 'all missed stage tests are reconciled');
+  assert.equal(qualityJobReady(recovered), true);
+  assert.equal(restored.updates.find(row => row.id === updateId).ready, true);
+  assert.equal(availableReleaseContent(restored).find(row => row.key === key).ready, true);
+});
+
+test('an overdue intermediate QA failure extends repair work instead of auto-publishing', t => {
+  const { state, key } = strandedOutfit(t);
+  const job = state.jobs[key];
+  job.prog = job.need;
+  delete job.stages[1].qualityTest;
+  assert.equal(finishStageTest(state, key, 2, { roll: .99 }).status, 'passed');
+  // Force the deterministic gate to expose a defect, then ensure the simulation
+  // actually performs extra work before accepting the content.
+  const beforeNeed = job.need;
+  const originalRs = state.rs;
+  // Only the missing test is made higher risk; QA is never skipped.
+  job.stages[1].design = { priorityId: 'fast-delivery' };
+  let gotRework = false;
+  for (let seed = 1; seed < 100 && !gotRework; seed++) {
+    state.rs = seed;
+    const result = finishStageTest(state, key, 1, { recoverMissed: true });
+    if (result.status === 'rework') gotRework = true;
+    else if (result.changed) {
+      delete job.stages[1].qualityTest;
+      state.quality.history = state.quality.history.filter(entry => entry.stageIndex !== 1);
+    }
+  }
+  state.rs = originalRs;
+  assert.equal(gotRework, true);
+  assert.ok(job.need > beforeNeed);
+  assert.equal(job.releaseReady, undefined);
+  assert.equal(qualityJobReady(job), false);
+  for (let tick = 0; tick < 30 && !job.releaseReady; tick++) {
+    state.d += 7;
+    work();
+  }
+  assert.equal(job.releaseReady, true);
+  assert.equal(qualityJobReady(job), true);
+});

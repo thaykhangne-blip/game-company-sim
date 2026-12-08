@@ -146,7 +146,11 @@ function finishContext(state, jobKey, context, options = {}) {
     return { ok: true, managed: true, changed: false, status: 'passed', record: previous, reworkWork: 0,
       feedback: 'This stage has already passed its quality gate.' };
   }
-  if (Math.abs(job.prog - context.end) > EPSILON) return skipped('Finish the current stage workload before testing.', true);
+  // Reconcile an earlier QA gate skipped by older saves. Advancing beyond
+  // its boundary does not waive testing; a failure still creates repair work.
+  const overdue = options.recoverMissed === true && job.prog > context.end + EPSILON;
+  if (Math.abs(job.prog - context.end) > EPSILON && !overdue)
+    return skipped('Finish the current stage workload before testing.', true);
   if (previous?.signature === context.signature && previous.status === 'rework') {
     previous.status = 'passed'; previous.passedDay = dayOf(state);
     remember(state, jobKey, context);
@@ -230,11 +234,11 @@ function validateQualityState(state) {
         if (!record(stage) || !positive(stage.need)) { valid = false; continue; }
         end += stage.need;
         if (job.prog >= end - EPSILON && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
-          // A small number of existing saves have all production work done
-          // but no final QA record. Accept only this recoverable state; the
-          // normal completion gate still requires an actual passing test.
+          // Some older completed jobs skipped a stage QA gate while advancing
+          // to the next stage. Such saves are recoverable, but release still
+          // requires every actual test to pass on the following game tick.
           const recoverable = job.releaseManaged === true &&
-            index === job.stages.length - 1 && Math.abs(job.prog - job.need) <= EPSILON &&
+            Math.abs(job.prog - job.need) <= EPSILON &&
             (stage.approved === true || stage.approved === 1) &&
             stage.qualityTest == null && job.releaseReady !== true;
           if (!recoverable) valid = false;

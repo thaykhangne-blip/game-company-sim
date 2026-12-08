@@ -117,7 +117,8 @@ function contentSummary(content, key = '') {
   return '<div class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(content.name || content.key) + '</b><span class="' +
     (complete ? 'ok' : 'mu') + '">' + (complete ? 'Production complete' : work(content.prog) + ' / ' + work(content.need) + ' work points') + '</span></div>' +
     bars(complete ? 1 : content.prog, complete ? 1 : content.need, key) + '<small>' + esc(CONTENT_TYPES[content.type] || 'Content') +
-    (complete ? ' · held for publication' : ' · ' + work(content.remaining) + ' work points remain') + '</small>' +
+    (complete ? ' · held for publication' : content.remaining <= 1e-8 ?
+      ' · Finalizing production QA' : ' · ' + work(content.remaining) + ' work points remain') + '</small>' +
     (!complete ? '<button class="bt" onclick="selectLiveTab(\'' + contentRoute(content) + '\')">Open production</button>' : '') + '</div>';
 }
 
@@ -333,7 +334,8 @@ function openReleasePlanEditor(id, selectedKey) {
     return '<label class="release-selection-option" for="rp-content-' + index + '"><input id="rp-content-' + index + '" type="checkbox"' +
       (selected.includes(content.key) ? ' checked' : '') + (reserved ? ' disabled' : '') + ' onchange="' + refresh + '"><span><b>' + esc(content.name) +
       '</b><span class="release-selection-meta"><span>' + esc(CONTENT_TYPES[content.type] || 'Unavailable content') + '</span><span>' +
-      (content.missing ? 'Remove this missing selection' : content.ready ? 'Production complete' : work(content.remaining) + ' work points remain') + '</span></span>' +
+      (content.missing ? 'Remove this missing selection' : content.ready ? 'Production complete' :
+        content.remaining <= 1e-8 ? 'Finalizing production QA' : work(content.remaining) + ' work points remain') + '</span></span>' +
       (reserved ? '<small>Reserved by ' + esc(owner?.name || 'another release plan') + '.</small>' : '') + '</span></label>';
   }).join('');
   const body = releasePackageEditor({
