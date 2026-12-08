@@ -221,7 +221,7 @@ test('the Overview creation modal chooses update type and navigates to Release P
   assert.match(fields.get('#md').innerHTML, /Major update/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
   assert.match(fields.get('#md').innerHTML, /Planned release week/);
-  assert.match(fields.get('#md').innerHTML, /At least 6 weeks/);
+  assert.match(fields.get('#md').innerHTML, /Minimum: 6 weeks/);
   fields.set('#new-live-update-name', { value: 'The grand return' });
   fields.set('#new-live-release-week', { value: String(Math.floor(state.d / 7) + 7) });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
