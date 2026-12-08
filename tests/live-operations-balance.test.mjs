@@ -125,8 +125,9 @@ test('two-year live operation run matures instead of producing unlimited audienc
   assert.ok(state.mau>0&&state.mau<launchPlayers*5,
     'growing player counts eventually saturate instead of compounding without a ceiling');
   assert.ok(state.cash>0,'good retention and costs allow survival, not forced collapse');
-  assert.ok(reports.at(-1).weeklyOperationsCost>reports[0].weeklyOperationsCost,
-    'long-running audience/content adds actual obligations');
+  const matureCostAtOpeningAudience=weeklyLiveOperationsCost({...state,mau:reports[0].players});
+  assert.ok(matureCostAtOpeningAudience>reports[0].weeklyOperationsCost,
+    'for the same audience, a mature game must carry higher service obligations');
   assert.ok(reports.at(-1).baseRevenueMultiplier<reports[0].baseRevenueMultiplier,
     'growing success changes revenue-per-player assumptions');
   assert.ok(reports.at(-1).churnMultiplier>reports[0].churnMultiplier);
