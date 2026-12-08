@@ -45,7 +45,7 @@ function validPack(pack, requireName) {
     integer(pack.units) && pack.units >= 1 && pack.units <= MAX_PACK_UNITS &&
     typeof pack.enabled === 'boolean' &&
     (pack.source === undefined || pack.source === 'live') &&
-    (pack.source === 'live' ? validPackRewards(pack.rewards) : pack.rewards === undefined);
+    (pack.source === 'live' ? pack.id.startsWith('custom-') && validPackRewards(pack.rewards) : pack.rewards === undefined);
 }
 function validEconomyPacksState(state) {
   const config = state?.economyPacks;
