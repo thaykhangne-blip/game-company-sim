@@ -1,5 +1,4 @@
 import { runtime } from './state.js';
-import { helpTip } from './ui-help.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud, modal } from './ui.js';
 import { advisorStatus } from './advisor-engine.js';
@@ -21,7 +20,7 @@ function liveShopFront(state,plan) {
   const currency = state.gacha?.currency || 'premium currency';
   const liveCount=shop.packs.filter(pack => pack.source === 'live').length;
   return '<section class="promotion-storefront" data-live-shop="true">' +
-    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + helpTip('Development packs cannot be edited after launch but may be discounted; Live packs remain editable.') + '</h3>' +
+    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + '' + '</h3>' +
       '</div>' +
     '<button class="bt on" type="button" onclick="openLiveShopPackEditor()"' +
       (shop.packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Create new pack</button></div>' +
@@ -184,7 +183,7 @@ function livePromotionsScreen(state) {
   const items = state.livePromotions || [];
   const notice = state.ui?.promotionMessage;
   return '<section class="c live-promotion-screen" data-live-category="promotions">' +
-    '<div class="workspace-header"><div><h3>Promotions ' + helpTip('Create new shop bundles, plan discounts and schedule campaigns.') + '</h3></div>' +
+    '<div class="workspace-header"><div><h3>Promotions ' + '' + '</h3></div>' +
       '<button class="bt advisor-call" type="button" onclick="advisorCreatePromotion()"' +
       (!advisor.hired || !plan ? ' disabled' : '') + '>✦ Ask advisor to add</button></div>' +
     (plan ? '<p class="mu">Planning offers for <strong>' + esc(plan.name) + '</strong>' +
@@ -196,7 +195,7 @@ function livePromotionsScreen(state) {
     liveShopFront(state,plan) +
     '<details class="promotion-campaigns dashboard-drawer" data-detail-key="live:campaigns">' +
       '<summary>Additional promotional campaigns · bonuses, bundles and goodwill</summary>' +
-    '<div class="promotion-help-row">Campaigns ' + helpTip('Optional campaigns can be attached to a release; discounts are also available directly on shop packs.') + '</div>' +
+    '' +
     '<div class="promotion-options">' + PROMOTION_PRESETS.map(preset => {
       const packSelect = preset.pack ?
         '<label>Target shop pack<select id="promo-pack-' + preset.id + '">' +

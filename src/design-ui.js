@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';

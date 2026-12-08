@@ -1,5 +1,4 @@
 // One modal, one consultation (optional), and one approval per production pipeline.
-import { helpTip } from './ui-help.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { modal, R, hud } from './ui.js';
@@ -48,8 +47,8 @@ function configureDesignPlan(key) {
   session.state = runtime.S;
   const choices = strategyDesignChoices(runtime.S, key, 'balanced');
   const body = '<section id="design-plan-editor" data-key="' + esc(key) + '">' +
-    '<div class="design-plan-help">Production strategy ' + helpTip('Configures all remaining stages together. You can customize individual steps before approval.') + '</div>' +
-    '<label for="design-plan-strategy"><strong>Production strategy</strong></label>' +
+    '' +
+    '<label for="design-plan-strategy"><strong>Production strategy</strong></label><small class="mu">Applies to all unfinished stages.</small>' +
     '<select id="design-plan-strategy" onchange="applyDesignPlanStrategy(this.value)">' +
     strategies.map(([id, label, description]) => '<option value="' + id + '">' +
       label + ' · ' + description + '</option>').join('') + '</select>' +
