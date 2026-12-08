@@ -13,6 +13,7 @@ import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseCon
   setReleaseBannerChoice, validReleasePlanningState } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { releasePolish } from '../src/update-timing.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
 const week = state => Math.floor(state.d / 7) + 1;
@@ -190,6 +191,10 @@ test('a fully scoped but overloaded 2.0 release extends by two weeks instead of 
   assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
   assert.equal(completeReleaseQA(state,plan.id).ok,true);
   assert.ok(week(state)<plan.targetWeek);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
+  for (const update of state.updates.filter(row =>
+    row.type === 'event' && plan.contentKeys.includes('u:' + row.id)))
+    assert.equal(setEventWeek(state,update.id,plan.targetWeek).ok,true);
   const finishedPolish=releasePolish(state,plan);
   const published=processScheduledReleases(state);
   assert.equal(published.length,1,'release publishes without another date click');
