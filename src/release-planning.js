@@ -442,7 +442,7 @@ function saveReleasePlan(state, input, editId) {
   // Keep the reference workload stable while jobs progress, avoiding
   // artificial polish inflation the moment production completes. An amended
   // package gets a new staffing/scope estimate before QA is restarted.
-  if (updateKind && (!plan || changedScope) && plan?.qa?.status !== 'passed')
+  if (updateKind && (!plan || changedScope))
     saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
   if (!plan || changedScope) resetQA(state, saved);
