@@ -44,6 +44,27 @@ function reportedBugList(state) {
     .sort((a,b)=>b.score-a.score||b.reports-a.reports||
       b.severity-a.severity||a.introducedDay-b.introducedDay||a.id-b.id);
 }
+// Bug triage is separate from development. The shortlist is a persistent
+// player choice; only selecting a shortlisted issue in Edit package creates
+// an Engineering production job and starts its actual work.
+function shortlistedBugIds(state) {
+  return Array.isArray(state?.ui?.bugFixCandidates) ?
+    state.ui.bugFixCandidates.filter(validId) : [];
+}
+function shortlistBugFix(state, id, selected) {
+  if (state?.ph !== 3 || !validId(id) || typeof selected !== 'boolean')
+    return { ok: false, error: 'Choose a valid reported bug.' };
+  const reported = reportedBugList(state).find(issue => issue.id === id && issue.observed);
+  if (!reported) return { ok: false, error: 'That bug has no confirmed player reports.' };
+  const current = shortlistedBugIds(state);
+  if (!selected && reported.planId)
+    return { ok: false, error: 'Remove this bug from Edit package before removing it from your shortlist.' };
+  const next = selected ? [...new Set([...current,id])] : current.filter(value => value !== id);
+  state.ui ||= {};
+  state.ui.bugFixCandidates = next;
+  return { ok: true, id, selected };
+}
+
 function plannedBugIds(plan) {
   return Array.isArray(plan?.bugFixIds)?plan.bugFixIds:[];
 }
@@ -51,4 +72,4 @@ function bugFixJob(issue) {
   return {need:12+12*issue.severity,prog:0,roles:['eng'],
     lb:'Bug fix: '+TYPES[issue.type][0],planId:null};
 }
-export {TYPES,bugKey,issueOf,bugPriority,reportedBugList,plannedBugIds,bugFixJob,validId};
+export {TYPES,bugKey,issueOf,bugPriority,reportedBugList,shortlistedBugIds,shortlistBugFix,plannedBugIds,bugFixJob,validId};
