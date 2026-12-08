@@ -99,12 +99,14 @@ test('Quality patch has its old costs and QA stages; Story chapter retains World
   assert.equal(job.stages.length,UPDATE_TYPES.patch.stages.length);
   assert.ok(state.cash<patchQuote);
   const afterPatch=state.cash, count=state.updates.length;
-  assert.equal(commissionUpdate('patch'),false,'only one patch within a version');
-  assert.equal(state.cash,afterPatch);
-  assert.equal(state.updates.length,count);
-  assert.match(state.ui.updateError,/already commissioned/i);
+  assert.match(htmlRow(liveScreen(),'quality-patch'),/Develop another/,
+    'the recurring row remains available after a previous patch');
+  assert.equal(commissionUpdate('patch'),true,'multiple patches in one release remain supported');
+  assert.ok(state.cash < afterPatch);
+  assert.equal(state.updates.length,count+1);
+  const beforeChapter=state.cash;
   assert.equal(commissionUpdate('chapter'),false);
-  assert.equal(state.cash,afterPatch);
+  assert.equal(state.cash,beforeChapter);
   assert.match(htmlRow(liveScreen(),'story-chapter'),/Research: World expansion/);
   state.research.unlocked['world-expansion']=true;
   assert.equal(canDevelopFeature(state,'story-chapter'),true);
@@ -145,7 +147,7 @@ test('A published patch and chapter can be commissioned again next update, with 
   assert.equal(load(JSON.stringify(restored)),true,'repeated commissions survive another save roundtrip');
 });
 
-test('A historical unscoped patch is protected from duplicate charges in the current draft',t=>{
+test('Historical unscoped patches remain visible but do not block legitimate repeat commissions',t=>{
   const state=fixture(t);
   const draft=newPlan(state,'Old import');
   state.updates ||= [];
@@ -154,10 +156,12 @@ test('A historical unscoped patch is protected from duplicate charges in the cur
   state.jobs['u:1']={need:12,prog:0,roles:[],releaseManaged:true,lb:'Legacy patch'};
   const originalCash=state.cash;
   assert.equal(recurringCommissionInPlan(state,'patch',draft)?.id,1);
-  assert.equal(commissionUpdate('patch'),false);
-  assert.equal(state.cash,originalCash);
-  assert.equal(state.updates.length,1);
-  assert.match(htmlRow(liveScreen(),'quality-patch'),/Already commissioned/);
+  assert.match(htmlRow(liveScreen(),'quality-patch'),/1 commissioned/);
+  assert.match(htmlRow(liveScreen(),'quality-patch'),/Develop another/);
+  assert.equal(commissionUpdate('patch'),true);
+  assert.ok(state.cash<originalCash);
+  assert.equal(state.updates.length,2);
+  assert.equal(state.updates[0].id,1,'legacy commission remains unchanged');
 });
 
 test('Cancelled plans do not permanently lock recurring patches, but ordinary features remain one-time',t=>{
