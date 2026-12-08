@@ -10,7 +10,7 @@ import { save, load } from '../src/storage.js';
 import { mc } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 import { migrateStaffState, validStaffState, refreshCandidates, recruitEmployee, hireBaselineEmployee,
-  dismissEmployee, trainEmployee, upgradeFacility, roleCapacity, staffPayroll, staffEffects, staffSummary } from '../src/studio-staff.js';
+  dismissEmployee, trainEmployee, upgradeFacility, roleCapacity, liveUpdateRoleCapacity, staffPayroll, staffEffects, staffSummary } from '../src/studio-staff.js';
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} should equal ${expected}`);
 
@@ -304,4 +304,40 @@ test('imports reject courses left active after their processed completion week b
   assert.equal(runtime.S.staff.employees[0].training, null);
   assert.equal(runtime.S.staff.employees[0].skill, 2);
   assert.equal(runtime.S.cash, before - 800, 'due training finishes after the elapsed week is charged at its old salary');
+});
+
+
+test('live update capacity scales strongly with headcount and each employee skill', t => {
+  const { state } = fixture(t, { phase: 3 });
+  assert.equal(liveUpdateRoleCapacity(state, 'des'), 0);
+  const novice = baseline(state, 'des');
+  close(roleCapacity(state, 'des'), 4);
+  close(liveUpdateRoleCapacity(state, 'des'), 11.2);
+  const first = liveUpdateRoleCapacity(state, 'des');
+  const second = baseline(state, 'des');
+  assert.ok(liveUpdateRoleCapacity(state, 'des') > first * 2,
+    'a second team member contributes capacity and collaboration synergy');
+  second.skill = 5; second.salary = 1600;
+  const experienced = liveUpdateRoleCapacity(state, 'des');
+  assert.ok(experienced > 35, 'senior expertise strongly accelerates live work');
+  assert.equal(trainEmployee(state, novice.id).ok, true);
+  assert.ok(liveUpdateRoleCapacity(state, 'des') < experienced,
+    'training still reduces the available specialist contribution');
+  assert.equal(liveUpdateRoleCapacity({ ...state, ph: 1 }, 'des'), roleCapacity(state, 'des'),
+    'launch development retains its original throughput');
+});
+
+test('only active Live release jobs receive the speed boost during shared weekly production', t => {
+  const { state } = fixture(t, { phase: 3 });
+  baseline(state, 'des');
+  const liveJob = state.jobs['u:11'] = { need: 40, prog: 0, releaseManaged: true,
+    roles: [], stages: [{ name: 'Live feature design', role: 'des', need: 40, approved: true }] };
+  const legacyJob = state.jobs['u:12'] = { need: 40, prog: 0, roles: [],
+    stages: [{ name: 'Legacy design', role: 'des', need: 40, approved: true }] };
+  // Both jobs share the role's schedule, but only the managed update gets the
+  // live sprint multiplier; no duplicate output is applied to legacy work.
+  work();
+  close(liveJob.prog, liveUpdateRoleCapacity(state, 'des') / 2);
+  close(legacyJob.prog, roleCapacity(state, 'des') / 2);
+  assert.ok(liveJob.prog > legacyJob.prog * 2.5);
 });
