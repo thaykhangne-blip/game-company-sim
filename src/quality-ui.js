@@ -109,7 +109,7 @@ function rosterCompositionCard() {
   return '<section class="c roster-composition-card">' +
     '<div class="workspace-header"><h3>Roster composition</h3>' +
       '<span class="research-status">' + coverage + ' coverage</span></div>' +
-    '<p class="mu roster-panel-note">Only developed, released members count toward coverage. Every missing role, element and weapon category is listed below. Items in production are marked separately.</p>' +
+    '<p class="mu roster-panel-note">Finished members count toward coverage. Only developed, released members count; every missing role, element and weapon category is listed below, with commissions in production marked separately.</p>' +
     '<div class="roster-composition-stats">' +
       metric('Characters', count(composition.characters, 0)) +
       metric('Weapons', count(composition.weapons, 0)) +
