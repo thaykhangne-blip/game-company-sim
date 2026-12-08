@@ -282,7 +282,11 @@ function rosterCtl(kind = null) {
   if (state.ph === 2) return '<p class="mu">New roster commissions are locked in post-production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  const notice = !canCommissionForRelease(state,'roster') ?
+  const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
+    plan.planningRequired===true&&!plan.majorCheckpointPlan?.confirmed);
+  const notice = activeMajorPlan ?
+    '<div class="workspace-notice"><b>Checkpoint planning required</b><p>Approve the major-version roster, feature, event and shop targets before commissioning characters or weapons.</p><button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' :
+    !canCommissionForRelease(state,'roster') ?
     '<div class="workspace-notice"><b>Plan an update first</b><p>Create a new update in Overview before commissioning characters or weapons.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
     ' required</b><p>Unlock live roster expansion in HR → Research for ' + (research?.cost || 20) +
