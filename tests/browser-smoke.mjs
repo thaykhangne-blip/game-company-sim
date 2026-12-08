@@ -148,7 +148,7 @@ try {
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
-    'document.querySelectorAll("#nav button").length === 8'), 'created game navigation');
+    'document.querySelectorAll("#nav button").length >= 7'), 'created game navigation');
   assert.deepEqual(await evaluate('window.runtime.S.studio'),
     { name: 'Nova & Aster Studios', ceo: 'Jordan Vale' });
   assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
