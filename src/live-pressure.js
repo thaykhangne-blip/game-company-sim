@@ -1,5 +1,6 @@
 import { marketCompetition } from './market-competition.js';
 import { activeBanners, availableBannerPool } from './banners.js';
+import { rushedQualityPressure } from './release-quality-debt.js';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const finite = value => Number.isFinite(value) ? value : 0;
@@ -163,14 +164,17 @@ function livePressure(state) {
     .filter(([, flag]) => flag).map(([, flag]) => [flag.id, flag])).values()];
   const backlash = clamp(controversies.reduce((sum, issue) => sum + issue.severity, 0), 0, 10);
   const stale = fresh.penalty, competition = rivals.level;
+  const rushed = rushedQualityPressure(state);
   return { daysSinceUpdate: fresh.days, overdueDays: fresh.overdue, stalePenalty: stale,
     bugsOpen: issues.length, bugsReported: observed, bugPenalty, rivalPressure: competition,
     rivalName: rivals.name, rivalReleases: rivals.recentReleases,
     rivalBanners: rivals.activeBanners, marketShare: rivals.marketShare,
     rivalResponse: rivals.response, controversies, backlash,
-    satisfactionDelta: -(stale + bugPenalty + rivals.satisfactionPenalty + backlash),
+    rushedSeverity: rushed.severity, rushedSatisfactionDaily: rushed.dailySatisfactionLoss,
+    rushedRevenueMultiplier: rushed.revenueMultiplier,
+    satisfactionDelta: -(stale + bugPenalty + rivals.satisfactionPenalty + backlash + rushed.severity),
     revenueMultiplier: clamp(1 - stale * .011 - bugPenalty * .013 - competition * .018 - backlash * .027, .40, 1),
-    demandMultiplier: clamp((1 - stale * .012 - bugPenalty * .016 - backlash * .05) * rivals.demandMultiplier, .38, 1),
+    demandMultiplier: clamp((1 - stale * .012 - bugPenalty * .016 - backlash * .05) * rivals.demandMultiplier * rushed.demandMultiplier, .38, 1),
     acquisitionMultiplier: clamp((1 - stale * .018 - backlash * .04) * rivals.acquisitionMultiplier, .35, 1),
     churnMultiplier: clamp((1 + stale * .035 + bugPenalty * .038 + backlash * .05) * rivals.churnMultiplier, 1, 3) };
 }

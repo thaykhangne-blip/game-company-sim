@@ -6,7 +6,8 @@ import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, updateTiming } from './update
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
-import { validFlagshipPackage } from './live-event-calendar.js';
+import { validFlagshipPackage, eventRows } from './live-event-calendar.js';
+import { recordRushedQuality, repairRushedQuality, validRushedQuality } from './release-quality-debt.js';
 import { cancelPlanPromotions } from './live-promotions.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { qualityJobReady } from './quality.js';
@@ -568,8 +569,118 @@ function publishReleasePlan(state, id) {
   delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
   plan.contents = delivered.map(item => ({ type: item.type, name: item.name, key: item.key }));
+  repairRushedQuality(state, entries.some(entry => ['patch','improvement'].includes(entry.type)) ? 3 : .75);
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   return { ok: true, plan, release };
+}
+
+// New date-bound updates demand an explicit management decision when the
+// scheduled week arrives but Release QA, content or banner setup is unfinished.
+function pendingReleaseDeadline(state) {
+  if (state?.ph !== 3) return null;
+  return plansOf(state).find(plan => activePlan(plan) &&
+    positive(plan.minimumReleaseWeek) && positive(plan.targetWeek) &&
+    weekOf(state) >= plan.targetWeek && !releaseReadiness(state,plan).ready) || null;
+}
+
+function announceReleaseExtension(state, id, weeks = 2) {
+  const plan = pendingReleaseDeadline(state);
+  if (!plan || plan.id !== id) return fail('There is no overdue update requiring a decision.');
+  if (weeks !== 2) return fail('Announced extensions add two game weeks.');
+  const oldWeek = plan.targetWeek, earliest = Math.max(oldWeek,weekOf(state));
+  // Linked banner dates and event dates move together, retaining offsets.
+  let newWeek = earliest + weeks, proposals = bannerSchedule(state,plan.bannerIds||[],plan.bannerOffsets||{},newWeek);
+  if (proposals === null) return fail('The new week overlaps a linked banner. Change the banner lineup first.');
+  const delta = newWeek - oldWeek;
+  for (const row of eventRows(state).filter(row => row.plan.id === id)) {
+    if (positive(row.update.eventStartWeek)) row.update.eventStartWeek += delta;
+  }
+  for (const proposal of proposals) {
+    const banner = state.bans.find(banner => banner.id === proposal.id);
+    if (banner) banner.s = proposal.s;
+  }
+  plan.targetWeek = newWeek;
+  plan.announcedDelayWeeks = (plan.announcedDelayWeeks || 0) + delta;
+  plan.extensionCount = (plan.extensionCount || 0) + 1;
+  // Players react immediately to an official delay; the extended wait also
+  // adds patience pressure on the final publication's reception.
+  const loss = Math.min(3,Number((1.25 + .25 * (plan.extensionCount - 1)).toFixed(2)));
+  state.sat = Math.max(0,Number((state.sat-loss).toFixed(2)));
+  delete plan.autoPublishError;
+  return { ok:true, plan, weeks:delta, satisfactionLoss:loss };
+}
+
+function publishRushedRelease(state, id) {
+  const plan = pendingReleaseDeadline(state);
+  if (!plan || plan.id !== id) return fail('There is no overdue update requiring a decision.');
+  if (state.releases?.some(release => release.key === 'plan:'+id || release.planId === id))
+    return fail('This version was already published.');
+  // Prevalidate shippable completed content against an isolated snapshot.
+  // Unfinished/invalid records are explicitly dropped, never turned into
+  // completed content or awarded research they did not earn.
+  const preview = clone(state), ready = [], unfinished = [];
+  for (const key of plan.contentKeys) {
+    const entry = state.releaseContent?.[key];
+    if (entry && heldSource(state,entry) &&
+        applyCompletedContent(preview,entry.jobKey,entry.job,{record:false})) ready.push(entry);
+    else unfinished.push(key);
+  }
+  const delivered=[];
+  for (const entry of ready) {
+    const result = applyCompletedContent(state,entry.jobKey,entry.job,{record:false});
+    if (!result) return fail('Completed release content changed during publication.');
+    delivered.push(result);
+    if (!entry.jobKey.startsWith('r:')) delete state.jobs?.[entry.jobKey];
+    if (entry.updateId) {
+      const update=state.updates?.find(update=>update.id===entry.updateId);
+      if(update)update.releasePending=false;
+    }
+    entry.publishedPlanId=id;entry.publishedWeek=weekOf(state);
+  }
+  // Ship the unfinished update features as rushed/unstable, while incomplete
+  // roster and improvement work is cut from this version. Its cost remains spent.
+  for (const key of unfinished) {
+    const jobKey = key.startsWith('improvement:') ?
+      Object.keys(state.jobs||{}).find(k=>k.startsWith('i:')&&state.jobs[k]?.releaseKey===key) : key;
+    const job=jobKey?state.jobs?.[jobKey]:null;
+    if (key.startsWith('u:')) {
+      const update=state.updates?.find(item=>item.id===Number(key.slice(2)));
+      if(update&&!update.done){
+        update.done=true;update.incomplete=true;update.ready=false;update.releasePending=false;
+        update.completed=weekOf(state);
+        update.production={need:job?.need||0,prog:job?.prog||0,stages:clone(job?.stages||[])};
+      }
+    } else if(key.startsWith('r:')) {
+      const item=state.items?.find(item=>item.id===Number(key.slice(2)));
+      if(item){item.rushedIncomplete=true;item.releasePending=false;}
+    }
+    if(jobKey)delete state.jobs?.[jobKey];
+    delete state.releaseContent?.[key];
+  }
+  const rewards=ready.reduce((total,entry)=>total+(RELEASE_REWARDS[entry.type]||0),0);
+  const type=ready.find(entry=>!['patch','improvement'].includes(entry.type))?.type||
+    (plan.updateKind==='major'?'feature':'patch');
+  const notes=['Rushed publication with unfinished content and release checks.',
+    ...delivered.map(item=>item.name), ...unfinished.map(key=>'Unfinished: '+key)];
+  const release=recordRelease(state,{key:'plan:'+id,type,name:plan.name,notes,
+    updateKind:plan.updateKind,
+    ...(plan.updateKind==='major'?{versionBump:plan.versionBump||'minor'}:{}),
+    planId:id,contentKeys:[...plan.contentKeys],researchPoints:rewards});
+  if(!release)return fail('This version could not be published.');
+  const debt=recordRushedQuality(state,release.id,unfinished.length,plan.qa?.status==='passed');
+  delete state.jobs?.[qaKey(id)];
+  if(plan.qa?.status==='running')plan.qa={status:'idle',need:8+2*plan.contentKeys.length};
+  plan.status='published';plan.publishedDay=dayOf(state);plan.publishedWeek=weekOf(state);
+  plan.version=release.version;plan.releaseId=release.id;plan.researchPoints=rewards;
+  plan.contents=delivered.map(item=>({type:item.type,name:item.name,key:item.key}));
+  plan.rushedRelease=true;plan.unfinishedKeys=unfinished;plan.rushedSeverity=debt?.severity||0;
+  plan.satisfactionGain=0;
+  release.rushedRelease=true;release.unfinishedKeys=[...unfinished];
+  release.satisfactionGain=0;
+  const timing=updateTiming(state,plan);
+  if(timing){plan.timingImpact={...timing};release.timingImpact={...timing};}
+  delete plan.autoPublishError;
+  return {ok:true,plan,release,unfinished:[...unfinished],debt};
 }
 
 // Called by the in-game clock, not a real-world timer. Automatic publication
@@ -582,6 +693,7 @@ function processScheduledReleases(state) {
   for (const plan of plansOf(state)) {
     if (!activePlan(plan) || plan.autoPublish !== true ||
         !positive(plan.targetWeek) || weekOf(state) < plan.targetWeek) continue;
+    if (pendingReleaseDeadline(state)?.id === plan.id) continue;
     const result = publishReleasePlan(state, plan.id);
     if (result.ok) {
       published.push(result);
@@ -606,7 +718,7 @@ function reconcileReleasePlanning(state) {
 }
 
 function validReleasePlanningState(state) {
-  if (!record(state)) return false;
+  if (!record(state) || !validRushedQuality(state)) return false;
   if (state.releasePlanningVersion !== undefined && state.releasePlanningVersion !== 1) return false;
   if (state.releasePlanId !== undefined && !integer(state.releasePlanId)) return false;
   if (state.releasePlans !== undefined && !Array.isArray(state.releasePlans) ||
@@ -653,7 +765,17 @@ function validReleasePlanningState(state) {
         !positive(plan.createdWeek) ||
         plan.minimumReleaseWeek !== plan.createdWeek + 6 ||
         !positive(plan.targetWeek) || plan.targetWeek < plan.minimumReleaseWeek ||
-        plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS)) return false;
+        plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS + (plan.announcedDelayWeeks || 0))) return false;
+    if (plan.announcedDelayWeeks !== undefined && (!integer(plan.announcedDelayWeeks) ||
+        plan.announcedDelayWeeks > 104)) return false;
+    if (plan.extensionCount !== undefined && (!integer(plan.extensionCount) ||
+        plan.extensionCount > 52)) return false;
+    if (plan.rushedRelease !== undefined && typeof plan.rushedRelease !== 'boolean') return false;
+    if (plan.unfinishedKeys !== undefined && (!Array.isArray(plan.unfinishedKeys) ||
+        !plan.unfinishedKeys.every(key => plan.contentKeys.includes(key)) ||
+        !unique(plan.unfinishedKeys))) return false;
+    if (plan.rushedSeverity !== undefined &&
+        (!finite(plan.rushedSeverity) || plan.rushedSeverity < 0 || plan.rushedSeverity > 8)) return false;
     if (plan.timingImpact !== undefined && (!record(plan.timingImpact) ||
         ['plannedWeeks','actualWeeks','polish','patience','net'].some(key => !finite(plan.timingImpact[key])))) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
@@ -677,4 +799,5 @@ function validReleasePlanningState(state) {
 export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
-  processScheduledReleases, migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
+  processScheduledReleases, pendingReleaseDeadline, announceReleaseExtension, publishRushedRelease,
+  migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };

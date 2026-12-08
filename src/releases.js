@@ -179,7 +179,7 @@ function recordRelease(state, options = {}) {
   const day = Math.max(0, Math.floor(number(options.day, dayOf(state))));
   const legacy = options.legacy === true;
   const bundled = Number.isSafeInteger(options.planId) && options.planId > 0 &&
-    Array.isArray(options.contentKeys) && options.contentKeys.length > 0 &&
+    Array.isArray(options.contentKeys) &&
     options.contentKeys.every(key => typeof key === 'string') &&
     Number.isSafeInteger(options.researchPoints) && options.researchPoints >= 0;
   const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type];
