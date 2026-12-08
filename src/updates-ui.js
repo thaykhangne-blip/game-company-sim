@@ -62,12 +62,12 @@ function featureCards() {
       const status = existing ? existing.done ? 'Released' :
         existing.ready ? 'Ready for release' : 'In development' :
         !plan ? 'Create an update first' : plan.updateKind==='hotfix' && type!=='patch' ?
-          'Feature update only' : !unlocked ?
+          'Feature update only' : !canCommissionForRelease(state,type) ? 'Approve checkpoints in Release Planner' : !unlocked ?
           'Research: ' + (needed?.name || 'Required research') :
           state.cash < quote.cost ? 'Insufficient funds' :
           recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
             'Available';
-      const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost &&
+      const enabled = !existing && !!plan && canCommissionForRelease(state,type) && unlocked && state.cash >= quote.cost &&
         (plan.updateKind!=='hotfix'||type==='patch') && (type!=='feature'||!repeated.length);
       const action = existing ? '<span class="mu">' +
         (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
