@@ -30,7 +30,7 @@ import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, 
 import { selectMarketingCampaign } from './marketing-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies, respondToSocialPost,
   reactToSocialReply, voteSocialPoll as voteSocialPollModel, socialTopicSelection, socialPostTypeSelection } from './social-model.js';
-import { setReviewSort } from './app-store-ui.js';
+import { setReviewSort, showMoreReviews, showLessReviews } from './app-store-ui.js';
 import { setCriticVersion } from './critic-model.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -63,6 +63,20 @@ function reactSocialReply(id, index) { const ok = reactToSocialReply(runtime.S, 
 function respondSocialPost(id, tone) { const ok = respondToSocialPost(runtime.S, id, tone); if (ok) { R(); hud(); } return ok; }
 function voteSocialPoll(id, index) { const ok = voteSocialPollModel(runtime.S, id, index); if (ok) R(); return ok; }
 function setStoreReviewSort(sort) { const ok = setReviewSort(runtime.S, sort); if (ok) R(); return ok; }
+// Re-render the review list without jumping the user back to the top of the
+// storefront. Keep keyboard focus on an available paging control.
+function updateStoreReviewPages(change) {
+  const main = document.querySelector?.('#main');
+  const scroll = main?.scrollTop || 0;
+  if (!change(runtime.S)) return false;
+  R();
+  const next = document.querySelector?.('[data-store-more], .store-review-less');
+  next?.focus?.({preventScroll:true});
+  if (main) main.scrollTop = scroll;
+  return true;
+}
+function showMoreStoreReviews() { return updateStoreReviewPages(showMoreReviews); }
+function showLessStoreReviews() { return updateStoreReviewPages(showLessReviews); }
 function changeCriticVersion(version) {
   const ok = setCriticVersion(runtime.S, version);
   if (ok) R();
@@ -79,6 +93,7 @@ function openStoreVersionHistory() {
 }
 Object.assign(window, { reactSocialPost, reactSocialReply, respondSocialPost, voteSocialPoll,
   toggleSocialThread, setSocialFeed, setSocialPostType, setSocialTopic, setStoreReviewSort,
+  showMoreStoreReviews, showLessStoreReviews,
   changeCriticVersion, openStoreVersionHistory });
 function setStudioPostType(type) {
   if (!STUDIO_POST_TYPES.some(item => item.id === type)) return false;
