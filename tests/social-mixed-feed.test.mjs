@@ -106,6 +106,8 @@ test('the daily social engine restores player posts and saved polls alongside of
   assert.equal(state.cash,cash);
   assert.equal(state.sat,sat);
   assert.equal(validSocialState(state),true);
+  const player=feedOrder(state).find(post=>post.sys===0);
+  assert.ok(player&&toggleSocialReplies(state,player.id));
   const saved=structuredClone(state);
   const html=socialTimeline(state);
   assert.match(html,/Community poll/);
