@@ -29,8 +29,8 @@ const promoMinWeek = (state, plan) => Math.max(currentWeek(state), plan?.targetW
 function quotePromotion(state, { planId, presetId, level = 1, packId = null, startWeek = currentWeek(state) } = {}) {
   if (state?.ph !== 3) return { ok:false, error:'Promotions become available after launch.' };
   const plan = planOf(state,planId), preset = presetOf(presetId);
-  if (!plan || !['draft','qa','ready'].includes(plan.status))
-    return { ok:false, error:'Create an active update before planning a promotion.' };
+  if (!plan || !['draft','qa','ready'].includes(plan.status) || plan.updateKind==='hotfix')
+    return { ok:false, error:'Promotions require a feature or major update.' };
   if (!preset || !integer(level) || level >= preset.levels.length)
     return { ok:false, error:'Choose a valid promotion and offer level.' };
   if (!positive(startWeek) || startWeek < promoMinWeek(state,plan) ||

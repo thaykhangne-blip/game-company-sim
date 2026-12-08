@@ -9,7 +9,7 @@ import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage } from './live-event-calendar.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady } from './quality.js';
 import { cancelPlanPromotions } from './live-promotions.js';
-import { isMajorSeries, majorScopeStatus } from './release-scope.js';
+import { majorScopeStatus } from './release-scope.js';
 import { issueOf, bugKey, bugFixJob, plannedBugIds } from './live-bugfixes.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 
@@ -208,11 +208,13 @@ function releaseReadiness(state, idOrPlan) {
     bugJobs.every(job=>validJob(job)&&job.prog>=job.need);
   const majorScope=majorScopeStatus(state,plan);
   const scopeReady=!majorScope.required||majorScope.ready;
+  const minorValid=plan.updateKind!=='hotfix'||plan.contentKeys.every(key=>
+    catalog.find(item=>item.key===key)?.type==='patch');
   const contentReady=(plan.contentKeys.length>0||bugIds.length>0)&&
-    !missing.length&&!unfinished.length&&bugsReady&&scopeReady;
+    !missing.length&&!unfinished.length&&bugsReady&&scopeReady&&minorValid;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
-  const bannersReady = bannerChoice === false ||
-    bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0;
+  const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
+    bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0);
   const need = content.reduce((sum, item) => sum + item.need, 0), prog = content.reduce((sum, item) => sum + item.prog, 0);
   const signature = contentReady ? qaSignature(state, plan) : null;
   const currentQA = state.jobs?.[qaKey(plan.id)], committed = committedQA(plan);
@@ -319,6 +321,8 @@ function saveReleasePlan(state, input, editId) {
     return fail('The update type is fixed when the update is created.');
 
   const updateKind = plan?.updateKind || input.updateKind || null;
+  if(updateKind==='hotfix' && (input.bannerChoice===true||input.livestream===true))
+    return fail('Minor bugfix updates cannot contain banners or livestream promotions.');
   // A major update may advance the current minor series or jump to the next
   // major number. This choice is fixed when the update plan is created.
   if (input.versionBump !== undefined &&
@@ -349,6 +353,8 @@ function saveReleasePlan(state, input, editId) {
   // Legacy release plans opt out unless the player explicitly reschedules them.
   const requestedAuto = input.autoPublish === undefined ? plan?.autoPublish === true : input.autoPublish;
   const requestedChoice = input.bannerChoice === undefined ? bannerChoiceOf(plan) : input.bannerChoice;
+  if(updateKind==='hotfix'&&(requestedChoice===true||requestedStream))
+    return fail('Minor updates can only contain fixes.');
   if (!(requestedWeek === null || positive(requestedWeek)) ||
       positive(requestedWeek) && requestedWeek < weekOf(state) && requestedWeek !== plan?.targetWeek)
     return fail('Choose the current week or a later release week.');
@@ -466,7 +472,8 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
 
 function setReleaseBannerChoice(state, id, includeBanners) {
   const plan = planOf(state, id);
-  if (!plan || !activePlan(plan) || typeof includeBanners !== 'boolean')
+  if (!plan || !activePlan(plan) || typeof includeBanners !== 'boolean' ||
+      plan.updateKind==='hotfix'&&includeBanners)
     return fail('Choose an active release and Yes or No for banners.');
   if (!releaseReadiness(state, plan).qaPassed) return fail('Pass release QA before choosing banners.');
   return saveReleasePlan(state, { name: plan.name, notes: plan.notes,
@@ -476,7 +483,8 @@ function setReleaseBannerChoice(state, id, includeBanners) {
 
 function setReleaseLivestream(state, id, enabled) {
   const plan = planOf(state, id);
-  if (!plan || !activePlan(plan) || typeof enabled !== 'boolean')
+  if (!plan || !activePlan(plan) || typeof enabled !== 'boolean' ||
+      plan.updateKind==='hotfix'&&enabled)
     return fail('Choose an active release and livestream setting.');
   if (!releaseReadiness(state, plan).qaPassed)
     return fail('Pass release QA before choosing the livestream.');
@@ -506,6 +514,7 @@ function cancelReleasePlan(state, id) {
   plan.status = 'cancelled';
   plan.cancelledDay = dayOf(state);
   plan.qa = { status: 'idle', need: qaNeed(plan) };
+  for(const issueId of plannedBugIds(plan))delete state.jobs?.[bugKey(issueId)];
   // Keep linked banners on hold. A new draft can explicitly claim them without
   // losing their roster selections or accidentally starting them on cancellation.
   return { ok: true, plan };
@@ -587,6 +596,9 @@ function publishReleasePlan(state, id) {
     return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
   if (!validFlagshipPackage(state,plan.id,plan.contentKeys))
     return fail('Only one flagship event can be published in a version.');
+  if(plan.updateKind==='hotfix' &&
+      (plan.bannerIds?.length || plan.livestream || (state.livePromotions||[]).some(p=>p.planId===id)))
+    return fail('Bugfix-only updates cannot include promotions or banners.');
   const entries = plan.contentKeys.map(key => state.releaseContent[key]);
   const scheduled = bannerSchedule(state, plan.bannerIds, plan.bannerOffsets, weekOf(state));
   if (scheduled === null) return fail('Publishing now would overlap another banner of the same type. Edit the release week or lineup.');
@@ -787,7 +799,7 @@ function validReleasePlanningState(state) {
         (plan.recommendedWeeks !== undefined && (!integer(plan.recommendedWeeks) || plan.recommendedWeeks < 6 || plan.recommendedWeeks > 52)) ||
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
-            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience'].includes(key) ||
+            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience', 'scope', 'bugs'].includes(key) ||
             !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 10))) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
