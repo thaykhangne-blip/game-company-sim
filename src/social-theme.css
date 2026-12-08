@@ -432,3 +432,28 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
   .x-shell.x-announcement-shell{display:block;min-height:0;border-radius:15px}
   .x-type-filters{padding:10px}
 }
+
+
+/* Restored studio campaign composer: choose a category, preview an automatic
+   caption, and publish. No free-form text entry is required. */
+.x-quick-publisher{display:grid;gap:12px}
+.x-quick-publisher .x-compose-top{margin:0}
+.x-compose-studio-mark{flex-shrink:0}
+.x-studio-post-types{display:flex;gap:7px;flex-wrap:wrap}
+.x-studio-post-types button{font:inherit;font-size:11px;font-weight:650;border-radius:999px;
+  padding:8px 11px;background:#1d2833;color:#b9c8d7;border:1px solid #3b4a5a;cursor:pointer}
+.x-studio-post-types button:hover{border-color:#5bade2;color:#fff}
+.x-studio-post-types button.active{background:#235279;color:#fff;border-color:#55aee8}
+.x-studio-post-preview{border:1px solid #3d4b59;border-radius:13px;
+  background:#1c242d;padding:13px 14px}
+.x-studio-post-preview small{display:block;font-size:10px;font-weight:750;color:#9db2c3;
+  text-transform:uppercase;letter-spacing:.06em}
+.x-studio-post-preview p{margin:8px 0 0;font-size:13px;line-height:1.55;
+  color:#edf4fa;overflow-wrap:anywhere;white-space:pre-wrap}
+.x-quick-publisher .x-compose-bottom{margin:0;flex-wrap:wrap}
+.x-quick-publisher .x-compose-bottom>div{min-width:0}
+.x-compose-success{font-size:12px!important;color:#78e1b5!important;margin:0!important}
+.x-post-type-players{color:#a5d9ff;background:#1d4f7166;border-color:#528eb977}
+.x-post-type-polls{color:#e1b6ff;background:#533a7166;border-color:#976ab977}
+@media(max-width:540px){.x-quick-publisher{gap:11px}.x-studio-post-types button{padding:7px 9px}
+.x-quick-publisher .x-compose-submit{width:100%}}
