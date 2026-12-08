@@ -69,7 +69,7 @@ test('one-click Standard commission charges and approves exactly once with no li
   assert.deepEqual(result.item.features,[]);
   assert.equal(result.item.complexity,0);
   assert.equal(state.jobs['r:'+result.item.id],result.job);
-  assert.equal(state.finance.transactions.filter(tx => tx.category==='Roster production').length,1);
+  assert.equal(state.finance.entries.filter(tx => tx.category==='Roster production').length,1);
   assert.equal(load(JSON.stringify(state)),true,'the generated member is valid in saved games');
 });
 
