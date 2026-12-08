@@ -351,7 +351,7 @@ test('release names, notes and content labels are escaped in both cards and edit
 });
 
 
-test('release package editor exposes content only; post-QA setup unlocks schedule and livestream', t => {
+test('release package editor lets the studio select a livestream before QA without changing its release date', t => {
   const { state, fields, modal } = fixture(t);
   content(state, 1, true);
   const before = structuredClone(state);
@@ -360,9 +360,11 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.match(modal.innerHTML, /Choose what goes into this version/);
   assert.match(modal.innerHTML, /Name this version/);
   assert.match(modal.innerHTML, /<small>Version\s*<\/small>/);
-  assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"|rp-banner-/);
+  assert.match(modal.innerHTML, /id="rp-livestream"/);
+  assert.doesNotMatch(modal.innerHTML, /id="rp-week"|rp-banner-/);
   assert.match(modal.innerHTML, /Changing included content after QA resets approval/);
   fields.get('#rp-content-0').checked = true;
+  fields.get('#rp-livestream').checked = true;
   fields.get('#rp-name').value = 'Moonlit Celebration';
   fields.get('#rp-notes').value = 'New events and character improvements';
   assert.equal(refreshReleasePlanEditor(), true);
@@ -372,12 +374,12 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.equal(state.releasePlans.length, 1);
   const release = state.releasePlans[0];
   assert.equal(release.name, 'Moonlit Celebration');
-  assert.equal(release.livestream, false);
+  assert.equal(release.livestream, true, 'livestream is packaged without starting QA');
   assert.equal(release.targetWeek, null);
   assert.equal(release.bannerChoice, null);
   assert.deepEqual(release.contentKeys, ['u:1']);
   assert.equal(openReleaseSchedule(release.id), false);
-  assert.equal(toggleReleaseLivestream(release.id, true), false);
+  assert.equal(toggleReleaseLivestream(release.id, false), false);
   passQA(state, release);
   assert.match(releasePlannerScreen(), /Include banners with this release/);
   assert.equal(toggleReleaseLivestream(release.id, true), true);
@@ -389,7 +391,9 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.equal(release.targetWeek, 5);
   assert.equal(releaseReadiness(state, release).qaPassed, true);
   assert.equal(openReleasePlanEditor(release.id), true);
-  assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"/);
+  assert.doesNotMatch(modal.innerHTML, /id="rp-week"/);
+  assert.match(modal.innerHTML, /id="rp-livestream"/);
+  assert.equal(fields.get('#rp-livestream').checked, true);
   fields.get('#rp-name').value = 'Moonlit Celebration II';
   mc(0);
   assert.equal(release.name, 'Moonlit Celebration II');
