@@ -752,7 +752,9 @@ function validReleasePlanningState(state) {
         (plan.versionBump !== undefined &&
           (plan.updateKind !== 'major' || !['minor', 'major'].includes(plan.versionBump))) ||
         !Array.isArray(plan.contentKeys) ||
-        (!plan.contentKeys.length && !(plan.updateKind && ['draft','cancelled'].includes(plan.status))) ||
+        (!plan.contentKeys.length && !(plan.updateKind &&
+          (['draft','cancelled'].includes(plan.status) ||
+            plan.status === 'published' && plan.rushedRelease === true))) ||
         !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||

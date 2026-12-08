@@ -62,7 +62,7 @@ function bannerPlanningStatus(state) {
       reason: 'Pass Release QA before planning banners for this update.' };
     if (plan.bannerChoice !== true) return { editable: false, minWeek: currentWeek(state),
       reason: 'Choose Yes to include banners in Release Planner after QA passes.' };
-    return { editable: true, minWeek: currentWeek(state), reason: '' };
+    return { editable: true, minWeek: Math.max(currentWeek(state), plan.targetWeek || 0), reason: '' };
   }
   return { editable: false, minWeek: null, reason: 'Banner planning opens during post-production.' };
 }

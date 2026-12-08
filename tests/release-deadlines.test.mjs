@@ -99,6 +99,8 @@ test('deadline modal appears once per overdue week, and choices update real game
   assert.equal(plan.status,'published');
   assert.equal(state.releases.at(-1).version,'1.0.1');
   assert.equal(state.research.points,0);
+  assert.equal(validReleasePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'empty rushed drafts must survive save/reload');
   assert.equal(runtime.modalOpen,false);
   assert.equal(maybeReleaseDeadlinePrompt(),false);
 });

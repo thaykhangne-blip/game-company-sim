@@ -134,11 +134,14 @@ function releasePlannerScreen() {
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
-      published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
+      published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) +
+        '</b><span class="release-plan-status ' + (plan.rushedRelease ? 'bad' : 'is-published') + '">' +
+        (plan.rushedRelease ? 'Rushed release' : 'Published') + '</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
         (Number.isFinite(plan.satisfactionGain) ? ' · +' + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') +
     (plan.timingImpact ? ' · Polish +' + plan.timingImpact.polish.toFixed(2) +
-      ', wait −' + plan.timingImpact.patience.toFixed(2) : '') + '</small>' +
+      ', wait −' + plan.timingImpact.patience.toFixed(2) : '') +
+      (plan.rushedRelease ? ' · ' + (plan.unfinishedKeys?.length || 0) + ' unfinished · Ongoing quality damage' : '') + '</small>' +
         (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') + '</article>').join('') + '</div><button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></details>' : '') + '</section>';
 }
 
