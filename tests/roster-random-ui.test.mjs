@@ -225,7 +225,7 @@ for (const type of ['4c', '5w']) test(`${type} draft exposes accessible reroll c
   assert.equal(runtime.modalOpen, true);
   assert.ok(token());
   const keys = ['name', 'style', 'lore', 'role', 'weaponType', 'complexity', 'features',
-    ...FEATURES.map((_, index) => 'feature:' + index), ...(type[1] === 'w' ? [] : ['element'])];
+    ...(type[1] === 'w' ? [] : ['element'])];
   for (const key of keys) {
     const button = buttons().find(button => (button.getAttribute('onclick') || '').includes("randomizeRosterField('" + type + "','" + key + "'"));
     assert.ok(button, 'reroll control for ' + key);
@@ -233,6 +233,16 @@ for (const type of ['4c', '5w']) test(`${type} draft exposes accessible reroll c
     assert.match(button.getAttribute('aria-label') || button.textContent, /random/i);
     assert.ok((button.getAttribute('aria-label') || button.textContent).length > 8);
   }
+  assert.equal(buttons().filter(button => (button.getAttribute('onclick') || '')
+    .includes("randomizeRosterField('" + type + "','features'")).length, 1,
+  'one random button controls the whole optional-touches group');
+  for (const index of FEATURES.keys()) {
+    assert.ok(!buttons().some(button => (button.getAttribute('onclick') || '')
+      .includes("randomizeRosterField('" + type + "','feature:" + index + "'")),
+      'individual optional-touch checkboxes must not show duplicate random buttons');
+  }
+  assert.match(container.innerHTML, /Special touches \(optional\)/);
+  assert.equal((container.innerHTML.match(/class="roster-feature-option"/g) || []).length, FEATURES.length);
   const all = buttons().find(button => (button.getAttribute('onclick') || '').includes("randomizeRoster('" + type + "'"));
   assert.ok(all);
   assert.equal(all.getAttribute('type'), 'button');
