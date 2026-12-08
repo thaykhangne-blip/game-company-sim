@@ -1299,6 +1299,8 @@ try {
 
   // Both fictional review destinations must render as genuinely dark pages,
   // including nested review/history cards rather than only their outer shells.
+  await send('Emulation.setDeviceMetricsOverride',
+    {width:1440,height:900,deviceScaleFactor:1,mobile:false},sessionId);
   await evaluate(`(() => {
     const s = window.runtime.S;
     s.ph = 3;
