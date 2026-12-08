@@ -142,22 +142,21 @@ test('from 1.4.0, a major update can advance to either 1.5.0 or 2.0.0', t => {
   assert.equal(change.ok, false, 'the jump is locked after planning');
   assert.match(change.error, /fixed when the update is created/);
   assert.equal(JSON.stringify(restored), beforeEdit, 'rejected edits do not mutate the save');
-  finishQA(restored, plan);
-  const released = publishReleasePlan(restored, plan.id);
-  assert.equal(released.ok, true, released.error);
-  assert.equal(released.release.version, '2.0.0');
-  assert.equal(released.release.versionBump, 'major');
-  assert.equal(plan.version, '2.0.0');
-  assert.equal(currentGameVersion(restored), '2.0.0');
-  assert.equal(publishReleasePlan(restored, plan.id).ok, false, 'no duplicate publication');
+  assert.equal(startReleaseQA(restored, plan.id).ok,false,
+    'the major-version scope gate now blocks QA for a one-patch 2.0');
+  assert.equal(releaseReadiness(restored,plan).majorScope.required,true);
+  assert.ok(releaseReadiness(restored,plan).majorScope.missing.length>0);
+  assert.equal(publishReleasePlan(restored,plan.id).ok,false);
+  assert.equal(currentGameVersion(restored),'1.4.0');
+  assert.equal(cancelReleasePlan(restored,plan.id).ok,true);
 
-  const hotfix = createUpdatePlan(restored, 'Aftercare', 'hotfix');
-  assert.equal(hotfix.ok, true, hotfix.error);
-  assert.equal(previewReleaseVersion(restored, [], hotfix.plan.updateKind), '2.0.1');
-  assert.equal(cancelReleasePlan(restored, hotfix.plan.id).ok, true);
-  const nextFeature = createUpdatePlan(restored, 'New chapter', 'major', 'minor');
-  assert.equal(nextFeature.ok, true, nextFeature.error);
-  assert.equal(previewReleaseVersion(restored, [], nextFeature.plan.updateKind, nextFeature.plan.versionBump), '2.1.0');
+  const hotfix=createUpdatePlan(restored,'Aftercare','hotfix');
+  assert.equal(hotfix.ok,true,hotfix.error);
+  assert.equal(previewReleaseVersion(restored,[],hotfix.plan.updateKind),'1.4.1');
+  assert.equal(cancelReleasePlan(restored,hotfix.plan.id).ok,true);
+  const nextFeature=createUpdatePlan(restored,'New chapter','major','minor');
+  assert.equal(nextFeature.ok,true,nextFeature.error);
+  assert.equal(previewReleaseVersion(restored,[],nextFeature.plan.updateKind,nextFeature.plan.versionBump),'1.5.0');
 });
 
 test('invalid version jumps cannot be assigned to hotfixes or injected into saves', t => {
