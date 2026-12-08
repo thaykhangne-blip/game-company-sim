@@ -119,3 +119,35 @@ test('urgent production alerts flag only the current blocked stage', t => {
   state.jobs['u:1'].prog = 10;
   assert.equal(liveAlerts(state).some(alert => /Development needs a design choice/.test(alert.label)), true);
 });
+
+test('Overview combines published live Events and Banners without showing unshipped plans',t=>{
+  const {state}=gameFixture(t,3), now=Math.floor(state.d/7)+1;
+  state.releasePlans=[
+    {id:91,name:'Published version',status:'published',contentKeys:['u:71'],
+      targetWeek:now,publishedWeek:now},
+    {id:92,name:'Unreleased version',status:'draft',contentKeys:['u:72'],
+      targetWeek:now+3}
+  ];
+  state.updates.push(
+    {id:71,type:'event',name:'Live Festival',done:true,commissionPlanId:91,
+      eventStartWeek:now},
+    {id:72,type:'event',name:'Secret Unreleased Event',done:false,
+      commissionPlanId:92,eventStartWeek:now+3}
+  );
+  state.bans.push(
+    {id:81,kind:'limited',name:'Live Hero Banner',pool:[1],item:1,
+      s:now,w:3,rate:.8,releasePlanId:91},
+    {id:82,kind:'weapon',name:'Secret Unreleased Banner',pool:[2],item:2,
+      s:now+3,w:3,rate:.8,releasePlanId:92}
+  );
+  const before=JSON.stringify(state), html=liveOverview(state);
+  assert.match(html,/aria-label="Combined live events and banners calendar"/);
+  assert.match(html,/Live Festival/);
+  assert.match(html,/Live Hero Banner/);
+  assert.doesNotMatch(html,/Secret Unreleased Event|Secret Unreleased Banner/);
+  assert.equal((html.match(/data-live-calendar-week="/g)||[]).length,8);
+  assert.match(html,/data-live-lane="events"/);
+  assert.match(html,/data-live-lane="banners"/);
+  assert.doesNotMatch(html,/class="banner-calendar"|class="event-calendar-grid"/);
+  assert.equal(JSON.stringify(state),before,'Overview calendar is a pure read-only view');
+});
