@@ -45,6 +45,7 @@ function featureCards() {
   const state = runtime.S, plan = pendingReleasePlan(state);
   const featureLabReady = canDevelopLive(state, 'feature');
   const rows = group => LIVE_FEATURES.filter(feature => (feature.group || 'advanced') === group.id)
+    .sort((left,right) => Number(!!right.recurring) - Number(!!left.recurring))
     .map(feature => {
       const recurring = feature.recurring === true;
       const type = recurring ? feature.updateType : 'feature';
