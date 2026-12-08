@@ -202,5 +202,5 @@ test('banner screen displays the configured rate used by the sales system', () =
   const html = V.ban();
   assert.match(html, /5★ rate<\/span><b>1.2%<\/b>/);
   assert.doesNotMatch(html, /id="br"/);
-  assert.match(html, /Rates use the approved gacha system/);
+  assert.doesNotMatch(html, /help-tooltip/, 'the configured rate needs no extra help icon');
 });

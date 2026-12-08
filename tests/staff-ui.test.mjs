@@ -71,7 +71,7 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.match(html, /4 \/ 20/);
   assert.match(recruitmentScreen(), /\$3,200/);
   assert.match(html, /4 work points \/ week/);
-  assert.match(html, /each skill level adds 15%/);
+  assert.match(html, /Training temporarily halves employee output/);
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);

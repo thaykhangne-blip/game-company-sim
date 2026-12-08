@@ -141,8 +141,9 @@ test('planning explains production and launch-date gates with a mandatory Standa
   assert.equal(openBannerEditor(), false);
   state.ph = 2; state.lw = 0;
   assert.match(bannerScreen(), /Set launch date in Overview/);
-  assert.match(bannerScreen(), /At least one Standard banner/);
-  assert.match(bannerScreen(), /Limited, Weapon and Beginner banners are optional/);
+  assert.match(bannerScreen(), /Standard banner 0\/1/);
+  assert.match(bannerScreen(), /! Required before launch/);
+  assert.match(bannerScreen(), /Limited optional/);
   assert.equal(openBannerEditor(), false);
   state.lw = 4;
   const html = bannerScreen();
