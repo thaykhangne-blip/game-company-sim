@@ -126,8 +126,8 @@ function liveOverviewCalendar(state) {
     '<div class="workspace-header"><div><h3>Live calendar</h3>' +
     '<p class="mu">Current and upcoming events and banners across published versions · ' +
     'Week ' + now + '–' + (now+7) + '</p></div>' +
-    '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\\'events\\')">' +
-    'Plan Events</button><button class="bt" onclick="selectLiveTab(\\'banners\\')">' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\'events\')">' +
+    'Plan Events</button><button class="bt" onclick="selectLiveTab(\'banners\')">' +
     'Plan Banners</button></div></div>' +
     '<div class="live-calendar-summary"><span><b>' + events.length +
     '</b> current/upcoming events</span><span><b>' + banners.length +
@@ -191,9 +191,8 @@ function liveOverview(state) {
         "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') + '</div>' :
       '<p class="ok">All clear for now.</p>') +
     '<div class="workspace-actions">' +
-    '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open release readiness</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'roster\')">Commission characters</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'releases\')">Plan next release</button>' +
+    '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' +
+    '<button class="bt" onclick="selectLiveTab(\'roster\')">Manage roster</button>' +
     '</div></section>';
 }
 
@@ -248,23 +247,26 @@ function liveProjectDashboard(state) {
   const plan = focused || plans[0];
   const board = liveProjectReadiness(state);
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
-  const rings = board.tiles.map(tile =>
-    '<button type="button" class="readiness-circle-tile' +
-    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
-    '" data-live-readiness="' + tile.id + '" onclick="' + (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') + '" aria-label="' +
-    esc(tile.label + ': ' + tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
-      (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
-        rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
-      '; open ' + tile.label) + '">' +
-    '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
-    tile.count + '</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
-    esc(tile.label) + '</span><span class="readiness-circle-status">' +
-    (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
-      (tile.pending ? ' · ' + tile.pending + ' pending' : '') : 'No projects') +
-      (tile.scopeMissing?.length ? ' · Requirements missing' : '') +
-    '</span>' +
-    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
-    '</button>').join('');
+  const rings = board.tiles.map(tile => {
+    const needsAction = !!(tile.pending || tile.scopeMissing?.length);
+    const percent = Math.max(0, Math.min(100, tile.percent));
+    return '<button type="button" class="readiness-circle-tile' +
+      (needsAction ? ' has-pending' : tile.complete ? ' is-complete' : tile.optional ? ' is-optional' : '') +
+      '" style="--readiness-progress:' + percent + '%" data-live-readiness="' + tile.id +
+      '" data-readiness-percent="' + percent + '" onclick="' +
+      (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') +
+      '" aria-label="' + esc(tile.label + ': ' + percent + '% ready. ' + tile.status +
+        (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
+          rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
+        '. Open ' + tile.label) + '">' +
+      '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
+      tile.count + '</b><small class="readiness-circle-pct">' + percent + '%</small></span></span>' +
+      '<span class="readiness-circle-name">' + tile.icon + ' ' + esc(tile.label) + '</span>' +
+      '<span class="readiness-circle-status">' + esc(tile.status) +
+      (tile.scopeMissing?.length ? ' · Requirements missing' : '') + '</span>' +
+      (needsAction ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+      '</button>';
+  }).join('');
   return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
     (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
@@ -275,10 +277,13 @@ function liveProjectDashboard(state) {
     '' +
     'Choose an area to manage your work.</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
-    '</strong><small>active item' + (board.active === 1 ? '' : 's') +
-    '</small></div></div><div class="readiness-circle-grid">' + rings + '</div>' +
-    (board.pending ? '<p class="bad readiness-design-note">! ' + board.pending +
-      ' production stage(s) awaiting a decision.</p>' : '') +
+    '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
+    (board.actions ? '<small class="bad">' + board.actions + ' area' +
+      (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
+    '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
+    (board.actions ? '<p class="bad readiness-design-note">! ' + board.actions +
+      ' area' + (board.actions === 1 ? '' : 's') +
+      ' need attention. Open a highlighted circle for details.</p>' : '') +
     '</section>';
 }
 
@@ -389,12 +394,16 @@ function liveContentWorkspace(state, category) {
     (!isCosmetic ? featureCards() : '') +
     (isCosmetic ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
-    (isCosmetic ? '<div class="workspace-panel"><h4>Released cosmetics</h4>' +
-      ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
-        (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
-          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') :
-        '') +
-      '</div>' : '') + '</section>';
+    (isCosmetic ? (() => {
+      const published = (state.updates || []).filter(update =>
+        update.type === 'cosmetic' && update.done).slice().reverse();
+      return published.length ? '<details class="workspace-panel live-cosmetics-history">' +
+        '<summary>Released cosmetics (' + published.length + ')</summary>' +
+        published.slice(0,6).map(update =>
+          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') +
+        (published.length > 6 ? '<p class="mu">+' + (published.length-6) +
+          ' older items in the release history.</p>' : '') + '</details>' : '';
+    })() : '') + '</section>';
 }
 
 function liveImprovementsScreen(state) {
