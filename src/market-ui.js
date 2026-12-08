@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc, $f } from './utils.js';
 import { dayYear, gameDate } from './finance-model.js';
 import { MARKET_STUDIOS, marketTrend, studioRankings, competitorCalendar, marketPeriod } from './market-model.js';
@@ -150,8 +151,8 @@ function marketCalendar(state) {
   const past = events.filter(event => event.status === 'past').length;
   const today = events.filter(event => event.status === 'today').length;
   const upcoming = events.filter(event => event.status === 'upcoming').length;
-  return '<section class="c workspace-panel market-calendar"><div class="workspace-header"><div><h3>Competitor releases &amp; updates</h3>' +
-    '<p class="mu">See what rival studios released and what they plan next.</p></div>' +
+  return '<section class="c workspace-panel market-calendar"><div class="workspace-header"><div><h3>Competitor releases &amp; updates ' + helpTip('The market calendar shows past and simulated future rival updates.') + '</h3>' +
+    '</div>' +
     '<button type="button" class="bt" onclick="resetMarketPeriod()">Jump to today</button></div>' +
     '<div class="market-calendar-toolbar"><div class="market-view-switch" role="group" aria-label="Calendar view">' +
     VIEW_OPTIONS.map(([id, name]) => '<button type="button" class="bt ' + (view === id ? 'on' : '') +
@@ -177,16 +178,15 @@ function marketCalendar(state) {
           'Patch' : event.kind === 'event' ? 'Event' : 'Feature') + '</span></article>').join('') +
       '</div>' : '<div class="empty-state"><p>No competitor updates are scheduled in this view. ' +
       'Try a different month or switch to Year.</p></div>') +
-    '<p class="market-footnote">This is a simulated release calendar generated from each competitor’s stable schedule. ' +
-    'Releases shown in the future are forecasts within the game, not real-world announcements.</p></section>';
+    '<div class="market-footnote">Calendar source ' + helpTip('Competitor schedules are generated in-game. Future entries are simulated forecasts, not real announcements.') + '</div></section>';
 }
 function marketTrends(state) {
   const trend = marketTrend(state.d);
   const chosenTheme = state.g?.theme, chosenMechanics = state.g?.mechanics;
   const themeFit = chosenTheme === trend.theme, mechanicsFit = chosenMechanics === trend.mechanics;
   const audienceScore = (themeFit ? 50 : 20) + (mechanicsFit ? 50 : 20);
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>What players want right now</h3>' +
-    '<p class="mu">Use current player interests to decide what to build for the next update.</p></div>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>What players want right now ' + helpTip('Current market interests can inform the content you develop next.') + '</h3>' +
+    '</div>' +
     '<span class="research-status">Month ' + trend.month + ' · Year ' + trend.year + '</span></div>' +
     '<div class="market-trend-feature"><div class="market-trend-icon">✦</div><div>' +
       '<small>Most requested content</small><h3>' + esc(trend.contentLabel) + '</h3><p>' +

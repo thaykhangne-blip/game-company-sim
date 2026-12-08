@@ -158,3 +158,9 @@
 /* Secondary guidance is available on hover or keyboard focus. */
 .help-tooltip { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-inline-start:5px; border:1px solid currentColor; border-radius:50%; color:var(--muted, #a6a1c8); font-size:11px; font-weight:700; line-height:1; cursor:help; vertical-align:middle; opacity:.8; }
 .help-tooltip:hover,.help-tooltip:focus-visible { opacity:1; color:var(--text, #fff); outline-offset:2px; }
+
+/* Inline ? guidance remains hidden until hover/focus, keeping dense panels legible. */
+.help-tooltip{position:relative;flex-shrink:0;isolation:isolate}
+.help-tooltip::after{content:attr(data-help);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(280px,75vw);white-space:normal;box-sizing:border-box;min-width:150px;background:#17162c;color:#f6f3ff;border:1px solid #7063a6;box-shadow:0 12px 28px #0008;padding:10px 12px;border-radius:9px;line-height:1.45;font-size:12px;font-weight:500;text-align:left;opacity:0;visibility:hidden;display:none;pointer-events:none;z-index:900}
+.help-tooltip:hover::after,.help-tooltip:focus-visible::after{opacity:1;visibility:visible;display:block}
+.help-tooltip:focus-visible{outline:2px solid #ab91ff;outline-offset:3px}

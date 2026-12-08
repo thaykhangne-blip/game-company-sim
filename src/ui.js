@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { developmentCost, developmentYear } from './development-costs.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
@@ -465,7 +466,7 @@ function overviewTasks({ embedded = false } = {}) {
     '<div class="workspace-header"><h4>Production tasks</h4><span class="research-status">' +
     rows.length + ' tasks</span></div>' + taskRows + '</div>';
   return '<section class="c overview-task-list"><div class="workspace-header"><div><h3>Detailed task list</h3>' +
-    '<p class="mu">Choose an area to manage its production stages.</p>' +
+    '' +
     '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
 function developmentNav() {
@@ -508,7 +509,7 @@ function readinessBoard() {
   const summary = readinessSnapshot(runtime.S);
   return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
-    '<p class="mu">Choose an area to manage production.</p></div>' +
+    '</div>' +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
@@ -626,7 +627,7 @@ function readinessQA() {
   const waitingDesign = !!qaJob && !state.qa && !!pendingDesignTabs(state).qa;
   const status = state.qa ? 'Passed · locked' : waitingDesign ? '! Design approval needed' : qaJob ? 'In progress' : 'Not started';
   return '<section class="c dashboard-compact" data-qa-section="launch-qa">' +
-    '<div class="workspace-header"><div><h3>QA &amp; polish</h3><p class="mu">Complete and approve the final QA stage before launch.</p></div>' +
+    '<div class="workspace-header"><div><h3>QA &amp; polish</h3></div>' +
     '<span class="research-status">' + status + ' · ' + progress + '%</span></div>' +
     (qaJob && !state.qa ? bars(qaJob.prog, qaJob.need, 'qa:launch') +
       '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="qa:launch">' +
@@ -669,7 +670,7 @@ function readinessLaunch() {
 function readinessLive() {
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
     '<div class="workspace-header"><div><h3>Your released game</h3>' +
-    '<p class="mu">Use Live Operations to manage players, upcoming content, releases and banners.</p></div>' +
+    '</div>' +
     '<span class="workspace-phase">Live</span></div>' +
     '<div class="workspace-actions">' +
     '<button class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button>' +
@@ -722,7 +723,7 @@ function developmentArchive() {
     '<div class="workspace-stats"><div><span>Pull cost</span><strong>' + esc(gacha.cost ?? '—') +
     '</strong></div><div><span>5-star rate</span><strong>' + esc(gacha.rate ?? '—') +
     '%</strong></div><div><span>Currency</span><strong>' + esc(gacha.currency || 'Not configured') +
-    '</strong></div></div><p class="mu">For new characters or weapons, use Live Operations → Roster.</p>' +
+    '</strong></div></div>' +
     '<div class="development-archive-roster">' +
     (shippedRoster.length ? shippedRoster.slice(0, 30).map(item => '<span>' + esc(item.n || 'Unnamed') +
       ' · ' + esc(item.r) + '★ ' + (item.t?.[1] === 'w' ? 'weapon' : 'hero') + '</span>').join('') :
@@ -771,7 +772,7 @@ function developmentScreen() {
   else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
-  return '<header class="workspace-header"><div><h2>Development</h2><p class="mu">Plan each aspect, configure its stages, and build your next release.</p></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
+  return '<header class="workspace-header"><div><h2>Development ' + helpTip('Set game aspects, design approvals, roster and launch requirements.') + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
 dev:developmentScreen,

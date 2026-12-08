@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { ASP } from './config.js';
 import { esc } from './utils.js';
 import { profileFor } from './social-model.js';
@@ -149,7 +150,7 @@ function studioComposer(state) {
       '>' + esc(type.label) + '</option>').join('');
   return '<section class="x-composer" aria-label="Official studio posting">' +
     '<div class="x-compose-top">' + avatar({ avatar: state.g?.logo || '🎮', color: state.g?.col || '#657b9a' }) +
-    '<div><strong>@official · Create a post</strong><small>Promote your game and generate player hype.</small></div></div>' +
+    '<div><strong>@official · Create a post</strong></div></div>' +
     '<label class="x-compose-label" for="studio-post-type">Post category</label>' +
     '<select id="studio-post-type" onchange="setStudioPostType(this.value)">' + options + '</select>' +
     '<label class="x-compose-label" for="studio-post-draft">Write your announcement</label>' +
@@ -213,7 +214,7 @@ function socialTimeline(state) {
     (trends.length ? trends.map(([topic, value]) => '<button type="button" class="x-trend" onclick="setSocialTopic(\'' + topic + '\')"><small>Trending this month</small><b>#' +
       esc(topicLabel(topic).replace(/\s/g, '')) + '</b><span>' + value + ' post' + (value === 1 ? '' : 's') +
       '</span></button>').join('') :
-      '<p class="mu">Player topics will trend after conversations begin.</p>') +
+      '') +
     '</section><section class="x-side-card"><h3>Community health</h3>' +
     ASP.map(([key, label]) => {
       const quality = Number.isFinite(state.q?.[key]) ? Math.round(state.q[key] * 20) : 0;

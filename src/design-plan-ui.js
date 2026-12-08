@@ -1,4 +1,5 @@
 // One modal, one consultation (optional), and one approval per production pipeline.
+import { helpTip } from './ui-help.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { modal, R, hud } from './ui.js';
@@ -47,7 +48,7 @@ function configureDesignPlan(key) {
   session.state = runtime.S;
   const choices = strategyDesignChoices(runtime.S, key, 'balanced');
   const body = '<section id="design-plan-editor" data-key="' + esc(key) + '">' +
-    '<p class="design-brief">Set every remaining production stage now. Choose one strategy, optionally ask your hired advisor, and approve the entire plan once. Individual steps can still be adjusted before you confirm.</p>' +
+    '<div class="design-plan-help">Production strategy ' + helpTip('Configures all remaining stages together. You can customize individual steps before approval.') + '</div>' +
     '<label for="design-plan-strategy"><strong>Production strategy</strong></label>' +
     '<select id="design-plan-strategy" onchange="applyDesignPlanStrategy(this.value)">' +
     strategies.map(([id, label, description]) => '<option value="' + id + '">' +
@@ -129,7 +130,7 @@ function refreshDesignPlan() {
   }
   const affordable = runtime.S.cash >= quote.cost;
   if (output) output.innerHTML = '<h3>Complete pipeline preview</h3>' +
-    '<p><b>' + quote.count + ' stages configured together</b> · Each stage executes in order, with no further approval required.</p>' +
+    '<p><b>' + quote.count + ' stages configured together</b></p>' +
     '<div class="design-quote-metrics"><div><span>One-time design cost</span><strong>' +
     $f(quote.cost) + '</strong></div><div><span>Total pipeline work</span><strong>' +
     Math.round(quote.work * 100) / 100 + ' pts</strong></div></div>' +

@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud, modal } from './ui.js';
 import { advisorStatus } from './advisor-engine.js';
@@ -20,8 +21,8 @@ function liveShopFront(state,plan) {
   const currency = state.gacha?.currency || 'premium currency';
   const liveCount=shop.packs.filter(pack => pack.source === 'live').length;
   return '<section class="promotion-storefront" data-live-shop="true">' +
-    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop</h3>' +
-      '<p class="mu">Manage the actual packs simulated players purchase. Original Development packs are locked after launch but can receive discounts. Your Live packs remain editable.</p></div>' +
+    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + helpTip('Development packs cannot be edited after launch but may be discounted; Live packs remain editable.') + '</h3>' +
+      '</div>' +
     '<button class="bt on" type="button" onclick="openLiveShopPackEditor()"' +
       (shop.packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Create new pack</button></div>' +
     '<div class="promotion-store-stats"><span>' + shop.packs.length +
@@ -183,20 +184,19 @@ function livePromotionsScreen(state) {
   const items = state.livePromotions || [];
   const notice = state.ui?.promotionMessage;
   return '<section class="c live-promotion-screen" data-live-category="promotions">' +
-    '<div class="workspace-header"><div><h3>Promotions</h3><p class="mu">' +
-      'Manage the player shop, create Live bundles and schedule discounts or other campaigns. Development packs cannot be edited after launch.</p></div>' +
+    '<div class="workspace-header"><div><h3>Promotions ' + helpTip('Create new shop bundles, plan discounts and schedule campaigns.') + '</h3></div>' +
       '<button class="bt advisor-call" type="button" onclick="advisorCreatePromotion()"' +
       (!advisor.hired || !plan ? ' disabled' : '') + '>✦ Ask advisor to add</button></div>' +
     (plan ? '<p class="mu">Planning offers for <strong>' + esc(plan.name) + '</strong>' +
       (plan.targetWeek ? ' · release week ' + plan.targetWeek : '') + '</p>' :
       '<p class="workspace-notice">Create an update in Overview before adding a promotion. Existing offers remain active according to their schedules.</p>') +
-    (!advisor.hired ? '<p class="mu">Hire a Game advisor in Training → Recruitment to unlock automatic offer recommendations.</p>' : '') +
+    '' +
     (notice ? '<p class="' + (state.ui.promotionError ? 'bad' : 'ok') + '" role="status">' +
       esc(notice) + '</p>' : '') +
     liveShopFront(state,plan) +
     '<details class="promotion-campaigns dashboard-drawer" data-detail-key="live:campaigns">' +
       '<summary>Additional promotional campaigns · bonuses, bundles and goodwill</summary>' +
-    '<p class="mu">Optional campaigns are scheduled per release. Use the Discount button on a shop pack for a quicker sale.</p>' +
+    '<div class="promotion-help-row">Campaigns ' + helpTip('Optional campaigns can be attached to a release; discounts are also available directly on shop packs.') + '</div>' +
     '<div class="promotion-options">' + PROMOTION_PRESETS.map(preset => {
       const packSelect = preset.pack ?
         '<label>Target shop pack<select id="promo-pack-' + preset.id + '">' +

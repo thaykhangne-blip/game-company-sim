@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { runtime } from './state.js';
 import { R, hud } from './ui.js';
 import { esc } from './utils.js';
@@ -73,7 +74,7 @@ function eventCalendarScreen(state) {
       (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
       '<option value="">' + (prelaunch ? 'No commissioned launch events' :
         'No commissioned events in this update') + '</option>') +
-    '</select></label><small>Selected events can also be placed by clicking a week.</small></div>' +
+    '</select></label></div>' +
     (notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
     '<div class="event-calendar-toolbar"><strong>Weeks ' + start + '–' + (start + CALENDAR_WEEKS - 1) + '</strong>' +

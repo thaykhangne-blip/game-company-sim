@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { ROLE } from './config.js';
@@ -52,7 +53,7 @@ function rosterOptionCard(option, group, selected, label = '') {
 function rosterStageChoices(options, selected) {
   const { featured, other } = rosterQuickOptions(options);
   const tags = ['Simple start', 'Better gameplay', 'More collectible'];
-  return '<p class="config-caption">Choose what matters most to players. All six approaches remain available.</p>' +
+  return '' +
     '<div class="design-options roster-friendly-options">' +
     featured.map((option, i) => rosterOptionCard(option, 'roster-approach', option.id === selected, tags[i])).join('') +
     '</div>' + (other.length ?
@@ -106,7 +107,7 @@ function configureRosterStage(id, index) {
     rosterStageChoices(friendlyOptions, initial.id) + '</fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">' + (approachStep + 1) +
     '</span> How should the team make it?</legend>' +
-    '<p class="config-caption">Balanced is the default. You can spend more on polish, improve its collector appeal or finish sooner.</p>' +
+    '' +
     '<div class="design-options roster-friendly-priorities">' +
     ROSTER_PRIORITIES.map(option => {
       const friendly = friendlyRosterPriority(option);
@@ -168,7 +169,7 @@ function refreshRosterStageQuote(clearError = true) {
     $f((item.productionCost ?? item.cost ?? 0) + cost) + '</strong></div></div>' +
     '<div class="design-effects">' + qualityChips(quote.quality) + '</div>' +
     qualityPriorityPreview(job, quote.priorityId) +
-    '<p class="mu">The team shares its time with other projects. Each step needs approval before work starts.</p>' +
+    '' +
     rosterQualityPanel(item, { quality: quote.projectedQuality, planned: true,
       characterRole: quote.characterRole }) + '</details>';
   if (approve) {
@@ -198,7 +199,8 @@ function rosterQualityPanel(item, { quality, planned = !item.done, characterRole
       '<p class="mu">This item keeps its original power and banner readiness. It has no additional production quality modifier.</p></div>';
   }
   const impact = planned ? projectedRosterImpact(scores) : rosterImpact(item);
-  return '<section class="roster-quality-panel"><h3>' + (planned ? 'Projected release quality' : 'Release quality') + '</h3>' +
+  return '<section class="roster-quality-panel"><h3>' + (planned ? 'Projected release quality' : 'Release quality') +
+    ' ' + helpTip('Visual appeal and identity influence paid banner sales; combat quality and polish affect long-term satisfaction.') + '</h3>' +
     roleDescription(item, characterRole) +
     '<div class="roster-quality-grid">' + Object.entries(ROSTER_QUALITIES).map(([key, label]) => {
       const value = amount(scores[key] ?? 60);

@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
@@ -267,7 +268,7 @@ function eventWorkspace(state) {
   const drawer = prelaunch ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
-    '<p class="mu">Choose a Flagship or General format. The studio will approve all production stages automatically.</p>' +
+    helpTip('Choose a Flagship or General event. All production stages are approved at commission.') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     eventPresetCards() + '</details>' :
     updatesScreen({ includePlans:false, compact:true, embedded:true, types:['event'], includeFeatures:false });
@@ -311,7 +312,7 @@ function liveContentWorkspace(state, category) {
       ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
         (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
           '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') :
-        '<p class="mu">Your finished cosmetics will appear here after publication.</p>') +
+        '') +
       '</div>' : '') + '</section>';
 }
 
@@ -427,7 +428,7 @@ function liveScreen() {
         '</button>';
     }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    '<p class="mu">Plan updates, develop content and prepare your next release.</p></div>' +
+    helpTip('Plan releases, develop features, and manage the live game.') + '</div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
