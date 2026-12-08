@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { runtime } from './state.js';
@@ -36,7 +37,7 @@ function rosterCommissionSection(kind = 'character', key = kind, editing = null)
     '<option value="quality">Better gameplay &amp; polish</option>' +
     '<option value="collector">More collectible</option>' +
     '<option value="fast">Finish sooner</option></select></label>' +
-    '<small>Start with one preset, then open any step below to customize it.</small></div>') +
+    '</div>') +
     '<div class="roster-commission-steps">' +
     stages.map((stage, index) => {
       const saved = editing?.job?.stages?.[index];
