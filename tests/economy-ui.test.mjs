@@ -130,7 +130,7 @@ test('ticket-only and earned-only access describe actual pack purchasing rather 
   assert.equal(report.revenue, 0);
   html = economyScreen();
   assert.match(html, /Earned only/);
-  assert.match(html, /shop packs remain editable/);
+  assert.match(html, /Development pack designs lock at launch/);
 });
 
 test('history shows saved days newest first while totals and renderers remain read-only', t => {
