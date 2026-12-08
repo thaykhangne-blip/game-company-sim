@@ -12,6 +12,7 @@ import { load } from '../src/storage.js';
 
 const jumpTo = (state, week) => { state.d = (week - 1) * 7; };
 function commissionedEvent(state, plan, id = 1) {
+  state.updates ??= [];
   state.updates.push({ id, type: 'event', name: 'Festival ' + id, bonus: 4,
     done: false, commissionPlanId: plan.id, eventCategory: 'general',
     eventStartWeek: plan.targetWeek });
@@ -28,17 +29,16 @@ function commissionedEvent(state, plan, id = 1) {
 
 test('staff size and skill lower the recommended release duration, never below six weeks', t => {
   const { state } = gameFixture(t,3);
+  delete state.staff;
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
-  migrateStaffState(state);
   const understaffed = recommendedUpdateWeeks(state,'major');
   assert.ok(understaffed > 12, 'missing specialists should require a long polish window');
-  for (const role of ['des','art','eng','cm']) {
-    for (let n = 0; n < 3; n++) state.staff.employees.push({ id: ++state.staff.nextEmployeeId,
-      name: role+n, role, skill: 1, salary: 800, training: null, trainingHistory: [] });
-  }
+  // Legacy counts seed valid profiles without bypassing the staff validator.
+  state.st = { des: 3, art: 3, eng: 3, cm: 3 };
   const bigger = recommendedUpdateWeeks(state,'major');
   assert.ok(bigger < understaffed, 'headcount shortens the recommendation');
-  for (const employee of state.staff.employees) employee.skill = 5;
+  migrateStaffState(state);
+  for (const employee of state.staff.employees) { employee.skill = 5; employee.salary = 1600; }
   const skilled = recommendedUpdateWeeks(state,'major');
   assert.ok(skilled <= bigger, 'higher skill should never slow the recommended deadline');
   assert.ok(skilled >= 6);
