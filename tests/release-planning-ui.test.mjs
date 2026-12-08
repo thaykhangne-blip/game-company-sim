@@ -4,7 +4,7 @@ import { ASP } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
 import { mc, mclose } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
-import { saveReleasePlan, availableReleaseContent, releaseReadiness, completeReleaseContent, completeReleaseQA } from '../src/release-planning.js';
+import { createUpdatePlan, saveReleasePlan, availableReleaseContent, releaseReadiness, completeReleaseContent, completeReleaseQA } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
@@ -418,4 +418,31 @@ test('version picker hides events already scheduled by published plans', t => {
   assert.doesNotMatch(modal.innerHTML, /Previously scheduled festival/);
   assert.match(modal.innerHTML, /Patch &lt;3&gt;/);
   assert.equal((modal.innerHTML.match(/class="release-selection-option"/g) || []).length, 1);
+});
+
+test('creation-time release dates never show a second date button before or after QA', t => {
+  const { state } = fixture(t);
+  const item = content(state, 1, true);
+  const scheduled = createUpdatePlan(state, 'Pre-scheduled season', 'major', 'minor', 7);
+  assert.equal(scheduled.ok, true, scheduled.error);
+  const release = scheduled.plan;
+  const packaged = saveReleasePlan(state, {
+    name: release.name, notes: '', contentKeys: [item]
+  }, release.id);
+  assert.equal(packaged.ok, true, packaged.error);
+
+  const beforeQA = releasePlannerScreen();
+  assert.match(beforeQA, /Release week 7 · Automatic/);
+  assert.doesNotMatch(beforeQA, /onclick="openReleaseSchedule\(1\)"/);
+  assert.doesNotMatch(beforeQA, />Choose release week<|>Change release week</);
+
+  passQA(state, release);
+  const afterQA = releasePlannerScreen();
+  assert.match(afterQA, /Include banners with this release/);
+  assert.match(afterQA, /Developer livestream/);
+  assert.match(afterQA, /Auto-release · Week 7/);
+  assert.match(afterQA, /Release week 7 · Automatic/);
+  assert.doesNotMatch(afterQA, /onclick="openReleaseSchedule\(1\)"/);
+  assert.doesNotMatch(afterQA, />Choose release week<|>Change release week</);
+  assert.equal(release.targetWeek, 7, 'QA should not change the date chosen at creation');
 });
