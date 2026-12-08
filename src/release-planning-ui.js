@@ -14,6 +14,7 @@ import {
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
+import { releasePolish } from './update-timing.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
@@ -47,6 +48,7 @@ function planCard(plan) {
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
+  const polish = releasePolish(state, plan);
   const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
@@ -58,6 +60,12 @@ function planCard(plan) {
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
       'Release week not set') + '</span></div>' +
+    '<div class="release-plan-polish" data-release-polish-score="' + polish.score + '">' +
+      '<span>Projected Polish <strong>' + polish.score + '/100</strong></span>' +
+      '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
+      (polish.satisfaction >= 0 ? '+' : '') + polish.satisfaction.toFixed(2) + ' satisfaction · ' +
+      (polish.salesMultiplier >= 1 ? '+' : '') + Math.round((polish.salesMultiplier - 1) * 100) + '% sales</small>' +
+    '</div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
@@ -112,7 +120,8 @@ function planCard(plan) {
       '</section>' :
       '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
       '' +
-      '<button class="bt" type="button" disabled>Choose release week</button></section>') +
+      (plan.minimumReleaseWeek ? '<button class="bt" type="button" onclick="openReleaseSchedule(' + plan.id + ')">Change release week</button>' :
+        '<button class="bt" type="button" disabled>Choose release week</button>') + '</section>') +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
@@ -135,13 +144,10 @@ function releasePlannerScreen() {
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) +
-        '</b><span class="release-plan-status ' + (plan.rushedRelease ? 'bad' : 'is-published') + '">' +
-        (plan.rushedRelease ? 'Rushed release' : 'Published') + '</span></div>' +
+        '</b><span class="release-plan-status is-published">Published</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
-        (Number.isFinite(plan.satisfactionGain) ? ' · +' + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') +
-    (plan.timingImpact ? ' · Polish +' + plan.timingImpact.polish.toFixed(2) +
-      ', wait −' + plan.timingImpact.patience.toFixed(2) : '') +
-      (plan.rushedRelease ? ' · ' + (plan.unfinishedKeys?.length || 0) + ' unfinished · Ongoing quality damage' : '') + '</small>' +
+        (Number.isFinite(plan.satisfactionGain) ? ' · ' + (plan.satisfactionGain > 0 ? '+' : '') + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') +
+        (Number.isInteger(plan.polishScore) ? ' · Polish ' + plan.polishScore + '/100' : '') + '</small>' +
         (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') + '</article>').join('') + '</div><button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></details>' : '') + '</section>';
 }
 
@@ -267,7 +273,7 @@ function saveReleasePlanEditor() {
 function openReleaseSchedule(id) {
   const checked = editablePlan(id);
   if (!checked.ok || !checked.plan) return planFeedback(checked.ok ? { ok: false, error: 'Choose an existing release plan.' } : checked, '');
-  if (!releaseReadiness(runtime.S, checked.plan).qaPassed)
+  if (!checked.plan.minimumReleaseWeek && !releaseReadiness(runtime.S, checked.plan).qaPassed)
     return planFeedback({ ok: false, error: 'Pass release QA before setting a release week.' }, '');
   const session = makeSession('schedule', checked.plan), plan = checked.plan;
   const body = '<div id="release-schedule-editor" class="config-form" data-release-session="' + session.token + '"><p class="design-brief">' + esc(plan.name) +
@@ -276,7 +282,8 @@ function openReleaseSchedule(id) {
     (plan.minimumReleaseWeek ? 'Earliest release: week ' + plan.minimumReleaseWeek + '.' : 'Current week: ' + wk() + '.') + '</small></label></fieldset>' +
     '<fieldset class="config-frame"><legend>Publication mode</legend>' +
     '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
-    (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
+    (plan.minimumReleaseWeek || plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') +
+    (plan.minimumReleaseWeek ? ' disabled' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
     '<small>Publishes once release requirements are met.</small></span></label></fieldset>' +
     '' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
@@ -291,7 +298,7 @@ function saveReleaseSchedule() {
   if (!session) return false;
   const field = $('#release-target-week');
   const targetWeek = typeof field?.value === 'string' && field.value.trim() ? Number(field.value) : null;
-  const autoPublish = $('#release-auto-publish')?.checked === true;
+  const autoPublish = session.plan.minimumReleaseWeek ? true : $('#release-auto-publish')?.checked === true;
   if (targetWeek == null) return modalError('Choose a target week before saving the schedule.');
   const plan = session.plan;
   const result = savePlan(runtime.S, { name: plan.name, notes: plan.notes,

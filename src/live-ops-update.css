@@ -154,3 +154,9 @@
   .promotion-shop-header>.bt{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.promotion-shop-card{transition:none}.promotion-shop-card:hover{transform:none}}
+
+/* Compact numeric release quality preview. */
+.release-plan-polish{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 13px;margin:10px 0;border:1px solid #665a9580;border-radius:11px}
+.release-plan-polish span{font-size:13px;font-weight:600}
+.release-plan-polish strong{font-size:18px;font-variant-numeric:tabular-nums;color:#bbadff}
+.release-plan-polish small{font-size:12px;opacity:.82}

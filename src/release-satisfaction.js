@@ -2,7 +2,7 @@
 // designImpact target, this capped gain uses only shipped content and choices.
 import { canonicalDesign, stageDesignKey } from './design.js';
 import { rosterImpact } from './roster-production.js';
-import { updateTiming } from './update-timing.js';
+import { releasePolish } from './update-timing.js';
 
 const round = value => Number(value.toFixed(2));
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -58,7 +58,7 @@ function releaseSatisfaction(state, plan, entries) {
       if (result.quality) { rosterTotal += result.satisfaction; rosterCount++; }
     }
   }
-  const timing = updateTiming(state, plan);
+  const polish = Number.isSafeInteger(plan?.createdWeek) ? releasePolish(state, plan) : null;
   const factors = {
     content: round((plan?.updateKind === 'major' ? .8 : .55) + 1.4 * Math.sqrt(weight)),
     aspects: round(aspectCount ? clamp((aspectTotal / aspectCount - 3) * .45, -.9, .9) : 0),
@@ -67,11 +67,11 @@ function releaseSatisfaction(state, plan, entries) {
     qa: round((plan?.qa?.status === 'passed' ? .3 : 0) +
       (testCount ? clamp(testTotal / testCount * .14, -.16, .16) : 0)),
     variety: round(Math.min(3, Math.max(0, types.size - 1)) * .16),
-    ...(timing ? { polish: timing.polish, patience: -timing.patience } : {})
+    ...(polish ? { polish: polish.satisfaction } : {})
   };
-  const potential = types.size ? round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), .25, 8)) : 0;
+  const potential = types.size ? round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), -7, 8)) : 0;
   const current = clamp(finite(state?.sat) ? state.sat : 0, 0, 100);
-  return { potential, gain: round(Math.min(potential, 100 - current)), factors };
+  return { potential, gain: round(clamp(potential, -current, 100 - current)), factors };
 }
 
 export { releaseSatisfaction };

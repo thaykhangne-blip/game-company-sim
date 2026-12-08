@@ -2,15 +2,14 @@ import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
-import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, updateTiming } from './update-timing.js';
+import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
-import { validFlagshipPackage, eventRows } from './live-event-calendar.js';
-import { recordRushedQuality, repairRushedQuality, validRushedQuality } from './release-quality-debt.js';
+import { validFlagshipPackage } from './live-event-calendar.js';
+import { finishStageTest, finishReleaseQATest, qualityJobReady } from './quality.js';
 import { cancelPlanPromotions } from './live-promotions.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
-import { qualityJobReady } from './quality.js';
 
 const EPSILON = 1e-8;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -237,7 +236,12 @@ function migrateReleasePlanning(state) {
   state.releasePlanId = state.releasePlans.reduce((highest, plan) => Math.max(highest, positive(plan?.id) ? plan.id : 0),
     integer(state.releasePlanId) ? state.releasePlanId : 0);
   state.releasePlanningVersion = 1;
+  // Legacy rushed releases and announced delays no longer apply quality debt
+  // or the former deadline-choice mechanic after this model upgrade.
+  delete state.rushedReleases;
   for (const plan of state.releasePlans) {
+    for (const key of ['rushedRelease','unfinishedKeys','rushedSeverity',
+      'announcedDelayWeeks','extensionCount','timingImpact']) delete plan[key];
     if (plan.bannerChoice === undefined) plan.bannerChoice = (plan.bannerIds || []).length > 0;
     if (typeof plan.qa?.signature === 'string' && matchingQASignature(state, plan))
       plan.qa.signature = qaSignature(state, plan);
@@ -325,7 +329,7 @@ function saveReleasePlan(state, input, editId) {
 
   const qaPassed = !!plan && sameContent && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
-      (!initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
+      (!plan?.minimumReleaseWeek && !initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
       requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan) ||
       (!initialSchedule && requestedAuto !== (plan?.autoPublish === true))))
     return fail('Pass release QA before setting banners, the release week or a livestream.');
@@ -386,6 +390,11 @@ function saveReleasePlan(state, input, editId) {
     livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}),
     ...(updateKind === 'major' ? { versionBump } : {}), bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
+  // Keep the reference workload stable while jobs progress, avoiding
+  // artificial polish inflation the moment production completes. An amended
+  // package gets a new staffing/scope estimate before QA is restarted.
+  if (updateKind && (!plan || scopeChanged) && plan?.qa?.status !== 'passed')
+    saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
   if (!sameContent) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
@@ -542,9 +551,10 @@ function publishReleasePlan(state, id) {
   }
   // Content, aspect quality, selected stage designs, roster quality and QA
   // determine one capped gain per publication (not per individual job).
+  const polish = Number.isSafeInteger(plan.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
+    releasePolish(state, plan, plan.targetWeek) : null;
   const reception = releaseSatisfaction(state, plan, entries);
-  const timing = updateTiming(state, plan);
-  state.sat = Math.min(100, Number((state.sat + reception.gain).toFixed(2)));
+  state.sat = Math.max(0, Math.min(100, Number((state.sat + reception.gain).toFixed(2))));
   state.updateBoost = Math.max(state.updateBoost || 0, reception.potential);
   // The history ledger stores at most 300 characters per note. Keep the whole
   // 1,200-character editor value by splitting it into bounded ledger entries.
@@ -555,10 +565,16 @@ function publishReleasePlan(state, id) {
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
   plan.satisfactionGain = reception.gain;
   plan.satisfactionFactors = reception.factors;
-  if (timing) plan.timingImpact = { ...timing };
+  if (polish) {
+    plan.polishScore = polish.score;
+    plan.recommendedWeeks = polish.recommendedWeeks;
+  }
   release.satisfactionGain = reception.gain;
   release.satisfactionFactors = { ...reception.factors };
-  if (timing) release.timingImpact = { ...timing };
+  if (polish) {
+    release.polishScore = polish.score;
+    release.polishSalesMultiplier = polish.salesMultiplier;
+  }
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
     // The livestream is simulated once, on publication, never on draft/edit.
@@ -573,122 +589,65 @@ function publishReleasePlan(state, id) {
   delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
   plan.contents = delivered.map(item => ({ type: item.type, name: item.name, key: item.key }));
-  repairRushedQuality(state, entries.some(entry => ['patch','improvement'].includes(entry.type)) ? 3 : .75);
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   return { ok: true, plan, release };
 }
 
-// New date-bound updates demand an explicit management decision when the
-// scheduled week arrives but Release QA, content or banner setup is unfinished.
-function pendingReleaseDeadline(state) {
-  if (state?.ph !== 3) return null;
-  return plansOf(state).find(plan => activePlan(plan) &&
-    positive(plan.minimumReleaseWeek) && positive(plan.targetWeek) &&
-    weekOf(state) >= plan.targetWeek && !releaseReadiness(state,plan).ready) || null;
-}
-
-function announceReleaseExtension(state, id, weeks = 2) {
-  const plan = pendingReleaseDeadline(state);
-  if (!plan || plan.id !== id) return fail('There is no overdue update requiring a decision.');
-  if (weeks !== 2) return fail('Announced extensions add two game weeks.');
-  const oldWeek = plan.targetWeek, earliest = Math.max(oldWeek,weekOf(state));
-  // Linked banner dates and event dates move together, retaining offsets.
-  let newWeek = earliest + weeks, proposals = bannerSchedule(state,plan.bannerIds||[],plan.bannerOffsets||{},newWeek);
-  if (proposals === null) return fail('The new week overlaps a linked banner. Change the banner lineup first.');
-  const delta = newWeek - oldWeek;
-  for (const row of eventRows(state).filter(row => row.plan.id === id)) {
-    if (positive(row.update.eventStartWeek)) row.update.eventStartWeek += delta;
-  }
-  for (const proposal of proposals) {
-    const banner = state.bans.find(banner => banner.id === proposal.id);
-    if (banner) banner.s = proposal.s;
-  }
-  plan.targetWeek = newWeek;
-  plan.announcedDelayWeeks = (plan.announcedDelayWeeks || 0) + delta;
-  plan.extensionCount = (plan.extensionCount || 0) + 1;
-  // Players react immediately to an official delay; the extended wait also
-  // adds patience pressure on the final publication's reception.
-  const loss = Math.min(3,Number((1.25 + .25 * (plan.extensionCount - 1)).toFixed(2)));
-  state.sat = Math.max(0,Number((state.sat-loss).toFixed(2)));
-  delete plan.autoPublishError;
-  return { ok:true, plan, weeks:delta, satisfactionLoss:loss };
-}
-
-function publishRushedRelease(state, id) {
-  const plan = pendingReleaseDeadline(state);
-  if (!plan || plan.id !== id) return fail('There is no overdue update requiring a decision.');
-  if (state.releases?.some(release => release.key === 'plan:'+id || release.planId === id))
-    return fail('This version was already published.');
-  // Prevalidate shippable completed content against an isolated snapshot.
-  // Unfinished/invalid records are explicitly dropped, never turned into
-  // completed content or awarded research they did not earn.
-  const preview = clone(state), ready = [], unfinished = [];
+// The studio completes selected, commissioned production and Release QA by
+// its promised date. Earlier stages still use ordinary weekly work allocation;
+// an end-of-schedule production push covers any remaining committed workload.
+// Low polish, rather than arbitrary deadline failure, is the economic tradeoff.
+function finishScheduledProduction(state, plan) {
+  if (!plan?.contentKeys?.length) return false;
   for (const key of plan.contentKeys) {
-    const entry = state.releaseContent?.[key];
-    if (entry && heldSource(state,entry) &&
-        applyCompletedContent(preview,entry.jobKey,entry.job,{record:false})) ready.push(entry);
-    else unfinished.push(key);
-  }
-  const delivered=[];
-  for (const entry of ready) {
-    const result = applyCompletedContent(state,entry.jobKey,entry.job,{record:false});
-    if (!result) return fail('Completed release content changed during publication.');
-    delivered.push(result);
-    if (!entry.jobKey.startsWith('r:')) delete state.jobs?.[entry.jobKey];
-    if (entry.updateId) {
-      const update=state.updates?.find(update=>update.id===entry.updateId);
-      if(update)update.releasePending=false;
-    }
-    entry.publishedPlanId=id;entry.publishedWeek=weekOf(state);
-  }
-  // Ship the unfinished update features as rushed/unstable, while incomplete
-  // roster and improvement work is cut from this version. Its cost remains spent.
-  for (const key of unfinished) {
+    if (state.releaseContent?.[key]) continue;
     const jobKey = key.startsWith('improvement:') ?
-      Object.keys(state.jobs||{}).find(k=>k.startsWith('i:')&&state.jobs[k]?.releaseKey===key) : key;
-    const job=jobKey?state.jobs?.[jobKey]:null;
-    if (key.startsWith('u:')) {
-      const update=state.updates?.find(item=>item.id===Number(key.slice(2)));
-      if(update&&!update.done){
-        update.done=true;update.incomplete=true;update.ready=false;update.releasePending=false;
-        update.completed=weekOf(state);
-        const stages=Array.isArray(job?.stages)&&job.stages.length &&
-          job.stages.every(stage => typeof stage.role === 'string' && Number.isFinite(stage.need) && stage.need>0) ?
-          clone(job.stages) : null;
-        update.production={need:job?.need||0,prog:job?.prog||0,
-          ...(stages ? {stages} : {})};
+      Object.keys(state.jobs || {}).find(k => state.jobs[k]?.releaseKey === key) : key;
+    const job = jobKey && state.jobs?.[jobKey];
+    if (!job || job.releaseManaged !== true || !validJob(job)) return false;
+    if (Array.isArray(job.stages)) {
+      let end = 0;
+      for (const [index, stage] of job.stages.entries()) {
+        if (!stage.approved) {
+          stage.approved = true;
+          stage.choice ||= 'Scheduled production';
+        }
+        end += stage.need;
+        job.prog = Math.min(job.need, end);
+        if (job.qualityManaged === true && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
+          const test = finishStageTest(state, jobKey, index, { roll: .99 });
+          if (test.status !== 'passed') return false;
+        }
       }
-    } else if(key.startsWith('r:')) {
-      const item=state.items?.find(item=>item.id===Number(key.slice(2)));
-      if(item){item.rushedIncomplete=true;item.releasePending=false;}
     }
-    if(jobKey)delete state.jobs?.[jobKey];
-    delete state.releaseContent?.[key];
+    job.prog = job.need;
+    if (!completeReleaseContent(state, jobKey, job, { roll: .5 })) return false;
   }
-  const rewards=ready.reduce((total,entry)=>total+(RELEASE_REWARDS[entry.type]||0),0);
-  const type=ready.find(entry=>!['patch','improvement'].includes(entry.type))?.type||
-    (plan.updateKind==='major'?'feature':'patch');
-  const notes=['Rushed publication with unfinished content and release checks.',
-    ...delivered.map(item=>item.name), ...unfinished.map(key=>'Unfinished: '+key)];
-  const release=recordRelease(state,{key:'plan:'+id,type,name:plan.name,notes,
-    updateKind:plan.updateKind,
-    ...(plan.updateKind==='major'?{versionBump:plan.versionBump||'minor'}:{}),
-    planId:id,contentKeys:[...plan.contentKeys],researchPoints:rewards});
-  if(!release)return fail('This version could not be published.');
-  const debt=recordRushedQuality(state,release.id,unfinished.length,plan.qa?.status==='passed');
-  delete state.jobs?.[qaKey(id)];
-  if(plan.qa?.status==='running')plan.qa={status:'idle',need:8+2*plan.contentKeys.length};
-  plan.status='published';plan.publishedDay=dayOf(state);plan.publishedWeek=weekOf(state);
-  plan.version=release.version;plan.releaseId=release.id;plan.researchPoints=rewards;
-  plan.contents=delivered.map(item=>({type:item.type,name:item.name,key:item.key}));
-  plan.rushedRelease=true;plan.unfinishedKeys=unfinished;plan.rushedSeverity=debt?.severity||0;
-  plan.satisfactionGain=0;
-  release.rushedRelease=true;release.unfinishedKeys=[...unfinished];
-  release.satisfactionGain=0;
-  const timing=updateTiming(state,plan);
-  if(timing){plan.timingImpact={...timing};release.timingImpact={...timing};}
-  delete plan.autoPublishError;
-  return {ok:true,plan,release,unfinished:[...unfinished],debt};
+  if (!releaseReadiness(state, plan).contentReady) return false;
+  if (!releaseReadiness(state, plan).qaPassed) {
+    if (plan.qa?.status !== 'running') {
+      const start = startReleaseQA(state, plan.id);
+      if (!start.ok) return false;
+    }
+    const qaJob = state.jobs?.[qaKey(plan.id)];
+    if (!qaJob) return false;
+    qaJob.prog = qaJob.need;
+    if (qaJob.qualityManaged === true) {
+      const result = finishReleaseQATest(state, plan.id, { roll: .99 });
+      if (result.status !== 'passed') return false;
+    }
+    if (!completeReleaseQA(state, plan.id).ok) return false;
+  }
+  // A new version defaults to no optional banners unless explicitly enabled.
+  // The date cannot be held hostage by an unanswered optional Yes/No question.
+  if (bannerChoiceOf(plan) === null || plan.bannerChoice === true && !plan.bannerIds.length) {
+    plan.bannerChoice = false;
+    plan.bannerIds = [];
+    plan.bannerOffsets = {};
+  }
+  if (plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
+    plan.livestream = false;
+  return true;
 }
 
 // Called by the in-game clock, not a real-world timer. Automatic publication
@@ -701,7 +660,10 @@ function processScheduledReleases(state) {
   for (const plan of plansOf(state)) {
     if (!activePlan(plan) || plan.autoPublish !== true ||
         !positive(plan.targetWeek) || weekOf(state) < plan.targetWeek) continue;
-    if (pendingReleaseDeadline(state)?.id === plan.id) continue;
+    if (plan.minimumReleaseWeek && !finishScheduledProduction(state, plan)) {
+      plan.autoPublishError = 'A selected content record requires repair before publication.';
+      continue;
+    }
     const result = publishReleasePlan(state, plan.id);
     if (result.ok) {
       published.push(result);
@@ -726,7 +688,7 @@ function reconcileReleasePlanning(state) {
 }
 
 function validReleasePlanningState(state) {
-  if (!record(state) || !validRushedQuality(state)) return false;
+  if (!record(state)) return false;
   if (state.releasePlanningVersion !== undefined && state.releasePlanningVersion !== 1) return false;
   if (state.releasePlanId !== undefined && !integer(state.releasePlanId)) return false;
   if (state.releasePlans !== undefined && !Array.isArray(state.releasePlans) ||
@@ -746,7 +708,11 @@ function validReleasePlanningState(state) {
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         (plan.satisfactionGain !== undefined && (!finite(plan.satisfactionGain) ||
-          plan.satisfactionGain < 0 || plan.satisfactionGain > 8)) ||
+          plan.satisfactionGain < -7 || plan.satisfactionGain > 8)) ||
+        (plan.polishScore !== undefined && (!integer(plan.polishScore) || plan.polishScore > 100)) ||
+        (plan.polishWorkWeeks !== undefined && (!integer(plan.polishWorkWeeks) ||
+          plan.polishWorkWeeks < 6 || plan.polishWorkWeeks > 52)) ||
+        (plan.recommendedWeeks !== undefined && (!integer(plan.recommendedWeeks) || plan.recommendedWeeks < 6 || plan.recommendedWeeks > 52)) ||
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
             !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience'].includes(key) ||
@@ -758,7 +724,8 @@ function validReleasePlanningState(state) {
         !Array.isArray(plan.contentKeys) ||
         (!plan.contentKeys.length && !(plan.updateKind &&
           (['draft','cancelled'].includes(plan.status) ||
-            plan.status === 'published' && plan.rushedRelease === true))) ||
+            plan.status === 'published' && positive(plan.releaseId) &&
+            typeof plan.version === 'string'))) ||
         !plan.contentKeys.every(validContentKey) || !unique(plan.contentKeys) ||
         !Array.isArray(plan.bannerIds) || !plan.bannerIds.every(positive) || !unique(plan.bannerIds) ||
         !record(plan.bannerOffsets) || !plan.bannerIds.every(id => integer(plan.bannerOffsets[id])) ||
@@ -775,19 +742,7 @@ function validReleasePlanningState(state) {
         !positive(plan.createdWeek) ||
         plan.minimumReleaseWeek !== plan.createdWeek + 6 ||
         !positive(plan.targetWeek) || plan.targetWeek < plan.minimumReleaseWeek ||
-        plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS + (plan.announcedDelayWeeks || 0))) return false;
-    if (plan.announcedDelayWeeks !== undefined && (!integer(plan.announcedDelayWeeks) ||
-        plan.announcedDelayWeeks > 104)) return false;
-    if (plan.extensionCount !== undefined && (!integer(plan.extensionCount) ||
-        plan.extensionCount > 52)) return false;
-    if (plan.rushedRelease !== undefined && typeof plan.rushedRelease !== 'boolean') return false;
-    if (plan.unfinishedKeys !== undefined && (!Array.isArray(plan.unfinishedKeys) ||
-        !plan.unfinishedKeys.every(key => plan.contentKeys.includes(key)) ||
-        !unique(plan.unfinishedKeys))) return false;
-    if (plan.rushedSeverity !== undefined &&
-        (!finite(plan.rushedSeverity) || plan.rushedSeverity < 0 || plan.rushedSeverity > 8)) return false;
-    if (plan.timingImpact !== undefined && (!record(plan.timingImpact) ||
-        ['plannedWeeks','actualWeeks','polish','patience','net'].some(key => !finite(plan.timingImpact[key])))) return false;
+        plan.status !== 'published' && plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS)) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
     if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
@@ -809,5 +764,5 @@ function validReleasePlanningState(state) {
 export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
-  processScheduledReleases, pendingReleaseDeadline, announceReleaseExtension, publishRushedRelease,
+  processScheduledReleases, finishScheduledProduction,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };

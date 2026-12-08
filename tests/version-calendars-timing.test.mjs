@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { gameWeek, minimumUpdateWeek, updateTiming } from '../src/update-timing.js';
+import { gameWeek, minimumUpdateWeek, releasePolish } from '../src/update-timing.js';
 import { createUpdatePlan, saveReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
 import { releaseSatisfaction } from '../src/release-satisfaction.js';
 import { eventCalendarScreen } from '../src/live-events-ui.js';
@@ -34,23 +34,16 @@ test('newly scheduled updates require at least six weeks and preserve their orig
   assert.equal(runtime.S.releasePlans[0].minimumReleaseWeek, now + 6);
 });
 
-test('planned lead time trades extra polish for player patience; a late release loses more patience', t => {
+test('longer planned windows improve Polish score instead of postponing publication', t => {
   const { state } = gameFixture(t, 3);
   const now = gameWeek(state);
-  const short = { minimumReleaseWeek: now + 6, createdWeek: now, targetWeek: now + 6 };
-  const long = { ...short, targetWeek: now + 16 };
-  assert.equal(updateTiming(state,short,now+6).polish, 0);
-  assert.ok(updateTiming(state,long,now+16).polish > updateTiming(state,short,now+6).polish);
-  assert.ok(updateTiming(state,long,now+16).patience > updateTiming(state,short,now+6).patience);
-  assert.ok(updateTiming(state,long,now+20).patience > updateTiming(state,long,now+16).patience);
-  const entry = { type: 'event', jobKey: 'u:10', job: { stages: [] } };
-  state.d = (now + 6 - 1) * 7;
-  const shortReception = releaseSatisfaction(state, { ...short, qa: { status: 'passed' } }, [entry]);
-  state.d = (now + 16 - 1) * 7;
-  const longReception = releaseSatisfaction(state, { ...long, qa: { status: 'passed' } }, [entry]);
-  assert.equal(shortReception.factors.polish, 0);
-  assert.ok(longReception.factors.polish > 0);
-  assert.ok(longReception.factors.patience < shortReception.factors.patience);
+  const short = { updateKind:'major', minimumReleaseWeek:now+6, createdWeek:now, targetWeek:now+6 };
+  const long = { ...short, targetWeek:now+16 };
+  const quick = releasePolish(state,short);
+  const polished = releasePolish(state,long);
+  assert.ok(polished.score > quick.score);
+  assert.ok(polished.salesMultiplier > quick.salesMultiplier);
+  assert.ok(polished.satisfaction > quick.satisfaction);
 });
 
 test('Events is scoped to the current version; previously published commissions stay on Overview only', t => {

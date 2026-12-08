@@ -4,7 +4,7 @@ import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
-import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, updateTiming } from './update-timing.js';
+import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadline, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -43,6 +43,9 @@ function openNewLiveUpdate() {
   const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
   const earliest = minimumUpdateWeek(state);
+  const suggestion = assessUpdateDeadline(state, 'hotfix');
+  const recommended = suggestion.weeks;
+  session.lastSuggestedWeek = suggestion.releaseWeek;
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
     session.token + '">' +
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
@@ -69,10 +72,17 @@ function openNewLiveUpdate() {
     '<fieldset class="config-frame"><legend>Release date</legend>' +
     '<label class="config-field" for="new-live-release-week"><span>Planned release week</span>' +
     '<input id="new-live-release-week" type="number" min="' + earliest +
-    '" max="' + (gameWeek(state) + MAX_UPDATE_LEAD_WEEKS) + '" step="1" value="' + earliest +
+    '" max="' + (gameWeek(state) + MAX_UPDATE_LEAD_WEEKS) + '" step="1" value="' + session.lastSuggestedWeek +
     '" oninput="refreshNewLiveReleaseTiming()">' +
-    '<small>At least 6 weeks from now (week ' + gameWeek(state) + ').</small></label>' +
-    '<p id="new-live-timing-impact" class="mu" aria-live="polite">Polish +0.00 · Player patience −0.00 · 6 weeks until release</p>' +
+    '<small>Minimum: 6 weeks · Balanced suggestion: <strong id="new-live-recommendation">' + recommended +
+    ' weeks</strong></small></label>' +
+    '<p id="new-live-timing-impact" class="mu" aria-live="polite">' +
+      'Projected Polish: ' + suggestion.score + '/100 · Satisfaction ' +
+      (suggestion.satisfaction > 0 ? '+' : '') + suggestion.satisfaction.toFixed(2) +
+      ' · Sales ' + (suggestion.salesMultiplier >= 1 ? '+' : '') +
+      Math.round((suggestion.salesMultiplier - 1) * 100) + '%</p>' +
+    '<small id="new-live-balance-detail">Team production: ' + suggestion.productionWeeks +
+      ' weeks · Staffing, current work, QA, market pressure and finances considered.</small>' +
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   modal('Create new update', body, [
     ['Create update', () => submitNewLiveUpdate(session)],
@@ -89,6 +99,11 @@ function refreshNewLiveVersionChoices() {
   if (versions) versions.hidden = kind !== 'major';
   const preview = $('#new-live-major-version-preview');
   if (preview) preview.textContent = 'v' + nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
+  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, kind);
+  const date = $('#new-live-release-week');
+  if (date && (Number(date.value) === creationSession.lastSuggestedWeek || !date.value)) date.value = String(suggested);
+  creationSession.lastSuggestedWeek = suggested;
+  refreshNewLiveReleaseTiming();
   return kind === 'major';
 }
 
@@ -99,11 +114,21 @@ function refreshNewLiveReleaseTiming() {
   const week = Number(field.value), min = minimumUpdateWeek(runtime.S);
   const valid = Number.isSafeInteger(week) && week >= min &&
     week <= gameWeek(runtime.S) + MAX_UPDATE_LEAD_WEEKS;
-  const timing = valid ? updateTiming(runtime.S,
-    { minimumReleaseWeek: min, createdWeek: gameWeek(runtime.S), targetWeek: week }, week) : null;
-  output.textContent = timing ? 'Polish +' + timing.polish.toFixed(2) +
-    ' · Player patience −' + timing.patience.toFixed(2) + ' · ' +
-    timing.plannedWeeks + ' weeks until release' : 'Choose week ' + min + ' or later.';
+  const kind = $('input[name="new-live-update-kind"]:checked')?.value || 'hotfix';
+  const assessment = assessUpdateDeadline(runtime.S, kind);
+  const recommended = assessment.weeks;
+  const summary = $('#new-live-recommendation');
+  if (summary) summary.textContent = recommended + ' weeks';
+  const details = $('#new-live-balance-detail');
+  if (details) details.textContent = 'Team production: ' + assessment.productionWeeks +
+    ' weeks · Staffing, current work, QA, market pressure and finances considered.';
+  const polish = valid ? releasePolish(runtime.S,
+    { updateKind: kind, createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
+  output.textContent = polish ? 'Projected Polish: ' + polish.score + '/100' +
+    ' · Satisfaction ' + (polish.satisfaction > 0 ? '+' : '') + polish.satisfaction.toFixed(2) +
+    ' · Sales ' + (polish.salesMultiplier >= 1 ? '+' : '') +
+    Math.round((polish.salesMultiplier - 1) * 100) + '%' :
+    'Choose week ' + min + ' or later.';
   return valid;
 }
 
