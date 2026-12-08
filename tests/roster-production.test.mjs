@@ -415,25 +415,14 @@ test('combat reception starts after seven live banner days and survives a reload
   closeTo(strong.seventh, control.seventh);
 });
 
-test('positive and negative roster reception posts escape commissioned names', () => {
-  for (const [quality, sentiment] of [[90, 1], [30, -1]]) {
+test('roster reception does not create unsolicited top-level Social posts', () => {
+  for (const quality of [90, 30]) {
     const state = salesFixture({ ...neutralQuality, combat: quality, polish: quality });
     state.items[0].n = '<img src=x onerror="window.attacked=1">& "Hero"';
     live();
-    state.d = 6;
-    social();
-    const receptionPosts = () => state.posts.filter(entry => entry.a === 'roster' &&
-      /well balanced and polished|more combat tuning and polish/.test(entry.t));
-    assert.equal(receptionPosts().length, 0,
-      'banner reception must wait for seven live banner days, even if other roster chatter exists');
     state.d = 7;
     social();
-    const reactions = receptionPosts();
-    assert.equal(reactions.length, 1);
-    assert.equal(reactions[0].s, sentiment);
-    assert.ok(reactions[0].t.includes('&lt;img src=x onerror=&quot;window.attacked=1&quot;&gt;&amp; &quot;Hero&quot;'));
-    assert.doesNotMatch(reactions[0].t, /<img\b/);
-    assert.ok(reactions[0].t.includes(sentiment > 0 ? 'well balanced and polished' : 'more combat tuning and polish'));
+    assert.equal(state.posts.length, 0, 'reactions now live in promotional announcement replies, not generic posts');
   }
 });
 

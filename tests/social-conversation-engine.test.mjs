@@ -6,7 +6,7 @@ import { load } from '../src/storage.js';
 import { socialTimeline, feedOrder } from '../src/social-timeline-ui.js';
 import { tick } from '../src/simulation.js';
 import { communityScene, contextualReply, communityPoll, authorForTopic } from '../src/social-conversation-engine.js';
-import { advanceSocialActivity, generateWeeklyConversation, generatePost, MAX_POSTS,
+import { advanceSocialActivity, generateWeeklyConversation, generatePost, automaticSocialPost, MAX_POSTS,
   respondToSocialPost, reactToSocialReply, voteSocialPoll, socialTopicSelection, socialFeedSelection,
   toggleSocialReplies, validSocialState } from '../src/social-model.js';
 
@@ -45,7 +45,7 @@ test('daily activity generates new posts and deepens threads only once per in-ga
     state.d = day;
     advanceSocialActivity(state);
   }
-  assert.ok(state.posts.length > 10, 'the community remains active between weekly turns');
+  assert.ok(state.posts.length >= 8, 'the promotional timeline remains active between weekly turns');
   assert.ok(state.posts.some(post => post.replies.length > 5), 'active discussions gain follow-ups');
   assert.ok(state.posts.length <= MAX_POSTS);
   assert.equal(state.rs, before.rs, 'generated activity never consumes game RNG');
@@ -78,22 +78,21 @@ test('the studio can join player discussions once, with context-aware responses 
   const post = generatePost(state, 'These performance problems are frustrating.', -1, 'tech');
   const before = { cash: state.cash, rs: state.rs, hype: state.socialPublicity.hype };
   assert.equal(toggleSocialReplies(state, post.id), true);
-  assert.match(socialTimeline(state), /Respond as the studio/);
-  assert.match(socialTimeline(state), /Acknowledge feedback/);
+  assert.doesNotMatch(socialTimeline(state), /Respond as the studio|Acknowledge feedback/,
+    'generic player discussions are now hidden from the promotional timeline');
   assert.equal(respondToSocialPost(state, post.id, 'acknowledge'), true);
   assert.equal(post.replies.filter(reply => reply.author === 'studio').length, 1);
   assert.match(post.replies.find(reply => reply.author === 'studio').text, /performance concerns/);
   assert.equal(respondToSocialPost(state, post.id, 'thank'), false, 'cannot spam official replies');
   assert.equal(respondToSocialPost(state, post.id, 'invalid'), false);
-  assert.match(socialTimeline(state), /Your studio has joined this conversation/);
-  assert.match(socialTimeline(state), /Official studio/);
+  assert.doesNotMatch(socialTimeline(state), /Your studio has joined this conversation/);
   assert.deepEqual({ cash: state.cash, rs: state.rs, hype: state.socialPublicity.hype }, before);
   assert.equal(validSocialState(state), true);
 });
 
 test('players can like individual replies, with invalid and repeated actions guarded', t => {
   const { state } = gameFixture(t, 3);
-  const post = generatePost(state, 'Anyone testing new teams?', 0, 'roster');
+  const post = automaticSocialPost(state, 'hype', 'reply-like-test', 'New roster teasers are on the way!', 'roster');
   const likes = post.replies[0].likes;
   assert.equal(reactToSocialReply(state, post.id, 0), true);
   assert.equal(post.replies[0].likes, likes + 1);
@@ -109,7 +108,9 @@ test('players can like individual replies, with invalid and repeated actions gua
 test('polls count exactly one vote per player and survive save/load', t => {
   const { state } = gameFixture(t, 3);
   const poll = communityPoll('roster', state, 'poll-test');
-  const post = generatePost(state, 'What kind of new hero would you like?', 0, 'roster', { poll });
+  const post = generatePost(state, 'What kind of new hero would you like?', 0, 'roster',
+    { poll, system:true,engagement:true,postType:'teaser' });
+  post.autoKind='teaser';post.autoKey='poll-test';
   assert.ok(post.poll);
   const prior = post.poll.options[1].votes;
   assert.match(socialTimeline(state), /Community poll/);
@@ -124,25 +125,25 @@ test('polls count exactly one vote per player and survive save/load', t => {
   assert.equal(runtime.S.posts[0].poll.voted, 1);
 });
 
-test('social filters and discussion ranking are interactive without mutating data during rendering', t => {
-  const { state } = gameFixture(t, 3);
-  const roster = generatePost(state, 'Who should I build next?', 0, 'roster');
-  generatePost(state, 'Combat feels great!', 1, 'gameplay');
-  assert.equal(socialTopicSelection(state, 'roster'), true);
-  assert.equal(socialFeedSelection(state, 'latest'), true);
-  assert.deepEqual(feedOrder(state).map(post => post.id), [roster.id]);
-  assert.equal(socialFeedSelection(state, 'discussions'), true);
-  assert.deepEqual(feedOrder(state).map(post => post.id), [roster.id]);
-  assert.equal(socialTopicSelection(state, '__proto__'), false);
-  assert.equal(socialFeedSelection(state, 'unknown'), false);
-  const snapshot = structuredClone(state);
-  const html = socialTimeline(state);
-  assert.match(html, /Filter community topics/);
-  assert.match(html, /setSocialFeed\('discussions'\)/);
-  assert.match(html, /setSocialTopic\('roster'\)/);
-  assert.deepEqual(state, snapshot);
-  assert.equal(socialTopicSelection(state, 'all'), true);
-  assert.equal(feedOrder(state).length, 2);
+test('legacy topic filters do not change the streamlined newest-first announcement feed', t => {
+  const { state } = gameFixture(t,3);
+  const roster=automaticSocialPost(state,'teaser','roster-preview','Meet the next heroes soon!','roster');
+  const next=automaticSocialPost(state,'hype','update-hype','Big announcements are coming!','release');
+  const ids=[next.id,roster.id];
+  assert.equal(socialTopicSelection(state,'roster'),true);
+  assert.equal(socialFeedSelection(state,'latest'),true);
+  assert.deepEqual(feedOrder(state).map(post=>post.id),ids);
+  assert.equal(socialFeedSelection(state,'discussions'),true);
+  assert.deepEqual(feedOrder(state).map(post=>post.id),ids);
+  assert.equal(socialTopicSelection(state,'__proto__'),false);
+  assert.equal(socialFeedSelection(state,'unknown'),false);
+  const snapshot=structuredClone(state);
+  const html=socialTimeline(state);
+  assert.match(html,/Announcements/);
+  assert.doesNotMatch(html,/Filter community topics|setSocialFeed\('discussions'\)/);
+  assert.deepEqual(state,snapshot);
+  assert.equal(socialTopicSelection(state,'all'),true);
+  assert.equal(feedOrder(state).length,2);
 });
 
 test('malformed poll, reply chain and activity metadata are rejected without damaging older saves', t => {

@@ -7,7 +7,7 @@ import { socialScreen } from '../src/social-ui.js';
 import { socialTimeline, safePostText } from '../src/social-timeline-ui.js';
 import { storePage, setReviewSort } from '../src/app-store-ui.js';
 import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES } from '../src/social-database.js';
-import { generatePost, generateWeeklyConversation, reactToPost, toggleSocialReplies,
+import { generatePost, generateWeeklyConversation, automaticSocialPost, reactToPost, toggleSocialReplies,
   socialFeedSelection, migrateSocialState, validSocialState } from '../src/social-model.js';
 
 test('fictional player database has a broad, reusable set of profiles, topics and replies', () => {
@@ -26,16 +26,16 @@ test('social posts, threads, and reactions are created once and retain determini
   state.mau = 12000;
   state.d = 49;
   const oldRandom = state.rs, oldCash = state.cash;
-  const post = generateWeeklyConversation(state);
+  const post = automaticSocialPost(state,'teaser','rework-test','A first look at Crystal Legends is coming soon!','release');
   assert.ok(post && post.socialVersion === 1);
-  assert.ok(SOCIAL_PROFILES.some(profile => profile.handle === post.author));
+  assert.equal(post.author,'studio');
   assert.ok(post.t.length > 20);
   assert.ok(post.replies.length >= 1 && post.replies.length <= 5);
   assert.equal(state.rs, oldRandom, 'social generation must not consume the gameplay RNG');
   assert.equal(state.cash, oldCash, 'social generation does not charge the studio');
   const initial = structuredClone(state);
   const rendered = socialTimeline(state);
-  assert.match(rendered, /Home|For you/);
+  assert.match(rendered, /Announcements/);
   assert.match(rendered, /onclick="reactSocialPost/);
   assert.match(rendered, /onclick="toggleSocialThread/);
   assert.deepEqual(state, initial, 'opening timeline is read-only');
@@ -58,7 +58,7 @@ test('social posts, threads, and reactions are created once and retain determini
   assert.equal(runtime.S.ui.socialFeed, 'latest');
 });
 
-test('old and escaped posts are presented as safe plain text', t => {
+test('old and escaped posts are hidden from the auto-announcement feed while escaping remains safe', t => {
   const { state } = gameFixture(t, 3);
   state.posts = [
     { t: '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;Hero&quot; &#39;name&#39;', s: 1 },
@@ -68,12 +68,11 @@ test('old and escaped posts are presented as safe plain text', t => {
   const before = structuredClone(state);
   state.ui.socialTab = 'media';
   const html = socialScreen();
-  assert.match(html, /3 saved posts/);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /&amp;lt;still text&amp;gt;/);
-  assert.doesNotMatch(html, /<img|<script/);
+  assert.match(html, /Showing 0 of the 30 most recent announcements/);
+  assert.doesNotMatch(html, /img src=x|still text|<script/);
   assert.deepEqual(state, before);
   assert.equal(safePostText('<script>'), '&lt;script&gt;');
+  assert.match(safePostText('&lt;img src=x&gt;'), /&lt;img src=x&gt;/);
 });
 
 test('the new model rejects malformed persisted posts without discarding legacy saves', t => {

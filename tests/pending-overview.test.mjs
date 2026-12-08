@@ -82,6 +82,8 @@ test('Overview shows one clickable readiness ring per sub-tab with only compact 
   state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: .8,
     mid: 5.1, pity: 90, featured: 50, carry: true };
   state.items[0].done = 1;
+  state.items.push(...Array.from({length:2},(_,i)=>({id:i+2,t:'5c',r:5,n:'Extra five '+i,done:1})),
+    ...Array.from({length:5},(_,i)=>({id:i+4,t:'4c',r:4,n:'Four '+i,done:1})));
   R();
   assert.doesNotMatch(fields.get('#main').innerHTML, /onclick="toPost\(\)" disabled/);
 });
