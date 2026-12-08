@@ -69,7 +69,7 @@ function assignedFlagships(state, planId) {
 // this version's package. Unpackaged commissions never block publication.
 // Old or past-due dates are not silently moved into a released event calendar.
 function releaseEventScheduleStatus(state, plan) {
-  const included = (plan?.contentKeys || []).filter(key => /^u:[1-9]\\d*$/.test(key));
+  const included = (plan?.contentKeys || []).filter(key => /^u:[1-9]\d*$/.test(key));
   const events = included.map(key => (state?.updates || []).find(update =>
     update.id === Number(key.slice(2)) && update.type === 'event')).filter(Boolean);
   const earliest = Math.max(currentWeek(state), positive(plan?.targetWeek) ? plan.targetWeek : 0);
