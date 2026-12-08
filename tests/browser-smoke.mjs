@@ -157,6 +157,92 @@ try {
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
     true, 'new games open Development, not a stale saved workspace');
 
+  // End-to-end browser save journey: Settings export, rejected import, explicit
+  // valid import, archival access, backup recovery, and full page reload.
+  await evaluate('window.selectTab("settings")');
+  assert.ok(await evaluate('!!document.querySelector("#settings-save")'),
+    'Settings exposes the backup text field');
+  const saveAudit = await evaluate(`(() => {
+    const current = window.runtime.S.cash;
+    const exported = window.exportSave();
+    const textarea = document.querySelector('#settings-save');
+    const invalid = '{"ph":3,"g":';
+    textarea.value = invalid;
+    const rejected = window.importSave();
+    const untouched = window.runtime.S.cash === current;
+    textarea.value = exported;
+    window.runtime.S.cash += 4250;
+    const saved = window.manualSave();
+    const previousPrimary = localStorage.getItem('gachaTycoon080');
+    const imported = window.importSave();
+    const archive = localStorage.getItem('gachaTycoon080:unreadable');
+    return { current, exportCash:JSON.parse(exported).cash,
+      rejected,untouched,saved,imported,restoredCash:window.runtime.S.cash,
+      primary:JSON.parse(localStorage.getItem('gachaTycoon080')).cash,
+      archiveCash:JSON.parse(archive).cash,previousPrimary:JSON.parse(previousPrimary).cash,
+      originalVisible:document.querySelector('#main').textContent.includes('Export archived original') };
+  })()`);
+  assert.deepEqual(saveAudit, {
+    current: saveAudit.current,exportCash:saveAudit.current,
+    rejected:false,untouched:true,saved:true,imported:true,
+    restoredCash:saveAudit.current,primary:saveAudit.current,
+    archiveCash:saveAudit.current+4250,previousPrimary:saveAudit.current+4250,
+    originalVisible:true
+  }, 'Settings import is validated and the overwritten save is archived');
+  const archiveExport = await evaluate(`(() => {
+    [...document.querySelectorAll('#main button')].find(button =>
+      button.textContent.includes('Export archived original')).click();
+    const archived = JSON.parse(document.querySelector('#settings-save').value);
+    return {cash:archived.cash,notice:document.querySelector('#settings-status').textContent};
+  })()`);
+  assert.equal(archiveExport.cash,saveAudit.current+4250);
+  assert.match(archiveExport.notice,/Archived original selected/);
+
+  // Both a valid primary and the previous autosave survive a complete
+  // browser reload. This exercises the same boot path real players use.
+  await send('Page.reload', { ignoreCache:true }, sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
+    'reloading explicitly imported save');
+  assert.equal(await evaluate('window.runtime.S.cash'),saveAudit.current);
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+
+  const recoverAudit = await evaluate(`(() => {
+    const key='gachaTycoon080',backup=key+':previous';
+    // Original export is still the last verified snapshot.
+    const valid=localStorage.getItem(key);
+    localStorage.setItem(backup,valid);
+    const broken='{"ph":3,"g":';
+    localStorage.setItem(key,broken);
+    return {validCash:JSON.parse(valid).cash,broken};
+  })()`);
+  await send('Page.reload', { ignoreCache:true }, sessionId);
+  await waitFor(() => evaluate('window.runtime?.saveProtection?.kind === "backup"'),
+    'corrupt primary loads last healthy backup in read-only mode');
+  const recoveryBefore = await evaluate(`(() => ({
+    kind:window.runtime.saveProtection?.kind,
+    cash:window.runtime.S.cash,
+    canSave:window.manualSave(),
+    original:localStorage.getItem('gachaTycoon080')
+  }))()`);
+  assert.deepEqual(recoveryBefore,{
+    kind:'backup',cash:recoverAudit.validCash,
+    canSave:false,original:recoverAudit.broken
+  },'recovery mode never overwrites unreadable original');
+  await evaluate('window.selectTab("settings")');
+  assert.ok(await evaluate('document.querySelector("#main").textContent.includes("Use recovered progress")'),
+    'recovery actions are visible after a real page reload');
+  const accepted = await evaluate('window.acceptRecoveredSave()');
+  assert.equal(accepted,true,'explicit backup restoration resumes saving');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  assert.equal(await evaluate('localStorage.getItem("gachaTycoon080:unreadable")'),
+    recoverAudit.broken,'damaged bytes are retained as an exportable archive');
+  await send('Page.reload', { ignoreCache:true }, sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
+    'restored primary reload');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  assert.equal(await evaluate('window.runtime.S.cash'),saveAudit.current);
+  await evaluate('window.selectTab("dev")');
+
   // All seven workspaces must align near the viewport edges at large sizes,
   // not center headers and sub-navigation in a narrower 1700px column.
   await send('Emulation.setDeviceMetricsOverride',
