@@ -125,7 +125,7 @@ test('polls count exactly one vote per player and survive save/load', t => {
   assert.equal(runtime.S.posts[0].poll.voted, 1);
 });
 
-test('legacy topic filters do not change the streamlined newest-first announcement feed', t => {
+test('legacy topic filters do not change the newest-first community feed', t => {
   const { state } = gameFixture(t,3);
   const roster=automaticSocialPost(state,'teaser','roster-preview','Meet the next heroes soon!','roster');
   const next=automaticSocialPost(state,'hype','update-hype','Big announcements are coming!','release');
