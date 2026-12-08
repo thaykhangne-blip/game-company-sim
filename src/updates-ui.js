@@ -72,7 +72,7 @@ function featureCards() {
       const action = existing ? '<span class="mu">' +
         (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
         '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
-        (recurring ? '' : ',\'' + esc(feature.id) + '\'') + ')"' +
+        (type === 'feature' ? ',\'' + esc(feature.id) + '\'' : '') + ')"' +
         (enabled ? '' : ' disabled') + '>' +
         (recurring && repeated.length ? type==='feature'?'Commissioned':'Develop another' : 'Develop') + '</button>' +
         (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
@@ -84,7 +84,7 @@ function featureCards() {
         (recurring ? '<small class="feature-recurring-note">↻ Recurring every version · +' +
           RELEASE_REWARDS[type] + ' RP per release</small>' : '') +
         '</td><td class="feature-table-cost">' + $f(quote.cost) +
-        '<small>' + quote.need + ' work pts · ' + (recurring ? template.stages.length : (feature.stages || template.stages).length) +
+        '<small>' + quote.need + ' work pts · ' + (feature.stages || template.stages).length +
         ' stages</small></td><td><span class="research-status">' +
         esc(status) + '</span></td><td>' + action + '</td></tr>';
     }).join('');
