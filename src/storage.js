@@ -132,6 +132,9 @@ function validCoreState(state) {
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
       optional(update.done, flag) && validProduction(update.production) &&
       optional(update.researchSnapshot, validResearchProductionSnapshot) &&
+      // Patch and chapter commissions now remember their originating release.
+      // Legacy entries without this optional field remain loadable.
+      optional(update.commissionPlanId, value => integer(value) && value > 0) &&
       optional(update.presetId, value => typeof value === 'string' && value.length <= 40) &&
       (update.type !== 'cosmetic' || typeof update.presetId === 'string') &&
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
