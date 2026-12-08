@@ -84,7 +84,8 @@ function openNewLiveUpdate() {
       ' · Sales ' + (suggestion.salesMultiplier >= 1 ? '+' : '') +
       Math.round((suggestion.salesMultiplier - 1) * 100) + '%</p>' +
     '<small id="new-live-balance-detail">Team production: ' + suggestion.productionWeeks +
-      ' weeks · Staffing, current work, QA, market pressure and finances considered.</small>' +
+      ' weeks · Staffing, current work, QA, market pressure and finances considered. ' +
+      'For 1.x feature-series updates, aim for 3–8 packaged content items; too few or too many lowers final Polish.</small>' +
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   modal('Create new update', body, [
     ['Create update', () => submitNewLiveUpdate(session)],
@@ -123,7 +124,9 @@ function refreshNewLiveReleaseTiming() {
   if (summary) summary.textContent = recommended + ' weeks';
   const details = $('#new-live-balance-detail');
   if (details) details.textContent = 'Team production: ' + assessment.productionWeeks +
-    ' weeks · Staffing, current work, QA, market pressure and finances considered.';
+    ' weeks · Staffing, current work, QA, market pressure and finances considered.'+
+    (kind==='major' && ($('input[name="new-live-version-bump"]:checked')?.value||'minor')==='minor' ?
+      ' Feature-series scope: 3–8 content items; under- or overfilling lowers Polish.' : '');
   const polish = valid ? releasePolish(runtime.S,
     { updateKind: kind, createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
   output.textContent = polish ? 'Projected Polish: ' + polish.score + '/100' +
@@ -161,12 +164,14 @@ function submitNewLiveUpdate(session = creationSession) {
   }
   creationSession = null;
   runtime.S.ui ||= {};
-  if(checkpointRequired(result.plan)&&runtime.speed) setSpeed(0);
+  // New updates are born un-packaged. Stop a running 1x/3x clock immediately
+  // so it cannot advance before the player explicitly selects release work.
+  if(runtime.speed) setSpeed(0);
   runtime.S.ui.activeReleasePlanId = result.plan.id;
   runtime.S.ui.releasePlanError = '';
   runtime.S.ui.releasePlanMessage = checkpointRequired(result.plan) ?
     'New major series created. Plan and approve all seven mandatory checkpoints before production.' :
-    'Update created.';
+    'Update created. The clock is paused until you commission content and add it to Edit package.';
   selectLiveTab('releases');
   R(); hud();
   return true;
