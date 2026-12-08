@@ -24,6 +24,8 @@ function storeVersionHistory(state) {
       '</span></div>' +
       (notes.length ? '<ul>' + notes.map(note => '<li>' + esc(note) + '</li>').join('') +
         '</ul>' : '<p class="store-empty-note">No release notes recorded.</p>') +
+      (Number.isFinite(release.satisfactionGain) ? '<p class="store-history-satisfaction"><strong>+' +
+        release.satisfactionGain.toFixed(2) + ' player satisfaction</strong> · Content, game aspects, design choices and QA</p>' : '') +
       (release.livestream === true ? '<p class="store-history-stream">🔴 Developer livestream hosted' +
         (Number.isFinite(release.livestreamViewers) ? ' · ' +
           n(Math.max(0, release.livestreamViewers)) + ' simulated viewers' : '') + '</p>' : '') +
