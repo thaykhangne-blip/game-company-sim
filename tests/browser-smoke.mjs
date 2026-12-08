@@ -724,7 +724,7 @@ try {
   assert.equal(await evaluate('document.querySelector("#new-live-major-version-preview").textContent'), 'v2.0.0');
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event"; window.mc(0)');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
-    'document.querySelectorAll("[data-live-readiness]").length === 7'),
+    'document.querySelectorAll("[data-live-readiness]").length === 8'),
     'Release Planner with eight readiness rings');
   const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
