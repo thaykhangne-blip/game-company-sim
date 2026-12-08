@@ -1,83 +1,164 @@
-// A release always ships on its selected week. The tradeoff is its quality:
-// smaller teams and short schedules reduce polish, satisfaction and sales.
-// Legacy release plans retain their original dates without being rescheduled.
-import { liveUpdateRoleCapacity } from './studio-staff.js';
+// Staff-aware and commercially balanced scheduling for Live Operations.
+// Recommendations are forecasts, not extra production gates: a date-bound
+// version still ships its chosen content and QA on time at a quality tradeoff.
+import { liveUpdateRoleCapacity, staffSummary } from './studio-staff.js';
+import { marketCompetition } from './market-competition.js';
 
 const MIN_UPDATE_LEAD_WEEKS = 6;
 const MAX_UPDATE_LEAD_WEEKS = 52;
+const ROLES = ['des','art','eng','cm'];
+const ROLE_WORK = {
+  hotfix: { des: 24, art: 14, eng: 75, cm: 15 },
+  major: { des: 150, art: 135, eng: 160, cm: 72 }
+};
+const round = n => Number(n.toFixed(2));
+const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
 const gameWeek = state => Math.floor(Math.max(0, Number.isFinite(state?.d) ? state.d : 0) / 7) + 1;
 const minimumUpdateWeek = state => gameWeek(state) + MIN_UPDATE_LEAD_WEEKS;
-const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
-const round = n => Number(n.toFixed(2));
-const ROLE_WORK = {
-  hotfix: { des: 14, art: 8, eng: 42, cm: 10 },
-  major: { des: 100, art: 95, eng: 110, cm: 45 }
-};
-const ROLES = ['des', 'art', 'eng', 'cm'];
-
-function contentWorkload(state, plan) {
-  if (!plan?.contentKeys?.length) return null;
-  const workload = Object.fromEntries(ROLES.map(role => [role, 0]));
-  let matched = 0;
-  for (const key of plan.contentKeys) {
-    const held = state?.releaseContent?.[key];
-    const job = held?.job || (key.startsWith('improvement:') ?
-      Object.values(state?.jobs || {}).find(job => job?.releaseKey === key) :
-      state?.jobs?.[key]);
-    if (!job) continue;
+const validNumber = value => Number.isFinite(value) && value >= 0;
+function assignWork(workload,job,remainingOnly=false) {
+  if (!job || !validNumber(job.need) || job.need <= 0) return;
+  const ratio = remainingOnly ? clamp((job.need - Math.max(0, Number(job.prog)||0)) / job.need,0,1) : 1;
+  if (Array.isArray(job.stages) && job.stages.length) {
+    for (const stage of job.stages) if (ROLES.includes(stage.role)) {
+      workload[stage.role] += Math.max(0,Number(stage.need)||0) * ratio;
+    }
+  } else {
+    const roles = [...new Set(job.roles || [])].filter(role => ROLES.includes(role));
+    for (const role of roles) workload[role] += job.need * ratio / roles.length;
+  }
+}
+function jobForKey(state,key) {
+  const entry=state?.releaseContent?.[key];
+  if (entry?.job) return entry.job;
+  if (key.startsWith('improvement:')) return Object.values(state?.jobs || {})
+    .find(job => job?.releaseKey === key) || null;
+  return state?.jobs?.[key] || null;
+}
+function contentWorkload(state,plan) {
+  if (!Array.isArray(plan?.contentKeys) || !plan.contentKeys.length) return null;
+  const workload=Object.fromEntries(ROLES.map(role=>[role,0]));
+  let matched=0;
+  for(const key of plan.contentKeys){
+    const job=jobForKey(state,key);
+    if(!job)continue;
     matched++;
-    if (Array.isArray(job.stages) && job.stages.length) {
-      for (const stage of job.stages) {
-        if (ROLES.includes(stage.role)) workload[stage.role] += Math.max(0, Number(stage.need) || 0);
-      }
-    } else {
-      const jobsRoles = (job.roles || []).filter(role => ROLES.includes(role));
-      for (const role of jobsRoles) workload[role] += (Math.max(0, Number(job.need) || 0) / jobsRoles.length);
+    assignWork(workload,job);
+  }
+  return matched===plan.contentKeys.length?workload:null;
+}
+function currentWorkload(state,plan) {
+  const backlog=Object.fromEntries(ROLES.map(role=>[role,0]));
+  const selected=new Set((plan?.contentKeys || []).flatMap(key=>{
+    const keys=[key];if(key.startsWith('improvement:'))for(const [id,job] of Object.entries(state?.jobs||{})){
+      if(job?.releaseKey===key)keys.push(id);
+    }return keys;
+  }));
+  for(const [id,job] of Object.entries(state?.jobs || {})){
+    if(selected.has(id)||id.startsWith('releaseqa:') && job.planId===plan?.id)continue;
+    assignWork(backlog,job,true);
+  }
+  return backlog;
+}
+// Production reserve, queued studio tasks, specialized roles, QA and team
+// training all affect this reference estimate. No mutation or invented hires.
+function productionWindow(state,kind='major',plan=null) {
+  const workload=contentWorkload(state,plan) || ROLE_WORK[kind==='hotfix'?'hotfix':'major'];
+  const backlog=currentWorkload(state,plan);
+  const capacity=Object.fromEntries(ROLES.map(role=>[role,liveUpdateRoleCapacity(state,role)]));
+  const effective=Object.fromEntries(ROLES.map(role=>[role,Math.max(3,capacity[role]*.82)]));
+  const byRole=Object.fromEntries(ROLES.map(role=>[role,
+    round(((workload[role]||0) + .6 * backlog[role]) / effective[role])]));
+  const missing=ROLES.filter(role=>workload[role]>0&&capacity[role]<=0).length;
+  const testing=(8+2*Math.max(1,plan?.contentKeys?.length||2))/effective.eng;
+  const weeks=clamp(Math.ceil(Math.max(...Object.values(byRole)) +
+    testing*1.1 + 1.5 + missing*1.4),MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS);
+  return { weeks, byRole, backlog, capacity, workload, missingRoles:missing, testingWeeks:round(testing) };
+}
+function polishForLead(lead,reference) {
+  const score=lead<reference ? 74-8.5*(reference-lead) :
+    74+19*(1-Math.exp(-(lead-reference)/3));
+  return clamp(Math.round(score),8,97);
+}
+function releasePolishSalesMultiplier(score){
+  return round(clamp(.68+score*.005,.65,1.17));
+}
+function polishResult(lead,reference) {
+  const score=polishForLead(lead,reference);
+  return {score, satisfaction:round(clamp((score-65)*.13,-7,4)),
+    salesMultiplier:releasePolishSalesMultiplier(score)};
+}
+function releasePolish(state,plan,releaseWeek=plan?.targetWeek){
+  const created=Number.isSafeInteger(plan?.createdWeek)?plan.createdWeek:gameWeek(state);
+  const reference=Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?
+    plan.polishWorkWeeks:productionWindow(state,plan?.updateKind,plan).weeks;
+  const scheduled=Number.isSafeInteger(releaseWeek)?releaseWeek:created+reference;
+  const leadWeeks=Math.max(0,scheduled-created);
+  return {...polishResult(leadWeeks,reference),
+    leadWeeks,productionWeeks:reference,
+    recommendedWeeks:recommendedUpdateWeeks(state,plan?.updateKind,plan)};
+}
+function economicContext(state){
+  const sat=clamp(Number.isFinite(state?.sat)?state.sat:65,0,100);
+  const market=state?.ph===3?marketCompetition(state):{level:0};
+  const latest=(state?.releases||[]).filter(r=>Number.isInteger(r.day)&&r.day<=state.d)
+    .reduce((day,r)=>Math.max(day,r.day),Math.max(0,Number(state?.lw||1)-1)*7);
+  const staleWeeks=Math.max(0,(Math.max(0,state?.d||0)-latest-42)/7);
+  const staff=staffSummary(state);
+  const grossWeekly=(Number.isFinite(state?.drev)&&state.drev>0?state.drev :
+    Math.max(0,(state?.mau||0)*.12))*7;
+  const burn=Math.max(0,staff.weeklyCost-grossWeekly);
+  const runway=burn>0?Math.max(0,Number(state?.cash||0))/burn:52;
+  const cashPressure=clamp((16-runway)/16,0,1);
+  const urgency=clamp((100-sat)/100*.75+clamp(market.level/8,0,1)*.5+
+    Math.min(1,staleWeeks/12)*.45+cashPressure*.65,0,2.3);
+  return {satisfaction:sat,competition:round(market.level),staleWeeks:round(staleWeeks),
+    runwayWeeks:round(Math.min(52,runway)),cashPressure:round(cashPressure),urgency:round(urgency)};
+}
+// Search every permissible completion week. Maximize forecast reception and
+// first-eight-week sales while charging a real opportunity cost for waiting.
+// The team estimate is a reference for polish, NOT a rule that extends dates.
+function assessUpdateDeadline(state,kind='major',plan=null){
+  const production=productionWindow(state,kind,plan);
+  const reference=Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?
+    plan.polishWorkWeeks:production.weeks;
+  const economy=economicContext(state);
+  let best=null;
+  for(let weeks=MIN_UPDATE_LEAD_WEEKS;weeks<=MAX_UPDATE_LEAD_WEEKS;weeks++){
+    const effect=polishResult(weeks,reference);
+    const salesGain=(effect.salesMultiplier-1)*10;
+    const opportunityCost=(weeks-MIN_UPDATE_LEAD_WEEKS)*
+      (.10+.085*economy.urgency+(kind==='hotfix'?.025:0));
+    const risky=weeks<reference?.08*(reference-weeks):0;
+    const utility=effect.satisfaction*.85+salesGain+
+      (effect.score-65)*.015-opportunityCost-risky;
+    if(!best||utility>best.utility+1e-6){
+      best={weeks,score:effect.score,satisfaction:effect.satisfaction,
+        salesMultiplier:effect.salesMultiplier,utility:round(utility),
+        opportunityCost:round(opportunityCost)};
     }
   }
-  return matched === plan.contentKeys.length ? workload : null;
+  return {...best,releaseWeek:gameWeek(state)+best.weeks,
+    productionWeeks:reference,roleWeeks:production.byRole,
+    backlog:production.backlog,capacity:production.capacity,
+    missingRoles:production.missingRoles,qaWeeks:production.testingWeeks,
+    economy};
 }
-
-function recommendedUpdateWeeks(state, kind = 'major', plan = null) {
-  const workload = contentWorkload(state, plan) || ROLE_WORK[kind === 'hotfix' ? 'hotfix' : 'major'];
-  const rates = Object.fromEntries(ROLES.map(role =>
-    [role, Math.max(0, liveUpdateRoleCapacity(state, role))]));
-  // Small missing teams can eventually finish with outsourcing and overtime,
-  // but cannot achieve a highly polished turnaround in six weeks.
-  const bottleneck = Math.max(...ROLES.map(role =>
-    (workload[role] || 0) / Math.max(5, rates[role])));
-  const qaWeeks = (10 + (plan?.contentKeys?.length || 2) * 2) / Math.max(5, rates.eng);
-  const missingRoles = ROLES.filter(role => (workload[role] || 0) > 0 && rates[role] <= 0).length;
-  return clamp(Math.ceil(bottleneck + qaWeeks + 1 + missingRoles * 1.5),
-    MIN_UPDATE_LEAD_WEEKS, MAX_UPDATE_LEAD_WEEKS);
+function recommendedUpdateWeeks(state,kind='major',plan=null){
+  return assessUpdateDeadline(state,kind,plan).weeks;
 }
-
-function releasePolish(state, plan, releaseWeek = plan?.targetWeek) {
-  const created = Number.isSafeInteger(plan?.createdWeek) ? plan.createdWeek : gameWeek(state);
-  const recommended = recommendedUpdateWeeks(state, plan?.updateKind, plan);
-  const selected = Number.isSafeInteger(releaseWeek) ? releaseWeek : created + recommended;
-  const leadWeeks = Math.max(0, selected - created);
-  const score = clamp(Math.round(72 + (leadWeeks - recommended) * 8), 8, 98);
-  const satisfaction = round(clamp((score - 65) * .12, -7, 4));
-  const salesMultiplier = round(clamp(.66 + score * .0048, .65, 1.14));
-  return { score, recommendedWeeks: recommended, leadWeeks, satisfaction, salesMultiplier };
+// Later releases replace the previous sales uplift and the effect fades
+// smoothly over eight weeks; no paid currency or banner revenue is duplicated.
+function polishSalesEffect(state){
+  const last=[...(state?.releases||[])].reverse().find(r=>
+    Number.isInteger(r?.polishScore)&&r.polishScore>=0&&r.polishScore<=100&&
+    Number.isSafeInteger(r.day));
+  if(!last)return 1;
+  const age=Math.max(0,(state?.d||0)-last.day);
+  return round(1+(releasePolishSalesMultiplier(last.polishScore)-1)*
+    clamp(1-age/56,0,1));
 }
-
-// Sales impact naturally fades over the first eight weeks after each version.
-// Later releases replace the previous polish effect rather than stack it.
-function polishSalesEffect(state) {
-  const last = [...(state?.releases || [])].reverse().find(release =>
-    Number.isInteger(release.polishScore) && release.polishScore >= 0 &&
-    release.polishScore <= 100 && Number.isSafeInteger(release.day));
-  if (!last) return 1;
-  const age = Math.max(0, (Number(state?.d) || 0) - last.day);
-  const intensity = clamp(1 - age / 56, 0, 1);
-  return round(1 + (releasePolishSalesMultiplier(last.polishScore) - 1) * intensity);
-}
-function releasePolishSalesMultiplier(score) {
-  return round(clamp(.66 + score * .0048, .65, 1.14));
-}
-
-export { MIN_UPDATE_LEAD_WEEKS, MAX_UPDATE_LEAD_WEEKS, gameWeek,
-  minimumUpdateWeek, recommendedUpdateWeeks, releasePolish, polishSalesEffect,
-  releasePolishSalesMultiplier };
+export {MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS,gameWeek,
+  minimumUpdateWeek,productionWindow,assessUpdateDeadline,
+  recommendedUpdateWeeks,releasePolish,polishSalesEffect,
+  releasePolishSalesMultiplier};
