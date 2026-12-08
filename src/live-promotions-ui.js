@@ -21,8 +21,8 @@ function liveShopFront(state,plan) {
   const currency = state.gacha?.currency || 'premium currency';
   const liveCount=shop.packs.filter(pack => pack.source === 'live').length;
   return '<section class="promotion-storefront" data-live-shop="true">' +
-    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop</h3>' +
-      '<p class="mu">Manage the actual packs simulated players purchase. Original Development packs are locked after launch but can receive discounts. Your Live packs remain editable.</p></div>' +
+    '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + helpTip('Development packs cannot be edited after launch but may be discounted; Live packs remain editable.') + '</h3>' +
+      '</div>' +
     '<button class="bt on" type="button" onclick="openLiveShopPackEditor()"' +
       (shop.packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Create new pack</button></div>' +
     '<div class="promotion-store-stats"><span>' + shop.packs.length +
