@@ -15,6 +15,7 @@ import { liveProjectReadiness, liveAttentionTabs } from './live-project-readines
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
 import { bugFixingScreen } from './live-bugfixes-ui.js';
+import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
@@ -23,7 +24,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['promotions', 'Promotion'], ['banners', 'Banners']];
+  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -448,6 +449,7 @@ function liveScreen() {
     selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
     selected === 'bugfix' ? bugFixingScreen(state) :
+    selected === 'endgame' ? endgameScreen(state) :
     selected === 'promotions' ? livePromotionsScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
