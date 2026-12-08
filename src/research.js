@@ -71,8 +71,11 @@ function canDevelopLive(state, kind) {
 
 function canDevelopFeature(state, featureId) {
   const feature = typeof featureId === 'string' ? LIVE_FEATURES.find(feature => feature.id === featureId) : null;
-  return !!feature && canDevelopLive(state, 'feature') &&
-    (feature.requires || []).every(id => unlockedTopics(state)[id] === true);
+  // Recurring catalog rows inherit the original patch/chapter research gates,
+  // not the one-time Feature laboratory requirement.
+  return !!feature && (feature.recurring ? canDevelopLive(state, feature.updateType) :
+    canDevelopLive(state, 'feature') &&
+      (feature.requires || []).every(id => unlockedTopics(state)[id] === true));
 }
 
 export { RESEARCH, migrateResearchState, researchStatus, unlockResearch, requiredResearch, canDevelopLive, canDevelopFeature };
