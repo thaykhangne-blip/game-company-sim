@@ -14,6 +14,22 @@ const MAX_PACK_UNITS = 100000;
 const MIN_PACK_CENTS = 99;
 const MAX_PACK_CENTS = 9999;
 const MAX_PACK_NAME = 40;
+const MAX_BONUS_ITEMS = Object.freeze({
+  materials: 5000, skillBooks: 200, artifactCaches: 200, cosmeticVouchers: 50, tickets: 100
+});
+// Only Live Operations-created packs may carry item/weapon rewards. Legacy
+// packs have no origin field and are treated as prelaunch packs for editing.
+function validPackRewards(rewards) {
+  if (!record(rewards)) return false;
+  const allowed = new Set([...Object.keys(MAX_BONUS_ITEMS),'weaponId','characterId']);
+  return Object.keys(rewards).every(key => allowed.has(key)) &&
+    Object.entries(MAX_BONUS_ITEMS).every(([key,limit]) =>
+      rewards[key] === undefined || Number.isSafeInteger(rewards[key]) &&
+      rewards[key] >= 0 && rewards[key] <= limit) &&
+    ['weaponId','characterId'].every(key =>
+      rewards[key] == null || Number.isSafeInteger(rewards[key]) &&
+      rewards[key] > 0 && rewards[key] <= 1000000000);
+}
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const integer = value => Number.isSafeInteger(value);
 const validId = id => typeof id === 'string' && (
@@ -27,7 +43,9 @@ function validPack(pack, requireName) {
       pack.name.trim().length <= MAX_PACK_NAME && pack.name === pack.name.trim()) &&
     integer(pack.priceCents) && pack.priceCents >= MIN_PACK_CENTS && pack.priceCents <= MAX_PACK_CENTS &&
     integer(pack.units) && pack.units >= 1 && pack.units <= MAX_PACK_UNITS &&
-    typeof pack.enabled === 'boolean';
+    typeof pack.enabled === 'boolean' &&
+    (pack.source === undefined || pack.source === 'live') &&
+    (pack.source === 'live' ? pack.id.startsWith('custom-') && validPackRewards(pack.rewards) : pack.rewards === undefined);
 }
 function validEconomyPacksState(state) {
   const config = state?.economyPacks;
@@ -65,6 +83,8 @@ function migrateEconomyPacks(state) {
 }
 function configureEconomyPacks(state, packs) {
   if (!state?.g) return { ok: false, error: 'Create a game before configuring the shop.' };
+  if (state.ph === 3) return { ok:false,
+    error:'Development packs are locked after launch. Use Live Operations → Promotion to discount existing packs or create and edit live packs.' };
   if (!Array.isArray(packs) || packs.length < 1 || packs.length > MAX_PACKS)
     return { ok: false, error: 'Keep between 1 and ' + MAX_PACKS + ' packs.' };
   const old = economyPacksOf(state);
@@ -107,5 +127,6 @@ function chooseEconomyPack(state, { budgetCents, shortage, pullCost, access, pro
   return viable[preferredIndex];
 }
 export { PACK_TIERS, MAX_PACKS, MIN_PACK_CENTS, MAX_PACK_CENTS, MAX_PACK_UNITS, MAX_PACK_NAME,
+  MAX_BONUS_ITEMS, validPackRewards,
   validId, validEconomyPacksState, defaultEconomyPacks, economyPacksOf, migrateEconomyPacks,
   configureEconomyPacks, packTicketCount, availablePacks, chooseEconomyPack };
