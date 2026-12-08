@@ -13,6 +13,7 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
+import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
@@ -177,6 +178,7 @@ function liveOverview(state) {
           lifecycle.recentOffers + ' offers in the last 24 weeks') +
         metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
+        metric('Distribution fees',$f(weeklyPlatformFees(state)),'22% blended fee on recorded game sales this week') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
