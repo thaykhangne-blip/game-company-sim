@@ -18,7 +18,9 @@ function packCards(state) {
   const packs = availablePacks(state, cost, state.gacha?.access);
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>1. Microtransaction packs</h3>' +
     '<p class="mu">Choose each offer’s price, amount and availability. Purchases use player budgets and preserve unspent paid balances.</p></div>' +
-    '<button class="bt on" onclick="openEconomyPacks()">Configure packs</button></div>' +
+    (state.ph === 3 ?
+      '<button class="bt on" onclick="selectLiveTab(\'promotions\')">Open Live Shop</button>' :
+      '<button class="bt on" onclick="openEconomyPacks()">Configure packs</button>') + '</div>' +
     '<div class="economy-pack-grid">' + packs.map(pack => {
       const equivalent = Number.isInteger(cost) && cost > 0
         ? state.gacha?.access === 'Tickets only' ? pack.tickets + ' ticket(s)' : (pack.units / cost).toFixed(1) + ' pulls'
@@ -30,7 +32,10 @@ function packCards(state) {
         (pack.enabled && state.gacha?.access === 'Tickets only' && !pack.purchasable ?
           '<p class="bad">Too small to grant one full ticket. Increase the quantity.</p>' : '') + '</article>';
     }).join('') + '</div>' +
-    '<p class="mu">Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs). Player wallets choose affordable enabled packs. Changes affect future purchases, not previous sales or saved balances.</p></section>';
+    '<p class="mu">' + (state.ph === 3 ?
+      'Original Development packs are locked after launch. Discount them, or create and edit new Live packs in Live Operations → Promotion.' :
+      'Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs) before launch. Existing receipts always keep their historical price.') +
+      '</p></section>';
 }
 
 function gachaPricingCard(state) {
@@ -39,7 +44,7 @@ function gachaPricingCard(state) {
     'Each subsequent Gacha production stage is configured and tracked here too.</p></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
-    (state.gacha ? '<p class="mu">Approved core rules are locked. Completed production stages cannot be reconfigured; shop packs remain editable.</p>' : '') +
+    (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
     '</section>';
 }
 
@@ -135,7 +140,7 @@ function renderEconomyPacksEditor() {
   return true;
 }
 function openEconomyPacks() {
-  if (!runtime.S?.g) return false;
+  if (!runtime.S?.g || runtime.S.ph === 3) return false;
   const shop = economyPacksOf(runtime.S);
   packEditorSession = { nextId: shop.nextId, packs: shop.packs.map(pack => ({
     id: pack.id, name: pack.name, price: (pack.priceCents / 100).toFixed(2),
