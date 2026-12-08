@@ -22,7 +22,9 @@ function app(t) {
     querySelector: key => elements.get(key) ?? inputs.get(key) ?? null,
     querySelectorAll: () => []
   };
-  globalThis.localStorage = { setItem() {}, getItem: () => null };
+  const stored = new Map();
+  globalThis.localStorage = { setItem: (key, value) => stored.set(key, value),
+    getItem: key => stored.get(key) ?? null, removeItem: key => stored.delete(key) };
   globalThis.matchMedia = () => ({ matches: false });
   init();
   runtime.tab = 'dev';
