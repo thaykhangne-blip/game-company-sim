@@ -379,6 +379,8 @@ function saveReleasePlan(state, input, editId) {
   if(!Array.isArray(requestedBugs)||!requestedBugs.every(positive)||!unique(requestedBugs)||
       requestedBugs.some(id=>!issueOf(state,id)))
     return fail('Select unresolved bugs from Bug Fixing.');
+  if(plan&&!checkpointReady(plan)&&requestedBugs.length)
+    return fail('Approve the major-version checkpoint blueprint before selecting release bug fixes.');
   const sameBugs=!!plan&&sameSet(requestedBugs,plannedBugIds(plan));
   const changedScope=scopeChanged||!!plan&&!sameBugs;
   const qaPassed = !!plan && sameContent && sameBugs && releaseReadiness(state, plan).qaPassed;
