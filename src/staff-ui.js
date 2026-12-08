@@ -44,7 +44,7 @@ function roleCards(summary) {
       const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : Math.max(1, summary.roleLimit);
       const fill = Math.max(0, Math.min(100, Math.round(employed / limit * 100)));
       const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week (base) · ' +
-    count(liveUpdateRoleCapacity({ ...state, ph: 3 }, role.id), 2) + ' Live pts/week' : role.id === 'ops' ?
+    count(liveUpdateRoleCapacity({ ...runtime.S, ph: 3 }, role.id), 2) + ' Live pts/week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
         role.id === 'advisor' ? (employed ?
           'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
