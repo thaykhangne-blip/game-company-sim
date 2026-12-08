@@ -9,12 +9,14 @@ import { selectLiveTab } from './navigation.js';
 import {
   availableReleaseContent, previewReleaseVersion, releaseReadiness,
   saveReleasePlan as savePlan, setReleaseBannerChoice as chooseBanners, setReleaseLivestream as setStream,
+  setMajorCheckpointTarget as setCheckpointTarget, confirmMajorCheckpointPlan as confirmCheckpointPlan,
   cancelReleasePlan as cancelPlan,
   startReleaseQA as beginQA, publishReleasePlan as publishPlan
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
+import { checkpointPlanningStatus,checkpointReady } from './release-scope.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
@@ -47,6 +49,43 @@ function polishBudgetNotice(polish) {
 let releaseModalSession = null;
 let releaseModalSequence = 0;
 
+// New major series get a genuine pre-production step. These are planned
+// quotas, not prematurely created characters/events or completed work.
+function majorCheckpointSection(plan,polish) {
+  const status=checkpointPlanningStatus(plan);
+  if(!status.required)return '';
+  const rows=status.requirements.map(rule=>{
+    const values=Array.from({length:rule.maximum-rule.minimum+1},(_,index)=>{
+      const count=rule.minimum+index;
+      return '<option value="'+count+'"'+(rule.target===count?' selected':'')+
+        '>'+count+(count===rule.minimum?' · required minimum':'')+'</option>';
+    }).join('');
+    return '<label class="major-checkpoint-target" for="major-checkpoint-'+rule.key+'"><span>'+
+      esc(rule.label)+'<small>At least '+rule.minimum+
+      (rule.maximum===rule.minimum?' required':' · choose a commitment')+'</small></span>'+
+      (status.ready?'<strong>'+rule.target+' planned</strong>':
+      '<select id="major-checkpoint-'+rule.key+'" data-checkpoint-target="'+rule.key+'"'+
+      ' onchange="setMajorCheckpointChoice('+plan.id+',\''+rule.key+'\',this.value)">'+
+      '<option value="">Choose quantity</option>'+values+'</select>')+'</label>';
+  }).join('');
+  const full=status.progress===status.total;
+  return '<section class="release-major-planning" data-major-checkpoint-plan="'+plan.id+
+    '" data-checkpoint-phase="'+(status.ready?'production':'planning')+'">'+
+    '<div class="workspace-header"><div><h4>Major-version production checkpoints</h4>'+
+    '<p class="mu">Plan every required content category before commissioning. Targets become binding for QA; the chosen release week stays fixed.</p></div>'+
+    '<span class="research-status">'+(status.ready?'✓ Production unlocked':
+      status.progress+'/'+status.total+' planned')+'</span></div>'+
+    '<div class="major-checkpoint-grid">'+rows+'</div>'+
+    (status.ready?'<p class="ok">Checkpoint plan approved. Commission these projects in their Live subtabs, then package the finished work for Release QA.</p>':
+      '<div class="release-checkpoint-actions">'+
+      '<p class="mu">'+(full?'All checkpoints planned. Review your targets before approving.':
+        'Complete all seven targets to unlock new content production.')+'</p>'+
+      '<button type="button" class="bt on" onclick="approveMajorCheckpointPlan('+plan.id+')"'+
+        (full?'':' disabled')+'>Approve checkpoints · Begin production</button></div>')+
+    (status.requirements.find(rule=>rule.key==='features')?.target>=8?
+      '<p class="mu">Polish budget: 8 new features. Planning more than eight reduces projected quality; an overloaded staffing schedule can lower it further.</p>':'')+
+    '</section>';
+}
 function contentRoute(content) {
   return content.itemId ? 'roster' : content.aspect ? 'improvements' :
     content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
@@ -70,7 +109,7 @@ function planCard(plan) {
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const polish = releasePolish(state, plan);
-  const label = qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
+  const label = !readiness.planningReady ? 'Planning checkpoints' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
@@ -89,7 +128,7 @@ function planCard(plan) {
       (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
         '/100' + (polish.score < polish.initialScore ? ' · down ' +
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
-    '</div>' + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
+    '</div>' + majorCheckpointSection(plan,polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
@@ -112,7 +151,7 @@ function planCard(plan) {
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
       '.</p>' : '') +
     '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
-    (!readiness.qaPassed && qa.status !== 'running' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +
+    (readiness.planningReady && !readiness.qaPassed && qa.status !== 'running' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +
     '</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
@@ -164,7 +203,8 @@ function planCard(plan) {
       (plan.minimumReleaseWeek ? '' :
         '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
         '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
-    '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
+    '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
+    (!readiness.planningReady ? ' disabled' : '') + '>Edit package</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
@@ -247,6 +287,8 @@ function readPlanDraft(session) {
 function openReleasePlanEditor(id, selectedKey) {
   const checked = editablePlan(id);
   if (!checked.ok) return planFeedback(checked, '');
+  if (checked.plan && !checkpointReady(checked.plan))
+    return planFeedback({ok:false,error:'Approve the seven major-version checkpoints before editing its package.'},'');
   const state = runtime.S, plan = checked.plan, session = makeSession('plan', plan);
   const candidates = availableReleaseContent(state).filter(content =>
     plan?.updateKind !== 'hotfix' || content.type === 'patch');
@@ -396,6 +438,18 @@ function cancelReleasePlanDraft(id) {
   return planFeedback(cancelPlan(runtime.S, id), 'Release plan canceled. Production progress and completed content are available for another plan. Linked banners stay on hold until reassigned.');
 }
 
-export { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
+function setMajorCheckpointChoice(id,key,value) {
+  const quantity=value===''?NaN:Number(value);
+  const result=setCheckpointTarget(runtime.S,id,key,quantity);
+  return planFeedback(result,result.ok?'Checkpoint target saved. Complete the remaining categories before approval.':'');
+}
+function approveMajorCheckpointPlan(id) {
+  const result=confirmCheckpointPlan(runtime.S,id);
+  return planFeedback(result,result.ok?
+    'Major-version checkpoints approved. Production unlocked; complete the committed content before Release QA.':'');
+}
+
+export { setMajorCheckpointChoice, approveMajorCheckpointPlan,
+  releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft };
