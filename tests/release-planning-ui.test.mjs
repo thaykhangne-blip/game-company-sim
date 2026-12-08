@@ -591,3 +591,69 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   assert.equal(releaseReadiness(state,plan).qaPassed,false);
   assert.ok(state.jobs[bugKey(1)]);
 });
+
+test('production progress is grouped by type with one Open production action per unfinished group', t => {
+  const { state } = fixture(t);
+  const patch = content(state,1,false);
+  state.updates.push(
+    { id:2, type:'feature', name:'Team loadouts', done:false, bonus:4 },
+    { id:3, type:'event', name:'Summer festival', done:false, bonus:4 },
+    { id:4, type:'cosmetic', name:'Character outfit', done:false, bonus:3, presetId:'outfit' }
+  );
+  for (const [id, need, prog] of [[2,20,7],[3,12,3],[4,15,6]]) {
+    state.jobs['u:' + id] = { need, prog, roles:['eng'],
+      lb:'Production item ' + id, releaseManaged:true };
+  }
+  state.items.push({ id:11, t:'4c', n:'New character', done:false });
+  state.jobs['r:11'] = { need:30, prog:9, itemId:11, roles:['art'], releaseManaged:true };
+  state.jobs['i:gameplay'] = { need:18, prog:6, roles:['eng'], releaseManaged:true,
+    lb:'Gameplay', releaseKey:'improvement:gameplay:1' };
+  state.liveHealth = { version:1, lastDay:state.d, nextId:2, issues:[
+    { id:1, type:'crashes', severity:2, introducedDay:state.d, observedDay:state.d }
+  ] };
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  const release=plan(state,[patch,'u:2','r:11','improvement:gameplay:1','u:4','u:3'],
+    { bugFixIds:[1] });
+  const html=releasePlannerScreen();
+  assert.deepEqual([...html.matchAll(/data-release-production-group="([^"]+)"/g)].map(match=>match[1]),
+    ['features','roster','improvements','cosmetics','events','bugfix']);
+  assert.equal((html.match(/class="release-plan-item"/g)||[]).length,7,
+    'every packaged item retains its individual progress bar');
+  assert.equal((html.match(/>Open production<\/button>/g)||[]).length,6,
+    'one action for each unfinished group, not one per item');
+  const section=type=>{
+    const start=html.indexOf('data-release-production-group="' + type + '"');
+    assert.ok(start>=0,type+' group exists');
+    return html.slice(start,html.indexOf('</section>',start));
+  };
+  const features=section('features');
+  assert.match(features,/<h4>Features<\/h4>/);
+  assert.match(features,/Patch &lt;1&gt; &amp; &quot;notes&quot;/);
+  assert.match(features,/Team loadouts/);
+  assert.match(features,/0 \/ 2 ready/);
+  assert.match(features,/role="progressbar"/);
+  assert.equal((features.match(/>Open production<\/button>/g)||[]).length,1);
+  assert.match(features,/onclick="selectLiveTab\('features'\)"/);
+  const bugs=section('bugfix');
+  assert.match(bugs,/<h4>Bug Fixing<\/h4>/);
+  assert.match(bugs,/data-release-bug-progress="1"/);
+  assert.match(bugs,/Game crashes/);
+  assert.match(bugs,/onclick="selectLiveTab\('bugfix'\)"/);
+  assert.equal((bugs.match(/>Open production<\/button>/g)||[]).length,1);
+  assert.match(html,/data-release-plan-qa="/,'Release QA remains a separate next step');
+  assert.deepEqual(release.bugFixIds,[1],'grouping does not modify package contents');
+});
+
+test('production groups show completion without a redundant Open production button', t => {
+  const { state } = fixture(t);
+  const key=content(state,1,true);
+  const release=plan(state,[key]);
+  const html=releasePlannerScreen();
+  const start=html.indexOf('data-release-production-group="features"');
+  const group=html.slice(start,html.indexOf('</section>',start));
+  assert.match(group,/1 \/ 1 ready/);
+  assert.match(group,/All ready/);
+  assert.doesNotMatch(group,/Open production/);
+  assert.match(group,/Production complete/);
+  assert.deepEqual(release.contentKeys,[key]);
+});

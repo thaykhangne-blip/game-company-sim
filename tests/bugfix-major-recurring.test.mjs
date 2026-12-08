@@ -60,7 +60,8 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   assert.ok(job&&job.roles.includes('eng'));
   const queued=releasePlannerScreen();
   assert.match(queued,/data-release-bug-progress="1"/);
-  assert.match(queued,/Bug fix · Game crashes/);
+  assert.match(queued,/<h4>Bug Fixing<\/h4>/);
+  assert.match(queued,/<b>Game crashes<\/b>/);
   assert.match(queued,/role="progressbar"/);
   assert.doesNotMatch(queued,/data-release-bug-count=|Repairing ·/);
   assert.match(queued,/Open production/);
@@ -215,7 +216,8 @@ test('shortlist → Edit package → normal production progress is saved without
   job.prog=job.need/2;
   const html=releasePlannerScreen();
   assert.match(html,/data-release-bug-progress="1"/);
-  assert.match(html,/Bug fix · Game crashes/);
+  assert.match(html,/<h4>Bug Fixing<\/h4>/);
+  assert.match(html,/<b>Game crashes<\/b>/);
   assert.match(html,/24 \/ 48 work points/);
   assert.doesNotMatch(html,/data-release-bug-count=|Repairing ·/);
   state.ui.liveTab='bugfix';

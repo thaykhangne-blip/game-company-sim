@@ -115,6 +115,16 @@ function contentRoute(content) {
     content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
 }
 
+// Production is grouped by discipline; navigation is shared for each group.
+const PRODUCTION_GROUPS = [
+  { id: 'features', label: 'Features' },
+  { id: 'roster', label: 'Characters & Weapons' },
+  { id: 'improvements', label: 'Improvements' },
+  { id: 'cosmetics', label: 'Cosmetics' },
+  { id: 'events', label: 'Events' },
+  { id: 'bugfix', label: 'Bug Fixing' }
+];
+
 function contentSummary(content, key = '') {
   const complete = content.ready === true;
   return '<div class="release-plan-item"' +
@@ -124,7 +134,30 @@ function contentSummary(content, key = '') {
     bars(complete ? 1 : content.prog, complete ? 1 : content.need, key) + '<small>' + esc(CONTENT_TYPES[content.type] || 'Content') +
     (complete ? ' · held for publication' : content.remaining <= 1e-8 ?
       ' · Finalizing production QA' : ' · ' + work(content.remaining) + ' work points remain') + '</small>' +
-    (!complete ? '<button class="bt" onclick="selectLiveTab(\'' + contentRoute(content) + '\')">Open production</button>' : '') + '</div>';
+    '</div>';
+}
+
+function productionGroups(content, planId) {
+  if (!content.length) return '';
+  const byArea = new Map(PRODUCTION_GROUPS.map(group => [group.id, []]));
+  for (const item of content) byArea.get(contentRoute(item)).push(item);
+  return PRODUCTION_GROUPS.filter(group => byArea.get(group.id).length).map(group => {
+    const items = byArea.get(group.id);
+    const ready = items.filter(item => item.ready === true).length;
+    const remaining = items.reduce((sum,item) => sum + Math.max(0, item.remaining || 0), 0);
+    return '<section class="release-production-group" data-release-production-group="' + group.id + '">' +
+      '<header class="release-production-group-header">' +
+      '<div class="release-production-group-heading"><h4>' + esc(group.label) + '</h4>' +
+      '<small>' + ready + ' / ' + items.length + ' ready · ' + work(remaining) +
+      ' work points remain</small></div>' +
+      (ready < items.length ?
+        '<button type="button" class="bt release-production-open" onclick="selectLiveTab(\'' +
+        group.id + '\')">Open production</button>' :
+        '<span class="ok release-production-complete">✓ All ready</span>') + '</header>' +
+      '<div class="release-production-group-items">' +
+      items.map(item => contentSummary(item, 'release-plan:' + planId + ':' + item.key)).join('') +
+      '</div></section>';
+  }).join('');
 }
 
 function planCard(plan) {
@@ -137,7 +170,7 @@ function planCard(plan) {
     const need = Math.max(0, job?.need || report?.work || 0);
     const prog = Math.min(need, Math.max(0, job?.prog || 0));
     return { type:'bugfix', id, key:'bugfix:' + id,
-      name:'Bug fix · ' + (report?.title || 'Unavailable report #' + id),
+      name:report?.title || 'Unavailable report #' + id,
       need, prog, remaining:Math.max(0,need-prog),
       ready:!!job && job.need > 0 && job.prog >= job.need };
   });
@@ -180,8 +213,8 @@ function planCard(plan) {
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
       '">! Package empty — select commissioned content and/or reported bugs in Edit package. '+
         'The game clock is paused until a package is planned.</p>' : '') +
-    '<div class="release-plan-content-list">' +
-    packageContent.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') +
+    '<div class="release-plan-content-list" aria-label="Release production by category">' +
+    productionGroups(packageContent,plan.id) +
     '</div>' +
     (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
       '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
