@@ -6,7 +6,7 @@ import { createUpdatePlan, availableReleaseContent } from '../src/release-planni
 import { commissionUpdate, work } from '../src/simulation.js';
 import { finishStageTest, qualityJobReady, validateQualityState } from '../src/quality.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
-import { load } from '../src/storage.js';
+import { load, startupLoad, recoveryStatus, save } from '../src/storage.js';
 
 function strandedOutfit(t) {
   const { state } = gameFixture(t, 3);
@@ -125,4 +125,45 @@ test('an overdue intermediate QA failure extends repair work instead of auto-pub
   }
   assert.equal(job.releaseReady, true);
   assert.equal(qualityJobReady(job), true);
+});
+
+test('an in-progress cosmetic with skipped middle-stage QA loads without disabling autosave', t => {
+  const { state, key } = strandedOutfit(t);
+  const job = state.jobs[key];
+  // A normal save may be written after stage 2 work has been passed but before
+  // stage 2 QA has been recorded; the final stage is still in progress.
+  delete job.stages[1].qualityTest;
+  job.prog = job.stages[0].need + job.stages[1].need + job.stages[2].need / 2;
+  assert.ok(job.prog < job.need);
+  assert.equal(validateQualityState(state), true, 'missed intermediate QA is recoverable');
+  const original = JSON.stringify(state);
+  const stored = globalThis.localStorage;
+  stored.setItem('gachaTycoon080', original);
+  assert.equal(startupLoad(), true, 'primary saved game loads');
+  assert.equal(recoveryStatus(), null, 'game does not enter read-only recovery');
+  assert.equal(save(), true, 'autosave can continue');
+  const recovered = runtime.S.jobs[key];
+  for (let tick = 0; tick < 35 && !recovered.releaseReady; tick++) {
+    runtime.S.d += 7;
+    work();
+  }
+  assert.equal(recovered.releaseReady, true);
+  assert.equal(qualityJobReady(recovered), true);
+});
+
+test('a completed cosmetic with a stale but valid earlier QA signature remains recoverable', t => {
+  const { state, key } = strandedOutfit(t);
+  const job = state.jobs[key];
+  // An earlier test record can be out of date after a reconfiguration.
+  const old = job.stages[0].qualityTest;
+  job.stages[0].design = { optionId: 'alternative', priorityId: 'balanced' };
+  assert.notEqual(old.signature, 'alternative|balanced|0|');
+  assert.equal(validateQualityState(state), true);
+  assert.equal(load(JSON.stringify(state)), true);
+  for (let tick = 0; tick < 35 && !runtime.S.jobs[key].releaseReady; tick++) {
+    runtime.S.d += 7;
+    work();
+  }
+  assert.equal(runtime.S.jobs[key].releaseReady, true);
+  assert.equal(qualityJobReady(runtime.S.jobs[key]), true);
 });

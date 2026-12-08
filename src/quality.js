@@ -234,13 +234,14 @@ function validateQualityState(state) {
         if (!record(stage) || !positive(stage.need)) { valid = false; continue; }
         end += stage.need;
         if (job.prog >= end - EPSILON && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
-          // Some older completed jobs skipped a stage QA gate while advancing
-          // to the next stage. Such saves are recoverable, but release still
-          // requires every actual test to pass on the following game tick.
-          const recoverable = job.releaseManaged === true &&
-            Math.abs(job.prog - job.need) <= EPSILON &&
+          // A saved live-content pipeline can advance beyond a stage whose QA
+          // was not recorded yet. This includes partially completed jobs and
+          // a reconfigured stage with an obsolete (but valid) QA signature.
+          // Preserve that save: the weekly simulation will perform the missing
+          // quality gate and any subsequent repair before release.
+          const recoverable = job.releaseManaged === true && job.releaseReady !== true &&
             (stage.approved === true || stage.approved === 1) &&
-            stage.qualityTest == null && job.releaseReady !== true;
+            (stage.qualityTest == null || validTest(stage.qualityTest));
           if (!recoverable) valid = false;
         }
       }
