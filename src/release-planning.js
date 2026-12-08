@@ -442,7 +442,7 @@ function saveReleasePlan(state, input, editId) {
   // Keep the reference workload stable while jobs progress, avoiding
   // artificial polish inflation the moment production completes. An amended
   // package gets a new staffing/scope estimate before QA is restarted.
-  if (updateKind && (!plan || changedScope) && plan?.qa?.status !== 'passed')
+  if (updateKind && (!plan || changedScope))
     saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
   if (!plan || changedScope) resetQA(state, saved);
@@ -472,6 +472,9 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   if (result.ok && targetWeek !== null) {
     result.plan.createdWeek = weekOf(state);
     result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
+    // Freeze the original suggestion before the player packages extra features;
+    // later scope changes cannot rewrite the creation-time Polish promise.
+    result.plan.initialPolishScore = releasePolish(state,result.plan).score;
   }
   return result;
 }
@@ -809,6 +812,8 @@ function validReleasePlanningState(state) {
         (plan.satisfactionGain !== undefined && (!finite(plan.satisfactionGain) ||
           plan.satisfactionGain < -7 || plan.satisfactionGain > 8)) ||
         (plan.polishScore !== undefined && (!integer(plan.polishScore) || plan.polishScore > 100)) ||
+        (plan.initialPolishScore !== undefined && (!integer(plan.initialPolishScore) ||
+          plan.initialPolishScore < 8 || plan.initialPolishScore > 97)) ||
         (plan.polishWorkWeeks !== undefined && (!integer(plan.polishWorkWeeks) ||
           plan.polishWorkWeeks < 6 || plan.polishWorkWeeks > 52)) ||
         (plan.recommendedWeeks !== undefined && (!integer(plan.recommendedWeeks) || plan.recommendedWeeks < 6 || plan.recommendedWeeks > 52)) ||

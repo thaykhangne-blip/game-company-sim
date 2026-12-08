@@ -196,3 +196,15 @@
 .endgame-feedback strong{font-size:1.3rem;letter-spacing:-.04em}
 .endgame-add,.endgame-planning-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:620px){.endgame-settings{grid-template-columns:1fr}.endgame-feedback strong{font-size:1.05rem}}
+
+
+/* Release package scope budget: keep the loss of polish visible both inside
+   the editor and on the permanent planner card. */
+.release-scope-overload{border:1px solid #f3a75e90;background:rgba(224,135,42,.09);
+  color:var(--text,#f1f2f9);border-radius:11px;padding:11px 13px;margin:11px 0;
+  font-size:13px;line-height:1.45}
+.release-scope-overload strong{display:block;color:#ffd08a;font-weight:750}
+.release-scope-overload p{margin:6px 0 0}
+.release-scope-overload b{font-variant-numeric:tabular-nums;color:#ffd08a}
+.release-plan-preview [data-feature-polish-budget]{font-size:12px;margin:9px 0 5px}
+@media (prefers-reduced-motion:reduce){.release-scope-overload{transition:none}}

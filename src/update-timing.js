@@ -6,6 +6,10 @@ import { marketCompetition } from './market-competition.js';
 
 const MIN_UPDATE_LEAD_WEEKS = 6;
 const MAX_UPDATE_LEAD_WEEKS = 52;
+// Eight new features fit the normal major-version Polish budget. Additional
+// features make coordination, integration and final QA progressively riskier.
+const FEATURE_POLISH_THRESHOLD = 8;
+const MAX_FEATURE_POLISH_PENALTY = 36;
 const ROLES = ['des','art','eng','cm'];
 const ROLE_WORK = {
   hotfix: { des: 24, art: 14, eng: 75, cm: 15 },
@@ -95,13 +99,43 @@ function polishResult(lead,reference) {
   return {score, satisfaction:round(clamp((score-65)*.13,-7,4)),
     salesMultiplier:releasePolishSalesMultiplier(score)};
 }
+// Count selected *new feature* pipelines, not roster, seasonal events, bug
+// fixes or cosmetics. Only work packaged into this release consumes its budget.
+function featurePolishPressure(state,plan,keys=plan?.contentKeys) {
+  const selected=Array.isArray(keys)?[...new Set(keys)]:[];
+  const count=plan?.updateKind==='hotfix'?0:selected.filter(key=>{
+    if(!/^u:[1-9]\d*$/.test(key))return false;
+    const update=(state?.updates||[]).find(item=>item.id===Number(key.slice(2)));
+    return (update?.type || state?.releaseContent?.[key]?.type)==='feature';
+  }).length;
+  const excess=Math.max(0,count-FEATURE_POLISH_THRESHOLD);
+  // First excess feature costs 4 points, second 10 cumulatively; the cap
+  // prevents an oversized package from producing an invalid score.
+  const penalty=Math.min(MAX_FEATURE_POLISH_PENALTY,excess*(excess+3));
+  return {count,threshold:FEATURE_POLISH_THRESHOLD,excess,penalty,
+    atThreshold:count===FEATURE_POLISH_THRESHOLD};
+}
+function scopedPolish(state,plan,lead,reference) {
+  const result=polishResult(lead,reference),pressure=featurePolishPressure(state,plan);
+  const initialScore=Number.isSafeInteger(plan?.initialPolishScore) &&
+    plan.initialPolishScore>=8 && plan.initialPolishScore<=97 ? plan.initialPolishScore : null;
+  // Once the original release date is committed, an overloaded update must
+  // not appear more polished than the score promised at creation.
+  const capped=pressure.excess && initialScore!==null ? Math.min(result.score,initialScore) : result.score;
+  const score=clamp(capped-pressure.penalty,8,97);
+  return { ...result,score,satisfaction:round(clamp((score-65)*.13,-7,4)),
+    salesMultiplier:releasePolishSalesMultiplier(score),baseScore:result.score,
+    initialScore,featureCount:pressure.count,featureThreshold:pressure.threshold,
+    excessFeatures:pressure.excess,overloadPenalty:pressure.penalty,
+    atFeatureThreshold:pressure.atThreshold };
+}
 function releasePolish(state,plan,releaseWeek=plan?.targetWeek){
   const created=Number.isSafeInteger(plan?.createdWeek)?plan.createdWeek:gameWeek(state);
   const reference=Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?
     plan.polishWorkWeeks:productionWindow(state,plan?.updateKind,plan).weeks;
   const scheduled=Number.isSafeInteger(releaseWeek)?releaseWeek:created+reference;
   const leadWeeks=Math.max(0,scheduled-created);
-  return {...polishResult(leadWeeks,reference),
+  return {...scopedPolish(state,plan,leadWeeks,reference),
     leadWeeks,productionWeeks:reference,
     recommendedWeeks:recommendedUpdateWeeks(state,plan?.updateKind,plan)};
 }
@@ -132,7 +166,7 @@ function assessUpdateDeadline(state,kind='major',plan=null){
   const economy=economicContext(state);
   let best=null;
   for(let weeks=MIN_UPDATE_LEAD_WEEKS;weeks<=MAX_UPDATE_LEAD_WEEKS;weeks++){
-    const effect=polishResult(weeks,reference);
+    const effect=scopedPolish(state,plan,weeks,reference);
     const salesGain=(effect.salesMultiplier-1)*10;
     const opportunityCost=(weeks-MIN_UPDATE_LEAD_WEEKS)*
       (.10+.085*economy.urgency+(kind==='hotfix'?.025:0));
@@ -168,4 +202,4 @@ function polishSalesEffect(state){
 export {MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS,gameWeek,
   minimumUpdateWeek,productionWindow,assessUpdateDeadline,
   recommendedUpdateWeeks,releasePolish,polishSalesEffect,
-  releasePolishSalesMultiplier};
+  releasePolishSalesMultiplier,FEATURE_POLISH_THRESHOLD,featurePolishPressure};
