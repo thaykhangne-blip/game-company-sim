@@ -800,6 +800,9 @@ try {
       window.selectLiveTab('features');
       const featureGroups = document.querySelectorAll('[data-feature-group]').length;
       const featureTables = document.querySelectorAll('.live-feature-catalog .feature-table').length;
+      const recurringRows = [...document.querySelectorAll('[data-recurring-feature]')]
+        .map(node => node.dataset.recurringFeature);
+      const obsoleteFeatureDrawer = !!document.querySelector('#live-features [data-detail-key="live:new-updates"]');
       window.selectLiveTab('events');
       const calendar = !!document.querySelector('.event-calendar-grid');
       const commissioned = window.commissionUpdate('event', 'combat');
@@ -818,8 +821,8 @@ try {
       const offers = document.querySelectorAll('[data-promotion-type]').length;
       const created = window.createLivePromotion('discount');
       const promotions = state.livePromotions?.length || 0;
-      return { featureGroups, featureTables, calendar, commissioned, moved, eventStartWeek,
-        offers, created, promotions };
+      return { featureGroups, featureTables, recurringRows, obsoleteFeatureDrawer,
+        calendar, commissioned, moved, eventStartWeek, offers, created, promotions };
     } finally {
       window.runtime.S = previous;
       window.selectLiveTab('events');
@@ -827,12 +830,63 @@ try {
   })()`);
   assert.ok(overhaul.featureGroups >= 5, 'Features displays organized groups');
   assert.equal(overhaul.featureTables, overhaul.featureGroups, 'each group has a real table');
+  assert.deepEqual(overhaul.recurringRows,['patch','chapter'],
+    'patch and chapter are the only recurring Feature catalog entries');
+  assert.equal(overhaul.obsoleteFeatureDrawer,false,
+    'the old Feature commission-content box has been removed');
   assert.equal(overhaul.calendar, true, 'Events displays a weekly calendar');
   assert.equal(overhaul.commissioned, true, 'general event can be commissioned');
   assert.equal(overhaul.moved, true, 'drag/drop schedules the event in the target week');
   assert.ok(overhaul.offers >= 4, 'Promotion contains discounts, bundles and goodwill offers');
   assert.equal(overhaul.created, true, 'offer can be added to a planned version');
   assert.equal(overhaul.promotions, 1, 'promotion is stored exactly once');
+
+  const liveRosterCircles = await evaluate(`(() => {
+    const old = structuredClone(window.runtime.S),state = window.runtime.S;
+    try {
+      state.ph = 3;
+      state.framework = {
+        roles: ['Damage','Support','Healer'],
+        elements: ['Flame','Tide','Gale'],
+        types: ['Sword','Bow','Spear'], functions: ['Damage','Energy']
+      };
+      state.items = [
+        {id:10,t:'4c',r:4,n:'Nova',e:'✦',done:1,role:'Damage',element:'Flame',type:'Sword'},
+        {id:11,t:'5c',r:5,n:'Tidekeeper',e:'✦',done:1,role:'Healer',element:'Tide',type:'Bow'},
+        {id:12,t:'4w',r:4,n:'Vanguard',e:'⚔',done:1,role:'Damage',type:'Sword'},
+        {id:13,t:'5w',r:5,n:'Future',e:'⚔',done:1,releasePending:true,role:'Energy',type:'Bow'}
+      ];
+      state.iid = 13;
+      window.selectLiveTab('roster');
+      const panel=document.querySelector('#live-roster [data-live-roster-composition="current"]');
+      const item=panel?.querySelector('[data-live-roster-category="character-elements"][data-live-roster-value="Gale"]');
+      const released=panel?.querySelector('[data-live-roster-rarity="4c"] .live-roster-count-circle');
+      const pending=panel?.querySelector('[data-live-roster-rarity="5w"] .live-roster-count-queued');
+      return {
+        panel:!!panel,
+        rarity:panel?.querySelectorAll('[data-live-roster-rarity]').length,
+        groups:panel?.querySelectorAll('[data-live-roster-dimension]').length,
+        rings:panel?.querySelectorAll('.live-roster-count-circle').length,
+        missing:item?.querySelector('.live-roster-count-circle')?.dataset.liveRosterCount,
+        released:released?.dataset.liveRosterCount,
+        queued:pending?.textContent.trim(),
+        ringShape:released ? getComputedStyle(released).borderRadius : '',
+        insights:panel?.textContent.includes('What to develop next')
+      };
+    } finally {
+      window.runtime.S = old;
+      window.selectLiveTab('events');
+    }
+  })()`);
+  assert.equal(liveRosterCircles.panel,true);
+  assert.equal(liveRosterCircles.rarity,4);
+  assert.equal(liveRosterCircles.groups,5);
+  assert.ok(liveRosterCircles.rings >= 10,'released-count circles appear for each category');
+  assert.equal(liveRosterCircles.missing,'0','missing element appears as a zero-count circle');
+  assert.equal(liveRosterCircles.released,'1');
+  assert.equal(liveRosterCircles.queued,'+1 upcoming','unpublished weapon counted separately');
+  assert.equal(liveRosterCircles.ringShape,'50%','category counts render as circles');
+  assert.equal(liveRosterCircles.insights,true,'suggests gaps to fill next');
 
   await evaluate('window.selectLiveTab("banners")');
   assert.equal(await evaluate('!!document.querySelector("#live-banners")'), true);
