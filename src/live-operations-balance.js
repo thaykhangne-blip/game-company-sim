@@ -37,7 +37,7 @@ function operationsDrivers(state) {
   for(const release of versions.slice(-6)){
     const depth=releaseDepth(release);
     if(!depth.meaningful)fatigue+=.054;
-    else fatigue-=depth.major?.065:Math.min(.036,depth.scope*.009);
+    else fatigue-=depth.major ? .065 : Math.min(.036,depth.scope*.009);
     if(previous && previous.type===release.type && !depth.major)fatigue+=.034;
     if(previous && release.day-previous.day<21)fatigue+=.027;
     previous=release;
