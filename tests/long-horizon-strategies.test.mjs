@@ -7,6 +7,7 @@ import { live,week } from '../src/simulation.js';
 import { load } from '../src/storage.js';
 import { recordRelease } from '../src/releases.js';
 import { initialFinance,recordFinance,financeLifetime,validFinanceState } from '../src/finance-model.js';
+import { SPENDING_PROFILES } from '../src/player-economy.js';
 import { migrateStaffState,validStaffState,staffPayroll } from '../src/studio-staff.js';
 import { advanceMarket } from '../src/market-model.js';
 import { advanceLiveHealth } from '../src/live-pressure.js';
@@ -158,6 +159,7 @@ function scenario(t,{
   }
   recordRelease(state,{key:'launch',type:'launch',name:'Initial launch'});
   const snapshots=[];
+  const cohortPaid=Object.fromEntries(SPENDING_PROFILES.map(profile=>[profile.id,0]));
   let cost=0,published=0,bankruptDay=null,spentOnContent=0;
   for(let i=1;i<=days;i++){
     state.d=70+i;
@@ -179,6 +181,8 @@ function scenario(t,{
     }
     const pre=state.cash;
     live();
+    for(const segment of state.playerEconomy.lastReport?.profiles||[])
+      cohortPaid[segment.id]+=segment.revenue||0;
     assert.ok(state.cash>=pre,'Live income cannot be negative or double-debit the studio');
     if(state.d%7===0)week();
     if(i%336===0||i===days){
@@ -202,6 +206,7 @@ function scenario(t,{
     grossRevenue:money(lifetime.revenue),expenses:money(lifetime.expense),
     bannerRevenue:money(state.gachaPulls?.totals?.revenue||0),
     lastFatigue:money(liveOperationsPressure(state).releaseFatigue),
+    cohortPaid:Object.fromEntries(Object.entries(cohortPaid).map(([key,value])=>[key,money(value)])),
     weeklyPayroll:staffPayroll(state),snapshots
   };
   assert.ok(Number.isFinite(totals.cash)&&Number.isFinite(totals.grossRevenue)&&
@@ -229,6 +234,12 @@ test('three-year scenarios reward varied releases over repetitive updates and ov
   assert.ok(o.weeklyPayroll>b.weeklyPayroll,'additional staff have ongoing wage obligations');
   assert.ok(p.bannerRevenue<b.bannerRevenue,
     'premium-priced inaccessible packs deter actual paid purchases');
+  assert.equal(b.cohortPaid.free,0,'free players are not incorrectly converted into paying customers');
+  assert.ok(b.cohortPaid.light>0 && b.cohortPaid.regular>0 && b.cohortPaid.collector>0,
+    'real paid spending comes from each budget-constrained paying cohort');
+  assert.ok(Math.abs(Object.values(b.cohortPaid).reduce((a,b)=>a+b,0)-b.bannerRevenue)<2,
+    'cohort purchases reconcile with banner revenue over the multi-year horizon');
+  assert.ok(s.sat<b.sat,'shallow hotfix spam no longer indefinitely freezes satisfaction');
   assert.ok(n.audience<b.audience,
     'a game that stops releasing anything eventually loses active audience');
   assert.ok(b.snapshots.length===3);
