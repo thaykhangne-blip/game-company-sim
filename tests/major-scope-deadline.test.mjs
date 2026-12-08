@@ -4,15 +4,21 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { tick, setSpeed } from '../src/simulation.js';
 import { pendingDecision } from '../src/pending-decision.js';
-import { majorScopeDecision, majorScopeStatus } from '../src/release-scope.js';
+import { majorScopeDecision, majorScopeStatus, REQUIREMENTS } from '../src/release-scope.js';
 import { liveProjectReadiness, liveAttentionTabs } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen } from '../src/live-ui.js';
 import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseContent,
-  startReleaseQA, processScheduledReleases } from '../src/release-planning.js';
+  startReleaseQA, processScheduledReleases, setMajorCheckpointTarget,
+  confirmMajorCheckpointPlan } from '../src/release-planning.js';
 import { releasePolish } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
 const week = state => Math.floor(state.d / 7) + 1;
+function approveCheckpoint(state,plan) {
+  for(const rule of REQUIREMENTS)
+    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
+  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,true);
+}
 function heldRoster(state,id,type,tier) {
   const n = (type === '5c' ? 'Limited character ' : 'Limited weapon ') + id;
   const item = { id, n, t:type, r:5, done:1, releasePending:true,
@@ -27,6 +33,7 @@ function majorPackage(state,{lastWorking=false,characters=1,promotion=true,large
   const planResult=createUpdatePlan(state,'Version 2.0','major','major',targetWeek);
   assert.equal(planResult.ok,true,planResult.error);
   const plan=planResult.plan;
+  approveCheckpoint(state,plan);
   state.updates ??= [];
   const keys=[];
   // Five features, one cosmetic, one flagship event and six small events.
@@ -115,7 +122,7 @@ test('2.x major update pauses when the final production job finishes and only on
 test('missing major-series categories flag their matching subtabs but empty/minor plans keep running',t=>{
   const {state}=gameFixture(t,3);
   const empty=createUpdatePlan(state,'Empty 3.0','major','major').plan;
-  assert.equal(pendingDecision(state),null,'an empty shell should not stop time');
+  assert.equal(pendingDecision(state)?.kind,'major-planning','a new x.0 must finish planning first');
   assert.equal(liveAttentionTabs(state).roster,undefined);
   empty.status='cancelled';
   const ordinary=createUpdatePlan(state,'Standard 1.x','major','minor').plan;
@@ -126,6 +133,7 @@ test('missing major-series categories flag their matching subtabs but empty/mino
   assert.equal(pendingDecision(state)?.kind,'release-qa','ordinary updates bypass 2.x quotas');
   ordinary.status='cancelled';
   const major=createUpdatePlan(state,'Version 3.0','major','major').plan;
+  approveCheckpoint(state,major);
   assert.equal(saveReleasePlan(state,{name:major.name,notes:'',contentKeys:['u:1']},major.id).ok,true);
   const decision=pendingDecision(state);
   assert.equal(decision.kind,'major-scope');
