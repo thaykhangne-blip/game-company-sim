@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.9**  
-**Latest feature update:** X-style mixed Social feed, player polls and one-click studio campaigns  
+**Application version:** **v0.11.0**  
+**Latest feature update:** Long-horizon live-operations balance: saturation, novelty fatigue and operating costs  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -33,7 +33,7 @@ These are **planned**, not implemented. Version numbers and delivery dates are n
 |---|---|---|---|
 | **P0** | Planned | **Save reliability and recovery audit** | Stress-test old-version migrations and invalid/partial saves; verify primary/backup protection, no silent resets, explicit restore behavior and complete browser import/export journeys |
 | **P1** | Planned | **Advanced live analytics** | Version-over-version retention, satisfaction and revenue changes; earned/paid pull funnels, banner profitability, and clearer explanations of player-response trends |
-| **P1** | Planned | **Long-horizon balance and QA** | Multi-year production, payroll, player churn, promotion pricing and release pacing; reliable simulation at varied speeds and with imperfect studio decisions |
+| **P1** | In progress | **Long-horizon balance and QA** | The first multi-year lifecycle balance patch is shipped; further scenarios should stress promotion pricing, release planning, player cohorts and imperfect studio strategies across years |
 | **P2** | Planned | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.11.0 — Sustainable Live Operations** | Done | Counter runaway growth after a few updates with quality-scaled reachable audience, market saturation, slower returning acquisition, steady churn, reduced spending on repetitive shallow releases and service costs that grow with active players, deployed content and operating years. Preserve viability for varied high-quality updates. Track support expenses in Finance and explain drivers in Live Overview. Validate with multi-year regression scenarios and save/ledger continuity. |
 | **v0.10.9 — Social feed and one-click studio campaigns** | Done | Restore the X-style timeline as a mixed feed of official hype, teasers and release announcements alongside contextual player posts, threaded comments and community polls. Cap display at the latest 30 posts with type tags for official types, players and polls. Publish prewritten, state-aware studio hype, teasers, development diaries, character spotlights and release notices with one click; preserve three-day cooldown, publicity bonuses, real-time daily feed updates, sentiment-sensitive player content and safe old saves. |
 | **v0.10.8 — Plan mandatory checkpoints before production** | Done | Newly created 2.0/3.0+ releases require explicit planning and approval of seven category-specific quotas before commissioning, package assignment, promotions or QA; the clock pauses during that handoff. Approved quotas become fixed release targets, and large planned feature lineups reduce projected Polish in advance. Show interactive quota selectors and production status in Release Planner; existing saves and non-major-series updates are grandfathered. |
 | **v0.10.7 — Major-series completion handoff** | Done | Pause the Live clock after commissioned production finishes if the 2.0/3.0 checklist is incomplete; flag missing requirements on the matching tabs (Roster, Features, Cosmetics, Events, Promotions) and release-readiness rings. Keep the next QA gate closed until satisfied. Verify overloaded content completes at the fixed date with reduced Polish rather than extending the date, display the production-capacity warning and clarify missing-scope scheduled-release errors. |
@@ -87,7 +88,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Let Live Operations create and edit real shop bundles; keep original Development packs immutable after launch except for version-based discount campaigns. Grant optional contents only on paid player purchases.
 - [x] Display all released Live roster elements, roles, rarity and weapon categories in circular counters, with queued work called out separately.
 - [ ] Expand the depth of live audience analytics beyond existing sales, reviews and rival market-share charts (End-game clear-rate and participation estimates are a first step).
-- [ ] Rebalance complex development, gacha, promotional and staffing choices against long-term retention.
+- [ ] Complete follow-on balancing for complex gacha, promotion pricing and staffing strategies against long-term retention (initial long-horizon audience and service-cost balancing shipped in v0.11.0).
 
 ### UX and architecture
 
