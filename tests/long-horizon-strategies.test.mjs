@@ -157,7 +157,7 @@ function scenario(t,{
     for(const pack of state.economyPacks.packs)pack.priceCents=9999;
   }
   recordRelease(state,{key:'launch',type:'launch',name:'Initial launch'});
-  const ledger=[],snapshots=[];
+  const snapshots=[];
   let cost=0,published=0,bankruptDay=null,spentOnContent=0;
   for(let i=1;i<=days;i++){
     state.d=70+i;
@@ -167,11 +167,11 @@ function scenario(t,{
     if(Number.isFinite(cadence)&&i%cadence===0){
       published++;
       const depth=releases==='varied'?5:1;
-      const charge=depth===5?18000:5500;
+      const charge=depth===5?160000:8000;
       state.cash-=charge;spentOnContent+=charge;
       recordFinance(state,-charge,'expense','Content development',label+' scheduled QA/production budget');
-      const release=recordRelease(state,{key:label+':'+i,
-        type:depth===5?'feature':'patch',name:label+' version '+published});
+      const release=recordRelease(state,{key:'scenario:'+i,
+        type:depth===5?'feature':'patch',name:'Studio version '+published});
       // Economic stress fixtures describe pre-completed/shipped scopes. Full
       // design, staffing and Release QA gates are independently tested by the
       // end-to-end production pipeline tests.
@@ -224,7 +224,8 @@ test('three-year scenarios reward varied releases over repetitive updates and ov
     'fast shallow patch cycles face higher attention fatigue than varied releases');
   assert.ok(s.audience<b.audience,
     'lower variety and higher fatigue reduce the mature active audience');
-  assert.ok(o.cash<b.cash,'unsustainable staffing increases payroll without manufactured sales: '+JSON.stringify({balanced:b,overstaffed:o}));
+  assert.ok(o.cash<b.cash,'additional payroll lowers net cash with identical content and market conditions');
+  assert.equal(o.audience,b.audience,'headcount alone cannot magically attract players when no extra content was produced');
   assert.ok(o.weeklyPayroll>b.weeklyPayroll,'additional staff have ongoing wage obligations');
   assert.ok(p.bannerRevenue<b.bannerRevenue,
     'premium-priced inaccessible packs deter actual paid purchases');
