@@ -5,6 +5,8 @@ import { ASP } from '../src/config.js';
 import { readinessSnapshot, fraction, activeStage } from '../src/readiness-dashboard.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+import * as ui from '../src/ui.js';
+
 const find = (snapshot, id) => snapshot.tiles.find(tile => tile.id === id);
 
 test('readiness snapshots show nine Development areas and reserve the post-production QA circle', t => {
@@ -234,4 +236,33 @@ test('unfinished and unpublished heroes cannot satisfy launch requirements', t =
   tile = find(readinessSnapshot(state), 'roster');
   assert.equal(tile.alert, undefined,
     'initial launch minimums do not reappear as warnings after launch');
+});
+
+
+test('post-production QA and launch setup ! marks clear individually as checks are completed', t => {
+  const { state, fields } = gameFixture(t,2);
+  const { developmentNav, developmentScreen, R } = ui;
+  state.qa = 0;
+  state.mk = null;
+  state.lw = null;
+  state.jobs.qa = { need: 30, prog: 4, roles: ['eng'],
+    stages: [{ name: 'Final QA', role:'eng', need:30, approved:true }] };
+  state.ui.devTab = 'overview';
+  R();
+  assert.match(developmentNav(), /Overview<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+  assert.match(developmentNav(), /QA &amp; Polish<span class="pending-design-mark"/);
+  assert.equal(find(readinessSnapshot(state), 'qa').alert, true);
+  assert.match(developmentScreen(), /Marketing campaign<span class="pending-design-mark"/);
+  assert.match(developmentScreen(), /Launch date<span class="pending-design-mark"/);
+  assert.match(developmentScreen(), /Standard launch banner<span class="pending-design-mark"/);
+  state.mk = 1;
+  state.lw = 14;
+  state.qa = 1;
+  R();
+  assert.equal(find(readinessSnapshot(state), 'qa').alert, false);
+  assert.doesNotMatch(developmentNav(), /Overview<span class="pending-design-mark"/);
+  assert.doesNotMatch(developmentNav(), /QA &amp; Polish<span class="pending-design-mark"/);
+  const html = developmentScreen();
+  assert.doesNotMatch(html, /Marketing campaign<span class="pending-design-mark"/);
+  assert.doesNotMatch(html, /Launch date<span class="pending-design-mark"/);
 });
