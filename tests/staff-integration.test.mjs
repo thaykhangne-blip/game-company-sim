@@ -99,9 +99,10 @@ test('legacy save migration preserves exact payroll, work capacity and money bef
   assert.deepEqual(runtime.S.staff, profiles);
   assert.equal(runtime.S.cash, cash);
   runtime.S = JSON.parse(saved);
+  const serviceCost = weeklyLiveOperationsCost(runtime.S);
   assert.equal(week(), true);
   assert.equal(runtime.S.staff.employees.length, 10, 'a real weekly advance also establishes the individual legacy roster');
-  assert.equal(runtime.S.cash, cash - 10000);
+  assert.equal(runtime.S.cash, cash - 10000 - serviceCost);
   assert.deepEqual(runtime.S.staff.candidates, []);
 });
 
