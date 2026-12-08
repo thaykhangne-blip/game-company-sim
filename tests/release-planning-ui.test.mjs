@@ -192,7 +192,7 @@ test('release QA waits for completed content and its progress is visible in the 
   assert.equal(qa.need, 10);
   qa.prog = 4;
   const html = releasePlannerScreen();
-  assert.match(html, /4 \/ 10 engineer work points/);
+  assert.match(html, /4 \/ 10 work points/);
   assert.match(html, /release-plan:1:qa/);
   assert.match(html, /Publish release<\/button>/);
   assert.match(html, /onclick="publishReleasePlanNow\(1\)" disabled/);
@@ -359,9 +359,9 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.match(modal.innerHTML, /release-package-form/);
   assert.match(modal.innerHTML, /Choose what goes into this version/);
   assert.match(modal.innerHTML, /Name this version/);
-  assert.match(modal.innerHTML, /Automatically assigned next version/);
+  assert.match(modal.innerHTML, /Version <span class="help-tooltip"/);
   assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"|rp-banner-/);
-  assert.match(modal.innerHTML, /Only afterward can you choose the release week/);
+  assert.match(modal.innerHTML, /Complete content before QA/);
   fields.get('#rp-content-0').checked = true;
   fields.get('#rp-name').value = 'Moonlit Celebration';
   fields.get('#rp-notes').value = 'New events and character improvements';
