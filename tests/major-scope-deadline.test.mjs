@@ -10,6 +10,7 @@ import { liveProjectDashboard, liveScreen } from '../src/live-ui.js';
 import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseContent,
   startReleaseQA, processScheduledReleases } from '../src/release-planning.js';
 import { releasePolish } from '../src/update-timing.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
 const week = state => Math.floor(state.d / 7) + 1;
 function heldRoster(state,id,type,tier) {
@@ -150,6 +151,10 @@ test('a fully scoped but overloaded 2.0 release still finishes commissioned work
   assert.ok(projected.productionWeeks>projected.leadWeeks,'the workload exceeds studio capacity');
   assert.ok(projected.score<initial,'excessive scope reduces Polish from the initial forecast');
   assert.equal(projected.featureCount,5,'required major-version features stay within the eight-feature budget');
+  const html=releasePlannerScreen();
+  assert.match(html,/data-polish-deadline-shortfall="\d+"/);
+  assert.match(html,/scope exceeds the planned window/);
+  assert.match(html,/instead of moving the release date/);
   assert.equal(pendingDecision(state),null,'work in progress keeps the clock free');
   state.d=(targetWeek-1)*7;
   const published=processScheduledReleases(state);
