@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { init, runtime } from '../src/state.js';
 import { R } from '../src/ui.js';
-import { save, load, startupLoad, loadSavedBackup, storedSaveText,
+import { save, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
   hasStoredBackup, recoveryStatus } from '../src/storage.js';
 import { settingsScreen, exportStoredSave, manualSave } from '../src/settings.js';
 
@@ -98,4 +98,39 @@ test('backup rotation never changes the save schema or load support for pre-prom
   assert.equal(runtime.S.livePromotionId,0);
   assert.equal(save(),true);
   assert.equal(stored.get(BACKUP_KEY),text);
+});
+
+test('explicit reset clears an unreadable primary and backup and resumes autosave', t => {
+  const { stored } = gameFixture(t);
+  stored.set(SAVE_KEY, '{"broken":');
+  stored.set(BACKUP_KEY, '{"also":"broken"');
+  assert.equal(startupLoad(), false);
+  assert.equal(recoveryStatus(), 'unreadable');
+  init();
+  assert.equal(save(), false, 'ordinary autosave stays protected');
+  assert.equal(saveResetGame(), true, 'confirmed reset persists a new save');
+  assert.equal(recoveryStatus(), null);
+  assert.equal(stored.has(BACKUP_KEY), false, 'invalid fallback is removed');
+  assert.equal(JSON.parse(stored.get(SAVE_KEY)).ph, 0);
+  assert.equal(startupLoad(), true, 'fresh reset save loads on next startup');
+  assert.equal(recoveryStatus(), null);
+  runtime.S.d += 7;
+  assert.equal(save(), true, 'normal autosave resumes');
+});
+
+test('storage quota failure during reset preserves the unreadable original and warning', t => {
+  const { stored } = gameFixture(t);
+  const unreadable = '{"broken":';
+  stored.set(SAVE_KEY, unreadable);
+  assert.equal(startupLoad(), false);
+  init();
+  const write = localStorage.setItem;
+  localStorage.setItem = (key, value) => {
+    if (key === SAVE_KEY && value !== unreadable) throw new Error('QuotaExceededError');
+    return write(key, value);
+  };
+  assert.equal(saveResetGame(), false);
+  assert.equal(stored.get(SAVE_KEY), unreadable);
+  assert.equal(recoveryStatus(), 'unreadable');
+  assert.equal(save(), false);
 });
