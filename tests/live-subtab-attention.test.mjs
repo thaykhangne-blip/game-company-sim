@@ -85,7 +85,8 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   plan.bannerChoice = null;
   alerts = liveAttentionTabs(state);
   assert.ok(alerts.releases.some(message => /choose whether/.test(message)));
-  assert.equal(alerts.banners, undefined, 'banner choice belongs in the Release Planner');
+  assert.ok(alerts.banners.some(message => /awaiting banner selection/.test(message)),
+    'Banners ring and tab flag a post-QA setup decision');
   const passedQA = structuredClone(plan.qa);
   plan.qa.status = 'idle'; plan.status = 'draft';
   alerts = liveAttentionTabs(state);
