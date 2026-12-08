@@ -127,9 +127,8 @@ function generateWeeklyConversation(state, slot = 0) {
   if (!scene) return null;
   return generatePost(state, scene.text, scene.sentiment, scene.topic, { author: scene.author });
 }
-// Only official announcement-style posts appear in the Social feed.
-// Routine production notifications and general player conversations do not
-// become top-level posts; player reactions remain on announcement threads.
+// Official teasers, releases and hype coexist with player discussion posts;
+// routine system/production logs are not surfaced as social messages.
 function automaticSocialPost(state, kind, key, text, topic = 'release') {
   if (!state?.g || !Array.isArray(state.posts) || !['hype','teaser','release'].includes(kind) ||
       typeof key !== 'string' || key.length > 110 ||
@@ -195,12 +194,34 @@ function advanceSocialActivity(state) {
     const post=automaticSocialPost(state,'release','release:'+release.id,text,'release');
     if(post)created.push(post);
   }
-  if(!created.length&&(day%4===0||!state.posts.some(post=>post.autoKind))){
+  if(!created.some(post=>post.autoKind==='release') &&
+      (day%4===0||!state.posts.some(post=>post.autoKind))){
     const message=autoMessage(state);
     const post=automaticSocialPost(state,message.kind,message.key,message.text,message.topic);
     if(post)created.push(post);
   }
-  const threads=state.posts.filter(post=>post?.autoKind&&post.socialVersion===1&&
+  // The world feels alive without a network service: every day generates
+  // actual player discussion and every fifth day includes a player poll.
+  // All changes are saved and made only on the daily tick, never on render.
+  if(state.ph>=2){
+    const scene=communityScene(state,0,'daily');
+    if(scene){
+      const pollTopic=['gameplay','roster','banner','story','release','tech','comm'][day%7];
+      const poll=day%5===0?communityPoll(pollTopic,state,'community:'+day):null;
+      const post=generatePost(state,scene.text,scene.sentiment,scene.topic,
+        {author:scene.author,...(poll?{poll}:{})});
+      if(post)created.push(post);
+    }
+    if(state.ph===3&&day%3===1){
+      const second=communityScene(state,1,'daily');
+      if(second){
+        const post=generatePost(state,second.text,second.sentiment,second.topic,{author:second.author});
+        if(post)created.push(post);
+      }
+    }
+  }
+  const threads=state.posts.filter(post=>post?.socialVersion===1&&
+
     post.replies?.length>0&&post.replies.length<MAX_REPLIES&&
     day>=post.day&&day-post.day<=14);
   if(day%3===0&&threads.length){
@@ -209,7 +230,7 @@ function advanceSocialActivity(state) {
     const post=active[hashSocial(day+':announcement-thread')%active.length];
     post.replies.push(contextualReply(state,post,post.replies.length));
   }
-  for(const post of state.posts.filter(post=>post?.autoKind).slice(0,8)){
+  for(const post of state.posts.filter(post=>post?.socialVersion===1).slice(0,10)){
     if(post.socialVersion!==1||day-post.day>14)continue;
     const growth=hashSocial(day+':engagement:'+post.id)%4;
     post.likes=Math.min(2000000,post.likes+growth);
@@ -275,7 +296,7 @@ function reactToPost(state, id, action) {
   return true;
 }
 function socialPostTypeSelection(state, type) {
-  if (!state || !['all','hype','teaser','release'].includes(type)) return false;
+  if (!state || !['all','hype','teaser','release','players','polls'].includes(type)) return false;
   state.ui ||= {};
   state.ui.socialPostType = type;
   return true;
