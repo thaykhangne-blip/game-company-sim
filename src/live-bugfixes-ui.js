@@ -25,8 +25,9 @@ function bugFixingScreen(state = runtime.S) {
     '<div class="workspace-header bug-fixing-controls"><p class="mu">' +
       shortlist.size + ' shortlisted · ' + selected.size + ' in the current package' +
       (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update to assemble a package') +
-      '</p><button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">' +
-      (plan ? 'Open Edit package' : 'Create release in Overview') + '</button></div>' +
+      '</p><button type="button" class="bt on" onclick="' +
+      (plan ? 'openReleasePlanEditor(' + plan.id + ')' : 'openNewLiveUpdate()') + '">' +
+      (plan ? 'Open Edit package' : 'Create new update') + '</button></div>' +
     (state.ui?.bugFixError ? '<p class="bad" role="alert">' + esc(state.ui.bugFixError) + '</p>' : '') +
     (state.ui?.bugFixMessage ? '<p class="ok" role="status">' + esc(state.ui.bugFixMessage) + '</p>' : '') +
     (rows.length ? '<div class="bug-table-scroll"><table class="feature-table bug-fixing-table">' +
