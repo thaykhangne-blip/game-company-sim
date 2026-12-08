@@ -877,3 +877,65 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
   .roster-choice-actions>.bt{flex:1 1 auto}
   .roster-creation-shared .workspace-header>.bt{width:100%}
 }
+
+
+/* Live Operations → Roster: lifetime released counts, circular category tiles. */
+.live-roster-composition{min-width:0}
+.live-roster-composition>.workspace-header{align-items:center;gap:10px;margin-bottom:14px}
+.live-roster-composition>.workspace-header p{max-width:760px;line-height:1.5;margin:5px 0 0}
+.live-roster-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:21px}
+.live-roster-overview>div{min-width:0;border-radius:11px;padding:13px;background:var(--pn2);
+  border:1px solid #ffffff12}
+.live-roster-overview .mu{font-size:11px}
+.live-roster-overview b{font-size:24px;display:block;margin-top:4px;font-variant-numeric:tabular-nums}
+.live-roster-section-heading{margin:3px 0 11px;font-size:14px}
+.live-roster-rarity-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.live-roster-rarity-cell{border:1px solid #ffffff1c;background:#ffffff05;border-radius:12px;min-width:0;padding:12px 7px}
+.live-roster-rarity-cell:has(.rarity-4){border-color:#75baff44}
+.live-roster-rarity-cell:has(.rarity-5){border-color:#e1bb664e;background:#d19d3010}
+.live-roster-count-item{--roster-ring:#987fff;display:flex;flex-direction:column;align-items:center;justify-content:start;
+  gap:6px;text-align:center;min-width:0}
+.live-roster-count-item.rarity-4{--roster-ring:#85b9ff}
+.live-roster-count-item.rarity-5{--roster-ring:#f0c66a}
+.live-roster-count-circle{width:64px;height:64px;display:grid;place-items:center;flex:none;
+  border:3px solid var(--roster-ring);border-radius:50%;
+  background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--roster-ring) 20%,transparent),#ffffff04 75%);
+  box-shadow:0 0 0 3px #ffffff05,inset 0 0 15px #ffffff09;
+  font-variant-numeric:tabular-nums}
+.live-roster-count-circle strong{font-size:23px;line-height:1}
+.live-roster-count-circle.is-missing{border-color:#ea7d8e9c;background:#bd607310}
+.live-roster-count-circle.is-missing strong{color:#ffbdc9}
+.live-roster-count-label{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.live-roster-count-queued{font-size:10px;color:var(--mu);line-height:1.35}
+.live-roster-dimensions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.live-roster-dimension{padding:15px;border:1px solid #ffffff17;border-radius:12px;
+  background:#ffffff03;min-width:0}
+.live-roster-dimension-heading{display:flex;justify-content:space-between;align-items:baseline;
+  flex-wrap:wrap;gap:6px 12px;padding-bottom:11px;border-bottom:1px solid #ffffff16;margin-bottom:14px}
+.live-roster-dimension-heading h4{margin:0;font-size:14px}
+.live-roster-dimension-heading small{font-size:11px;color:var(--mu)}
+.live-roster-count-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr));
+  gap:15px 9px;align-items:start}
+.live-roster-count-grid .live-roster-count-circle{height:58px;width:58px}
+.live-roster-count-grid .live-roster-count-circle strong{font-size:21px}
+.live-roster-gaps{border-top:1px solid #ffffff18;padding-top:15px;margin-top:17px}
+.live-roster-gaps h4{font-size:14px;margin:0 0 7px}
+.live-roster-gaps p{font-size:12px;margin:4px 0 11px}
+.live-roster-gap-tags{display:flex;flex-wrap:wrap;gap:8px}
+.live-roster-gap-tag{font-size:12px;border:1px solid #f2a2a957;border-radius:9px;
+  background:#d56f7d12;padding:8px 10px;font-weight:650;overflow-wrap:anywhere}
+.live-roster-gap-tag small{display:block;font-size:10px;color:var(--mu);
+  margin-top:3px;font-weight:450}
+.live-roster-legend{font-size:11px;line-height:1.55;margin:14px 0 0}
+@media(max-width:1000px){
+  .live-roster-dimensions{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:660px){
+  .live-roster-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .live-roster-rarity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .live-roster-composition .workspace-header{align-items:flex-start}
+  .live-roster-dimension{padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .live-roster-count-circle{transition:none}
+}
