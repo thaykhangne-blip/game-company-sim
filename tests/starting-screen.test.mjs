@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
+import { C } from '../src/config.js';
 import { R, setup, mc } from '../src/ui.js';
 import { confirmResetGame } from '../src/settings.js';
 
@@ -44,7 +45,10 @@ function app(t) {
 
 test('fresh starting screen contains only the splash, no workspace buttons', t => {
   const { elements } = app(t);
+  assert.equal(C.cash, 2_500_000, 'all new studios start with $2.5 million');
+  assert.equal(runtime.S.cash, 2_500_000);
   R();
+  assert.match(elements.get('#main').innerHTML, /\$2\.50M/);
   assert.equal(elements.get('#nav').hidden, true);
   assert.equal(elements.get('#nav').innerHTML, '');
   assert.match(elements.get('#main').innerHTML, /MAKE A GAME/);
