@@ -73,6 +73,7 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
   assert.equal(setEventWeek(state, ids[0], week + 3).ok,false,
     'a draft update with no release date must not accept event placement');
   assert.equal(proposeAdvisorEventSchedule(state,plan.id,5),null);
+  state.ui.liveTab='events';
   let lockedHtml = liveScreen();
   assert.match(lockedHtml,/Set the update release date in Release Planner/);
   assert.match(lockedHtml,/draggable="false"/);
@@ -112,6 +113,7 @@ test('live update event drag, manual placement, and advisor scheduling require a
   const before=state.updates.map(update=>update.eventStartWeek);
   assert.equal(applyAdvisorEventSchedule(state,{planId:plan.id,proposal:[{updateId:id,week:week+3}]}).ok,false);
   assert.deepEqual(state.updates.map(update=>update.eventStartWeek),before);
+  state.ui.liveTab='events';
   let html=liveScreen();
   assert.match(html,/Set the update release date in Release Planner/);
   assert.match(html,/event-calendar-place"[^>]* disabled/);
