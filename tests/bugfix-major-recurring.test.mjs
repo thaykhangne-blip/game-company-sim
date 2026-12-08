@@ -46,7 +46,7 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
 test('bugfix-only minor update engineers selected repairs, QA verifies, and unrelated bugs persist', t => {
   const {state}=gameFixture(t,3);
   reports(state);
-  const result=createUpdatePlan(state,'Crash fixes','hotfix');
+  const result=createUpdatePlan(state,'Crash fixes','hotfix','minor',Math.floor(state.d/7)+7);
   assert.equal(result.ok,true,result.error);
   const plan=result.plan;
   assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
@@ -82,6 +82,7 @@ test('minor bugfix plans refuse event and feature production as well as arbitrar
   state.research.unlocked['feature-lab']=true;
   assert.equal(commissionUpdate('event','combat'),false);
   assert.equal(commissionUpdate('feature','map-expansion'),false);
+  state.updates ||= [];
   state.updates.push({id:1,type:'feature',name:'Other content',done:false});
   state.jobs['u:1']={need:12,prog:2,roles:['eng'],releaseManaged:true};
   const denied=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:['u:1']},plan.id);
@@ -92,7 +93,8 @@ test('minor bugfix plans refuse event and feature production as well as arbitrar
 test('major-version checklist requires complete cross-discipline content and promotion', t => {
   const {state}=gameFixture(t,3);
   state.cash=2000000;
-  const plan=createUpdatePlan(state,'Second era','major','major').plan;
+  const plan=createUpdatePlan(state,'Second era','major','major',Math.floor(state.d/7)+9).plan;
+  state.updates ||= [];
   assert.equal(plan.versionBump,'major');
   const add=(id,type,extra={})=>{
     state.updates.push({id,type,name:'Work '+id,done:false,...extra});
