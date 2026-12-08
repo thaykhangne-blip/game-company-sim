@@ -350,6 +350,10 @@ function saveReleasePlan(state, input, editId) {
     const banner = state.bans?.find(banner => banner.id === id);
     if (!banner || finite(banner.startedDay) || bannerState(state, banner) !== 'scheduled')
       return fail('Only unstarted banners can be linked to a release.');
+    const previousOwner = plansOf(state).find(other => other.id !== plan?.id &&
+      other.status !== 'cancelled' &&
+      (other.id === banner.releasePlanId || other.id === banner.planningPlanId));
+    if (previousOwner) return fail('A banner from an earlier or different active version cannot be reused.');
     if (plansOf(state).some(other => activePlan(other) && other.id !== plan?.id &&
         (other.bannerIds || []).includes(id))) return fail('That banner is already reserved by another release plan.');
     const pool = bannerPool(state, banner), expected = Array.isArray(banner.pool) ? banner.pool : [banner.item];

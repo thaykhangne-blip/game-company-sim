@@ -238,7 +238,9 @@ function releaseBannerChecklist(state) {
   const options = (state.bans || []).filter(banner => linked.has(banner.id) ||
     bannerState(state, banner) === 'scheduled' &&
     !(state.releasePlans || []).some(other => other.id !== selected.id &&
-      ['draft', 'qa', 'ready'].includes(other.status) && (other.bannerIds || []).includes(banner.id)));
+      other.status !== 'cancelled' && (other.id === banner.releasePlanId ||
+        other.id === banner.planningPlanId ||
+        ['draft','qa','ready'].includes(other.status) && (other.bannerIds || []).includes(banner.id))));
   return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
     '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
     (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
