@@ -3,7 +3,7 @@ import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
-import { reportedBugList } from './live-bugfixes.js';
+import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
 import { selectLiveTab } from './navigation.js';
@@ -20,7 +20,7 @@ import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 import { checkpointPlanningStatus,checkpointReady } from './release-scope.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
-  character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
+  character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic', bugfix: 'Bug fix' };
 const activePlan = plan => plan && !['published', 'cancelled'].includes(plan.status);
 const plansOf = state => Array.isArray(state.releasePlans) ? state.releasePlans : [];
 const amount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -110,13 +110,16 @@ function majorCheckpointSection(plan,polish) {
     '</section>';
 }
 function contentRoute(content) {
-  return content.itemId ? 'roster' : content.aspect ? 'improvements' :
+  return content.type === 'bugfix' ? 'bugfix' :
+    content.itemId ? 'roster' : content.aspect ? 'improvements' :
     content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
 }
 
 function contentSummary(content, key = '') {
   const complete = content.ready === true;
-  return '<div class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(content.name || content.key) + '</b><span class="' +
+  return '<div class="release-plan-item"' +
+    (content.type === 'bugfix' ? ' data-release-bug-progress="' + content.id + '"' : '') +
+    '><div class="release-plan-item-heading"><b>' + esc(content.name || content.key) + '</b><span class="' +
     (complete ? 'ok' : 'mu') + '">' + (complete ? 'Production complete' : work(content.prog) + ' / ' + work(content.need) + ' work points') + '</span></div>' +
     bars(complete ? 1 : content.prog, complete ? 1 : content.need, key) + '<small>' + esc(CONTENT_TYPES[content.type] || 'Content') +
     (complete ? ' · held for publication' : content.remaining <= 1e-8 ?
@@ -127,6 +130,18 @@ function contentSummary(content, key = '') {
 function planCard(plan) {
   const state = runtime.S, readiness = releaseReadiness(state, plan), qa = readiness.qa || { status: 'idle', need: 0, prog: 0 };
   const content = readiness.content || [], missing = readiness.missing || [];
+  const issues = reportedBugList(state);
+  const bugContent = (readiness.bugIds || []).map(id => {
+    const report = issues.find(issue => issue.id === id);
+    const job = state.jobs?.[bugKey(id)];
+    const need = Math.max(0, job?.need || report?.work || 0);
+    const prog = Math.min(need, Math.max(0, job?.prog || 0));
+    return { type:'bugfix', id, key:'bugfix:' + id,
+      name:'Bug fix · ' + (report?.title || 'Unavailable report #' + id),
+      need, prog, remaining:Math.max(0,need-prog),
+      ready:!!job && job.need > 0 && job.prog >= job.need };
+  });
+  const packageContent = [...content,...bugContent];
   const canQA = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
@@ -141,7 +156,7 @@ function planCard(plan) {
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Release plan #' + plan.id +
     ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
-    '<div class="release-plan-meta"><span>' + content.filter(item => item.ready).length + ' / ' + plan.contentKeys.length + ' content items ready</span><span>' +
+    '<div class="release-plan-meta"><span>' + packageContent.filter(item => item.ready).length + ' / ' + packageContent.length + ' production items ready</span><span>' +
     work(readiness.remaining) + ' production work points remain</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
       'Release week not set') + '</span></div>' +
@@ -165,11 +180,9 @@ function planCard(plan) {
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
       '">! Package empty — select commissioned content and/or reported bugs in Edit package. '+
         'The game clock is paused until a package is planned.</p>' : '') +
-    '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
-    (readiness.bugIds?.length ? '<div class="release-plan-meta" data-release-bug-count="' + readiness.bugIds.length + '"><span>Bug fixes: ' +
-      readiness.bugIds.length + ' selected</span><span>' +
-      (readiness.bugsReady?'Ready for QA': 'Repairing · '+Math.round(readiness.bugProg||0)+'/'+Math.round(readiness.bugWork||0)) +
-      '</span></div>' : '') +
+    '<div class="release-plan-content-list">' +
+    packageContent.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') +
+    '</div>' +
     (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
       '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
       (readiness.scopeReady?'Complete':'Incomplete')+'</strong></div>'+
@@ -345,8 +358,10 @@ function openReleasePlanEditor(id, selectedKey) {
   session.content = [...candidates, ...selected.filter(key => !candidates.some(content => content.key === key)).map(key =>
     ({ key, name: key, type: 'missing', ready: false, remaining: 0, need: 0, prog: 0, reservedBy: plan.id, missing: true }))];
   const selectedBugs = plan?.bugFixIds || [];
-  session.bugs = [...reportedBugList(state).filter(issue => issue.observed),
-    ...selectedBugs.filter(id => !reportedBugList(state).some(issue => issue.id === id && issue.observed))
+  const shortlist = new Set([...shortlistedBugIds(state),...selectedBugs]);
+  const reported = reportedBugList(state);
+  session.bugs = [...reported.filter(issue => issue.observed && shortlist.has(issue.id)),
+    ...selectedBugs.filter(id => !reported.some(issue => issue.id === id && issue.observed))
       .map(id => ({ id, title: 'Issue #' + id, priority: 'Unavailable', severity: 0,
         reports: 0, work: 0, progress: 0, missing: true }))];
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
