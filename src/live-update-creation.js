@@ -4,7 +4,6 @@ import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
-import { helpTip } from './ui-help.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -47,7 +46,7 @@ function openNewLiveUpdate() {
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
     '<input id="new-live-update-name" maxlength="80" value="' + esc(name) +
     '"></label>' +
-    '<fieldset class="config-frame"><legend>Update type ' + helpTip('Hotfixes increase the patch version; major updates can bundle features, stories, roster and events.') + '</legend>' +
+    '<fieldset class="config-frame"><legend>Update type ' + '' + '</legend>' +
     '<div class="new-update-type-grid">' + choices.map((choice, index) =>
       '<label class="new-update-choice"><input type="radio" name="new-live-update-kind" value="' +
       choice.id + '"' + (index === 0 ? ' checked' : '') +
@@ -57,7 +56,7 @@ function openNewLiveUpdate() {
       '<small>' + choice.description + '</small></span></label>').join('') +
     '</div></fieldset>' +
     '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice" hidden>' +
-    '<legend>Version series ' + helpTip('Continue the current series or start a new major version.') + '</legend>' +
+    '<legend>Version series ' + '' + '</legend>' +
     '<div class="new-update-version-grid">' + versions.map((option, index) =>
       '<label class="new-update-choice new-update-version-choice"><input type="radio" name="new-live-version-bump" value="' +
       option.id + '"' + (index === 0 ? ' checked' : '') +

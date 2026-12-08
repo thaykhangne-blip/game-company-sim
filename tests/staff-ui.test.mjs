@@ -71,7 +71,7 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.match(html, /4 \/ 20/);
   assert.match(recruitmentScreen(), /\$3,200/);
   assert.match(html, /4 work points \/ week/);
-  assert.match(html, /each skill level adds 15%/);
+  assert.match(html, /Training temporarily halves employee output/);
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);
@@ -212,9 +212,8 @@ test('training displays the real fee, slot limit, reduced work and later salary 
   const { state } = fixture(t);
   const employee = state.staff.employees[0], cash = state.cash;
   state.d = 6;
-  assert.match(staffScreen(), /two weekly cycles/);
+  assert.match(staffScreen(), /Training temporarily halves employee output/);
   assert.match(staffScreen(), /Completes in week 3/);
-  assert.match(staffScreen(), /Starting late in the week means fewer calendar days/);
   assert.equal(startStaffTraining(employee.id), true);
   assert.equal(state.cash, cash - 2000);
   assert.equal(employee.salary, 800);

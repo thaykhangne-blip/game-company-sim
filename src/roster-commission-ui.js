@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { runtime } from './state.js';

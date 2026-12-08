@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { ASP } from './config.js';
 import { esc } from './utils.js';
 import { profileFor } from './social-model.js';

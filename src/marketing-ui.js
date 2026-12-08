@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign, commitMarketingCampaign, marketingSummary } from './marketing.js';

@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { ROLE } from './config.js';
@@ -200,7 +199,7 @@ function rosterQualityPanel(item, { quality, planned = !item.done, characterRole
   }
   const impact = planned ? projectedRosterImpact(scores) : rosterImpact(item);
   return '<section class="roster-quality-panel"><h3>' + (planned ? 'Projected release quality' : 'Release quality') +
-    ' ' + helpTip('Visual appeal and identity influence paid banner sales; combat quality and polish affect long-term satisfaction.') + '</h3>' +
+    '</h3><p class="mu">Visuals affect banner sales; combat and polish affect satisfaction.</p>' +
     roleDescription(item, characterRole) +
     '<div class="roster-quality-grid">' + Object.entries(ROSTER_QUALITIES).map(([key, label]) => {
       const value = amount(scores[key] ?? 60);

@@ -359,9 +359,9 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.match(modal.innerHTML, /release-package-form/);
   assert.match(modal.innerHTML, /Choose what goes into this version/);
   assert.match(modal.innerHTML, /Name this version/);
-  assert.match(modal.innerHTML, /Version <span class="help-tooltip"/);
+  assert.match(modal.innerHTML, /<small>Version\s*<\/small>/);
   assert.doesNotMatch(modal.innerHTML, /id="rp-week"|id="rp-livestream"|rp-banner-/);
-  assert.match(modal.innerHTML, /Complete content before QA/);
+  assert.match(modal.innerHTML, /Changing included content after QA resets approval/);
   fields.get('#rp-content-0').checked = true;
   fields.get('#rp-name').value = 'Moonlit Celebration';
   fields.get('#rp-notes').value = 'New events and character improvements';

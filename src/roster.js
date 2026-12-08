@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, nm, rnd } from './state.js';
@@ -711,8 +710,8 @@ function addItem(type, editing = null) {
     '</div></fieldset>' +
     signatureSection +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
-    (weapon ? '4' : '3') + '</span> How detailed should it be? ' + helpTip('Higher detail improves collection appeal while increasing cost and work.') + '</legend>' +
-    '' +
+    (weapon ? '4' : '3') + '</span> How detailed should it be?</legend>' +
+    '<p class="config-caption">More detail raises appeal, cost, and workload.</p>' +
     '<div class="config-fields">' +
     field('complexity', 'Level of detail',
       '<select id="rc" onchange="rosterQuote(\'' + type + '\')"' + scopeLocked + '>' +
@@ -722,8 +721,8 @@ function addItem(type, editing = null) {
       'Standard is simplest. Detailed adds extra polish. Showpiece is the most ambitious.', true) +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">' +
-    (weapon ? '5' : '4') + '</span> Special touches (optional) ' + helpTip('Optional upgrades increase collection appeal, budget and production workload. Use Surprise me to select a random combination.') + '</legend>' +
-    '<div class="roster-feature-heading"><p class="config-caption">These extras make the creation stand out, but add cost and development time.</p>' +
+    (weapon ? '5' : '4') + '</span> Special touches (optional)</legend>' +
+    '<div class="roster-feature-heading"><p class="config-caption">More appeal, cost, and development time.</p>' +
     randomButton('features', 'all optional features', '🎲 Surprise me') +
     '</div><div class="design-options">' +
     FEATURES.map((feature, index) => {

@@ -1,32 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { helpTip } from '../src/ui-help.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { releasePackageEditor } from '../src/release-package-ui.js';
 
-test('contextual help escapes arbitrary descriptions and supports hover and keyboard focus', () => {
-  const tooltip = helpTip('<script>alert("x")</script> & details');
-  assert.match(tooltip, /class="help-tooltip"/);
-  assert.match(tooltip, /tabindex="0"/);
-  assert.match(tooltip, /role="note"/);
-  assert.match(tooltip, /data-help="/);
-  assert.match(tooltip, /aria-label="/);
-  assert.doesNotMatch(tooltip, /<script>/);
-  assert.match(tooltip, /&lt;script&gt;/);
-  const style = readFileSync(new URL('../src/live-ops-update.css', import.meta.url), 'utf8');
-  assert.match(style, /\.help-tooltip:hover::after/);
-  assert.match(style, /\.help-tooltip:focus-visible::after/);
+const source = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
+
+test('the obsolete question-mark tooltip system is fully removed', () => {
+  const sources = ["live-ui","banner-ui","economy-ui","staff-ui","training-ui","market-ui","quality-ui","updates-ui","live-promotions-ui","ui","roster","roster-commission-ui","roster-production-ui","design-plan-ui","design-ui","marketing-ui","app-store-ui","live-events-ui","social-timeline-ui","release-package-ui","release-planning-ui","live-update-creation"];
+  for (const name of sources) {
+    const code = source(name + '.js');
+    assert.doesNotMatch(code, /helpTip\(/, name + ' must not insert question-mark tips');
+    assert.doesNotMatch(code, /ui-help\.js/, name + ' must not import deleted tooltip helper');
+  }
+  assert.doesNotMatch(source('live-ops-update.css'), /\.help-tooltip/);
+  assert.equal(existsSync(new URL('../src/ui-help.js', import.meta.url)), false);
 });
 
-test('main game workspaces expose concise contextual help without duplicating full paragraphs', () => {
-  const files = ['live-ui', 'banner-ui', 'economy-ui', 'staff-ui', 'training-ui',
-    'market-ui', 'quality-ui', 'updates-ui', 'live-promotions-ui', 'ui', 'roster',
-    'roster-production-ui', 'design-plan-ui', 'app-store-ui'];
-  for (const name of files) {
-    const source = readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8');
-    assert.match(source, /helpTip\(/, name + ' should use contextual guidance');
-  }
-  const roster = readFileSync(new URL('../src/roster.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(roster, /No separate weapon creation needed/);
-  const release = readFileSync(new URL('../src/release-planning-ui.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(release, /No second release click is needed/);
+test('only decision-critical guidance remains visible', () => {
+  assert.match(source('roster.js'), /More detail raises appeal, cost, and workload/);
+  assert.match(source('roster.js'), /More appeal, cost, and development time/);
+  assert.match(source('staff-ui.js'), /Training temporarily halves employee output/);
+  assert.match(source('design-plan-ui.js'), /Applies to all unfinished stages/);
+  assert.match(source('release-planning-ui.js'), /Publishes once release requirements are met/);
+  assert.match(source('updates-ui.js'), /Outfits and weapon looks require released roster members/);
+  assert.match(source('market-ui.js'), /simulated forecasts/);
+  const content = releasePackageEditor({
+    plan: { name: 'Update', notes: '' }, token: '1', refresh: 'noop()',
+    contentOptions: '<label>New hero</label>', version: '1.2.0'
+  });
+  assert.doesNotMatch(content, /help-tooltip|aria-label="\?"/);
+  assert.match(content, /Changing included content after QA resets approval/);
 });

@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { developmentCost, developmentYear } from './development-costs.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
@@ -772,7 +771,7 @@ function developmentScreen() {
   else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
-  return '<header class="workspace-header"><div><h2>Development ' + helpTip('Set game aspects, design approvals, roster and launch requirements.') + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
+  return '<header class="workspace-header"><div><h2>Development ' + '' + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
 dev:developmentScreen,
