@@ -216,6 +216,7 @@ test('three-year scenarios reward varied releases over repetitive updates and ov
   const stale=scenario(t,{label:'stale',releases:'none'});
   const overpriced=scenario(t,{label:'overpriced',releases:'varied',shop:'overpriced'});
   const b=balanced.totals,s=shallow.totals,o=staffed.totals,n=stale.totals,p=overpriced.totals;
+  t.diagnostic('three-year scenario comparison: '+JSON.stringify([b,s,o,n,p].map(({label,days,cash,audience,sat,published,spentOnContent,grossRevenue,expenses,bannerRevenue,lastFatigue,bankruptDay,weeklyPayroll})=>({label,days,cash,audience,sat,published,spentOnContent,grossRevenue,expenses,bannerRevenue,lastFatigue,bankruptDay,weeklyPayroll}))));
   assert.equal(b.days,336*3,'well-run studio survives three full in-game years');
   assert.ok(b.published>=15,'meaningful version cycles continue for years');
   assert.ok(b.cash>0,'healthy operating studio remains solvent');
@@ -223,7 +224,7 @@ test('three-year scenarios reward varied releases over repetitive updates and ov
     'fast shallow patch cycles face higher attention fatigue than varied releases');
   assert.ok(s.audience<b.audience,
     'lower variety and higher fatigue reduce the mature active audience');
-  assert.ok(o.cash<b.cash,'unsustainable staffing increases payroll without manufactured sales');
+  assert.ok(o.cash<b.cash,'unsustainable staffing increases payroll without manufactured sales: '+JSON.stringify({balanced:b,overstaffed:o}));
   assert.ok(o.weeklyPayroll>b.weeklyPayroll,'additional staff have ongoing wage obligations');
   assert.ok(p.bannerRevenue<b.bannerRevenue,
     'premium-priced inaccessible packs deter actual paid purchases');
