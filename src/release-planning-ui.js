@@ -3,6 +3,7 @@ import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
+import { reportedBugList } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
 import { selectLiveTab } from './navigation.js';
@@ -133,7 +134,7 @@ function planCard(plan) {
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const polish = releasePolish(state, plan);
-  const label = !readiness.planningReady ? 'Planning checkpoints' : packageEmpty ? 'Package needs content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
+  const label = !readiness.planningReady ? 'Planning checkpoints' : packageEmpty ? 'Package needs content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !readiness.bannersReady || !readiness.eventsReady ? 'Post-QA setup required' : !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
@@ -148,7 +149,7 @@ function planCard(plan) {
       '">Production extended ' + plan.delayCount + ' time' + (plan.delayCount===1?'':'s') +
       ' · Original Week ' + plan.originalTargetWeek + ' · Current Week ' + plan.targetWeek +
       ' · -' + (plan.delayPenaltyTotal || 0) + ' satisfaction from delays. ' +
-      'Automatic publication follows final Release QA.</p>' : '') +
+      'Automatic publication follows final Release QA and event/banner setup.</p>' : '') +
     '<div class="release-plan-polish" data-release-polish-score="' + polish.score + '">' +
       '<span>Projected Polish <strong>' + polish.score + '/100</strong></span>' +
       '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
@@ -162,14 +163,13 @@ function planCard(plan) {
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     (readiness.planningReady && packageEmpty ?
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
-      '">! Package empty — choose commissioned content in Edit package'+
-        (plan.updateKind==='hotfix'?', or assign bugs in Bug Fixing':'')+
-        '. The game clock is paused until a package is planned.</p>' : '') +
+      '">! Package empty — select commissioned content and/or reported bugs in Edit package. '+
+        'The game clock is paused until a package is planned.</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
     (readiness.bugIds?.length ? '<div class="release-plan-meta" data-release-bug-count="' + readiness.bugIds.length + '"><span>Bug fixes: ' +
       readiness.bugIds.length + ' selected</span><span>' +
       (readiness.bugsReady?'Ready for QA': 'Repairing · '+Math.round(readiness.bugProg||0)+'/'+Math.round(readiness.bugWork||0)) +
-      '</span><button type="button" class="bt" onclick="selectLiveTab(\'bugfix\')">Bug Fixing</button></div>' : '') +
+      '</span><button type="button" class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button></div>' : '') +
     (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
       '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
       (readiness.scopeReady?'Complete':'Incomplete')+'</strong></div>'+
@@ -217,6 +217,17 @@ function planCard(plan) {
         '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
         (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
       '</fieldset>') +
+      (readiness.eventSchedule?.count ?
+        '<section class="release-event-setup" data-release-event-setup="' + plan.id + '">' +
+        '<div class="release-plan-item-heading"><b>Schedule packaged events' +
+        (!readiness.eventsReady ? ' <span class="pending-design-mark" aria-label="Event scheduling required">!</span>' : '') +
+        '</b><span class="' + (readiness.eventsReady ? 'ok' : 'bad') + '">' +
+        readiness.eventSchedule.scheduled + ' / ' + readiness.eventSchedule.count + ' scheduled</span></div>' +
+        (readiness.eventsReady ? '<p class="ok">Event schedule complete.</p>' :
+          '<p class="bad">Schedule each event before release: ' +
+          readiness.eventSchedule.missing.map(event => esc(event.name)).join(', ') + '.</p>') +
+        '<button type="button" class="bt ' + (readiness.eventsReady ? '' : 'on') +
+        '" onclick="selectLiveTab(\'events\')">Open Events calendar</button></section>' : '') +
       '<div class="release-plan-actions">' +
       // New updates already chose their release date at creation.
       // Keep the scheduling control only for legacy, undated plans.
@@ -319,7 +330,9 @@ function readPlanDraft(session) {
   return { name, notes, livestream: session.plan?.updateKind === 'hotfix' ? false :
     $('#rp-livestream')?.checked === true,
     contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked)
-      .map(content => content.key) };
+      .map(content => content.key),
+    bugFixIds: session.bugs.filter((_, index) => $('#rp-bug-' + index)?.checked)
+      .map(issue => issue.id) };
 }
 
 function openReleasePlanEditor(id, selectedKey) {
@@ -334,6 +347,11 @@ function openReleasePlanEditor(id, selectedKey) {
     candidates.some(content => content.key === selectedKey) ? [selectedKey] : []);
   session.content = [...candidates, ...selected.filter(key => !candidates.some(content => content.key === key)).map(key =>
     ({ key, name: key, type: 'missing', ready: false, remaining: 0, need: 0, prog: 0, reservedBy: plan.id, missing: true }))];
+  const selectedBugs = plan?.bugFixIds || [];
+  session.bugs = [...reportedBugList(state).filter(issue => issue.observed),
+    ...selectedBugs.filter(id => !reportedBugList(state).some(issue => issue.id === id && issue.observed))
+      .map(id => ({ id, title: 'Issue #' + id, priority: 'Unavailable', severity: 0,
+        reports: 0, work: 0, progress: 0, missing: true }))];
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
   const contentOptions = session.content.map((content, index) => {
     const reserved = content.reservedBy != null && content.reservedBy !== plan?.id;
@@ -345,8 +363,18 @@ function openReleasePlanEditor(id, selectedKey) {
         content.remaining <= 1e-8 ? 'Finalizing production QA' : work(content.remaining) + ' work points remain') + '</span></span>' +
       (reserved ? '<small>Reserved by ' + esc(owner?.name || 'another release plan') + '.</small>' : '') + '</span></label>';
   }).join('');
+  const bugOptions = session.bugs.map((issue, index) =>
+    '<label class="release-selection-option" for="rp-bug-' + index + '">' +
+      '<input id="rp-bug-' + index + '" type="checkbox"' +
+      (selectedBugs.includes(issue.id) ? ' checked' : '') +
+      ' onchange="' + refresh + '"><span><b>' + esc(issue.title) + '</b>' +
+      '<span class="release-selection-meta"><span>' + esc(issue.priority) +
+      (issue.missing ? '' : ' · ' + issue.reports + ' player reports') + '</span>' +
+      '<span>' + (issue.missing ? 'Remove unavailable issue from package' :
+        work(issue.progress) + ' / ' + work(issue.work) + ' Engineering work points') +
+      '</span></span></span></label>').join('');
   const body = releasePackageEditor({
-    plan, token: session.token, refresh, contentOptions,
+    plan, token: session.token, refresh, contentOptions, bugOptions,
     version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump),
     livestreamCost: $f(livestreamQuote(state, true).cost)
   });
@@ -363,15 +391,20 @@ function refreshReleasePlanEditor(token) {
   const draft = readPlanDraft(session);
   if (!draft) return false;
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
-  const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0);
-  const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0);
-  const qaReset = !!session.plan && !sameSelection(draft.contentKeys, session.plan.contentKeys);
+  const chosenBugs = session.bugs.filter(issue => draft.bugFixIds.includes(issue.id));
+  const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0) +
+    chosenBugs.reduce((sum, issue) => sum + Math.max(0, amount(issue.work) - amount(issue.progress)), 0);
+  const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0) +
+    Math.min(20, chosenBugs.length * 4);
+  const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) ||
+    !sameSelection(draft.bugFixIds, session.plan.bugFixIds || []));
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
-    researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
+    researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * (selected.length + chosenBugs.length) +
+      (session.plan?.endgameRotationId ? 4 : 0)).need;
   // Forecast the exact workload that saveReleasePlan would snapshot, without
   // mutating the existing plan or changing its original release date.
   const prospective = { ...(session.plan || { updateKind: 'major', createdWeek: gameWeek(runtime.S) }),
-    contentKeys: [...draft.contentKeys] };
+    contentKeys: [...draft.contentKeys], bugFixIds: [...draft.bugFixIds] };
   if (qaReset && prospective.updateKind)
     prospective.polishWorkWeeks = productionWindow(runtime.S, prospective.updateKind, prospective).weeks;
   const polish = releasePolish(runtime.S, prospective);
@@ -382,6 +415,7 @@ function refreshReleasePlanEditor(token) {
   if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
+    '<div><span>Bug fixes</span><strong>' + chosenBugs.length + ' selected</strong></div>' +
     '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
     '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
