@@ -1317,7 +1317,7 @@ try {
   })()`);
   const themeProbe = `(() => {
     const colorLuminance = color => {
-      const rgb = (color.match(/[\d.]+/g) || []).slice(0,3).map(Number);
+      const rgb = (color.match(/[0-9.]+/g) || []).slice(0,3).map(Number);
       if (rgb.length < 3) return -1;
       const c = rgb.map(channel => {
         const x = channel/255;
