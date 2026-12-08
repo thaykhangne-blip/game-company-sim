@@ -1,7 +1,8 @@
 import { ASP } from './config.js';
 import { esc } from './utils.js';
 import { profileFor } from './social-model.js';
-import { STUDIO_POST_TYPES, socialPublicityStatus } from './social-publicity.js';
+import { STUDIO_POST_TYPES, socialPublicityStatus, studioPostPreview,
+  quoteStudioPost } from './social-publicity.js';
 
 const count = value => Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
 const compact = value => count(value) >= 1000000 ? (count(value) / 1000000).toFixed(1) + 'M'
@@ -59,13 +60,14 @@ function postCard(post, state) {
   const showReplies = id > 0 && state.ui?.socialThreadId === id;
   const color = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
   const topic = post.topic || post.a || (post.sys ? 'studio' : 'community');
-  const officialType = post.autoKind ? { label: ({ hype:'Hype',teaser:'Teaser',release:'Release' })[post.autoKind] } :
-    post.sys ? STUDIO_POST_TYPES.find(type => type.id === post.postType) : null;
-  const postTypeTag = post.autoKind ?
-    '<button type="button" class="x-post-type-tag x-post-type-' + post.autoKind +
-      '" onclick="setSocialPostType(\'' + post.autoKind + '\')" aria-label="Show ' +
-      esc(officialType.label) + ' posts">' + esc(officialType.label) + '</button>' :
-    '<span>' + esc(officialType?.label || topicLabel(topic)) + '</span>';
+  const group=postGroup(post);
+  const officialType=post.sys?STUDIO_POST_TYPES.find(type=>type.id===post.postType):null;
+  const tagLabel=post.sys?(officialType?.label || ({hype:'Hype',teaser:'Teaser',release:'Release'})[group] || 'Official'):
+    post.poll?'Community poll':'Player discussion';
+  const tagClass=post.poll&&!post.sys?'polls':group;
+  const postTypeTag='<button type="button" class="x-post-type-tag x-post-type-' + tagClass +
+    '" onclick="setSocialPostType(\'' + (post.sys?group:post.poll?'polls':'players') + '\')" aria-label="Filter ' +
+    esc(tagLabel) + ' posts">' + esc(tagLabel) + '</button>';
   const day = modern && Number.isFinite(post.day) ? 'Day ' + (post.day + 1) : 'Archived';
   const displayText = safePostText(post.t);
   const replyControl = id ? '<button type="button" class="x-action' + (showReplies ? ' x-action-selected' : '') +
@@ -120,30 +122,70 @@ function postCard(post, state) {
 }
 const VISIBLE_POSTS = 30;
 const POST_TYPES = [['all','All','⌂'],['hype','Hype','✦'],
-  ['teaser','Teasers','◈'],['release','Releases','↗']];
+  ['teaser','Teasers','◈'],['release','Releases','↗'],
+  ['players','Players','☺'],['polls','Polls','▤']];
 
 function selectedPostType(state) {
   const type = state?.ui?.socialPostType;
   return POST_TYPES.some(([id]) => id === type) ? type : 'all';
 }
-// Apply the 30-post cap before filtering by post type. A tag cannot surface
-// older posts outside the current feed window.
-function newestAnnouncements(state) {
-  return (Array.isArray(state?.posts) ? state.posts : [])
-    .filter(post => post?.socialVersion === 1 && post.sys === 1 &&
-      ['hype','teaser','release'].includes(post.autoKind))
-    .sort((a,b) => (b.day ?? 0) - (a.day ?? 0) || (b.id ?? 0) - (a.id ?? 0))
+// Retain the old X-like shell, but mix official posts and real player topics.
+// System news and production logs remain excluded. The 30-post window is
+// applied before tags, so selecting a tag never digs up stale activity.
+function postGroup(post) {
+  if(!post.sys)return 'players';
+  if(['hype','teaser','release'].includes(post.autoKind))return post.autoKind;
+  if(post.postType==='announcement')return 'release';
+  if(['teaser','devlog','character'].includes(post.postType))return 'teaser';
+  return 'hype';
+}
+function newestFeedPosts(state) {
+  return (Array.isArray(state?.posts)?state.posts:[])
+    .filter(post=>post?.socialVersion===1&&(!post.sys||post.autoKind||
+      STUDIO_POST_TYPES.some(type=>type.id===post.postType)))
+    .sort((a,b)=>(b.day??0)-(a.day??0)||(b.id??0)-(a.id??0))
     .slice(0,VISIBLE_POSTS);
 }
+function matchesTag(post,tag) {
+  return tag==='all'||tag==='polls'&&!!post.poll||
+    tag==='players'&&!post.sys||post.sys&&postGroup(post)===tag;
+}
 function feedOrder(state) {
-  const type = selectedPostType(state);
-  const latest = newestAnnouncements(state);
-  return type === 'all' ? latest : latest.filter(post => post.autoKind === type);
+  const type=selectedPostType(state);
+  return newestFeedPosts(state).filter(post=>matchesTag(post,type));
+}
+function studioComposer(state) {
+  const selected=STUDIO_POST_TYPES.some(type=>type.id===state.ui?.studioPostType)?
+    state.ui.studioPostType:'hype';
+  const status=socialPublicityStatus(state),quote=quoteStudioPost(state,selected);
+  const suggested=studioPostPreview(state,selected);
+  const details=status.ready&&quote.ok?'+ '+quote.gain.toFixed(1)+' publicity · ~'+compact(quote.reach)+' reach':
+    status.daysRemaining?'Available in '+status.daysRemaining+' game day'+(status.daysRemaining===1?'':'s'):
+      'Create a game to start studio announcements';
+  return '<section class="x-composer x-quick-publisher" data-studio-post-composer="true">'+
+    '<div class="x-compose-top"><div class="x-compose-studio-mark">'+
+      avatar({avatar:state.g?.logo||'🎮',color:state.g?.col||'#657b9a'})+'</div>'+
+    '<div><strong>Post as '+esc(state.g?.n||'Your studio')+'</strong>'+
+      '<small>Choose a campaign · caption generated automatically</small></div></div>'+
+    '<div class="x-studio-post-types" role="group" aria-label="Choose studio post type">'+
+      STUDIO_POST_TYPES.map(type=>'<button type="button" data-studio-post-type="'+type.id+'"'+
+        ' class="'+(type.id===selected?'active':'')+'" aria-pressed="'+(type.id===selected)+'"'+
+        ' onclick="setStudioPostType(\''+type.id+'\')">'+esc(type.label)+'</button>').join('')+
+      '</div>'+
+    '<div class="x-studio-post-preview"><small>Generated post preview</small><p>'+safePostText(suggested)+
+      '</p></div><div class="x-compose-bottom"><div><b>'+details+'</b>'+
+      '<small>Hype fades between posts. Cooldown: 3 game days.</small></div>'+
+      '<button type="button" class="x-compose-submit" onclick="submitStudioPost()"'+
+        (quote.ok?'':' disabled')+'>Publish post</button></div>'+
+    (state.ui?.studioPostError?'<p class="x-compose-error" role="alert">'+
+      esc(state.ui.studioPostError)+'</p>':'')+
+    (state.ui?.studioPostMessage?'<p class="x-compose-success" role="status">'+
+      esc(state.ui.studioPostMessage)+'</p>':'')+'</section>';
 }
 function socialTimeline(state) {
   const type = selectedPostType(state);
-  const recent = newestAnnouncements(state);
-  const posts = type === 'all' ? recent : recent.filter(post => post.autoKind === type);
+  const recent = newestFeedPosts(state);
+  const posts = recent.filter(post=>matchesTag(post,type));
   const live = state.ph === 3;
   const satisfaction = Math.max(0,Math.min(100,Math.round(Number(state.sat)||0)));
   const pulse = [
@@ -153,9 +195,9 @@ function socialTimeline(state) {
     ['💬 Posts',String(recent.length)]
   ];
   const counts = Object.fromEntries(POST_TYPES.map(([id]) => [id,
-    id === 'all' ? recent.length : recent.filter(post => post.autoKind === id).length]));
+    id === 'all' ? recent.length : recent.filter(post=>matchesTag(post,id)).length]));
   const studio = { avatar: state.g?.logo || '🎮',color: state.g?.col || '#657b9a' };
-  return '<div class="x-shell x-announcement-shell" data-social-announcements="true">' +
+  return '<div class="x-shell x-announcement-shell" data-social-announcements="true" data-community-feed="true">' +
     '<aside class="x-left-rail" aria-label="Timeline navigation">' +
     '<div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
     POST_TYPES.map(([id,label,mark]) =>
@@ -167,7 +209,8 @@ function socialTimeline(state) {
       '</strong><small>@official</small></div></div></aside>' +
     '<main class="x-main x-announcement-main">' +
     '<div class="x-timeline-head"><h3>Community feed</h3>' +
-      '<small>Announcements · Live</small></div>' +
+      '<small>Studio Announcements · Player discussions · Polls · Live</small></div>' +
+    studioComposer(state) +
     '<div class="x-topic-filters x-type-filters" role="group" aria-label="Filter posts by type">' +
       POST_TYPES.map(([id,label]) =>
         '<button type="button" data-post-type="' + id + '" class="' +
@@ -175,12 +218,12 @@ function socialTimeline(state) {
           '" onclick="setSocialPostType(\'' + id + '\')">' + label + '</button>').join('') +
     '</div>' +
     '<p class="x-feed-counter" aria-live="polite">Showing ' + posts.length +
-      ' of the 30 most recent announcements' +
+      ' of the 30 most recent posts' +
       (type === 'all' ? '' : ' · ' + POST_TYPES.find(([id]) => id === type)[1]) + '</p>' +
     '<div class="social-post-list x-post-list" aria-live="polite">' +
       (posts.length ? posts.map(post => postCard(post,state)).join('') :
         '<div class="empty-state"><h3>No posts in this category</h3>' +
-          '<p>New announcements appear as the game progresses.</p></div>') +
+          '<p>New community messages and announcements appear as the game progresses.</p></div>') +
     '</div></main>' +
     '<aside class="x-right-rail" aria-label="Community information">' +
       '<section class="x-side-card"><h3>Studio pulse</h3>' +

@@ -78,14 +78,14 @@ test('the studio can join player discussions once, with context-aware responses 
   const post = generatePost(state, 'These performance problems are frustrating.', -1, 'tech');
   const before = { cash: state.cash, rs: state.rs, hype: state.socialPublicity.hype };
   assert.equal(toggleSocialReplies(state, post.id), true);
-  assert.doesNotMatch(socialTimeline(state), /Respond as the studio|Acknowledge feedback/,
-    'generic player discussions are now hidden from the promotional timeline');
+  assert.match(socialTimeline(state), /Respond as the studio|Acknowledge feedback/,
+    'player discussion threads again allow studio replies');
   assert.equal(respondToSocialPost(state, post.id, 'acknowledge'), true);
   assert.equal(post.replies.filter(reply => reply.author === 'studio').length, 1);
   assert.match(post.replies.find(reply => reply.author === 'studio').text, /performance concerns/);
   assert.equal(respondToSocialPost(state, post.id, 'thank'), false, 'cannot spam official replies');
   assert.equal(respondToSocialPost(state, post.id, 'invalid'), false);
-  assert.doesNotMatch(socialTimeline(state), /Your studio has joined this conversation/);
+  assert.match(socialTimeline(state), /Your studio has joined this conversation/);
   assert.deepEqual({ cash: state.cash, rs: state.rs, hype: state.socialPublicity.hype }, before);
   assert.equal(validSocialState(state), true);
 });
@@ -125,7 +125,7 @@ test('polls count exactly one vote per player and survive save/load', t => {
   assert.equal(runtime.S.posts[0].poll.voted, 1);
 });
 
-test('legacy topic filters do not change the streamlined newest-first announcement feed', t => {
+test('legacy topic filters do not change the newest-first community feed', t => {
   const { state } = gameFixture(t,3);
   const roster=automaticSocialPost(state,'teaser','roster-preview','Meet the next heroes soon!','roster');
   const next=automaticSocialPost(state,'hype','update-hype','Big announcements are coming!','release');

@@ -68,7 +68,7 @@ test('old and escaped posts are hidden from the auto-announcement feed while esc
   const before = structuredClone(state);
   state.ui.socialTab = 'media';
   const html = socialScreen();
-  assert.match(html, /Showing 0 of the 30 most recent announcements/);
+  assert.match(html, /Showing 0 of the 30 most recent posts/);
   assert.doesNotMatch(html, /img src=x|still text|<script/);
   assert.deepEqual(state, before);
   assert.equal(safePostText('<script>'), '&lt;script&gt;');

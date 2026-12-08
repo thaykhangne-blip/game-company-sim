@@ -46,8 +46,8 @@ test('official post categories generate replies from their own pool, not a share
     assert.ok(result.post.replies.length > 0);
     assert.ok(result.post.replies.every(reply => allowed.has(reply.text)), type);
     assert.equal(new Set(result.post.replies.map(reply => reply.text)).size, result.post.replies.length);
-    assert.doesNotMatch(socialTimeline(state), /data-post-id=/,
-      'manual and legacy studio posts do not appear in the automatic announcements feed');
+    assert.match(socialTimeline(state),new RegExp('data-post-id="'+result.post.id+'"'),
+      'manually published studio posts are restored to the shared timeline');
   }
   assert.equal(validSocialState(state), true);
   assert.equal(load(JSON.stringify(state)), true);

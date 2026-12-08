@@ -33,7 +33,9 @@ test('studio announcement creates a single official post with replies and bounde
   const before = structuredClone(state);
   const html = socialTimeline(state);
   assert.match(html, /Announcements/);
-  assert.doesNotMatch(html, /Official studio posting|A new story is arriving/);
+  assert.match(html, /A new story is arriving/);
+  assert.match(html, /data-studio-post-composer="true"/);
+  assert.doesNotMatch(html, /<textarea/);
   assert.deepEqual(state, before, 'rendering never builds free hype or generates posts');
   assert.equal(validSocialPublicity(state), true);
   assert.equal(load(JSON.stringify(state)), true);

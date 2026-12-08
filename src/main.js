@@ -85,27 +85,22 @@ function setStudioPostType(type) {
   runtime.S.ui ||= {};
   runtime.S.ui.studioPostType = type;
   delete runtime.S.ui.studioPostError;
+  delete runtime.S.ui.studioPostMessage;
   R();
   return true;
 }
-function setStudioPostDraft(value) {
-  if (typeof value !== 'string') return false;
-  runtime.S.ui ||= {};
-  runtime.S.ui.studioPostDraft = value.slice(0, 280);
-  // Preserve focus while typing; update the existing button without re-rendering.
-  const button = document.querySelector('.x-compose-submit');
-  if (button) button.disabled = runtime.S.ui.studioPostDraft.trim().length < 10;
-  return true;
-}
 function submitStudioPost() {
-  const ui = runtime.S.ui || {}, type = ui.studioPostType || 'teaser';
-  const result = publishStudioPost(runtime.S, type, ui.studioPostDraft || '');
-  if (!result.ok) ui.studioPostError = result.error;
-  else { delete ui.studioPostError; ui.studioPostDraft = ''; }
+  runtime.S.ui ||= {};
+  const ui = runtime.S.ui, type = ui.studioPostType || 'hype';
+  // User selects the type; the content is generated from game state.
+  const result = publishStudioPost(runtime.S,type);
+  ui.studioPostError = result.ok ? '' : result.error;
+  ui.studioPostMessage = result.ok ? 'Published · +'+result.gain.toFixed(1)+
+    ' publicity · '+result.reach.toLocaleString()+' estimated reach' : '';
   R(); hud();
   return result.ok;
 }
-Object.assign(window, { setStudioPostType, setStudioPostDraft, submitStudioPost });
+Object.assign(window, { setStudioPostType, submitStudioPost });
 function transferStudioSavings(direction) {
   const amount = Number($('#finance-amount')?.value);
   const result = reserveTransfer(runtime.S, amount, direction);
