@@ -30,7 +30,7 @@ import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
-import { liveScreen } from './live-ui.js';
+import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
@@ -753,6 +753,11 @@ function developmentScreen() {
   let content;
   if (devTab === 'overview') content = developmentOverview();
   else if (devTab === 'roster') content = V.ros();
+  else if (devTab === 'events') content = runtime.S.ph === 0 ?
+    '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
+    '<p>Begin game production to commission and schedule launch events.</p>' +
+    '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Overview</button></section>' :
+    eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'qa') content = developmentQA();
