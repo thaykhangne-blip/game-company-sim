@@ -10,7 +10,7 @@ import { bars, stageView } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
-import { assignedFlagships } from './live-event-calendar.js';
+import { assignedFlagships, launchEventPlan } from './live-event-calendar.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -75,9 +75,10 @@ function featureCards() {
       '</tbody></table></div></section>').join('') + '</section>';
 }
 function eventPresetCards() {
-  const state = runtime.S, researched = canDevelopLive(state, 'event');
+  const state = runtime.S, prelaunch = [1,2].includes(state.ph);
+  const researched = prelaunch || canDevelopLive(state, 'event');
   const allowed = researched && canCommissionForRelease(state);
-  const plan = pendingReleasePlan(state);
+  const plan = prelaunch ? launchEventPlan(state) : pendingReleasePlan(state);
   const flagships = plan ? assignedFlagships(state, plan.id).length : 0;
   const section = (category, label, description) =>
     '<section class="live-event-preset-group" data-event-category="' + category + '">' +
@@ -91,18 +92,21 @@ function eventPresetCards() {
         preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
         '<p class="mu">' + esc(preset.description) + '</p>' +
         '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · ' +
-        preset.durationWeeks + ' weeks · +' + RELEASE_REWARDS.event + ' RP</p>' +
+        preset.durationWeeks + ' weeks' +
+        (prelaunch ? ' · Launch activity' : ' · +' + RELEASE_REWARDS.event + ' RP') + '</p>' +
         '<button type="button" class="bt on" onclick="commissionUpdate(\'event\',\'' +
           preset.id + '\')"' + (unavailable ? ' disabled' : '') +
         '>Commission ' + (category === 'flagship' ? 'flagship' : 'event') + '</button>' +
         (category === 'flagship' && flagships >= 1 ?
-          '<p class="mu">Flagship slot filled for this version.</p>' : '') + '</article>';
+          '<p class="mu">Flagship slot filled for this ' +
+          (prelaunch ? 'launch' : 'version') + '.</p>' : '') + '</article>';
     }).join('') + '</div></section>';
   return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
     '<p class="mu">Choose a format, then place commissioned activities on the Event calendar above. No individual stage approvals are needed.</p>' +
     (!researched ? researchRequirement('event') : '') +
     section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
-      'The headline activity for a version. Only one flagship can be commissioned or packaged per version.') +
+      prelaunch ? 'The headline event for the initial launch. You can commission one flagship for launch.' :
+        'The headline activity for a version. Only one flagship can be commissioned or packaged per version.') +
     section('general', 'General events', 'Smaller events that can run alongside the flagship.') +
     '</section>';
 }
@@ -191,7 +195,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
 
 function releasedUpdatesScreen() {
   const state = runtime.S;
-  const completed = (state.updates || []).filter(update => update.done).slice().reverse();
+  const completed = (state.updates || []).filter(update => update.done && !update.launchEvent).slice().reverse();
   const releases = (state.releases || []).filter(release => !release.legacy && release.type !== 'launch').slice().reverse();
   return '<header class="workspace-header"><div><h2>Released content history</h2>' +
     '<p class="mu">Completed updates are archived here, separate from current production. App Store version history remains in Social.</p></div></header>' +

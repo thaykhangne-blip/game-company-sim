@@ -45,7 +45,8 @@ function work() {
       const job = runtime.S.jobs[key];
       if (job.prog >= job.need) return false;
       if (key === 'qa' && runtime.S.ph < 2) return false;
-      if ((key.startsWith('i:') || key.startsWith('u:')) && runtime.S.ph !== 3) return false;
+      if (key.startsWith('i:') && runtime.S.ph !== 3) return false;
+      if (key.startsWith('u:') && runtime.S.ph !== 3 && job.launchEvent !== true) return false;
       if (!job.stages) return job.roles.includes(role);
       const current = active[key];
       if (!current || current.stage.role !== role) return false;
@@ -133,12 +134,19 @@ function work() {
         update.done = true;
         update.completed = wk();
         update.production = { need: job.need, stages: JSON.parse(JSON.stringify(job.stages)) };
-        runtime.S.sat = cl(runtime.S.sat + update.bonus);
-        runtime.S.updateBoost = Math.max(runtime.S.updateBoost || 0, update.bonus);
-        recordRelease(runtime.S, { key: 'update:' + update.id, type: update.type, name: update.name,
-          notes: [update.description || UPDATE_TYPES[update.type]?.name || 'Live update released.',
-            ...job.stages.map(stage => stage.name + ': ' + (stage.choice || 'Completed'))] });
-        news('Update released: ' + esc(update.name));
+        if (update.launchEvent === true) {
+          // Launch activities are prepared in Development, not released as an
+          // unrelated version. Their player effects begin only after launch
+          // and their scheduled week, when the game is actually live.
+          news('✔ Launch event ready: ' + esc(update.name) + '. It will run after launch on the Event calendar.');
+        } else {
+          runtime.S.sat = cl(runtime.S.sat + update.bonus);
+          runtime.S.updateBoost = Math.max(runtime.S.updateBoost || 0, update.bonus);
+          recordRelease(runtime.S, { key: 'update:' + update.id, type: update.type, name: update.name,
+            notes: [update.description || UPDATE_TYPES[update.type]?.name || 'Live update released.',
+              ...job.stages.map(stage => stage.name + ': ' + (stage.choice || 'Completed'))] });
+          news('Update released: ' + esc(update.name));
+        }
       }
       delete runtime.S.jobs[key];
     } else if (key === 'qa' && !runtime.S.qa) {
@@ -294,15 +302,18 @@ function commissionUpdate(type, featureId, targetId = null) {
     !item.releasePending && item.t?.endsWith(preset.target === 'character' ? 'c' : 'w')) : null;
   const quote = update ? researchProductionQuote(runtime.S, type, developmentCost(runtime.S, preset?.cost ?? update.cost),
     preset?.need ?? update.need) : null;
-  if (runtime.S.ph !== 3 || !update) error = 'Updates become available after the game goes live.';
+  const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
+  if (!update || runtime.S.ph !== 3 && !launchEvent)
+    error = 'Updates become available after the game goes live.';
   else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';
-  else if (!canDevelopLive(runtime.S, type)) {
+  else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (type === 'event' && !preset && launchEvent) error = 'Choose a launch event format.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
   else if (type === 'event' && preset?.category === 'flagship' &&
-      assignedFlagships(runtime.S,pendingReleasePlan(runtime.S)?.id).length >= 1)
+      assignedFlagships(runtime.S,launchEvent ? 0 : pendingReleasePlan(runtime.S)?.id).length >= 1)
     error = 'Only one flagship event can be commissioned per update version.';
   else if (type === 'cosmetic' && !preset) error = 'Choose a cosmetic type.';
   else if (type === 'cosmetic' && preset?.target && !target)
@@ -321,16 +332,20 @@ function commissionUpdate(type, featureId, targetId = null) {
   const name = feature ? feature.name : preset ?
     (preset.target ? (target?.n + ' · ' + preset.name) : preset.name) : update.name;
   runtime.S.cash -= quote.cost;
-  recordFinance(runtime.S,-quote.cost,'expense','Content development','New live update development');
+  recordFinance(runtime.S,-quote.cost,'expense','Content development',
+    launchEvent ? 'Pre-launch event production' : 'New live update development');
   runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? update.bonus, done: false,
     researchSnapshot: { ...quote, sources: [...quote.sources] },
     ...(feature ? { featureId: feature.id, description: feature.description } : {}),
     ...(preset ? { presetId: preset.id, description: preset.description } : {}),
-    ...(type === 'event' && preset ? { eventCategory: preset.category,
-      commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
+    ...(type === 'event' && preset ? launchEvent ?
+      { eventCategory: preset.category, launchEvent:true } :
+      { eventCategory: preset.category, commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
     ...(target ? { cosmeticTargetId: target.id, cosmeticTargetName: target.n } : {}) });
   runtime.S.jobs['u:' + id] = {
-    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [], releaseManaged: true, qualityManaged: true, researchSnapshot: quote,
+    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [],
+    releaseManaged: !launchEvent, ...(launchEvent ? { launchEvent:true } : {}),
+    qualityManaged: true, researchSnapshot: quote,
     ...(preset ? { autoConfigured: true } : {}),
     stages: (feature?.stages || preset?.stages || update.stages).map(([name, role, weight]) => ({
       name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100,

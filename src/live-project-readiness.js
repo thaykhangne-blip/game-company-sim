@@ -38,7 +38,9 @@ function liveProjectReadiness(state) {
   const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
   if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
   for (const update of state.updates || []) {
-    if (update.done) continue;
+    // Pre-launch event commissions belong to the original game, not the
+    // next release package's Production Readiness ring.
+    if (update.done || update.launchEvent === true) continue;
     const category = update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features';
     groups[category].push({ key: 'update:' + update.id, name: update.name || 'Update',
       type: update.type, id: update.id, category,

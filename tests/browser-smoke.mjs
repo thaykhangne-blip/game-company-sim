@@ -402,6 +402,41 @@ try {
   assert.ok(Math.abs(desktopRoster.y - desktopRoster.rightY) <= 2,
     'parallel roster panels are top-aligned');
   assert.equal(desktopRoster.detailHidden, true);
+
+  // Development Events reuses the exact Live event calendar, preset formats
+  // and production cards. Exercise real pre-launch commissioning and placement.
+  const developmentEvents = await evaluate(`(() => {
+    const old = structuredClone(window.runtime.S);
+    const state = window.runtime.S;
+    try {
+      state.ph = 1;
+      state.cash = Math.max(state.cash, 150000);
+      window.selectDevelopmentTab('events');
+      const view = document.querySelector('#development-events');
+      const categories = [...view.querySelectorAll('[data-event-category]')].map(node => node.dataset.eventCategory);
+      const calendar = !!view.querySelector('.event-calendar-grid');
+      const advisor = !!view.querySelector('button[onclick="advisorArrangeLiveEvents()"]');
+      const created = window.commissionUpdate('event','login');
+      const eventId = created ? state.updates.at(-1).id : null;
+      const project = !!document.querySelector('[data-live-project-detail="' + eventId + '"]');
+      const week = Math.floor(state.d / 7) + 2;
+      const placed = created && window.selectLiveEvent(eventId) && window.placeLiveEvent(week);
+      const scheduled = created ? state.updates.at(-1).eventStartWeek : null;
+      return { categories, calendar, advisor, created, project, placed, scheduled, week,
+        launchScoped: created && state.updates.at(-1).launchEvent === true };
+    } finally {
+      window.runtime.S = old;
+      window.selectDevelopmentTab('overview');
+    }
+  })()`);
+  assert.deepEqual(developmentEvents.categories, ['flagship','general']);
+  assert.equal(developmentEvents.calendar, true, 'pre-launch Events has the live-style drag/drop calendar');
+  assert.equal(developmentEvents.advisor, true, 'Development Events retains advisor scheduling');
+  assert.equal(developmentEvents.created, true, 'an event can be commissioned before the game launches');
+  assert.equal(developmentEvents.project, true, 'the event has visible production stages');
+  assert.equal(developmentEvents.placed, true, 'manual calendar placement works before launch');
+  assert.equal(developmentEvents.scheduled, developmentEvents.week);
+  assert.equal(developmentEvents.launchScoped, true, 'pre-launch events are assigned to the original launch');
   assert.equal(desktopRoster.rarityGroups, 2);
   assert.equal(desktopRoster.typeCards, 4);
   assert.equal(desktopRoster.autoButtons, 4, 'all rarity cards have an instant Standard option pre-launch');

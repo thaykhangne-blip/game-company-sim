@@ -4,7 +4,7 @@ const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'set
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
+  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
@@ -32,7 +32,9 @@ function pendingDesignTabs(state = runtime.S) {
         if (!stage.approved) {
           const area = state.ph === 3 && /^(r:|u:|i:)/.test(key) ? 'live' :
             key.startsWith('a:') || key.startsWith('i:') ? key.slice(2) :
-              key.startsWith('r:') ? 'roster' : key.startsWith('u:') ? 'live' :
+              key.startsWith('r:') ? 'roster' :
+              key.startsWith('u:') ? (state.updates?.some(update =>
+                update.launchEvent === true && key === 'u:' + update.id) ? 'events' : 'live') :
                 key === 'gacha' ? 'economy' : key === 'qa' ? 'qa' : 'overview';
           if (area === 'live' || DEVELOPMENT_TABS.some(([id]) => id === area))
             counts[area] = (counts[area] || 0) + 1;
@@ -89,10 +91,10 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   // restored top-level Live workspace. Old Roster/Updates/Banners deep links
   // must not reopen editable content in the now read-only Development archive.
   if (state.ph === 3 && state.ui.tab === 'dev' &&
-      ['live', 'updates', 'banners', 'roster'].includes(legacyDevTab)) {
+      ['live', 'updates', 'banners', 'roster', 'events'].includes(legacyDevTab)) {
     const old = legacyDevTab;
     state.ui.liveTab = old === 'updates' ? 'features' : old === 'banners' ? 'banners' :
-      old === 'roster' ? 'roster' : state.ui.liveTab;
+      old === 'roster' ? 'roster' : old === 'events' ? 'events' : state.ui.liveTab;
     state.ui.tab = 'live';
     state.ui.devTab = 'overview';
   }
@@ -126,7 +128,7 @@ function selectDevelopmentTab(key) {
       return selectTab('dev');
     }
     return selectLiveTab(destination === 'qa' ? 'releases' : destination === 'roster' ? 'roster' :
-      destination === 'banners' ? 'banners' :
+      destination === 'banners' ? 'banners' : destination === 'events' ? 'events' :
         ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
           'improvements' : 'features');
   }

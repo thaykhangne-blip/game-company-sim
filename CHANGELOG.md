@@ -2,12 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.10.1) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.10.2) are separate from in-game release versions.
 
 ## Latest maintenance
 
 | Pull request | Shipped change |
 |---|---|
+| [#103](https://github.com/thaykhangne-blip/game-company-sim/pull/103) | **v0.10.2:** Add Development → Events with shared Live event formats, calendar drag/drop and advisor scheduling; prelaunch events belong to the initial game launch and obey production QA and launch timing. |
 | [#102](https://github.com/thaykhangne-blip/game-company-sim/pull/102) | **v0.10.1:** Unified prelaunch/live roster creation UI, distinct 4★/5★ cards, auto-generated Standard prelaunch commissions targeting least-represented categories, and explicit missing roster names. |
 | [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) | Protect existing saves when loading fails; keep a previous autosave, prevent silent overwrites, and add recovery/export controls. |
 | [#99](https://github.com/thaykhangne-blip/game-company-sim/pull/99) | **v0.10.0:** Grouped Live Features tables, Flagship/General event calendar and new Promotion workspace. |

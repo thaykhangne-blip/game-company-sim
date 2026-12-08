@@ -30,7 +30,7 @@ import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
-import { liveScreen } from './live-ui.js';
+import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
@@ -753,6 +753,11 @@ function developmentScreen() {
   let content;
   if (devTab === 'overview') content = developmentOverview();
   else if (devTab === 'roster') content = V.ros();
+  else if (devTab === 'events') content = runtime.S.ph === 0 ?
+    '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
+    '<p>Begin game production to commission and schedule launch events.</p>' +
+    '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Overview</button></section>' :
+    eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'qa') content = developmentQA();
@@ -793,7 +798,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.10.1 · Unified roster studio and auto-fill</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.10.2 · Launch events and shared calendar</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) return '';
   const fromBackup = runtime.saveProtection.kind === 'backup';

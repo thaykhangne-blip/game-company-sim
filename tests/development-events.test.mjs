@@ -1,0 +1,197 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { developmentScreen, developmentNav } from '../src/ui.js';
+import { liveScreen } from '../src/live-ui.js';
+import { commissionUpdate, work } from '../src/simulation.js';
+import { launchEventPlan, eventPlanningPlan, eventRows, eventSchedule,
+  assignedFlagships, setEventWeek, clearEventWeek, proposeAdvisorEventSchedule,
+  applyAdvisorEventSchedule, activeLiveEvents, eventAcquisitionBonus,
+  validateEventCalendarState } from '../src/live-event-calendar.js';
+import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { createUpdatePlan } from '../src/release-planning.js';
+import { load } from '../src/storage.js';
+
+function prelaunch(t, phase = 1) {
+  const fixture = gameFixture(t,phase);
+  fixture.state.ui.devTab = 'events';
+  fixture.state.ui.tab = 'dev';
+  return fixture;
+}
+
+test('Development Events uses the shared Live calendar, categories, advisor and stage pipeline', t => {
+  const { state } = prelaunch(t,1);
+  const html = developmentScreen();
+  assert.match(developmentNav(), /selectDevelopmentTab\('events'\)/);
+  assert.match(html, /data-development-events="launch"/);
+  assert.match(html, /data-live-category="events"/);
+  assert.match(html, /Event calendar/);
+  assert.match(html, /data-event-calendar-week="/);
+  assert.match(html, /Drag launch events onto a week/);
+  assert.match(html, /ondrop="dropLiveEvent/);
+  assert.match(html, /advisorArrangeLiveEvents/);
+  assert.match(html, /data-event-category="flagship"/);
+  assert.match(html, /data-event-category="general"/);
+  assert.match(html, /commissionUpdate\('event','headline-story'\)/);
+  assert.match(html, /commissionUpdate\('event','login'\)/);
+  assert.match(html, /dev:new-events/);
+  assert.doesNotMatch(html, /Complete.*Event development research in Training first/);
+  assert.equal(state.updates?.length || 0, 0,'rendering must not commission anything');
+});
+
+test('Event tab shows a production lock before initial development starts', t => {
+  prelaunch(t,0);
+  const html = developmentScreen();
+  assert.match(html, /data-development-events="locked"/);
+  assert.match(html, /Begin game production/);
+  assert.doesNotMatch(html, /commissionUpdate\('event'/);
+  assert.equal(commissionUpdate('event','login'),false);
+});
+
+test('Launch Event commissions cost real money and use managed approved stages without an update plan', t => {
+  const { state } = prelaunch(t,1);
+  const cash=state.cash;
+  assert.equal(commissionUpdate('event','headline-story'),true,state.ui.updateError);
+  assert.equal(state.releasePlans.length,0);
+  const update=state.updates[0], job=state.jobs['u:'+update.id];
+  assert.equal(update.launchEvent,true);
+  assert.equal(update.type,'event');
+  assert.equal(update.eventCategory,'flagship');
+  assert.equal(update.commissionPlanId,undefined);
+  assert.equal(update.done,false);
+  assert.equal(job.releaseManaged,false);
+  assert.equal(job.launchEvent,true);
+  assert.equal(job.qualityManaged,true);
+  assert.equal(job.stages.length,4);
+  assert.ok(job.stages.every(stage=>stage.approved === true));
+  assert.equal(job.prog,0);
+  assert.ok(cash > state.cash,'commission charges studio budget');
+  assert.equal(state.finance.entries.filter(entry=>entry.category==='Content development').length,1);
+  assert.equal(assignedFlagships(state,0).length,1);
+  assert.equal(eventRows(state).length,1);
+  assert.equal(eventPlanningPlan(state).id,0);
+  assert.equal(eventSchedule(state,update.id).locked,false);
+  assert.equal(validateEventCalendarState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'pre-launch event pipeline survives save/reload');
+});
+
+test('Launch flagship limit blocks duplicate spending while General events remain unlimited', t => {
+  const { state } = prelaunch(t,2);
+  assert.equal(commissionUpdate('event','headline-story'),true);
+  const before=state.cash;
+  assert.equal(commissionUpdate('event','world-festival'),false);
+  assert.match(state.ui.updateError,/one flagship/i);
+  assert.equal(state.cash,before,'rejected flagship costs nothing');
+  assert.equal(state.updates.length,1);
+  assert.equal(commissionUpdate('event','casual'),true);
+  assert.equal(commissionUpdate('event','puzzle'),true);
+  assert.equal(state.updates.length,3);
+  const tampered=structuredClone(state);
+  tampered.updates.push({id:999,type:'event',name:'Second flagship',eventCategory:'flagship',launchEvent:true});
+  assert.equal(validateEventCalendarState(tampered),false);
+});
+
+test('Prelaunch manual week placement, removal and advisor schedule use the shared saved calendar', t => {
+  const { state } = prelaunch(t,2);
+  state.lw=15; // actual first event cannot precede the planned initial game launch
+  assert.equal(commissionUpdate('event','headline-story'),true);
+  assert.equal(commissionUpdate('event','combat'),true);
+  assert.equal(commissionUpdate('event','login'),true);
+  const ids=state.updates.map(item=>item.id);
+  assert.equal(setEventWeek(state,ids[0],14).ok,false,'must wait for launch');
+  assert.equal(setEventWeek(state,ids[0],15).ok,true);
+  assert.equal(eventSchedule(state,ids[0]).start,15);
+  assert.equal(clearEventWeek(state,ids[0]).ok,true);
+  assert.equal(eventSchedule(state,ids[0]).start,null);
+  const proposal=proposeAdvisorEventSchedule(state,0,5);
+  assert.ok(proposal);
+  assert.equal(proposal.planId,0);
+  assert.equal(proposal.proposal.length,3);
+  assert.equal(applyAdvisorEventSchedule(state,proposal).ok,true);
+  assert.equal(new Set(state.updates.map(update=>update.eventStartWeek)).size,3);
+  const before=state.updates.map(update=>update.eventStartWeek);
+  const invalid=structuredClone(proposal);
+  invalid.proposal[1].week=1;
+  assert.equal(applyAdvisorEventSchedule(state,invalid).ok,false);
+  assert.deepEqual(state.updates.map(update=>update.eventStartWeek),before);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.deepEqual(runtime.S.updates.map(update=>update.eventStartWeek),before);
+});
+
+test('launch activities remain inactive before publication and shift with delayed launch', t => {
+  const { state }=prelaunch(t,2);
+  state.lw=14;
+  assert.equal(commissionUpdate('event','headline-story'),true);
+  const update=state.updates[0], id=update.id;
+  assert.equal(setEventWeek(state,id,14).ok,true);
+  // Production finishes before the game ships; no audience or update is created yet.
+  update.done=true;update.completed=12;
+  assert.equal(eventAcquisitionBonus(state),0);
+  assert.deepEqual(activeLiveEvents(state),[]);
+  assert.equal(state.releases.length,0);
+  state.d=112; // Week 17: release has slipped past its planned week
+  state.ph=3;state.lw=17;state.launchPublishedWeek=17;
+  assert.equal(eventSchedule(state,id).start,17);
+  assert.equal(eventAcquisitionBonus(state),.04);
+  assert.equal(activeLiveEvents(state).length,1);
+  assert.equal(eventSchedule(state,id).locked,true);
+  assert.equal(setEventWeek(state,id,18).ok,false,'active event cannot be moved');
+  state.d+=28;
+  assert.equal(eventAcquisitionBonus(state),0,'flagship benefit ends after four weeks');
+  assert.equal(validateEventCalendarState(state),true);
+  assert.equal(load(JSON.stringify(state)),true);
+});
+
+test('a launch event completes real production and QA without releasing before game launch', t => {
+  const { state } = prelaunch(t,1);
+  assert.equal(commissionUpdate('event','login'),true);
+  const originalCash=state.cash, originalSat=state.sat, originalReleaseCount=state.releases.length;
+  const event=state.updates[0];
+  for (let i=0;i<140 && !event.done;i++) work();
+  assert.equal(event.done,true,'approved stages and normal quality tests must eventually complete');
+  assert.equal(state.jobs['u:'+event.id],undefined,'finished launch production job is cleared');
+  assert.equal(event.production?.stages.length,3);
+  assert.ok(event.production.stages.every(stage=>stage.qualityTest?.status==='passed'),
+    'every stage still has a passing quality test');
+  assert.equal(state.sat,originalSat,'prelaunch event development cannot award live satisfaction');
+  assert.equal(state.releases.length,originalReleaseCount,'prelaunch event completion cannot publish a live update');
+  assert.equal(state.cash,originalCash,'finishing already-paid work does not charge again');
+  assert.equal(eventAcquisitionBonus(state),0,'no acquisition effects until the game is live');
+  assert.equal(load(JSON.stringify(state)),true,'complete prelaunch event saves validate');
+});
+
+test('unfinished launch events continue production after launch without entering release planner', t => {
+  const { state }=prelaunch(t,1);
+  assert.equal(commissionUpdate('event','login'),true);
+  const job=state.jobs['u:1'];
+  const before=job.prog;
+  work();
+  assert.ok(job.prog >= before,'production supports launch events before game publication');
+  state.ph=3;state.launchPublishedWeek=Math.floor(state.d/7)+1;state.lw=state.launchPublishedWeek;
+  assert.equal(liveProjectReadiness(state).groups.events.length,0,
+    'unfinished initial events are not part of the next-version readiness rings');
+  assert.equal(work() === undefined,true);
+  assert.ok(job.prog >= before,'launch event work is not frozen when the game transitions to live');
+  assert.equal(state.releaseContent['u:1'],undefined);
+  assert.equal(liveProjectReadiness(state).groups.events.length,0);
+  state.ui.liveTab='events';state.ui.tab='live';
+  const html=liveScreen();
+  assert.match(html, /Event calendar/);
+  assert.match(html, /Login celebration/,'launch events remain on the calendar after launch');
+});
+
+test('postlaunch event commissioning continues to need research and a release plan', t => {
+  const { state }=gameFixture(t,3);
+  assert.equal(commissionUpdate('event','login'),false);
+  assert.equal(state.updates?.length || 0,0);
+  state.research.unlocked.events=true;
+  assert.equal(commissionUpdate('event','login'),false,'an active version is still required');
+  const p=createUpdatePlan(state,'Patch with events','major');
+  assert.equal(p.ok,true);
+  assert.equal(commissionUpdate('event','login'),true);
+  assert.equal(state.updates[0].launchEvent,undefined);
+  assert.equal(state.updates[0].commissionPlanId,p.plan.id);
+  assert.equal(eventRows(state)[0].plan.id,p.plan.id);
+  assert.equal(validateEventCalendarState(state),true);
+});
