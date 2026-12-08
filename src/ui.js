@@ -493,7 +493,7 @@ function developmentNav() {
         (reason ? 'aria-label="' + esc(label + ': ' + reason) +
           '" title="' + esc(reason) + '" ' : '') +
         'onclick="selectDevelopmentTab(\'' + key + '\')">' +
-        label + pendingMark(designCount || rosterWarning || standardWarning || launchReason) + '</button>';
+        label + pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
     }).join('') + '</nav>';
 }
 function developmentSummary() {
