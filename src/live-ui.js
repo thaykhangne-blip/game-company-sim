@@ -7,7 +7,7 @@ import { activeBanners } from './banners.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
-import { bannerScreen } from './banner-ui.js';
+import { bannerScreen, bannerCalendarScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
@@ -88,6 +88,7 @@ function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state);
   const planned = pendingReleasePlan(state);
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
+  const rushed = (state.rushedReleases || []).filter(row => row.severity > 0);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
     '<p class="mu">Version ' + esc(version) + ' · Players, revenue and feedback.</p></div>' +
@@ -102,6 +103,10 @@ function liveOverview(state) {
     metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
     metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
     '</div></section>' +
+    (rushed.length ? '<section class="c" role="status"><h3>Unfinished release problems</h3>' +
+      '<p class="bad">' + rushed.length + ' rushed version(s) are reducing revenue and player satisfaction. Publish quality patches to repair them.</p></section>' : '') +
+    '<div class="live-overview-calendars" aria-label="Live release calendars">' +
+    eventCalendarScreen(state, 'overview') + bannerCalendarScreen(state) + '</div>' +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
     '<p class="mu">Your last 12 weeks.</p></div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
@@ -260,9 +265,14 @@ function eventWorkspace(state) {
         stage && !stage.approved ? 'Needs stage approval' :
           percent === 100 ? 'Awaiting QA result' : 'In production' };
   });
+  const active = pendingReleasePlan(state);
   const entries = prelaunch ? launchEntries :
-    [...launchEntries.filter(entry => entry.percent < 100),
-      ...liveProjectReadiness(state).groups.events.filter(entry => entry.type !== 'banner')];
+    liveProjectReadiness(state).groups.events.filter(entry => {
+      const update = state.updates?.find(candidate => candidate.id === entry.id);
+      return !!active && !!update && !update.done &&
+        (update.commissionPlanId === active.id ||
+          active.contentKeys?.includes('u:' + update.id));
+    });
   const canCommission = prelaunch ? [1,2].includes(state.ph) : canCommissionForRelease(state);
   const drawer = prelaunch ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
@@ -283,7 +293,7 @@ function eventWorkspace(state) {
     (entries.length ? '<div class="live-work-list">' +
       entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +
       '</div>' : '<p class="mu">' + (prelaunch ? 'No launch events commissioned yet.' :
-        'Nothing in production yet.') + '</p>') +
+        'No event commissions in this update.') + '</p>') +
     drawer + '</section>';
 }
 function liveContentWorkspace(state, category) {

@@ -134,9 +134,14 @@ function releasePlannerScreen() {
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
-      published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
+      published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) +
+        '</b><span class="release-plan-status ' + (plan.rushedRelease ? 'bad' : 'is-published') + '">' +
+        (plan.rushedRelease ? 'Rushed release' : 'Published') + '</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
-        (Number.isFinite(plan.satisfactionGain) ? ' · +' + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') + '</small>' +
+        (Number.isFinite(plan.satisfactionGain) ? ' · +' + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') +
+    (plan.timingImpact ? ' · Polish +' + plan.timingImpact.polish.toFixed(2) +
+      ', wait −' + plan.timingImpact.patience.toFixed(2) : '') +
+      (plan.rushedRelease ? ' · ' + (plan.unfinishedKeys?.length || 0) + ' unfinished · Ongoing quality damage' : '') + '</small>' +
         (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') + '</article>').join('') + '</div><button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></details>' : '') + '</section>';
 }
 
@@ -267,7 +272,8 @@ function openReleaseSchedule(id) {
   const session = makeSession('schedule', checked.plan), plan = checked.plan;
   const body = '<div id="release-schedule-editor" class="config-form" data-release-session="' + session.token + '"><p class="design-brief">' + esc(plan.name) +
     '</p><fieldset class="config-frame"><legend>Publication week</legend><label class="config-field" for="release-target-week"><span>Target week</span><input id="release-target-week" type="number" min="' +
-    wk() + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>Current week: ' + wk() + '. Scheduling uses the in-game week clock.</small></label></fieldset>' +
+    Math.max(wk(), plan.minimumReleaseWeek || 1) + '" step="1" value="' + (plan.targetWeek || wk() + 1) + '"><small>' +
+    (plan.minimumReleaseWeek ? 'Earliest release: week ' + plan.minimumReleaseWeek + '.' : 'Current week: ' + wk() + '.') + '</small></label></fieldset>' +
     '<fieldset class="config-frame"><legend>Publication mode</legend>' +
     '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
     (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +

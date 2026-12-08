@@ -61,6 +61,8 @@ test('feature and event pipelines get independent readiness percentages', t => {
   state.ui.liveTab = 'features';
   assert.match(liveScreen(), /Reliability pass/);
   assert.doesNotMatch(liveScreen(), /Holiday event/);
+  const version = createUpdatePlan(state, 'Current festival version', 'major').plan;
+  state.updates.find(item => item.id === 2).commissionPlanId = version.id;
   state.ui.liveTab = 'events';
   assert.match(liveScreen(), /Holiday event/);
   assert.doesNotMatch(liveScreen(), /Reliability pass/);

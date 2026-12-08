@@ -10,7 +10,8 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases,
+  pendingReleaseDeadline, announceReleaseExtension, publishRushedRelease } from './release-planning.js';
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
@@ -188,7 +189,7 @@ function live() {
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
   const composition = rosterComposition(runtime.S);
-  const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125);
+  const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) * pressure.rushedRevenueMultiplier;
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
@@ -242,7 +243,7 @@ function live() {
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
-  runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
+  runtime.S.sat = Math.max(0, Number((satisfactionAfterRelease(runtime.S, targetSatisfaction) - pressure.rushedSatisfactionDaily).toFixed(3)));
 }
 function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
@@ -269,7 +270,34 @@ function week(){
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
  save();
  if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
+function maybeReleaseDeadlinePrompt() {
+  if(runtime.modalOpen||runtime.S?.ph!==3)return false;
+  const plan=pendingReleaseDeadline(runtime.S);
+  if(!plan)return false;
+  const selected=plan;
+  const incomplete=plan.contentKeys.filter(key=>!runtime.S.releaseContent?.[key]?.readyWeek);
+  const qa=plan.qa?.status==='passed'?'':' Release QA is incomplete.';
+  modal('Update deadline reached',
+    '<p><b>'+esc(plan.name)+'</b> is due.'+
+    (incomplete.length?' '+incomplete.length+' item(s) are unfinished.':'')+qa+
+    (!incomplete.length&&!qa?' Release setup is incomplete.':'')+'</p>'+
+    '<p><b>Announce extension:</b> move release by 2 weeks; lose 1.25+ satisfaction now.</p>'+
+    '<p><b>Release unfinished:</b> ship unstable content; satisfaction and sales worsen over time until repaired.</p>',
+    [['Announce 2-week extension',()=>{
+      const result=announceReleaseExtension(runtime.S,selected.id);
+      if(!result.ok){runtime.S.ui.releasePlanError=result.error;return false;}
+      news('📢 '+esc(selected.name)+' delayed by '+result.weeks+' weeks. Player satisfaction −'+result.satisfactionLoss+'.');
+      R();hud();return true;
+    }],['Release unfinished',()=>{
+      const result=publishRushedRelease(runtime.S,selected.id);
+      if(!result.ok){runtime.S.ui.releasePlanError=result.error;return false;}
+      news('⚠ '+esc(selected.name)+' published with unfinished work. Players will notice bugs and reduced polish.');
+      R();hud();return true;
+    }]],'design-dialog config-dialog');
+  return true;
+}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
+ if(maybeReleaseDeadlinePrompt())return;
  if (runtime.speed && pendingDecision(runtime.S)) { setSpeed(0); return; }
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
  if(runtime.S.ph===3) {
@@ -287,9 +315,11 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();R()}
  else if(runtime.tab === 'finance' && runtime.S.ui?.financeTab === 'live') R();
+ if(maybeReleaseDeadlinePrompt())return;
  if (runtime.speed && pendingDecision(runtime.S)) setSpeed(0);
  hud()}
 function setSpeed(s){if(![0,1,2].includes(s))return false;
+ if(s>0&&maybeReleaseDeadlinePrompt())return false;
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;
@@ -365,4 +395,4 @@ function commissionUpdate(type, featureId, targetId = null) {
   return true;
 }
 
-export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate };
+export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate, maybeReleaseDeadlinePrompt };

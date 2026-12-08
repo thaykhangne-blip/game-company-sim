@@ -197,6 +197,7 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   fields.set('#new-live-update-name', { value: 'Season Two' });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
   fields.set('input[name="new-live-version-bump"]:checked', { value: 'major' });
+  fields.set('#new-live-release-week', { value: String(Math.floor(state.d / 7) + 7) });
   fields.set('#new-live-version-choice', { hidden: true });
   fields.set('#new-live-major-version-preview', { textContent: 'v1.5.0' });
   assert.equal(refreshNewLiveVersionChoices(), true);
@@ -219,12 +220,18 @@ test('the Overview creation modal chooses update type and navigates to Release P
   assert.match(fields.get('#md').innerHTML, /Small hotfix/);
   assert.match(fields.get('#md').innerHTML, /Major update/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
+  assert.match(fields.get('#md').innerHTML, /Planned release week/);
+  assert.match(fields.get('#md').innerHTML, /At least 6 weeks/);
   fields.set('#new-live-update-name', { value: 'The grand return' });
+  fields.set('#new-live-release-week', { value: String(Math.floor(state.d / 7) + 7) });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
   mc(0);
   assert.equal(state.releasePlans.length, 1);
   assert.equal(state.releasePlans[0].name, 'The grand return');
   assert.equal(state.releasePlans[0].updateKind, 'major');
+  assert.equal(state.releasePlans[0].targetWeek, Math.floor(state.d / 7) + 7);
+  assert.equal(state.releasePlans[0].minimumReleaseWeek, Math.floor(state.d / 7) + 7);
+  assert.equal(state.releasePlans[0].autoPublish, true);
   assert.equal(state.ui.liveTab, 'releases');
   assert.equal(state.ui.activeReleasePlanId, state.releasePlans[0].id);
   assert.match(fields.get('#main').innerHTML, /data-live-readiness="features"/);

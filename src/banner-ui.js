@@ -73,12 +73,15 @@ function bannerCard(banner, planning) {
 
 // The reference image supplies only the schedule layout. These rows use the
 // game's actual four banner types, in-game weeks, saved roster icons and theme.
-function bannerTimelineView(state) {
-  return bannerTimeline(state, calendarWindow.get(state));
+function bannerCalendarScope(state) {
+  return state.ph === 3 && state.ui?.liveTab === 'banners' ? 'version' : 'all';
+}
+function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
+  return bannerTimeline(state, calendarWindow.get(state), mode);
 }
 
-function bannerCalendarGrid(state) {
-  const view = bannerTimelineView(state), visible = view.current.length;
+function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
+  const view = bannerTimelineView(state, mode), visible = view.current.length;
   const header = '<div class="banner-timeline-head">' +
     '<div class="banner-timeline-corner">BANNERS<span>In-game schedule</span></div>' +
     view.weekNumbers.map(week => '<div class="banner-timeline-week' +
@@ -146,15 +149,14 @@ function bannerCalendarGrid(state) {
     '</p>';
 }
 
-function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state)) {
-  const view = bannerTimelineView(state);
+function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state), mode = 'all') {
+  const view = bannerTimelineView(state, mode);
   const upcoming = view.current.map(item => item.banner);
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<section class="c banner-calendar" aria-label="Banner calendar">' +
-    '<div class="workspace-header"><div><h3>Banner calendar</h3>' +
-    '<p class="mu">Current and upcoming lineups only · swipe or use the week controls to view the schedule.</p>' +
-    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state) + '</div></section>' +
+    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3>' +
+    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' +
     '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
     '<summary><b>Current &amp; upcoming banner details</b><span class="mu">' +
     upcoming.length + ' banner' + (upcoming.length === 1 ? '' : 's') + '</span></summary>' +
@@ -236,7 +238,9 @@ function releaseBannerChecklist(state) {
   const options = (state.bans || []).filter(banner => linked.has(banner.id) ||
     bannerState(state, banner) === 'scheduled' &&
     !(state.releasePlans || []).some(other => other.id !== selected.id &&
-      ['draft', 'qa', 'ready'].includes(other.status) && (other.bannerIds || []).includes(banner.id)));
+      other.status !== 'cancelled' && (other.id === banner.releasePlanId ||
+        other.id === banner.planningPlanId ||
+        ['draft','qa','ready'].includes(other.status) && (other.bannerIds || []).includes(banner.id))));
   return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
     '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
     (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
@@ -272,7 +276,8 @@ function bannerScreen() {
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
   const planning = bannerPlanningStatus(state), live = activeBanners(state);
   const standard = state.ph === 2 ? launchStandardBannerStatus(state) : null;
-  const banners = [...state.bans].sort((a, b) => a.s - b.s || a.id - b.id);
+  const banners = (state.ph === 3 ? bannerTimeline(state, undefined, 'version').current.map(row => row.banner) :
+    [...state.bans]).sort((a, b) => a.s - b.s || a.id - b.id);
   const notice = '';
   const gate = planning.editable ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
@@ -288,7 +293,7 @@ function bannerScreen() {
       '<button type="button" class="bt on" onclick="openBannerEditor(null,\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
   return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
-    '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
+    '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + (state.ph === 3 ? banners.filter(banner => bannerState(state,banner) === 'active').length : live.length) + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
     '' +
@@ -300,7 +305,7 @@ function bannerScreen() {
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
       '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></section></section>' +
-    bannerCalendarScreen(state, planning) +
+    bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all') +
     designImpactCard();
 }
 

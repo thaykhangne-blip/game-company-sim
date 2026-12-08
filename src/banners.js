@@ -62,7 +62,7 @@ function bannerPlanningStatus(state) {
       reason: 'Pass Release QA before planning banners for this update.' };
     if (plan.bannerChoice !== true) return { editable: false, minWeek: currentWeek(state),
       reason: 'Choose Yes to include banners in Release Planner after QA passes.' };
-    return { editable: true, minWeek: currentWeek(state), reason: '' };
+    return { editable: true, minWeek: Math.max(currentWeek(state), plan.targetWeek || 0), reason: '' };
   }
   return { editable: false, minWeek: null, reason: 'Banner planning opens during post-production.' };
 }
@@ -201,7 +201,8 @@ function saveBanner(state, input, editId) {
   }
   const id = highestBannerId(state) + 1;
   if (!positiveInteger(id)) return saveError('A new banner identifier could not be allocated.');
-  const banner = { id, ...candidate };
+  const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
+  const banner = { id, ...candidate, ...(planningPlan ? { planningPlanId: planningPlan.id } : {}) };
   state.bans ??= [];
   if (!Array.isArray(state.bans)) return saveError('The banner schedule is invalid.');
   state.cash -= cost;

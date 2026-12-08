@@ -29,7 +29,7 @@ test('Development Events uses the shared Live calendar, categories, advisor and 
   assert.match(html, /data-live-category="events"/);
   assert.match(html, /Event calendar/);
   assert.match(html, /data-event-calendar-week="/);
-  assert.match(html, /Schedule launch events after entering Post-production and setting the launch date/);
+  assert.match(html, /Schedule launch events from the launch week onward/);
   assert.match(html, /ondrop="dropLiveEvent/);
   assert.match(html, /advisorArrangeLiveEvents/);
   assert.match(html, /data-event-category="flagship"/);
