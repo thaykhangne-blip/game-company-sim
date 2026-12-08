@@ -23,6 +23,7 @@ import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
 import { readinessSnapshot } from './readiness-dashboard.js';
+import { postProductionAttention } from './post-production-attention.js';
 import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
@@ -475,21 +476,24 @@ function developmentNav() {
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
+  const launchAttention = postProductionAttention(runtime.S);
   return '<nav class="subnav development-subnav" aria-label="Development areas">' +
     DEVELOPMENT_TABS.map(([key, label]) => {
       const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
       const standardWarning = key === 'banners' && bannerWarning;
+      const launchReason = launchAttention[key] || '';
       const reason = [
         designCount ? designCount + ' design approval(s) required' : '',
         rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-        standardWarning ? 'Standard launch banner required: ' + bannerSummary : ''
+        standardWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+        launchReason && !(rosterWarning || standardWarning) ? launchReason : ''
       ].filter(Boolean).join(' · ');
       return '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' +
         (ui.devTab === key ? 'aria-current="page" ' : '') +
         (reason ? 'aria-label="' + esc(label + ': ' + reason) +
           '" title="' + esc(reason) + '" ' : '') +
         'onclick="selectDevelopmentTab(\'' + key + '\')">' +
-        label + pendingMark(designCount || rosterWarning || standardWarning) + '</button>';
+        label + pendingMark(designCount || rosterWarning || standardWarning || launchReason) + '</button>';
     }).join('') + '</nav>';
 }
 function developmentSummary() {
@@ -542,9 +546,11 @@ function openReadinessQA() {
 }
 
 function readinessCheck(label, done, note, tab = null) {
+  const needsAttention = runtime.S.ph === 2 && !done;
   return '<div class="readiness-check"><span class="readiness-check-icon ' +
     (done ? 'is-ready' : 'needs-work') + '" aria-hidden="true">' + (done ? '✓' : '○') +
-    '</span><div class="readiness-check-text"><b>' + esc(label) + '</b><small>' + esc(note) +
+    '</span><div class="readiness-check-text"><b>' + esc(label) +
+    (needsAttention ? pendingMark(1) : '') + '</b><small>' + esc(note) +
     '</small></div>' + (tab ? '<button class="bt" type="button" onclick="selectDevelopmentTab(\'' +
     tab + '\')">Open ' + esc(DEVELOPMENT_TABS.find(([key]) => key === tab)?.[1] || 'area') +
     '</button>' : '') + '</div>';
@@ -645,7 +651,10 @@ function readinessLaunch() {
     readinessCheck('Launch date', weekOk,
       weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
     readinessCheck('Standard launch banner', standard.ready,
-      launchStandardBannerSummary(standard) + ' · At least one valid Standard pool required; other banners optional', 'banners') + '</div>' +
+      launchStandardBannerSummary(standard) + ' · At least one valid Standard pool required; other banners optional', 'banners') +
+    ((state.updates || []).some(update => update.type === 'event' && update.launchEvent === true) ?
+      readinessCheck('Launch event schedule', !postProductionAttention(state).events,
+        postProductionAttention(state).events || 'All commissioned launch events have calendar dates', 'events') : '') + '</div>' +
     '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
     '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
     (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
@@ -853,16 +862,20 @@ function R() {
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
+  const launchAttention = postProductionAttention(runtime.S);
   const liveAttention = liveAttentionTabs(runtime.S);
   const liveActionSummary = Object.entries(liveAttention)
     .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning :
+    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning || Object.values(launchAttention).some(Boolean) :
       key === 'live' ? livePending || !!liveActionSummary : 0;
     const title = key === 'dev' ? [
       devPending ? devPending + ' design approval(s) required' : '',
       launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-      bannerWarning ? 'Standard launch banner required: ' + bannerSummary : ''
+      bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+      launchAttention.overview,
+      launchAttention.qa,
+      launchAttention.events
     ].filter(Boolean).join(' · ') : key === 'live' ?
       liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '') : '';
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
