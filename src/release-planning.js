@@ -763,7 +763,8 @@ function processScheduledReleases(state) {
     if (!activePlan(plan) || plan.autoPublish !== true ||
         !positive(plan.targetWeek) || weekOf(state) < plan.targetWeek) continue;
     if (plan.minimumReleaseWeek && !finishScheduledProduction(state, plan)) {
-      plan.autoPublishError = 'A selected content record requires repair before publication.';
+      plan.autoPublishError = releaseReadiness(state,plan).reason ||
+        'A selected content record requires repair before publication.';
       continue;
     }
     const result = publishReleasePlan(state, plan.id);
