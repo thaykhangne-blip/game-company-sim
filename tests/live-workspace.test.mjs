@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'], ['features', 'Features'],
+    ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['banners', 'Banners']
   ]);
@@ -56,7 +56,7 @@ test('old Development and Live tab destinations migrate to the seven-tab layout'
     assert.equal(nav.liveTab, expected);
   }
   for (const [old, expected] of [
-    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview']
+    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','releases']
   ]) {
     state.ui = { tab: 'live', devTab: 'overview', liveTab: old };
     assert.equal(normalizeNavigation().liveTab, expected);
