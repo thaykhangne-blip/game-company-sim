@@ -795,6 +795,30 @@ try {
   assert.equal(mobileReadiness.columns, 2, 'readiness cards use two columns on phones');
   assert.equal(mobileReadiness.cards, 8);
   assert.equal(mobileReadiness.overflow, false);
+  // A new 2.0 release now starts with seven required planning checkpoints.
+  // Exercise each real select in Chromium before moving on to commission work.
+  const approval = await evaluate(`(() => {
+    const before = document.querySelector('[data-major-checkpoint-plan="1"]');
+    const pending = before?.dataset.checkpointPhase;
+    const counts = [['features',5],['limitedCharacters',2],['limitedWeapons',2],
+      ['cosmetics',1],['flagshipEvents',1],['smallEvents',6],['promotions',1]];
+    for (const [key,count] of counts) {
+      const select = document.querySelector('#major-checkpoint-' + key);
+      if (!select) return { pending, error: 'Missing checkpoint selector: '+key };
+      select.value=String(count);
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    const submit=document.querySelector('[onclick="approveMajorCheckpointPlan(1)"]');
+    const buttonEnabled=!!submit&&!submit.disabled;
+    if (buttonEnabled) submit.click();
+    return {pending,buttonEnabled,phase:document.querySelector('[data-major-checkpoint-plan="1"]')?.dataset.checkpointPhase,
+      committed:window.runtime.S.releasePlans[0]?.majorCheckpointPlan?.confirmed};
+  })()`);
+  assert.equal(approval.pending,'planning','major series start before production');
+  assert.equal(approval.error,undefined);
+  assert.equal(approval.buttonEnabled,true,'all seven choices unlock approval');
+  assert.equal(approval.phase,'production');
+  assert.equal(approval.committed,true);
   await evaluate('document.querySelector("[data-live-readiness=events]").click()');
   assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
