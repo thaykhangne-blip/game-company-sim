@@ -9,6 +9,7 @@ import { work, week, tick, live } from '../src/simulation.js';
 import { save, load } from '../src/storage.js';
 import { mc } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
+import { liveOperationsPressure,weeklyLiveOperationsCost } from '../src/live-operations-balance.js';
 import { migrateStaffState, validStaffState, refreshCandidates, recruitEmployee, hireBaselineEmployee,
   dismissEmployee, trainEmployee, upgradeFacility, roleCapacity, liveUpdateRoleCapacity, staffPayroll, staffEffects, staffSummary } from '../src/studio-staff.js';
 
@@ -79,7 +80,7 @@ test('legacy save migration preserves exact payroll, work capacity and money bef
   state.ph = 3; state.mau = 10000;
   const saved = JSON.stringify(state);
   assert.equal(state.staff, undefined);
-  assert.equal(pay(), 10 * C.sal + state.mau * C.server);
+  assert.equal(pay(), 10 * C.sal + state.mau * C.server + weeklyLiveOperationsCost(state));
   work();
   assert.equal(job.prog, 2 * C.pts);
   assert.equal(load(saved), true);
@@ -87,7 +88,7 @@ test('legacy save migration preserves exact payroll, work capacity and money bef
   assert.equal(restored.cash, cash);
   assert.deepEqual(restored.st, state.st);
   assert.equal(staffPayroll(restored), 8000);
-  assert.equal(pay(), 10000);
+  assert.equal(pay(), 10000 + weeklyLiveOperationsCost(restored));
   assert.ok(restored.staff.employees.every(employee => employee.skill === 1 && employee.salary === 800));
   assert.deepEqual(restored.staff.candidates, []);
   assert.equal(restored.staff.lastWeek, 4);
@@ -213,9 +214,9 @@ test('operations affect only server costs and marketing affects acquisition with
   const { state } = fixture(t, { phase: 3 });
   const base = structuredClone(state);
   const ops = skilled(state, 'ops'), marketer = skilled(state, 'marketing');
-  close(pay(), 2400 + 10000 * C.server * .94);
+  close(pay(), 2400 + (10000 * C.server + weeklyLiveOperationsCost(state)) * .94);
   assert.equal(trainEmployee(state, ops.id).ok, true);
-  close(pay(), 2400 + 10000 * C.server * .97);
+  close(pay(), 2400 + (10000 * C.server + weeklyLiveOperationsCost(state)) * .97);
   assert.equal(staffEffects(state).marketingMultiplier, 1.045);
   const withStaff = structuredClone(state);
   const simulate = source => {
@@ -226,12 +227,14 @@ test('operations affect only server costs and marketing affects acquisition with
       bannerRevenue: runtime.S.bannerRevenue };
   };
   const ordinary = simulate(base), promoted = simulate(withStaff);
-  const organic = 10000 * .003 * (60 / 50) + 15;
+  const organic = (10000 * .003 * (60 / 50) + 15) *
+    liveOperationsPressure(base).acquisitionMultiplier;
   close(promoted.players - ordinary.players, organic * .045);
   close(promoted.revenue, ordinary.revenue);
   close(promoted.cashChange, ordinary.cashChange);
   assert.equal(promoted.bannerRevenue, 0);
-  close(promoted.revenue, 10000 * .15 * MON[base.g.mon][1] * (.6 + 60 / 125));
+  close(promoted.revenue, 10000 * .15 * MON[base.g.mon][1] * (.6 + 60 / 125) *
+    liveOperationsPressure(base).baseRevenueMultiplier);
   runtime.S = withStaff;
   assert.equal(upgradeFacility(withStaff, 'training').ok, true);
   assert.equal(trainEmployee(withStaff, marketer.id).ok, true);
