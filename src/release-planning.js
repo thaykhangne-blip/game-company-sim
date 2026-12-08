@@ -6,7 +6,7 @@ import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWind
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
-import { validFlagshipPackage } from './live-event-calendar.js';
+import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
 import { cancelPlanPromotions } from './live-promotions.js';
@@ -28,8 +28,8 @@ const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
 // Selected content is the production hand-off, not merely work commissioned
-// under the update. Bug fixes and optional End-game work are packaged through
-// their own tabs, and count as genuine scope (especially for a hotfix).
+// under the update. Bug fixes are selected in Edit package alongside content;
+// optional End-game work also counts as genuine scope (especially for a hotfix).
 const hasPackagedScope = plan => !!plan && (
   (Array.isArray(plan.contentKeys) && plan.contentKeys.length>0) ||
   (Array.isArray(plan.bugFixIds) && plan.bugFixIds.length>0) ||
@@ -204,7 +204,8 @@ function matchingQASignature(state, plan) {
 function releaseReadiness(state, idOrPlan) {
   const plan = record(idOrPlan) ? plansOf(state).find(plan => plan === idOrPlan) : planOf(state, idOrPlan);
   const empty = { ready: false, contentReady: false, qaPassed: false, due: false, missing: [], unfinished: [],
-    content: [], need: 0, prog: 0, remaining: 0, qa: { status: 'idle', need: 0, prog: 0 } };
+    content: [], need: 0, prog: 0, remaining: 0, eventsReady: false, eventSchedule: null,
+    qa: { status: 'idle', need: 0, prog: 0 } };
   if (!plan) return { ...empty, reason: 'This release plan is no longer available.' };
   if (state?.ph !== 3 || !activePlan(plan)) return { ...empty,
     reason: plan.status === 'published' ? 'This release has already been published.' : 'This release plan is not active.' };
@@ -230,6 +231,8 @@ function releaseReadiness(state, idOrPlan) {
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
   const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
     bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0);
+  const eventSchedule = releaseEventScheduleStatus(state, plan);
+  const eventsReady = eventSchedule.ready;
   const need = content.reduce((sum, item) => sum + item.need, 0), prog = content.reduce((sum, item) => sum + item.prog, 0);
   const signature = contentReady ? qaSignature(state, plan) : null;
   const currentQA = state.jobs?.[qaKey(plan.id)], committed = committedQA(plan);
@@ -256,8 +259,8 @@ function releaseReadiness(state, idOrPlan) {
     !plan.contentKeys.length&&!bugIds.length&&!endgame.rotation ?
       'Select bugs to fix, commission a Quality patch or commission End-game content before Release QA.' :
     !endgameReady ? 'Finish the End-game rotation before Release QA.' :
-    unavailableBugs.length ? 'A selected bug is no longer open. Remove it from Bug Fixing.' :
-    !bugsReady ? 'Finish selected fixes in Bug Fixing before QA.' :
+    unavailableBugs.length ? 'A selected bug is no longer open. Remove it from Edit package.' :
+    !bugsReady ? 'Finish selected bug fixes in the production queue before QA.' :
     !scopeReady ? 'Complete major-version requirements: '+
       majorScope.missing.map(row=>row.label+' '+row.count+'/'+row.minimum).join(' · ') :
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
@@ -267,11 +270,12 @@ function releaseReadiness(state, idOrPlan) {
           !bannersReady ? bannerIssues.length ? 'A linked banner is invalid or unavailable. Fix its lineup before publishing.' :
             'Banner setup required. Plan and link at least one banner on the Banners page.' :
             !positive(plan.targetWeek) ? 'Choose a release week after QA.' :
+            !eventsReady ? 'Schedule every packaged event in Live Operations → Events before publishing.' :
               !due ? 'The release week has not arrived yet.' : '';
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
-  return {ready:contentReady&&qaPassed&&bannersReady&&due,contentReady,qaPassed,
-    bannersReady,bannerChoice,bannerIssues,due,missing,unfinished,content,
+  return {ready:contentReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
+    bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
     majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
     remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg)+Math.max(0,(endgame.job?.need||0)-(endgame.job?.prog||0)),qa,reason};
@@ -391,7 +395,8 @@ function saveReleasePlan(state, input, editId) {
     return fail('Select unresolved bugs from Bug Fixing.');
   if(plan&&!checkpointReady(plan)&&requestedBugs.length)
     return fail('Approve the major-version checkpoint blueprint before selecting release bug fixes.');
-  const sameBugs=!!plan&&sameSet(requestedBugs,plannedBugIds(plan));
+  const previousBugs = [...plannedBugIds(plan)];
+  const sameBugs=!!plan&&sameSet(requestedBugs,previousBugs);
   const changedScope=scopeChanged||!!plan&&!sameBugs;
   const qaPassed = !!plan && sameContent && sameBugs && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
@@ -457,6 +462,10 @@ function saveReleasePlan(state, input, editId) {
     livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}),
     ...(updateKind === 'major' ? { versionBump } : {}), bugFixIds:[...requestedBugs], bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
+  // Choosing bugs in Edit package is a real production assignment, not just
+  // metadata. Commit the queue only after all plan validation succeeds.
+  for (const id of previousBugs) if (!requestedBugs.includes(id)) delete state.jobs[bugKey(id)];
+  for (const id of requestedBugs) state.jobs[bugKey(id)] ||= bugFixJob(issueOf(state, id));
   // Keep the reference workload stable while jobs progress, avoiding
   // artificial polish inflation the moment production completes. An amended
   // package gets a new staffing/scope estimate before QA is restarted.
@@ -594,8 +603,6 @@ function toggleReleaseBugFix(state,id,selected=true) {
     contentKeys:[...plan.contentKeys],
     bugFixIds:selected?[...ids,id]:ids.filter(value=>value!==id)},plan.id);
   if(!result.ok)return result;
-  if(selected)state.jobs[bugKey(id)] ||= bugFixJob(issue);
-  else delete state.jobs[bugKey(id)];
   return {ok:true,plan:result.plan,id,selected};
 }
 
@@ -814,13 +821,12 @@ function processScheduledReleases(state) {
         plan.autoPublishError = readiness.reason || 'Production or Release QA is still unfinished.';
       continue;
     }
-    // No unanswered optional banner decision can hold a delayed build once
-    // it passes final QA. Already selected valid banners are retained.
-    if (delayed && !readiness.bannersReady &&
-        (plan.bannerChoice === null || plan.bannerChoice === true && !(plan.bannerIds || []).length)) {
-      plan.bannerChoice = false;
-      plan.bannerIds = [];
-      plan.bannerOffsets = {};
+    // Final QA is not permission to publish: the player must explicitly
+    // choose banners and schedule every packaged event, including after delays.
+    // Never replace an unanswered banner decision with "No banners".
+    if (!readiness.bannersReady || !readiness.eventsReady || !positive(plan.targetWeek)) {
+      plan.autoPublishError = readiness.reason || 'Finish banners and event scheduling before release.';
+      continue;
     }
     // If a livestream became unaffordable during the delay, publication
     // proceeds without the optional promotional event.
