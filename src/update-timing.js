@@ -81,7 +81,7 @@ function polishForLead(lead,reference) {
   return clamp(Math.round(score),8,97);
 }
 function releasePolishSalesMultiplier(score){
-  return round(clamp(.68+score*.005,.65,1.17));
+  return Number(clamp(.68+score*.005,.65,1.17).toFixed(3));
 }
 function polishResult(lead,reference) {
   const score=polishForLead(lead,reference);
