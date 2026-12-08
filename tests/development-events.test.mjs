@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { developmentScreen, developmentNav } from '../src/ui.js';
+import { developmentScreen, developmentNav, R } from '../src/ui.js';
+import { postProductionAttention } from '../src/post-production-attention.js';
 import { liveScreen } from '../src/live-ui.js';
 import { commissionUpdate, work } from '../src/simulation.js';
 import { launchEventPlan, eventPlanningPlan, eventRows, eventSchedule,
@@ -227,4 +228,34 @@ test('postlaunch event commissioning continues to need research and a release pl
   assert.equal(state.updates[0].commissionPlanId,p.plan.id);
   assert.equal(eventRows(state)[0].plan.id,p.plan.id);
   assert.equal(validateEventCalendarState(state),true);
+});
+
+
+test('post-production flags only commissioned launch events lacking scheduled dates', t => {
+  const { state, fields } = prelaunch(t,2);
+  state.lw = 14;
+  assert.equal(postProductionAttention(state).events, '', 'optional events should not generate a warning');
+  assert.doesNotMatch(developmentNav(), /Events<span class="pending-design-mark"/);
+  assert.equal(commissionUpdate('event','login'), true);
+  assert.equal(commissionUpdate('event','casual'), true);
+  assert.match(postProductionAttention(state).events, /2 commissioned launch events/);
+  state.ui.devTab = 'overview';
+  R();
+  assert.match(developmentNav(), /Events<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+  assert.match(fields.get('#nav').innerHTML, /commissioned launch events/);
+  assert.match(developmentScreen(), /Launch event schedule/);
+  assert.match(developmentScreen(), /data-readiness-tab="events"/);
+  assert.equal(setEventWeek(state,state.updates[0].id,14).ok,true);
+  assert.match(postProductionAttention(state).events, /1 commissioned launch event/);
+  assert.equal(setEventWeek(state,state.updates[1].id,15).ok,true);
+  assert.equal(postProductionAttention(state).events, '');
+  R();
+  assert.doesNotMatch(developmentNav(), /Events<span class="pending-design-mark"/);
+  assert.doesNotMatch(fields.get('#nav').innerHTML, /commissioned launch events/);
+  const current = developmentScreen();
+  const eventRing = current.match(/<button[^>]*data-readiness-tab="events"[\s\S]*?<\/button>/)?.[0];
+  assert.match(eventRing, /data-completion="100"/);
+  assert.doesNotMatch(eventRing, /readiness-circle-alert/);
+  state.ph=3;
+  assert.deepEqual(postProductionAttention(state), {}, 'launch warnings disappear after release');
 });
