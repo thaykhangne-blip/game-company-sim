@@ -12,12 +12,20 @@ function kindOf(state, banner) {
   return featured?.t?.[1] === 'w' ? 'weapon' : 'limited';
 }
 
-function bannerTimeline(state, requestedWeek = currentWeek(state)) {
+function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all') {
   const now = currentWeek(state);
   const startWeek = Number.isSafeInteger(requestedWeek) && requestedWeek >= now ? requestedWeek : now;
   const endWeek = startWeek + TIMELINE_WEEKS - 1;
   const current = [], history = [], unavailable = [];
-  for (const banner of state?.bans || []) {
+  const plan = scope === 'version' && state.ph === 3 ?
+    (state.releasePlans || []).find(plan => ['draft', 'qa', 'ready'].includes(plan.status)) : null;
+  // Previous-version lineups remain on Overview but never appear in the
+  // current version's calendar, even if the old banner is still running.
+  const banners = scope === 'version' && state.ph === 3 ?
+    (state.bans || []).filter(banner => !!plan &&
+      (banner.releasePlanId === plan.id || banner.planningPlanId === plan.id ||
+        (plan.bannerIds || []).includes(banner.id))) : state?.bans || [];
+  for (const banner of banners) {
     const status = bannerState(state, banner);
     const item = { banner, status, kind: kindOf(state, banner) };
     if (status === 'ended') history.push(item);

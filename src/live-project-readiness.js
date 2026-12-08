@@ -41,6 +41,10 @@ function liveProjectReadiness(state) {
     // Pre-launch event commissions belong to the original game, not the
     // next release package's Production Readiness ring.
     if (update.done || update.launchEvent === true) continue;
+    if (update.type === 'event' && (state.releasePlans || []).some(plan =>
+      plan.status === 'published' &&
+      (plan.id === update.commissionPlanId || (plan.contentKeys || []).includes('u:' + update.id))))
+      continue;
     const category = update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features';
     groups[category].push({ key: 'update:' + update.id, name: update.name || 'Update',
       type: update.type, id: update.id, category,

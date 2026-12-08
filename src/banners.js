@@ -201,7 +201,8 @@ function saveBanner(state, input, editId) {
   }
   const id = highestBannerId(state) + 1;
   if (!positiveInteger(id)) return saveError('A new banner identifier could not be allocated.');
-  const banner = { id, ...candidate };
+  const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
+  const banner = { id, ...candidate, ...(planningPlan ? { planningPlanId: planningPlan.id } : {}) };
   state.bans ??= [];
   if (!Array.isArray(state.bans)) return saveError('The banner schedule is invalid.');
   state.cash -= cost;
