@@ -2,8 +2,7 @@ import { runtime } from './state.js';
 import { R, hud } from './ui.js';
 import { esc } from './utils.js';
 import { advisorStatus } from './advisor-engine.js';
-import { pendingReleasePlan } from './release-planning.js';
-import { CALENDAR_WEEKS, currentWeek, eventRows, eventSchedule,
+import { CALENDAR_WEEKS, currentWeek, eventPlanningPlan, eventRows, eventSchedule,
   setEventWeek, clearEventWeek, proposeAdvisorEventSchedule, applyAdvisorEventSchedule } from './live-event-calendar.js';
 
 let selection = null;
@@ -13,7 +12,7 @@ function scope(state) {
   if (sessionState !== state) { sessionState = state; selection = null; viewWeek = null; }
 }
 function calendarEventRows(state) {
-  const now = currentWeek(state), active = pendingReleasePlan(state);
+  const now = currentWeek(state), active = eventPlanningPlan(state);
   return eventRows(state).filter(({ update, plan }) => {
     if (plan.id === active?.id) return true;
     if (plan.status !== 'published') return false;
@@ -29,7 +28,7 @@ function eventCalendarScreen(state) {
   scope(state);
   const now = currentWeek(state), start = calendarWeekStart(state);
   const rows = calendarEventRows(state);
-  const active = pendingReleasePlan(state), advisor = advisorStatus(state);
+  const active = eventPlanningPlan(state), advisor = advisorStatus(state), prelaunch = state.ph !== 3;
   const activeRows = rows.filter(row => row.plan.id === active?.id);
   const notice = typeof state.ui?.eventCalendarMessage === 'string' ? state.ui.eventCalendarMessage : '';
   const activeSelection = rows.some(row => row.update.id === selection) ? selection : activeRows[0]?.update.id || null;
@@ -48,13 +47,17 @@ function eventCalendarScreen(state) {
   };
   return '<section class="c workspace-panel event-planner" aria-label="Live event calendar">' +
     '<div class="workspace-header"><div><h3>Event calendar</h3><p class="mu">' +
-    'Drag a commissioned event onto a week, or choose it and use Place. Flagship: one per version. Dates shift automatically if the release is delayed.' +
+    (prelaunch ?
+      'Drag launch events onto a week, or choose an event and use Place. One flagship is allowed for launch; event dates shift if launch is delayed.' :
+      'Drag a commissioned event onto a week, or choose it and use Place. Flagship: one per version. Dates shift automatically if the release is delayed.') +
     '</p></div><div class="workspace-actions">' +
     '<button type="button" class="bt advisor-call" onclick="advisorArrangeLiveEvents()"' +
       (!advisor.hired || !activeRows.length ? ' disabled' : '') +
     '>✦ Ask advisor to arrange</button></div></div>' +
     (active ? '<p class="mu">Planning for <b>' + esc(active.name) + '</b>' +
-      (active.targetWeek ? ' · Release week ' + active.targetWeek : ' · Set release week in Release Planner after QA') + '</p>' :
+      (active.targetWeek ? (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek :
+        prelaunch ? ' · Choose a launch week in Development → Overview' :
+          ' · Set release week in Release Planner after QA') + '</p>' :
       '<p class="mu">Create a new update in Overview to commission and plan new events.</p>') +
     (!advisor.hired ? '<p class="mu">Hire a Game advisor in Training → Recruitment for automatic event scheduling.</p>' : '') +
     '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
@@ -110,7 +113,7 @@ function moveLiveEventCalendar(offset) {
 }
 function placeLiveEvent(week) {
   const id = selection || calendarEventRows(runtime.S).find(row =>
-    row.plan.id === pendingReleasePlan(runtime.S)?.id)?.update.id;
+    row.plan.id === eventPlanningPlan(runtime.S)?.id)?.update.id;
   return report(setEventWeek(runtime.S, id, week), 'Event moved to week ' + week + '.');
 }
 function clearLiveEvent(id) { return report(clearEventWeek(runtime.S, id), 'Event removed from calendar.'); }
@@ -135,9 +138,9 @@ function dropLiveEvent(event, week) {
     'Event scheduled for week ' + week + '.') : false;
 }
 function advisorArrangeLiveEvents() {
-  const advisor = advisorStatus(runtime.S), plan = pendingReleasePlan(runtime.S);
+  const advisor = advisorStatus(runtime.S), plan = eventPlanningPlan(runtime.S);
   if (!advisor.hired) return report({ ok: false, error: 'Hire a Game advisor before requesting an automatic schedule.' }, '');
-  if (!plan) return report({ ok: false, error: 'Create an active update first.' }, '');
+  if (!plan) return report({ ok: false, error: 'Create an active update or start pre-launch production first.' }, '');
   const proposal = proposeAdvisorEventSchedule(runtime.S,plan.id,advisor.skill);
   if (!proposal) return report({ ok: false, error: 'No events are available for the advisor to schedule.' }, '');
   return report(applyAdvisorEventSchedule(runtime.S,proposal),
