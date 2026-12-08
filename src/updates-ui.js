@@ -2,6 +2,7 @@ import { developmentCost } from './development-costs.js';
 import { UPDATE_TYPES, LIVE_FEATURES, LIVE_FEATURE_GROUPS } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc, $f } from './utils.js';
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
@@ -128,7 +129,7 @@ function eventPresetCards() {
           (prelaunch ? 'launch' : 'version') + '.</p>' : '') + '</article>';
     }).join('') + '</div></section>';
   return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
-    '<p class="mu">Choose a format, then place commissioned activities on the Event calendar above. No individual stage approvals are needed.</p>' +
+    helpTip('Commission a format, then schedule it on the event calendar. Stages are preapproved.') +
     (!researched ? researchRequirement('event') : '') +
     section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
       prelaunch ? 'The headline event for the initial launch. You can commission one flagship for launch.' :
@@ -140,7 +141,7 @@ function cosmeticPresetCards() {
   const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
   const released = (state.items || []).filter(item => item.done && !item.releasePending);
   return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
-    '<p class="mu">Select a product. Outfits and weapon looks require a released roster member.</p>' +
+    helpTip('Outfits and weapon looks require a released roster member.') +
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_COSMETIC_PRESETS.map(preset => {
       const quote = researchProductionQuote(state, 'cosmetic', developmentCost(state, preset.cost), preset.need);
@@ -195,7 +196,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     ' live-new-projects" data-detail-key="live:new-updates">' +
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
-    '<p class="mu">Choose what to make for this update.</p>' +
+    '' +
     (!canCommissionForRelease(state) ? '<p class="workspace-notice">Plan an update before starting new projects. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
@@ -205,14 +206,14 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
-    '<p class="mu">Approve each production stage to keep your projects moving.</p>' +
+    '' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
     '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
-    '<p class="mu">Banners unlock after Release QA passes and you choose Yes in Release Planner.</p>' +
+    '<div class="updates-help-row">Banners ' + helpTip('Release banners unlock after QA passes and you choose Yes in Release Planner.') + '</div>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(type => type === 'event' ? eventPresetCards() : updateCard(type)).join('') +
-    '<section class="c workspace-panel"><h3>Characters and weapons</h3><p class="mu">Create characters and weapons for your next update.</p>' +
+    '<section class="c workspace-panel"><h3>Characters and weapons ' + helpTip('Commission roster members for the current update.') + '</h3>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
