@@ -99,6 +99,7 @@ test('new user-created production, roster, gacha, launch QA, improvement and upd
   assert.equal(toPost(),true);
   assert.equal(state.jobs.qa.qualityManaged, true);
   state.ph = 3;
+  planBeforeCommission(state,'improvement');
   assert.equal(commissionUpdate('patch'), true);
   assert.equal(state.jobs['u:1'].qualityManaged, true);
   assert.equal(improve('gameplay'), true);

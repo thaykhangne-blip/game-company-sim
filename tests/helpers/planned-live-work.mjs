@@ -36,7 +36,9 @@ function enablePostQABanners(state) {
     designGroup: 'update:patch', releaseManaged: true };
   state.jobs[key] = job;
   assert.equal(completeReleaseContent(state, key, job), true);
-  const plan = planBeforeCommission(state, 'patch');
+  const plan = planBeforeCommission(state, 'feature');
+  // Banner integration belongs to a feature-series version; minor hotfixes
+  // intentionally cannot contain banners.
   const saved = saveReleasePlan(state, { name: plan.name, notes: '',
     contentKeys: [key] }, plan.id);
   assert.equal(saved.ok, true, saved.error);

@@ -169,6 +169,11 @@ function selectedCharacterBannerTier() {
   // Keep Standard as the default for older direct-commission/test flows.
   return $('input[name=r-banner-tier]:checked')?.value ?? 'standard';
 }
+function selectedWeaponBannerTier() {
+  // Standalone premium weapons can be explicitly marked for limited banners.
+  // Old saves and direct commissions default to Standard.
+  return $('input[name=r-weapon-tier]:checked')?.value ?? 'standard';
+}
 function rosterQuote(type) {
   if (rosterDraftSession?.edit && rosterDraftSession.type === type)
     return rosterReconfigurationQuote();
@@ -673,7 +678,16 @@ function addItem(type, editing = null) {
     field('name', weapon ? 'Weapon name' : 'Hero name',
       '<input id="rn" maxlength="40" value="' + esc(isEditing ? item.n : nm()) +
       '"' + scopeLocked + '>') +
-    (weapon ? '' : '<div class="config-field">' +
+    (weapon ? '<div class="config-field">' +
+      '<span id="r-weapon-tier-label" class="roster-tier-label">Banner classification</span>' +
+      '<div class="roster-tier-picker" role="radiogroup" aria-labelledby="r-weapon-tier-label">' +
+      ['standard','limited'].map(entry => '<label class="roster-tier-option is-' + entry + '">' +
+        '<input id="r-weapon-tier-' + entry + '" type="radio" name="r-weapon-tier" value="' +
+        entry + '"' + (entry === (isEditing ? item.weaponTier || 'standard' : 'standard') ?
+          ' checked' : '') + scopeLocked +
+        ' onchange="rosterQuote(\'' + type + '\')">' +
+        '<span>' + (entry === 'standard' ? 'Standard' : 'Limited') + '</span></label>').join('') +
+      '</div></div>' : '<div class="config-field">' +
       '<span id="r-banner-tier-label" class="roster-tier-label">Banner classification</span>' +
       '<div class="roster-tier-picker" role="radiogroup" aria-labelledby="r-banner-tier-label">' +
       CHARACTER_BANNER_TIERS.map(entry => '<label class="roster-tier-option is-' + entry.id + '">' +
@@ -761,7 +775,7 @@ function addItem(type, editing = null) {
 function commission(t) {
   if (typeof t !== 'string' || !Object.hasOwn(RO, t) || !runtime.S.g || runtime.S.ph < 1) return false;
   const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
-  if (!canCommissionForRelease(state)) {
+  if (!canCommissionForRelease(state,'roster')) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = state.ph === 2 ? 'New roster commissions are locked in post-production.' :
       'Create a new update in Live Operations → Overview before commissioning roster members.';
@@ -774,6 +788,7 @@ function commission(t) {
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
   const bannerTier = weapon ? null : selectedCharacterBannerTier();
+  const weaponTier = weapon ? selectedWeaponBannerTier() : null;
   const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
   const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
   const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
@@ -799,6 +814,8 @@ function commission(t) {
     error = 'Choose valid categories, a visual style and a production scope.';
   } else if (!weapon && !validCharacterBannerTier(bannerTier)) {
     error = 'Choose Standard, Limited or Special for this character.';
+  } else if (weapon && !['standard','limited'].includes(weaponTier)) {
+    error = 'Choose Standard or Limited for this weapon.';
   } else if (variantSelected && !baseCharacter) {
     error = 'Choose a character that has already been released.';
   } else if (!name || name.length > 40 || lore.length > 300 ||
@@ -836,6 +853,7 @@ function commission(t) {
     e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
+    ...(weapon ? { weaponTier } : {}),
     ...(!weapon ? { characterOrigin: variantSelected ? 'variant' : 'original', bannerTier,
       ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
@@ -845,7 +863,8 @@ function commission(t) {
     n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
     type: item.type, style: paired.style, lore: paired.lore, ...paired.quote,
     need: paired.plan.job.need, productionCost: paired.total,
-    signatureCharacterId: item.id
+    signatureCharacterId: item.id,
+    weaponTier: bannerTier === 'standard' ? 'standard' : 'limited'
   } : null;
   const job = planned ? planned.job : createRosterJob(item);
   job.qualityManaged = true;

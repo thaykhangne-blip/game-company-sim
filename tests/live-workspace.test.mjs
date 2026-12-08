@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('nine Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
+    ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['promotions', 'Promotion'],
     ['banners', 'Banners']
   ]);

@@ -781,8 +781,11 @@ test('character creation saves the selected banner tag without changing rarity o
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.items[0].bannerTier, 'special');
   addItem('5w');
-  assert.doesNotMatch(container.innerHTML, /class="roster-tier-picker"/,
-    'weapon commissions do not take character tags');
+  assert.match(container.innerHTML,/aria-labelledby="r-weapon-tier-label"/);
+  assert.match(container.innerHTML,/id="r-weapon-tier-limited"/,
+    'weapon commissions now have their own Limited classification');
+  assert.doesNotMatch(container.innerHTML,/id="r-banner-tier-special"/,
+    'weapons keep distinct classification from character-only Special tags');
 });
 
 test('Reconfigure opens the prefilled Create Character modal, not the legacy stage-only editor', t => {

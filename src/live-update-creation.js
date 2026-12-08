@@ -10,18 +10,18 @@ import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadlin
 // are commissioned separately and assigned to its package before QA.
 function newLiveUpdateOptions(state) {
   return [
-    { id: 'hotfix', name: 'Small hotfix', description: 'Bug fixes, maintenance and smaller changes.',
+    { id: 'hotfix', name: 'Minor bugfix', description: 'Bug fixing and quality patches only.',
       version: nextVersion(state, 'patch') },
-    { id: 'major', name: 'Major update', description: 'New features, roster, story and events.',
+    { id: 'major', name: 'Content update', description: 'New features, roster, story and events.',
       version: nextVersion(state, 'event') }
   ];
 }
 
 function newLiveVersionOptions(state) {
   return [
-    { id: 'minor', name: 'Next feature version', version: nextVersion(state, 'event'),
+    { id: 'minor', name: 'Feature-series update', version: nextVersion(state, 'event'),
       description: 'Continue the current version series with new content.' },
-    { id: 'major', name: 'Next major version', version: nextVersion(state, 'major'),
+    { id: 'major', name: 'Major version (2.0 / 3.0)', version: nextVersion(state, 'major'),
       description: 'Jump to the next major version and start a new series.' }
   ];
 }

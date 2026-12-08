@@ -14,13 +14,14 @@ import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
+import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
+const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
@@ -32,7 +33,7 @@ function liveAlerts(state) {
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Publish a quality patch to repair the backlog.', route: 'features', priority: 'attention' });
+    detail: 'Neglected bugs compound dissatisfaction. Schedule repairs in Bug Fixing.', route: 'bugfix', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
     route: 'banners', priority: 'attention' });
@@ -270,7 +271,7 @@ function eventWorkspace(state) {
         (update.commissionPlanId === active.id ||
           active.contentKeys?.includes('u:' + update.id));
     });
-  const canCommission = canCommissionForRelease(state);
+  const canCommission = canCommissionForRelease(state,'event');
   const drawer = prelaunch ? (canCommission ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
@@ -300,7 +301,7 @@ function liveContentWorkspace(state, category) {
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
   const title = isEvent ? 'Events' : isCosmetic ? 'Cosmetics' : 'New Features';
   const action = isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'feature';
-  const canCommission = canCommissionForRelease(state);
+  const canCommission = canCommissionForRelease(state,action);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
     (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
@@ -350,7 +351,7 @@ function liveImprovementsScreen(state) {
         '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
         (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
-          (!canCommissionForRelease(state) || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
+          (!canCommissionForRelease(state,'improvement') || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
         (job ? '<p class="mu">Manage stages in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';
@@ -369,7 +370,7 @@ function openLiveProject(action, id = 0, type = '') {
   };
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'qa'].includes(category)) return false;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'qa', 'bugfix'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
@@ -446,6 +447,7 @@ function liveScreen() {
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
+    selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'promotions' ? livePromotionsScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :

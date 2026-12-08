@@ -724,15 +724,15 @@ try {
   assert.equal(await evaluate('document.querySelector("#new-live-major-version-preview").textContent'), 'v2.0.0');
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event"; window.mc(0)');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
-    'document.querySelectorAll("[data-live-readiness]").length === 6'),
-    'Release Planner with six readiness rings');
+    'document.querySelectorAll("[data-live-readiness]").length === 7'),
+    'Release Planner with seven readiness rings');
   const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-header h2"),' +
     ' readiness: !!document.querySelector("#live-releases .live-release-readiness"),' +
     ' planCards: document.querySelectorAll("#live-releases .release-plan-grid .release-plan-card").length })');
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
-  assert.equal(summaryRemoved.readiness, true, 'the six-circle readiness board is preserved');
+  assert.equal(summaryRemoved.readiness, true, 'the seven-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
     ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "Release Planner")?.querySelector(".pending-design-mark")?.textContent,' +
@@ -742,10 +742,10 @@ try {
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
-  assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
+  assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Bug Fixing','Features','Roster',
     'Improvements','Cosmetics','Events','Promotion','Banners']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
-  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa']);
+  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa','bugfix']);
   assert.equal(readinessUi.releaseWarning, '!',
     'newly drafted release requires packaging content and shows a red subtab warning');
   assert.match(readinessUi.version, /v2.0.0/);
@@ -755,7 +755,7 @@ try {
   assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
     'release readiness scroll stays within mobile viewport');
 
-  // Regression: the six production readiness cards must share one row at
+  // Regression: the seven production readiness cards must share one row at
   // desktop widths, instead of wrapping the Release QA ring underneath.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -773,17 +773,17 @@ try {
       overflow: document.documentElement.scrollWidth > innerWidth + 2
     };
   })()`);
-  assert.equal(desktopReadiness.cards, 6, 'all six readiness cards are present');
-  assert.equal(desktopReadiness.columns, 6, 'desktop grid has six equal-width columns');
-  assert.equal(desktopReadiness.rows, 1, 'Release QA stays beside the other five cards');
+  assert.equal(desktopReadiness.cards, 7, 'all seven readiness cards are present');
+  assert.equal(desktopReadiness.columns, 7, 'desktop grid has seven equal-width columns');
+  assert.equal(desktopReadiness.rows, 1, 'all seven readiness cards share a row');
   assert.equal(desktopReadiness.inside, true, 'all cards fit within their grid container');
-  assert.equal(desktopReadiness.overflow, false, 'six columns do not widen the page');
+  assert.equal(desktopReadiness.overflow, false, 'seven columns do not widen the page');
   const readinessScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/desktop-release-readiness.png',
     Buffer.from(readinessScreenshot.data, 'base64'));
 
-  // Small screens remain responsive and keep the same six clickable cards.
+  // Small screens remain responsive and keep the same seven clickable cards.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const mobileReadiness = await evaluate(`(() => {
@@ -793,7 +793,7 @@ try {
       overflow: document.documentElement.scrollWidth > innerWidth + 2 };
   })()`);
   assert.equal(mobileReadiness.columns, 2, 'readiness cards use two columns on phones');
-  assert.equal(mobileReadiness.cards, 6);
+  assert.equal(mobileReadiness.cards, 7);
   assert.equal(mobileReadiness.overflow, false);
   await evaluate('document.querySelector("[data-live-readiness=events]").click()');
   assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
@@ -843,8 +843,10 @@ try {
   })()`);
   assert.ok(overhaul.featureGroups >= 5, 'Features displays organized groups');
   assert.equal(overhaul.featureTables, overhaul.featureGroups, 'each group has a real table');
-  assert.deepEqual(overhaul.recurringRows,['patch','chapter'],
-    'patch and chapter are the only recurring Feature catalog entries');
+  assert.ok(overhaul.recurringRows.includes('patch') && overhaul.recurringRows.includes('chapter'),
+    'legacy recurring patch and chapter are still available');
+  assert.equal(overhaul.recurringRows.filter(type=>type==='feature').length,8,
+    'eight new recurring gacha content packages are shown');
   assert.equal(overhaul.obsoleteFeatureDrawer,false,
     'the old Feature commission-content box has been removed');
   assert.equal(overhaul.calendar, true, 'Events displays a weekly calendar');

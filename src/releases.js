@@ -161,8 +161,11 @@ function recordPlayerReview(state, options = {}) {
 function recordReleaseReviews(state, release) {
   const mood = clamp(number(state.sat, 60), 0, 100);
   const middle = clamp(Math.round(1 + mood / 25), 1, 5);
-  const scores = [middle, clamp(middle + (release.id % 2 ? 1 : -1), 1, 5),
-    clamp(middle + (release.id % 3 === 0 ? -1 : 0), 1, 5)];
+  const reviewPenalty=Number.isSafeInteger(release.reviewPenalty)?
+    clamp(Math.ceil(release.reviewPenalty/8),0,2):0;
+  const scores = [clamp(middle-reviewPenalty,1,5),
+    clamp(middle + (release.id % 2 ? 1 : -1)-reviewPenalty,1,5),
+    clamp(middle + (release.id % 3 === 0 ? -1 : 0)-reviewPenalty,1,5)];
   const notes = scores.map((rating, index) =>
     reviewText(state, rating, release.key + ':' + index));
   return scores.map((rating, index) => recordPlayerReview(state, {
@@ -188,6 +191,11 @@ function recordRelease(state, options = {}) {
   const increment = bundled && ['hotfix', 'major'].includes(options.updateKind) ?
     options.updateKind === 'hotfix' ? 'patch' : options.versionBump === 'major' ? 'major' : 'event' : type;
   const release = { id: ++state.releaseId, key, version: nextVersion(state, increment), type,
+    ...(bundled&&Array.isArray(options.fixedIssueIds)?{fixedIssueIds:[...options.fixedIssueIds]}:{}),
+    ...(bundled&&Number.isSafeInteger(options.majorFeatureCount)?
+      {majorFeatureCount:options.majorFeatureCount}:{}),
+    ...(bundled&&Number.isSafeInteger(options.reviewPenalty)?
+      {reviewPenalty:options.reviewPenalty}:{}),
     ...(bundled && ['hotfix', 'major'].includes(options.updateKind) ? { updateKind: options.updateKind } : {}),
     ...(bundled && options.updateKind === 'major' ? { versionBump: options.versionBump === 'major' ? 'major' : 'minor' } : {}),
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,

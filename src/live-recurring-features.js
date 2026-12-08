@@ -1,12 +1,12 @@
 // Quality patches and story chapters are repeatable content, unlike permanent
 // feature unlocks. A new commission belongs to one named release cycle.
-const RECURRING_FEATURE_TYPES = Object.freeze(['patch','chapter']);
+const RECURRING_FEATURE_TYPES = Object.freeze(['patch','chapter','feature']);
 
-function recurringCommissionsInPlan(state, type, plan) {
+function recurringCommissionsInPlan(state, type, plan, featureId = null) {
   if (!plan || !RECURRING_FEATURE_TYPES.includes(type)) return [];
   const keys = Array.isArray(plan.contentKeys) ? plan.contentKeys : [];
   return (state?.updates || []).filter(update => {
-    if (update.type !== type) return false;
+    if (update.type !== type || (featureId && update.featureId !== featureId)) return false;
     const key = 'u:' + update.id;
     if (update.commissionPlanId === plan.id || keys.includes(key)) return true;
     // Older saves didn't bind patch/chapter commissions to a draft. Preserve

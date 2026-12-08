@@ -45,7 +45,9 @@ function validPack(pack, requireName) {
     integer(pack.units) && pack.units >= 1 && pack.units <= MAX_PACK_UNITS &&
     typeof pack.enabled === 'boolean' &&
     (pack.source === undefined || pack.source === 'live') &&
-    (pack.source === 'live' ? pack.id.startsWith('custom-') && validPackRewards(pack.rewards) : pack.rewards === undefined);
+    (pack.source === 'live' ? pack.id.startsWith('custom-') && validPackRewards(pack.rewards) &&
+      (pack.createdPlanId===undefined || Number.isSafeInteger(pack.createdPlanId) && pack.createdPlanId>0) :
+      pack.rewards===undefined && pack.createdPlanId===undefined);
 }
 function validEconomyPacksState(state) {
   const config = state?.economyPacks;

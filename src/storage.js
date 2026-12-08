@@ -110,7 +110,9 @@ function validCoreState(state) {
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
       optional(item.researchSnapshot, validResearchProductionSnapshot) && validOrigin(item) &&
-      optional(item.bannerTier, value => item.t?.[1] === 'c' && validCharacterBannerTier(value)))) return false;
+      optional(item.bannerTier, value => item.t?.[1] === 'c' && validCharacterBannerTier(value)) &&
+      optional(item.weaponTier, value => item.t?.[1] === 'w' &&
+        ['standard','limited'].includes(value)))) return false;
   if (!validSignatureWeapons(state) || !state.bans.every(validBanner) ||
       !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state) ||
       !validFinanceState(state) || !validMarketState(state) || !validLiveHealth(state)) return false;

@@ -36,7 +36,7 @@ function jobForKey(state,key) {
   return state?.jobs?.[key] || null;
 }
 function contentWorkload(state,plan) {
-  if (!Array.isArray(plan?.contentKeys) || !plan.contentKeys.length) return null;
+  if (!Array.isArray(plan?.contentKeys) || !plan.contentKeys.length && !plan?.bugFixIds?.length) return null;
   const workload=Object.fromEntries(ROLES.map(role=>[role,0]));
   let matched=0;
   for(const key of plan.contentKeys){
@@ -45,15 +45,22 @@ function contentWorkload(state,plan) {
     matched++;
     assignWork(workload,job);
   }
-  return matched===plan.contentKeys.length?workload:null;
+  for(const id of plan.bugFixIds||[]){
+    const job=state.jobs?.['bugfix:'+id];
+    if(!job)continue;
+    matched++;
+    assignWork(workload,job);
+  }
+  return matched===plan.contentKeys.length+(plan.bugFixIds?.length||0)?workload:null;
 }
 function currentWorkload(state,plan) {
   const backlog=Object.fromEntries(ROLES.map(role=>[role,0]));
-  const selected=new Set((plan?.contentKeys || []).flatMap(key=>{
+  const selected=new Set([...(plan?.bugFixIds||[]).map(id=>'bugfix:'+id),
+    ...(plan?.contentKeys || []).flatMap(key=>{
     const keys=[key];if(key.startsWith('improvement:'))for(const [id,job] of Object.entries(state?.jobs||{})){
       if(job?.releaseKey===key)keys.push(id);
     }return keys;
-  }));
+  })]);
   for(const [id,job] of Object.entries(state?.jobs || {})){
     if(selected.has(id)||id.startsWith('releaseqa:') && job.planId===plan?.id)continue;
     assignWork(backlog,job,true);
@@ -70,7 +77,7 @@ function productionWindow(state,kind='major',plan=null) {
   const byRole=Object.fromEntries(ROLES.map(role=>[role,
     round(((workload[role]||0) + .6 * backlog[role]) / effective[role])]));
   const missing=ROLES.filter(role=>workload[role]>0&&capacity[role]<=0).length;
-  const testing=(8+2*Math.max(1,plan?.contentKeys?.length||2))/effective.eng;
+  const testing=(8+2*Math.max(1,(plan?.contentKeys?.length||0)+(plan?.bugFixIds?.length||0)||2))/effective.eng;
   const weeks=clamp(Math.ceil(Math.max(...Object.values(byRole)) +
     testing*1.1 + 1.5 + missing*1.4),MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS);
   return { weeks, byRole, backlog, capacity, workload, missingRoles:missing, testingWeeks:round(testing) };

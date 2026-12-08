@@ -1,6 +1,7 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness } from './release-planning.js';
+import { reportedBugList } from './live-bugfixes.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -16,7 +17,9 @@ const CATEGORY = [
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
-    detail: 'Test the combined package before release' }
+    detail: 'Test the combined package before release' },
+  { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
+    detail: 'Fix player-reported technical problems' },
 ];
 
 const safe = value => Number.isFinite(value) ? value : 0;
@@ -37,6 +40,13 @@ function liveProjectReadiness(state) {
     status: 'No active work', count: 0, pending: 0 }));
   const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
   if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
+  const issues=reportedBugList(state).filter(issue=>issue.observed);
+  for(const issue of issues)groups.bugfix.push({
+    key:'bugfix:'+issue.id,name:issue.title,category:'bugfix',id:issue.id,type:'bugfix',
+    percent:issue.work?Math.min(100,Math.round(issue.progress/issue.work*100)):0,
+    status:issue.ready?'Ready for QA':issue.planId?'In progress':'Awaiting assignment',
+    pending:issue.priority==='Critical'&&!issue.planId
+  });
   for (const update of state.updates || []) {
     // Pre-launch event commissions belong to the original game, not the
     // next release package's Production Readiness ring.
@@ -104,6 +114,9 @@ function liveAttentionTabs(state) {
     if (tile.pending) add(tile.id, tile.pending + ' production stage' +
       (tile.pending === 1 ? '' : 's') + ' awaiting design approval');
   }
+  if(reportedBugList(state).some(issue=>issue.observed &&
+      ['Critical','High'].includes(issue.priority)&&!issue.planId))
+    add('bugfix','High-priority player reports await repairs');
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
     const readiness = releaseReadiness(state, plan);
@@ -112,6 +125,10 @@ function liveAttentionTabs(state) {
       add('releases', name + ': select content for the release package');
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
+    if(readiness.bugIds?.length&&!readiness.bugsReady)
+      add('bugfix',name+': complete selected bug fixes');
+    if(readiness.majorScope?.required&&!readiness.scopeReady)
+      add('releases',name+': major-version content checklist incomplete');
     if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {

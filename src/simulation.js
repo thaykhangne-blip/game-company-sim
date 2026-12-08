@@ -300,20 +300,19 @@ function commissionUpdate(type, featureId, targetId = null) {
   const target = preset?.target ? runtime.S.items?.find(item =>
     item.id === Number(targetId) && Number.isSafeInteger(item.id) && item.done &&
     !item.releasePending && item.t?.endsWith(preset.target === 'character' ? 'c' : 'w')) : null;
-  const quote = update ? researchProductionQuote(runtime.S, type, developmentCost(runtime.S, preset?.cost ?? update.cost),
-    preset?.need ?? update.need) : null;
+  const quote = update ? researchProductionQuote(runtime.S,type,
+    developmentCost(runtime.S,preset?.cost ?? feature?.cost ?? update.cost),
+    preset?.need ?? feature?.need ?? update.need) : null;
   const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
   if (!update || runtime.S.ph !== 3 && !launchEvent)
     error = 'Updates become available after the game goes live.';
-  else if (!canCommissionForRelease(runtime.S)) error = runtime.S.ph === 2 ?
+  else if (!canCommissionForRelease(runtime.S,type)) error = runtime.S.ph === 2 ?
     'New event commissions are locked in post-production. Schedule existing events instead.' :
     'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
-  else if (type === 'feature' && feature.recurring)
-    error = 'Recurring patches and chapters must use their dedicated production pipeline.';
   else if (type === 'event' && !preset && launchEvent) error = 'Choose a launch event format.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
   else if (type === 'event' && preset?.category === 'flagship' &&
@@ -326,7 +325,8 @@ function commissionUpdate(type, featureId, targetId = null) {
     const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
     error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
   }
-  else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id)) {
+  else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id &&
+    (!feature.recurring || item.commissionPlanId === pendingReleasePlan(runtime.S)?.id))) {
     error = 'This feature is already in development or released.';
   } else if (!quote || runtime.S.cash < quote.cost) error = 'The studio cannot afford this update.';
   if (error) { runtime.S.ui.updateError = error; R(); return false; }
@@ -338,9 +338,9 @@ function commissionUpdate(type, featureId, targetId = null) {
   runtime.S.cash -= quote.cost;
   recordFinance(runtime.S,-quote.cost,'expense','Content development',
     launchEvent ? 'Pre-launch event production' : 'New live update development');
-  runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? update.bonus, done: false,
+  runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? feature?.bonus ?? update.bonus, done: false,
     researchSnapshot: { ...quote, sources: [...quote.sources] },
-    ...(RECURRING_FEATURE_TYPES.includes(type) ?
+    ...(runtime.S.ph===3 && (type==='patch'||type==='chapter'||feature?.recurring) ?
       { commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
     ...(feature ? { featureId: feature.id, description: feature.description } : {}),
     ...(preset ? { presetId: preset.id, description: preset.description } : {}),

@@ -50,7 +50,11 @@ function recordLiveRelease(state, release) {
     .sort((a, b) => b.severity - a.severity || a.introducedDay - b.introducedDay);
   const fixes = isPatch ? 2 + (release.type === 'patch' ? 2 : 1) :
     ['event', 'chapter', 'feature'].includes(release.type) ? 1 : 0;
-  const repaired = new Set(sorted.slice(0, fixes).map(issue => issue.id));
+  // Explicitly assigned bugfixes, never unrelated automatic repairs, for
+  // modern planned releases. Retain automatic repair for older/manual content.
+  const selected=Array.isArray(release.fixedIssueIds)?release.fixedIssueIds:null;
+  const repaired=new Set(selected===null?sorted.slice(0,fixes).map(issue=>issue.id):
+    selected.filter(id=>health.issues.some(issue=>issue.id===id)));
   health.issues = health.issues.filter(issue => !repaired.has(issue.id));
   const tech = clamp(finite(state.q?.tech) || 2, 0, 5);
   const lab = Math.min(3, finite(state.staff?.facilities?.qa));
