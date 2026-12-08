@@ -1,3 +1,4 @@
+import { helpTip } from './ui-help.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
@@ -121,14 +122,14 @@ function configureStage(key, index) {
 
 function stageReconfigurationSummary(quote) {
   if (!quote.revision) return '';
-  if (!quote.changed) return '<p class="mu">This is the approved configuration. Change a selection to reconfigure; unchanged selections add no charge or delay.</p>';
+  if (!quote.changed) return '';
   const extra = quote.reworkWork > 0 ?
     '<p class="bad"><b>Added rework: ' + amount(quote.reworkWork) + ' pts</b> · ' +
     (quote.estimatedWeeks == null ? 'one week of work for one specialist, once hired.' :
       'about ' + amount(quote.reworkWeeks) + ' extra week' + (quote.reworkWeeks === 1 ? '' : 's') +
       ' of work for the current team, before competing jobs.') + '</p>' +
-    '<p class="mu">Progress already earned is preserved. A faster approach cannot remove the remaining work already committed to this started stage.</p>' :
-    '<p class="mu">Work has not started on this stage, so this revision adds no rework delay.</p>';
+    '' :
+    '';
   return '<div class="design-forecast"><b>Reconfiguration impact</b>' + extra +
     (quote.estimatedWeeks == null ? '<p class="mu">Hire the required production specialist to estimate remaining time.</p>' :
       '<p class="mu">Estimated remaining stage time: ' + quote.estimatedWeeks + ' week' + (quote.estimatedWeeks === 1 ? '' : 's') +
