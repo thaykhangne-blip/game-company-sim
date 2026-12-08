@@ -2,10 +2,10 @@
 // feature unlocks. A new commission belongs to one named release cycle.
 const RECURRING_FEATURE_TYPES = Object.freeze(['patch','chapter']);
 
-function recurringCommissionInPlan(state, type, plan) {
-  if (!plan || !RECURRING_FEATURE_TYPES.includes(type)) return null;
+function recurringCommissionsInPlan(state, type, plan) {
+  if (!plan || !RECURRING_FEATURE_TYPES.includes(type)) return [];
   const keys = Array.isArray(plan.contentKeys) ? plan.contentKeys : [];
-  return (state?.updates || []).find(update => {
+  return (state?.updates || []).filter(update => {
     if (update.type !== type) return false;
     const key = 'u:' + update.id;
     if (update.commissionPlanId === plan.id || keys.includes(key)) return true;
@@ -17,7 +17,9 @@ function recurringCommissionInPlan(state, type, plan) {
         !state.releaseContent[key].publishedPlanId) &&
       !(state.releasePlans || []).some(other =>
         other.id !== plan.id && (other.contentKeys || []).includes(key));
-  }) || null;
+  });
 }
+const recurringCommissionInPlan = (state,type,plan) =>
+  recurringCommissionsInPlan(state,type,plan)[0] || null;
 
-export { RECURRING_FEATURE_TYPES, recurringCommissionInPlan };
+export { RECURRING_FEATURE_TYPES, recurringCommissionInPlan, recurringCommissionsInPlan };
