@@ -1,4 +1,3 @@
-import { helpTip } from './ui-help.js';
 import { runtime } from './state.js';
 import { R, hud } from './ui.js';
 import { esc } from './utils.js';

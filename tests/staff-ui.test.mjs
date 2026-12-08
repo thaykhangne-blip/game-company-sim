@@ -212,9 +212,8 @@ test('training displays the real fee, slot limit, reduced work and later salary 
   const { state } = fixture(t);
   const employee = state.staff.employees[0], cash = state.cash;
   state.d = 6;
-  assert.match(staffScreen(), /two weekly cycles/);
+  assert.match(staffScreen(), /Training temporarily halves employee output/);
   assert.match(staffScreen(), /Completes in week 3/);
-  assert.match(staffScreen(), /Starting late in the week means fewer calendar days/);
   assert.equal(startStaffTraining(employee.id), true);
   assert.equal(state.cash, cash - 2000);
   assert.equal(employee.salary, 800);

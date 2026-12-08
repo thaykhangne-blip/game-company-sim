@@ -14,7 +14,6 @@ import {
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
-import { helpTip } from './ui-help.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
@@ -78,7 +77,7 @@ function planCard(plan) {
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
-      '<h4>Release setup ' + helpTip('Configure banners, release week and optional livestream after QA passes.') + ' <span class="ok">· QA passed</span></h4>' +
+      '<h4>Release setup ' + '' + ' <span class="ok">· QA passed</span></h4>' +
       '<fieldset class="config-frame release-banner-choice"><legend>Include banners with this release?</legend>' +
       '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
       '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
@@ -103,8 +102,8 @@ function planCard(plan) {
       '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
       '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
       ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
-      '<span><b>Developer livestream ' + helpTip('Optional. Charged at publication and boosts hype.') + '</b>' +
-      (stream.enabled ? '<small>' + $f(stream.cost) + ' · +' + stream.hype + ' hype</small>' : '') +
+      '<span><b>Developer livestream</b>' +
+      (stream.enabled ? '<small>' + $f(stream.cost) + ' · +' + stream.hype + ' hype · charged at release</small>' : '') +
       '</span></label></div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
@@ -272,7 +271,7 @@ function openReleaseSchedule(id) {
     '<fieldset class="config-frame"><legend>Publication mode</legend>' +
     '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
     (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
-    '<small>' + helpTip('Publishes automatically on the chosen week when QA, content, banner choices and funds are ready. Retries if blocked.') + '</small></span></label></fieldset>' +
+    '<small>Publishes once release requirements are met.</small></span></label></fieldset>' +
     '' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
   modal('Schedule release', body, [['Save release week', session.submit], ['Cancel', () => {
