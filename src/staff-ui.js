@@ -30,7 +30,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu">Core production begins at 4 work points per person per week, +15% per skill level. Live update sprints run 2.8× faster at baseline, with extra team-size and skill synergy. Training halves individual output.</p>' +
+    '<p class="mu">Core production begins at 4 work points per person per week; each skill level adds 15%. Live update sprints run 2.8× faster at baseline, with extra team-size and skill synergy. Training halves individual output.</p>' +
     '<p class="mu">Training takes two weekly cycles. Starting late in the week means fewer calendar days.</p>' +
     '<p class="mu">Server costs are tracked separately.</p>' + notices(state) + '</section>';
 }
