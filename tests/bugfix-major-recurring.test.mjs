@@ -110,7 +110,7 @@ test('major-version checklist requires complete cross-discipline content and pro
   for(let i=0;i<4;i++){
     const id=i+50,character=i<2;
     state.items.push({id,n:'Roster '+id,t:character?'5c':'5w',r:5,done:0,
-      ...(character?{bannerTier:'limited'}:{})});
+      ...(character?{bannerTier:'limited'}:{weaponTier:'limited'})});
     state.jobs['r:'+id]={itemId:id,need:10,prog:0,roles:['eng'],releaseManaged:true};
     keys.push('r:'+id);
   }
@@ -135,6 +135,18 @@ test('major-version checklist requires complete cross-discipline content and pro
   assert.equal(releaseReadiness(state,plan).scopeReady,true);
   assert.equal(load(JSON.stringify(state)),true);
 });
+test('major series counts explicitly Limited weapons, not ordinary five-star ones', t => {
+  const {state}=gameFixture(t,3);
+  state.items=[{id:1,t:'5w',r:5,n:'Standard weapon',weaponTier:'standard'},
+    {id:2,t:'5w',r:5,n:'Limited weapon',weaponTier:'limited'}];
+  const plan={id:1,updateKind:'major',versionBump:'major',
+    contentKeys:['r:1','r:2']};
+  assert.equal(majorScopeStatus(state,plan).counts.limitedWeapons,1);
+  assert.equal(load(JSON.stringify(state)),true);
+  const migrated=runtime.S.items.find(item=>item.id===2);
+  assert.equal(migrated.weaponTier,'limited');
+});
+
 test('major review and satisfaction outcomes penalize thinner feature lineups', t => {
   const {state}=gameFixture(t,3);
   const base={id:1,version:'2.0.0',type:'feature',satisfaction:75};

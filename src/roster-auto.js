@@ -112,7 +112,7 @@ function autoCommissionRosterModel(state, request = 'auto', random = Math.random
     n:draft.name, pw:0, done:0, element, role, type:weaponType,
     style:draft.style, lore:draft.lore, appeal:0, complexity:0,
     features:[], cost:quoted.spec.cost, need:quoted.spec.need,
-    ...(!weapon ? { characterOrigin:'original', bannerTier:'standard' } : {}),
+    ...(!weapon ? { characterOrigin:'original', bannerTier:'standard' } : { weaponTier:'standard' }),
     productionCost:quoted.cost
   };
   const planned = quoteRosterCommissionPlan(item,quoted.choices,state);

@@ -29,9 +29,9 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
       if(!item)continue;
       if(item.t?.endsWith('c')&&['limited','special'].includes(item.bannerTier))
         counts.limitedCharacters++;
-      // Existing weapon configuration has no banner classification. Count
-      // newly packaged five-star weapons as premium limited-banner options.
-      if(item.t==='5w')counts.limitedWeapons++;
+      // Limited weapons must actually be marked for timed weapon banners.
+      // Imported weapons without a classification remain Standard.
+      if(item.t==='5w'&&item.weaponTier==='limited')counts.limitedWeapons++;
     }
   }
   // The promotional component is owned by the update plan, not historical
