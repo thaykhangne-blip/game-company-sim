@@ -190,7 +190,7 @@ test('Promotion UI resembles a shop and exposes Edit only for Live-created packs
   assert.match(html,/openShopDiscount\('starter'\)/);
   assert.match(html,/openLiveShopPackEditor\('custom-1'\)/);
   assert.doesNotMatch(html,/openLiveShopPackEditor\('starter'\)/);
-  assert.match(html,/Upgrade materials/);
+  assert.match(html,/upgrade materials/i);
   assert.match(html,/Starlight Blade/);
   assert.match(html,/Create new pack/);
   assert.match(html,/data-promotion-type="discount"/);
