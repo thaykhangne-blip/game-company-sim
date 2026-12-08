@@ -6,11 +6,27 @@ const currentWeek = state => Math.floor(Math.max(0, Number.isFinite(state?.d) ? 
 const positive = number => Number.isSafeInteger(number) && number > 0;
 const plans = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const isEvent = update => update?.type === 'event';
+const isLaunchEvent = update => isEvent(update) && update.launchEvent === true;
+// Launch-scoped content uses a virtual release, not a persistent post-launch
+// release plan: id 0 is never a valid Live Operations plan identifier.
+function launchEventPlan(state) {
+  if (!state || ![1,2,3].includes(state.ph)) return null;
+  const published = state.ph === 3;
+  return { id:0, name:'Initial launch', status: published ? 'published' : 'draft',
+    targetWeek:positive(state.lw) ? state.lw : null,
+    ...(published ? { publishedWeek: state.launchPublishedWeek || state.lw || currentWeek(state) } : {}),
+    contentKeys:(state.updates || []).filter(isLaunchEvent).map(update => 'u:' + update.id) };
+}
+function eventPlanningPlan(state) {
+  if (state?.ph !== 3) return launchEventPlan(state);
+  return plans(state).find(plan => ['draft','qa','ready'].includes(plan.status)) || null;
+}
 const eventCategory = update => update?.eventCategory === 'flagship' ||
   getEventPreset(update?.presetId)?.category === 'flagship' ? 'flagship' : 'general';
 const eventDuration = update => eventCategory(update) === 'flagship' ? 4 : 2;
 function eventOwner(state, update) {
   if (!isEvent(update)) return null;
+  if (isLaunchEvent(update)) return launchEventPlan(state);
   // Package ownership wins over the original commission plan. This also lets
   // an unfinished legacy commission be reassigned after cancelling a draft.
   return plans(state).find(plan => plan.status !== 'cancelled' &&
@@ -32,17 +48,24 @@ function eventSchedule(state, updateId) {
   const { update, plan } = row;
   // If a version is delayed, its events shift with the actual publication
   // rather than silently running before the content becomes available.
-  const start = positive(update.eventStartWeek)
+  const base = positive(update.eventStartWeek)
     ? Math.max(update.eventStartWeek,plan.targetWeek || 0,plan.publishedWeek || 0)
     : plan.status === 'published' ? plan.publishedWeek || update.completed || null : null;
+  // Incomplete launch events become playable only once their stage QA passes.
+  // When development runs late, move their full duration forward.
+  const start = isLaunchEvent(update) && positive(base) && update.done ?
+    Math.max(base,update.completed || 0) : base;
   const min = Math.max(currentWeek(state), plan.targetWeek || 0,
     plan.status === 'published' ? plan.publishedWeek || 0 : 0);
-  const locked = plan.status === 'published' && positive(start) && currentWeek(state) >= start;
+  const locked = plan.status === 'published' && positive(start) &&
+    currentWeek(state) >= start && (!isLaunchEvent(update) || !!update.done);
   return { ok: true, ...row, start, min, locked };
 }
 function setEventWeek(state, updateId, week) {
   const row = eventSchedule(state, updateId);
-  if (state?.ph !== 3 || !row.ok) return { ok: false, error: row.error || 'Live event scheduling starts after launch.' };
+  if (!row.ok) return { ok:false, error:row.error || 'Event not found.' };
+  if (isLaunchEvent(row.update) ? ![1,2,3].includes(state?.ph) : state?.ph !== 3)
+    return { ok:false, error:'Event scheduling is unavailable in this phase.' };
   if (!['draft','qa','ready','published'].includes(row.plan.status) || row.locked)
     return { ok: false, error: 'An event already underway cannot be rescheduled.' };
   if (!positive(week) || week < row.min || week > currentWeek(state) + MAX_SCHEDULE_AHEAD)
@@ -52,7 +75,9 @@ function setEventWeek(state, updateId, week) {
 }
 function clearEventWeek(state, updateId) {
   const row = eventSchedule(state, updateId);
-  if (state?.ph !== 3 || !row.ok || row.locked) return { ok: false, error: 'This event cannot be moved.' };
+  if (!row.ok || row.locked ||
+      (isLaunchEvent(row.update) ? ![1,2,3].includes(state?.ph) : state?.ph !== 3))
+    return { ok: false, error: 'This event cannot be moved.' };
   delete row.update.eventStartWeek;
   return { ok: true };
 }
@@ -63,8 +88,9 @@ function validFlagshipPackage(state, planId, keys) {
     eventCategory(update) === 'flagship' && keys.includes('u:' + update.id)).length <= 1;
 }
 function proposeAdvisorEventSchedule(state, planId, skill) {
-  if (!positive(planId) || !positive(skill) || skill > 5) return null;
-  const plan = plans(state).find(plan => plan.id === planId && ['draft','qa','ready'].includes(plan.status));
+  if ((!positive(planId) && planId !== 0) || !positive(skill) || skill > 5) return null;
+  const plan = planId === 0 && [1,2].includes(state?.ph) ? launchEventPlan(state) :
+    plans(state).find(plan => plan.id === planId && ['draft','qa','ready'].includes(plan.status));
   if (!plan) return null;
   const rows = eventRows(state).filter(row => row.plan.id === planId && !eventSchedule(state,row.update.id).locked);
   if (!rows.length) return null;
@@ -101,12 +127,11 @@ function applyAdvisorEventSchedule(state, proposal) {
   return { ok: true, count: proposal.proposal.length };
 }
 function activeLiveEvents(state) {
+  if (state?.ph !== 3) return [];
   const week = currentWeek(state);
   return eventRows(state).filter(({ update, plan, duration }) => {
     if (!update.done || plan.status !== 'published') return false;
-    const start = positive(update.eventStartWeek)
-      ? Math.max(update.eventStartWeek,plan.publishedWeek || 0)
-      : plan.publishedWeek || update.completed;
+    const start = eventSchedule(state, update.id).start;
     return positive(start) && week >= start && week < start + duration;
   });
 }
@@ -117,14 +142,21 @@ function eventAcquisitionBonus(state) {
     total + (entry.category === 'flagship' ? .04 : .012), 0));
 }
 function validateEventCalendarState(state) {
+  if (state?.launchPublishedWeek != null &&
+      (!positive(state.launchPublishedWeek) || state.launchPublishedWeek > currentWeek(state))) return false;
   if (!Array.isArray(state?.updates)) return true;
-  return state.updates.every(update => !isEvent(update) ||
-    (!update.eventCategory || ['general','flagship'].includes(update.eventCategory)) &&
-    (update.eventStartWeek == null || positive(update.eventStartWeek) && update.eventStartWeek <= 1000000) &&
-    (update.commissionPlanId == null || positive(update.commissionPlanId))) &&
+  const launch = state.updates.filter(isLaunchEvent);
+  if (launch.filter(update => eventCategory(update) === 'flagship').length > 1) return false;
+  return state.updates.every(update =>
+    (update.launchEvent == null || update.launchEvent === true &&
+      isEvent(update) && update.commissionPlanId == null) &&
+    (!isEvent(update) ||
+      (!update.eventCategory || ['general','flagship'].includes(update.eventCategory)) &&
+      (update.eventStartWeek == null || positive(update.eventStartWeek) && update.eventStartWeek <= 1000000) &&
+      (update.commissionPlanId == null || positive(update.commissionPlanId)))) &&
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }
-export { CALENDAR_WEEKS, currentWeek, eventCategory, eventOwner, eventRows,
+export { CALENDAR_WEEKS, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
   assignedFlagships, eventSchedule, setEventWeek, clearEventWeek,
   validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
   activeLiveEvents, eventAcquisitionBonus, validateEventCalendarState };
