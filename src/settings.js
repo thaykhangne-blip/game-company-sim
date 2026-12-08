@@ -1,6 +1,6 @@
 import { runtime, init } from './state.js';
 import { $, esc } from './utils.js';
-import { save, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
+import { save, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
 import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
 
@@ -194,7 +194,10 @@ function confirmResetGame() {
       runtime.tab = 'dev';
       runtime.S.ui = { tab: 'dev', devTab: 'overview', socialTab: 'media' };
       setSaveDraft('');
-      save({ force: true, replace: true });
+      const persisted = saveResetGame();
+      settingsMessage(persisted ? 'Reset complete. A fresh game is saved and autosave is available.' :
+        'Reset could not be saved in browser storage. The original save is still protected. Export your data or check site storage permissions.', !persisted);
+      if (!persisted) runtime.tab = 'settings';
       R();
       hud();
     }]

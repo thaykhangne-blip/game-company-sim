@@ -187,6 +187,40 @@ function save(options = {}) {
   runtime.saveProtection = null;
   return true;
 }
+// Explicitly confirmed new-game resets are not recovery attempts. Retaining
+// the unreadable primary and last backup can exhaust localStorage quota and
+// keep the protection flag active even after the player has reset the game.
+// Do not use this for startup, autosave, or an implicit new-game creation.
+function saveResetGame() {
+  if (!runtime.S) return false;
+  const oldPrimary = readSaved(SAVE_KEY);
+  const oldBackup = readSaved(BACKUP_KEY);
+  const oldProtection = runtime.saveProtection;
+  let json;
+  try {
+    json = JSON.stringify(runtime.S);
+    // The old data has been explicitly discarded in the reset confirmation.
+    // Clearing first avoids a quota failure when a large old save must be
+    // duplicated into both the archive and the new primary save.
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(BACKUP_KEY);
+    localStorage.setItem(SAVE_KEY, json);
+    if (localStorage.getItem(SAVE_KEY) !== json) throw new Error('Save verification failed.');
+  } catch {
+    // The reset must never falsely claim success. Restore prior bytes when
+    // possible, and keep autosave blocked so no subsequent render overwrites
+    // the failed recovery.
+    try {
+      if (oldPrimary != null) localStorage.setItem(SAVE_KEY, oldPrimary);
+      if (oldBackup != null) localStorage.setItem(BACKUP_KEY, oldBackup);
+    } catch {}
+    runtime.saveProtection = oldProtection || { kind: 'unreadable' };
+    return false;
+  }
+  runtime.mem = null;
+  runtime.saveProtection = null;
+  return true;
+}
 // Use this entry point only at startup: unlike load(), it distinguishes a
 // missing save from an existing one that can no longer be read. A fallback
 // autosave is loaded read-only until the user explicitly accepts restoration.
@@ -258,5 +292,5 @@ function load(json) {
 // Keep the old entry point for saves/bookmarks while the controls live in Settings.
 function dataModal(){selectTab('settings')}
 
-export { save, load, startupLoad, loadSavedBackup, storedSaveText,
+export { save, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
   hasStoredBackup, recoveryStatus, dataModal };

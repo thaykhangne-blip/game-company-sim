@@ -23,7 +23,7 @@ function fresh(phase = 0) {
 function surfaces(t) {
   const originals = ['document', 'localStorage', 'matchMedia'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
   const runtimeBefore = { S: runtime.S, tab: runtime.tab, speed: runtime.speed, timer: runtime.timer,
-    modalOpen: runtime.modalOpen, MB: runtime.MB, mem: runtime.mem };
+    modalOpen: runtime.modalOpen, MB: runtime.MB, mem: runtime.mem, saveProtection: runtime.saveProtection };
   const fields = new Map(['#md', '#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint', '#settings-status']
     .map(key => [key, { innerHTML: '', textContent: '', hidden: false, style: {}, className: '' }]));
   fields.set('#settings-save', { value: '', focus() { this.focused = true; }, select() { this.selected = true; } });
@@ -36,7 +36,8 @@ function surfaces(t) {
   } });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
     getItem: key => stored.get(key) ?? null,
-    setItem: (key, value) => { stored.set(key, value); writes.push({ key, value }); }
+    setItem: (key, value) => { stored.set(key, value); writes.push({ key, value }); },
+    removeItem: key => stored.delete(key)
   } });
   Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: false }) });
   runtime.tab = 'settings';
