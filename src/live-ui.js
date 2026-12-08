@@ -271,7 +271,7 @@ function eventWorkspace(state) {
         (update.commissionPlanId === active.id ||
           active.contentKeys?.includes('u:' + update.id));
     });
-  const canCommission = canCommissionForRelease(state);
+  const canCommission = canCommissionForRelease(state,'event');
   const drawer = prelaunch ? (canCommission ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
@@ -301,7 +301,7 @@ function liveContentWorkspace(state, category) {
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
   const title = isEvent ? 'Events' : isCosmetic ? 'Cosmetics' : 'New Features';
   const action = isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'feature';
-  const canCommission = canCommissionForRelease(state);
+  const canCommission = canCommissionForRelease(state,action);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
     (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
@@ -351,7 +351,7 @@ function liveImprovementsScreen(state) {
         '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
         (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
-          (!canCommissionForRelease(state) || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
+          (!canCommissionForRelease(state,'improvement') || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
         (job ? '<p class="mu">Manage stages in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';

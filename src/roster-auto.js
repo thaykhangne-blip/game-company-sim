@@ -56,7 +56,7 @@ function quoteAutoRoster(state, type) {
     return { ok: false, error: 'New roster commissions are available only during production, not post-production.' };
   if (!KINDS.includes(type))
     return { ok: false, error: 'Choose a 4★ or 5★ character or weapon.' };
-  if (!canCommissionForRelease(state) || !canDevelopLive(state, type.endsWith('w') ? 'weapon' : 'character'))
+  if (!canCommissionForRelease(state,'roster') || !canDevelopLive(state, type.endsWith('w') ? 'weapon' : 'character'))
     return { ok: false, error: 'Roster commissioning is currently locked.' };
   if (profileFields(type).some(([key]) => !Array.isArray(state.framework?.[key]) ||
       !state.framework[key].length))

@@ -761,7 +761,7 @@ function addItem(type, editing = null) {
 function commission(t) {
   if (typeof t !== 'string' || !Object.hasOwn(RO, t) || !runtime.S.g || runtime.S.ph < 1) return false;
   const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
-  if (!canCommissionForRelease(state)) {
+  if (!canCommissionForRelease(state,'roster')) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = state.ph === 2 ? 'New roster commissions are locked in post-production.' :
       'Create a new update in Live Operations → Overview before commissioning roster members.';
