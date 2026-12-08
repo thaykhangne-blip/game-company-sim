@@ -1142,6 +1142,18 @@ try {
     ' bars: [...document.querySelectorAll("[data-motion-chart]")].length,' +
     ' firstKey: document.querySelector("[data-motion-axis=height]")?.dataset.motionChart }; })()');
   assert.equal(motionIntro.entered, true, 'changing pages triggers the gentle entrance');
+  const balanceOverview = await evaluate(`(() => {
+    const text=document.querySelector('[data-live-operations-health="true"]')?.textContent||'';
+    return {value:text.includes('Shop value'),fatigue:text.includes('Promotion fatigue'),
+      fee:text.includes('Distribution fees'),span:text.includes('in the last 24 weeks'),
+      pageWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+  })()`);
+  assert.equal(balanceOverview.value,true,'the shop-value signal appears in Live Overview');
+  assert.equal(balanceOverview.fatigue,true,'repeat-discount fatigue is visible');
+  assert.equal(balanceOverview.fee,true,'distribution fees are not hidden from players');
+  assert.equal(balanceOverview.span,true,'release fatigue names its recent scoring window');
+  assert.ok(balanceOverview.pageWidth<=balanceOverview.viewport+2,
+    'extra sustainability metrics do not create horizontal mobile overflow');
   assert.ok(motionIntro.bars >= 6, 'live charts expose player and revenue bars');
   assert.match(motionIntro.firstKey, /live:mau:week:/);
   await waitFor(() => evaluate('document.querySelector("[data-motion-axis=height]")?.style.height === "33%"'),
