@@ -48,6 +48,7 @@ function suggestedVariantName(state, character) {
 
 function frameworkEditor() {
   const state = runtime.S;
+  if (state.ph >= 2) return false;
   frameworkEditSession = null;
   if (!hasFramework(state)) { openFrameworkEditor(state); return; }
   modal('Reset roster to edit the framework?',
@@ -63,7 +64,7 @@ function frameworkEditor() {
 }
 
 function openFrameworkEditor(state) {
-  if (runtime.S !== state) return;
+  if (runtime.S !== state || state.ph >= 2) return false;
   const framework = state.framework || PACKAGES.custom;
   const session = { state, framework: state.framework, save: null };
   session.save = () => saveFramework();
@@ -101,6 +102,7 @@ function loadFrameworkPackage(key) {
 }
 function saveFramework() {
   const state = runtime.S, session = frameworkEditSession;
+  if (state.ph >= 2) return false;
   const authorized = session?.state === state && session.framework === state.framework && runtime.MB[0] === session.save;
   if (hasFramework(state) && !authorized) {
     frameworkEditor();
@@ -121,7 +123,7 @@ function saveFramework() {
   frameworkEditSession = null;
   R(); hud();
 }
-function frameworkCard(){const f=runtime.S.framework||{};return '<div class="c"><h3>Combat framework</h3><p class="mu">Choose which elements, battle roles and weapons exist in your game. You only need to do this once before creating heroes or weapons. Changing it later resets your roster after a warning.</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+'<button class="bt on" onclick="frameworkEditor()">'+(hasFramework(runtime.S)?'Edit framework':'Configure framework')+'</button><p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
+function frameworkCard(){const f=runtime.S.framework||{},locked=runtime.S.ph>=2;return '<div class="c"><h3>Combat framework</h3><p class="mu">'+(locked?'Framework locked after production.':'Choose elements, battle roles and weapon types. Editing an existing framework resets the roster.')+'</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+(locked?'<span class="research-status">Locked</span>':'<button class="bt on" onclick="frameworkEditor()">'+(hasFramework(runtime.S)?'Edit framework':'Configure framework')+'</button>')+'<p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
 function rosterSpecFrom(t, complexity, selectedFeatures) {
   const base = Object.hasOwn(RO, t) ? RO[t] : null;
   if (!base || ![0, 1, 2].includes(complexity) || !Array.isArray(selectedFeatures) ||
@@ -400,7 +402,7 @@ function activeRosterDraft(type, token) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !session || session.type !== type || session.state !== state ||
       session.framework !== state?.framework || !runtime.modalOpen || runtime.MB[0] !== session.submit ||
       (token !== undefined && String(token) !== session.token) || !state.g || state.ph < 1 ||
-      !frameworkReady(type[1] === 'w') || !canDevelopLive(state, type[1] === 'w' ? 'weapon' : 'character')) return null;
+      !canCommissionForRelease(state) || !frameworkReady(type[1] === 'w') || !canDevelopLive(state, type[1] === 'w' ? 'weapon' : 'character')) return null;
   const form = $('#roster-draft');
   if (form?.dataset?.rosterType !== type || form.dataset.rosterSession !== session.token) return null;
   const find = id => typeof form.querySelector === 'function' ? form.querySelector('#' + id) : $('#' + id);
@@ -528,6 +530,7 @@ function addItem(type, editing = null) {
       !canConfigureRoster(runtime.S, editing.itemId, editing.index) ||
       currentRosterStage(editing.job)?.index !== editing.index)) return;
   rosterDraftSession = null;
+  if (!isEditing && runtime.S.ph === 2) return false;
   if (!isEditing && !canCommissionForRelease(runtime.S)) {
     modal('Plan an update first',
       '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
@@ -760,7 +763,8 @@ function commission(t) {
   const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
   if (!canCommissionForRelease(state)) {
     const message = $('#roster-commission-error');
-    if (message) message.textContent = 'Create a new update in Live Operations → Overview before commissioning roster members.';
+    if (message) message.textContent = state.ph === 2 ? 'New roster commissions are locked in post-production.' :
+      'Create a new update in Live Operations → Overview before commissioning roster members.';
     return false;
   }
   if (!canDevelopLive(state, kind)) {

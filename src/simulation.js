@@ -310,7 +310,9 @@ function commissionUpdate(type, featureId, targetId = null) {
   const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
   if (!update || runtime.S.ph !== 3 && !launchEvent)
     error = 'Updates become available after the game goes live.';
-  else if (!canCommissionForRelease(runtime.S)) error = 'Create a new update in Live Operations → Overview before commissioning content.';
+  else if (!canCommissionForRelease(runtime.S)) error = runtime.S.ph === 2 ?
+    'New event commissions are locked in post-production. Schedule existing events instead.' :
+    'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';

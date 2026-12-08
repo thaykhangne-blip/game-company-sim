@@ -159,8 +159,8 @@ function feedModal(){selectTab('social')}
 function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
- else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x or 3x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. Complete the missing characters in Development → Roster.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':(!launchStandardBannerStatus(runtime.S).ready?'Schedule at least one Standard banner for launch in Development → Banners. Limited banners are optional.':'Launching in week '+runtime.S.lw+'. Your required Standard banner is ready.');
+ else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star launch characters before post-production; new commissions will lock.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x or 3x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Legacy launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. New commissions are locked in post-production.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':(!launchStandardBannerStatus(runtime.S).ready?'Schedule at least one Standard banner for launch in Development → Banners. Limited banners are optional.':'Launching in week '+runtime.S.lw+'. Your required Standard banner is ready.');
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Live Operations → Banners while a live development project is active.'}
  const decision=pendingDecision(runtime.S);
  if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
@@ -279,6 +279,7 @@ function autoCommissionRoster(request = 'auto') {
 }
 function rosterCtl(kind = null) {
   const state = runtime.S, live = state.ph === 3;
+  if (state.ph === 2) return '<p class="mu">New roster commissions are locked in post-production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state);
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   const notice = !canCommissionForRelease(state) ?
@@ -319,7 +320,10 @@ function rosterCtl(kind = null) {
   }).join('') + '</div>';
 }
 function rosterCreationPanel() {
-  const state = runtime.S, live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
+  const state = runtime.S;
+  if (state.ph === 2) return '<section class="c development-roster-create roster-scope-locked" data-post-production-scope="locked">' +
+    '<h3>Roster scope locked</h3><p class="mu">New characters and weapons can no longer be added. Review the finished roster and prepare launch banners.</p></section>';
+  const live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
   const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
   return '<section class="c development-roster-create roster-creation-shared">' +
     '<div class="workspace-header"><div><h3>Create roster</h3><p class="mu">' +
@@ -599,14 +603,14 @@ function readinessPreproduction() {
     '<button class="bt" onclick="selectTrainingTab(\'recruitment\')">Hire specialists</button></div></section>';
 }
 function readinessProduction() {
-  const state = runtime.S, ready = prodDone(), countReady = state.items.filter(item => item.done).length;
+  const state = runtime.S, ready = prodDone() && launchRosterReady(), countReady = state.items.filter(item => item.done).length;
   const launch = launchRosterStatus(state), rosterFinished = state.items.length > 0 &&
     countReady === state.items.length;
   const aspectReady = !Object.keys(state.jobs).some(key => key.startsWith('a:'));
   return '<section class="c dashboard-compact" data-overview-section="production-controls">' +
     '<div class="workspace-header"><div><h3>Production handoff</h3>' +
-    '<p class="mu">' + (ready ? 'All required production delivered. You can begin post-production.' :
-      'Finish every game aspect, the Gacha pipeline and all commissioned roster members.') +
+    '<p class="mu">' + (ready ? 'Production is ready. Entering post-production locks new content commissions.' :
+      'Finish game aspects, Gacha and the required 3 five-star and 5 four-star characters before post-production.') +
     '</p></div><span class="research-status">' + (ready ? 'Ready to advance' : 'Production in progress') +
     '</span></div><div class="readiness-check-grid">' +
     readinessCheck('Game aspects', aspectReady,

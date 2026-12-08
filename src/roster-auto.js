@@ -38,7 +38,7 @@ function leastRepresented(state, type, frameworkKey, field, random) {
 }
 
 function chooseAutoRosterType(state) {
-  if (!state || ![1, 2].includes(state.ph)) return null;
+  if (!state || state.ph !== 1) return null;
   const list = Array.isArray(state.items) ? state.items : [];
   const tally = key => list.filter(item => item.t === key).length;
   // Work toward the mandatory launch hero quota first, accounting for
@@ -52,8 +52,8 @@ function chooseAutoRosterType(state) {
 }
 
 function quoteAutoRoster(state, type) {
-  if (!state?.g || ![1, 2].includes(state.ph))
-    return { ok: false, error: 'Automatic Standard roster creation is available before launch during production.' };
+  if (!state?.g || state.ph !== 1)
+    return { ok: false, error: 'New roster commissions are available only during production, not post-production.' };
   if (!KINDS.includes(type))
     return { ok: false, error: 'Choose a 4★ or 5★ character or weapon.' };
   if (!canCommissionForRelease(state) || !canDevelopLive(state, type.endsWith('w') ? 'weapon' : 'character'))
