@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.1**  
-**Latest feature update:** Release package handoff gate and two-sided 1.x scope-based Polish  
+**Application version:** **v0.11.2**  
+**Latest update:** Save reliability and recovery audit (P0)  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -18,7 +18,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
 | Live engagement | Shipped | 26 one-time features plus recurring Quality patch and Story chapter, date-gated General/Flagship event calendar and time-limited promotions |
 | Finance, Market and Social | Shipped | Revenue charts, simulated player purchases and pack inventories, fictional competitors, reviews and social feed |
-| Save protection | Shipped (maintenance) | Local save validation, previous-autosave backup, recovery/export controls; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
+| Save protection | Shipped (v0.11.2) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
 **Development subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
@@ -31,23 +31,23 @@ These are **planned**, not implemented. Version numbers and delivery dates are n
 
 | Priority | Status | Milestone | Goals / completion criteria |
 |---|---|---|---|
-| **P0** | Planned | **Save reliability and recovery audit** | Stress-test old-version migrations and invalid/partial saves; verify primary/backup protection, no silent resets, explicit restore behavior and complete browser import/export journeys |
+| **P0** | **Shipped (v0.11.2)** | **Save reliability and recovery audit** | Old-version/partial-save, storage fault and multi-reload regression tests; blocked reads never look like absent saves; failed archive/import/restore/reset cannot silently replace the original; Chromium Settings import/export, backup restoration and reset round-trips. Additional browser engines remain a separate verification task. |
 | **P1** | Planned | **Advanced live analytics** | Version-over-version retention, satisfaction and revenue changes; earned/paid pull funnels, banner profitability, and clearer explanations of player-response trends |
 | **P1** | In progress | **Long-horizon balance and QA** | The first multi-year lifecycle balance patch is shipped; further scenarios should stress promotion pricing, release planning, player cohorts and imperfect studio strategies across years |
 | **P2** | Planned | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
-The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas remain unfinished; they are tracked above without obsolete version assignments.
+The previously proposed **v0.9.15 analytics** initiative remains under Advanced live analytics. The **v0.9.16 reliability** initiative has been addressed by v0.11.2, with additional cross-browser coverage tracked under UX and architecture.
 
 ## Recently completed
 
 | Release / change | Status | Delivered |
 |---|---|---|
-| **v0.11.1 — Package handoff & Polish scope curve** | Done | Prevent Live time progression after creating an update until commissioned content is attached to Edit package, or selected bugfix/End-game scope is assigned; flag Edit package with ! and retain checkpoint-planning-first behavior for new 2.x/3.x releases. Keep the original timing-based Polish forecast at creation, with incremental penalties when 1.x feature-series packages contain fewer than three or more than eight content items. Show live scope/score warnings inside the editor and planner; retain high-feature and deadline overload handling, and ensure hotfix/major versions remain compatible. |
+| **v0.11.2 — Save reliability & recovery audit** | Done | Fail closed when localStorage reads are denied or previously valid primary bytes become corrupt; prevent poisoned backup rotation; archive originals before deliberate restore/import; verify migrations before accepting them. Roll back unsuccessful import, backup restore, or reset without leaving an unsaved replacement running. Expose previous/archived save export controls and test old-version, partial/corrupt JSON, storage permission/quota faults, seven reloads, and real browser import/recovery/reset flows. Save key and game mechanics unchanged. |\n| **v0.11.1 — Package handoff & Polish scope curve** | Done | Prevent Live time progression after creating an update until commissioned content is attached to Edit package, or selected bugfix/End-game scope is assigned; flag Edit package with ! and retain checkpoint-planning-first behavior for new 2.x/3.x releases. Keep the original timing-based Polish forecast at creation, with incremental penalties when 1.x feature-series packages contain fewer than three or more than eight content items. Show live scope/score warnings inside the editor and planner; retain high-feature and deadline overload handling, and ensure hotfix/major versions remain compatible. |
 | **v0.11.0 — Sustainable Live Operations** | Done | Counter runaway growth after a few updates with quality-scaled reachable audience, market saturation, slower returning acquisition, steady churn, reduced spending on repetitive shallow releases and service costs that grow with active players, deployed content and operating years. Preserve viability for varied high-quality updates. Track support expenses in Finance and explain drivers in Live Overview. Validate with multi-year regression scenarios and save/ledger continuity. |
 | **v0.10.9 — Social feed and one-click studio campaigns** | Done | Restore the X-style timeline as a mixed feed of official hype, teasers and release announcements alongside contextual player posts, threaded comments and community polls. Cap display at the latest 30 posts with type tags for official types, players and polls. Publish prewritten, state-aware studio hype, teasers, development diaries, character spotlights and release notices with one click; preserve three-day cooldown, publicity bonuses, real-time daily feed updates, sentiment-sensitive player content and safe old saves. |
 | **v0.10.8 — Plan mandatory checkpoints before production** | Done | Newly created 2.0/3.0+ releases require explicit planning and approval of seven category-specific quotas before commissioning, package assignment, promotions or QA; the clock pauses during that handoff. Approved quotas become fixed release targets, and large planned feature lineups reduce projected Polish in advance. Show interactive quota selectors and production status in Release Planner; existing saves and non-major-series updates are grandfathered. |
-| **v0.10.7 — Major-series completion handoff** | Done | Pause the Live clock after commissioned production finishes if the 2.0/3.0 checklist is incomplete; flag missing requirements on the matching tabs (Roster, Features, Cosmetics, Events, Promotions) and release-readiness rings. Keep the next QA gate closed until satisfied. Verify overloaded content completes at the fixed date with reduced Polish rather than extending the date, display the production-capacity warning and clarify missing-scope scheduled-release errors. |
+| **v0.10.7 — Major-series completion handoff** | Done | Pause the Live clock after commissioned production finishes if the 2.0/3.0 checklist is incomplete; flag missing requirements on the matching tabs (Roster, Features, Cosmetics, Events, Promotions) and release-readiness rings. Keep the next QA gate closed until satisfied. The original fixed-date/Polish behavior has since been superseded by mandatory two-week release extensions for unfinished production or QA; overloaded scopes still lower projected Polish. |
 | **v0.10.6 — Scope-driven release Polish** | Done | Each new content release has an eight-feature base Polish budget. Every new feature above the threshold reduces projected and published Polish and related satisfaction and sales, while retaining the original creation estimate for comparison. Live package editor previews scope warnings immediately, and Release Planner displays the final projected penalty. Fixed Map Expansion and the other newly added recurring feature buttons to pass their preset IDs, with new commission/regression tests. |
 | **v0.10.5 — End-game Operations** | Done | Unlock through research (55 RP, requires Events); commission an optional per-version challenge rotation (boss gauntlet, wave onslaught, tactical theater, endless ascent). Configure HP, objectives, squads, stage count, affixes, team blessings, roster restrictions and rewards; show estimated clear rates, difficulty complaints, satisfaction and recommended tuning. Integrate development workload, revision rework, release QA, scheduled publication and save migration. Skipped updates preserve the currently live challenge lineup. |
 
@@ -74,8 +74,8 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Keep the `gachaTycoon080` save key through v0.10.0.
 - [x] Avoid overwriting unreadable browser saves; retain a previous-autosave snapshot for recovery.
 - [x] Preserve manual backup export/import and require confirmation for destructive resets.
-- [ ] Expand automatic tests for older saves, corrupted/partial objects, quotas, backup failure and multi-reload continuity.
-- [ ] Verify migration and recovery manually in more browser environments and across longer games.
+- [x] Expand automatic tests for older saves, corrupted/partial objects, quotas, backup failure and multi-reload continuity.
+- [ ] Extend the verified Chromium migration/recovery journeys to Firefox/Safari and longer user sessions (browser coverage follow-up).
 
 ### Game systems
 
@@ -94,7 +94,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 ### UX and architecture
 
 - [x] Keep main content scrolling independent of navigation; preserve sticky subtabs and responsive layouts.
-- [x] Provide Chromium browser smoke checks and Node regression tests through GitHub Actions.
+- [x] Provide Chromium browser smoke checks and Node regression tests through GitHub Actions, including the v0.11.2 recovery journeys.
 - [ ] Extend full keyboard/accessibility testing, supported mobile widths and complete release-to-release browser journeys.
 - [ ] Reduce tightly coupled modules and legacy inline `onclick` compatibility code.
 
