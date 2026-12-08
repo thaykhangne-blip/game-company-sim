@@ -10,6 +10,7 @@ import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, 
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
 import { releaseBannerChecklist, linkReleaseBanner } from '../src/banner-ui.js';
+import { bugKey } from '../src/live-bugfixes.js';
 
 const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
   ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
@@ -530,4 +531,57 @@ test('Edit package preview displays the empty warning and updates Polish as scop
   assert.equal(plan.contentKeys.length,3);
   assert.doesNotMatch(releasePlannerScreen(),/data-release-package-empty=/);
   assert.match(releasePlannerScreen(),/data-polish-package-count="3"/);
+});
+
+test('Edit package includes reported bug fixing and commits selected repairs to the production queue',t=>{
+  const {state,fields,modal}=fixture(t);
+  const planned=createUpdatePlan(state,'Emergency repairs','hotfix');
+  assert.equal(planned.ok,true,planned.error);
+  const plan=planned.plan;
+  state.liveHealth={version:1,lastDay:state.d,nextId:3,issues:[
+    {id:1,type:'crashes',severity:3,introducedDay:state.d,observedDay:state.d},
+    {id:2,type:'interface',severity:1,introducedDay:state.d,observedDay:null}
+  ]};
+  assert.equal(openReleasePlanEditor(plan.id),true);
+  assert.match(modal.innerHTML,/data-release-package-bugs="true"/);
+  assert.match(modal.innerHTML,/Game crashes/);
+  assert.match(modal.innerHTML,/id="rp-bug-0"/);
+  assert.doesNotMatch(modal.innerHTML,/Interface defects/,'undiscovered bugs cannot be selected');
+  assert.equal(state.jobs[bugKey(1)],undefined,'preview cannot queue unsaved work');
+  fields.get('#rp-bug-0').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Bug fixes<\/span><strong>1 selected/);
+  assert.ok(!state.jobs[bugKey(1)],'preview is read-only');
+  mc(0);
+  assert.deepEqual(plan.bugFixIds,[1]);
+  assert.deepEqual(state.jobs[bugKey(1)].roles,['eng']);
+  assert.equal(state.jobs[bugKey(1)].prog,0);
+  assert.equal(releaseReadiness(state,plan).contentReady,false);
+  assert.equal(openReleasePlanEditor(plan.id),true);
+  assert.equal(fields.get('#rp-bug-0').checked,true,'package edit restores selected bugs');
+  fields.get('#rp-bug-0').checked=false;
+  mc(0);
+  assert.deepEqual(plan.bugFixIds,[]);
+  assert.equal(state.jobs[bugKey(1)],undefined,'removing a bug unassigns the repair');
+});
+
+test('changing bug selections in Edit package after QA invalidates the old QA result',t=>{
+  const {state,fields}=fixture(t);
+  const key=content(state,1,true),planResult=createUpdatePlan(state,'Seasonal fixes','major');
+  const plan=planResult.plan;
+  assert.equal(saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[key]},plan.id).ok,true);
+  passQA(state,plan);
+  state.liveHealth={version:1,lastDay:state.d,nextId:2,issues:[
+    {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}
+  ]};
+  assert.equal(openReleasePlanEditor(plan.id),true);
+  fields.get('#rp-bug-0').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Changing selected content will reset release QA/);
+  mc(0);
+  assert.deepEqual(plan.bugFixIds,[1]);
+  assert.equal(plan.qa.status,'idle');
+  assert.equal(plan.status,'draft');
+  assert.equal(releaseReadiness(state,plan).qaPassed,false);
+  assert.ok(state.jobs[bugKey(1)]);
 });
