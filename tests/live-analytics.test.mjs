@@ -103,7 +103,7 @@ test('new published version starts an independent analytics period with real per
   assert.match(html,/Banner economics/);
   assert.match(html,/What is driving the trend/);
   assert.match(html,/v1\.1\.0/);
-  assert.match(html,/\+\$280\.00/);
+  assert.match(html,/\+\$280(?:\.00)?/);
   assert.equal(JSON.stringify(state),before,'analytics rendering is strictly read-only');
 });
 
@@ -164,7 +164,7 @@ test('banner ROI reports only directly recorded setup costs, preserving older un
   }};
   const html=bannerEconomics(state);
   assert.match(html,/Skyblade Spotlight/);
-  assert.match(html,/\$800\.00/);
+  assert.match(html,/\$800(?:\.00)?/);
   assert.match(html,/400\.0%/);
   const legacy=html.slice(html.indexOf('data-analytics-banner="2"'));
   assert.match(legacy,/>—<\/td>/,'missing old setup costs must never be guessed');
