@@ -11,6 +11,41 @@ const REQUIREMENTS = Object.freeze([
 ]);
 const validId=id=>Number.isSafeInteger(id)&&id>0;
 const isMajorSeries=plan=>plan?.updateKind==='major'&&plan?.versionBump==='major';
+const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+// An explicit production blueprint is required for *new* x.0 versions only.
+// Pre-existing major-series saves remain on their original workflow.
+const CHECKPOINT_LIMITS=Object.freeze({
+  features:16,limitedCharacters:6,limitedWeapons:6,cosmetics:8,
+  flagshipEvents:1,smallEvents:18,promotions:12
+});
+const checkpointRequired=plan=>isMajorSeries(plan)&&plan?.planningRequired===true;
+const checkpointReady=plan=>!checkpointRequired(plan)||plan.majorCheckpointPlan?.confirmed===true;
+function checkpointTargetValid(key,value) {
+  const rule=REQUIREMENTS.find(item=>item.key===key);
+  return !!rule&&Number.isSafeInteger(value)&&value>=rule.minimum&&value<=CHECKPOINT_LIMITS[key];
+}
+function checkpointPlanValid(plan,day=Infinity) {
+  if (plan?.planningRequired===undefined&&plan?.majorCheckpointPlan===undefined)return true;
+  if (!checkpointRequired(plan)||!record(plan.majorCheckpointPlan))return false;
+  const saved=plan.majorCheckpointPlan;
+  if (typeof saved.confirmed!=='boolean'||!record(saved.targets)||
+      Object.keys(saved.targets).some(key=>!checkpointTargetValid(key,saved.targets[key])))return false;
+  if (saved.confirmed&&REQUIREMENTS.some(rule=>!checkpointTargetValid(rule.key,saved.targets[rule.key])))
+    return false;
+  if (saved.confirmedDay!==undefined&&(!Number.isSafeInteger(saved.confirmedDay)||
+      saved.confirmedDay<plan.createdDay||saved.confirmedDay>day||!saved.confirmed))
+    return false;
+  return !saved.confirmed||Number.isSafeInteger(saved.confirmedDay);
+}
+function checkpointPlanningStatus(plan) {
+  const required=checkpointRequired(plan),ready=checkpointReady(plan);
+  const saved=plan?.majorCheckpointPlan?.targets||{};
+  const requirements=REQUIREMENTS.map(rule=>({...rule,maximum:CHECKPOINT_LIMITS[rule.key],
+    target:checkpointTargetValid(rule.key,saved[rule.key])?saved[rule.key]:null}));
+  return {required,ready,confirmed:required&&ready,requirements,
+    progress:requirements.filter(rule=>rule.target!==null).length,
+    total:requirements.length};
+}
 function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
   const counts=Object.fromEntries(REQUIREMENTS.map(row=>[row.key,0]));
   const selected=new Set(keys);
@@ -41,9 +76,12 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
   const packs=(state?.economyPacks?.packs||[]).filter(pack=>pack.source==='live'&&
     pack.createdPlanId===plan?.id&&pack.enabled!==false);
   counts.promotions=campaigns.length+packs.length;
-  const requirements=REQUIREMENTS.map(rule=>({...rule,count:counts[rule.key],
-    remaining:Math.max(0,rule.minimum-counts[rule.key]),
-    ready:counts[rule.key]>=rule.minimum}));
+  const targets=checkpointReady(plan)?plan?.majorCheckpointPlan?.targets:null;
+  const requirements=REQUIREMENTS.map(rule=>{
+    const minimum=checkpointTargetValid(rule.key,targets?.[rule.key])?targets[rule.key]:rule.minimum;
+    return {...rule,minimum,count:counts[rule.key],
+      remaining:Math.max(0,minimum-counts[rule.key]),ready:counts[rule.key]>=minimum};
+  });
   const missing=requirements.filter(r=>!r.ready);
   // Five features is the hard floor; content breadth above that floor further
   // improves reception. Shipping the minimum is intentionally less rewarding.
@@ -71,4 +109,5 @@ function majorScopeDecision(state,plan,readiness) {
   return working ? null : readiness.majorScope.missing;
 }
 
-export {REQUIREMENTS,isMajorSeries,majorScopeStatus,majorScopeDecision};
+export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,majorScopeStatus,majorScopeDecision,
+  checkpointRequired,checkpointReady,checkpointTargetValid,checkpointPlanValid,checkpointPlanningStatus};

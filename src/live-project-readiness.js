@@ -3,7 +3,7 @@ import { ASP } from './config.js';
 import { releaseReadiness } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
-import { majorScopeDecision } from './release-scope.js';
+import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -139,6 +139,8 @@ function liveAttentionTabs(state) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
     const readiness = releaseReadiness(state, plan);
     const name = plan.name || 'Upcoming update';
+    if(checkpointRequired(plan)&&!checkpointReady(plan))
+      add('releases',name+': approve all seven major-version checkpoints before production');
     if (!plan.contentKeys?.length)
       add('releases', name + ': select content for the release package');
     else if (readiness.missing.length)

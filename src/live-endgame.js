@@ -1,5 +1,7 @@
 // Optional version-bound end-game rotations. A published rotation remains active
 // until a later version ships a replacement; skipping a version is always valid.
+import { checkpointReady } from './release-scope.js';
+
 const ENDGAME_MODES = Object.freeze([
   { id: 'gauntlet', name: 'Boss Gauntlet', icon: '⚔️',
     description: 'Two-sided boss encounters with a strict clear-time rating.',
@@ -76,6 +78,7 @@ function editablePlan(state) {
     return { error: 'Unlock End-game operations with research points after launch.' };
   if (!plan) return { error: 'Create an update in Release Planner first.' };
   if (plan.updateKind === 'hotfix') return { error: 'Minor updates can only include bug fixing.' };
+  if (!checkpointReady(plan)) return { error: 'Approve the major-version checkpoint plan in Release Planner first.' };
   if (plan.status !== 'draft' || plan.qa?.status !== 'idle')
     return { error: 'End-game scope locks when Release QA starts.' };
   return { plan };

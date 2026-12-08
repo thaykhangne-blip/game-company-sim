@@ -2,6 +2,8 @@ import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
+import { checkpointRequired } from './release-scope.js';
+import { setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
 import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadline, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
@@ -159,9 +161,12 @@ function submitNewLiveUpdate(session = creationSession) {
   }
   creationSession = null;
   runtime.S.ui ||= {};
+  if(checkpointRequired(result.plan)&&runtime.speed) setSpeed(0);
   runtime.S.ui.activeReleasePlanId = result.plan.id;
   runtime.S.ui.releasePlanError = '';
-  runtime.S.ui.releasePlanMessage = 'Update created.';
+  runtime.S.ui.releasePlanMessage = checkpointRequired(result.plan) ?
+    'New major series created. Plan and approve all seven mandatory checkpoints before production.' :
+    'Update created.';
   selectLiveTab('releases');
   R(); hud();
   return true;

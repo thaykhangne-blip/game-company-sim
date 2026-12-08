@@ -108,11 +108,15 @@ function featurePolishPressure(state,plan,keys=plan?.contentKeys) {
     const update=(state?.updates||[]).find(item=>item.id===Number(key.slice(2)));
     return (update?.type || state?.releaseContent?.[key]?.type)==='feature';
   }).length;
-  const excess=Math.max(0,count-FEATURE_POLISH_THRESHOLD);
+  // During major-version planning, a promised feature target already costs
+  // coordination effort, even before the first commission is assigned.
+  const planned=plan?.planningRequired===true ? plan.majorCheckpointPlan?.targets?.features : null;
+  const projectedCount=Number.isSafeInteger(planned)&&planned>=5?Math.max(count,planned):count;
+  const excess=Math.max(0,projectedCount-FEATURE_POLISH_THRESHOLD);
   // First excess feature costs 4 points, second 10 cumulatively; the cap
   // prevents an oversized package from producing an invalid score.
   const penalty=Math.min(MAX_FEATURE_POLISH_PENALTY,excess*(excess+3));
-  return {count,threshold:FEATURE_POLISH_THRESHOLD,excess,penalty,
+  return {count:projectedCount,threshold:FEATURE_POLISH_THRESHOLD,excess,penalty,
     atThreshold:count===FEATURE_POLISH_THRESHOLD};
 }
 function scopedPolish(state,plan,lead,reference) {

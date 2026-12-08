@@ -12,11 +12,13 @@ import { openNewLiveUpdate, newLiveUpdateOptions, newLiveVersionOptions,
   refreshNewLiveVersionChoices } from '../src/live-update-creation.js';
 import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.js';
 import { currentGameVersion, nextVersion } from '../src/releases.js';
+import { REQUIREMENTS } from '../src/release-scope.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { load } from '../src/storage.js';
 import { createUpdatePlan, saveReleasePlan, availableReleaseContent, releaseReadiness,
   previewReleaseVersion, validReleasePlanningState, completeReleaseContent,
-  startReleaseQA, completeReleaseQA, publishReleasePlan, cancelReleasePlan } from '../src/release-planning.js';
+  startReleaseQA, completeReleaseQA, publishReleasePlan, cancelReleasePlan,
+  setMajorCheckpointTarget,confirmMajorCheckpointPlan } from '../src/release-planning.js';
 
 function preparedPatch(state, id = 1) {
   state.updates ||= [];
@@ -128,6 +130,9 @@ test('from 1.4.0, a major update can advance to either 1.5.0 or 2.0.0', t => {
   assert.equal(previewReleaseVersion(state, [], big.plan.updateKind, big.plan.versionBump), '2.0.0');
   assert.match(liveProjectDashboard(state), /Production readiness · v2\.0\.0/);
   assert.equal(validReleasePlanningState(state), true);
+  for(const rule of REQUIREMENTS)
+    assert.equal(setMajorCheckpointTarget(state,big.plan.id,rule.key,rule.minimum).ok,true);
+  assert.equal(confirmMajorCheckpointPlan(state,big.plan.id).ok,true);
 
   // A reload and ordinary content edits must preserve the chosen version.
   assert.equal(load(JSON.stringify(state)), true);

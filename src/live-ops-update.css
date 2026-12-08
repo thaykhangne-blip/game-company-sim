@@ -208,3 +208,23 @@
 .release-scope-overload b{font-variant-numeric:tabular-nums;color:#ffd08a}
 .release-plan-preview [data-feature-polish-budget]{font-size:12px;margin:9px 0 5px}
 @media (prefers-reduced-motion:reduce){.release-scope-overload{transition:none}}
+
+
+/* Explicit 2.x / 3.x pre-production checkpoint planning. */
+.release-major-planning{border:1px solid #8574ca88;border-radius:14px;
+  padding:16px;margin:14px 0;background:rgba(113,90,201,.065);display:grid;gap:12px}
+.release-major-planning .workspace-header{align-items:flex-start;flex-wrap:wrap}
+.release-major-planning h4{margin:0 0 6px}
+.major-checkpoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.major-checkpoint-target{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:11px;
+  background:rgba(110,119,177,.07);border:1px solid rgba(149,157,200,.18);min-width:0}
+.major-checkpoint-target>span{display:grid;gap:4px;font-weight:650}
+.major-checkpoint-target small{font-size:.76rem;font-weight:400;color:var(--muted,#a0a3b5)}
+.major-checkpoint-target select{display:block;width:100%;min-width:0;padding:9px 10px;
+  border-radius:9px;border:1px solid rgba(170,170,212,.37);color:var(--text,#f4f1ff);
+  background:var(--panel,#1b1b30);font:inherit;cursor:pointer}
+.major-checkpoint-target strong{font-variant-numeric:tabular-nums;color:#b8eaca}
+.release-checkpoint-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.release-checkpoint-actions .mu{margin:0}
+.release-major-planning[data-checkpoint-phase="planning"] .research-status{color:#ffd195}
+@media(max-width:570px){.major-checkpoint-grid{grid-template-columns:1fr}.release-checkpoint-actions .bt{width:100%}}

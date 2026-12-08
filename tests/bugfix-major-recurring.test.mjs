@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { LIVE_FEATURES } from '../src/config.js';
 import { reportedBugList,bugKey } from '../src/live-bugfixes.js';
 import { bugFixingScreen } from '../src/live-bugfixes-ui.js';
-import { majorScopeStatus } from '../src/release-scope.js';
+import { majorScopeStatus,REQUIREMENTS } from '../src/release-scope.js';
 import { criticReview, CRITIC_OUTLETS } from '../src/critic-model.js';
 import { commissionUpdate } from '../src/simulation.js';
 import { featureCards } from '../src/updates-ui.js';
@@ -14,7 +14,8 @@ import { addPromotion } from '../src/live-promotions.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { createUpdatePlan,releaseReadiness,saveReleasePlan,
   startReleaseQA,completeReleaseQA,publishReleasePlan,cancelReleasePlan,
-  setReleaseBannerChoice,toggleReleaseBugFix } from '../src/release-planning.js';
+  setReleaseBannerChoice,toggleReleaseBugFix,setMajorCheckpointTarget,
+  confirmMajorCheckpointPlan } from '../src/release-planning.js';
 import { load } from '../src/storage.js';
 
 function reports(state) {
@@ -94,6 +95,9 @@ test('major-version checklist requires complete cross-discipline content and pro
   const {state}=gameFixture(t,3);
   state.cash=2000000;
   const plan=createUpdatePlan(state,'Second era','major','major',Math.floor(state.d/7)+9).plan;
+  for(const rule of REQUIREMENTS)
+    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
+  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,true);
   state.updates ||= [];
   assert.equal(plan.versionBump,'major');
   const add=(id,type,extra={})=>{

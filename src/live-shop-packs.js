@@ -54,6 +54,9 @@ function normalizeRewards(state, value) {
 function quoteLiveShopPack(state, input = {}, id = null) {
   if (state?.ph !== 3 || !state.g)
     return { ok:false,error:'Create and edit live packs after the game launches.' };
+  const activePlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status));
+  if(!id&&activePlan?.planningRequired===true&&!activePlan.majorCheckpointPlan?.confirmed)
+    return {ok:false,error:'Approve major-version checkpoints in Release Planner before creating a release shop pack.'};
   const shop = economyPacksOf(state), existing = id ?
     shop.packs.find(pack => pack.id === id) : null;
   if (id && !existing) return { ok:false,error:'This pack does not exist.' };

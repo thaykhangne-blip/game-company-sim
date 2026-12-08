@@ -1,4 +1,5 @@
 import { recordFinance } from './finance-model.js';
+import { checkpointReady } from './release-scope.js';
 
 // Promotional offers are tied to a release and only affect real in-game pack
 // purchases after that release is published. They never mint synthetic sales.
@@ -31,6 +32,8 @@ function quotePromotion(state, { planId, presetId, level = 1, packId = null, sta
   const plan = planOf(state,planId), preset = presetOf(presetId);
   if (!plan || !['draft','qa','ready'].includes(plan.status) || plan.updateKind==='hotfix')
     return { ok:false, error:'Promotions require a feature or major update.' };
+  if (!checkpointReady(plan))
+    return {ok:false,error:'Approve all major-version checkpoints in Release Planner before creating promotions.'};
   if (!preset || !integer(level) || level >= preset.levels.length)
     return { ok:false, error:'Choose a valid promotion and offer level.' };
   if (!positive(startWeek) || startWeek < promoMinWeek(state,plan) ||
