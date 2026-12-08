@@ -35,7 +35,7 @@ import { setCriticVersion } from './critic-model.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
 import { marketPeriod } from './market-model.js';
-import { openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
+import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
@@ -49,7 +49,7 @@ function commissionCosmeticPreset(id) {
 Object.assign(window,{commissionCosmeticPreset,toggleBugFixAssignment,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
-  refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
+  refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
