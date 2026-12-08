@@ -154,7 +154,7 @@ test('composition displays exact missing names in each row, including two missin
   assert.match(html,/data-missing-category="Healer"/);
   assert.match(html,/Healer · none ready/);
   assert.match(html,/Missing: Support, Healer/);
-  assert.match(html,/Only developed, released members count/);
+  assert.match(html,/Finished members count toward coverage/);
 });
 
 test('UI auto action commissions from the shared panel and reports the result', t => {
