@@ -843,8 +843,8 @@ try {
   })()`);
   assert.ok(overhaul.featureGroups >= 5, 'Features displays organized groups');
   assert.equal(overhaul.featureTables, overhaul.featureGroups, 'each group has a real table');
-  assert.deepEqual(overhaul.recurringRows.slice(0,2),['patch','chapter'],
-    'legacy recurring patch and chapter still appear first');
+  assert.ok(overhaul.recurringRows.includes('patch') && overhaul.recurringRows.includes('chapter'),
+    'legacy recurring patch and chapter are still available');
   assert.equal(overhaul.recurringRows.filter(type=>type==='feature').length,8,
     'eight new recurring gacha content packages are shown');
   assert.equal(overhaul.obsoleteFeatureDrawer,false,

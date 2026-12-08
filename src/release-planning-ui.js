@@ -100,6 +100,7 @@ function planCard(plan) {
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
       '<h4>Release setup ' + '' + ' <span class="ok">· QA passed</span></h4>' +
+      (plan.updateKind === 'hotfix' ? '<p class="mu">Bugfix-only update</p>' :
       '<fieldset class="config-frame release-banner-choice"><legend>Include banners with this release?</legend>' +
       '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
       '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
@@ -118,18 +119,18 @@ function planCard(plan) {
         '<button type="button" class="bt ' + (readiness.bannersReady ? '' : 'on') +
         '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
         (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
-      '</fieldset>' +
+      '</fieldset>') +
       '<div class="release-plan-actions">' +
       // New updates already chose their release date at creation.
       // Keep the scheduling control only for legacy, undated plans.
       (!plan.minimumReleaseWeek ? '<button class="bt" onclick="openReleaseSchedule(' + plan.id +
         ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' : '') +
-      '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
+      (plan.updateKind === 'hotfix' ? '' : '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
       '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
       ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
       '<span><b>Developer livestream</b>' +
       (stream.enabled ? '<small>' + $f(stream.cost) + ' · +' + stream.hype + ' hype · charged at release</small>' : '') +
-      '</span></label></div>' +
+      '</span></label>') + '</div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
       (scheduled && plan.autoPublish === true ? '<p class="ok">Auto-release · Week ' + plan.targetWeek + '</p>' : '') +
@@ -223,7 +224,8 @@ function openReleasePlanEditor(id, selectedKey) {
   const checked = editablePlan(id);
   if (!checked.ok) return planFeedback(checked, '');
   const state = runtime.S, plan = checked.plan, session = makeSession('plan', plan);
-  const candidates = availableReleaseContent(state);
+  const candidates = availableReleaseContent(state).filter(content =>
+    plan?.updateKind !== 'hotfix' || content.type === 'patch');
   const selected = plan?.contentKeys || (typeof selectedKey === 'string' &&
     candidates.some(content => content.key === selectedKey) ? [selectedKey] : []);
   session.content = [...candidates, ...selected.filter(key => !candidates.some(content => content.key === key)).map(key =>

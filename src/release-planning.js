@@ -381,7 +381,7 @@ function saveReleasePlan(state, input, editId) {
   const targetWeek = changedScope && !plan?.minimumReleaseWeek ? null : requestedWeek;
   const livestream = changedScope ? false : requestedStream;
   const autoPublish = changedScope && !plan?.minimumReleaseWeek ? false : requestedAuto;
-  const bannerChoice = changedScope ? null : requestedChoice;
+  const bannerChoice = updateKind === 'hotfix' ? false : changedScope ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
     return fail('Choose Yes for release banners before attaching a lineup.');
 
