@@ -1518,14 +1518,21 @@ try {
     window.confirmResetGame();
     const buttons=[...document.querySelectorAll('#md .modal-actions button')];
     const reset=buttons.find(button=>button.textContent.includes('Reset game'));
-    if (!reset) return false;
+    if (!reset) return {hasButton:false};
     reset.click();
-    return window.runtime.S.g === null &&
-      JSON.parse(localStorage.getItem('gachaTycoon080')).ph === 0 &&
-      localStorage.getItem('gachaTycoon080:previous') === null &&
-      !window.runtime.saveProtection;
+    const primary=JSON.parse(localStorage.getItem('gachaTycoon080'));
+    const backup=localStorage.getItem('gachaTycoon080:previous');
+    return {hasButton:true,game:window.runtime.S.g,phase:primary.ph,
+      backupPhase:backup ? JSON.parse(backup).ph : null,
+      backupGame:backup ? JSON.parse(backup).g : null,
+      protection:window.runtime.saveProtection};
   })()`);
-  assert.equal(resetConfirmed,true,'confirmed reset persists fresh game and clears prior backup');
+  assert.deepEqual(resetConfirmed,{
+    hasButton:true,game:null,phase:0,backupPhase:resetConfirmed.backupPhase,
+    backupGame:null,protection:null
+  },'confirmed reset persists a clean game and never retains an old playable backup');
+  assert.ok(resetConfirmed.backupPhase === null || resetConfirmed.backupPhase === 0,
+    'a subsequent UI autosave can rotate only a newly reset phase-0 backup');
   await send('Page.reload',{ignoreCache:true},sessionId);
   await waitFor(() => evaluate('window.runtime?.S?.ph === 0 && !!document.querySelector("#splash .big")'),
     'reset to title persists through browser reload');
