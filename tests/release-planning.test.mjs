@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
 import { createRosterJob } from '../src/roster-production.js';
+import { releaseSatisfaction } from '../src/release-satisfaction.js';
 import { stageCatalog } from '../src/design.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { initialFinance } from '../src/finance-model.js';
@@ -197,7 +198,10 @@ test('a mixed publication applies content once, earns one summed reward and crea
   assert.equal(state.research.points, 80); assert.equal(state.releases.length, 2); assert.equal(state.reviews.length, 6);
   assert.deepEqual(published.release.contentKeys, plan.contentKeys);
   assert.equal(published.release.notes.join(''), plan.notes, 'long release notes are retained in the version history');
-  assert.equal(state.q.gameplay, 4); assert.equal(state.sat, 65);
+  assert.equal(state.q.gameplay, 4);
+  assert.ok(state.sat > 60 && state.sat < 70, 'publication awards a bounded satisfaction gain');
+  assert.equal(published.release.satisfactionGain, Number((state.sat - 60).toFixed(2)));
+  assert.deepEqual(published.release.satisfactionFactors, plan.satisfactionFactors);
   assert.ok(state.designDelivered['gameplay:0']);
   assert.equal(item.releasePending, false); assert.equal(item.releasedWeek, 3);
   assert.equal(state.updates[0].done, true); assert.equal(state.updates[0].releasePending, false);
@@ -505,4 +509,46 @@ test('legacy banner-inclusive QA signatures migrate to content-only without losi
   const tampered = JSON.parse(modern); tampered.content[0][2] = -1;
   plan.qa.signature = JSON.stringify({ ...tampered, banners: [] });
   assert.equal(releaseReadiness(state, plan).qaPassed, false, 'changing signed content still invalidates QA');
+});
+
+
+test('events belonging to a published release stay off the next version picker', () => {
+  const state = fixture();
+  addUpdate(state, 1, 'patch'); hold(state, 'u:1');
+  const previous = draft(state, ['u:1']);
+  passQA(state, previous);
+  assert.equal(publishReleasePlan(state, previous.id).ok, true);
+  addUpdate(state, 2, 'event');
+  state.updates.find(update => update.id === 2).commissionPlanId = previous.id;
+  state.updates.find(update => update.id === 2).eventStartWeek = 12;
+  hold(state, 'u:2');
+  addUpdate(state, 3, 'event'); hold(state, 'u:3');
+  assert.deepEqual(availableReleaseContent(state).map(item => item.key), ['u:3']);
+  const snapshot = JSON.stringify(state);
+  assert.equal(saveReleasePlan(state, { name: 'Old event', contentKeys: ['u:2'] }).ok, false);
+  assert.equal(JSON.stringify(state), snapshot);
+  const next = draft(state, ['u:3']);
+  assert.equal(releaseReadiness(state, next).contentReady, true);
+});
+
+test('update reception depends on aspects, content choices and publication quality', () => {
+  const state = fixture();
+  const job = addUpdate(state, 1, 'event');
+  job.stages = [{ name: 'Event design', need: 10, role: 'des', approved: true,
+    design: { catalogKey: 'update:event:0', optionId: 'exploration-trail', priorityId: 'player-care' } }];
+  const entry = { type: 'event', updateId: 1, jobKey: 'u:1', job };
+  const plan = { updateKind: 'major', qa: { status: 'passed' } };
+  const excellent = releaseSatisfaction(state, plan, [entry]);
+  job.stages[0].design = { catalogKey: 'update:event:0', optionId: 'task-sprint', priorityId: 'fast-delivery' };
+  const rushed = releaseSatisfaction(state, plan, [entry]);
+  assert.ok(excellent.potential > rushed.potential);
+  const weakAspects = structuredClone(state);
+  Object.keys(weakAspects.q).forEach(key => { weakAspects.q[key] = 1; });
+  assert.ok(releaseSatisfaction(state, plan, [entry]).potential >
+    releaseSatisfaction(weakAspects, plan, [entry]).potential);
+  assert.ok(releaseSatisfaction(state, plan, [entry,
+    { type: 'patch', jobKey: 'u:2', job: { stages: [] } }]).potential > rushed.potential);
+  state.sat = 99.5;
+  assert.equal(releaseSatisfaction(state, plan, [entry]).gain, .5);
+  assert.equal(releaseSatisfaction(state, plan, []).gain, 0);
 });
