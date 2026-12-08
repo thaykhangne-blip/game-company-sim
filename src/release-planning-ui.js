@@ -69,6 +69,20 @@ function planCard(plan) {
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
+    (readiness.bugIds?.length ? '<div class="release-plan-meta" data-release-bug-count="' + readiness.bugIds.length + '"><span>Bug fixes: ' +
+      readiness.bugIds.length + ' selected</span><span>' +
+      (readiness.bugsReady?'Ready for QA': 'Repairing · '+Math.round(readiness.bugProg||0)+'/'+Math.round(readiness.bugWork||0)) +
+      '</span><button type="button" class="bt" onclick="selectLiveTab(\'bugfix\')">Bug Fixing</button></div>' : '') +
+    (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
+      '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
+      (readiness.scopeReady?'Complete':'Incomplete')+'</strong></div>'+
+      '<div class="release-major-requirements">'+readiness.majorScope.requirements.map(rule=>
+        '<button type="button" class="bt '+(rule.ready?'is-complete':'is-pending')+
+        '" onclick="selectLiveTab(\''+rule.tab+'\')"><span>' +
+        (rule.ready?'✓':'!')+' '+rule.label+'</span><b>'+rule.count+'/'+rule.minimum+
+        '</b></button>').join('')+'</div>'+
+      '<small>Recommended: 8+ new features · Fewer reduce satisfaction and review scores</small>'+
+      '</section>' : '') +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
