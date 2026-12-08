@@ -15,6 +15,9 @@ function calendarEventRows(state) {
   const now = currentWeek(state), active = eventPlanningPlan(state);
   return eventRows(state).filter(({ update, plan }) => {
     if (plan.id === active?.id) return true;
+    // A launch commission may still be in QA after go-live. Keep it visible
+    // for scheduling, even if its original target week has already passed.
+    if (update.launchEvent === true && !update.done) return true;
     if (plan.status !== 'published') return false;
     const start = eventSchedule(state, update.id).start;
     return Number.isSafeInteger(start) && start + 4 >= now;
@@ -45,7 +48,8 @@ function eventCalendarScreen(state) {
         '<button type="button" class="bt event-unschedule" onclick="clearLiveEvent(' + update.id +
         ')">Remove date</button>' : '') + '</div>';
   };
-  return '<section class="c workspace-panel event-planner" aria-label="Live event calendar">' +
+  return '<section class="c workspace-panel event-planner" aria-label="' +
+    (prelaunch ? 'Launch event calendar' : 'Live event calendar') + '">' +
     '<div class="workspace-header"><div><h3>Event calendar</h3><p class="mu">' +
     (prelaunch ?
       'Drag launch events onto a week, or choose an event and use Place. One flagship is allowed for launch; event dates shift if launch is delayed.' :
@@ -63,7 +67,8 @@ function eventCalendarScreen(state) {
     '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
     (activeRows.length ? activeRows.map(row => '<option value="' + row.update.id + '"' +
       (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
-      '<option value="">No commissioned events in this update</option>') +
+      '<option value="">' + (prelaunch ? 'No commissioned launch events' :
+        'No commissioned events in this update') + '</option>') +
     '</select></label><small>Selected events can also be placed by clicking a week.</small></div>' +
     (notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
