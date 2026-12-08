@@ -20,6 +20,10 @@
 .feature-table td>small{display:block;font-size:12px;line-height:1.55;margin-top:3px;color:var(--mu)}
 .feature-table td>.bt{white-space:nowrap;margin:0;font-size:12px;padding:7px 11px}
 .feature-table td .research-status{font-size:11px;line-height:1.5;white-space:normal}
+.feature-table tr[data-recurring-feature] td:first-child{border-left:3px solid #e9bd67}
+.feature-table td>.feature-recurring-note{color:#f3ce8f;font-weight:600;font-size:11px}
+.feature-table .feature-research-button{margin:4px 0 0;font-size:11px;padding:6px 9px}
+
 .live-event-preset-group{margin:18px 0}
 .live-event-preset-group .live-preset-card{min-width:0}
 .live-event-preset-group[data-event-category=flagship] .live-preset-card{border-color:#ffcd8052}
