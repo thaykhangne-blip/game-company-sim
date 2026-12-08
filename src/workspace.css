@@ -128,6 +128,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .release-plan-item-heading>b{overflow-wrap:anywhere}
 .release-plan-item .bar{margin-top:8px}
 .release-plan-item small{display:block;line-height:1.45;margin-top:5px;color:var(--mu)}
+/* Grouped release production: one shortcut per work type, not per item. */
+.release-plan-content-list{gap:12px}
+.release-production-group{min-width:0;overflow:hidden;border:1px solid var(--pn2);
+  border-radius:12px;background:color-mix(in srgb,var(--pn) 86%,transparent)}
+.release-production-group-header{display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:10px 16px;padding:12px 14px;background:color-mix(in srgb,var(--brand) 6%,var(--pn));
+  border-bottom:1px solid var(--pn2)}
+.release-production-group-heading{min-width:0;flex:1 1 210px}
+.release-plan-card .release-production-group-heading h4{margin:0;font-size:14px;line-height:1.35;
+  font-weight:750;color:var(--tx)}
+.release-production-group-heading small{display:block;margin-top:4px;font-size:12px;line-height:1.5;color:var(--mu)}
+.release-production-open{margin:0;white-space:nowrap;font-size:12px}
+.release-production-complete{font-size:12px;font-weight:650}
+.release-production-group-items{display:grid;min-width:0;padding:0 13px}
+.release-production-group-items .release-plan-item{border:0;border-radius:0;background:transparent;
+  padding:12px 1px;min-width:0}
+.release-production-group-items .release-plan-item + .release-plan-item{border-top:1px solid var(--pn2)}
+@media(max-width:600px){
+  .release-production-group-header{align-items:flex-start}
+  .release-production-open{width:100%;text-align:center}
+  .release-production-group-items{padding:0 10px}
+}
+
 .release-plan-notes{padding:10px 12px;border-radius:10px;background:#ffffff04;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mu);font-size:13px;line-height:1.5}
 .release-plan-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}
 .release-plan-actions>.bt{margin:0;min-height:40px}
