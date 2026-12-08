@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { load } from '../src/storage.js';
+import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
+  validReleasePlanningState } from '../src/release-planning.js';
+import { gameWeek, releasePolish, featurePolishPressure,
+  FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
+
+function featurePack(state,count,plan) {
+  for (let id = 1; id <= count; id++) {
+    if (state.updates.some(update => update.id === id)) continue;
+    state.updates.push({ id, name:'Feature '+id, type:'feature', bonus:6,
+      done:false, commissionPlanId:plan.id });
+    state.jobs['u:'+id]={need:9,prog:0,lb:'Feature '+id,
+      roles:['eng'],releaseManaged:true};
+  }
+  state.updateId=Math.max(state.updateId||0,count);
+  const keys=Array.from({length:count},(_,i)=>'u:'+(i+1));
+  const result=saveReleasePlan(state,{ name:plan.name,notes:'',contentKeys:keys },plan.id);
+  assert.equal(result.ok,true,result.error);
+  return keys;
+}
+
+test('eight new features are included in the base Polish budget, nine trigger a progressive penalty',t=>{
+  const {state}=gameFixture(t,3);
+  state.cash=2000000;
+  const now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Packed season','major','minor',now+12).plan;
+  const original=plan.initialPolishScore;
+  assert.ok(original>=8 && original<=97);
+  assert.equal(original,releasePolish(state,plan).score);
+  assert.equal(FEATURE_POLISH_THRESHOLD,8);
+  featurePack(state,8,plan);
+  const eight=releasePolish(state,plan);
+  assert.equal(eight.featureCount,8);
+  assert.equal(eight.overloadPenalty,0);
+  assert.equal(eight.atFeatureThreshold,true);
+  featurePack(state,9,plan);
+  const nine=releasePolish(state,plan);
+  assert.equal(nine.featureCount,9);
+  assert.equal(nine.excessFeatures,1);
+  assert.equal(nine.overloadPenalty,4);
+  assert.ok(nine.score<eight.score,'the ninth feature lowers projected Polish');
+  assert.ok(nine.score<original,'an overloaded scope underperforms the creation-time forecast');
+  assert.ok(nine.satisfaction<eight.satisfaction);
+  assert.ok(nine.salesMultiplier<eight.salesMultiplier);
+  const tenth=featurePolishPressure(state,plan,[...plan.contentKeys,'u:10']);
+  assert.equal(tenth.count,9,'feature IDs must be real catalog entries, not invented keys');
+  assert.equal(validReleasePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'scope and initial baseline survive saved games');
+  assert.equal(runtime.S.releasePlans[0].initialPolishScore,original);
+  assert.equal(releasePolish(runtime.S,runtime.S.releasePlans[0]).score,nine.score);
+});
+
+test('non-feature content, duplicate keys and bugfix-only updates do not consume the feature budget',t=>{
+  const {state}=gameFixture(t,3);
+  const now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Balanced content','major','minor',now+10).plan;
+  state.updates=[{id:1,type:'feature',name:'One feature'},
+    {id:2,type:'event',name:'Festival'}, {id:3,type:'chapter',name:'Story'},
+    {id:4,type:'patch',name:'Fix'},{id:5,type:'cosmetic',name:'Outfit'}];
+  const result=featurePolishPressure(state,plan,['u:1','u:1','u:2','u:3','u:4','u:5','r:1']);
+  assert.equal(result.count,1);
+  assert.equal(result.penalty,0);
+  assert.equal(featurePolishPressure(state,{...plan,updateKind:'hotfix'},['u:1']).count,0);
+  assert.equal(featurePolishPressure(state,plan,[]).penalty,0);
+});
+
+test('the published release records the same overloaded Polish forecast as the planner',t=>{
+  const {state}=gameFixture(t,3);
+  const now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Feature-heavy version','major','minor',now+12).plan;
+  featurePack(state,9,plan);
+  const quote=releasePolish(state,plan);
+  assert.ok(quote.overloadPenalty>0);
+  state.d=(plan.targetWeek-1)*7;
+  const results=processScheduledReleases(state);
+  assert.equal(results.length,1,'date-bound version auto-publishes');
+  assert.equal(plan.status,'published');
+  assert.equal(plan.polishScore,quote.score);
+  assert.equal(state.releases.at(-1).polishScore,quote.score);
+  assert.equal(validReleasePlanningState(state),true);
+});
