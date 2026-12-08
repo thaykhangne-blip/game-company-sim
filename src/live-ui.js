@@ -171,7 +171,10 @@ function liveOverview(state) {
       '<div class="live-stat-grid">' +
         metric('Market reach',Math.round(lifecycle.saturation*100) + '%','Of estimated reachable audience') +
         metric('Content fatigue',Math.round(lifecycle.releaseFatigue*100) + '%',
-          lifecycle.releaseCycles + ' published updates assessed') +
+          lifecycle.recentReleaseCycles + ' in the last 24 weeks · ' + lifecycle.releaseCycles + ' total') +
+        metric('Shop value',Math.round(lifecycle.shopValueIndex*100) + '%','Compared with accessible standard pack value') +
+        metric('Promotion fatigue',Math.round(lifecycle.promotionFatigue*100) + '%',
+          lifecycle.recentOffers + ' offers in the last 24 weeks') +
         metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
