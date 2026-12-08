@@ -8,7 +8,11 @@ import { pendingDecision } from '../src/pending-decision.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
 import { createUpdatePlan, saveReleasePlan, completeReleaseContent, startReleaseQA,
+  completeReleaseQA, processScheduledReleases, acknowledgeReleaseDelay,
   releaseReadiness, setReleaseBannerChoice } from '../src/release-planning.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
+import { load } from '../src/storage.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { enablePostQABanners } from './helpers/planned-live-work.mjs';
 import { finishReleaseQATest } from '../src/quality.js';
 import { saveBanner } from '../src/banners.js';
@@ -243,4 +247,76 @@ test('post-QA pause ignores published, cancelled and prelaunch releases', t => {
   state.ph = 2;
   plan.status = 'ready';
   assert.notEqual(pendingDecision(state)?.kind, 'release-setup');
+});
+
+function eventReleaseAwaitingSetup(state, { delayed = false } = {}) {
+  const week = Math.floor(state.d / 7) + 1;
+  const result = createUpdatePlan(state, 'Festival season', 'major', 'minor', week + 6);
+  assert.equal(result.ok, true, result.error);
+  const plan = result.plan;
+  state.updates.push({ id: 61, type: 'event', name: 'Festival season kickoff', bonus: 4,
+    done: false, commissionPlanId: plan.id });
+  state.jobs['u:61'] = { need: 12, prog: delayed ? 8 : 12, lb: 'Festival season kickoff',
+    roles: ['eng'], releaseManaged: true };
+  assert.equal(saveReleasePlan(state, { name: plan.name, notes: '', contentKeys: ['u:61'] }, plan.id).ok, true);
+  if (delayed) {
+    state.d = (plan.targetWeek - 2) * 7;
+    assert.equal(acknowledgeReleaseDelay(state, plan.id).ok, true);
+    state.jobs['u:61'].prog = state.jobs['u:61'].need;
+  } else state.d = (plan.targetWeek - 1) * 7;
+  assert.equal(completeReleaseContent(state,'u:61',state.jobs['u:61']),true);
+  assert.equal(startReleaseQA(state,plan.id).ok,true);
+  const qa=state.jobs['releaseqa:'+plan.id];
+  qa.prog=qa.need;
+  assert.equal(finishReleaseQATest(state,plan.id,{roll:1}).status,'passed');
+  assert.equal(completeReleaseQA(state,plan.id).ok,true);
+  return plan;
+}
+
+test('passed QA never auto-releases an unscheduled event; event calendar and banners are required',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=eventReleaseAwaitingSetup(state);
+  assert.equal(releaseReadiness(state,plan).qaPassed,true);
+  assert.equal(releaseReadiness(state,plan).eventsReady,false);
+  assert.equal(releaseReadiness(state,plan).eventSchedule.count,1);
+  assert.equal(releaseReadiness(state,plan).eventSchedule.scheduled,0);
+  assert.equal(pendingDecision(state)?.area,'releases','explicit banner decision is first');
+  assert.deepEqual(processScheduledReleases(state),[],'scheduler must not bypass banner choice');
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
+  assert.equal(pendingDecision(state)?.area,'events','unscheduled packaged event pauses time');
+  assert.match(pendingDecision(state).message,/place every event on the calendar/);
+  assert.ok(liveAttentionTabs(state).events.some(message=>/schedule/.test(message)));
+  assert.match(releasePlannerScreen(),/data-release-event-setup="1"/);
+  assert.match(releasePlannerScreen(),/0 \/ 1 scheduled/);
+  assert.equal(setSpeed(1),false,'clock remains stopped until the event is scheduled');
+  assert.deepEqual(processScheduledReleases(state),[],'QA and banners cannot waive event dates');
+  assert.equal(load(JSON.stringify(state)),true,'paused post-QA setup survives save/load');
+  const restored=runtime.S, restoredPlan=restored.releasePlans[0];
+  assert.equal(pendingDecision(restored)?.area,'events');
+  assert.equal(setEventWeek(restored,61,restoredPlan.targetWeek).ok,true);
+  assert.equal(releaseReadiness(restored,restoredPlan).eventsReady,true);
+  assert.equal(pendingDecision(restored),null);
+  assert.equal(processScheduledReleases(restored).length,1,'scheduled version ships exactly once');
+  assert.equal(restoredPlan.status,'published');
+  assert.deepEqual(processScheduledReleases(restored),[]);
+});
+
+test('a delayed version also waits after QA and publishes early only after banner and event setup',t=>{
+  const {state}=gameFixture(t,3),plan=eventReleaseAwaitingSetup(state,{delayed:true});
+  const delayedWeek=plan.targetWeek;
+  assert.ok(Math.floor(state.d/7)+1<delayedWeek,'extension still has time remaining');
+  assert.equal(plan.delayCount,1);
+  assert.equal(releaseReadiness(state,plan).qaPassed,true);
+  assert.equal(pendingDecision(state)?.area,'releases','delay does not auto-pick No banners');
+  assert.equal(plan.bannerChoice,null);
+  assert.deepEqual(processScheduledReleases(state),[]);
+  assert.equal(plan.bannerChoice,null,'scheduler never silently changes banner decision');
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
+  assert.equal(pendingDecision(state)?.area,'events','delay does not waive event planning');
+  assert.equal(processScheduledReleases(state).length,0);
+  assert.equal(setEventWeek(state,61,delayedWeek).ok,true);
+  assert.equal(pendingDecision(state),null);
+  const published=processScheduledReleases(state);
+  assert.equal(published.length,1,'publish immediately when setup completes after final QA');
+  assert.ok(plan.publishedWeek<delayedWeek);
 });
