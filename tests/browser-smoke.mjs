@@ -742,7 +742,7 @@ try {
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
-  assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Features','Roster',
+  assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Bug Fixing','Features','Roster',
     'Improvements','Cosmetics','Events','Promotion','Banners']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','events','qa','bugfix']);
