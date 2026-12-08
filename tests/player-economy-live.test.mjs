@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { runtime } from '../src/state.js';
 import { MON } from '../src/config.js';
 import { live } from '../src/simulation.js';
+import { liveOperationsPressure } from '../src/live-operations-balance.js';
 import { load } from '../src/storage.js';
 import { setPlayerEconomyPolicy } from '../src/player-economy.js';
 import { selectDevelopmentTab } from '../src/navigation.js';
@@ -17,7 +18,8 @@ function lineup(state) {
 test('actual currency purchases enter studio cash once alongside one baseline payment', t => {
   const { state } = gameFixture(t); lineup(state);
   const before = state.cash;
-  const base = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125);
+  const base = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125) *
+    liveOperationsPressure(state).baseRevenueMultiplier;
   live();
   const report = state.playerEconomy.lastReport;
   assert.ok(report.revenue > 0);
