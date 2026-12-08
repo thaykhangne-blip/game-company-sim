@@ -98,6 +98,9 @@ function beginEndgameRotation(state) {
     rewardTier: old?.rewardTier || 'standard', modes, createdDay: toDay(state), revisions: 0 };
   endgame.rotations.push(rotation);
   check.plan.endgameRotationId = rotation.id;
+  // Release QA workload is keyed to the optional endgame scope. Keep the idle
+  // QA snapshot valid for autosaves until testing starts.
+  if (Number.isFinite(check.plan.qa?.need)) check.plan.qa.need += 4;
   state.jobs ||= {};
   state.jobs[endgameJobKey(rotation.id)] = { lb: 'End-game: ' + rotation.name,
     need: modeWork(modes), prog: 0, roles: ['des','eng'] };
@@ -166,6 +169,7 @@ function skipEndgameRotation(state) {
   if (!rotation) return { ok: false, error: 'There is no End-game rotation in this update.' };
   delete state.jobs?.[endgameJobKey(rotation.id)];
   delete check.plan.endgameRotationId;
+  if (Number.isFinite(check.plan.qa?.need)) check.plan.qa.need = Math.max(0,check.plan.qa.need-4);
   rotation.status = 'cancelled';
   return { ok: true };
 }
