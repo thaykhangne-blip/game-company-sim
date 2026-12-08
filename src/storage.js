@@ -198,6 +198,10 @@ function save(options = {}) {
     localStorage.setItem(SAVE_KEY, json);
     if (localStorage.getItem(SAVE_KEY) !== json) throw new Error('Primary save verification failed.');
   } catch {
+    // Failed explicit import/restore must remain read-only. A subsequent UI
+    // render or pagehide may call save() without replace; allowing that write
+    // would silently overwrite the original we could not archive.
+    if (options?.replace === true) runtime.saveProtection = { kind: 'storage' };
     runtime.mem = json || null;
     return false;
   }
@@ -237,7 +241,7 @@ function saveResetGame() {
       if (oldPrimary != null) localStorage.setItem(SAVE_KEY, oldPrimary);
       if (oldBackup != null) localStorage.setItem(BACKUP_KEY, oldBackup);
     } catch {}
-    runtime.saveProtection = oldProtection || { kind: 'unreadable' };
+    runtime.saveProtection = oldProtection || { kind: 'storage' };
     return false;
   }
   runtime.mem = null;
