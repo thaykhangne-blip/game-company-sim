@@ -103,7 +103,8 @@ test('four planned releases sustain a constrained live studio through real payro
   const releaseRows = [];
 
   function runDay() {
-    const state = runtime.S, before = { day: state.d, cash: state.cash, players: state.mau, satisfaction: state.sat };
+    const state = runtime.S, before = { day: state.d, cash: state.cash, players: state.mau,
+      satisfaction: state.sat, spendingFactor: liveOperationsPressure({...state,d:state.d+1}).baseRevenueMultiplier };
     tick();
     assert.equal(runtime.S, state);
     assert.equal(state.d, before.day + 1, 'the real simulation clock advances exactly one day');
@@ -121,7 +122,7 @@ test('four planned releases sustain a constrained live studio through real payro
     close(pulls.revenue, economy.revenue, 'pull reporting does not manufacture extra revenue');
     assert.ok(economy.revenue <= before.players * purchaseCapPerPlayer + 1e-6, 'purchases stay within saved seven-day profile allowances');
     const baseRevenue = before.players * .15 * MON[state.g.mon][1] * (.6 + before.satisfaction / 125) *
-      liveOperationsPressure({...state,mau:before.players,sat:before.satisfaction}).baseRevenueMultiplier;
+      before.spendingFactor;
     close(state.drev, baseRevenue + economy.revenue, 'baseline and paid purchase revenue are each counted once');
     const weekly = state.d % 7 === 0, cost = weekly ? state.lc : 0;
     close(state.cash, before.cash + state.drev - cost, 'daily cash reconciles with sales and the weekly invoice');
