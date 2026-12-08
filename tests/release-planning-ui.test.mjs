@@ -446,3 +446,42 @@ test('creation-time release dates never show a second date button before or afte
   assert.doesNotMatch(afterQA, />Choose release week<|>Change release week</);
   assert.equal(release.targetWeek, 7, 'QA should not change the date chosen at creation');
 });
+
+
+test('the package editor warns immediately when a ninth new feature erodes the original Polish forecast',t=>{
+  const {state,fields}=fixture(t);
+  state.cash=2000000;
+  const start=Math.floor(state.d/7)+1;
+  const result=createUpdatePlan(state,'Large new season','major','minor',start+12);
+  assert.equal(result.ok,true,result.error);
+  const original=result.plan.initialPolishScore;
+  for(let id=1;id<=9;id++){
+    const key=content(state,id,false);
+    state.updates.at(-1).type='feature';
+    state.updates.at(-1).name='New feature '+id;
+  }
+  assert.equal(openReleasePlanEditor(result.plan.id),true);
+  for(let id=0;id<8;id++)fields.get('#rp-content-'+id).checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  const before=fields.get('#release-plan-preview').innerHTML;
+  assert.match(before,/data-feature-polish-budget="8"/);
+  assert.match(before,/The next feature will reduce Polish/);
+  assert.doesNotMatch(before,/data-feature-polish-warning=/);
+  const base=Number(before.match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  fields.get('#rp-content-8').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  const after=fields.get('#release-plan-preview').innerHTML;
+  assert.match(after,/data-feature-polish-warning="9"/);
+  assert.match(after,/Integration and testing pressure/);
+  assert.match(after,/Creation estimate/);
+  assert.match(after,/scope penalty/);
+  const reduced=Number(after.match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  assert.ok(reduced<base,'preview reacts before saving the package');
+  assert.equal(state.releasePlans[0].contentKeys.length,0,'preview never changes saved scope');
+  assert.equal(state.releasePlans[0].initialPolishScore,original);
+  mc(0);
+  assert.equal(result.plan.contentKeys.length,9);
+  const planner=releasePlannerScreen();
+  assert.match(planner,/data-feature-polish-warning="9"/);
+  assert.match(planner,new RegExp('Projected Polish <strong>'+reduced+'\\/100'));
+});
