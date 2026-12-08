@@ -244,3 +244,22 @@ test('repeated reloads keep evolving in-progress production, cash, and fallback 
   }
   assert.equal(stored.has(ARCHIVE),false,'routine autosaves never destroy recovery archives');
 });
+
+test('a failed backup acceptance keeps recovery selectable and retryable',t=>{
+  const {state,stored}=fixture(t);
+  const healthy=JSON.stringify(state),damaged='{"ph":3,"g":';
+  stored.set(PRIMARY,damaged);stored.set(BACKUP,healthy);
+  init();assert.equal(startupLoad(),true);
+  assert.equal(recoveryStatus(),'backup');
+  const restore=injectStorageFailure('setItem',key=>key===ARCHIVE);
+  try {
+    assert.equal(save({force:true,replace:true}),false);
+    assert.equal(recoveryStatus(),'backup','a failed archive must not hide Use recovered progress');
+    assert.match(settingsScreen(),/Use recovered progress/);
+    assert.equal(stored.get(PRIMARY),damaged);
+  } finally {restore();}
+  assert.equal(save({force:true,replace:true}),true,'explicit retry succeeds once storage is available');
+  assert.equal(recoveryStatus(),null);
+  assert.equal(stored.get(ARCHIVE),damaged);
+  assert.equal(JSON.parse(stored.get(PRIMARY)).cash,state.cash);
+});
