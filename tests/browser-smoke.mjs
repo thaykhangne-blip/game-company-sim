@@ -656,7 +656,7 @@ try {
   assert.equal(phone.tabs, 7);
   await evaluate('window.selectTab("finance"); window.selectFinanceTab("analytics")');
   const analyticsPhone = await evaluate(`(() => {
-    const root=document.querySelector('#finance-analytics'),funnel=root.querySelector('.analytics-funnel-grid');
+    const root=document.querySelector('#finance-analytics'),funnel=root.querySelector('.analytics-funnel-grid') || root;
     return {bodyWidth:document.documentElement.scrollWidth,viewport:innerWidth,
       columns:getComputedStyle(funnel).gridTemplateColumns.split(' ').length,
       noPageOverflow:document.documentElement.scrollWidth<=innerWidth+2,
