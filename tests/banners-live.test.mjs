@@ -11,6 +11,7 @@ import { live, tick, work, commissionUpdate } from '../src/simulation.js';
 import { load } from '../src/storage.js';
 import { observeCash, resetCashFeedback } from '../src/cash-feedback.js';
 import { hud } from '../src/ui.js';
+import { liveOperationsPressure } from '../src/live-operations-balance.js';
 import { publishReadyContent } from './helpers/release-workflow.mjs';
 
 const closeTo = (actual, expected, label = '') => assert.ok(Math.abs(actual - expected) < 1e-7,
@@ -108,7 +109,8 @@ test('a launch lineup runs four banner types while counting baseline revenue exa
   assert.equal(afterPlanning, C.cash - C.bannerCost * 4);
   launch(state);
   assert.equal(state.cash, afterPlanning);
-  const baseline = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125);
+  const baseline = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125) *
+    liveOperationsPressure(state).baseRevenueMultiplier;
   live();
   assert.deepEqual(state.activeBannerIds, state.bans.map(banner => banner.id));
   assert.equal(activeBanners(state).length, 4);
@@ -130,7 +132,8 @@ test('earned-only access produces no paid revenue even with every banner type ac
   }
   state.gacha.access = 'Earned only';
   launch(state);
-  const balance = state.cash, baseline = state.mau * .15 * (.6 + state.sat / 125);
+  const balance = state.cash, baseline = state.mau * .15 * (.6 + state.sat / 125) *
+    liveOperationsPressure(state).baseRevenueMultiplier;
   live();
   assert.equal(state.activeBannerIds.length, 4);
   assert.equal(state.bannerRevenue, 0);
@@ -276,7 +279,7 @@ test('a real weekly tick reports daily sales and payroll as separate cash change
   const events = observeCash(state);
   assert.equal(events.length, 2);
   const sales = events.find(event => event.reason === 'Sales');
-  const payroll = events.find(event => event.reason === 'Payroll and servers');
+  const payroll = events.find(event => event.reason === 'Payroll, hosting and operations');
   assert.ok(sales?.amount > 0);
   assert.ok(payroll?.amount < 0);
   closeTo(sales.amount, state.drev);

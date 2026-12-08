@@ -11,6 +11,7 @@ import { bannerScreen, bannerCalendarScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
+import { liveOperationsPressure } from './live-operations-balance.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
@@ -87,7 +88,8 @@ function historyChart(state, field, label, format) {
 }
 
 function liveOverview(state) {
-  const version = currentGameVersion(state), pressure = livePressure(state);
+  const version = currentGameVersion(state), pressure = livePressure(state),
+    lifecycle = liveOperationsPressure(state);
   const planned = pendingReleasePlan(state);
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
@@ -104,6 +106,17 @@ function liveOverview(state) {
     metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
     metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
     '</div></section>' +
+    '<section class="c live-operations-health" data-live-operations-health="true">' +
+      '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
+      '<p class="mu">Long-term revenue depends on retained players, release variety and manageable overhead.</p></div>' +
+      '<span class="research-status">' + esc(lifecycle.signal) + '</span></div>' +
+      '<div class="live-stat-grid">' +
+        metric('Market reach',Math.round(lifecycle.saturation*100) + '%','Of estimated reachable audience') +
+        metric('Content fatigue',Math.round(lifecycle.releaseFatigue*100) + '%',
+          lifecycle.releaseCycles + ' published updates assessed') +
+        metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
+        metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
+      '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     '<div class="live-overview-calendars" aria-label="Live release calendars">' +
     eventCalendarScreen(state, 'overview') + bannerCalendarScreen(state) + '</div>' +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
