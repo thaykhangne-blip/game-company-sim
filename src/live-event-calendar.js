@@ -21,6 +21,29 @@ function eventPlanningPlan(state) {
   if (state?.ph !== 3) return launchEventPlan(state);
   return plans(state).find(plan => ['draft','qa','ready'].includes(plan.status)) || null;
 }
+/**
+ * Event dates can be assigned only after the containing release date is fixed:
+ * initial launch: post-production + launch week; live: planned update week.
+ * Published live versions may retain their dates for future, not-yet-started
+ * events. Existing saved schedules remain visible/readable in all phases.
+ */
+function eventSchedulingPermission(state, plan) {
+  if (!plan) return { ok:false, error:'Create an update before scheduling events.' };
+  if (plan.id === 0) {
+    if (state?.ph !== 2)
+      return { ok:false, error:'Launch events can be scheduled only during Post-production.' };
+    if (!positive(state.lw))
+      return { ok:false, error:'Set a launch date in Development → Overview before scheduling events.' };
+    return { ok:true };
+  }
+  if (state?.ph !== 3)
+    return { ok:false, error:'Live update events can be scheduled only after the game launches.' };
+  if (!['draft','qa','ready','published'].includes(plan.status))
+    return { ok:false, error:'This update is no longer open for event scheduling.' };
+  if (!positive(plan.targetWeek) && !(plan.status === 'published' && positive(plan.publishedWeek)))
+    return { ok:false, error:'Set the update release date in Release Planner before scheduling events.' };
+  return { ok:true };
+}
 const eventCategory = update => update?.eventCategory === 'flagship' ||
   getEventPreset(update?.presetId)?.category === 'flagship' ? 'flagship' : 'general';
 const eventDuration = update => eventCategory(update) === 'flagship' ? 4 : 2;
@@ -64,8 +87,8 @@ function eventSchedule(state, updateId) {
 function setEventWeek(state, updateId, week) {
   const row = eventSchedule(state, updateId);
   if (!row.ok) return { ok:false, error:row.error || 'Event not found.' };
-  if (isLaunchEvent(row.update) ? ![1,2,3].includes(state?.ph) : state?.ph !== 3)
-    return { ok:false, error:'Event scheduling is unavailable in this phase.' };
+  const permission = eventSchedulingPermission(state,row.plan);
+  if (!permission.ok) return permission;
   if (!['draft','qa','ready','published'].includes(row.plan.status) || row.locked)
     return { ok: false, error: 'An event already underway cannot be rescheduled.' };
   if (!positive(week) || week < row.min || week > currentWeek(state) + MAX_SCHEDULE_AHEAD)
@@ -75,9 +98,10 @@ function setEventWeek(state, updateId, week) {
 }
 function clearEventWeek(state, updateId) {
   const row = eventSchedule(state, updateId);
-  if (!row.ok || row.locked ||
-      (isLaunchEvent(row.update) ? ![1,2,3].includes(state?.ph) : state?.ph !== 3))
+  if (!row.ok || row.locked)
     return { ok: false, error: 'This event cannot be moved.' };
+  const permission = eventSchedulingPermission(state,row.plan);
+  if (!permission.ok) return permission;
   delete row.update.eventStartWeek;
   return { ok: true };
 }
@@ -91,7 +115,7 @@ function proposeAdvisorEventSchedule(state, planId, skill) {
   if ((!positive(planId) && planId !== 0) || !positive(skill) || skill > 5) return null;
   const plan = planId === 0 && [1,2].includes(state?.ph) ? launchEventPlan(state) :
     plans(state).find(plan => plan.id === planId && ['draft','qa','ready'].includes(plan.status));
-  if (!plan) return null;
+  if (!plan || !eventSchedulingPermission(state,plan).ok) return null;
   const rows = eventRows(state).filter(row => row.plan.id === planId && !eventSchedule(state,row.update.id).locked);
   if (!rows.length) return null;
   const start = Math.max(currentWeek(state), plan.targetWeek || 0);
@@ -117,6 +141,7 @@ function applyAdvisorEventSchedule(state, proposal) {
   for (const item of proposal.proposal) {
     const row = eventSchedule(state, item.updateId);
     if (!row.ok || row.plan.id !== proposal.planId || row.locked ||
+        !eventSchedulingPermission(state,row.plan).ok ||
         !positive(item.week) || item.week < row.min || item.week > currentWeek(state) + MAX_SCHEDULE_AHEAD)
       return { ok: false, error: 'The advisor schedule includes an unavailable week or event.' };
   }
@@ -157,6 +182,6 @@ function validateEventCalendarState(state) {
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }
 export { CALENDAR_WEEKS, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
-  assignedFlagships, eventSchedule, setEventWeek, clearEventWeek,
+  assignedFlagships, eventSchedule, eventSchedulingPermission, setEventWeek, clearEventWeek,
   validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
   activeLiveEvents, eventAcquisitionBonus, validateEventCalendarState };
