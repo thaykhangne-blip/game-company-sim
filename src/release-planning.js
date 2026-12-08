@@ -9,7 +9,8 @@ import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage } from './live-event-calendar.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady } from './quality.js';
 import { cancelPlanPromotions } from './live-promotions.js';
-import { majorScopeStatus } from './release-scope.js';
+import { majorScopeStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
+  checkpointTargetValid,checkpointPlanningStatus,isMajorSeries } from './release-scope.js';
 import { issueOf, bugKey, bugFixJob, plannedBugIds } from './live-bugfixes.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { endgameForPlan, endgameProgress, endgameJobKey, cancelPlanEndgame, publishPlanEndgame } from './live-endgame.js';
@@ -28,7 +29,7 @@ const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
 // Production is the final opportunity to expand launch scope. Post-production
 // is reserved for finishing planned work, QA, banners and event scheduling.
 const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
-  (state?.ph !== 3 || !!pendingReleasePlan(state) &&
+  (state?.ph !== 3 || !!pendingReleasePlan(state) && checkpointReady(pendingReleasePlan(state)) &&
     (type==null || pendingReleasePlan(state).updateKind!=='hotfix' ||
       type==='patch' || type==='bugfix'));
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
@@ -210,13 +211,14 @@ function releaseReadiness(state, idOrPlan) {
   const bugsReady=bugIds.length===bugJobs.length&&!unavailableBugs.length&&
     bugJobs.every(job=>validJob(job)&&job.prog>=job.need);
   const majorScope=majorScopeStatus(state,plan);
+  const planningReady=checkpointReady(plan);
   const scopeReady=!majorScope.required||majorScope.ready;
   const minorValid=plan.updateKind!=='hotfix'||plan.contentKeys.every(key=>
     catalog.find(item=>item.key===key)?.type==='patch');
   const endgame = endgameProgress(state,plan);
   const endgameReady = !plan.endgameRotationId || endgame.ready;
   const contentReady=(plan.contentKeys.length>0||bugIds.length>0||!!endgame.rotation)&&
-    !missing.length&&!unfinished.length&&bugsReady&&scopeReady&&minorValid&&endgameReady;
+    !missing.length&&!unfinished.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
   const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
     bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0);
@@ -237,7 +239,8 @@ function releaseReadiness(state, idOrPlan) {
     baseNeed: qaScope.baseNeed, workMultiplier: qaScope.workMultiplier, sources: [...qaScope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
   const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
-  const reason = plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
+  const reason = !planningReady ? 'Approve every major-version checkpoint in Release Planner before starting production.' :
+    plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
     catalog.find(item=>item.key===key)?.type!=='patch') ?
     'Minor updates may only include bug fixes or Quality patches.' :
     !plan.contentKeys.length&&!bugIds.length&&!endgame.rotation ?
@@ -259,7 +262,7 @@ function releaseReadiness(state, idOrPlan) {
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
   return {ready:contentReady&&qaPassed&&bannersReady&&due,contentReady,qaPassed,
     bannersReady,bannerChoice,bannerIssues,due,missing,unfinished,content,
-    majorScope,scopeReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
+    majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
     remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg)+Math.max(0,(endgame.job?.need||0)-(endgame.job?.prog||0)),qa,reason};
 }
@@ -339,6 +342,8 @@ function saveReleasePlan(state, input, editId) {
     return fail('The planned version jump is fixed when the update is created.');
   const versionBump = plan?.versionBump || input.versionBump || 'minor';
   const keys = input.contentKeys;
+  if (plan && !checkpointReady(plan) && Array.isArray(keys) && keys.length)
+    return fail('Approve the 2.0 / 3.0 checkpoint blueprint before packaging content.');
   const draftShell = updateKind !== null && Array.isArray(keys) && keys.length === 0;
   if (!Array.isArray(keys) || (!keys.length && !draftShell) ||
       !keys.every(validContentKey) || !unique(keys))
@@ -469,6 +474,10 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   const result = saveReleasePlan(state, { name, notes: '', contentKeys: [],
     updateKind, ...(updateKind === 'major' ? { versionBump } : {}),
     targetWeek, ...(targetWeek !== null ? { autoPublish: true } : {}) });
+  if (result.ok && isMajorSeries(result.plan)) {
+    result.plan.planningRequired = true;
+    result.plan.majorCheckpointPlan = { confirmed: false, targets: {} };
+  }
   if (result.ok && targetWeek !== null) {
     result.plan.createdWeek = weekOf(state);
     result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
@@ -477,6 +486,33 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
     result.plan.initialPolishScore = releasePolish(state,result.plan).score;
   }
   return result;
+}
+
+// New x.0 versions must explicitly commit every planned checkpoint before
+// anyone can commission content. The baseline quota is validated but players
+// may choose a larger, harder production target at the cost of lower Polish.
+function setMajorCheckpointTarget(state,id,key,quantity) {
+  const plan=planOf(state,id);
+  if(state?.ph!==3||!plan||!activePlan(plan)||plan.status!=='draft'||
+      !checkpointRequired(plan)||checkpointReady(plan))
+    return fail('This major-version checkpoint plan is already locked or unavailable.');
+  if (!checkpointTargetValid(key,quantity))
+    return fail('Choose a valid quantity for this required checkpoint.');
+  plan.majorCheckpointPlan.targets[key]=quantity;
+  return {ok:true,plan,progress:checkpointPlanningStatus(plan).progress};
+}
+function confirmMajorCheckpointPlan(state,id) {
+  const plan=planOf(state,id);
+  if(state?.ph!==3||!plan||plan.status!=='draft'||!checkpointRequired(plan)||
+      checkpointReady(plan))return fail('Choose an unconfirmed major-version plan.');
+  const missing=checkpointPlanningStatus(plan).requirements.filter(rule=>rule.target===null);
+  if(missing.length)return fail('Plan every required checkpoint before production: '+
+    missing.map(rule=>rule.label).join(', ')+'.');
+  if(plan.contentKeys.length||plannedBugIds(plan).length||plan.endgameRotationId)
+    return fail('Complete checkpoint planning before commissioning production.');
+  plan.majorCheckpointPlan.confirmed=true;
+  plan.majorCheckpointPlan.confirmedDay=dayOf(state);
+  return {ok:true,plan};
 }
 
 function setReleaseBannerChoice(state, id, includeBanners) {
@@ -803,6 +839,10 @@ function validReleasePlanningState(state) {
     if (!record(plan) || !positive(plan.id) || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.length > 80 ||
         typeof plan.notes !== 'string' || plan.notes.length > 1200 ||
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
+        !checkpointPlanValid(plan,state.d) ||
+        (checkpointRequired(plan) && !checkpointReady(plan) &&
+          (plan.status === 'published' || plan.status === 'qa' || plan.status === 'ready' ||
+            plan.contentKeys?.length || plannedBugIds(plan).length || plan.endgameRotationId)) ||
         (plan.autoPublish !== undefined && typeof plan.autoPublish !== 'boolean') ||
         (plan.autoPublishError !== undefined && (typeof plan.autoPublishError !== 'string' ||
           plan.autoPublishError.length > 300)) ||
@@ -882,7 +922,8 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
+export { setMajorCheckpointTarget,confirmMajorCheckpointPlan,
+  availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
