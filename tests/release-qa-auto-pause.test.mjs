@@ -254,6 +254,7 @@ function eventReleaseAwaitingSetup(state, { delayed = false } = {}) {
   const result = createUpdatePlan(state, 'Festival season', 'major', 'minor', week + 6);
   assert.equal(result.ok, true, result.error);
   const plan = result.plan;
+  state.updates ||= [];
   state.updates.push({ id: 61, type: 'event', name: 'Festival season kickoff', bonus: 4,
     done: false, commissionPlanId: plan.id });
   state.jobs['u:61'] = { need: 12, prog: delayed ? 8 : 12, lb: 'Festival season kickoff',
