@@ -7,7 +7,7 @@ import { economyPacksOf, validEconomyPacksState, MAX_PACKS, MAX_PACK_NAME,
 const validCount = (value, maximum) =>
   Number.isSafeInteger(value) && value >= 0 && value <= maximum;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
-const inventoryLimit = Number.MAX_SAFE_INTEGER;
+const inventoryLimit = 1e12;
 const SHOP_ITEM_NAMES = Object.freeze({
   materials:'Upgrade materials', skillBooks:'Skill books',
   artifactCaches:'Artifact caches', cosmeticVouchers:'Outfit vouchers',
