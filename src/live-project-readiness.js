@@ -1,7 +1,7 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
-import { reportedBugList } from './live-bugfixes.js';
+import { reportedBugList, shortlistedBugIds } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 
@@ -188,12 +188,14 @@ function liveAttentionTabs(state) {
     else add(tile.id, tile.pending + ' production stage' +
       (tile.pending === 1 ? '' : 's') + ' awaiting design approval');
   }
-  if(reportedBugList(state).some(issue=>issue.observed &&
-      ['Critical','High'].includes(issue.priority)&&!issue.planId &&
-      !(state.ui?.bugFixCandidates || []).includes(issue.id)))
+  const shortlisted = shortlistedBugIds(state);
+  if (reportedBugList(state).some(issue => issue.observed &&
+      ['Critical','High'].includes(issue.priority) && !issue.planId &&
+      !shortlisted.includes(issue.id)))
     add('bugfix','High-priority player reports await triage in Bug Fixing');
-  if ((state.ui?.bugFixCandidates || []).some(id =>
-      !(state.releasePlans || []).some(plan => !['published','cancelled'].includes(plan.status) && plan.bugFixIds?.includes(id))))
+  if ((state.releasePlans || []).some(plan => !['published','cancelled'].includes(plan.status)) &&
+      shortlisted.some(id => !(state.releasePlans || []).some(plan =>
+        !['published','cancelled'].includes(plan.status) && plan.bugFixIds?.includes(id))))
     add('releases','Shortlisted bug fixes are ready to include in Edit package');
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
