@@ -161,6 +161,11 @@ function liveAttentionTabs(state) {
         add('banners', name + ': complete and link its banner lineup');
       if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
         add('releases', name + ': set the release week');
+      if (!readiness.eventsReady) {
+        add('events', name + ': schedule ' + readiness.eventSchedule.missing.length +
+          ' packaged event(s) before publication');
+        add('releases', name + ': finish event calendar after Release QA');
+      }
       if (plan.autoPublishError)
         add('releases', name + ': ' + plan.autoPublishError);
     }
