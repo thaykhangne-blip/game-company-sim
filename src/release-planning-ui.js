@@ -105,8 +105,11 @@ function planCard(plan) {
         '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
         (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
       '</fieldset>' +
-      '<div class="release-plan-actions"><button class="bt" onclick="openReleaseSchedule(' + plan.id +
-      ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' +
+      '<div class="release-plan-actions">' +
+      // New updates already chose their release date at creation.
+      // Keep the scheduling control only for legacy, undated plans.
+      (!plan.minimumReleaseWeek ? '<button class="bt" onclick="openReleaseSchedule(' + plan.id +
+        ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' : '') +
       '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
       '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
       ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
@@ -118,10 +121,10 @@ function planCard(plan) {
       (scheduled && plan.autoPublish === true ? '<p class="ok">Auto-release · Week ' + plan.targetWeek + '</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :
-      '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
-      '' +
-      (plan.minimumReleaseWeek ? '<button class="bt" type="button" onclick="openReleaseSchedule(' + plan.id + ')">Change release week</button>' :
-        '<button class="bt" type="button" disabled>Choose release week</button>') + '</section>') +
+      // Do not ask for a date again in pre-QA for already scheduled updates.
+      (plan.minimumReleaseWeek ? '' :
+        '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
+        '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
