@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.10.1-7658ed)
+![Version](https://img.shields.io/badge/version-v0.10.2-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.10.1** |
+| **Application version** | **v0.10.2** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.1).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.2).
 
 ## Features
 
@@ -30,7 +30,8 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create helps fill missing roles, elements and weapons.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases.
-- **Live content:** develop features from grouped catalogs, schedule general/flagship events on a calendar, and run promotional offers.
+- **Events:** plan General and Flagship events in Development for your initial launch, then use the same calendar and advisor in Live Operations for later versions.
+- **Live content:** develop features from grouped catalogs, schedule live events on a calendar, and run promotional offers.
 - **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
 
 ## Play locally
