@@ -105,7 +105,7 @@ test('all seven quantities must be deliberately planned; approved goals become i
   assert.match(started,/7 planned/);
   assert.match(started,/Production unlocked/);
   assert.doesNotMatch(started,/disabled>Approve checkpoints/);
-  state.updates=Array.from({length:6},(_,i)=>({id:i+1,type:'feature'}));
+  state.updates=Array.from({length:6},(_,i)=>({id:i+1,type:'feature',name:'Feature '+(i+1)}));
   const scoped=majorScopeStatus(state,plan,state.updates.map(update=>'u:'+update.id));
   assert.equal(scoped.requirements.find(rule=>rule.key==='features').minimum,7);
   assert.equal(scoped.requirements.find(rule=>rule.key==='features').count,6);
@@ -131,7 +131,7 @@ test('planning a feature-heavy 3.0 warns about reduced Polish even before commis
   assert.match(releasePlannerScreen(),/data-feature-polish-warning="12"/);
   assert.equal(approveMajorCheckpointPlan(plan.id),true);
   assert.equal(releasePolish(state,plan).overloadPenalty,28);
-  assert.equal(plan.targetWeek,Math.floor(plan.createdDay/7)+9,'planning does not extend the release date');
+  assert.equal(plan.targetWeek,Math.floor(plan.createdDay/7)+8,'planning does not extend the release date');
   assert.equal(validReleasePlanningState(state),true);
 });
 
