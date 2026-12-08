@@ -4,7 +4,7 @@ import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
-import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
+import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadline, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -43,8 +43,9 @@ function openNewLiveUpdate() {
   const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
   const earliest = minimumUpdateWeek(state);
-  const recommended = recommendedUpdateWeeks(state, 'hotfix');
-  session.lastSuggestedWeek = gameWeek(state) + recommended;
+  const suggestion = assessUpdateDeadline(state, 'hotfix');
+  const recommended = suggestion.weeks;
+  session.lastSuggestedWeek = suggestion.releaseWeek;
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
     session.token + '">' +
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
@@ -73,9 +74,15 @@ function openNewLiveUpdate() {
     '<input id="new-live-release-week" type="number" min="' + earliest +
     '" max="' + (gameWeek(state) + MAX_UPDATE_LEAD_WEEKS) + '" step="1" value="' + session.lastSuggestedWeek +
     '" oninput="refreshNewLiveReleaseTiming()">' +
-    '<small>Minimum: 6 weeks · Recommended: <span id="new-live-recommendation">' + recommended +
-    ' weeks</span></small></label>' +
-    '<p id="new-live-timing-impact" class="mu" aria-live="polite">Projected Polish: 72/100</p>' +
+    '<small>Minimum: 6 weeks · Balanced suggestion: <strong id="new-live-recommendation">' + recommended +
+    ' weeks</strong></small></label>' +
+    '<p id="new-live-timing-impact" class="mu" aria-live="polite">' +
+      'Projected Polish: ' + suggestion.score + '/100 · Satisfaction ' +
+      (suggestion.satisfaction > 0 ? '+' : '') + suggestion.satisfaction.toFixed(2) +
+      ' · Sales ' + (suggestion.salesMultiplier >= 1 ? '+' : '') +
+      Math.round((suggestion.salesMultiplier - 1) * 100) + '%</p>' +
+    '<small id="new-live-balance-detail">Team production: ' + suggestion.productionWeeks +
+      ' weeks · Staffing, current work, QA, market pressure and finances considered.</small>' +
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   modal('Create new update', body, [
     ['Create update', () => submitNewLiveUpdate(session)],
@@ -108,14 +115,19 @@ function refreshNewLiveReleaseTiming() {
   const valid = Number.isSafeInteger(week) && week >= min &&
     week <= gameWeek(runtime.S) + MAX_UPDATE_LEAD_WEEKS;
   const kind = $('input[name="new-live-update-kind"]:checked')?.value || 'hotfix';
-  const recommended = recommendedUpdateWeeks(runtime.S, kind);
+  const assessment = assessUpdateDeadline(runtime.S, kind);
+  const recommended = assessment.weeks;
   const summary = $('#new-live-recommendation');
   if (summary) summary.textContent = recommended + ' weeks';
+  const details = $('#new-live-balance-detail');
+  if (details) details.textContent = 'Team production: ' + assessment.productionWeeks +
+    ' weeks · Staffing, current work, QA, market pressure and finances considered.';
   const polish = valid ? releasePolish(runtime.S,
     { updateKind: kind, createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
   output.textContent = polish ? 'Projected Polish: ' + polish.score + '/100' +
     ' · Satisfaction ' + (polish.satisfaction > 0 ? '+' : '') + polish.satisfaction.toFixed(2) +
-    ' · Sales ' + Math.round((polish.salesMultiplier - 1) * 100) + '%' :
+    ' · Sales ' + (polish.salesMultiplier >= 1 ? '+' : '') +
+    Math.round((polish.salesMultiplier - 1) * 100) + '%' :
     'Choose week ' + min + ' or later.';
   return valid;
 }
