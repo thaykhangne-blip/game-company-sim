@@ -16,7 +16,7 @@ import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
 import { openLiveProject } from './live-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices } from './live-update-creation.js';
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
-import { createLivePromotion, removeLivePromotion, advisorCreatePromotion } from './live-promotions-ui.js';
+import { createLivePromotion, removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
 import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
 import { researchTopic } from './training-ui.js';
@@ -45,7 +45,7 @@ function commissionCosmeticPreset(id) {
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
 Object.assign(window,{commissionCosmeticPreset});
-Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion});
+Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
