@@ -32,7 +32,8 @@ const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
       type==='patch' || type==='bugfix'));
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
-const bannerChoiceOf = plan => plan?.bannerChoice === null ? null :
+const bannerChoiceOf = plan => plan?.updateKind === 'hotfix' ? false :
+  plan?.bannerChoice === null ? null :
   typeof plan?.bannerChoice === 'boolean' ? plan.bannerChoice :
   plan ? (plan.bannerIds || []).length > 0 : null;
 const fail = error => ({ ok: false, error });
@@ -381,7 +382,7 @@ function saveReleasePlan(state, input, editId) {
   const targetWeek = changedScope && !plan?.minimumReleaseWeek ? null : requestedWeek;
   const livestream = changedScope ? false : requestedStream;
   const autoPublish = changedScope && !plan?.minimumReleaseWeek ? false : requestedAuto;
-  const bannerChoice = updateKind === 'hotfix' ? false : changedScope ? null : requestedChoice;
+  const bannerChoice = changedScope ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
     return fail('Choose Yes for release banners before attaching a lineup.');
 
