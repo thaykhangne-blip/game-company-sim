@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.0**  
-**Latest maintenance:** [PR #100 — Save protection and recovery](https://github.com/thaykhangne-blip/game-company-sim/pull/100)  
+**Application version:** **v0.10.1**  
+**Latest feature update:** [PR #102 — Unified roster and automatic Standard commissioning](https://github.com/thaykhangne-blip/game-company-sim/pull/102)  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -12,7 +12,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | System | State | What is available now |
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
-| Development | Shipped | Six production aspects, Economy/Gacha, roster commissions, sequential work and QA |
+| Development | Shipped | Six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped | Roster minimums, required Standard banner, launch QA, marketing and scheduling |
 | Live Operations | Shipped | Release Planner, features, roster, improvements, cosmetics, events, promotions and banners |
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
@@ -41,6 +41,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| [v0.10.1 — PR #102](https://github.com/thaykhangne-blip/game-company-sim/pull/102) | Done | Shared roster studio in pre-launch and Live Operations; distinct 4★/5★ cards, one-click Standard auto-creation using least-covered role/element/weapon categories, and named missing-category lists. No production, QA, or save-schema shortcuts. |
 | [v0.10.0 — PR #99](https://github.com/thaykhangne-blip/game-company-sim/pull/99) | Done | Features in six grouped tables; one Flagship event per version and General events; draggable/advisor-scheduled event calendar; Promotion subtab with real shop-offer effects |
 | [PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) | Done | Unreadable save protection, previous-autosave snapshots, recovery notice and safe export/restore controls |
 | [PR #98](https://github.com/thaykhangne-blip/game-company-sim/pull/98) | Done | Recover cosmetics stuck at 100% awaiting a final production QA test without bypassing quality rules |
@@ -62,6 +63,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 ### Game systems
 
 - [x] Implement stage approvals, role-based production, QA repairs and launch requirements.
+- [x] Share roster creation controls across pre-launch and Live Operations; allow balanced one-click Standard prelaunch commissions that prioritize missing category coverage and preserve normal development fees and QA.
 - [x] Support release-planned content, version selection, QA and scheduled automatic publication.
 - [x] Introduce Flagship/General event scheduling and live shop promotions.
 - [ ] Expand the depth of live audience analytics beyond existing sales, reviews and rival market-share charts.
