@@ -50,8 +50,10 @@ function featureCards() {
       const recurring = feature.recurring === true;
       const type = recurring ? feature.updateType : 'feature';
       const template = UPDATE_TYPES[type];
-      const quote = researchProductionQuote(state, type, developmentCost(state, template.cost), template.need);
-      const repeated = recurring ? recurringCommissionsInPlan(state,type,plan) : [];
+      const quote = researchProductionQuote(state,type,
+        developmentCost(state,feature.cost ?? template.cost),feature.need ?? template.need);
+      const repeated = recurring ? recurringCommissionsInPlan(state,type,plan,
+        type==='feature'?feature.id:null) : [];
       const existing = !recurring ? state.updates?.find(item => item.featureId === feature.id) : null;
       const unlocked = canDevelopFeature(state, feature.id);
       const topicId = recurring ? requiredResearch(type) :
@@ -59,18 +61,20 @@ function featureCards() {
       const needed = RESEARCH.find(topic => topic.id === topicId);
       const status = existing ? existing.done ? 'Released' :
         existing.ready ? 'Ready for release' : 'In development' :
-        !plan ? 'Create an update first' : !unlocked ?
+        !plan ? 'Create an update first' : plan.updateKind==='hotfix' && type!=='patch' ?
+          'Feature update only' : !unlocked ?
           'Research: ' + (needed?.name || 'Required research') :
           state.cash < quote.cost ? 'Insufficient funds' :
           recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
             'Available';
-      const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost;
+      const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost &&
+        (plan.updateKind!=='hotfix'||type==='patch') && !repeated.length;
       const action = existing ? '<span class="mu">' +
         (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
         '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
         (recurring ? '' : ',\'' + esc(feature.id) + '\'') + ')"' +
         (enabled ? '' : ' disabled') + '>' +
-        (recurring && repeated.length ? 'Develop another' : 'Develop') + '</button>' +
+        (recurring && repeated.length ? 'Commissioned' : 'Develop') + '</button>' +
         (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
           'onclick="selectTrainingTab(\'research\')">Research</button>' : '');
       return '<tr data-live-feature="' + esc(feature.id) + '"' +
@@ -86,9 +90,9 @@ function featureCards() {
     }).join('');
   return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
     '<div class="workspace-header"><div><h3>Feature catalog</h3><p class="mu">' +
-    LIVE_FEATURES.length + ' choices grouped by system. Quality patch and Story chapter can be developed again in each update; all other features remain one-time.' +
-    '</p></div><span class="research-status">2 recurring · ' +
-    (LIVE_FEATURES.length - 2) + ' one-time</span></div>' +
+    LIVE_FEATURES.length + ' choices grouped by system. Recurring content can be developed once per update.' +
+    '</p></div><span class="research-status">' + LIVE_FEATURES.filter(f=>f.recurring).length +
+    ' recurring · ' + LIVE_FEATURES.filter(f=>!f.recurring).length + ' one-time</span></div>' +
     (!plan ? '<p class="workspace-notice">Create an update in Live Operations → Overview before commissioning content. ' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +

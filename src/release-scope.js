@@ -27,13 +27,11 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
     } else if(/^r:[1-9]\d*$/.test(key)) {
       const item=(state?.items||[]).find(row=>row.id===Number(key.slice(2)));
       if(!item)continue;
-      const limited=['limited','special'].includes(item.bannerTier) ||
-        item.t?.endsWith('w')&&validId(item.signatureCharacterId)&&
-        (state.items||[]).some(char=>char.id===item.signatureCharacterId&&
-          ['limited','special'].includes(char.bannerTier));
-      if(!limited)continue;
-      if(item.t?.endsWith('c'))counts.limitedCharacters++;
-      if(item.t?.endsWith('w'))counts.limitedWeapons++;
+      if(item.t?.endsWith('c')&&['limited','special'].includes(item.bannerTier))
+        counts.limitedCharacters++;
+      // Existing weapon configuration has no banner classification. Count
+      // newly packaged five-star weapons as premium limited-banner options.
+      if(item.t==='5w')counts.limitedWeapons++;
     }
   }
   // The promotional component is owned by the update plan, not historical
