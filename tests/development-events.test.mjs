@@ -143,6 +143,24 @@ test('launch activities remain inactive before publication and shift with delaye
   assert.equal(load(JSON.stringify(state)),true);
 });
 
+test('a launch event completes real production and QA without releasing before game launch', t => {
+  const { state } = prelaunch(t,1);
+  assert.equal(commissionUpdate('event','login'),true);
+  const originalCash=state.cash, originalSat=state.sat, originalReleaseCount=state.releases.length;
+  const event=state.updates[0];
+  for (let i=0;i<140 && !event.done;i++) work();
+  assert.equal(event.done,true,'approved stages and normal quality tests must eventually complete');
+  assert.equal(state.jobs['u:'+event.id],undefined,'finished launch production job is cleared');
+  assert.equal(event.production?.stages.length,3);
+  assert.ok(event.production.stages.every(stage=>stage.qualityTest?.status==='passed'),
+    'every stage still has a passing quality test');
+  assert.equal(state.sat,originalSat,'prelaunch event development cannot award live satisfaction');
+  assert.equal(state.releases.length,originalReleaseCount,'prelaunch event completion cannot publish a live update');
+  assert.equal(state.cash,originalCash,'finishing already-paid work does not charge again');
+  assert.equal(eventAcquisitionBonus(state),0,'no acquisition effects until the game is live');
+  assert.equal(load(JSON.stringify(state)),true,'complete prelaunch event saves validate');
+});
+
 test('unfinished launch events continue production after launch without entering release planner', t => {
   const { state }=prelaunch(t,1);
   assert.equal(commissionUpdate('event','login'),true);
