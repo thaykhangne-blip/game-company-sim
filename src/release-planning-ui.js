@@ -23,6 +23,17 @@ const plansOf = state => Array.isArray(state.releasePlans) ? state.releasePlans 
 const amount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const work = value => Number(amount(value).toFixed(1));
 const sameSelection = (left = [], right = []) => left.length === right.length && left.every(value => right.includes(value));
+function deadlinePolishNotice(polish) {
+  const shortage=Math.max(0,polish.productionWeeks-polish.leadWeeks);
+  if (!shortage) return '';
+  return '<div class="release-scope-overload" role="alert" data-polish-deadline-shortfall="' +
+    shortage + '"><strong>⚠ Production overload: scope exceeds the planned window by ' +
+    shortage + ' week' + (shortage===1?'':'s') + '.</strong>' +
+    '<p>Current staffing and workload suggest ' + polish.productionWeeks +
+    ' weeks including QA, but the scheduled release allows ' + polish.leadWeeks +
+    '. Commissioned content and QA are completed at the deadline, with reduced final Polish (' +
+    polish.score + '/100) instead of moving the release date. The major-version checklist must still be met.</p></div>';
+}
 function polishBudgetNotice(polish) {
   if (!polish.excessFeatures) return '';
   const original=polish.initialScore !== null ? ' · Creation estimate ' + polish.initialScore + '/100' : '';
@@ -78,7 +89,7 @@ function planCard(plan) {
       (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
         '/100' + (polish.score < polish.initialScore ? ' · down ' +
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
-    '</div>' + polishBudgetNotice(polish) +
+    '</div>' + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
@@ -293,7 +304,7 @@ function refreshReleasePlanEditor(token) {
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
     polish.featureCount + ' / ' + polish.featureThreshold + ' within the base Polish budget.' +
     (polish.atFeatureThreshold ? ' The next feature will reduce Polish.' : '') + '</p>' +
-    polishBudgetNotice(polish) +
+    polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
       'Changing selected content will reset release QA and clear previous release setup.' :
       'QA retained.') + '</p>';
