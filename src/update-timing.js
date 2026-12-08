@@ -8,7 +8,7 @@ const round = n => Number(n.toFixed(2));
 function updateTiming(state, plan, publishedWeek = gameWeek(state)) {
   if (!Number.isSafeInteger(plan?.minimumReleaseWeek) ||
       !Number.isSafeInteger(plan?.createdWeek) || !Number.isSafeInteger(plan?.targetWeek)) return null;
-  const plannedWeeks = Math.max(0, plan.targetWeek - plan.createdWeek);
+  const plannedWeeks = Math.max(0, plan.targetWeek - plan.createdWeek - (plan.announcedDelayWeeks || 0));
   const actualWeeks = Math.max(0, publishedWeek - plan.createdWeek);
   // Longer pre-production improves polish, with diminishing returns. Long
   // waits and real delays reduce patience, even when the art is excellent.
