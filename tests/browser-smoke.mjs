@@ -1047,7 +1047,12 @@ try {
     '{id:6,kind:"standard",name:"Permanent pool",pool:[1],item:1,s:1,w:null,rate:.8},' +
     '{id:7,kind:"limited",name:"Current hero",pool:[1],item:1,s:10,w:5,rate:.8},' +
     '{id:8,kind:"weapon",name:"Future blade",pool:[2],item:2,s:24,w:3,rate:.8}];' +
-    's.bid = 8; s.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
+    's.bid = 8;' +
+    's.releasePlans = [{id:99,status:"draft",name:"Next version",notes:"",contentKeys:[],' +
+    'bannerIds:[],bannerOffsets:{},qa:{status:"idle",need:8},targetWeek:17,createdDay:70,bannerChoice:null}];' +
+    's.releasePlanId=99;s.bans.find(b=>b.id===7).planningPlanId=99;' +
+    's.bans.find(b=>b.id===8).planningPlanId=99;' +
+    's.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
   assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
@@ -1101,7 +1106,7 @@ try {
   assert.equal(bannerLayout.lanes, 4);
   assert.equal(bannerLayout.hasCurrent, true);
   assert.equal(bannerLayout.hasPastOnTimeline, false);
-  assert.equal(bannerLayout.hasPastInHistory, true);
+  assert.equal(bannerLayout.hasPastInHistory, false, 'previous-version banners live in Overview, not the version editor');
   assert.ok(bannerLayout.timelineWidth > bannerLayout.scrollerWidth,
     'weekly columns should scroll inside the mobile banner calendar');
   assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,

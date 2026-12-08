@@ -648,7 +648,11 @@ function publishRushedRelease(state, id) {
       if(update&&!update.done){
         update.done=true;update.incomplete=true;update.ready=false;update.releasePending=false;
         update.completed=weekOf(state);
-        update.production={need:job?.need||0,prog:job?.prog||0,stages:clone(job?.stages||[])};
+        const stages=Array.isArray(job?.stages)&&job.stages.length &&
+          job.stages.every(stage => typeof stage.role === 'string' && Number.isFinite(stage.need) && stage.need>0) ?
+          clone(job.stages) : null;
+        update.production={need:job?.need||0,prog:job?.prog||0,
+          ...(stages ? {stages} : {})};
       }
     } else if(key.startsWith('r:')) {
       const item=state.items?.find(item=>item.id===Number(key.slice(2)));
