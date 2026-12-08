@@ -59,6 +59,8 @@ function validSocialPost(post) {
     (post.liked == null || typeof post.liked === 'boolean') &&
     (post.reposted == null || typeof post.reposted === 'boolean') &&
     (post.postType == null || post.sys === 1 && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType)) &&
+    (post.autoKind == null || post.sys === 1 && ['hype','teaser','release'].includes(post.autoKind)) &&
+    (post.autoKey == null || typeof post.autoKey === 'string' && post.autoKey.length <= 120) &&
     post.t.length <= 1000;
 }
 function validSocialState(state) {
@@ -125,45 +127,98 @@ function generateWeeklyConversation(state, slot = 0) {
   if (!scene) return null;
   return generatePost(state, scene.text, scene.sentiment, scene.topic, { author: scene.author });
 }
-// Active threads continue to grow between weekly updates. This is bounded and
-// idempotent by in-game day; visiting the Social tab never generates content.
-function advanceSocialActivity(state) {
-  if (!state?.g || state.ph < 2 || !Array.isArray(state.posts) || !safeInteger(state.d)) return [];
-  state.socialActivity ||= { lastDay: null };
-  if (state.socialActivity.lastDay === state.d) return [];
-  const day = state.d;
-  const created = [];
-  const make = slot => {
-    const scene = communityScene(state, slot, 'daily');
-    if (!scene) return;
-    const poll = day % 10 === 0 ? communityPoll(scene.topic, state, day + ':' + slot) : null;
-    const post = generatePost(state, scene.text, scene.sentiment, scene.topic,
-      { author: scene.author, ...(poll ? { poll } : {}) });
-    if (post) created.push(post);
+// Only official announcement-style posts appear in the Social feed.
+// Routine production notifications and general player conversations do not
+// become top-level posts; player reactions remain on announcement threads.
+function automaticSocialPost(state, kind, key, text, topic = 'release') {
+  if (!state?.g || !Array.isArray(state.posts) || !['hype','teaser','release'].includes(kind) ||
+      typeof key !== 'string' || key.length > 110 ||
+      state.posts.some(post => post.autoKey === key)) return null;
+  const reach = Math.max(350,Math.min(28000,Math.round((Number(state.mau)||0)*.035)));
+  const post = generatePost(state,String(text).slice(0,280),1,topic,{
+    system:true, engagement:true,
+    postType:kind === 'release' ? 'announcement' : 'teaser',
+    reach
+  });
+  if (!post) return null;
+  post.autoKind=kind;
+  post.autoKey=key;
+  return post;
+}
+function autoMessage(state) {
+  const game=plain(state.g?.n)||'our game';
+  const plan=(state.releasePlans||[]).find(p=>
+    ['draft','qa','ready'].includes(p.status)&&Number.isSafeInteger(p.targetWeek));
+  const now=Math.floor(state.d/7)+1;
+  if(state.ph===3&&plan)return{
+    kind:'teaser',topic:'release',key:'preview:'+plan.id+':'+state.d,
+    text:now+2>=plan.targetWeek?
+      'Almost here: '+plan.name+' arrives in Week '+plan.targetWeek+
+      '. Get ready for the next chapter of '+game+'!':
+      'A new update is in development: '+plan.name+'. Planned for Week '+
+      plan.targetWeek+' — more surprises are on the way.'
   };
-  if (day % 2 === 0) make(0);
-  if (day % 7 === 3 && state.ph === 3) make(1);
-  const threads = state.posts.filter(post => post?.socialVersion === 1 &&
-    post.replies?.length > 0 && post.replies.length < MAX_REPLIES &&
-    day >= post.day && day - post.day <= 14);
-  if (day % 3 === 0 && threads.length) {
-    // Sustain the conversations people are already engaging with, rather
-    // than scattering every follow-up into a new one-reply thread.
-    const active = threads.slice().sort((a, b) =>
-      b.replies.length - a.replies.length || b.likes - a.likes).slice(0, 4);
-    const post = active[hashSocial(day + ':social-thread') % active.length];
-    post.replies.push(contextualReply(state, post, post.replies.length));
+  const banner=(state.bans||[]).find(b=>state.ph===3&&
+    Number.isSafeInteger(b.s)&&b.s>=now&&b.s<=now+3);
+  if(banner)return{kind:'hype',topic:'banner',
+    key:'banner-hype:'+banner.id+':'+state.d,
+    text:'Something exciting is coming to the summoning lineup: '+
+      (plain(banner.name)||'a new banner')+'. Keep your wishes ready!'};
+  if(state.ph===2)return{kind:'teaser',topic:'release',
+    key:'launch-teaser:'+state.d,
+    text:Number.isSafeInteger(state.lw)&&state.lw>0?
+      game+' is preparing for launch in Week '+state.lw+
+      '. The countdown begins — look forward to the adventure!':
+      'The launch of '+game+' is getting closer. Special teasers are coming soon!'};
+  if(state.ph===1)return{kind:'teaser',topic:'gameplay',
+    key:'development-teaser:'+state.d,
+    text:'A new adventure is taking shape in '+game+
+      '. First looks and more surprises are on the way!'};
+  return{kind:'hype',topic:'release',
+    key:'hype:'+state.d,
+    text:'New adventures in '+game+' are on the horizon. Stay tuned for the next reveal!'};
+}
+// Generates release announcements on the day they are published, and
+// promotional previews at most once every four game days. Idempotent per day
+// and independent of opening the Social tab or the main gameplay RNG.
+function advanceSocialActivity(state) {
+  if(!state?.g||state.ph<1||!Array.isArray(state.posts)||!safeInteger(state.d))return [];
+  state.socialActivity||={lastDay:null};
+  if(state.socialActivity.lastDay===state.d)return [];
+  const day=state.d,created=[];
+  for(const release of (state.releases||[]).filter(r=>!r.legacy&&r.day===day).slice(-3)){
+    const text=release.type==='launch'?
+      (plain(state.g?.n)||'Our game')+' is now live! The adventure officially begins today.':
+      'Version '+(release.version||'')+' is live! '+
+        (plain(release.name)||'The latest update')+
+        ' is here — jump in and discover what is new.';
+    const post=automaticSocialPost(state,'release','release:'+release.id,text,'release');
+    if(post)created.push(post);
   }
-  for (const post of state.posts.slice(0, 8)) {
-    if (post?.socialVersion !== 1 || day - post.day > 14) continue;
-    const growth = hashSocial(day + ':engagement:' + post.id) % 4;
-    post.likes = Math.min(2000000, post.likes + growth);
-    if (post.replies?.length) {
-      const reply = post.replies[hashSocial(day + ':reply-like:' + post.id) % post.replies.length];
-      reply.likes = Math.min(200000, reply.likes + growth);
+  if(!created.length&&(day%4===0||!state.posts.some(post=>post.autoKind))){
+    const message=autoMessage(state);
+    const post=automaticSocialPost(state,message.kind,message.key,message.text,message.topic);
+    if(post)created.push(post);
+  }
+  const threads=state.posts.filter(post=>post?.autoKind&&post.socialVersion===1&&
+    post.replies?.length>0&&post.replies.length<MAX_REPLIES&&
+    day>=post.day&&day-post.day<=14);
+  if(day%3===0&&threads.length){
+    const active=threads.slice().sort((a,b)=>
+      b.replies.length-a.replies.length||b.likes-a.likes).slice(0,4);
+    const post=active[hashSocial(day+':announcement-thread')%active.length];
+    post.replies.push(contextualReply(state,post,post.replies.length));
+  }
+  for(const post of state.posts.filter(post=>post?.autoKind).slice(0,8)){
+    if(post.socialVersion!==1||day-post.day>14)continue;
+    const growth=hashSocial(day+':engagement:'+post.id)%4;
+    post.likes=Math.min(2000000,post.likes+growth);
+    if(post.replies?.length){
+      const reply=post.replies[hashSocial(day+':reply-like:'+post.id)%post.replies.length];
+      reply.likes=Math.min(200000,reply.likes+growth);
     }
   }
-  state.socialActivity.lastDay = day;
+  state.socialActivity.lastDay=day;
   return created;
 }
 function respondToSocialPost(state, id, tone) {
@@ -234,6 +289,6 @@ function toggleSocialReplies(state, id) {
 }
 
 export { MAX_POSTS, SOCIAL_PROFILES, validSocialState, migrateSocialState, profileFor,
-  generatePost, generateWeeklyConversation, advanceSocialActivity, reviewHeadline, reactToPost,
+  generatePost, generateWeeklyConversation, automaticSocialPost, advanceSocialActivity, reviewHeadline, reactToPost,
   reactToSocialReply, respondToSocialPost, voteSocialPoll, socialTopicSelection,
   socialFeedSelection, toggleSocialReplies };
