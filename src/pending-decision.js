@@ -60,7 +60,7 @@ function pendingDecision(state) {
     // selected production item is done, so players can explicitly start QA.
     // No QA prompt for empty drafts, running tests or already-tested plans.
     const readyForQA = plans.find(plan => {
-      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !plan.contentKeys?.length)
+      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan))
         return false;
       const readiness = releaseReadiness(state, plan);
       return readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle';
@@ -73,7 +73,7 @@ function pendingDecision(state) {
     // once the lineup (or explicit No banners) and week are set, simulation
     // can resume to the automatic publication week.
     for (const plan of plans) {
-      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !plan.contentKeys?.length) continue;
+      if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan)) continue;
       const readiness = releaseReadiness(state, plan);
       if (!readiness.qaPassed) continue;
       const releaseName = plan.name || 'the update';
