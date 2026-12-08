@@ -828,3 +828,52 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
   .roster-composition-stats>div,.roster-composition-impact>div{padding:9px}
 }
 @media(prefers-reduced-motion:reduce){.roster-coverage-bar i{transition:none}}
+
+
+/* Shared roster creation workspace: clear rarity groups and detailed gaps. */
+.roster-creation-shared{min-width:0}
+.roster-creation-shared .workspace-header{align-items:center}
+.roster-auto-help{font-size:12px;line-height:1.5;margin:3px 2px 14px;max-width:960px}
+.roster-auto-notice{padding:10px 13px;border-radius:10px;background:#ffffff08;font-size:12px}
+.roster-commission-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.roster-rarity-group{min-width:0;border:1px solid #ffffff20;border-radius:14px;padding:13px;
+  background:linear-gradient(135deg,rgba(80,110,170,.10),rgba(15,19,42,.10))}
+.roster-rarity-group.rarity-4{border-color:#74b2ff65;box-shadow:inset 3px 0 0 #77b6ff77}
+.roster-rarity-group.rarity-5{border-color:#eac16a75;box-shadow:inset 3px 0 0 #eac16a88;
+  background:linear-gradient(135deg,rgba(234,177,74,.13),rgba(15,19,42,.08))}
+.roster-rarity-heading{display:flex;align-items:center;gap:11px;margin-bottom:10px;padding:0 2px 10px;
+  border-bottom:1px solid #ffffff15}
+.roster-rarity-heading b{display:block;font-size:17px}
+.roster-rarity-heading small{display:block;font-size:11px;color:var(--mu);margin-top:3px;line-height:1.4}
+.roster-rarity-emblem{font-size:15px;letter-spacing:.05em;color:#91c8ff;white-space:nowrap}
+.rarity-5 .roster-rarity-emblem,.rarity-5 .roster-rarity-heading b{color:#f6d88d}
+.rarity-4 .roster-rarity-heading b{color:#b1d7ff}
+.roster-rarity-options{display:grid;gap:8px}
+.roster-choice-card{display:grid;gap:12px;align-items:start;padding:12px;border:1px solid #ffffff15;
+  border-radius:11px;background:#ffffff06;min-width:0}
+.roster-choice-card:last-child{border-bottom:1px solid #ffffff15}
+.roster-choice-details{display:flex;gap:10px;align-items:center}
+.roster-choice-icon{width:33px;height:33px;display:grid;place-items:center;border:1px solid #ffffff18;
+  border-radius:9px;background:#ffffff08;font-size:17px;flex:none}
+.roster-choice-details b{font-size:13px}
+.roster-choice-details small{font-size:11px;line-height:1.5}
+.roster-choice-actions{display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap}
+.roster-choice-actions>.bt{font-size:12px;padding:9px 11px;margin:0;white-space:nowrap}
+.roster-choice-actions .roster-auto-button{border-color:#8bcaef80;background:#4b83b522;color:#d1ebff}
+.rarity-5 .roster-choice-actions .roster-auto-button{border-color:#e7c26d80;background:#a7843920;color:#fff0c3}
+.roster-choice-actions .roster-remove-button{padding:8px 10px;opacity:.55}
+.roster-choice-actions .bt:disabled{opacity:.4;cursor:not-allowed}
+.roster-coverage-row{display:grid;gap:5px}
+.roster-missing-categories{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0}
+.roster-missing-categories>strong{font-size:11px;color:#ffbdc1}
+.roster-missing-tag{font-size:11px;line-height:1.35;padding:5px 7px;border:1px solid #f28c9a55;
+  color:#f5c2c9;border-radius:8px;background:#e6627818;overflow-wrap:anywhere}
+.roster-coverage-row .roster-missing-categories{margin-top:6px}
+@media(max-width:1100px){
+  .roster-commission-choices{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:650px){
+  .roster-rarity-group{padding:10px}
+  .roster-choice-actions>.bt{flex:1 1 auto}
+  .roster-creation-shared .workspace-header>.bt{width:100%}
+}

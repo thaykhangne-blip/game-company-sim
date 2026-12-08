@@ -65,7 +65,10 @@ test('Events contains event production only; Banners is an independent tab', t =
 test('Roster retains character/weapon commissions and Improvements their own production controls', t => {
   const { state } = gameFixture(t, 3);
   const roster = tab(state, 'roster');
-  assert.match(roster, /Character &amp; weapon studio/);
+  assert.match(roster, /<h3>Create roster<\/h3>/);
+  assert.match(roster, /roster-creation-shared/);
+  assert.match(roster, /data-roster-rarity="4"/);
+  assert.match(roster, /data-roster-rarity="5"/);
   assert.match(roster, /addItem\('4c'\)/);
   assert.match(roster, /addItem\('5w'\)/);
   const improvements = tab(state, 'improvements');

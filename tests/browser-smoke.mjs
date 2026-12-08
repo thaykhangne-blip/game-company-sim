@@ -382,7 +382,14 @@ try {
       rightWidth: roster?.width, order: order.map(node => !!node),
       createAfterFramework: order[0] && order[1] &&
         !!(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING),
-      detailHidden: !columns.querySelector('.roster-composition-details').open };
+      detailHidden: !columns.querySelector('.roster-composition-details').open,
+      rarityGroups: main.querySelectorAll('[data-roster-rarity]').length,
+      typeCards: main.querySelectorAll('[data-roster-choice]').length,
+      autoButtons: main.querySelectorAll('.roster-auto-button').length,
+      autoFill: !!main.querySelector('.roster-auto-next'),
+      fourStarBorder: getComputedStyle(main.querySelector('[data-roster-rarity="4"]')).borderColor,
+      fiveStarBorder: getComputedStyle(main.querySelector('[data-roster-rarity="5"]')).borderColor,
+      missingName: !!main.querySelector('[data-missing-category="Ice"]') };
     state.ph = phase; state.framework = framework;
     window.selectDevelopmentTab('overview');
     return result;
@@ -395,6 +402,13 @@ try {
   assert.ok(Math.abs(desktopRoster.y - desktopRoster.rightY) <= 2,
     'parallel roster panels are top-aligned');
   assert.equal(desktopRoster.detailHidden, true);
+  assert.equal(desktopRoster.rarityGroups, 2);
+  assert.equal(desktopRoster.typeCards, 4);
+  assert.equal(desktopRoster.autoButtons, 4, 'all rarity cards have an instant Standard option pre-launch');
+  assert.equal(desktopRoster.autoFill, true, 'one-click next-gap action appears above the choices');
+  assert.notEqual(desktopRoster.fourStarBorder, desktopRoster.fiveStarBorder,
+    'four- and five-star groups use visually different rarity colors');
+  assert.equal(desktopRoster.missingName, true, 'missing composition categories are named directly');
 
   // Shop editor: the browser Add/Remove button handlers must exist, and new
   // cards must not recreate the modal or discard edits in the existing cards.

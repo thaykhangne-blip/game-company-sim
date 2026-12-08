@@ -75,14 +75,29 @@ function rosterCompositionCard() {
   const coverage = composition.coverage === null ? '—' : count(composition.coverage * 100, 0) + '%';
   const rows = composition.categories.map(category => {
     const percent = category.total ? Math.round(category.covered / category.total * 100) : 0;
-    const status = !category.total ? 'Not set' : category.missing.length ?
-      category.missing.length + ' missing' : 'Complete';
-    return '<div class="roster-coverage-row">' +
+    const missingCount = category.missing.length;
+    const status = !category.total ? 'Not set' : missingCount ?
+      'Missing ' + missingCount + ' ' + (missingCount === 1 ? 'category' : 'categories') :
+      'All represented';
+    const planned = (state.items || []).filter(item => !item.done && !item.releasePending &&
+      item.t?.[1] === (category.kind === 'character' ? 'c' : 'w'));
+    const field = category.id === 'character-elements' ? 'element' :
+      category.id.endsWith('types') ? 'type' : 'role';
+    const missingTags = missingCount ?
+      '<div class="roster-missing-categories" data-roster-missing-count="' + missingCount + '">' +
+      '<strong>Missing ' + missingCount + ': </strong>' +
+      category.missing.map(name => {
+        const queued = planned.filter(item => item[field] === name).length;
+        return '<span class="roster-missing-tag" data-missing-category="' + esc(name) + '">' +
+          esc(name) + (queued ? ' · ' + queued + ' in production' : ' · none ready') +
+          '</span>';
+      }).join('') + '</div>' : '';
+    return '<div class="roster-coverage-row" data-coverage-group="' + esc(category.id) + '">' +
       '<div class="roster-coverage-title"><span>' + esc(names[category.id] || category.name) +
         '</span><b>' + category.covered + ' / ' + category.total + '</b></div>' +
       '<div class="roster-coverage-bar" aria-hidden="true"><i style="width:' + percent + '%"></i></div>' +
-      '<small class="' + (category.total && !category.missing.length ? 'ok' : 'mu') +
-        '">' + esc(status) + '</small></div>';
+      '<small class="' + (category.total && !missingCount ? 'ok' : 'mu') +
+        '">' + esc(status) + '</small>' + missingTags + '</div>';
   }).join('');
   const breakdown = composition.categories.map(category =>
     '<div class="roster-coverage-breakdown"><b>' + esc(names[category.id] || category.name) + '</b>' +
@@ -94,7 +109,7 @@ function rosterCompositionCard() {
   return '<section class="c roster-composition-card">' +
     '<div class="workspace-header"><h3>Roster composition</h3>' +
       '<span class="research-status">' + coverage + ' coverage</span></div>' +
-    '<p class="mu roster-panel-note">Finished members count toward coverage.</p>' +
+    '<p class="mu roster-panel-note">Finished members count toward coverage. Only developed, released members count; every missing role, element and weapon category is listed below, with commissions in production marked separately.</p>' +
     '<div class="roster-composition-stats">' +
       metric('Characters', count(composition.characters, 0)) +
       metric('Weapons', count(composition.weapons, 0)) +
