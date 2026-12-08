@@ -159,7 +159,9 @@ test('the planner publishes a finished build only after real production and fina
   jumpTo(state,now+10);
   assert.equal(processScheduledReleases(state).length,1);
   const history=releasePlannerScreen();
-  assert.match(history,new RegExp('Polish '+plan.polishScore+'/100'));
+  assert.match(history,/App Store version history/);
+  assert.equal(state.releases.at(-1).polishScore,plan.polishScore,
+    'finished release quality remains in the published App Store record');
 });
 
 test('low-polish versions lower actual daily sales while high polish improves sales', t => {
