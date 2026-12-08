@@ -278,8 +278,9 @@ function maybeReleaseDeadlinePrompt() {
   const incomplete=plan.contentKeys.filter(key=>!runtime.S.releaseContent?.[key]?.readyWeek);
   const qa=plan.qa?.status==='passed'?'':' Release QA is incomplete.';
   modal('Update deadline reached',
-    '<p><b>'+esc(plan.name)+'</b> is due, but '+incomplete.length+
-    ' planned content item(s) remain unfinished.'+qa+'</p>'+
+    '<p><b>'+esc(plan.name)+'</b> is due.'+
+    (incomplete.length?' '+incomplete.length+' item(s) are unfinished.':'')+qa+
+    (!incomplete.length&&!qa?' Release setup is incomplete.':'')+'</p>'+
     '<p><b>Announce extension:</b> move release by 2 weeks; lose 1.25+ satisfaction now.</p>'+
     '<p><b>Release unfinished:</b> ship unstable content; satisfaction and sales worsen over time until repaired.</p>',
     [['Announce 2-week extension',()=>{

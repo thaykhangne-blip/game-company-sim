@@ -88,6 +88,7 @@ function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state);
   const planned = pendingReleasePlan(state);
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
+  const rushed = (state.rushedReleases || []).filter(row => row.severity > 0);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
     '<p class="mu">Version ' + esc(version) + ' · Players, revenue and feedback.</p></div>' +
@@ -102,6 +103,8 @@ function liveOverview(state) {
     metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
     metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
     '</div></section>' +
+    (rushed.length ? '<section class="c" role="status"><h3>Unfinished release problems</h3>' +
+      '<p class="bad">' + rushed.length + ' rushed version(s) are reducing revenue and player satisfaction. Publish quality patches to repair them.</p></section>' : '') +
     '<div class="live-overview-calendars" aria-label="Live release calendars">' +
     eventCalendarScreen(state, 'overview') + bannerCalendarScreen(state) + '</div>' +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +

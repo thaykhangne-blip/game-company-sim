@@ -14,6 +14,7 @@ import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump } from './advisor-chat-view.js';
 import { openLiveProject } from './live-ui.js';
+import { maybeReleaseDeadlinePrompt } from './simulation.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
 import { createLivePromotion, removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
@@ -150,3 +151,4 @@ if(!startupLoad())init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);
 R();hud();
+maybeReleaseDeadlinePrompt();

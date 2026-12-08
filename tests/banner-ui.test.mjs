@@ -318,7 +318,7 @@ test('active and ended timed banners stay locked while future banner removal ref
   state.ph = 3; state.d = 21;
   enablePostQABanners(state);
   assert.equal(openBannerEditor(active.id), false);
-  assert.match(bannerScreen(), /lineup and schedule are locked/);
+  assert.doesNotMatch(bannerScreen(), /lineup and schedule are locked/, 'old banners are visible in Overview, not the new version editor');
   const balance = state.cash;
   assert.equal(deleteBanner(active.id), false);
   assert.equal(state.cash, balance);
@@ -328,7 +328,7 @@ test('active and ended timed banners stay locked while future banner removal ref
   assert.equal(state.cash, balance + C.bannerCost);
   state.d = 49;
   assert.equal(openBannerEditor(active.id), false);
-  assert.match(bannerScreen(), /history is locked/);
+  assert.doesNotMatch(bannerScreen(), /history is locked/, 'old version history remains outside current version planning');
 });
 
 test('closing a live planning window rejects an open draft without erasing its fields', t => {

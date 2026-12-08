@@ -44,7 +44,9 @@ test('planned lead time trades extra polish for player patience; a late release 
   assert.ok(updateTiming(state,long,now+16).patience > updateTiming(state,short,now+6).patience);
   assert.ok(updateTiming(state,long,now+20).patience > updateTiming(state,long,now+16).patience);
   const entry = { type: 'event', jobKey: 'u:10', job: { stages: [] } };
+  state.d = (now + 6 - 1) * 7;
   const shortReception = releaseSatisfaction(state, { ...short, qa: { status: 'passed' } }, [entry]);
+  state.d = (now + 16 - 1) * 7;
   const longReception = releaseSatisfaction(state, { ...long, qa: { status: 'passed' } }, [entry]);
   assert.equal(shortReception.factors.polish, 0);
   assert.ok(longReception.factors.polish > 0);
