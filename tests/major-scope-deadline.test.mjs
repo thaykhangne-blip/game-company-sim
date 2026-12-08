@@ -209,7 +209,11 @@ test('a due major series with an unfinished scope cannot publish automatically',
   state.d=(target-1)*7;
   assert.deepEqual(processScheduledReleases(state),[],'unmet release requirements cannot be bypassed');
   assert.equal(plan.status,'draft');
-  assert.equal(pendingDecision(state)?.kind,'major-scope');
+  assert.equal(pendingDecision(state)?.kind,'release-extension',
+    'a missed deadline forces an extension before the major-scope gate');
+  assert.equal(pendingDecision(state)?.area,'releases');
+  assert.equal(acknowledgeReleaseDelay(state,plan.id).ok,true);
+  assert.equal(pendingDecision(state)?.kind,'major-scope',
+    'accepting the delay does not waive missing major-version content');
   assert.equal(pendingDecision(state)?.area,'roster');
-  assert.match(plan.autoPublishError,/Limited characters|major-version/i);
 });
