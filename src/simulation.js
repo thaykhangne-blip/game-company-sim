@@ -32,6 +32,7 @@ import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
+import { recordLiveAnalyticsDay } from './live-analytics.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -184,6 +185,7 @@ function live() {
   if (Number.isFinite(runtime.S.playerEconomy?.lastDay) && runtime.S.playerEconomy.lastDay >= runtime.S.d) return;
   advanceLivePromotions(runtime.S);
   const playerResponse = gachaPlayerResponse(runtime.S);
+  const beforePlayers = runtime.S.mau;
   const pressure = livePressure(runtime.S);
   const endgame = advanceEndgameDay(runtime.S);
   const lifecycle = liveOperationsPressure(runtime.S);
@@ -244,13 +246,16 @@ function live() {
     pressure.acquisitionMultiplier * lifecycle.acquisitionMultiplier;
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) *
     pressure.churnMultiplier * endgame.churnMultiplier * lifecycle.churnMultiplier;
-  runtime.S.mau = Math.max(0, runtime.S.mau + (organic * (1 + eventAcquisitionBonus(runtime.S)) +
-    liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
+  const acquiredPlayers = (organic * (1 + eventAcquisitionBonus(runtime.S)) +
+    liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier;
+  runtime.S.mau = Math.max(0, runtime.S.mau + acquiredPlayers - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta +
     composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta + lifecycle.satisfactionDelta);
   runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
+  recordLiveAnalyticsDay(runtime.S,{beforePlayers,acquiredPlayers,lostPlayers:churn,
+    baseRevenue,gachaRevenue:runtime.S.bannerRevenue,economyReport:economy});
 }
 function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
@@ -330,7 +335,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    if(runtime.S.ph===3)processScheduledReleases(runtime.S);
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
- else if(runtime.tab === 'finance' && runtime.S.ui?.financeTab === 'live') R();
+ else if(runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) R();
  if (runtime.speed && pendingDecision(runtime.S)) {
    const wasRunning=runtime.speed;
    setSpeed(0);
