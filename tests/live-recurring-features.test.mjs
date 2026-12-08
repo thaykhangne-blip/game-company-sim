@@ -148,6 +148,7 @@ test('A published patch and chapter can be commissioned again next update, with 
 test('A historical unscoped patch is protected from duplicate charges in the current draft',t=>{
   const state=fixture(t);
   const draft=newPlan(state,'Old import');
+  state.updates ||= [];
   state.updates.push({id:1,type:'patch',name:'Legacy patch',bonus:3,done:false});
   state.updateId=1;
   state.jobs['u:1']={need:12,prog:0,roles:[],releaseManaged:true,lb:'Legacy patch'};
