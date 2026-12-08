@@ -280,15 +280,15 @@ test('a stale creation modal cannot create a second update after a plan is start
   assert.match(fields.get('#new-live-update-error').textContent, /already in planning/);
 });
 
-test('readiness rings appear in Release Planner only after creating the update and route to seven tabs', t => {
+test('readiness rings appear in Release Planner only after creating the update and route to eight tabs', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 7);
-  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 7);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 8);
+  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 8);
   createUpdatePlan(state, 'Major changes', 'major');
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 7);
-  const ids = ['features','roster','improvements','cosmetics','endgame','events','qa'];
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 8);
+  const ids = ['features','roster','improvements','cosmetics','endgame','events','banners','qa'];
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(match => match[1]), ids);
   for (const id of ids) {
     const action = id === 'qa' ? "openLiveProject('qa')" : "selectLiveTab('" + id + "')";
