@@ -1,6 +1,7 @@
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
+import { postProductionAttention } from './post-production-attention.js';
 import { gameConceptStatus } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
 import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandardBannerNeedsAttention } from './banners.js';
@@ -55,6 +56,7 @@ function launchRosterProgress(state, items, requirement) {
 
 function readinessSnapshot(state) {
   const phase = state?.ph ?? 0, jobs = state?.jobs || {}, pending = pendingDesignTabs(state);
+  const launchAttention = postProductionAttention(state);
   const tiles = ASP.map(([id, label, icon]) => {
     const job = jobs['a:' + id] || jobs['i:' + id];
     let result;
@@ -112,7 +114,8 @@ function readinessSnapshot(state) {
       qaJob ? (qaJob.prog >= qaJob.need ? { percent: 99, status: 'Awaiting final QA pass' } :
         jobTile(qaJob)) : { percent: 0, status: 'QA not started' };
     tiles.push({ id: 'qa', label: 'QA', icon: '🧪', required: true,
-      ...result, pending: pending.qa || 0, destination: 'qa' });
+      ...result, pending: pending.qa || 0, alert: !!launchAttention.qa,
+      warningMessage: launchAttention.qa, destination: 'qa' });
   }
 
   const banners = Array.isArray(state.bans) ? state.bans : [];
@@ -130,6 +133,15 @@ function readinessSnapshot(state) {
   };
   tiles.push({ id: 'banners', label: 'Banners', icon: '🎟️', required: launchBannerRequired,
     ...bannerValue, pending: pending.banners || 0 });
+
+  if (phase === 2 && (state.updates || []).some(update => update.type === 'event' && update.launchEvent === true)) {
+    const allScheduled = !launchAttention.events;
+    tiles.push({ id: 'events', label: 'Events', icon: '🎉', required: false,
+      percent: allScheduled ? 100 : 0,
+      status: allScheduled ? 'Launch events scheduled' : launchAttention.events,
+      alert: !allScheduled, warningMessage: launchAttention.events,
+      pending: pending.events || 0 });
+  }
 
   // Post-production adds mandatory QA and one valid Standard launch banner.
   // Before post-production Banners stay locked, and live-service banners are optional.

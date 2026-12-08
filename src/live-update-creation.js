@@ -4,6 +4,7 @@ import { currentGameVersion, nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
+import { helpTip } from './ui-help.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -42,12 +43,11 @@ function openNewLiveUpdate() {
   const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
-    session.token + '"><p class="design-brief">Name your next version and choose its release size. ' +
-    'Then commission content in the dedicated Live Operations tabs and package it for QA.</p>' +
+    session.token + '">' +
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
     '<input id="new-live-update-name" maxlength="80" value="' + esc(name) +
-    '"><small>You can edit this name and add release notes later.</small></label>' +
-    '<fieldset class="config-frame"><legend>Choose the update type</legend>' +
+    '"></label>' +
+    '<fieldset class="config-frame"><legend>Update type ' + helpTip('Hotfixes increase the patch version; major updates can bundle features, stories, roster and events.') + '</legend>' +
     '<div class="new-update-type-grid">' + choices.map((choice, index) =>
       '<label class="new-update-choice"><input type="radio" name="new-live-update-kind" value="' +
       choice.id + '"' + (index === 0 ? ' checked' : '') +
@@ -57,8 +57,7 @@ function openNewLiveUpdate() {
       '<small>' + choice.description + '</small></span></label>').join('') +
     '</div></fieldset>' +
     '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice" hidden>' +
-    '<legend>Choose the major update version</legend>' +
-    '<p class="mu">Continue the current version series or jump to the next major version.</p>' +
+    '<legend>Version series ' + helpTip('Continue the current series or start a new major version.') + '</legend>' +
     '<div class="new-update-version-grid">' + versions.map((option, index) =>
       '<label class="new-update-choice new-update-version-choice"><input type="radio" name="new-live-version-bump" value="' +
       option.id + '"' + (index === 0 ? ' checked' : '') +
@@ -105,7 +104,7 @@ function submitNewLiveUpdate(session = creationSession) {
   runtime.S.ui ||= {};
   runtime.S.ui.activeReleasePlanId = result.plan.id;
   runtime.S.ui.releasePlanError = '';
-  runtime.S.ui.releasePlanMessage = 'Update created. Commission work under Features, Roster, Improvements and Events, then add it to your release package.';
+  runtime.S.ui.releasePlanMessage = 'Update created.';
   selectLiveTab('releases');
   R(); hud();
   return true;

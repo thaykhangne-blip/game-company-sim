@@ -189,7 +189,7 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   state.releaseId = 1;
   assert.equal(openNewLiveUpdate(), true);
   const html = fields.get('#md').innerHTML;
-  assert.match(html, /Choose the major update version/);
+  assert.match(html, /Version series/);
   assert.match(html, /Next feature version/);
   assert.match(html, /Next major version/);
   assert.match(html, /v1\.5\.0/);
