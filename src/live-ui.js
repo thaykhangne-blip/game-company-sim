@@ -452,8 +452,8 @@ function openLiveProject(action, id = 0, type = '') {
     return true;
   };
   if (action === 'category') {
-    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'releases' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'releases', 'bugfix'].includes(category)) return false;
+    const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'bugfix' })[type] || type;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'banners', 'qa', 'releases', 'bugfix'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
