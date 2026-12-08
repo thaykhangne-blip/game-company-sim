@@ -274,6 +274,12 @@ function reactToPost(state, id, action) {
   post[count] = Math.max(0, post[count] + (post[flag] ? 1 : -1));
   return true;
 }
+function socialPostTypeSelection(state, type) {
+  if (!state || !['all','hype','teaser','release'].includes(type)) return false;
+  state.ui ||= {};
+  state.ui.socialPostType = type;
+  return true;
+}
 function socialFeedSelection(state, feed) {
   if (!state || !['for-you', 'latest', 'discussions'].includes(feed)) return false;
   state.ui ||= {};
@@ -291,4 +297,4 @@ function toggleSocialReplies(state, id) {
 export { MAX_POSTS, SOCIAL_PROFILES, validSocialState, migrateSocialState, profileFor,
   generatePost, generateWeeklyConversation, automaticSocialPost, advanceSocialActivity, reviewHeadline, reactToPost,
   reactToSocialReply, respondToSocialPost, voteSocialPoll, socialTopicSelection,
-  socialFeedSelection, toggleSocialReplies };
+  socialFeedSelection, socialPostTypeSelection, toggleSocialReplies };

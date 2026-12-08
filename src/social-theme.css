@@ -403,16 +403,32 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 }
 @media(prefers-reduced-motion:reduce){.x-post,.x-feed-tabs button{transition:none}}
 
-/* A single, readable announcement feed replaces the old three-column layout. */
-.x-shell.x-announcement-shell{display:block;max-width:820px;min-height:0;margin:0 auto 16px;border-radius:16px}
-.x-announcement-main{width:100%;min-width:0}
-.x-announcement-main .x-timeline-head{padding:20px 22px 14px}
-.x-announcement-main .x-timeline-head h3{font-size:20px}
-.x-announcement-main .x-feed-counter{padding:11px 22px}
-.x-announcement-main .x-post{padding:16px 20px}
-.x-announcement-main .x-post:last-child{border-bottom:0}
+
+/* Restore the original X-style three-column timeline and add category tags. */
+.x-shell.x-announcement-shell{display:grid;max-width:1420px;min-height:600px;margin:auto}
+.x-announcement-main{min-width:0}
+.x-type-filters{padding:13px 16px;gap:8px}
+.x-type-filters button{font-weight:650}
+.x-post .x-topic{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.x-post-type-tag{appearance:none;border:1px solid transparent;border-radius:999px;
+  cursor:pointer;font-size:11px;line-height:1.25;font-weight:750;padding:4px 10px;
+  transition:filter .16s ease,background .16s ease}
+.x-post-type-tag:hover{filter:brightness(1.2)}
+.x-post-type-hype{color:#f8d28d;background:#6d4d1e66;border-color:#ad854266}
+.x-post-type-teaser{color:#bfc2ff;background:#44396899;border-color:#8175c677}
+.x-post-type-release{color:#91e8c9;background:#1d625577;border-color:#50ad9177}
+.x-post-topic-label{color:#879cab;font-size:11px}
+.x-right-rail .x-type-trend{width:100%;display:flex;justify-content:space-between;
+  align-items:center;gap:8px}
+.x-right-rail .x-type-trend b{margin:0}
+.x-right-rail .x-type-trend span{white-space:nowrap}
+@media(max-width:1170px){
+  .x-shell.x-announcement-shell{grid-template-columns:85px minmax(0,1.75fr) minmax(180px,.85fr)}
+}
+@media(max-width:850px){
+  .x-shell.x-announcement-shell{grid-template-columns:58px minmax(0,1fr)}
+}
 @media(max-width:540px){
-  .x-shell.x-announcement-shell{display:block;min-height:0}
-  .x-announcement-main .x-timeline-head{padding:16px}
-  .x-announcement-main .x-post{padding:14px 12px}
+  .x-shell.x-announcement-shell{display:block;min-height:0;border-radius:15px}
+  .x-type-filters{padding:10px}
 }
