@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.10.8-7658ed)
+![Version](https://img.shields.io/badge/version-v0.10.9-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.10.8** |
+| **Application version** | **v0.10.9** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.8).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.9).
 
 ## Features
 
@@ -33,6 +33,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
 - **Live content:** commission repeatable Quality patches and Story chapters and new renewable feature projects (Map Expansion, boss encounters, dungeons, gear sets and more) from Features. Each recurring commission produces its own named production job and belongs to the current update. Schedule live events and run promotions.
 - **Polish scope budget:** an update supports eight new features within its base Polish forecast; additional selected features cause a progressively larger integration/QA penalty, shown before saving the release package and on the Release Planner. All commissioned content also contributes to staffing workload: oversized schedules finish at the chosen release deadline but lose Polish instead of silently moving the date. The original release-week/Polish estimate stays visible for comparison.
+- **Social timeline:** an X-style mixed feed displays the latest 30 official and player posts, including player comments and polls; category tags filter within the 30-post window. Studio posts require one click with game-aware generated captions (Hype, Teaser, Development diary, Character spotlight, Release announcement), award publicity and obey the three-day cooldown. Daily community activity updates while the Social screen is open.
 - **Major-series planning gate:** every *new* 2.0 / 3.0+ release begins in a paused, pre-production Release Planner phase. Explicitly choose and approve targets for all seven mandatory checkpoints (features, Limited characters and weapons, cosmetics, flagship and small events, promotions) before commissioning. Targets are fixed commitments for that release; overambitious feature targets already reduce projected Polish. Existing in-progress major-version saves remain compatible.
 - **Major-series completion handoff:** once commissioned work for a 2.0 / 3.0 series is finished but the promised content is still incomplete, the simulation pauses again and puts a red ! on the relevant Live tab and Release Planner readiness ring. Completing the missing work clears the pause; Release QA begins only when the committed requirements are met.
 - **End-game Operations:** spend 55 RP after Events research to unlock seasonal boss, wave, theater, and ascent challenges. Each release can optionally commission a rotation with adjustable HP, scoring goals, affixes, squads, roster constraints and reward tiers. Predict player clear rates and feedback, with difficulty affecting long-term satisfaction. Skipped versions retain the current rotation.
