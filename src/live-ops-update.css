@@ -180,3 +180,19 @@
   .release-major-requirements{grid-template-columns:repeat(2,minmax(0,1fr))}
   .release-major-requirements .bt{font-size:12px}
 }
+
+
+/* End-game live rotations */
+.endgame-workspace,.endgame-config{display:grid;gap:14px}
+.endgame-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.endgame-mode-card{display:flex;flex-direction:column;gap:12px}
+.endgame-mode-card h4{margin:0}
+.endgame-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.endgame-setting{display:grid;gap:6px;font-size:.82rem;color:var(--muted,#8490a4)}
+.endgame-setting select,.endgame-config select{width:100%;min-width:0;max-width:100%;padding:9px 11px;border:1px solid var(--line,rgba(150,160,200,.2));border-radius:10px;background:var(--panel,#191d30);color:var(--text,#f1f2f9);font:inherit}
+.endgame-feedback{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.endgame-feedback>div{display:grid;gap:6px;min-width:0;padding:12px;border-radius:12px;background:rgba(127,139,200,.09);border:1px solid rgba(150,160,200,.15)}
+.endgame-feedback small{font-size:.74rem;opacity:.8}
+.endgame-feedback strong{font-size:1.3rem;letter-spacing:-.04em}
+.endgame-add,.endgame-planning-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:620px){.endgame-settings{grid-template-columns:1fr}.endgame-feedback strong{font-size:1.05rem}}
