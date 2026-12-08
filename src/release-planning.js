@@ -7,7 +7,7 @@ import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage } from './live-event-calendar.js';
-import { finishStageTest, finishReleaseQATest, qualityJobReady } from './quality.js';
+import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
 import { cancelPlanPromotions } from './live-promotions.js';
 import { majorScopeStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
@@ -737,73 +737,6 @@ function publishReleasePlan(state, id) {
   return { ok: true, plan, release };
 }
 
-// The studio completes selected, commissioned production and Release QA by
-// its promised date. Earlier stages still use ordinary weekly work allocation;
-// an end-of-schedule production push covers any remaining committed workload.
-// Low polish, rather than arbitrary deadline failure, is the economic tradeoff.
-function finishScheduledProduction(state, plan) {
-  if (!plan || !plan.contentKeys.length && !plannedBugIds(plan).length && !plan.endgameRotationId) return false;
-  if (plan.endgameRotationId) {
-    const progress = endgameProgress(state,plan);
-    if (!progress.job) return false;
-    progress.job.prog = progress.job.need;
-  }
-  for (const key of plan.contentKeys) {
-    if (state.releaseContent?.[key]) continue;
-    const jobKey = key.startsWith('improvement:') ?
-      Object.keys(state.jobs || {}).find(k => state.jobs[k]?.releaseKey === key) : key;
-    const job = jobKey && state.jobs?.[jobKey];
-    if (!job || job.releaseManaged !== true || !validJob(job)) return false;
-    if (Array.isArray(job.stages)) {
-      let end = 0;
-      for (const [index, stage] of job.stages.entries()) {
-        if (!stage.approved) {
-          stage.approved = true;
-          stage.choice ||= 'Scheduled production';
-        }
-        end += stage.need;
-        job.prog = Math.min(job.need, end);
-        if (job.qualityManaged === true && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
-          const test = finishStageTest(state, jobKey, index, { roll: .99 });
-          if (test.status !== 'passed') return false;
-        }
-      }
-    }
-    job.prog = job.need;
-    if (!completeReleaseContent(state, jobKey, job, { roll: .5 })) return false;
-  }
-  for(const id of plannedBugIds(plan)){
-    const issue=issueOf(state,id),job=state.jobs?.[bugKey(id)];
-    if(!issue||!validJob(job))return false;
-    job.prog=job.need;
-  }
-  if (!releaseReadiness(state, plan).contentReady) return false;
-  if (!releaseReadiness(state, plan).qaPassed) {
-    if (plan.qa?.status !== 'running') {
-      const start = startReleaseQA(state, plan.id);
-      if (!start.ok) return false;
-    }
-    const qaJob = state.jobs?.[qaKey(plan.id)];
-    if (!qaJob) return false;
-    qaJob.prog = qaJob.need;
-    if (qaJob.qualityManaged === true) {
-      const result = finishReleaseQATest(state, plan.id, { roll: .99 });
-      if (result.status !== 'passed') return false;
-    }
-    if (!completeReleaseQA(state, plan.id).ok) return false;
-  }
-  // A new version defaults to no optional banners unless explicitly enabled.
-  // The date cannot be held hostage by an unanswered optional Yes/No question.
-  if (bannerChoiceOf(plan) === null || plan.bannerChoice === true && !plan.bannerIds.length) {
-    plan.bannerChoice = false;
-    plan.bannerIds = [];
-    plan.bannerOffsets = {};
-  }
-  if (plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
-    plan.livestream = false;
-  return true;
-}
-
 // One week before every committed release date, unfinished production or QA
 // requires an explicit, unavoidable two-week extension acknowledgement.
 // This is a pure check shared by the UI, time gate and saved-game recovery.
@@ -818,7 +751,7 @@ function releaseDeadlineDecision(state) {
     const count = (plan.delayCount || 0) + 1;
     return { kind: 'release-extension', area: 'releases', planId: plan.id,
       week, count, oldWeek: plan.targetWeek, newWeek: plan.targetWeek + 2,
-      satisfactionPenalty: Math.min(18, 3 * count),
+      satisfactionPenalty: 3 * count,
       message: 'Version ' + plan.name + ' has unfinished production or Release QA. ' +
         'A mandatory two-week extension and player satisfaction penalty must be acknowledged.' };
   }
@@ -938,7 +871,7 @@ function validReleasePlanningState(state) {
         (plan.originalTargetWeek !== undefined && !positive(plan.originalTargetWeek)) ||
         (plan.lastDelayWeek !== undefined && !positive(plan.lastDelayWeek)) ||
         (plan.delayPenaltyTotal !== undefined && (!finite(plan.delayPenaltyTotal) ||
-          plan.delayPenaltyTotal < 0 || plan.delayPenaltyTotal > 180000)) ||
+          plan.delayPenaltyTotal < 0 || plan.delayPenaltyTotal > 200000000)) ||
         (plan.autoPublishError !== undefined && (typeof plan.autoPublishError !== 'string' ||
           plan.autoPublishError.length > 300)) ||
         (plan.bannerChoice !== undefined && plan.bannerChoice !== null && typeof plan.bannerChoice !== 'boolean') ||
@@ -1023,5 +956,5 @@ export { hasPackagedScope,setMajorCheckpointTarget,confirmMajorCheckpointPlan,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,
   cancelReleasePlan, startReleaseQA, completeReleaseQA, completeReleaseContent, publishReleasePlan,
-  processScheduledReleases, finishScheduledProduction, releaseDeadlineDecision, acknowledgeReleaseDelay,
+  processScheduledReleases, releaseDeadlineDecision, acknowledgeReleaseDelay,
   migrateReleasePlanning, reconcileReleasePlanning, validReleasePlanningState };
