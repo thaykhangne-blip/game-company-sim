@@ -249,9 +249,6 @@ test('banner edits after QA preserve content QA but block invalid lineups, and p
   passQA(state, plan);
   state.bans[0].pool.push(999);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
-  const packageStream=saveReleasePlan(state,{...base,livestream:true},plan.id);
-  assert.equal(packageStream.ok,true,'livestream may be chosen in Edit package before QA');
-  assert.equal(plan.livestream,true);
   assert.equal(releaseReadiness(state, plan).bannersReady, false);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   state.bans[0].pool.pop();
@@ -446,6 +443,9 @@ test('release setup cannot be forged before QA and a fresh plan requires an expl
     assert.match(result.error, /QA/);
     assert.equal(JSON.stringify(state), before, 'a blocked decision must not change state');
   }
+  const packageStream=saveReleasePlan(state,{...base,livestream:true},plan.id);
+  assert.equal(packageStream.ok,true,'livestream may be chosen in Edit package before QA');
+  assert.equal(plan.livestream,true);
   assert.equal(releaseReadiness(state, plan).bannersReady, false);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
   assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, false);
