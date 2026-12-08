@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.10.5-7658ed)
+![Version](https://img.shields.io/badge/version-v0.10.6-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.10.5** |
+| **Application version** | **v0.10.6** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.5).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.6).
 
 ## Features
 
@@ -31,7 +31,8 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases.
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
-- **Live content:** commission repeatable Quality patches and Story chapters from the grouped Features catalog; other features remain one-time. Schedule live events and run promotions.
+- **Live content:** commission repeatable Quality patches and Story chapters and new renewable feature projects (Map Expansion, boss encounters, dungeons, gear sets and more) from Features. Each recurring commission produces its own named production job and belongs to the current update. Schedule live events and run promotions.
+- **Polish scope budget:** an update supports eight new features within its base Polish forecast; additional selected features cause a progressively larger integration/QA penalty, shown before saving the release package and on the Release Planner. The original release-week/Polish estimate stays visible for comparison.
 - **End-game Operations:** spend 55 RP after Events research to unlock seasonal boss, wave, theater, and ascent challenges. Each release can optionally commission a rotation with adjustable HP, scoring goals, affixes, squads, roster constraints and reward tiers. Predict player clear rates and feedback, with difficulty affecting long-term satisfaction. Skipped versions retain the current rotation.
 - **In-game shop:** discount original Development packs after launch; create and edit new Live packs containing currency, upgrade items, bonus tickets, outfit vouchers, and released characters or weapons. Extras go to simulated players only when a pack is purchased.
 - **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
