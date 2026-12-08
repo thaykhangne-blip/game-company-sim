@@ -1,6 +1,7 @@
 import { activeBanners, availableBannerPool } from './banners.js';
 import { rosterImpact } from './roster-production.js';
 import { PACK_TIERS, MAX_PACKS, validId, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
+import { validShopInventory, grantShopPackRewards } from './live-shop-packs.js';
 
 const DEFAULT_PLAYER_ECONOMY = Object.freeze({ policy: 'balanced', currencyPerDollar: 80,
   welcomeCurrency: 800, welcomeTickets: 5, samplesPerProfile: 16 });
@@ -114,7 +115,8 @@ function validatePlayerEconomyState(state) {
         !Array.from({ length: DEFAULT_PLAYER_ECONOMY.samplesPerProfile }, (_, index) => profile.id + '-' + (index + 1)).includes(wallet.id) ||
         !['earned', 'paid', 'earnedTickets', 'paidTickets', 'spentCents', 'pulls'].every(key => integer(wallet[key]) && wallet[key] <= MAX_WALLET_VALUE) ||
         !nonnegative(wallet.ticketProgress) || wallet.ticketProgress >= 1 || !integer(wallet.budgetCents) ||
-        wallet.budgetCents > profile.weeklyBudgetCap * 100 || typeof wallet.welcomeGranted !== 'boolean') return false;
+        wallet.budgetCents > profile.weeklyBudgetCap * 100 || typeof wallet.welcomeGranted !== 'boolean' ||
+        (wallet.shopInventory !== undefined && !validShopInventory(wallet.shopInventory))) return false;
     ids.add(wallet.id);
   }
   return (economy.lastReport === null || (validDayReport(economy.lastReport) && economy.lastReport.day === economy.lastDay)) &&
@@ -139,6 +141,11 @@ function migratePlayerEconomy(state) {
     wallet.ticketProgress = nonnegative(previous.ticketProgress) && previous.ticketProgress < 1 ? previous.ticketProgress : 0;
     wallet.budgetCents = whole(previous.budgetCents, profile.weeklyBudgetCap * 100);
     wallet.welcomeGranted = previous.welcomeGranted === true;
+    if (validShopInventory(previous.shopInventory)) {
+      wallet.shopInventory = { ...previous.shopInventory,
+        weapons: { ...(previous.shopInventory.weapons || {}) },
+        characters: { ...(previous.shopInventory.characters || {}) } };
+    }
     return wallet;
   });
   saved.totals = Object.fromEntries(COUNTERS.map(key => [key, amount(saved.totals?.[key], Number.MAX_SAFE_INTEGER)]));
@@ -218,8 +225,9 @@ function fundPull(state, wallet, rules, profileId) {
       wallet.budgetCents -= pack.priceCents;
       wallet.spentCents += pack.priceCents;
       wallet.paidTickets += pack.tickets;
+      const extras = grantShopPackRewards(wallet,pack);
       funding.purchaseCents = pack.priceCents;
-      funding.purchasedTickets = pack.tickets;
+      funding.purchasedTickets = pack.tickets + extras;
       funding.packId = pack.id;
     }
     if (wallet.earnedTickets > 0) { wallet.earnedTickets--; funding.earnedTicketsSpent = 1; }
@@ -227,6 +235,13 @@ function fundPull(state, wallet, rules, profileId) {
     return funding;
   }
   const paidAllowed = rules.access === 'Earned and purchased';
+  // Shop bundles can grant standalone bonus pull tickets alongside currency.
+  // Honor those entitlements on any paid-enabled banner before buying again.
+  if (paidAllowed && wallet.paidTickets > 0) {
+    wallet.paidTickets--;
+    funding.paidTicketsSpent = 1;
+    return funding;
+  }
   const available = wallet.earned + (paidAllowed ? wallet.paid : 0);
   if (available < rules.cost) {
     if (!paidAllowed) return null;
@@ -236,8 +251,10 @@ function fundPull(state, wallet, rules, profileId) {
     wallet.budgetCents -= pack.priceCents;
     wallet.spentCents += pack.priceCents;
     wallet.paid += pack.units;
+    const extras = grantShopPackRewards(wallet,pack);
     funding.purchaseCents = pack.priceCents;
     funding.purchasedCurrency = pack.units;
+    funding.purchasedTickets = extras;
     funding.packId = pack.id;
   }
   funding.earnedSpent = Math.min(wallet.earned, rules.cost);
