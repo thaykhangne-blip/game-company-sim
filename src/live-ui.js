@@ -371,7 +371,7 @@ function openLiveProject(action, id = 0, type = '') {
   };
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'qa', 'bugfix'].includes(category)) return false;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'bugfix'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
