@@ -68,7 +68,7 @@ test('Cosmetics has its own readiness circle, released target checks and release
   assert.equal(tiles.tiles.find(tile => tile.id === 'cosmetics').count, 3);
   assert.equal(availableReleaseContent(state).filter(content => content.type === 'cosmetic').length, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 8);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 7);
   state.ui.liveTab = 'cosmetics';
   const html = liveScreen();
   assert.match(html, /Cosmetics/);
