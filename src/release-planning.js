@@ -12,6 +12,7 @@ import { cancelPlanPromotions } from './live-promotions.js';
 import { majorScopeStatus } from './release-scope.js';
 import { issueOf, bugKey, bugFixJob, plannedBugIds } from './live-bugfixes.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
+import { endgameForPlan, endgameProgress, endgameJobKey, cancelPlanEndgame, publishPlanEndgame } from './live-endgame.js';
 
 const EPSILON = 1e-8;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -43,7 +44,7 @@ const contentKey = (key, job) => key.startsWith('i:') ? job?.releaseKey : key;
 const validContentKey = key => typeof key === 'string' && (/^[ur]:[1-9]\d*$/.test(key) ||
   /^improvement:[a-z]+:[1-9]\d*$/.test(key));
 const qaKey = id => 'releaseqa:' + id;
-const qaNeed=plan=>8+2*((plan.contentKeys?.length||0)+plannedBugIds(plan).length);
+const qaNeed=plan=>8+2*((plan.contentKeys?.length||0)+plannedBugIds(plan).length)+(plan.endgameRotationId ? 4 : 0);
 
 function validJob(job) {
   return record(job) && finite(job.need) && job.need > 0 && finite(job.prog) && job.prog >= 0 &&
@@ -175,7 +176,8 @@ function qaSignature(state, plan) {
     const update = entry?.updateId ? state.updates?.find(update => update.id === entry.updateId) : null;
     return [key, entry?.job, entry?.readyDay, item && [item.n, item.t, item.pw, item.quality, item.production],
       update && [update.type, update.name, update.bonus, update.description]];
-  }), ...(plannedBugIds(plan).length ? { bugs: [...plannedBugIds(plan)].sort((a,b)=>a-b) } : {}) });
+  }), ...(plannedBugIds(plan).length ? { bugs: [...plannedBugIds(plan)].sort((a,b)=>a-b) } : {}),
+    ...(endgameForPlan(state,plan) ? { endgame: endgameForPlan(state,plan) } : {}) });
 }
 
 function matchingQASignature(state, plan) {
@@ -211,8 +213,10 @@ function releaseReadiness(state, idOrPlan) {
   const scopeReady=!majorScope.required||majorScope.ready;
   const minorValid=plan.updateKind!=='hotfix'||plan.contentKeys.every(key=>
     catalog.find(item=>item.key===key)?.type==='patch');
-  const contentReady=(plan.contentKeys.length>0||bugIds.length>0)&&
-    !missing.length&&!unfinished.length&&bugsReady&&scopeReady&&minorValid;
+  const endgame = endgameProgress(state,plan);
+  const endgameReady = !plan.endgameRotationId || endgame.ready;
+  const contentReady=(plan.contentKeys.length>0||bugIds.length>0||!!endgame.rotation)&&
+    !missing.length&&!unfinished.length&&bugsReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
   const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
     bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0);
@@ -236,8 +240,9 @@ function releaseReadiness(state, idOrPlan) {
   const reason = plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
     catalog.find(item=>item.key===key)?.type!=='patch') ?
     'Minor updates may only include bug fixes or Quality patches.' :
-    !plan.contentKeys.length&&!bugIds.length ?
-      'Select bugs to fix or commission a Quality patch before Release QA.' :
+    !plan.contentKeys.length&&!bugIds.length&&!endgame.rotation ?
+      'Select bugs to fix, commission a Quality patch or commission End-game content before Release QA.' :
+    !endgameReady ? 'Finish the End-game rotation before Release QA.' :
     unavailableBugs.length ? 'A selected bug is no longer open. Remove it from Bug Fixing.' :
     !bugsReady ? 'Finish selected fixes in Bug Fixing before QA.' :
     !scopeReady ? 'Complete major-version requirements: '+
@@ -254,9 +259,9 @@ function releaseReadiness(state, idOrPlan) {
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
   return {ready:contentReady&&qaPassed&&bannersReady&&due,contentReady,qaPassed,
     bannersReady,bannerChoice,bannerIssues,due,missing,unfinished,content,
-    majorScope,scopeReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,
-    need:need+bugWork,prog:prog+bugProg,
-    remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg),qa,reason};
+    majorScope,scopeReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
+    need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
+    remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg)+Math.max(0,(endgame.job?.need||0)-(endgame.job?.prog||0)),qa,reason};
 }
 
 function migrateReleasePlanning(state) {
@@ -512,6 +517,7 @@ function cancelReleasePlan(state, id) {
   if (state?.ph !== 3 || !plan || !activePlan(plan)) return fail('This release plan cannot be cancelled.');
   delete state.jobs?.[qaKey(id)];
   cancelPlanPromotions(state,id);
+  cancelPlanEndgame(state,plan);
   plan.status = 'cancelled';
   plan.cancelledDay = dayOf(state);
   plan.qa = { status: 'idle', need: qaNeed(plan) };
@@ -597,6 +603,8 @@ function publishReleasePlan(state, id) {
     return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
   if (!validFlagshipPackage(state,plan.id,plan.contentKeys))
     return fail('Only one flagship event can be published in a version.');
+  if(plan.endgameRotationId && !endgameProgress(state,plan).ready)
+    return fail('Finish the End-game rotation before publishing.');
   if(plan.updateKind==='hotfix' &&
       (plan.bannerIds?.length || plan.livestream || (state.livePromotions||[]).some(p=>p.planId===id)))
     return fail('Bugfix-only updates cannot include promotions or banners.');
@@ -664,6 +672,7 @@ function publishReleasePlan(state, id) {
       release.livestreamViewers = stream.viewers;
     }
   }
+  publishPlanEndgame(state,plan,release);
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
   delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;
@@ -678,7 +687,12 @@ function publishReleasePlan(state, id) {
 // an end-of-schedule production push covers any remaining committed workload.
 // Low polish, rather than arbitrary deadline failure, is the economic tradeoff.
 function finishScheduledProduction(state, plan) {
-  if (!plan || !plan.contentKeys.length && !plannedBugIds(plan).length) return false;
+  if (!plan || !plan.contentKeys.length && !plannedBugIds(plan).length && !plan.endgameRotationId) return false;
+  if (plan.endgameRotationId) {
+    const progress = endgameProgress(state,plan);
+    if (!progress.job) return false;
+    progress.job.prog = progress.job.need;
+  }
   for (const key of plan.contentKeys) {
     if (state.releaseContent?.[key]) continue;
     const jobKey = key.startsWith('improvement:') ?
@@ -806,10 +820,13 @@ function validReleasePlanningState(state) {
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
         (plan.versionBump !== undefined &&
           (plan.updateKind !== 'major' || !['minor', 'major'].includes(plan.versionBump))) ||
+        (plan.endgameRotationId !== undefined && (!positive(plan.endgameRotationId) ||
+          endgameForPlan(state,plan)?.planId !== plan.id ||
+          endgameForPlan(state,plan)?.status !== (plan.status === 'published' ? 'live' : 'draft'))) ||
         (plan.bugFixIds!==undefined&&(!Array.isArray(plan.bugFixIds)||
           !plan.bugFixIds.every(positive)||!unique(plan.bugFixIds))) ||
         !Array.isArray(plan.contentKeys) ||
-        (!plan.contentKeys.length && !plannedBugIds(plan).length && !(plan.updateKind &&
+        (!plan.contentKeys.length && !plannedBugIds(plan).length && !plan.endgameRotationId && !(plan.updateKind &&
           (['draft','cancelled'].includes(plan.status) ||
             plan.status === 'published' && positive(plan.releaseId) &&
             typeof plan.version === 'string'))) ||
