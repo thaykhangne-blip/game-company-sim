@@ -128,6 +128,7 @@ test('Overview combines published live Events and Banners without showing unship
     {id:92,name:'Unreleased version',status:'draft',contentKeys:['u:72'],
       targetWeek:now+3}
   ];
+  state.updates ||= [];
   state.updates.push(
     {id:71,type:'event',name:'Live Festival',done:true,commissionPlanId:91,
       eventStartWeek:now},
