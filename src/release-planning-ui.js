@@ -169,7 +169,7 @@ function planCard(plan) {
     (readiness.bugIds?.length ? '<div class="release-plan-meta" data-release-bug-count="' + readiness.bugIds.length + '"><span>Bug fixes: ' +
       readiness.bugIds.length + ' selected</span><span>' +
       (readiness.bugsReady?'Ready for QA': 'Repairing · '+Math.round(readiness.bugProg||0)+'/'+Math.round(readiness.bugWork||0)) +
-      '</span><button type="button" class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button></div>' : '') +
+      '</span></div>' : '') +
     (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
       '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
       (readiness.scopeReady?'Complete':'Incomplete')+'</strong></div>'+
@@ -233,12 +233,11 @@ function planCard(plan) {
       // Keep the scheduling control only for legacy, undated plans.
       (!plan.minimumReleaseWeek ? '<button class="bt" onclick="openReleaseSchedule(' + plan.id +
         ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' : '') +
-      (plan.updateKind === 'hotfix' ? '' : '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
-      '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
-      ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
-      '<span><b>Developer livestream</b>' +
-      (stream.enabled ? '<small>' + $f(stream.cost) + ' · +' + stream.hype + ' hype · charged at release</small>' : '') +
-      '</span></label>') + '</div>' +
+      (plan.updateKind === 'hotfix' ? '' : '<div class="release-livestream-summary">' +
+      '<b>Developer livestream</b><span>' +
+      (stream.enabled ? 'Included · ' + $f(stream.cost) + ' on publication · +' + stream.hype + ' hype' :
+        'Not included') +
+      ' · Configure in Edit package</span></div>') + '</div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
       (scheduled && plan.autoPublish === true ? '<p class="ok">Auto-release · Week ' + plan.targetWeek + '</p>' : '') +
@@ -272,13 +271,11 @@ function releasePlannerScreen() {
     (state.ui?.releasePlanMessage ?
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
-    (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
-      published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) +
-        '</b><span class="release-plan-status is-published">Published</span></div>' +
-        '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
-        (Number.isFinite(plan.satisfactionGain) ? ' · ' + (plan.satisfactionGain > 0 ? '+' : '') + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') +
-        (Number.isInteger(plan.polishScore) ? ' · Polish ' + plan.polishScore + '/100' : '') + '</small>' +
-        (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') + '</article>').join('') + '</div><button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></details>' : '') + '</section>';
+    (published.length ? '<div class="release-history-shortcut">' +
+      '<span class="mu">' + published.length + ' previously published version' +
+      (published.length === 1 ? '' : 's') + ' · full notes and ratings live in the App Store</span>' +
+      '<button type="button" class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
+      '</div>' : '') + '</section>';
 }
 
 function planFeedback(result, successMessage) {
