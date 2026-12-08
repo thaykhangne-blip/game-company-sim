@@ -2,6 +2,7 @@ import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
+import { endgameProgress } from './live-endgame.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -14,6 +15,8 @@ const CATEGORY = [
     detail: 'Gameplay, art, story, technology, audio and community' },
   { id: 'cosmetics', label: 'Cosmetics', icon: '👗',
     detail: 'Character outfits, weapon appearances and profile customization' },
+  { id: 'endgame', label: 'End-game', icon: '🏆',
+    detail: 'Optional challenge rotation and balance adjustments' },
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
@@ -86,6 +89,13 @@ function liveProjectReadiness(state) {
         readiness.qa.status === 'running' ? 'QA in progress' :
           readiness.contentReady ? 'Ready to test' : 'Waiting for packaged content',
       pending: false });
+  }
+  for (const plan of state.releasePlans || []) {
+    if (['published','cancelled'].includes(plan.status)) continue;
+    const progress = endgameProgress(state,plan);
+    if (progress.rotation) groups.endgame.push({key:'endgame:'+progress.rotation.id,
+      name:progress.rotation.name,category:'endgame',percent:progress.percent,
+      status:progress.ready?'Ready for Release QA':'Challenge development in progress',pending:false});
   }
   const items = Object.values(groups).flat();
   const tiles = CATEGORY.map(category => {

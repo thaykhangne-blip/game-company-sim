@@ -15,6 +15,9 @@ const RESEARCH = [
   { id: 'feature-lab', name: 'Feature laboratory', cost: 35, requires: ['events'],
     description: 'Develop new game features through specification, prototyping, implementation and verification.',
     unlocks: ['feature'] },
+  { id: 'endgame-operations', name: 'End-game operations', cost: 55, requires: ['events'],
+    description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
+    unlocks: ['endgame'] },
   ...ADVANCED_RESEARCH
 ];
 

@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.4**  
-**Latest feature update:** [PR #105 — Shop-style Live Promotions and editable bundles](https://github.com/thaykhangne-blip/game-company-sim/pull/105)  
+**Application version:** **v0.10.5**  
+**Latest feature update:** End-game Operations (RP-gated challenge rotations, difficulty tuning, release QA and feedback)  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -14,7 +14,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
 | Development | Shipped | Six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped | Roster minimums, required Standard banner, launch QA, marketing; General/Flagship event scheduling opens only in Post-production after a launch week is selected |
-| Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles, improvements, cosmetics, date-gated events, shop-style Promotions and banners |
+| Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles, improvements, cosmetics, date-gated events, End-game Operations, shop-style Promotions and banners |
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
 | Live engagement | Shipped | 26 one-time features plus recurring Quality patch and Story chapter, date-gated General/Flagship event calendar and time-limited promotions |
 | Finance, Market and Social | Shipped | Revenue charts, simulated player purchases and pack inventories, fictional competitors, reviews and social feed |
@@ -23,7 +23,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 **Development subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
 
-**Current Live Operations subtabs:** Overview · Release Planner · Features · Roster · Improvements · Cosmetics · Events · Promotion · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
+**Current Live Operations subtabs:** Overview · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
 
 ## Next development priorities
 
@@ -40,6 +40,12 @@ These are **planned**, not implemented. Version numbers and delivery dates are n
 The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas remain unfinished; they are tracked above without obsolete version assignments.
 
 ## Recently completed
+
+| Release / change | Status | Delivered |
+|---|---|---|
+| **v0.10.5 — End-game Operations** | Done | Unlock through research (55 RP, requires Events); commission an optional per-version challenge rotation (boss gauntlet, wave onslaught, tactical theater, endless ascent). Configure HP, objectives, squads, stage count, affixes, team blessings, roster restrictions and rewards; show estimated clear rates, difficulty complaints, satisfaction and recommended tuning. Integrate development workload, revision rework, release QA, scheduled publication and save migration. Skipped updates preserve the currently live challenge lineup. |
+
+## Earlier completed
 
 | Release / change | Status | Delivered |
 |---|---|---|
@@ -76,7 +82,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Consolidate recurring Quality patch / Story chapter commissions into Features without changing existing one-time feature logic.
 - [x] Let Live Operations create and edit real shop bundles; keep original Development packs immutable after launch except for version-based discount campaigns. Grant optional contents only on paid player purchases.
 - [x] Display all released Live roster elements, roles, rarity and weapon categories in circular counters, with queued work called out separately.
-- [ ] Expand the depth of live audience analytics beyond existing sales, reviews and rival market-share charts.
+- [ ] Expand the depth of live audience analytics beyond existing sales, reviews and rival market-share charts (End-game clear-rate and participation estimates are a first step).
 - [ ] Rebalance complex development, gacha, promotional and staffing choices against long-term retention.
 
 ### UX and architecture

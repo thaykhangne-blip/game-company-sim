@@ -30,6 +30,7 @@ import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
+import { advanceEndgameDay } from './live-endgame.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -177,6 +178,7 @@ function live() {
   advanceLivePromotions(runtime.S);
   const playerResponse = gachaPlayerResponse(runtime.S);
   const pressure = livePressure(runtime.S);
+  const endgame = advanceEndgameDay(runtime.S);
   const banners = activeBanners(runtime.S);
   runtime.S.updateBoost = (runtime.S.updateBoost || 0) * .96;
   const monetization = MON[runtime.S.g.mon];
@@ -230,12 +232,12 @@ function live() {
   runtime.S.wr += revenue;
   const organic = ((1 + (runtime.S.updateBoost || 0) / 20) * runtime.S.mau * .003 *
     (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) * pressure.acquisitionMultiplier;
-  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier;
+  const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) * pressure.churnMultiplier * endgame.churnMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + (organic * (1 + eventAcquisitionBonus(runtime.S)) +
     liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
-    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta);
+    reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta + composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta);
   runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
 }
 function week(){
