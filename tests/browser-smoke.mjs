@@ -1358,9 +1358,32 @@ try {
   const storeDark = await evaluate(themeProbe);
   assertDark(storeDark,'App Store desktop',3);
   assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),3);
+  await evaluate(`(() => {
+    const s=window.runtime.S;
+    for(let i=4;i<=22;i++)s.reviews.push({
+      id:i,version:'1.1.0',rating:(i%5)+1,day:73+i,week:11+Math.floor(i/7),
+      author:'reviewer_'+i,text:'A different opinion from player '+i
+    });
+    window.selectSocialTab('reviews');
+  })()`);
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),8,
+    'App Store shows eight player comments initially');
+  assert.equal(await evaluate('document.querySelectorAll("[data-store-more]").length'),1);
+  assert.match(await evaluate('document.querySelector(".store-review-footer").textContent'),/Showing 8 of 22/);
+  await evaluate('document.querySelector("[data-store-more]").click()');
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),16,
+    'See more expands comments eight at a time');
+  await evaluate('document.querySelector("[data-store-more]").click()');
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),22);
+  assert.equal(await evaluate('!!document.querySelector("[data-store-more]")'),false,
+    'See more disappears when all comments are shown');
+  await evaluate('document.querySelector(".store-review-less").click()');
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),8);
   await evaluate('document.querySelector(".store-review-sort button:nth-child(3)").click()');
   assert.equal(await evaluate('document.querySelector(".store-review-sort button:nth-child(3)").getAttribute("aria-pressed")'),
     'true','review sorting remains interactive in dark mode');
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),8,
+    'sorting resets the expanded review list to eight');
   await send('Emulation.setDeviceMetricsOverride',
     {width:390,height:844,deviceScaleFactor:1,mobile:true},sessionId);
   assertDark(await evaluate(themeProbe),'App Store mobile',3);
