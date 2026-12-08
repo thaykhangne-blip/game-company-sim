@@ -329,7 +329,7 @@ function saveReleasePlan(state, input, editId) {
 
   const qaPassed = !!plan && sameContent && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
-      (!initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
+      (!plan?.minimumReleaseWeek && !initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
       requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan) ||
       (!initialSchedule && requestedAuto !== (plan?.autoPublish === true))))
     return fail('Pass release QA before setting banners, the release week or a livestream.');
