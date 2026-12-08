@@ -14,6 +14,7 @@ import {
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
+import { helpTip } from './ui-help.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
@@ -59,7 +60,7 @@ function planCard(plan) {
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
       'Release week not set') + '</span></div>' +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
-    (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '<p class="mu">Add release notes before publishing.</p>') +
+    (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
@@ -70,16 +71,14 @@ function planCard(plan) {
     '</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
-    '<p class="mu">' + (readiness.qaPassed ? 'QA passed. Choose banners, a release week and an optional livestream.' :
-      qa.status === 'running' ? work(qa.prog) + ' / ' + work(qa.need) + ' engineer work points. Engineers share capacity with other active work.' :
-        'Finish all selected content, then run release QA. Estimated QA work: ' + work(qa.need) + ' points.') + '</p>' +
-    (qa.workMultiplier < 1 ? '<p class="ok">QA automation cuts testing work by 10%.</p>' : '') +
+    (qa.status === 'running' ? '<p class="mu">' + work(qa.prog) + ' / ' + work(qa.need) + ' work points</p>' : '') +
+    '' +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
-      '<h4>Release setup <span class="ok">· QA passed</span></h4>' +
+      '<h4>Release setup ' + helpTip('Configure banners, release week and optional livestream after QA passes.') + ' <span class="ok">· QA passed</span></h4>' +
       '<fieldset class="config-frame release-banner-choice"><legend>Include banners with this release?</legend>' +
       '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
       '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
@@ -104,34 +103,28 @@ function planCard(plan) {
       '<label class="release-stream-toggle" for="release-stream-' + plan.id + '">' +
       '<input type="checkbox" id="release-stream-' + plan.id + '"' + (stream.enabled ? ' checked' : '') +
       ' onchange="toggleReleaseLivestream(' + plan.id + ',this.checked)">' +
-      '<span><b>Host a developer livestream</b><small>' +
-      (stream.enabled ? $f(stream.cost) + ' at publication · +' + stream.hype + ' hype' :
-        'Optional. You only pay if you enable it.') +
-      '</small></span></label></div>' +
+      '<span><b>Developer livestream ' + helpTip('Optional. Charged at publication and boosts hype.') + '</b>' +
+      (stream.enabled ? '<small>' + $f(stream.cost) + ' · +' + stream.hype + ' hype</small>' : '') +
+      '</span></label></div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
-      (scheduled && plan.autoPublish === true ? '<p class="ok">Automatic publication is enabled for week ' +
-        plan.targetWeek + '. No second release click is needed once QA, content, banners and funds are ready.</p>' : '') +
+      (scheduled && plan.autoPublish === true ? '<p class="ok">Auto-release · Week ' + plan.targetWeek + '</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :
       '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
-      '<p class="mu">Pass QA to unlock release settings.</p>' +
+      '' +
       '<button class="bt" type="button" disabled>Choose release week</button></section>') +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')">Edit package</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
-    '<p class="mu release-plan-message">' + (plan.autoPublish === true && scheduled ?
-      (canPublish ? 'Scheduled for automatic publication on the next game-clock tick.' :
-        'Auto-release will publish once the target week arrives and all release requirements are met.') :
-      canPublish ? 'Everything is ready. Publish when you’re set.' :
-      esc(readiness.reason || 'Finish content, pass release QA and choose a release week before publishing.')) +
-    '</p></article>';
+    (!readiness.ready && readiness.reason ? '<p class="mu release-plan-message">' + esc(readiness.reason) + '</p>' : '') +
+    '</article>';
 }
 
 function releasePlannerScreen() {
   const state = runtime.S;
-  if (!state.g || state.ph !== 3) return '<section class="c release-planner empty-state"><h3>Release planning opens after launch</h3><p>Bundle content, pass Release QA and schedule automatic publication for your chosen game week.</p></section>';
+  if (!state.g || state.ph !== 3) return '<section class="c release-planner empty-state"><h3>Release planning opens after launch</h3></section>';
   const plans = plansOf(state), active = plans.filter(activePlan),
     published = plans.filter(plan => plan.status === 'published').slice().reverse();
   return '<section class="release-planner">' +
@@ -140,7 +133,7 @@ function releasePlannerScreen() {
       '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
     (state.ui?.releasePlanMessage ?
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
-    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Start an update to plan your next release.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
+    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
         '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
@@ -247,10 +240,10 @@ function refreshReleasePlanEditor(token) {
   if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div></div>' +
-    '<p class="mu">After the selected content passes release QA, choose banners, publication week and optional livestream.</p>' +
+    '' +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
       'Changing selected content will reset release QA and clear previous release setup.' :
-      'Changing the release name or notes preserves QA. Banners are configured separately after QA.') + '</p>';
+      'QA retained.') + '</p>';
   modalError('');
   return true;
 }
@@ -279,8 +272,8 @@ function openReleaseSchedule(id) {
     '<fieldset class="config-frame"><legend>Publication mode</legend>' +
     '<label class="release-stream-toggle" for="release-auto-publish"><input id="release-auto-publish" type="checkbox"' +
     (plan.autoPublish === true || !plan.targetWeek ? ' checked' : '') + '><span><b>Publish automatically on the scheduled week</b>' +
-    '<small>Recommended · No second click. Content, Release QA, banner choices and livestream funds must be ready. If a requirement is missing, publication waits and retries.</small></span></label></fieldset>' +
-    '<p class="config-caption">The chosen week preserves passed QA. Linked banners move with the release; a late publication shifts their dates together.</p>' +
+    '<small>' + helpTip('Publishes automatically on the chosen week when QA, content, banner choices and funds are ready. Retries if blocked.') + '</small></span></label></fieldset>' +
+    '' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
   modal('Schedule release', body, [['Save release week', session.submit], ['Cancel', () => {
     if (releaseModalSession === session) releaseModalSession = null;
