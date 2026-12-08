@@ -572,6 +572,8 @@ function toggleReleaseBugFix(state,id,selected=true) {
   const plan=pendingReleasePlan(state), issue=issueOf(state,id);
   if(!plan||!activePlan(plan)||selected&&!issue)
     return fail('Create a release and choose an unresolved bug first.');
+  if(!checkpointReady(plan))
+    return fail('Approve the major-version checkpoints before assigning bug fixes to production.');
   const ids=plannedBugIds(plan), already=ids.includes(id);
   if(already===selected)return fail('The bug selection is already up to date.');
   const result=saveReleasePlan(state,{name:plan.name,notes:plan.notes,
