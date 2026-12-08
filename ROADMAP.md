@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.6**  
-**Latest feature update:** Release Polish scope budget and recurring feature commission fix  
+**Application version:** **v0.10.7**  
+**Latest feature update:** Major-series completion pause and deadline/Polish verification  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.10.7 — Major-series completion handoff** | Done | Pause the Live clock after commissioned production finishes if the 2.0/3.0 checklist is incomplete; flag missing requirements on the matching tabs (Roster, Features, Cosmetics, Events, Promotions) and release-readiness rings. Keep the next QA gate closed until satisfied. Verify overloaded content completes at the fixed date with reduced Polish rather than extending the date, display the production-capacity warning and clarify missing-scope scheduled-release errors. |
 | **v0.10.6 — Scope-driven release Polish** | Done | Each new content release has an eight-feature base Polish budget. Every new feature above the threshold reduces projected and published Polish and related satisfaction and sales, while retaining the original creation estimate for comparison. Live package editor previews scope warnings immediately, and Release Planner displays the final projected penalty. Fixed Map Expansion and the other newly added recurring feature buttons to pass their preset IDs, with new commission/regression tests. |
 | **v0.10.5 — End-game Operations** | Done | Unlock through research (55 RP, requires Events); commission an optional per-version challenge rotation (boss gauntlet, wave onslaught, tactical theater, endless ascent). Configure HP, objectives, squads, stage count, affixes, team blessings, roster restrictions and rewards; show estimated clear rates, difficulty complaints, satisfaction and recommended tuning. Integrate development workload, revision rework, release QA, scheduled publication and save migration. Skipped updates preserve the currently live challenge lineup. |
 

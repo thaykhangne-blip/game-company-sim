@@ -181,17 +181,20 @@ function liveProjectDashboard(state) {
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
   const rings = board.tiles.map(tile =>
     '<button type="button" class="readiness-circle-tile' +
-    (tile.pending || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
+    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? ' has-pending' : '') +
     '" data-live-readiness="' + tile.id + '" onclick="' + (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') + '" aria-label="' +
     esc(tile.label + ': ' + tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
+      (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
+        rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
       '; open ' + tile.label) + '">' +
     '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
     tile.count + '</b></span></span><span class="readiness-circle-name">' + tile.icon + ' ' +
     esc(tile.label) + '</span><span class="readiness-circle-status">' +
     (tile.count ? tile.count + ' active item' + (tile.count === 1 ? '' : 's') +
       (tile.pending ? ' · ' + tile.pending + ' pending' : '') : 'No projects') +
+      (tile.scopeMissing?.length ? ' · Requirements missing' : '') +
     '</span>' +
-    (tile.pending || tile.id === 'qa' && tile.count && tile.percent < 100 ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
+    (tile.pending || tile.scopeMissing?.length || tile.id === 'qa' && tile.count && tile.percent < 100 ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
     '</button>').join('');
   return '<section class="c readiness-dashboard live-release-readiness" aria-label="Live production readiness">' +
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +

@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { tick, setSpeed } from '../src/simulation.js';
+import { pendingDecision } from '../src/pending-decision.js';
+import { majorScopeDecision, majorScopeStatus } from '../src/release-scope.js';
+import { liveProjectReadiness, liveAttentionTabs } from '../src/live-project-readiness.js';
+import { liveProjectDashboard, liveScreen } from '../src/live-ui.js';
+import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseContent,
+  startReleaseQA, processScheduledReleases } from '../src/release-planning.js';
+import { releasePolish } from '../src/update-timing.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
+
+const week = state => Math.floor(state.d / 7) + 1;
+function heldRoster(state,id,type,tier) {
+  const n = (type === '5c' ? 'Limited character ' : 'Limited weapon ') + id;
+  const item = { id, n, t:type, r:5, done:1, releasePending:true,
+    ...(type === '5c' ? {bannerTier:tier} : {weaponTier:tier}) };
+  state.items.push(item);
+  const key='r:'+id, job={need:10,prog:10,itemId:id,releaseManaged:true,roles:['des'],lb:n};
+  state.releaseContent[key]={key,jobKey:key,type:type === '5c' ? 'character' : 'weapon',
+    name:n,itemId:id,job,readyDay:state.d,readyWeek:week(state)};
+  return key;
+}
+function majorPackage(state,{lastWorking=false,characters=1,promotion=true,largeWork=false,targetWeek=null}={}) {
+  const planResult=createUpdatePlan(state,'Version 2.0','major','major',targetWeek);
+  assert.equal(planResult.ok,true,planResult.error);
+  const plan=planResult.plan;
+  state.updates ??= [];
+  const keys=[];
+  // Five features, one cosmetic, one flagship event and six small events.
+  for(let id=1;id<=13;id++){
+    const type=id<=5?'feature':id===6?'cosmetic':'event';
+    const update={id,type,name:type+' '+id,done:false,
+      ...(type==='event'?{eventCategory:id===7?'flagship':'general'}:{})};
+    state.updates.push(update);
+    const key='u:'+id, need=largeWork?450:10;
+    const job={need,prog:largeWork?0:lastWorking && id===13?9:need,
+      roles:['eng'],lb:update.name,releaseManaged:true};
+    state.jobs[key]=job;
+    if(job.prog===job.need)
+      assert.equal(completeReleaseContent(state,key,job),true,'hold '+key);
+    keys.push(key);
+  }
+  for(let id=1;id<=characters;id++)keys.push(heldRoster(state,id,'5c','limited'));
+  keys.push(heldRoster(state,101,'5w','limited'),heldRoster(state,102,'5w','limited'));
+  if(promotion)state.livePromotions=[{id:1,planId:plan.id,presetId:'discount'}];
+  const saved=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:keys},plan.id);
+  assert.equal(saved.ok,true,saved.error);
+  return plan;
+}
+
+test('2.x major update pauses when the final production job finishes and only one limited character is missing',t=>{
+  const {state,fields}=gameFixture(t,3);
+  state.d=76;
+  state.ui.tab='live';state.ui.liveTab='releases';runtime.tab='live';
+  const plan=majorPackage(state,{lastWorking:true});
+  const before=releaseReadiness(state,plan);
+  assert.equal(before.majorScope.required,true);
+  assert.deepEqual(before.majorScope.missing.map(rule=>[rule.key,rule.count,rule.minimum,rule.tab]),
+    [['limitedCharacters',1,2,'roster']]);
+  assert.equal(pendingDecision(state),null,'production in progress must not freeze time');
+  assert.equal(liveAttentionTabs(state).roster,undefined);
+  const oldSetInterval=globalThis.setInterval,oldClearInterval=globalThis.clearInterval;
+  const timers=[],cleared=[];
+  globalThis.setInterval=(callback,delay)=>{const timer={callback,delay};timers.push(timer);return timer;};
+  globalThis.clearInterval=timer=>{if(timer)cleared.push(timer);};
+  try {
+    assert.equal(setSpeed(1),true);
+    tick();
+    assert.equal(state.d,77);
+    assert.equal(state.jobs['u:13'].releaseReady,true);
+    assert.equal(runtime.speed,0,'the clock stops immediately after the final job');
+    assert.equal(runtime.timer,null);
+    assert.ok(cleared.includes(timers[0]));
+    const decision=pendingDecision(state);
+    assert.equal(decision.kind,'major-scope');
+    assert.equal(decision.area,'roster');
+    assert.match(decision.message,/Limited characters 1\/2/);
+    assert.match(decision.message,/before Release QA/);
+    assert.equal(releaseReadiness(state,plan).contentReady,false);
+    assert.equal(setSpeed(1),false);
+    assert.equal(setSpeed(2),false);
+    assert.equal(state.d,77);
+    assert.ok(liveAttentionTabs(state).roster.some(note=>/Limited characters 1\/2/.test(note)));
+    assert.equal(liveProjectReadiness(state).tiles.find(tile=>tile.id==='roster').scopeMissing.length,1);
+    const rings=liveProjectDashboard(state);
+    assert.match(rings,/data-live-readiness="roster"[\s\S]*?readiness-circle-alert/);
+    const screen=liveScreen();
+    assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+    assert.match(screen,/data-major-requirements="true"/);
+    assert.match(screen,/Limited characters[\s\S]*?1\/2/);
+    assert.match(fields.get('#hint').innerHTML,/Time paused: All commissioned production/);
+    const missingKey=heldRoster(state,2,'5c','limited');
+    const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
+    assert.equal(updated.ok,true,updated.error);
+    assert.equal(majorScopeStatus(state,plan).ready,true);
+    assert.equal(majorScopeDecision(state,plan,releaseReadiness(state,plan)),null);
+    assert.equal(liveAttentionTabs(state).roster,undefined);
+    assert.equal(liveProjectReadiness(state).tiles.find(tile=>tile.id==='roster').scopeMissing.length,0);
+    assert.equal(pendingDecision(state)?.kind,'release-qa','the next handoff is Release QA');
+    assert.equal(startReleaseQA(state,plan.id).ok,true);
+    assert.equal(pendingDecision(state),null);
+    assert.equal(setSpeed(1),true,'clock resumes during Release QA');
+    setSpeed(0);
+  } finally {
+    clearInterval(runtime.timer);
+    runtime.timer=null;runtime.speed=0;
+    globalThis.setInterval=oldSetInterval;
+    globalThis.clearInterval=oldClearInterval;
+  }
+});
+
+test('missing major-series categories flag their matching subtabs but empty/minor plans keep running',t=>{
+  const {state}=gameFixture(t,3);
+  const empty=createUpdatePlan(state,'Empty 3.0','major','major').plan;
+  assert.equal(pendingDecision(state),null,'an empty shell should not stop time');
+  assert.equal(liveAttentionTabs(state).roster,undefined);
+  empty.status='cancelled';
+  const ordinary=createUpdatePlan(state,'Standard 1.x','major','minor').plan;
+  state.updates=[{id:1,type:'feature',name:'One feature',done:false}];
+  state.jobs['u:1']={need:10,prog:10,releaseManaged:true,roles:['eng'],lb:'One feature'};
+  assert.equal(completeReleaseContent(state,'u:1',state.jobs['u:1']),true);
+  assert.equal(saveReleasePlan(state,{name:ordinary.name,notes:'',contentKeys:['u:1']},ordinary.id).ok,true);
+  assert.equal(pendingDecision(state)?.kind,'release-qa','ordinary updates bypass 2.x quotas');
+  ordinary.status='cancelled';
+  const major=createUpdatePlan(state,'Version 3.0','major','major').plan;
+  assert.equal(saveReleasePlan(state,{name:major.name,notes:'',contentKeys:['u:1']},major.id).ok,true);
+  const decision=pendingDecision(state);
+  assert.equal(decision.kind,'major-scope');
+  assert.equal(decision.area,'features');
+  for(const category of ['features','roster','cosmetics','events','promotions']){
+    assert.ok((liveAttentionTabs(state)[category]||[]).length,category+' requires attention');
+    const tile=liveProjectReadiness(state).tiles.find(tile=>tile.id===category);
+    if (tile) assert.ok(tile.scopeMissing.length,'readiness ring alerts for '+category);
+    // Promotion has a Live subtab but no dedicated readiness ring.
+  }
+  major.status='cancelled';
+  assert.equal(pendingDecision(state),null);
+  assert.equal(liveAttentionTabs(state).roster,undefined);
+});
+
+test('a fully scoped but overloaded 2.0 release still finishes commissioned work and QA on its fixed deadline',t=>{
+  const {state}=gameFixture(t,3);
+  const originalWeek=week(state),targetWeek=originalWeek+6;
+  const plan=majorPackage(state,{characters:2,largeWork:true,targetWeek});
+  assert.equal(plan.minimumReleaseWeek,targetWeek);
+  assert.equal(plan.targetWeek,targetWeek);
+  assert.equal(plan.autoPublish,true);
+  const initial=plan.initialPolishScore;
+  const projected=releasePolish(state,plan);
+  assert.ok(projected.productionWeeks>projected.leadWeeks,'the workload exceeds studio capacity');
+  assert.ok(projected.score<initial,'excessive scope reduces Polish from the initial forecast');
+  assert.equal(projected.featureCount,5,'required major-version features stay within the eight-feature budget');
+  const html=releasePlannerScreen();
+  assert.match(html,/data-polish-deadline-shortfall="\d+"/);
+  assert.match(html,/scope exceeds the planned window/);
+  assert.match(html,/instead of moving the release date/);
+  assert.equal(pendingDecision(state),null,'work in progress keeps the clock free');
+  state.d=(targetWeek-1)*7;
+  const published=processScheduledReleases(state);
+  assert.equal(published.length,1,'automatic publishing completes production at the chosen week');
+  assert.equal(plan.status,'published');
+  assert.equal(plan.targetWeek,targetWeek,'deadline never slides');
+  assert.equal(plan.publishedWeek,targetWeek);
+  assert.equal(plan.qa.status,'passed','QA finishes with the committed production');
+  assert.equal(plan.polishScore,projected.score);
+  assert.equal(state.releases.at(-1).polishScore,projected.score);
+  assert.equal(state.releases.at(-1).version,'2.0.0');
+  assert.equal(state.updates.filter(update=>update.done).length,13);
+  assert.equal(state.jobs['u:13'],undefined);
+  assert.deepEqual(processScheduledReleases(state),[],'release and rewards are once-only');
+});
+
+test('a due major series with an unfinished scope cannot publish automatically',t=>{
+  const {state}=gameFixture(t,3);
+  const target=week(state)+6;
+  const plan=majorPackage(state,{characters:1,targetWeek:target});
+  state.d=(target-1)*7;
+  assert.deepEqual(processScheduledReleases(state),[],'unmet release requirements cannot be bypassed');
+  assert.equal(plan.status,'draft');
+  assert.equal(pendingDecision(state)?.kind,'major-scope');
+  assert.equal(pendingDecision(state)?.area,'roster');
+  assert.match(plan.autoPublishError,/Limited characters|major-version/i);
+});
