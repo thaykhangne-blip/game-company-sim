@@ -143,7 +143,8 @@ function releasePlannerScreen() {
     (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p>Start an update to plan your next release.</p><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
     (published.length ? '<details class="c" style="margin-top:12px"><summary>Published plans (' + published.length + ')</summary><div class="release-plan-content-list">' +
       published.map(plan => '<article class="release-plan-item"><div class="release-plan-item-heading"><b>' + esc(plan.name) + '</b><span class="release-plan-status is-published">Published</span></div>' +
-        '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.</small>' +
+        '<small>' + plan.contentKeys.length + ' content item' + (plan.contentKeys.length === 1 ? '' : 's') + ' · publication and rewards are locked.' +
+        (Number.isFinite(plan.satisfactionGain) ? ' · +' + plan.satisfactionGain.toFixed(2) + ' player satisfaction' : '') + '</small>' +
         (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') + '</article>').join('') + '</div><button class="bt" onclick="openStoreVersionHistory()">Open App Store version history</button></details>' : '') + '</section>';
 }
 
@@ -202,8 +203,9 @@ function openReleasePlanEditor(id, selectedKey) {
   const checked = editablePlan(id);
   if (!checked.ok) return planFeedback(checked, '');
   const state = runtime.S, plan = checked.plan, session = makeSession('plan', plan);
-  const selected = plan?.contentKeys || (typeof selectedKey === 'string' ? [selectedKey] : []);
   const candidates = availableReleaseContent(state);
+  const selected = plan?.contentKeys || (typeof selectedKey === 'string' &&
+    candidates.some(content => content.key === selectedKey) ? [selectedKey] : []);
   session.content = [...candidates, ...selected.filter(key => !candidates.some(content => content.key === key)).map(key =>
     ({ key, name: key, type: 'missing', ready: false, remaining: 0, need: 0, prog: 0, reservedBy: plan.id, missing: true }))];
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
@@ -326,7 +328,9 @@ function startReleasePlanQA(id) {
 }
 
 function publishReleasePlanNow(id) {
-  return planFeedback(publishPlan(runtime.S, id), 'Release published. Its content, version history and research rewards are now live.');
+  const result = publishPlan(runtime.S, id);
+  return planFeedback(result, result.ok ? 'Release published. Player satisfaction +' +
+    result.release.satisfactionGain.toFixed(2) + ' from content and development decisions. Research rewards are now live.' : '');
 }
 
 function cancelReleasePlanDraft(id) {

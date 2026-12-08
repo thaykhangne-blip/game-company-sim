@@ -229,5 +229,5 @@ function migrateDesignState(state) {
 
 export {
   stageDesignKey, stageCatalog, quoteDesign, approveDesign, canConfigureDesign,
-  releaseDesigns, designImpact, migrateDesignState
+  releaseDesigns, designImpact, canonicalDesign, migrateDesignState
 };

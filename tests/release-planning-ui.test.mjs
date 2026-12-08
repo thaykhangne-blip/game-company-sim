@@ -397,3 +397,25 @@ test('release package editor exposes content only; post-QA setup unlocks schedul
   assert.equal(release.livestream, true);
   assert.equal(releaseReadiness(state, release).qaPassed, true);
 });
+
+
+test('version picker hides events already scheduled by published plans', t => {
+  const { state, modal } = fixture(t);
+  const first = content(state, 1, true), previous = plan(state, [first]);
+  previous.status = 'published';
+  state.releaseContent[first].publishedPlanId = previous.id;
+  state.updates[0].done = true;
+  content(state, 2);
+  state.updates[1].type = 'event';
+  state.updates[1].name = 'Previously scheduled festival';
+  state.updates[1].commissionPlanId = previous.id;
+  state.updates[1].eventStartWeek = 8;
+  state.jobs['u:2'].prog = state.jobs['u:2'].need;
+  assert.equal(completeReleaseContent(state, 'u:2', state.jobs['u:2']), true);
+  const current = content(state, 3, true);
+  assert.deepEqual(availableReleaseContent(state).map(item => item.key), [current]);
+  assert.equal(openReleasePlanEditor(undefined, 'u:2'), true);
+  assert.doesNotMatch(modal.innerHTML, /Previously scheduled festival/);
+  assert.match(modal.innerHTML, /Patch &lt;3&gt;/);
+  assert.equal((modal.innerHTML.match(/class="release-selection-option"/g) || []).length, 1);
+});

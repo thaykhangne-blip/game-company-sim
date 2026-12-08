@@ -1,6 +1,7 @@
 import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
+import { releaseSatisfaction } from './release-satisfaction.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
@@ -97,19 +98,30 @@ function heldSource(state, entry) {
   return descriptor;
 }
 
+// An event commissioned for a published version stays with its original
+// calendar even if scheduled for a future week or held for publication.
+function eventFromPublishedVersion(state, descriptor, publishedIds) {
+  if (descriptor.type !== 'event' || !descriptor.updateId) return false;
+  const update = state.updates?.find(item => item.id === descriptor.updateId);
+  return publishedIds.has(update?.commissionPlanId);
+}
+
 function availableReleaseContent(state) {
   if (state?.ph !== 3) return [];
   const descriptors = new Map();
+  const publishedIds = new Set(plansOf(state).filter(plan => plan.status === 'published').map(plan => plan.id));
   for (const [key, job] of Object.entries(state.jobs || {})) {
     const descriptor = source(state, key, job);
-    if (!descriptor || state.releaseContent?.[descriptor.key]) continue;
+    if (!descriptor || state.releaseContent?.[descriptor.key] ||
+        eventFromPublishedVersion(state, descriptor, publishedIds)) continue;
     const prog = Math.min(job.need, job.prog);
     descriptors.set(descriptor.key, { ...descriptor, ready: false, need: job.need, prog,
       remaining: Math.max(0, job.need - prog) });
   }
   for (const entry of Object.values(state.releaseContent || {})) {
     const descriptor = heldSource(state, entry);
-    if (descriptor) descriptors.set(entry.key, { ...descriptor, ready: true, need: entry.job.need,
+    if (descriptor && !eventFromPublishedVersion(state, descriptor, publishedIds))
+      descriptors.set(entry.key, { ...descriptor, ready: true, need: entry.job.need,
       prog: entry.job.need, remaining: 0 });
   }
   return [...descriptors.values()].map(descriptor => ({ ...descriptor,
@@ -508,6 +520,11 @@ function publishReleasePlan(state, id) {
     if (entry.updateId) state.updates.find(update => update.id === entry.updateId).releasePending = false;
     entry.publishedPlanId = id; entry.publishedWeek = weekOf(state);
   }
+  // Content, aspect quality, selected stage designs, roster quality and QA
+  // determine one capped gain per publication (not per individual job).
+  const reception = releaseSatisfaction(state, plan, entries);
+  state.sat = Math.min(100, Number((state.sat + reception.gain).toFixed(2)));
+  state.updateBoost = Math.max(state.updateBoost || 0, reception.potential);
   // The history ledger stores at most 300 characters per note. Keep the whole
   // 1,200-character editor value by splitting it into bounded ledger entries.
   const notes = plan.notes.trim() ? plan.notes.match(/[\s\S]{1,300}/g) : delivered.map(item => item.name);
@@ -515,6 +532,10 @@ function publishReleasePlan(state, id) {
     updateKind: plan.updateKind || undefined,
     ...(plan.updateKind === 'major' ? { versionBump: plan.versionBump || 'minor' } : {}),
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
+  plan.satisfactionGain = reception.gain;
+  plan.satisfactionFactors = reception.factors;
+  release.satisfactionGain = reception.gain;
+  release.satisfactionFactors = { ...reception.factors };
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
     // The livestream is simulated once, on publication, never on draft/edit.
@@ -586,6 +607,12 @@ function validReleasePlanningState(state) {
         (plan.bannerChoice === false && plan.bannerIds?.length > 0) ||
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
+        (plan.satisfactionGain !== undefined && (!finite(plan.satisfactionGain) ||
+          plan.satisfactionGain < 0 || plan.satisfactionGain > 8)) ||
+        (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
+          Object.keys(plan.satisfactionFactors).some(key =>
+            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety'].includes(key) ||
+            !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 10))) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
         (plan.versionBump !== undefined &&
