@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.10.3**  
-**Latest feature update:** [PR #104 — Recurring content, roster circles and event calendar gating](https://github.com/thaykhangne-blip/game-company-sim/pull/104)  
+**Application version:** **v0.10.4**  
+**Latest feature update:** [PR #105 — Shop-style Live Promotions and editable bundles](https://github.com/thaykhangne-blip/game-company-sim/pull/105)  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -14,10 +14,10 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
 | Development | Shipped | Six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped | Roster minimums, required Standard banner, launch QA, marketing; General/Flagship event scheduling opens only in Post-production after a launch week is selected |
-| Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles (released vs upcoming), improvements, cosmetics, date-gated events, promotions and banners |
+| Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles, improvements, cosmetics, date-gated events, shop-style Promotions and banners |
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
 | Live engagement | Shipped | 26 one-time features plus recurring Quality patch and Story chapter, date-gated General/Flagship event calendar and time-limited promotions |
-| Finance, Market and Social | Shipped | Revenue charts, player economy, fictional competitors, simulated reviews and social feed |
+| Finance, Market and Social | Shipped | Revenue charts, simulated player purchases and pack inventories, fictional competitors, reviews and social feed |
 | Save protection | Shipped (maintenance) | Local save validation, previous-autosave backup, recovery/export controls; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| [v0.10.4 — PR #105](https://github.com/thaykhangne-blip/game-company-sim/pull/105) | Done | Promotion becomes a shop-style storefront. Original Development packs are locked after launch but support timed discounts. New Live packs can be created/edited with premium currency, materials, skill books, caches, outfit vouchers, bonus tickets, and released roster members. Extras are granted only on simulated purchases; past receipts and saves remain intact. |
 | [v0.10.3 — PR #104](https://github.com/thaykhangne-blip/game-company-sim/pull/104) | Done | Quality patch and Story chapter become recurring rows in the grouped Features catalog; remove their old commission drawer. Live Roster uses cumulative rarity, role, element and weapon-category count circles, separating released from queued work. Event drag/drop, manual placement and advisor schedules require Post-production + launch date, or a set Live update date. |
 | [v0.10.2 — PR #103](https://github.com/thaykhangne-blip/game-company-sim/pull/103) | Done | Development → Events uses the same Flagship/General presets, draggable calendar, advisor scheduling and QA-managed production as Live Operations. Launch events follow initial game launch dates, remain visible if unfinished after launch, and do not bypass live version/research requirements. |
 | [v0.10.1 — PR #102](https://github.com/thaykhangne-blip/game-company-sim/pull/102) | Done | Shared roster studio in pre-launch and Live Operations; distinct 4★/5★ cards, one-click Standard auto-creation using least-covered role/element/weapon categories, and named missing-category lists. No production, QA, or save-schema shortcuts. |
@@ -73,6 +74,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Make the event calendar available in Development during initial game production; keep one launch flagship, advisor scheduling, delayed-launch behavior and normal QA.
 - [x] Lock event calendar editing until the initial game reaches Post-production with a launch date, or the live update has a release date; apply the same gate to drag, manual and advisor actions.
 - [x] Consolidate recurring Quality patch / Story chapter commissions into Features without changing existing one-time feature logic.
+- [x] Let Live Operations create and edit real shop bundles; keep original Development packs immutable after launch except for version-based discount campaigns. Grant optional contents only on paid player purchases.
 - [x] Display all released Live roster elements, roles, rarity and weapon categories in circular counters, with queued work called out separately.
 - [ ] Expand the depth of live audience analytics beyond existing sales, reviews and rival market-share charts.
 - [ ] Rebalance complex development, gacha, promotional and staffing choices against long-term retention.
