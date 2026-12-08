@@ -9,6 +9,8 @@ const LIVE_FEATURE_GROUPS = [
   { id: 'advanced', name: 'Advanced systems', description: 'Complex systems that require specialist research.' }
 ];
 const BASE_LIVE_FEATURES = [
+  { id: 'quality-patch', group: 'quality', updateType: 'patch', recurring: true,
+    name: 'Quality patch', description: 'Fix player-reported problems through triage, repairs and verification. Repeat each update.' },
   { id: 'team-loadouts', group: 'quality', name: 'Team loadouts', description: 'Save teams and equipment sets for different challenges.' },
   { id: 'photo-mode', group: 'quality', name: 'Photo mode', description: 'Pose, capture and share favorite characters.' },
   { id: 'inventory-filters', group: 'quality', name: 'Inventory filters', description: 'Search, sort and favorite equipment and materials.' },
@@ -19,6 +21,8 @@ const BASE_LIVE_FEATURES = [
   { id: 'boss-rematches', group: 'combat', name: 'Boss rematches', description: 'Replay memorable bosses with ranked objectives.' },
   { id: 'training-arena', group: 'combat', name: 'Training arena', description: 'Practice rotations and test character builds.' },
   { id: 'combat-modifiers', group: 'combat', name: 'Combat modifiers', description: 'Optional modifiers change rewards and encounter difficulty.' },
+  { id: 'story-chapter', group: 'world', updateType: 'chapter', recurring: true,
+    name: 'Story chapter', description: 'Expand the main narrative with new story, artwork, integration and testing. Repeat each update.' },
   { id: 'exploration-journal', group: 'world', name: 'Exploration journal', description: 'Record discoveries, collectibles and region completion.' },
   { id: 'daily-commissions', group: 'world', name: 'Daily commissions', description: 'Add rotating short quests with reliable daily rewards.' },
   { id: 'character-episodes', group: 'world', name: 'Character episodes', description: 'Unlock personal character stories through playable missions.' },
