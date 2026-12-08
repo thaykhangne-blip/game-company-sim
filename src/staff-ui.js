@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
   facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
@@ -30,9 +31,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu">Core production begins at 4 work points per person per week; each skill level adds 15%. Live update sprints run 2.8× faster at baseline, with extra team-size and skill synergy. Training halves individual output.</p>' +
-    '<p class="mu">Training takes two weekly cycles. Starting late in the week means fewer calendar days.</p>' +
-    '<p class="mu">Server costs are tracked separately.</p>' + notices(state) + '</section>';
+    '<div class="staff-help-inline">Team capacity ' + helpTip('Core production starts at 4 work points per week; each skill level adds 15%. Live update sprints gain 2.8× baseline speed, team synergy and skill bonuses. Training halves output during two weekly cycles. Server costs are separate.') + '</div>' + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
@@ -61,7 +60,7 @@ function roleCards(summary) {
         '<h4>' + esc(role.name) + '</h4><p class="role-capacity-impact">' + esc(impact) +
         '</p></article>';
     }).join('') + '</div>' +
-    '<p class="mu">Office upgrades expand standard roles. You can hire only one Game advisor at a time.</p></section>';
+    '</section>';
 }
 
 function employeeContribution(employee) {
@@ -182,7 +181,7 @@ function staffScreen() {
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
     staffOverview(state, summary) + roleCards(summary) +
     '<section class="workspace-panel staff-employees-section"><div class="workspace-header">' +
-    '<div><h3>Your employees</h3><p class="mu">Compare roles, skills, pay and availability in one view.</p></div>' +
+    '<div><h3>Your employees ' + helpTip('Compare roles, skills, weekly salaries and availability.') + '</h3></div>' +
     '<span class="research-status">' + summary.employees.length + ' staff</span></div>' +
     (summary.employees.length ? employeesTable(state, summary) :
       '<div class="c empty-state"><p>Your studio has no employees. Visit HR → Recruitment to hire a team.</p>' +
