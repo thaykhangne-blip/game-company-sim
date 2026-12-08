@@ -1,5 +1,4 @@
 import { runtime } from './state.js';
-import { helpTip } from './ui-help.js';
 import { esc } from './utils.js';
 import { ROLE } from './config.js';
 import { staffEffects } from './studio-staff.js';
@@ -45,12 +44,12 @@ function qualityOverview() {
   const state = runtime.S;
   if (!state?.g) return '';
   const summary = qualitySummary(state), bonus = staffEffects(state).qualityBonus;
-  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing ' + helpTip('Managed stages are tested at their work boundary; legacy pipelines retain their original rules.') + '</h3></div></div>' +
+  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing ' + '' + '</h3></div></div>' +
     '<div class="workspace-stats">' + metric('Managed pipelines', count(summary.managedJobs, 0)) + metric('Retained test reports', count(summary.tested, 0)) +
     metric('Passed tests', count(summary.passed, 0)) + metric('Findings discovered', count(summary.findings, 0)) + metric('Added repair workload', count(summary.rework, 2) + ' pts') + '</div>' +
     '<div class="workspace-grid">' + summary.policies.map(policy => '<article class="config-frame"><h4>' + esc(policy.name) + '</h4><p class="mu">' +
       esc(policy.description) + '</p><p>Current defect risk: <b>' + count(qualityRiskForPriority(policy.id === 'smoke' ? 'fast-delivery' : policy.id === 'thorough' ? 'player-care' : 'balanced', { qualityBonus: bonus / 100 }) * 100, 0) + '%</b> · base ' + count(policy.risk * 100, 0) + '%.</p></article>').join('') + '</div>' +
-    '<div class="quality-help-row">QA policy ' + helpTip('QA labs reduce defect risk by ' + count(bonus, 0) + ' percentage points, to a 1% minimum. Failed tests add up to 6 repair points without losing completed work.') + '</div>' +
+    '' +
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
       ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' capacity is shared with other active work.</p></article>').join('') + '</div>' :

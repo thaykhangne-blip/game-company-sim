@@ -1,6 +1,5 @@
 import { C, RO } from './config.js';
 import { runtime, wk } from './state.js';
-import { helpTip } from './ui-help.js';
 import { $, esc, $f } from './utils.js';
 import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners, saveBanner, removeBanner,
   launchStandardBannerStatus, launchStandardBannerSummary } from './banners.js';
@@ -280,7 +279,7 @@ function bannerScreen() {
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
-    '<div class="workspace-header"><div><h3>Standard banner for launch ' + helpTip('At least one Standard banner with a finished roster pool must be scheduled for launch week. Limited, Weapon and Beginner banners are optional.') + '</h3>' +
+    '<div class="workspace-header"><div><h3>Standard banner for launch ' + '' + '</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +
     '<span class="' + (standard.ready ? 'ok' : 'bad') + '">' +
     (standard.ready ? '✓ Launch requirement met' : '! Required before launch') + '</span></div>' +
@@ -288,7 +287,7 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerEditor(null,\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + helpTip('Rates use the approved gacha system. Banner types can run simultaneously.') + '</h2></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + live.length + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +

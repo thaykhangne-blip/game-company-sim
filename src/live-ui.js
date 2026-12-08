@@ -1,5 +1,4 @@
 import { runtime } from './state.js';
-import { helpTip } from './ui-help.js';
 import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
@@ -268,7 +267,7 @@ function eventWorkspace(state) {
   const drawer = prelaunch ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
-    helpTip('Choose a Flagship or General event. All production stages are approved at commission.') +
+    '' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     eventPresetCards() + '</details>' :
     updatesScreen({ includePlans:false, compact:true, embedded:true, types:['event'], includeFeatures:false });
@@ -428,7 +427,7 @@ function liveScreen() {
         '</button>';
     }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    helpTip('Plan releases, develop features, and manage the live game.') + '</div>' +
+    '' + '</div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +

@@ -1,5 +1,4 @@
 import { runtime } from './state.js';
-import { helpTip } from './ui-help.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget } from './research-progression.js';
@@ -65,7 +64,7 @@ function researchScreen() {
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return '<section class="c research-compact-overview"><div class="research-compact-heading">' +
-    '<div><h3>Research ' + helpTip('Spend research points earned from released content to unlock capabilities.') + '</h3></div>' +
+    '<div><h3>Research ' + '' + '</h3></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + ready.length + '</b> ready now</span>' +
       '<span><b>' + completed.length + '/' + RESEARCH.length + '</b> unlocked</span>' +
@@ -86,7 +85,7 @@ function trainingScreen() {
   const selected = runtime.S.ui?.trainingTab;
   const tab = TRAINING_TABS.some(([key]) => key === selected) ? selected : 'research';
   const content = tab === 'staff' ? staffScreen() : tab === 'recruitment' ? recruitmentScreen() : tab === 'facilities' ? facilitiesScreen() : researchScreen();
-  return '<header class="workspace-header"><div><h2>👥 HR ' + helpTip('Recruit employees, train skills, upgrade facilities and unlock research.') + '</h2></div></header>' +
+  return '<header class="workspace-header"><div><h2>👥 HR ' + '' + '</h2></div></header>' +
     '<nav class="subnav training-subnav" aria-label="HR areas">' + TRAINING_TABS.map(([key, label]) =>
       '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
       'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
