@@ -439,7 +439,7 @@ function saveReleasePlan(state, input, editId) {
   if (updateKind && (!plan || changedScope) && plan?.qa?.status !== 'passed')
     saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
-  if (changedScope) resetQA(state, saved);
+  if (!plan || changedScope) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
   for (const banner of banners) banner.releasePlanId = saved.id;
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
