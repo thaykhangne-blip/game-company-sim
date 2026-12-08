@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { enablePostQABanners } from './helpers/planned-live-work.mjs';
 import { runtime } from '../src/state.js';
-import { liveAttentionTabs } from '../src/live-project-readiness.js';
+import { liveAttentionTabs, liveProjectReadiness } from '../src/live-project-readiness.js';
 import { startReleaseQA } from '../src/release-planning.js';
 import { liveScreen } from '../src/live-ui.js';
 import { R } from '../src/ui.js';
@@ -66,6 +66,10 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   const { state, fields } = gameFixture(t, 3);
   state.ui.tab = 'live'; state.ui.liveTab = 'releases'; runtime.tab = 'live';
   const plan = enablePostQABanners(state);
+  const pendingBannerRing = liveProjectReadiness(state).tiles.find(tile => tile.id === 'banners');
+  assert.equal(pendingBannerRing.percent,0);
+  assert.equal(pendingBannerRing.pending,1,'missing linked banners create an actionable ring warning');
+  assert.match(pendingBannerRing.status,/Link at least one banner/);
   let alerts = liveAttentionTabs(state);
   assert.ok(alerts.releases.some(message => /set the release week/.test(message)));
   assert.ok(alerts.banners.some(message => /banner lineup/.test(message)));
@@ -76,6 +80,10 @@ test('Release Planner, Release QA and Banners badges follow their own actionable
   assert.match(button(liveScreen(), 'banners'), /Complete and link|complete and link/);
 
   plan.bannerChoice = false;
+  const completedBannerRing = liveProjectReadiness(state).tiles.find(tile => tile.id === 'banners');
+  assert.equal(completedBannerRing.percent,100);
+  assert.equal(completedBannerRing.pending,0);
+  assert.match(completedBannerRing.status,/No banners · confirmed/);
   plan.targetWeek = Math.floor(state.d / 7) + 2;
   assert.deepEqual(liveAttentionTabs(state), {}, 'a valid scheduled future release needs no further action');
   R();
