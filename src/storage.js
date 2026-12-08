@@ -201,7 +201,7 @@ function save(options = {}) {
     // Failed explicit import/restore must remain read-only. A subsequent UI
     // render or pagehide may call save() without replace; allowing that write
     // would silently overwrite the original we could not archive.
-    if (options?.replace === true) runtime.saveProtection = { kind: 'storage' };
+    if (options?.replace === true && !runtime.saveProtection) runtime.saveProtection = { kind: 'storage' };
     runtime.mem = json || null;
     return false;
   }
