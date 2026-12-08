@@ -343,12 +343,48 @@ const SOCIAL_REPLIES = {
     'The core game is good enough to deserve better.'
   ]
 };
+// Lightweight, conversational titles. The same rating can still represent
+// very different player experiences; headings are deterministic per review.
 const REVIEW_HEADLINES = {
-  1: ['Needs a major update', 'Not there yet', 'Too many frustrations', 'Hard to recommend'],
-  2: ['Promising but rough', 'Still needs work', 'Some frustrating problems', 'Waiting for fixes'],
-  3: ['Good with reservations', 'An interesting start', 'Mixed feelings', 'Room to improve'],
-  4: ['Really enjoyable', 'A solid gacha RPG', 'Worth checking out', 'Loving the updates'],
-  5: ['My new favorite', 'Incredible experience', 'Absolutely hooked', 'Great job, developers']
+  1: [
+    'I really tried', 'Not worth the frustration', 'Taking a break', 'Pretty disappointed',
+    'I wanted to love it', 'Please fix the basics', 'Still not working for me',
+    'Uninstalled for now', 'It could be so much better', 'Rough experience',
+    'Not coming back yet', 'Hard to stick with', 'Needs serious work',
+    'Too much going wrong', 'Had enough for now', 'Such a missed opportunity'
+  ],
+  2: [
+    'Some good, a lot of rough', 'Maybe next patch', 'Getting a bit tired',
+    'Almost, but not quite', 'Please listen to feedback', 'More frustrating than fun',
+    'I see the potential', 'Could use more polish', 'Wanted a better update',
+    'Still waiting for fixes', 'Not where it needs to be', 'Hoping it improves',
+    'A few too many issues', 'I am on the fence', 'Needs a better balance',
+    'My patience is running out'
+  ],
+  3: [
+    'Mixed feelings honestly', 'Fun with a few caveats', 'Still deciding',
+    'Good moments, bad moments', 'It has potential', 'Not bad, not amazing',
+    'Could be a favourite', 'Enjoyable in small doses', 'A promising start',
+    'Getting there', 'I keep coming back', 'Some things work well',
+    'I want to rate it higher', 'Decent but uneven', 'A bit hit or miss',
+    'Worth another look'
+  ],
+  4: [
+    'Glad I came back', 'Having a great time', 'Solid update this time',
+    'Pretty hooked lately', 'A nice surprise', 'Getting better every patch',
+    'Good stuff overall', 'So close to five stars', 'Worth giving a chance',
+    'Really enjoying the story', 'Been playing all week', 'Love my little team',
+    'Lots to like here', 'A fun way to unwind', 'I get the hype now',
+    'The devs are cooking'
+  ],
+  5: [
+    'Okay I am obsessed', 'My new comfort game', 'Absolutely loving this',
+    'One more run... sure', 'Did not expect to love it', 'I cannot stop playing',
+    'This update is so good', 'The world got me hooked', 'Shout-out to the devs',
+    'A new favourite', 'Been recommending this', 'My friends were right',
+    'So glad I tried it', 'Honestly fantastic', 'More of this please',
+    'Five stars from me'
+  ]
 };
 
 export { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES, REVIEW_HEADLINES, SOCIAL_CONTEXT_DATABASE };
