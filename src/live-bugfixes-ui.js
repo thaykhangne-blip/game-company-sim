@@ -1,6 +1,7 @@
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { pendingReleasePlan } from './release-planning.js';
+import { checkpointReady } from './release-scope.js';
 import { reportedBugList, bugKey, shortlistedBugIds, shortlistBugFix } from './live-bugfixes.js';
 import { R, hud } from './ui.js';
 
@@ -9,6 +10,7 @@ import { R, hud } from './ui.js';
 // the Engineering job. Packaged work is displayed with a normal progress bar.
 function bugFixingScreen(state = runtime.S) {
   const plan = pendingReleasePlan(state);
+  const canPackage = !!plan && checkpointReady(plan);
   const rows = reportedBugList(state).filter(issue => issue.observed);
   const shortlist = new Set(shortlistedBugIds(state));
   const selected = new Set(plan?.bugFixIds || []);
@@ -26,8 +28,10 @@ function bugFixingScreen(state = runtime.S) {
       shortlist.size + ' shortlisted · ' + selected.size + ' in the current package' +
       (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update to assemble a package') +
       '</p><button type="button" class="bt on" onclick="' +
-      (plan ? 'openReleasePlanEditor(' + plan.id + ')' : 'openNewLiveUpdate()') + '">' +
-      (plan ? 'Open Edit package' : 'Create new update') + '</button></div>' +
+      (canPackage ? 'openReleasePlanEditor(' + plan.id + ')' :
+        plan ? 'selectLiveTab(\\'releases\\')' : 'openNewLiveUpdate()') + '">' +
+      (canPackage ? 'Open Edit package' : plan ? 'Finish release checkpoints' :
+        'Create new update') + '</button></div>' +
     (state.ui?.bugFixError ? '<p class="bad" role="alert">' + esc(state.ui.bugFixError) + '</p>' : '') +
     (state.ui?.bugFixMessage ? '<p class="ok" role="status">' + esc(state.ui.bugFixMessage) + '</p>' : '') +
     (rows.length ? '<div class="bug-table-scroll"><table class="feature-table bug-fixing-table">' +
