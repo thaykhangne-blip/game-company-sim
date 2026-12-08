@@ -1297,6 +1297,107 @@ try {
   await writeFile('artifacts/browser-smoke/mobile-social-mixed.png',
     Buffer.from(socialScreenshot.data,'base64'));
 
+  // Both fictional review destinations must render as genuinely dark pages,
+  // including nested review/history cards rather than only their outer shells.
+  await evaluate(`(() => {
+    const s = window.runtime.S;
+    s.ph = 3;
+    s.releases = [
+      {id:1,key:'launch',type:'launch',version:'1.0.0',name:'Initial launch',
+        notes:['Welcome to the game'],satisfaction:52,players:1200,day:0,week:1},
+      {id:2,key:'plan:2',type:'feature',version:'1.1.0',name:'Winter festival',
+        notes:['New events','Quality improvements'],satisfaction:86,players:4500,day:70,week:11}
+    ];
+    s.reviews = [
+      {id:1,version:'1.0.0',rating:2,day:0,week:1,author:'Player A',text:'Needs polish'},
+      {id:2,version:'1.1.0',rating:5,day:72,week:11,author:'Player B',text:'Great update'},
+      {id:3,version:'1.1.0',rating:4,day:73,week:11,author:'Player C',text:'Enjoying the events'}
+    ];
+    window.selectSocialTab('reviews');
+  })()`);
+  const themeProbe = `(() => {
+    const colorLuminance = color => {
+      const rgb = (color.match(/[\d.]+/g) || []).slice(0,3).map(Number);
+      if (rgb.length < 3) return -1;
+      const c = rgb.map(channel => {
+        const x = channel/255;
+        return x <= .04045 ? x/12.92 : Math.pow((x+.055)/1.055,2.4);
+      });
+      return .2126*c[0]+.7152*c[1]+.0722*c[2];
+    };
+    const sample = selector => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return { bg: colorLuminance(style.backgroundColor),
+        text: colorLuminance(style.color) };
+    };
+    return {
+      shell: sample('.store-shell,.critic-shell'),
+      header: sample('.store-topbar,.critic-site-header'),
+      panels: [...document.querySelectorAll('.store-review-card,.store-version-ratings>div,.store-history-details,' +
+        '.critic-score-card,.critic-review-summary,.critic-reviews')].slice(0,8).map(el =>
+        ({bg:colorLuminance(getComputedStyle(el).backgroundColor),
+          text:colorLuminance(getComputedStyle(el).color)})),
+      overflow: document.documentElement.scrollWidth > innerWidth + 2
+    };
+  })()`;
+  const assertDark = (result, label, minPanels) => {
+    assert.ok(result.shell && result.shell.bg < .06 && result.shell.text > .55,
+      label + ': dark page with light foreground ' + JSON.stringify(result.shell));
+    assert.ok(result.header && result.header.bg < .08,
+      label + ': header must also be dark');
+    assert.ok(result.panels.length >= minPanels, label + ': nested cards/history exist');
+    assert.ok(result.panels.every(item => item.bg < .09 && item.text > .4),
+      label + ': all review/score/history panels remain dark and readable ' +
+      JSON.stringify(result.panels));
+    assert.equal(result.overflow,false,label + ': no horizontal page overflow');
+  };
+  const storeDark = await evaluate(themeProbe);
+  assertDark(storeDark,'App Store desktop',3);
+  assert.equal(await evaluate('document.querySelectorAll(".store-review-card").length'),3);
+  await evaluate('document.querySelector(".store-review-sort button:nth-child(3)").click()');
+  assert.equal(await evaluate('document.querySelector(".store-review-sort button:nth-child(3)").getAttribute("aria-pressed")'),
+    'true','review sorting remains interactive in dark mode');
+  await send('Emulation.setDeviceMetricsOverride',
+    {width:390,height:844,deviceScaleFactor:1,mobile:true},sessionId);
+  assertDark(await evaluate(themeProbe),'App Store mobile',3);
+  await evaluate('document.querySelector("#main").scrollTop = 0');
+  const storeDarkShot = await send('Page.captureScreenshot',
+    {format:'png',captureBeyondViewport:false},sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-app-store-dark.png',
+    Buffer.from(storeDarkShot.data,'base64'));
+
+  await evaluate('window.selectSocialTab("critics")');
+  const criticDark = await evaluate(themeProbe);
+  assertDark(criticDark,'Metacritic mobile',3);
+  assert.ok(await evaluate('document.querySelectorAll(".critic-review-card").length > 0'),
+    'Metacritic still renders score-aware critic reviews');
+  assert.ok(await evaluate('!!document.querySelector(".critic-version-option.on")'),
+    'version picker retains its selected state');
+  await evaluate('document.querySelector(".critic-version-option:not(.on)")?.click()');
+  assertDark(await evaluate(themeProbe),'Metacritic version change',3);
+  await evaluate('document.querySelector("#main").scrollTop = 0');
+  const criticDarkShot = await send('Page.captureScreenshot',
+    {format:'png',captureBeyondViewport:false},sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-metacritic-dark.png',
+    Buffer.from(criticDarkShot.data,'base64'));
+
+  // Unreleased critic pages and unrated App Store empty states are dark too.
+  await evaluate(`(() => {
+    window.runtime.S.releases = [];
+    window.runtime.S.reviews = [];
+    window.selectSocialTab('critics');
+  })()`);
+  assert.ok(await evaluate('!!document.querySelector(".critic-empty")'),
+    'unreleased Metacritic page keeps its empty state');
+  const criticEmpty = await evaluate('(() => {const s=getComputedStyle(document.querySelector(".critic-empty"));return s.backgroundColor;})()');
+  assert.equal(criticEmpty,'rgb(29, 37, 55)','unreleased Metacritic empty state is dark');
+  await evaluate('window.selectSocialTab("reviews")');
+  assertDark(await evaluate(themeProbe),'unrated App Store',0);
+  assert.ok(await evaluate('!!document.querySelector(".store-review-grid .empty-state")'),
+    'App Store retains its unrated message');
+
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
