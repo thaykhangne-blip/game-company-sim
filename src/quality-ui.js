@@ -45,7 +45,7 @@ function qualityOverview() {
   const state = runtime.S;
   if (!state?.g) return '';
   const summary = qualitySummary(state), bonus = staffEffects(state).qualityBonus;
-  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing</h3><p class="mu">New production stages are tested at their work boundary. Existing pipelines keep their original completion rules.</p></div></div>' +
+  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing ' + helpTip('Managed stages are tested at their work boundary; legacy pipelines retain their original rules.') + '</h3></div></div>' +
     '<div class="workspace-stats">' + metric('Managed pipelines', count(summary.managedJobs, 0)) + metric('Retained test reports', count(summary.tested, 0)) +
     metric('Passed tests', count(summary.passed, 0)) + metric('Findings discovered', count(summary.findings, 0)) + metric('Added repair workload', count(summary.rework, 2) + ' pts') + '</div>' +
     '<div class="workspace-grid">' + summary.policies.map(policy => '<article class="config-frame"><h4>' + esc(policy.name) + '</h4><p class="mu">' +
