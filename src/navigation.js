@@ -10,7 +10,7 @@ const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics'
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
-const FINANCE_TAB_IDS = ['overview', 'live', 'ledger', 'annual'];
+const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};

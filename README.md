@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.2-7658ed)
+![Version](https://img.shields.io/badge/version-v0.11.3-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.2** |
+| **Application version** | **v0.11.3** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.2).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.3).
 
 ## Features
 
@@ -40,7 +40,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **End-game Operations:** spend 55 RP after Events research to unlock seasonal boss, wave, theater, and ascent challenges. Each release can optionally commission a rotation with adjustable HP, scoring goals, affixes, squads, roster constraints and reward tiers. Predict player clear rates and feedback, with difficulty affecting long-term satisfaction. Skipped versions retain the current rotation.
 - **In-game shop:** discount original Development packs after launch; create and edit new Live packs containing currency, upgrade items, bonus tickets, outfit vouchers, and released characters or weapons. Extras go to simulated players only when a pack is purchased.
 - **Live-service sustainability:** profits no longer rise effortlessly from repeating a few releases. Growing audiences approach a reachable market ceiling, repeated shallow updates lose novelty, player acquisition and spending moderate as the game matures, and ongoing support/platform expenses increase with audience, shipped systems and years in service. Live Overview explains fatigue, saturation, revenue pressure and weekly service costs; Finance records the additional expenses separately. Meaningful updates and careful operating budgets remain rewarded.
-- **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
+- **Advanced Live Analytics:** Finance → Analytics compares each published version’s modeled daily audience survival, average satisfaction, average daily revenue and audience growth. See weighted daily player engagement/purchases, earned-versus-paid pull equivalents, and banner paid sales versus their recorded setup fee. Model-driven explanations call out content fatigue, audience saturation and unresolved bugs. Tracking starts with this update for existing saves; older days and missing banner setup fees are never reconstructed. Daily survival is **not** a real-player returning-cohort measure, and banner contribution excludes content development, marketing, payroll and other indirect costs.\n- **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
 
 ## Play locally
 
@@ -59,7 +59,7 @@ Serve the files over HTTP because the game uses JavaScript modules. There is **n
 
 Progress is stored in your **current browser and site origin**, not in GitHub or a cloud account. Use **Settings → Save data → Export backup** to keep an external copy before switching devices or clearing browser data.
 
-The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) and **v0.11.2 recovery audit** prevent unreadable saves from being silently overwritten, retain a previous autosave, and provide recovery options. An inaccessible browser storage area is **not** treated as an empty game; autosave and destructive reset stay blocked until access is restored. If the primary save is unreadable, a valid previous autosave is loaded **read-only** until you explicitly accept it.
+The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) and **v0.11.3 recovery audit** prevent unreadable saves from being silently overwritten, retain a previous autosave, and provide recovery options. An inaccessible browser storage area is **not** treated as an empty game; autosave and destructive reset stay blocked until access is restored. If the primary save is unreadable, a valid previous autosave is loaded **read-only** until you explicitly accept it.
 
 In **Settings → Save data**, export the current browser save, previous autosave, or archived original if present, before attempting restoration or reset. Import and backup restoration must safely archive the old primary and finish saving before replacing the running session; a storage failure leaves the previous game active. Confirmed reset writes and verifies a fresh save. The save key remains `gachaTycoon080` for compatibility. The application does not provide cloud sync, cannot recover files erased outside the game, and cannot bypass browser storage quota or permissions. Keep an external backup for long-running studios.
 

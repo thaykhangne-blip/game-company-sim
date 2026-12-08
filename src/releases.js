@@ -2,6 +2,7 @@ import { ASP, NM } from './config.js';
 import { migrateResearchState } from './research.js';
 import { recordLiveRelease, livePressure } from './live-pressure.js';
 import { automaticSocialPost } from './social-model.js';
+import { beginVersionAnalytics } from './live-analytics.js';
 
 const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
   character: 12, weapon: 8, improvement: 10, cosmetic: 12 };
@@ -340,6 +341,7 @@ function recordRelease(state, options = {}) {
     ...(bundled ? { planId: options.planId, contentKeys: [...options.contentKeys] } : {}),
     ...(legacy ? { legacy: true } : {}) };
   state.releases.push(release);
+  beginVersionAnalytics(state, release);
   state.research.points += researchPoints;
   state.research.earned += researchPoints;
   state.releaseVersion = 1;
