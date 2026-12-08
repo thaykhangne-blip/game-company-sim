@@ -34,7 +34,7 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
   (help ? '<small>' + esc(help) + '</small>' : '') + '</div>';
 function liveAlerts(state) {
   const signals = [], pressure = livePressure(state);
-  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
+  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceSubstantial + ' days since substantial update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
     detail: 'Neglected bugs compound dissatisfaction. Choose reported issues in Bug Fixing, then include them in Edit package.', route: 'bugfix', priority: 'attention' });
@@ -163,7 +163,7 @@ function liveOverview(state) {
     metric('Active players', n(state.mau), 'Current simulated audience') +
     metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
     metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
-    metric('Last content update', pressure.daysSinceUpdate + ' days', pressure.overdueDays ? 'Content is overdue' : 'Content cadence') +
+    metric('Last substantial update', pressure.daysSinceSubstantial + ' days', pressure.overdueDays ? 'Fresh content is overdue' : 'Time since a meaningful release') +
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
