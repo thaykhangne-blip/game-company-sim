@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { migrateStaffState } from '../src/studio-staff.js';
-import { live } from '../src/simulation.js';
+import { live, setSpeed } from '../src/simulation.js';
+import { mc } from '../src/ui.js';
 import { finishStageTest, finishReleaseQATest } from '../src/quality.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
@@ -199,4 +200,34 @@ test('an acknowledged delay publishes automatically as soon as final Release QA 
   assert.equal(plan.status,'published');
   assert.equal(plan.publishedWeek,gameWeek(state));
   assert.deepEqual(processScheduledReleases(state),[],'no duplicate publication');
+});
+
+test('mandatory release delay opens a one-action modal and resumes after acknowledgement', t => {
+  const {state,fields}=gameFixture(t,3), now=gameWeek(state);
+  const plan=createUpdatePlan(state,'Late bugfixes','hotfix','minor',now+6).plan;
+  state.liveHealth={version:1,lastDay:state.d,nextId:1,issues:[
+    {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}]};
+  assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
+  jumpTo(state,plan.targetWeek-1);
+  const originalSetInterval=globalThis.setInterval;
+  const originalClearInterval=globalThis.clearInterval;
+  globalThis.setInterval=()=>({test:true});
+  globalThis.clearInterval=()=>{};
+  try{
+    assert.equal(setSpeed(1),false,'cannot skip a mandatory extension');
+    assert.equal(runtime.speed,0);
+    assert.equal(runtime.modalOpen,true);
+    assert.equal(runtime.MB.length,1,'no reject or cancel action');
+    assert.match(fields.get('#md').innerHTML,/Acknowledge extension/);
+    assert.match(fields.get('#md').innerHTML,/-3 player satisfaction/);
+    assert.equal(plan.delayCount,undefined,'the penalty applies only on acknowledgement');
+    mc(0);
+    assert.equal(plan.delayCount,1);
+    assert.equal(runtime.modalOpen,false);
+    assert.equal(runtime.speed,1,'normal progression resumes after acknowledgement');
+  }finally{
+    runtime.speed=0; runtime.timer=null;
+    globalThis.setInterval=originalSetInterval;
+    globalThis.clearInterval=originalClearInterval;
+  }
 });
