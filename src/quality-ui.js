@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc } from './utils.js';
 import { ROLE } from './config.js';
 import { staffEffects } from './studio-staff.js';
@@ -49,7 +50,7 @@ function qualityOverview() {
     metric('Passed tests', count(summary.passed, 0)) + metric('Findings discovered', count(summary.findings, 0)) + metric('Added repair workload', count(summary.rework, 2) + ' pts') + '</div>' +
     '<div class="workspace-grid">' + summary.policies.map(policy => '<article class="config-frame"><h4>' + esc(policy.name) + '</h4><p class="mu">' +
       esc(policy.description) + '</p><p>Current defect risk: <b>' + count(qualityRiskForPriority(policy.id === 'smoke' ? 'fast-delivery' : policy.id === 'thorough' ? 'player-care' : 'balanced', { qualityBonus: bonus / 100 }) * 100, 0) + '%</b> · base ' + count(policy.risk * 100, 0) + '%.</p></article>').join('') + '</div>' +
-    '<p class="mu">QA lab reduction: ' + count(bonus, 0) + ' percentage points, with a 1% minimum defect risk. Testing follows each approved delivery priority. A failed check adds at most 6 repair points for that approval. Completing those repairs passes the saved test. Progress and prior spending remain intact.</p>' +
+    '<div class="quality-help-row">QA policy ' + helpTip('QA labs reduce defect risk by ' + count(bonus, 0) + ' percentage points, to a 1% minimum. Failed tests add up to 6 repair points without losing completed work.') + '</div>' +
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
       ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' capacity is shared with other active work.</p></article>').join('') + '</div>' :
