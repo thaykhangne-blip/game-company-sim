@@ -146,7 +146,11 @@ function finishContext(state, jobKey, context, options = {}) {
     return { ok: true, managed: true, changed: false, status: 'passed', record: previous, reworkWork: 0,
       feedback: 'This stage has already passed its quality gate.' };
   }
-  if (Math.abs(job.prog - context.end) > EPSILON) return skipped('Finish the current stage workload before testing.', true);
+  // Reconcile an earlier QA gate skipped by older saves. Advancing beyond
+  // its boundary does not waive testing; a failure still creates repair work.
+  const overdue = options.recoverMissed === true && job.prog > context.end + EPSILON;
+  if (Math.abs(job.prog - context.end) > EPSILON && !overdue)
+    return skipped('Finish the current stage workload before testing.', true);
   if (previous?.signature === context.signature && previous.status === 'rework') {
     previous.status = 'passed'; previous.passedDay = dayOf(state);
     remember(state, jobKey, context);
