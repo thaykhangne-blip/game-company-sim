@@ -1,5 +1,6 @@
 import { developmentCost } from './development-costs.js';
 import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES, LIVE_FEATURES } from './config.js';
+import { RECURRING_FEATURE_TYPES } from './live-recurring-features.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
@@ -310,6 +311,8 @@ function commissionUpdate(type, featureId, targetId = null) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
+  else if (type === 'feature' && feature.recurring)
+    error = 'Recurring patches and chapters must use their dedicated production pipeline.';
   else if (type === 'event' && !preset && launchEvent) error = 'Choose a launch event format.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
   else if (type === 'event' && preset?.category === 'flagship' &&
@@ -336,6 +339,8 @@ function commissionUpdate(type, featureId, targetId = null) {
     launchEvent ? 'Pre-launch event production' : 'New live update development');
   runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? update.bonus, done: false,
     researchSnapshot: { ...quote, sources: [...quote.sources] },
+    ...(RECURRING_FEATURE_TYPES.includes(type) ?
+      { commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
     ...(feature ? { featureId: feature.id, description: feature.description } : {}),
     ...(preset ? { presetId: preset.id, description: preset.description } : {}),
     ...(type === 'event' && preset ? launchEvent ?

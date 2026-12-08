@@ -70,6 +70,14 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
   const { state, plan } = setupEvents(t);
   const ids = state.updates.map(update => update.id);
   const week = Math.floor(state.d / 7) + 1;
+  assert.equal(setEventWeek(state, ids[0], week + 3).ok,false,
+    'a draft update with no release date must not accept event placement');
+  assert.equal(proposeAdvisorEventSchedule(state,plan.id,5),null);
+  state.ui.liveTab='events';
+  let lockedHtml = liveScreen();
+  assert.match(lockedHtml,/Set the update release date in Release Planner/);
+  assert.match(lockedHtml,/draggable="false"/);
+  plan.targetWeek=week+2; // Model fixture: a confirmed date (normally chosen after QA)
   assert.equal(setEventWeek(state, ids[0], week - 1).ok, false);
   assert.equal(setEventWeek(state, ids[0], week + 53).ok, false);
   assert.equal(setEventWeek(state, ids[0], week + 3).ok, true);
@@ -96,9 +104,35 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
   assert.match(html,/advisorArrangeLiveEvents/);
 });
 
+test('live update event drag, manual placement, and advisor scheduling require a release date', t => {
+  const {state,plan}=setupEvents(t);
+  const id=state.updates[0].id,week=Math.floor(state.d/7)+1;
+  assert.equal(setEventWeek(state,id,week+3).ok,false);
+  assert.equal(clearEventWeek(state,id).ok,false);
+  assert.equal(proposeAdvisorEventSchedule(state,plan.id,5),null);
+  const before=state.updates.map(update=>update.eventStartWeek);
+  assert.equal(applyAdvisorEventSchedule(state,{planId:plan.id,proposal:[{updateId:id,week:week+3}]}).ok,false);
+  assert.deepEqual(state.updates.map(update=>update.eventStartWeek),before);
+  state.ui.liveTab='events';
+  let html=liveScreen();
+  assert.match(html,/Set the update release date in Release Planner/);
+  assert.match(html,/event-calendar-place"[^>]* disabled/);
+  assert.match(html,/draggable="false"/);
+  plan.targetWeek=week+2;
+  html=liveScreen();
+  assert.doesNotMatch(html,/event-scheduling-lock/);
+  assert.match(html,/draggable="true"/);
+  assert.equal(setEventWeek(state,id,week+3).ok,true);
+  assert.equal(clearEventWeek(state,id).ok,true);
+  assert.ok(proposeAdvisorEventSchedule(state,plan.id,5));
+  plan.targetWeek=null;
+  assert.equal(setEventWeek(state,id,week+3).ok,false);
+});
+
 test('published, properly scheduled events affect acquisition only while active', t => {
   const { state, plan } = setupEvents(t);
   const now = Math.floor(state.d / 7) + 1, id = state.updates[0].id;
+  plan.targetWeek=now+1;
   assert.equal(setEventWeek(state,id,now + 2).ok,true);
   state.updates[0].done = true;
   plan.status = 'published';

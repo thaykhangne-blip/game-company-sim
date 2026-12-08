@@ -320,7 +320,9 @@ test('live commissions are blocked without a named update plan and unlock after 
   assert.equal(JSON.stringify({ cash: state.cash, jobs: state.jobs, updates: state.updates, items: state.items }),
     before, 'blocked commissions must be atomic');
   state.ui.liveTab = 'features';
-  assert.match(liveScreen(), /Commission new feature[^<]*<\/button>/);
+  assert.match(liveScreen(), /Feature catalog/);
+  assert.match(liveScreen(), /data-recurring-feature="patch"/);
+  assert.doesNotMatch(liveScreen(), /Commission content/);
   assert.match(rosterCtl(), /Plan an update first/);
   const plan = createUpdatePlan(state, 'Opening day content', 'major');
   assert.equal(plan.ok, true, plan.error);

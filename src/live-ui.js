@@ -298,15 +298,15 @@ function liveContentWorkspace(state, category) {
     (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
       isCosmetic ? 'Create character outfits, weapon skins and collectible profile designs.' :
       'Create fixes, story chapters and new game features.') +
-    '</p></div><button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'' +
-    action + '\')"' + (canCommission ? '' : ' disabled') + '>+ Commission ' + (isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'new feature') + '</button></div>' +
+    '</p></div>' + (isCosmetic ?
+      '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
+      (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (isEvent ? eventCalendarScreen(state) : '') +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
-    (!isEvent && !isCosmetic ? featureCards() : '') +
-    updatesScreen({ includePlans: false, compact: true, embedded: true,
-      types: isEvent ? ['event'] : isCosmetic ? ['cosmetic'] : ['patch', 'chapter'],
-      includeFeatures: false }) +
+    (!isCosmetic ? featureCards() : '') +
+    (isCosmetic ? updatesScreen({ includePlans: false, compact: true, embedded: true,
+      types: ['cosmetic'], includeFeatures: false }) : '') +
     (isCosmetic ? '<div class="workspace-panel"><h4>Released cosmetics</h4>' +
       ((state.updates || []).filter(update => update.type === 'cosmetic' && update.done).length ?
         (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).map(update =>
@@ -389,7 +389,15 @@ function openLiveProject(action, id = 0, type = '') {
       return jump('.dev-event-commission') || !!drawer;
     }
     if (!['patch', 'event', 'chapter', 'feature', 'cosmetic'].includes(type)) return false;
-    selectLiveTab(type === 'event' ? 'events' : type === 'cosmetic' ? 'cosmetics' : 'features');
+    // Legacy shortcuts now jump to the catalog instead of reopening the
+    // removed Quality patch / Story chapter commission drawer.
+    if (['patch', 'chapter', 'feature'].includes(type)) {
+      selectLiveTab('features');
+      const selector = type === 'patch' ? '[data-live-feature="quality-patch"]' :
+        type === 'chapter' ? '[data-live-feature="story-chapter"]' : '.live-feature-catalog';
+      return jump(selector) || true;
+    }
+    selectLiveTab(type === 'event' ? 'events' : 'cosmetics');
     const drawer = document.querySelector?.('details[data-detail-key="live:new-updates"]');
     if (drawer) drawer.open = true;
     return jump('[data-live-project-type="' + type + '"]') || !!drawer;

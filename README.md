@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.10.2-7658ed)
+![Version](https://img.shields.io/badge/version-v0.10.3-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,23 +15,23 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.10.2** |
+| **Application version** | **v0.10.3** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.2).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.3).
 
 ## Features
 
 - **Build your studio:** recruit and train specialists, upgrade facilities, research systems, and consult an in-game Game advisor.
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
-- **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create helps fill missing roles, elements and weapons.
+- **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases.
-- **Events:** plan General and Flagship events in Development for your initial launch, then use the same calendar and advisor in Live Operations for later versions.
-- **Live content:** develop features from grouped catalogs, schedule live events on a calendar, and run promotional offers.
+- **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
+- **Live content:** commission repeatable Quality patches and Story chapters directly from the grouped Features catalog; other features are one-time. Schedule live events and run promotions.
 - **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
 
 ## Play locally

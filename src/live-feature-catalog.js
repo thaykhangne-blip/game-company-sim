@@ -30,6 +30,13 @@ const BASE_LIVE_FEATURES = [
   { id: 'achievement-tracker', group: 'progression', name: 'Achievement tracker', description: 'Earn titles and rewards for long-term milestones.' },
   { id: 'collection-archive', group: 'progression', name: 'Collection archive', description: 'Browse acquired heroes, weapons and their stories.' },
   { id: 'character-favorites', group: 'progression', name: 'Favorite characters', description: 'Showcase characters on profiles and home screens.' },
-  { id: 'build-recommendations', group: 'progression', name: 'Equipment recommendations', description: 'Offer suggested builds for accessible progression.' }
+  { id: 'build-recommendations', group: 'progression', name: 'Equipment recommendations', description: 'Offer suggested builds for accessible progression.' },
+  // Keep the original feature IDs in their stable array positions; older
+  // saves and regression fixtures index this catalog. Rendering sorts these
+  // two repeatable rows to the top of their respective feature groups.
+  { id: 'quality-patch', group: 'quality', updateType: 'patch', recurring: true,
+    name: 'Quality patch', description: 'Fix player-reported problems through triage, repairs and verification. Repeat each update.' },
+  { id: 'story-chapter', group: 'world', updateType: 'chapter', recurring: true,
+    name: 'Story chapter', description: 'Expand the main narrative with new story, artwork, integration and testing. Repeat each update.' }
 ];
 export { LIVE_FEATURE_GROUPS, BASE_LIVE_FEATURES };

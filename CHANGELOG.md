@@ -2,12 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.10.2) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.10.3) are separate from in-game release versions.
 
 ## Latest maintenance
 
 | Pull request | Shipped change |
 |---|---|
+| [#104](https://github.com/thaykhangne-blip/game-company-sim/pull/104) | **v0.10.3:** Move repeatable Quality patches and Story chapters into the Features catalog and remove their separate commission drawer; add cumulative Live roster composition circles by rarity, element, role and weapon category; require a planned launch/update date (and Post-production before launch) before event calendar edits. |
 | [#103](https://github.com/thaykhangne-blip/game-company-sim/pull/103) | **v0.10.2:** Add Development → Events with shared Live event formats, calendar drag/drop and advisor scheduling; prelaunch events belong to the initial game launch and obey production QA and launch timing. |
 | [#102](https://github.com/thaykhangne-blip/game-company-sim/pull/102) | **v0.10.1:** Unified prelaunch/live roster creation UI, distinct 4★/5★ cards, auto-generated Standard prelaunch commissions targeting least-represented categories, and explicit missing roster names. |
 | [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) | Protect existing saves when loading fails; keep a previous autosave, prevent silent overwrites, and add recovery/export controls. |

@@ -40,7 +40,8 @@ test('prelaunch and live use the same rarity-grouped roster creation surface', t
   for(const type of ['4c','5c','4w','5w']) assert.match(live,new RegExp('data-roster-choice="'+type+'"'));
   assert.match(live,/data-roster-rarity="4"/);
   assert.match(live,/data-roster-rarity="5"/);
-  assert.match(live,/development-roster-columns/);
+  assert.match(live,/data-live-roster-composition="current"/);
+  assert.match(live,/live-roster-count-circle/);
   assert.match(live,/Roster composition/);
   assert.doesNotMatch(live,/✦ Auto-create/,'pre-launch-only auto-create does not leak into live releases');
   assert.match(live,/Plan an update first/);

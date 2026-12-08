@@ -11,6 +11,7 @@ import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
 import { assignedFlagships, launchEventPlan } from './live-event-calendar.js';
+import { recurringCommissionsInPlan } from './live-recurring-features.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -41,35 +42,60 @@ function updateCard(type) {
 }
 
 function featureCards() {
-  const state = runtime.S, update = UPDATE_TYPES.feature;
-  const researchAllowed = canDevelopLive(state, 'feature');
-  const allowed = researchAllowed && canCommissionForRelease(state);
-  const quote = researchProductionQuote(state, 'feature', developmentCost(state, update.cost), update.need);
+  const state = runtime.S, plan = pendingReleasePlan(state);
+  const featureLabReady = canDevelopLive(state, 'feature');
   const rows = group => LIVE_FEATURES.filter(feature => (feature.group || 'advanced') === group.id)
+    .sort((left,right) => Number(!!right.recurring) - Number(!!left.recurring))
     .map(feature => {
-      const existing = state.updates?.find(item => item.featureId === feature.id);
-      const canResearch = canDevelopFeature(state, feature.id);
-      const needed = RESEARCH.find(topic => topic.id === requiredFeatureResearch(feature.id));
-      const status = existing ? existing.done ? 'Released' : existing.ready ? 'Ready for release' : 'In development' :
-        !researchAllowed ? 'Feature research needed' : !canResearch && needed ? 'Research: ' + needed.name :
-        state.cash < quote.cost ? 'Insufficient funds' : 'Available';
-      const enabled = !existing && allowed && canResearch && state.cash >= quote.cost;
-      return '<tr data-live-feature="' + esc(feature.id) + '"><td><strong>' +
-        esc(feature.name) + '</strong><small>' + esc(feature.description) + '</small></td>' +
-        '<td class="feature-table-cost">' + $f(quote.cost) + '<small>' + quote.need + ' work pts</small></td>' +
-        '<td><span class="research-status">' + esc(status) + '</span></td><td>' +
-        (existing ? '<span class="mu">' + (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
-          '<button class="bt on" onclick="commissionUpdate(\'feature\',\'' + esc(feature.id) + '\')"' +
-          (enabled ? '' : ' disabled') + '>Develop</button>') + '</td></tr>';
+      const recurring = feature.recurring === true;
+      const type = recurring ? feature.updateType : 'feature';
+      const template = UPDATE_TYPES[type];
+      const quote = researchProductionQuote(state, type, developmentCost(state, template.cost), template.need);
+      const repeated = recurring ? recurringCommissionsInPlan(state,type,plan) : [];
+      const existing = !recurring ? state.updates?.find(item => item.featureId === feature.id) : null;
+      const unlocked = canDevelopFeature(state, feature.id);
+      const topicId = recurring ? requiredResearch(type) :
+        featureLabReady ? requiredFeatureResearch(feature.id) : requiredResearch('feature');
+      const needed = RESEARCH.find(topic => topic.id === topicId);
+      const status = existing ? existing.done ? 'Released' :
+        existing.ready ? 'Ready for release' : 'In development' :
+        !plan ? 'Create an update first' : !unlocked ?
+          'Research: ' + (needed?.name || 'Required research') :
+          state.cash < quote.cost ? 'Insufficient funds' :
+          recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
+            'Available';
+      const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost;
+      const action = existing ? '<span class="mu">' +
+        (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
+        '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
+        (recurring ? '' : ',\'' + esc(feature.id) + '\'') + ')"' +
+        (enabled ? '' : ' disabled') + '>' +
+        (recurring && repeated.length ? 'Develop another' : 'Develop') + '</button>' +
+        (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
+          'onclick="selectTrainingTab(\'research\')">Research</button>' : '');
+      return '<tr data-live-feature="' + esc(feature.id) + '"' +
+        (recurring ? ' data-recurring-feature="' + esc(type) + '"' : '') +
+        '><td><strong>' + esc(feature.name) + '</strong><small>' +
+        esc(feature.description) + '</small>' +
+        (recurring ? '<small class="feature-recurring-note">↻ Recurring every version · +' +
+          RELEASE_REWARDS[type] + ' RP per release</small>' : '') +
+        '</td><td class="feature-table-cost">' + $f(quote.cost) +
+        '<small>' + quote.need + ' work pts · ' + (recurring ? template.stages.length : (feature.stages || template.stages).length) +
+        ' stages</small></td><td><span class="research-status">' +
+        esc(status) + '</span></td><td>' + action + '</td></tr>';
     }).join('');
   return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
     '<div class="workspace-header"><div><h3>Feature catalog</h3><p class="mu">' +
-    LIVE_FEATURES.length + ' choices organized by system. Commission a feature directly from its table.</p></div>' +
-    '<span class="research-status">+' + RELEASE_REWARDS.feature + ' RP per released feature</span></div>' +
-    (!researchAllowed ? researchRequirement('feature') : '') +
-    LIVE_FEATURE_GROUPS.map(group => '<section class="feature-group" data-feature-group="' + group.id +
-      '"><div class="feature-group-head"><h4>' + esc(group.name) + '</h4><p class="mu">' +
-      esc(group.description) + '</p></div><div class="feature-table-scroll"><table class="feature-table">' +
+    LIVE_FEATURES.length + ' choices grouped by system. Quality patch and Story chapter can be developed again in each update; all other features remain one-time.' +
+    '</p></div><span class="research-status">2 recurring · ' +
+    (LIVE_FEATURES.length - 2) + ' one-time</span></div>' +
+    (!plan ? '<p class="workspace-notice">Create an update in Live Operations → Overview before commissioning content. ' +
+      '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
+    (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
+    LIVE_FEATURE_GROUPS.map(group => '<section class="feature-group" data-feature-group="' +
+      group.id + '"><div class="feature-group-head"><h4>' + esc(group.name) +
+      '</h4><p class="mu">' + esc(group.description) +
+      '</p></div><div class="feature-table-scroll"><table class="feature-table">' +
       '<thead><tr><th scope="col">Feature</th><th scope="col">Production</th><th scope="col">Status</th>' +
       '<th scope="col">Action</th></tr></thead><tbody>' + rows(group) +
       '</tbody></table></div></section>').join('') + '</section>';

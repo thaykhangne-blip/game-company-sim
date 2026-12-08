@@ -3,6 +3,7 @@ import { esc } from './utils.js';
 import { ROLE } from './config.js';
 import { staffEffects } from './studio-staff.js';
 import { qualityPolicyForPriority, qualityRiskForPriority, qualitySummary, rosterComposition } from './quality.js';
+import { liveRosterSnapshot } from './live-roster-snapshot.js';
 
 const count = (value, digits = 1) => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('en-US', { maximumFractionDigits: digits });
 const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
@@ -125,4 +126,66 @@ function rosterCompositionCard() {
     '</details></section>';
 }
 
-export { qualityPriorityPreview, stageQualityFeedback, qualityOverview, rosterCompositionCard };
+// A separate Live Operations view: the current collection is cumulative
+// across all published versions. Circles show released counts, with pending
+// commissions listed separately so players can spot real gaps before ordering.
+function liveRosterCompositionCard() {
+  const state = runtime.S;
+  if (!state?.g) return '';
+  const snapshot = liveRosterSnapshot(state);
+  const countCircle = (released, queued, label, extraClass = '') =>
+    '<div class="live-roster-count-item ' + extraClass + '" aria-label="' +
+      esc(label) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
+      '<div class="live-roster-count-circle' + (released ? '' : ' is-missing') +
+      '" data-live-roster-count="' + released + '"><strong>' + released + '</strong></div>' +
+      '<b class="live-roster-count-label">' + esc(label) + '</b>' +
+      '<small class="live-roster-count-queued">' +
+      (queued ? '+' + queued + ' upcoming' : released ? 'Released' : 'Not represented') +
+      '</small></div>';
+  const rarity = snapshot.rarities.map(item =>
+    '<div class="live-roster-rarity-cell" data-live-roster-rarity="' + item.id + '">' +
+      countCircle(item.released,item.queued,item.name,
+        'rarity-' + item.rarity) + '</div>').join('');
+  const dimensions = snapshot.dimensions.map(dimension =>
+    '<section class="live-roster-dimension" data-live-roster-dimension="' + esc(dimension.id) + '">' +
+      '<div class="live-roster-dimension-heading"><h4>' + esc(dimension.name) + '</h4>' +
+      '<small>' + dimension.covered + ' of ' + dimension.total + ' represented</small></div>' +
+      (dimension.counts.length ?
+        '<div class="live-roster-count-grid">' + dimension.counts.map(item =>
+          '<div data-live-roster-category="' + esc(dimension.id) +
+          '" data-live-roster-value="' + esc(item.name) + '">' +
+          countCircle(item.released,item.queued,item.name) + '</div>').join('') +
+        '</div>' :
+        '<p class="mu">No categories defined in the combat framework.</p>') +
+      '</section>').join('');
+  const next = snapshot.gaps.filter(entry => entry.queued === 0).slice(0,6);
+  return '<section class="c live-roster-composition" data-live-roster-composition="current">' +
+    '<div class="workspace-header"><div><h3>Roster composition</h3>' +
+    '<p class="mu">Your released roster across every version, including the original launch. ' +
+    'Circles show how many members belong to each category.</p></div>' +
+    '<span class="research-status">' +
+    (snapshot.coverage === null ? 'Coverage not configured' :
+      count(snapshot.coverage*100,0) + '% category coverage') +
+    '</span></div>' +
+    '<div class="live-roster-overview">' +
+      metric('Released characters', count(snapshot.releasedCharacters,0)) +
+      metric('Released weapons', count(snapshot.releasedWeapons,0)) +
+      metric('Characters in pipeline', count(snapshot.queuedCharacters,0)) +
+      metric('Weapons in pipeline', count(snapshot.queuedWeapons,0)) +
+    '</div>' +
+    '<h4 class="live-roster-section-heading">By rarity</h4>' +
+    '<div class="live-roster-rarity-grid">' + rarity + '</div>' +
+    '<div class="live-roster-dimensions">' + dimensions + '</div>' +
+    '<div class="live-roster-gaps"><h4>What to develop next</h4>' +
+      (next.length ?
+        '<p class="mu">Unrepresented categories without a commission underway:</p>' +
+        '<div class="live-roster-gap-tags">' + next.map(entry =>
+          '<span class="live-roster-gap-tag">' + esc(entry.name) +
+          '<small>' + esc(entry.dimension) + '</small></span>').join('') + '</div>' :
+        '<p class="mu">Every defined category has a released member or a commission underway.</p>') +
+    '</div><p class="mu live-roster-legend">Counts in circles include only released characters and weapons. ' +
+    'The <b>+ upcoming</b> figure includes in-development and ready-to-publish items; it does not inflate live coverage.</p>' +
+    '</section>';
+}
+
+export { qualityPriorityPreview, stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard };

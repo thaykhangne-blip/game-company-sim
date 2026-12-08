@@ -6,18 +6,23 @@ import { completeReleaseContent, saveReleasePlan } from '../src/release-planning
 
 function tab(state, key) { state.ui.liveTab = key; return liveScreen(); }
 
-test('Features includes patch, chapter and feature commissions but not seasonal event commissioning', t => {
+test('Features includes recurring patch and chapter in catalog without a separate commission box', t => {
   const { state } = gameFixture(t, 3);
   const html = tab(state, 'features');
   assert.match(html, /data-live-category="features"/);
-  assert.match(html, /data-live-project-type="patch"/);
-  assert.match(html, /data-live-project-type="chapter"/);
   assert.match(html, /data-live-project-type="feature"/);
+  assert.match(html, /data-live-feature="quality-patch" data-recurring-feature="patch"/);
+  assert.match(html, /data-live-feature="story-chapter" data-recurring-feature="chapter"/);
+  assert.match(html, /commissionUpdate\('patch'\)/);
+  assert.match(html, /commissionUpdate\('chapter'\)/);
+  assert.doesNotMatch(html, /data-live-project-type="patch"|data-live-project-type="chapter"/);
+  assert.doesNotMatch(html, /Commission content|data-detail-key="live:new-updates"/);
+  assert.doesNotMatch(html, /\+ Commission new feature/);
   assert.doesNotMatch(html, /data-live-project-type="event"/);
   assert.match(html, /Feature catalog/);
   assert.match(html, /data-feature-group="quality"/);
+  assert.match(html, /data-feature-group="world"/);
   assert.match(html, /<table class="feature-table"/);
-  assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
 });
 
 test('active update progress cards include the stage approval controls with no duplicate lower panel', t => {

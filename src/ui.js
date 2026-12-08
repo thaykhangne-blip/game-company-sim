@@ -35,7 +35,7 @@ import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
-import { stageQualityFeedback, qualityOverview, rosterCompositionCard } from './quality-ui.js';
+import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
@@ -737,8 +737,7 @@ function liveRosterScreen() {
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
       '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
     '</section>';
-  return rosterCreationPanel() +
-    '<div class="development-roster-columns">' + rosterCompositionCard() + list + '</div>' +
+  return rosterCreationPanel() + liveRosterCompositionCard() + list +
     '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
     published.length + ')</summary>' + (published.length ?
       '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :
@@ -798,7 +797,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.10.2 · Launch events and shared calendar</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.10.3 · Live roster overview and recurring content</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) return '';
   const fromBackup = runtime.saveProtection.kind === 'backup';
