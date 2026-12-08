@@ -7,6 +7,7 @@ import { generatePost, automaticSocialPost, advanceSocialActivity, validSocialSt
 import { feedOrder, socialTimeline } from '../src/social-timeline-ui.js';
 import { refreshSocialTimeline } from '../src/social-ui.js';
 import { load } from '../src/storage.js';
+import { recordRelease } from '../src/releases.js';
 
 test('only hype, teasers and release announcements appear in the last 30 feed', t => {
   const { state }=gameFixture(t,3);
@@ -59,6 +60,20 @@ test('game day generates contextual official teasers and release posts without d
   assert.equal(announced[0].autoKind,'release');
   assert.match(announced[0].t,/1\.2\.0 is live/);
   assert.deepEqual(advanceSocialActivity(state),[]);
+});
+
+test('manual publication produces an immediate release announcement exactly once', t => {
+  const { state }=gameFixture(t,3);
+  const announced=recordRelease(state,{key:'manual:feature',type:'feature',name:'Skybound'});
+  assert.ok(announced);
+  assert.equal(feedOrder(state).length,1);
+  assert.equal(feedOrder(state)[0].autoKind,'release');
+  assert.match(socialTimeline(state),/Skybound/);
+  const before=state.posts.length;
+  assert.equal(recordRelease(state,{key:'manual:feature',type:'feature',name:'Skybound'}),null);
+  assert.deepEqual(advanceSocialActivity(state),[],
+    'the daily tick cannot duplicate a release announcement');
+  assert.equal(state.posts.length,before);
 });
 
 test('Social announcement panel refreshes in-place on the daily clock and keeps scroll', t => {

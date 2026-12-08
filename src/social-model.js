@@ -150,6 +150,12 @@ function autoMessage(state) {
   const plan=(state.releasePlans||[]).find(p=>
     ['draft','qa','ready'].includes(p.status)&&Number.isSafeInteger(p.targetWeek));
   const now=Math.floor(state.d/7)+1;
+  const banner=(state.bans||[]).find(b=>state.ph===3&&
+    Number.isSafeInteger(b.s)&&b.s>=now&&b.s<=now+3);
+  if(banner&&(!plan||state.d%8===0))return{kind:'hype',topic:'banner',
+    key:'banner-hype:'+banner.id+':'+state.d,
+    text:'Something exciting is coming to the summoning lineup: '+
+      (plain(banner.name)||'a new banner')+'. Keep your wishes ready!'};
   if(state.ph===3&&plan)return{
     kind:'teaser',topic:'release',key:'preview:'+plan.id+':'+state.d,
     text:now+2>=plan.targetWeek?
@@ -158,12 +164,6 @@ function autoMessage(state) {
       'A new update is in development: '+plan.name+'. Planned for Week '+
       plan.targetWeek+' — more surprises are on the way.'
   };
-  const banner=(state.bans||[]).find(b=>state.ph===3&&
-    Number.isSafeInteger(b.s)&&b.s>=now&&b.s<=now+3);
-  if(banner)return{kind:'hype',topic:'banner',
-    key:'banner-hype:'+banner.id+':'+state.d,
-    text:'Something exciting is coming to the summoning lineup: '+
-      (plain(banner.name)||'a new banner')+'. Keep your wishes ready!'};
   if(state.ph===2)return{kind:'teaser',topic:'release',
     key:'launch-teaser:'+state.d,
     text:Number.isSafeInteger(state.lw)&&state.lw>0?

@@ -1,6 +1,7 @@
 import { ASP, NM } from './config.js';
 import { migrateResearchState } from './research.js';
 import { recordLiveRelease, livePressure } from './live-pressure.js';
+import { automaticSocialPost } from './social-model.js';
 
 const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
   character: 12, weapon: 8, improvement: 10, cosmetic: 12 };
@@ -201,6 +202,13 @@ function recordRelease(state, options = {}) {
   if (!legacy) {
     recordLiveRelease(state, release);
     recordReleaseReviews(state, release);
+    // Publish the announcement as part of the release transaction so manual
+    // launches are announced immediately, not only on a later daily tick.
+    const copy = release.type === 'launch' ?
+      (state.g?.n || 'Our game') + ' is now live! The adventure officially begins today.' :
+      'Version ' + release.version + ' is live! ' + release.name +
+      ' is here — jump in and discover what is new.';
+    automaticSocialPost(state, 'release', 'release:' + release.id, copy, 'release');
   }
   return release;
 }
