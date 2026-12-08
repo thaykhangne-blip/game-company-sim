@@ -1,5 +1,6 @@
 import { C, RO } from './config.js';
 import { runtime, wk } from './state.js';
+import { helpTip } from './ui-help.js';
 import { $, esc, $f } from './utils.js';
 import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners, saveBanner, removeBanner,
   launchStandardBannerStatus, launchStandardBannerSummary } from './banners.js';
