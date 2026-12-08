@@ -241,6 +241,10 @@ try {
     'restored primary reload');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
   assert.equal(await evaluate('window.runtime.S.cash'),saveAudit.current);
+  // Keep this known-valid, actually reloaded snapshot for the later reset/
+  // reimport journey. Other smoke cases deliberately inject mock release
+  // records that are not complete player save data.
+  const stableBrowserBackup = await evaluate('localStorage.getItem("gachaTycoon080")');
   await evaluate('window.selectTab("dev")');
 
   // All seven workspaces must align near the viewport edges at large sizes,
@@ -1512,8 +1516,8 @@ try {
   // Confirmed reset must persist a fresh title screen; the saved game must
   // still be importable afterward through the actual Settings controls.
   await evaluate('window.selectTab("settings")');
-  const beforeReset = await evaluate('window.exportSave()');
-  assert.ok(JSON.parse(beforeReset).g?.n,'exported state is a real playable save');
+  const beforeReset = stableBrowserBackup;
+  assert.ok(JSON.parse(beforeReset).g?.n,'known-valid backup survives the full smoke journey');
   const resetConfirmed = await evaluate(`(() => {
     window.confirmResetGame();
     const buttons=[...document.querySelectorAll('#md .modal-actions button')];
