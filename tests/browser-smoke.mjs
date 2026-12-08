@@ -33,14 +33,15 @@ const port = http.address().port;
 const profile = await mkdtemp(join(tmpdir(), 'gacha-browser-'));
 const chrome = spawn(browserBinary, [
   '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
-  '--disable-dev-shm-usage', '--disable-background-networking',
+  '--disable-dev-shm-usage', '--disable-background-networking', '--disable-gpu',
   '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'
-], { stdio: ['ignore', 'pipe', 'pipe'] });
+], { stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: '' } });
 let stderr = '';
 chrome.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-4000); });
 let socket;
 
-async function waitFor(check, label, timeout = 15000) {
+async function waitFor(check, label, timeout = 45000) {
   const end = Date.now() + timeout;
   let lastError;
   while (Date.now() < end) {
