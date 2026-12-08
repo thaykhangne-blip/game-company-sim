@@ -30,7 +30,7 @@ test('research rows move from ready to completed and preserve prerequisite gates
   html = researchScreen();
   assert.match(html, /Completed/);
   assert.match(html, /✓ Unlocked/);
-  assert.match(html, /20\/12|1\/12/);
+  assert.match(html, /20\/13|1\/13/);
   assert.match(html, /Need 15 more RP/);
   assert.doesNotMatch(html, /onclick="researchTopic\('events'\)" /);
 });
