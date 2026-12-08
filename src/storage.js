@@ -95,7 +95,7 @@ function validBanner(banner) {
   if (banner.kind === 'standard' ? banner.w !== null : !integer(banner.w) || banner.w < 1) return false;
   if (!optional(banner.name, value => typeof value === 'string') || !optional(banner.pool, pool =>
       Array.isArray(pool) && pool.length > 0 && pool.every(id => integer(id) && id > 0) && new Set(pool).size === pool.length)) return false;
-  return ['startedDay', 'hype', 'dailyRevenue'].every(key => optional(banner[key], nonnegative));
+  return ['startedDay', 'hype', 'dailyRevenue', 'setupCost'].every(key => optional(banner[key], nonnegative));
 }
 
 function validCoreState(state) {
