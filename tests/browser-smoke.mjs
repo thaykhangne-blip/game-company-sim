@@ -1252,6 +1252,40 @@ try {
   assert.equal(heroRevision.afterName, editingHero.original.name);
   assert.match(heroRevision.preview, /Additional cost/);
   assert.equal(heroRevision.submitDisabled, false);
+  // Social: the actual DOM offers one-click posts, with a generated caption
+  // and hype reward. The X-style timeline still has player/poll tag controls.
+  const socialRestored = await evaluate('(() => { const s=window.runtime.S;' +
+    's.ph=3;s.over=0;s.socialPublicity={hype:0,lastPostDay:null,lastDecayDay:null,totalPosts:0,lastGain:0,lastReach:0};' +
+    'window.selectSocialTab("media");' +
+    'const composer=document.querySelector("[data-studio-post-composer]");' +
+    'const hasTyping=!!composer?.querySelector("textarea,input[type=text]");' +
+    'const types=[...composer?.querySelectorAll("[data-studio-post-type]")||[]].map(x=>x.dataset.studioPostType);' +
+    'composer?.querySelector("[data-studio-post-type=teaser]")?.click();' +
+    'const caption=document.querySelector(".x-studio-post-preview p")?.textContent||"";' +
+    'const before=s.socialPublicity.hype;' +
+    'document.querySelector(".x-compose-submit")?.click();' +
+    'const post=s.posts[0];' +
+    'const visible=!!document.querySelector("[data-post-id=\\""+post.id+"\\"]");' +
+    'const cooldown=!!document.querySelector(".x-compose-submit:disabled");' +
+    'const categories=[...document.querySelectorAll("[data-post-type]")].map(x=>x.dataset.postType);' +
+    'return {composer:!!composer,hasTyping,types,caption,before,after:s.socialPublicity.hype,' +
+    'autoKind:post.autoKind,visible,cooldown,categories,' +
+    'overflow:document.documentElement.scrollWidth>innerWidth+2}; })()');
+  assert.equal(socialRestored.composer,true,'Social studio composer is restored');
+  assert.equal(socialRestored.hasTyping,false,'the studio never needs to type a post');
+  assert.deepEqual(socialRestored.types,['hype','teaser','devlog','character','announcement']);
+  assert.ok(socialRestored.caption.length>10,'message is generated from the game');
+  assert.ok(socialRestored.after>socialRestored.before,'posting adds publicity');
+  assert.equal(socialRestored.autoKind,'teaser');
+  assert.equal(socialRestored.visible,true);
+  assert.equal(socialRestored.cooldown,true,'cooldown is shown on the button');
+  assert.ok(socialRestored.categories.includes('players')&&socialRestored.categories.includes('polls'));
+  assert.equal(socialRestored.overflow,false);
+  const socialScreenshot = await send('Page.captureScreenshot',
+    {format:'png',captureBeyondViewport:false},sessionId);
+  await writeFile('artifacts/browser-smoke/mobile-social-mixed.png',
+    Buffer.from(socialScreenshot.data,'base64'));
+
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
