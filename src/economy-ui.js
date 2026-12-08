@@ -17,8 +17,8 @@ const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span
 function packCards(state) {
   const currency = state.gacha?.currency || 'currency', cost = state.gacha?.cost;
   const packs = availablePacks(state, cost, state.gacha?.access);
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>1. Microtransaction packs</h3>' +
-    '<p class="mu">Choose each offer’s price, amount and availability. Purchases use player budgets and preserve unspent paid balances.</p></div>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>1. Microtransaction packs ' + helpTip('Configure prices, quantities and availability; players retain unspent paid balances.') + '</h3>' +
+    '</div>' +
     (state.ph === 3 ?
       '<button class="bt on" onclick="selectLiveTab(\'promotions\')">Open Live Shop</button>' :
       '<button class="bt on" onclick="openEconomyPacks()">Configure packs</button>') + '</div>' +
@@ -284,7 +284,7 @@ function economyScreen() {
   const state = runtime.S;
   if (!state?.g) return '<section class="c empty-state"><h3>Create a game to plan its economy</h3><p>Create your game to configure purchase packs and the Gacha pull system.</p><button class="bt" onclick="setup()">Create game</button></section>';
   const summary = playerEconomySummary(state), currency = state.gacha?.currency || 'currency';
-  return '<header class="workspace-header"><div><h2>Player economy</h2><p class="mu">Two configuration areas: microtransaction packs and the shared Gacha pull cost and rates.</p></div></header>' +
+  return '<header class="workspace-header"><div><h2>Player economy ' + helpTip('Set purchase offers, pull costs and gacha rates.') + '</h2></div></header>' +
     (state.ui?.economyError ? '<p class="bad" role="alert">' + esc(state.ui.economyError) + '</p>' : '') +
     (state.ui?.economyMessage ? '<p class="ok" role="status">' + esc(state.ui.economyMessage) + '</p>' : '') +
     packCards(state) + gachaPricingCard(state) +
