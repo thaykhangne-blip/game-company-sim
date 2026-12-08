@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget } from './research-progression.js';
@@ -64,7 +65,7 @@ function researchScreen() {
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return '<section class="c research-compact-overview"><div class="research-compact-heading">' +
-    '<div><h3>Research</h3><p class="mu">Spend research points to unlock new ways to grow your game.</p></div>' +
+    '<div><h3>Research ' + helpTip('Spend research points earned from released content to unlock capabilities.') + '</h3></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + ready.length + '</b> ready now</span>' +
       '<span><b>' + completed.length + '/' + RESEARCH.length + '</b> unlocked</span>' +
