@@ -8,26 +8,34 @@ import { feedOrder, socialTimeline } from '../src/social-timeline-ui.js';
 import { refreshSocialTimeline } from '../src/social-ui.js';
 import { load } from '../src/storage.js';
 import { recordRelease } from '../src/releases.js';
+import { communityPoll } from '../src/social-conversation-engine.js';
 
-test('only hype, teasers and release announcements appear in the last 30 feed', t => {
+test('the latest 30 posts mix official announcements and player polls but exclude system logs', t => {
   const { state }=gameFixture(t,3);
   generatePost(state,'✔ QA completed',0,undefined,{system:true});
   generatePost(state,'A random review of equipment',-1,'tech');
-  assert.deepEqual(feedOrder(state),[],'simulation logs and generic chatter are hidden');
+  assert.deepEqual(feedOrder(state).map(post=>post.sys),[0],
+    'players are included while production log entries remain hidden');
   for(let index=0;index<42;index++){
     state.d=72+index;
     const kind=index%3===0?'hype':index%3===1?'teaser':'release';
     const post=automaticSocialPost(state,kind,'test:'+index,'Announcement '+index,'release');
     assert.ok(post);
   }
+  state.d=114;
+  const player=generatePost(state,'Which role would you like next?',0,'roster',
+    {poll:communityPoll('roster',state,'latest:poll')});
   const before=structuredClone(state);
   const listed=feedOrder(state);
   assert.equal(listed.length,30);
-  assert.deepEqual(listed.map(post=>post.autoKey),
-    Array.from({length:30},(_,i)=>'test:'+(41-i)));
+  assert.equal(listed[0].id,player.id,'new player poll appears first');
+  assert.deepEqual(listed.slice(1).map(post=>post.autoKey),
+    Array.from({length:29},(_,i)=>'test:'+(41-i)));
   const html=socialTimeline(state);
   assert.equal((html.match(/class="x-post"/g)||[]).length,30);
-  assert.match(html,/Showing 30 of the 30 most recent announcements/);
+  assert.match(html,/Showing 30 of the 30 most recent posts/);
+  assert.match(html,/Community poll/);
+  assert.match(html,/Which role would you like next/);
   assert.doesNotMatch(html,/QA completed|A random review of equipment|studio-post-draft/);
   assert.match(html,/class="x-left-rail"/);
   assert.match(html,/class="x-right-rail"/);
@@ -58,7 +66,7 @@ test('post-type tags filter only the latest 30 saved announcements', t => {
   assert.ok(selected.every(post => Number(post.autoKey.split(':')[1]) >= 6),
     'the tag cannot reveal posts older than the global 30-post window');
   const html=socialTimeline(state);
-  assert.match(html,/Showing 10 of the 30 most recent announcements · Hype/);
+  assert.match(html,/Showing 10 of the 30 most recent posts · Hype/);
   assert.match(html,/data-post-type="hype" class="active" aria-pressed="true"/);
   assert.match(html,/onclick="setSocialPostType\('hype'\)"/);
   assert.doesNotMatch(html,/Post 0<|Post 1</);
@@ -74,25 +82,23 @@ test('game day generates contextual official teasers and release posts without d
   const { state }=gameFixture(t,3);
   state.d=72;
   const first=advanceSocialActivity(state);
-  assert.equal(first.length,1);
-  assert.equal(first[0].sys,1);
-  assert.equal(first[0].autoKind,'hype');
+  assert.ok(first.length>=2);
+  assert.equal(first.find(post=>post.sys===1)?.autoKind,'hype');
+  assert.ok(first.some(post=>post.sys===0),'daily player discussions are restored');
   const before=structuredClone(state);
   assert.deepEqual(advanceSocialActivity(state),[]);
   assert.deepEqual(state,before);
   state.d=76;
   state.releasePlans=[{id:1,status:'draft',name:'Moonfall',targetWeek:18,contentKeys:[]}];
   const teased=advanceSocialActivity(state);
-  assert.equal(teased.length,1);
-  assert.equal(teased[0].autoKind,'teaser');
-  assert.match(teased[0].t,/Moonfall/);
+  assert.ok(teased.some(post=>post.autoKind==='teaser'));
+  assert.match(teased.find(post=>post.autoKind==='teaser').t,/Moonfall/);
   state.d=77;
   state.releases.push({id:1,key:'plan:1',name:'Moonfall',type:'feature',
     day:77,version:'1.2.0',week:12});
   const announced=advanceSocialActivity(state);
-  assert.equal(announced.length,1);
-  assert.equal(announced[0].autoKind,'release');
-  assert.match(announced[0].t,/1\.2\.0 is live/);
+  assert.ok(announced.some(post=>post.autoKind==='release'));
+  assert.match(announced.find(post=>post.autoKind==='release').t,/1\.2\.0 is live/);
   assert.deepEqual(advanceSocialActivity(state),[]);
 });
 
@@ -122,7 +128,7 @@ test('Social announcement panel refreshes in-place on the daily clock and keeps 
   state.d=70;
   tick();
   assert.equal(state.d,71);
-  assert.match(panel.innerHTML,/Announcements/);
+  assert.match(panel.innerHTML,/announcements/i);
   assert.match(panel.innerHTML,/data-post-id="/);
   assert.equal(panel.scrollTop,82);
   assert.equal(main.scrollTop,145);
@@ -131,7 +137,7 @@ test('Social announcement panel refreshes in-place on the daily clock and keeps 
   tick();
   assert.equal(state.d,72);
   assert.ok(feedOrder(state)[0].id>firstId,'subsequent in-game days append new announcements');
-  assert.match(panel.innerHTML,/Showing 2 of the 30/);
+  assert.match(panel.innerHTML,/Showing 4 of the 30/);
   runtime.tab='dev';
   assert.equal(refreshSocialTimeline(state),false,'off-page updates do not touch the feed');
 });
