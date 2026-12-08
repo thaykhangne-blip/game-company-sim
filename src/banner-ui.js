@@ -280,7 +280,7 @@ function bannerScreen() {
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
-    '<div class="workspace-header"><div><h3>Standard banner for launch ' + helpTip('At least one Standard banner with a finished roster pool must be scheduled for launch week. Other banner types are optional.') + '</h3>' +
+    '<div class="workspace-header"><div><h3>Standard banner for launch ' + helpTip('At least one Standard banner with a finished roster pool must be scheduled for launch week. Limited, Weapon and Beginner banners are optional.') + '</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +
     '<span class="' + (standard.ready ? 'ok' : 'bad') + '">' +
     (standard.ready ? '✓ Launch requirement met' : '! Required before launch') + '</span></div>' +
