@@ -2,12 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.11.0) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.11.1) are separate from in-game release versions.
 
 ## Latest maintenance
 
 | Pull request | Shipped change |
 |---|---|
+| **v0.11.1** | Update Release Planner: new un-packaged update plans immediately stop Live time until content is added via Edit package (or bugfix/End-game selection); show a red `!` on Edit package and Live navigation. Creation-time Polish remains the fixed baseline, while feature-series 1.x versions lose projected Polish for fewer than 3 or more than 8 packaged content items. Both the live editor and planner show the scope-driven penalty; existing feature-overload and fixed-deadline tradeoffs remain. |
 | **v0.11.0** | First long-horizon live-service balance pass: audience maturation and fictional market saturation slow perpetual acquisition; repeated shallow updates reduce loyalty and per-player spending while more substantial/varied content reduces fatigue; fixed support and platform costs scale with active players, shipped content and operating years. Includes visible Live Overview operating-health signals, separate expense accounting, bounded and deterministic mechanics, and multi-year regression testing without changing save schemas. |
 | **v0.10.9** | Restore one-click studio hype/teaser/development/character/announcement posting using automatically generated game-specific captions and the existing publicity/cooldown model. The X-style timeline once again mixes official posts, player conversations, replies, and real-time polls, with clear post-type tags and a strict recent-30 feed window. |
 | **v0.10.8** | Add an explicit pre-production milestone for new major 2.0/3.0+ series. Plan and approve seven mandatory content targets before spending on production; clock and commissioning wait during planning. The locked target checklist governs QA, with feature overcommitment affecting Polish even before commissions. Older active saves, ordinary content updates and bugfixes stay compatible. |

@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.0**  
-**Latest feature update:** Long-horizon live-operations balance: saturation, novelty fatigue and operating costs  
+**Application version:** **v0.11.1**  
+**Latest feature update:** Release package handoff gate and two-sided 1.x scope-based Polish  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -43,6 +43,7 @@ The previously proposed **v0.9.15 analytics** and **v0.9.16 reliability** ideas 
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.11.1 — Package handoff & Polish scope curve** | Done | Prevent Live time progression after creating an update until commissioned content is attached to Edit package, or selected bugfix/End-game scope is assigned; flag Edit package with ! and retain checkpoint-planning-first behavior for new 2.x/3.x releases. Keep the original timing-based Polish forecast at creation, with incremental penalties when 1.x feature-series packages contain fewer than three or more than eight content items. Show live scope/score warnings inside the editor and planner; retain high-feature and deadline overload handling, and ensure hotfix/major versions remain compatible. |
 | **v0.11.0 — Sustainable Live Operations** | Done | Counter runaway growth after a few updates with quality-scaled reachable audience, market saturation, slower returning acquisition, steady churn, reduced spending on repetitive shallow releases and service costs that grow with active players, deployed content and operating years. Preserve viability for varied high-quality updates. Track support expenses in Finance and explain drivers in Live Overview. Validate with multi-year regression scenarios and save/ledger continuity. |
 | **v0.10.9 — Social feed and one-click studio campaigns** | Done | Restore the X-style timeline as a mixed feed of official hype, teasers and release announcements alongside contextual player posts, threaded comments and community polls. Cap display at the latest 30 posts with type tags for official types, players and polls. Publish prewritten, state-aware studio hype, teasers, development diaries, character spotlights and release notices with one click; preserve three-day cooldown, publicity bonuses, real-time daily feed updates, sentiment-sensitive player content and safe old saves. |
 | **v0.10.8 — Plan mandatory checkpoints before production** | Done | Newly created 2.0/3.0+ releases require explicit planning and approval of seven category-specific quotas before commissioning, package assignment, promotions or QA; the clock pauses during that handoff. Approved quotas become fixed release targets, and large planned feature lineups reduce projected Polish in advance. Show interactive quota selectors and production status in Release Planner; existing saves and non-major-series updates are grandfathered. |

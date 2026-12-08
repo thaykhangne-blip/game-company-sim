@@ -485,3 +485,45 @@ test('the package editor warns immediately when a ninth new feature erodes the o
   assert.match(planner,/data-feature-polish-warning="9"/);
   assert.match(planner,new RegExp('Projected Polish <strong>'+reduced+'\\/100'));
 });
+
+
+test('Edit package preview displays the empty warning and updates Polish as scope reaches a healthy size',t=>{
+  const {state,fields}=fixture(t);
+  const result=createUpdatePlan(state,'New season','major','minor',Math.floor(state.d/7)+52);
+  assert.equal(result.ok,true,result.error);
+  const plan=result.plan,baseline=plan.initialPolishScore;
+  assert.match(releasePlannerScreen(),/data-release-package-empty="1"/);
+  assert.match(releasePlannerScreen(),/data-polish-underfill="3"/);
+  assert.match(releasePlannerScreen(),/Edit package <span class="pending-design-mark"/);
+  for(let id=1;id<=3;id++){
+    const key=content(state,id,false);
+    state.updates.at(-1).type='feature';
+    // Keep jobs tiny to isolate the content-count curve from schedule pressure.
+    state.jobs[key].need=1;
+    state.jobs[key].prog=0;
+  }
+  assert.equal(openReleasePlanEditor(plan.id),true);
+  const preview=()=>fields.get('#release-plan-preview').innerHTML;
+  assert.match(preview(),/data-polish-underfill="3"/);
+  const zero=Number(preview().match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  fields.get('#rp-content-0').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  assert.match(preview(),/data-polish-underfill="2"/);
+  const one=Number(preview().match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  fields.get('#rp-content-1').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  assert.match(preview(),/data-polish-underfill="1"/);
+  const two=Number(preview().match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  fields.get('#rp-content-2').checked=true;
+  assert.equal(refreshReleasePlanEditor(),true);
+  assert.doesNotMatch(preview(),/data-polish-underfill=/);
+  assert.match(preview(),/data-polish-package-count="3"/);
+  const three=Number(preview().match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
+  assert.ok(zero<one&&one<two&&two<three,'preview recalculates before saving');
+  assert.equal(plan.contentKeys.length,0,'unsaved selections are only a preview');
+  assert.equal(plan.initialPolishScore,baseline);
+  assert.equal(saveReleasePlanEditor(),true);
+  assert.equal(plan.contentKeys.length,3);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-package-empty=/);
+  assert.match(releasePlannerScreen(),/data-polish-package-count="3"/);
+});

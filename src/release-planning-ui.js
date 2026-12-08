@@ -8,7 +8,7 @@ import { bannerState } from './banners.js';
 import { selectLiveTab } from './navigation.js';
 import {
   availableReleaseContent, previewReleaseVersion, releaseReadiness,
-  saveReleasePlan as savePlan, setReleaseBannerChoice as chooseBanners, setReleaseLivestream as setStream,
+  saveReleasePlan as savePlan, setReleaseBannerChoice as chooseBanners, setReleaseLivestream as setStream, hasPackagedScope,
   setMajorCheckpointTarget as setCheckpointTarget, confirmMajorCheckpointPlan as confirmCheckpointPlan,
   cancelReleasePlan as cancelPlan,
   startReleaseQA as beginQA, publishReleasePlan as publishPlan
@@ -35,6 +35,27 @@ function deadlinePolishNotice(polish) {
     ' weeks including QA, but the scheduled release allows ' + polish.leadWeeks +
     '. Commissioned content and QA are completed at the deadline, with reduced final Polish (' +
     polish.score + '/100) instead of moving the release date. The major-version checklist must still be met.</p></div>';
+}
+function packagePolishNotice(polish) {
+  if (!polish.scopeRangeApplies) return '';
+  const count=polish.scopeCount,minimum=polish.scopeMinimum,maximum=polish.scopeMaximum;
+  const range=minimum+'–'+maximum+' content items';
+  if (polish.scopeShortfall)
+    return '<div class="release-scope-overload" role="alert" data-polish-underfill="'+
+      polish.scopeShortfall+'"><strong>⚠ Too little content: '+count+
+      ' packaged · aim for '+range+'.</strong><p>Feature-series updates need a meaningful scope. '+
+      'Current underfill penalty: -'+polish.underfillPenalty+
+      ' Polish points. Projected final Polish: <b>'+polish.score+
+      '/100</b> (creation baseline '+(polish.initialScore??polish.baseScore)+'/100).</p></div>';
+  if (polish.scopeExcess && !polish.excessFeatures)
+    return '<div class="release-scope-overload" role="alert" data-polish-package-overload="'+
+      polish.scopeExcess+'"><strong>⚠ Too much content: '+count+
+      ' packaged · recommended '+range+'.</strong><p>Integration and QA pressure costs -'+
+      polish.scopeOverloadPenalty+' Polish points. Projected final Polish: <b>'+
+      polish.score+'/100</b>.</p></div>';
+  return '<p class="mu release-package-scope-summary" data-polish-package-count="'+count+
+    '">Package size: '+count+' content items · recommended '+range+
+    (polish.scopeExcess?' · overloaded':' · within range')+'.</p>';
 }
 function polishBudgetNotice(polish) {
   if (!polish.excessFeatures) return '';
@@ -104,12 +125,13 @@ function planCard(plan) {
   const state = runtime.S, readiness = releaseReadiness(state, plan), qa = readiness.qa || { status: 'idle', need: 0, prog: 0 };
   const content = readiness.content || [], missing = readiness.missing || [];
   const canQA = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
+  const packageEmpty=!hasPackagedScope(plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const polish = releasePolish(state, plan);
-  const label = !readiness.planningReady ? 'Planning checkpoints' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
+  const label = !readiness.planningReady ? 'Planning checkpoints' : packageEmpty ? 'Package needs content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
@@ -128,9 +150,14 @@ function planCard(plan) {
       (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
         '/100' + (polish.score < polish.initialScore ? ' · down ' +
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
-    '</div>' + majorCheckpointSection(plan,polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
+    '</div>' + majorCheckpointSection(plan,polish) + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
+    (readiness.planningReady && packageEmpty ?
+      '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
+      '">! Package empty — choose commissioned content in Edit package'+
+        (plan.updateKind==='hotfix'?', or assign bugs in Bug Fixing':'')+
+        '. The game clock is paused until a package is planned.</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
     (readiness.bugIds?.length ? '<div class="release-plan-meta" data-release-bug-count="' + readiness.bugIds.length + '"><span>Bug fixes: ' +
       readiness.bugIds.length + ' selected</span><span>' +
@@ -151,7 +178,7 @@ function planCard(plan) {
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
       '.</p>' : '') +
     '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
-    (readiness.planningReady && !readiness.qaPassed && qa.status !== 'running' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +
+    (readiness.contentReady && !readiness.qaPassed && qa.status === 'idle' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +
     '</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
@@ -204,7 +231,10 @@ function planCard(plan) {
         '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
         '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
-    (!readiness.planningReady ? ' disabled' : '') + '>Edit package</button>' +
+    (!readiness.planningReady ? ' disabled' : '') + '>Edit package' +
+    (readiness.planningReady && packageEmpty ?
+      ' <span class="pending-design-mark" aria-label="Release package needs content">!</span>' : '')+
+    '</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
@@ -346,7 +376,7 @@ function refreshReleasePlanEditor(token) {
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
     polish.featureCount + ' / ' + polish.featureThreshold + ' within the base Polish budget.' +
     (polish.atFeatureThreshold ? ' The next feature will reduce Polish.' : '') + '</p>' +
-    polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
+    packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
       'Changing selected content will reset release QA and clear previous release setup.' :
       'QA retained.') + '</p>';

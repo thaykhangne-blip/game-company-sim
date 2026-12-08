@@ -95,12 +95,13 @@ test('Live clock pauses at the final planned production completion and marks Rel
   }
 });
 
-test('QA pause is scoped to packaged completed content, not an empty draft or working QA', t => {
+test('QA pause follows the empty-package planning gate, but never interrupts running QA', t => {
   const { state } = gameFixture(t, 3);
   assert.equal(pendingDecision(state), null);
   const shell = createUpdatePlan(state, 'Unpackaged draft', 'hotfix');
   assert.equal(shell.ok, true, shell.error);
-  assert.equal(pendingDecision(state), null, 'empty release shell never freezes time');
+  assert.equal(pendingDecision(state)?.kind, 'release-package',
+    'an empty release draft must pause time until the package is selected');
   state.releasePlans = [];
   const plan = packageWithTwoProjects(state);
   assert.equal(pendingDecision(state), null);

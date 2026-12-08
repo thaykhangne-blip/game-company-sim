@@ -26,6 +26,13 @@ const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const plansOf = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const pendingReleasePlan = state => plansOf(state).find(activePlan) || null;
+// Selected content is the production hand-off, not merely work commissioned
+// under the update. Bug fixes and optional End-game work are packaged through
+// their own tabs, and count as genuine scope (especially for a hotfix).
+const hasPackagedScope = plan => !!plan && (
+  (Array.isArray(plan.contentKeys) && plan.contentKeys.length>0) ||
+  (Array.isArray(plan.bugFixIds) && plan.bugFixIds.length>0) ||
+  Number.isSafeInteger(plan.endgameRotationId) && plan.endgameRotationId>0);
 // Production is the final opportunity to expand launch scope. Post-production
 // is reserved for finishing planned work, QA, banners and event scheduling.
 const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
@@ -217,7 +224,7 @@ function releaseReadiness(state, idOrPlan) {
     catalog.find(item=>item.key===key)?.type==='patch');
   const endgame = endgameProgress(state,plan);
   const endgameReady = !plan.endgameRotationId || endgame.ready;
-  const contentReady=(plan.contentKeys.length>0||bugIds.length>0||!!endgame.rotation)&&
+  const contentReady=hasPackagedScope(plan)&&
     !missing.length&&!unfinished.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
   const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
@@ -483,9 +490,10 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   if (result.ok && targetWeek !== null) {
     result.plan.createdWeek = weekOf(state);
     result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
-    // Freeze the original suggestion before the player packages extra features;
-    // later scope changes cannot rewrite the creation-time Polish promise.
-    result.plan.initialPolishScore = releasePolish(state,result.plan).score;
+    // Freeze the creation-time *timing* forecast, with a balanced hypothetical
+    // package. The empty-draft scope penalty appears separately until content
+    // is selected, and cannot rewrite this original baseline.
+    result.plan.initialPolishScore = releasePolish(state,result.plan).baseScore;
   }
   return result;
 }
@@ -926,7 +934,7 @@ function validReleasePlanningState(state) {
   return true;
 }
 
-export { setMajorCheckpointTarget,confirmMajorCheckpointPlan,
+export { hasPackagedScope,setMajorCheckpointTarget,confirmMajorCheckpointPlan,
   availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,

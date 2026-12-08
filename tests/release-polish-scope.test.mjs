@@ -31,7 +31,9 @@ test('eight new features are included in the base Polish budget, nine trigger a 
   const plan=createUpdatePlan(state,'Packed season','major','minor',now+12).plan;
   const original=plan.initialPolishScore;
   assert.ok(original>=8 && original<=97);
-  assert.equal(original,releasePolish(state,plan).score);
+  assert.equal(original,releasePolish(state,plan).baseScore,
+    'the original recommendation represents timing before scope was selected');
+  assert.ok(releasePolish(state,plan).score<original,'an empty feature package is under-scoped');
   assert.equal(FEATURE_POLISH_THRESHOLD,8);
   featurePack(state,8,plan);
   const eight=releasePolish(state,plan);

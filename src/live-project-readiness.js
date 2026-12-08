@@ -1,6 +1,6 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
-import { releaseReadiness } from './release-planning.js';
+import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
@@ -141,8 +141,8 @@ function liveAttentionTabs(state) {
     const name = plan.name || 'Upcoming update';
     if(checkpointRequired(plan)&&!checkpointReady(plan))
       add('releases',name+': approve all seven major-version checkpoints before production');
-    if (!plan.contentKeys?.length)
-      add('releases', name + ': select content for the release package');
+    if (checkpointReady(plan) && !hasPackagedScope(plan))
+      add('releases', name + ': Edit package ! — add content before time can resume');
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
     if(readiness.bugIds?.length&&!readiness.bugsReady)
