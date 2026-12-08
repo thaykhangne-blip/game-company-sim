@@ -1,6 +1,6 @@
 // Staff-aware and commercially balanced scheduling for Live Operations.
-// Recommendations are forecasts, not extra production gates: a date-bound
-// version still ships its chosen content and QA on time at a quality tradeoff.
+// Recommendations are forecasts. Actual development and Release QA must
+// finish; an unfinished update triggers compulsory two-week deadline extensions.
 import { liveUpdateRoleCapacity, staffSummary } from './studio-staff.js';
 import { marketCompetition } from './market-competition.js';
 
