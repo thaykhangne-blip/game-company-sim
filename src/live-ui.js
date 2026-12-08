@@ -16,6 +16,7 @@ import { liveOperationsPressure } from './live-operations-balance.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
+import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
@@ -23,7 +24,7 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'],
+const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
@@ -35,7 +36,7 @@ function liveAlerts(state) {
   if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceUpdate + ' days since update',
     detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Choose repairs in Release Planner → Edit package.', route: 'releases', priority: 'attention' });
+    detail: 'Neglected bugs compound dissatisfaction. Choose reported issues in Bug Fixing, then include them in Edit package.', route: 'bugfix', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
     route: 'banners', priority: 'attention' });
@@ -452,7 +453,7 @@ function openLiveProject(action, id = 0, type = '') {
   };
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'releases' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'releases'].includes(category)) return false;
+    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'qa', 'releases', 'bugfix'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
@@ -525,6 +526,7 @@ function liveScreen() {
     '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
   const body = selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
+    selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :
     selected === 'improvements' ? liveImprovementsScreen(state) :
