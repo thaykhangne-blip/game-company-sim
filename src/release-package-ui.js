@@ -1,38 +1,31 @@
 import { esc } from './utils.js';
+import { helpTip } from './ui-help.js';
 
 function releasePackageEditor({
   plan, token, refresh, contentOptions, version
 }) {
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
-    '<p class="design-brief">Package your new features, chapters, events, characters and fixes into ' +
-    'a single update. Production keeps running until all selected content is ready.</p>' +
+    '' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> ' +
-      'Choose what goes into this version</legend>' +
-      '<p class="config-caption">Choose one or more planned or completed content items. ' +
-      'The same item cannot belong to two active releases. You can save an empty package and return after commissioning work.</p>' +
+      'Choose what goes into this version ' + helpTip('Select planned or completed work. Content can belong to only one active release; empty drafts are allowed.') + '</legend>' +
       '<div class="release-selection-options">' + (contentOptions ||
         '<p class="mu">No content available yet. Commission work under Features, Roster, Improvements or Events.</p>') +
-      '</div><p class="mu">You can also create more content and return to this package later.</p></fieldset>' +
+      '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> ' +
       'Name this version</legend>' +
-      '<div class="release-auto-version"><small>Automatically assigned next version</small>' +
+      '<div class="release-auto-version"><small>Version ' + helpTip('Assigned automatically based on update type and the latest published version.') + '</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
-      '<p class="mu">For newly created updates, version numbering follows the Hotfix or Major choice from Overview. ' +
-      'If another update ships first, this number will update automatically.</p></div>' +
+      '</div>' +
       '<div class="config-fields"><label class="config-field config-field-wide" for="rp-name">' +
       '<span>Update name</span><input id="rp-name" maxlength="80" value="' +
       esc(plan?.name || 'Next content update') + '" oninput="' + refresh + '">' +
-      '<small>For example: Moonlight Festival · The Forgotten Chapter · New Horizons</small></label>' +
-      '<label class="config-field config-field-wide" for="rp-notes"><span>Release notes</span>' +
+      '</label>' +
+      '<label class="config-field config-field-wide" for="rp-notes"><span>Release notes ' + helpTip('Shown in App Store version history.') + '</span>' +
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +
-      '<small>Tell players what is new. Notes appear in the App Store version history.</small>' +
       '</label></div></fieldset>' +
-    '<section class="config-frame release-after-qa"><h3>Next: Release QA</h3>' +
-      '<p class="config-caption">Complete every selected content pipeline, then pass release QA. ' +
-      'Only afterward can you choose the release week, include banners and schedule a developer livestream. ' +
-      'Changing this package’s content after QA resets the QA gate and release setup.</p></section>' +
+    '<section class="config-frame release-after-qa"><h3>Release QA ' + helpTip('Complete content before QA. Changing packaged content after QA resets its approval and release setup.') + '</h3></section>' +
     '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
 }
