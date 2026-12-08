@@ -10,6 +10,10 @@ const MAX_UPDATE_LEAD_WEEKS = 52;
 // features make coordination, integration and final QA progressively riskier.
 const FEATURE_POLISH_THRESHOLD = 8;
 const MAX_FEATURE_POLISH_PENALTY = 36;
+// Feature-series updates (1.2, 1.3, etc.) need a meaningful package, but
+// a huge backlog reduces integration and QA quality even before publication.
+const FEATURE_SERIES_SCOPE_MIN = 3;
+const FEATURE_SERIES_SCOPE_MAX = 8;
 const ROLES = ['des','art','eng','cm'];
 const ROLE_WORK = {
   hotfix: { des: 24, art: 14, eng: 75, cm: 15 },
@@ -119,18 +123,44 @@ function featurePolishPressure(state,plan,keys=plan?.contentKeys) {
   return {count:projectedCount,threshold:FEATURE_POLISH_THRESHOLD,excess,penalty,
     atThreshold:count===FEATURE_POLISH_THRESHOLD};
 }
+// A 1.x feature update is not a hotfix or a 2.0/3.0 generation change.
+ // The explicit contentKeys array is absent in the new-update timing preview:
+ // that preview quotes the baseline rather than pretending an empty package
+ // has already been selected.
+function packagePolishPressure(plan,keys=plan?.contentKeys) {
+  const applies=plan?.updateKind==='major' && (plan.versionBump||'minor')==='minor' &&
+    Array.isArray(keys);
+  const count=applies ? [...new Set(keys)].length+
+    (plan.endgameRotationId ? 1 : 0) : 0;
+  const shortfall=applies?Math.max(0,FEATURE_SERIES_SCOPE_MIN-count):0;
+  const excess=applies?Math.max(0,count-FEATURE_SERIES_SCOPE_MAX):0;
+  return {applies,count,minimum:FEATURE_SERIES_SCOPE_MIN,maximum:FEATURE_SERIES_SCOPE_MAX,
+    shortfall,excess,underfillPenalty:shortfall*(shortfall+6),
+    overloadPenalty:Math.min(MAX_FEATURE_POLISH_PENALTY,excess*(excess+3))};
+}
 function scopedPolish(state,plan,lead,reference) {
-  const result=polishResult(lead,reference),pressure=featurePolishPressure(state,plan);
+  const result=polishResult(lead,reference),pressure=featurePolishPressure(state,plan),
+    scope=packagePolishPressure(plan);
   const initialScore=Number.isSafeInteger(plan?.initialPolishScore) &&
     plan.initialPolishScore>=8 && plan.initialPolishScore<=97 ? plan.initialPolishScore : null;
   // Once the original release date is committed, an overloaded update must
   // not appear more polished than the score promised at creation.
-  const capped=pressure.excess && initialScore!==null ? Math.min(result.score,initialScore) : result.score;
-  const score=clamp(capped-pressure.penalty,8,97);
+  const capped=(pressure.excess||scope.shortfall||scope.excess)&&initialScore!==null ?
+    Math.min(result.score,initialScore) : result.score;
+  // The two overload calculations describe the same integration workload.
+  // Take the larger, not their sum, to avoid double charging nine features.
+  const overloadPenalty=Math.max(pressure.penalty,scope.overloadPenalty);
+  const score=clamp(capped-overloadPenalty-scope.underfillPenalty,8,97);
   return { ...result,score,satisfaction:round(clamp((score-65)*.13,-7,4)),
     salesMultiplier:releasePolishSalesMultiplier(score),baseScore:result.score,
     initialScore,featureCount:pressure.count,featureThreshold:pressure.threshold,
-    excessFeatures:pressure.excess,overloadPenalty:pressure.penalty,
+    excessFeatures:pressure.excess,overloadPenalty,
+    featureOverloadPenalty:pressure.penalty,
+    scopeRangeApplies:scope.applies,scopeCount:scope.count,
+    scopeMinimum:scope.minimum,scopeMaximum:scope.maximum,
+    scopeShortfall:scope.shortfall,scopeExcess:scope.excess,
+    underfillPenalty:scope.underfillPenalty,
+    scopeOverloadPenalty:scope.overloadPenalty,
     atFeatureThreshold:pressure.atThreshold };
 }
 function releasePolish(state,plan,releaseWeek=plan?.targetWeek){
@@ -206,4 +236,5 @@ function polishSalesEffect(state){
 export {MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS,gameWeek,
   minimumUpdateWeek,productionWindow,assessUpdateDeadline,
   recommendedUpdateWeeks,releasePolish,polishSalesEffect,
-  releasePolishSalesMultiplier,FEATURE_POLISH_THRESHOLD,featurePolishPressure};
+  releasePolishSalesMultiplier,FEATURE_POLISH_THRESHOLD,featurePolishPressure,
+  FEATURE_SERIES_SCOPE_MIN,FEATURE_SERIES_SCOPE_MAX,packagePolishPressure};
