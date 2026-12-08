@@ -14,7 +14,7 @@ import {
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
-import { releasePolish } from './update-timing.js';
+import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic' };
@@ -23,6 +23,16 @@ const plansOf = state => Array.isArray(state.releasePlans) ? state.releasePlans 
 const amount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const work = value => Number(amount(value).toFixed(1));
 const sameSelection = (left = [], right = []) => left.length === right.length && left.every(value => right.includes(value));
+function polishBudgetNotice(polish) {
+  if (!polish.excessFeatures) return '';
+  const original=polish.initialScore !== null ? ' · Creation estimate ' + polish.initialScore + '/100' : '';
+  return '<div class="release-scope-overload" role="alert" data-feature-polish-warning="' +
+    polish.featureCount + '"><strong>⚠ Feature overload: ' + polish.featureCount +
+    ' new features exceed the ' + polish.featureThreshold + '-feature Polish budget.</strong>' +
+    '<p>Integration and testing pressure applies a -' + polish.overloadPenalty +
+    '-point scope penalty. Projected final Polish: <b>' + polish.score + '/100</b>' +
+    original + '. Move extra features to a later update to avoid the penalty; your release date stays fixed.</p></div>';
+}
 let releaseModalSession = null;
 let releaseModalSequence = 0;
 
@@ -65,7 +75,10 @@ function planCard(plan) {
       '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
       (polish.satisfaction >= 0 ? '+' : '') + polish.satisfaction.toFixed(2) + ' satisfaction · ' +
       (polish.salesMultiplier >= 1 ? '+' : '') + Math.round((polish.salesMultiplier - 1) * 100) + '% sales</small>' +
-    '</div>' +
+      (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
+        '/100' + (polish.score < polish.initialScore ? ' · down ' +
+          (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
+    '</div>' + polishBudgetNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list">' + content.map(item => contentSummary(item, 'release-plan:' + plan.id + ':' + item.key)).join('') + '</div>' +
@@ -262,14 +275,25 @@ function refreshReleasePlanEditor(token) {
   const qaReset = !!session.plan && !sameSelection(draft.contentKeys, session.plan.contentKeys);
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * selected.length).need;
+  // Forecast the exact workload that saveReleasePlan would snapshot, without
+  // mutating the existing plan or changing its original release date.
+  const prospective = { ...(session.plan || { updateKind: 'major', createdWeek: gameWeek(runtime.S) }),
+    contentKeys: [...draft.contentKeys] };
+  if (qaReset && prospective.updateKind)
+    prospective.polishWorkWeeks = productionWindow(runtime.S, prospective.updateKind, prospective).weeks;
+  const polish = releasePolish(runtime.S, prospective);
   const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
   const preview = $('#release-plan-preview');
   if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
-    work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div></div>' +
-    '' +
+    work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
+    '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div></div>' +
+    '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
+    polish.featureCount + ' / ' + polish.featureThreshold + ' within the base Polish budget.' +
+    (polish.atFeatureThreshold ? ' The next feature will reduce Polish.' : '') + '</p>' +
+    polishBudgetNotice(polish) +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
       'Changing selected content will reset release QA and clear previous release setup.' :
       'QA retained.') + '</p>';
