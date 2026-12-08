@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { checkpointReady } from './release-scope.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud, modal } from './ui.js';
 import { advisorStatus } from './advisor-engine.js';
@@ -17,13 +18,14 @@ let liveShopDiscountId = null;
 // purchases; no preview here books revenue or delivers any items.
 function liveShopFront(state,plan) {
   const shop = economyPacksOf(state), offers=availablePacks(state,state.gacha?.cost,state.gacha?.access);
+  const planningBlocked=!!plan&&!checkpointReady(plan);
   const currency = state.gacha?.currency || 'premium currency';
   const liveCount=shop.packs.filter(pack => pack.source === 'live').length;
   return '<section class="promotion-storefront" data-live-shop="true">' +
     '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + '' + '</h3>' +
       '</div>' +
     '<button class="bt on" type="button" onclick="openLiveShopPackEditor()"' +
-      (shop.packs.length >= MAX_PACKS ? ' disabled' : '') + '>+ Create new pack</button></div>' +
+      (shop.packs.length >= MAX_PACKS||planningBlocked ? ' disabled' : '') + '>+ Create new pack</button></div>' +
     '<div class="promotion-store-stats"><span>' + shop.packs.length +
       ' shop packs</span><span>' + (shop.packs.length-liveCount) + ' from Development</span>' +
       '<span>' + liveCount + ' Live-created</span></div>' +
@@ -55,7 +57,7 @@ function liveShopFront(state,plan) {
             'Currently disabled for purchases') + '</p>' +
         '<div class="promotion-shop-actions">' +
           '<button class="bt on" type="button" onclick="openShopDiscount(\'' + esc(pack.id) + '\')"' +
-            (!plan || !pack.enabled || state.gacha?.access === 'Earned only' ? ' disabled' : '') +
+            (!plan || planningBlocked || !pack.enabled || state.gacha?.access === 'Earned only' ? ' disabled' : '') +
             '>🏷️ Discount</button>' +
           (isLive ? '<button class="bt" type="button" onclick="openLiveShopPackEditor(\'' +
             esc(pack.id) + '\')">Edit pack</button>' :
