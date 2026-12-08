@@ -2,6 +2,7 @@ import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
+import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, updateTiming } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
@@ -315,18 +316,23 @@ function saveReleasePlan(state, input, editId) {
   if (!(requestedWeek === null || positive(requestedWeek)) ||
       positive(requestedWeek) && requestedWeek < weekOf(state) && requestedWeek !== plan?.targetWeek)
     return fail('Choose the current week or a later release week.');
+  // The original six-week lead time cannot be shortened by later schedule edits.
+  if (plan?.minimumReleaseWeek && positive(requestedWeek) &&
+      requestedWeek < plan.minimumReleaseWeek)
+    return fail('This update needs at least six weeks from its creation date.');
+  const initialSchedule = !plan && draftShell && positive(requestedWeek) && !!updateKind;
 
   const qaPassed = !!plan && sameContent && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
-      requestedWeek !== (plan?.targetWeek ?? null) ||
+      (!initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
       requestedStream !== (plan?.livestream === true) || requestedChoice !== bannerChoiceOf(plan) ||
-      requestedAuto !== (plan?.autoPublish === true)))
+      (!initialSchedule && requestedAuto !== (plan?.autoPublish === true))))
     return fail('Pass release QA before setting banners, the release week or a livestream.');
   // A changed content selection invalidates QA and all prior release decisions.
   const ids = scopeChanged ? [] : requestedIds;
-  const targetWeek = scopeChanged ? null : requestedWeek;
+  const targetWeek = scopeChanged && !plan?.minimumReleaseWeek ? null : requestedWeek;
   const livestream = scopeChanged ? false : requestedStream;
-  const autoPublish = scopeChanged ? false : requestedAuto;
+  const autoPublish = scopeChanged && !plan?.minimumReleaseWeek ? false : requestedAuto;
   const bannerChoice = scopeChanged ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
     return fail('Choose Yes for release banners before attaching a lineup.');
@@ -387,15 +393,24 @@ function saveReleasePlan(state, input, editId) {
 // A new version is named and its increment selected BEFORE any development.
 // Empty content is allowed only for this explicit draft shell; it cannot enter
 // QA or be published until at least one real pipeline is assigned and finished.
-function createUpdatePlan(state, name, updateKind, versionBump = 'minor') {
+function createUpdatePlan(state, name, updateKind, versionBump = 'minor', targetWeek = null) {
   if (pendingReleasePlan(state))
     return fail('An update is already in planning. Finish or cancel it before creating another.');
   if (!['hotfix', 'major'].includes(updateKind))
     return fail('Choose a small hotfix or a major update.');
   if (!['minor', 'major'].includes(versionBump) || updateKind !== 'major' && versionBump !== 'minor')
     return fail('Only major updates can jump to the next major version.');
-  return saveReleasePlan(state, { name, notes: '', contentKeys: [],
-    updateKind, ...(updateKind === 'major' ? { versionBump } : {}), targetWeek: null });
+  if (targetWeek !== null && (!positive(targetWeek) || targetWeek < minimumUpdateWeek(state) ||
+      targetWeek > weekOf(state) + MAX_UPDATE_LEAD_WEEKS))
+    return fail('Choose a release date at least six weeks away (up to one game year).');
+  const result = saveReleasePlan(state, { name, notes: '', contentKeys: [],
+    updateKind, ...(updateKind === 'major' ? { versionBump } : {}),
+    targetWeek, ...(targetWeek !== null ? { autoPublish: true } : {}) });
+  if (result.ok && targetWeek !== null) {
+    result.plan.createdWeek = weekOf(state);
+    result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
+  }
+  return result;
 }
 
 function setReleaseBannerChoice(state, id, includeBanners) {
@@ -523,6 +538,7 @@ function publishReleasePlan(state, id) {
   // Content, aspect quality, selected stage designs, roster quality and QA
   // determine one capped gain per publication (not per individual job).
   const reception = releaseSatisfaction(state, plan, entries);
+  const timing = updateTiming(state, plan);
   state.sat = Math.min(100, Number((state.sat + reception.gain).toFixed(2)));
   state.updateBoost = Math.max(state.updateBoost || 0, reception.potential);
   // The history ledger stores at most 300 characters per note. Keep the whole
@@ -534,8 +550,10 @@ function publishReleasePlan(state, id) {
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards });
   plan.satisfactionGain = reception.gain;
   plan.satisfactionFactors = reception.factors;
+  if (timing) plan.timingImpact = { ...timing };
   release.satisfactionGain = reception.gain;
   release.satisfactionFactors = { ...reception.factors };
+  if (timing) release.timingImpact = { ...timing };
   if (plan.livestream === true) {
     const stream = hostReleaseLivestream(state, release);
     // The livestream is simulated once, on publication, never on draft/edit.
@@ -611,7 +629,7 @@ function validReleasePlanningState(state) {
           plan.satisfactionGain < 0 || plan.satisfactionGain > 8)) ||
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
-            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety'].includes(key) ||
+            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience'].includes(key) ||
             !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 10))) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
@@ -629,6 +647,15 @@ function validReleasePlanningState(state) {
         (plan.qa.status === 'passed' && (plan.qa.qualityManaged === true || plan.qa.quality) &&
           !qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality })) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
+    if (plan.createdWeek !== undefined && (!positive(plan.createdWeek) ||
+        plan.createdWeek !== Math.floor(plan.createdDay / 7) + 1)) return false;
+    if (plan.minimumReleaseWeek !== undefined && (!positive(plan.minimumReleaseWeek) ||
+        !positive(plan.createdWeek) ||
+        plan.minimumReleaseWeek !== plan.createdWeek + 6 ||
+        !positive(plan.targetWeek) || plan.targetWeek < plan.minimumReleaseWeek ||
+        plan.targetWeek > plan.createdWeek + MAX_UPDATE_LEAD_WEEKS)) return false;
+    if (plan.timingImpact !== undefined && (!record(plan.timingImpact) ||
+        ['plannedWeeks','actualWeeks','polish','patience','net'].some(key => !finite(plan.timingImpact[key])))) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
     if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
