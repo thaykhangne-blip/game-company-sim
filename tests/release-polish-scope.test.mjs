@@ -9,6 +9,7 @@ import { gameWeek, releasePolish, featurePolishPressure,
   FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
 
 function featurePack(state,count,plan) {
+  state.updates ||= [];
   for (let id = 1; id <= count; id++) {
     if (state.updates.some(update => update.id === id)) continue;
     state.updates.push({ id, name:'Feature '+id, type:'feature', bonus:6,
