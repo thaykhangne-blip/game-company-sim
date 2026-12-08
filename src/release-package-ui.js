@@ -1,7 +1,7 @@
 import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, contentOptions, version, livestreamCost
+  plan, token, refresh, contentOptions, bugOptions, version, livestreamCost
 }) {
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
@@ -11,7 +11,12 @@ function releasePackageEditor({
       '<div class="release-selection-options">' + (contentOptions ||
         '<p class="mu">No content available yet. Commission work under Features, Roster, Improvements or Events.</p>') +
       '</div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> ' +
+    '<fieldset class="config-frame" data-release-package-bugs="true"><legend><span class="config-step">2</span> ' +
+      'Bug fixing · select repairs for this update</legend>' +
+      '<p class="mu">Selected reports become Engineering production jobs and enter Release QA with the rest of the package.</p>' +
+      '<div class="release-selection-options">' + (bugOptions ||
+        '<p class="mu">No unresolved player-reported bugs available.</p>') + '</div></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
       'Name this version</legend>' +
       '<div class="release-auto-version"><small>Version ' + '' + '</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
@@ -24,7 +29,7 @@ function releasePackageEditor({
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +
       '</label></div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
+    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
       'Developer livestream</legend>' +
       (plan?.updateKind === 'hotfix' ?
         '<p class="mu">Minor bugfix updates cannot include a livestream.</p>' :
