@@ -38,8 +38,12 @@ function deliverContent(state, key, job, { record = true } = {}) {
     update.ready = false;
     update.completed = week;
     update.production = { need: job.need, stages: clone(job.stages || []) };
-    state.sat = clamp(state.sat + (update.bonus || 0));
-    state.updateBoost = Math.max(state.updateBoost || 0, update.bonus || 0);
+    // Bundled versions award one quality-based reception gain. Standalone
+    // legacy releases continue to grant their original immediate bonus.
+    if (record) {
+      state.sat = clamp(state.sat + (update.bonus || 0));
+      state.updateBoost = Math.max(state.updateBoost || 0, update.bonus || 0);
+    }
     release = { key: 'update:' + update.id, type: update.type, name: update.name,
       notes: [update.description || UPDATE_TYPES[update.type]?.name || 'Live update released.',
         ...(job.stages || []).map(stage => stage.name + ': ' + (stage.choice || 'Completed'))] };
