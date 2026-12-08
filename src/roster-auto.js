@@ -1,0 +1,134 @@
+// One-click Standard roster commissions used during initial game production.
+// The generated member uses the same pricing, complete stage plan, financial
+// ledger, quality gates and save schema as manually commissioned roster items.
+import { RO, STYLES, ICONS, ELEMENTS } from './config.js';
+import { developmentCost } from './development-costs.js';
+import { researchProductionQuote } from './research-progression.js';
+import { canDevelopLive } from './research.js';
+import { canCommissionForRelease } from './release-planning.js';
+import { generateRosterDraft, generateRosterField } from './roster-random.js';
+import { quoteRosterCommissionPlan, defaultRosterCommissionPlan } from './roster-commission-plan.js';
+import { rosterJobKey } from './roster-production.js';
+import { recordFinance } from './finance-model.js';
+import { launchRosterStatus } from './launch-roster.js';
+
+const KINDS = ['4c', '5c', '4w', '5w'];
+const profileFields = type => type[1] === 'w' ?
+  [['functions', 'role'], ['types', 'type']] :
+  [['roles', 'role'], ['elements', 'element'], ['types', 'type']];
+const pickUnit = random => {
+  const value = random();
+  return Number.isFinite(value) ? Math.max(0, Math.min(1 - Number.EPSILON, value)) : 0;
+};
+
+function leastRepresented(state, type, frameworkKey, field, random) {
+  const values = state?.framework?.[frameworkKey];
+  if (!Array.isArray(values) || !values.length ||
+      values.some(value => typeof value !== 'string' || !value.trim())) return null;
+  // Include unfinished commissions, not just completed members: repeatedly
+  // clicking Auto should fill a different gap rather than duplicate work
+  // already in the pipeline.
+  const members = (state.items || []).filter(item => item?.t?.[1] === type[1]);
+  const scored = values.map(value => ({
+    value, count: members.filter(item => item[field] === value).length
+  }));
+  const min = Math.min(...scored.map(entry => entry.count));
+  const tied = scored.filter(entry => entry.count === min);
+  return tied[Math.floor(pickUnit(random) * tied.length)].value;
+}
+
+function chooseAutoRosterType(state) {
+  if (!state || ![1, 2].includes(state.ph)) return null;
+  const list = Array.isArray(state.items) ? state.items : [];
+  const tally = key => list.filter(item => item.t === key).length;
+  // Work toward the mandatory launch hero quota first, accounting for
+  // commissioned but unfinished characters to prevent over-ordering.
+  const four = Math.max(0, 5 - tally('4c'));
+  const five = Math.max(0, 3 - tally('5c'));
+  if (four || five) return four / 5 >= five / 3 && four ? '4c' : '5c';
+  // After meeting the queued hero targets, develop the least represented
+  // rarity of weapon; ties favor the more accessible four-star line.
+  return tally('4w') <= tally('5w') ? '4w' : '5w';
+}
+
+function quoteAutoRoster(state, type) {
+  if (!state?.g || ![1, 2].includes(state.ph))
+    return { ok: false, error: 'Automatic Standard roster creation is available before launch during production.' };
+  if (!KINDS.includes(type))
+    return { ok: false, error: 'Choose a 4★ or 5★ character or weapon.' };
+  if (!canCommissionForRelease(state) || !canDevelopLive(state, type.endsWith('w') ? 'weapon' : 'character'))
+    return { ok: false, error: 'Roster commissioning is currently locked.' };
+  if (profileFields(type).some(([key]) => !Array.isArray(state.framework?.[key]) ||
+      !state.framework[key].length))
+    return { ok: false, error: 'Set up a complete combat framework before creating roster members.' };
+  const kind = type.endsWith('w') ? 'weapon' : 'character';
+  const base = RO[type];
+  const spec = researchProductionQuote(state,kind,developmentCost(state,base[2]),base[3]);
+  if (!spec) return { ok: false, error: 'Unable to quote this roster commission.' };
+  const plan = quoteRosterCommissionPlan({
+    id: state.iid + 1, t: type, n: 'Standard roster member', role: state.framework[kind === 'weapon' ? 'functions' : 'roles'][0], need: spec.need
+  },defaultRosterCommissionPlan(kind),state);
+  const total = spec.cost + (plan?.extraCost || 0);
+  if (!plan || !Number.isFinite(total) || !Number.isSafeInteger(state.iid + 1) ||
+      state.iid + 1 < 1 || (state.items || []).some(item => item.id === state.iid + 1))
+    return { ok: false, error: 'Cannot create a valid roster production plan.' };
+  if (state.cash < total)
+    return { ok: false, error: 'Not enough studio funds. This automatic commission costs ' + Math.round(total).toLocaleString('en-US') + '.' };
+  return { ok: true, type, kind, spec, choices: defaultRosterCommissionPlan(kind), cost: total };
+}
+
+function previewAutoRoster(state, type) {
+  const quote = quoteAutoRoster(state,type);
+  return { ...quote, type, cost: quote.ok ? quote.cost :
+    // Still show a price when the only problem is insufficient funds.
+    (RO[type] ? developmentCost(state,RO[type][2]) : null) };
+}
+
+function autoCommissionRosterModel(state, request = 'auto', random = Math.random) {
+  const type = request === 'auto' ? chooseAutoRosterType(state) : request;
+  if (typeof random !== 'function') return { ok: false, error: 'A valid random source is required.' };
+  const quoted = quoteAutoRoster(state,type);
+  if (!quoted.ok) return quoted;
+  const draft = generateRosterDraft(state,type,{},random);
+  if (!draft?.name || !STYLES.includes(draft.style))
+    return { ok:false, error:'Unable to generate a unique Standard roster member.' };
+  for (const [frameworkKey, field] of profileFields(type)) {
+    draft[field === 'type' ? 'weaponType' : field] =
+      leastRepresented(state,type,frameworkKey,field,random);
+  }
+  draft.complexity = 0;
+  draft.features = [];
+  draft.lore = generateRosterField(state,type,'lore',draft,random);
+  const weapon = type.endsWith('w');
+  const element = weapon ? undefined : draft.element;
+  const role = draft.role, weaponType = draft.weaponType;
+  if (!draft.lore || !role || !weaponType || (!weapon && !element) ||
+      (state.items || []).some(item => item.n?.toLowerCase() === draft.name.toLowerCase()))
+    return { ok:false, error:'A complete and unique roster profile could not be generated.' };
+  const id = state.iid + 1;
+  const item = {
+    id, t:type, r:RO[type][1],
+    e:weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
+    n:draft.name, pw:0, done:0, element, role, type:weaponType,
+    style:draft.style, lore:draft.lore, appeal:0, complexity:0,
+    features:[], cost:quoted.spec.cost, need:quoted.spec.need,
+    ...(!weapon ? { characterOrigin:'original', bannerTier:'standard' } : {}),
+    productionCost:quoted.cost
+  };
+  const planned = quoteRosterCommissionPlan(item,quoted.choices,state);
+  if (!planned || quoted.cost !== quoted.spec.cost + planned.extraCost)
+    return { ok:false, error:'Automatic production planning changed. No commission was created.' };
+  item.need = planned.job.need;
+  planned.job.qualityManaged = true;
+  // Every change is made only after quote, available-funds and stage validation.
+  state.items.push(item);
+  state.jobs[rosterJobKey(id)] = planned.job;
+  state.iid = id;
+  state.cash -= quoted.cost;
+  recordFinance(state,-quoted.cost,'expense','Roster production',
+    'Auto-created Standard '+RO[type][0]+': '+item.n);
+  return { ok:true, item, job:planned.job, cost:quoted.cost, type };
+}
+
+export { KINDS, chooseAutoRosterType, leastRepresented,
+  quoteAutoRoster, previewAutoRoster, autoCommissionRosterModel };
