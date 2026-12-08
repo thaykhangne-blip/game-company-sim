@@ -279,7 +279,7 @@ test('a real weekly tick reports daily sales and payroll as separate cash change
   const events = observeCash(state);
   assert.equal(events.length, 2);
   const sales = events.find(event => event.reason === 'Sales');
-  const payroll = events.find(event => event.reason === 'Payroll, hosting and operations');
+  const payroll = events.find(event => event.reason === 'Payroll, hosting, platform fees and operations');
   assert.ok(sales?.amount > 0);
   assert.ok(payroll?.amount < 0);
   closeTo(sales.amount, state.drev);
