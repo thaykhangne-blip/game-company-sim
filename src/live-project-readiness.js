@@ -3,6 +3,7 @@ import { ASP } from './config.js';
 import { releaseReadiness } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
+import { majorScopeDecision } from './release-scope.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -40,7 +41,7 @@ function projectTile(job, finished, released = false) {
 
 function liveProjectReadiness(state) {
   const empty = CATEGORY.map(category => ({ ...category, percent: 0,
-    status: 'No active work', count: 0, pending: 0 }));
+    status: 'No active work', count: 0, pending: 0, scopeMissing: [] }));
   const groups = Object.fromEntries(CATEGORY.map(category => [category.id, []]));
   if (state?.ph !== 3) return { tiles: empty, groups, percent: 0, pending: 0, active: 0 };
   const issues=reportedBugList(state).filter(issue=>issue.observed);
@@ -97,11 +98,18 @@ function liveProjectReadiness(state) {
       name:progress.rotation.name,category:'endgame',percent:progress.percent,
       status:progress.ready?'Ready for Release QA':'Challenge development in progress',pending:false});
   }
+  const scopeGaps=Object.fromEntries(CATEGORY.map(category => [category.id,[]]));
+  for (const plan of state.releasePlans || []) {
+    if (['published','cancelled'].includes(plan.status)) continue;
+    for (const requirement of majorScopeDecision(state,plan,releaseReadiness(state,plan)) || []) {
+      if (scopeGaps[requirement.tab]) scopeGaps[requirement.tab].push(requirement);
+    }
+  }
   const items = Object.values(groups).flat();
   const tiles = CATEGORY.map(category => {
     const entries = groups[category.id], count = entries.length;
     const pending = entries.filter(item => item.pending).length;
-    return { ...category, count, pending,
+    return { ...category, count, pending, scopeMissing:scopeGaps[category.id],
       percent: count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0,
       status: count ? count + (count === 1 ? ' item' : ' items') +
         (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work' };
@@ -139,6 +147,9 @@ function liveAttentionTabs(state) {
       add('bugfix',name+': complete selected bug fixes');
     if(readiness.majorScope?.required&&!readiness.scopeReady)
       add('releases',name+': major-version content checklist incomplete');
+    for(const requirement of majorScopeDecision(state,plan,readiness) || [])
+      add(requirement.tab,name+': '+requirement.label+' '+requirement.count+'/'+
+        requirement.minimum+' ('+requirement.remaining+' remaining)');
     if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
