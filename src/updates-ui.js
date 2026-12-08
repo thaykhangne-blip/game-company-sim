@@ -11,7 +11,7 @@ import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
 import { assignedFlagships, launchEventPlan } from './live-event-calendar.js';
-import { recurringCommissionInPlan } from './live-recurring-features.js';
+import { recurringCommissionsInPlan } from './live-recurring-features.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
@@ -51,8 +51,8 @@ function featureCards() {
       const type = recurring ? feature.updateType : 'feature';
       const template = UPDATE_TYPES[type];
       const quote = researchProductionQuote(state, type, developmentCost(state, template.cost), template.need);
-      const existing = recurring ? recurringCommissionInPlan(state, type, plan) :
-        state.updates?.find(item => item.featureId === feature.id);
+      const repeated = recurring ? recurringCommissionsInPlan(state,type,plan) : [];
+      const existing = !recurring ? state.updates?.find(item => item.featureId === feature.id) : null;
       const unlocked = canDevelopFeature(state, feature.id);
       const topicId = recurring ? requiredResearch(type) :
         featureLabReady ? requiredFeatureResearch(feature.id) : requiredResearch('feature');
@@ -61,13 +61,16 @@ function featureCards() {
         existing.ready ? 'Ready for release' : 'In development' :
         !plan ? 'Create an update first' : !unlocked ?
           'Research: ' + (needed?.name || 'Required research') :
-          state.cash < quote.cost ? 'Insufficient funds' : 'Available';
+          state.cash < quote.cost ? 'Insufficient funds' :
+          recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
+            'Available';
       const enabled = !existing && !!plan && unlocked && state.cash >= quote.cost;
       const action = existing ? '<span class="mu">' +
         (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
         '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
         (recurring ? '' : ',\'' + esc(feature.id) + '\'') + ')"' +
-        (enabled ? '' : ' disabled') + '>Develop</button>' +
+        (enabled ? '' : ' disabled') + '>' +
+        (recurring && repeated.length ? 'Develop another' : 'Develop') + '</button>' +
         (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
           'onclick="selectTrainingTab(\'research\')">Research</button>' : '');
       return '<tr data-live-feature="' + esc(feature.id) + '"' +
