@@ -119,7 +119,7 @@ test('2.x major update pauses when the final production job finishes and only on
   }
 });
 
-test('missing major-series categories flag their matching subtabs but empty/minor plans keep running',t=>{
+test('missing major-series categories flag their matching subtabs while minor plans retain package gate',t=>{
   const {state}=gameFixture(t,3);
   const empty=createUpdatePlan(state,'Empty 3.0','major','major').plan;
   assert.equal(pendingDecision(state)?.kind,'major-planning','a new x.0 must finish planning first');
