@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { helpTip } from './ui-help.js';
 import { esc } from './utils.js';
 import { playerEconomySummary, setPlayerEconomyPolicy } from './player-economy.js';
 import { PACK_TIERS, MAX_PACKS, MAX_PACK_NAME, economyPacksOf, availablePacks, configureEconomyPacks } from './economy-packs.js';
@@ -40,8 +41,7 @@ function packCards(state) {
 
 function gachaPricingCard(state) {
   return '<section class="c workspace-panel economy-gacha"><div class="workspace-header"><div>' +
-    '<h3>2. Gacha pull cost, rates and development</h3><p class="mu">Configure currency, single-pull cost, 4★ and 5★ rates, pity and featured guarantees here. ' +
-    'Each subsequent Gacha production stage is configured and tracked here too.</p></div></div>' +
+    '<h3>2. Gacha pull cost, rates and development ' + helpTip('Configure currency, pull cost, rarity rates, pity, guarantees and Gacha production stages.') + '</h3></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
     (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
