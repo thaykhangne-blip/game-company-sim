@@ -109,11 +109,12 @@ test('manual publication produces an immediate release announcement exactly once
   assert.equal(feedOrder(state).length,1);
   assert.equal(feedOrder(state)[0].autoKind,'release');
   assert.match(socialTimeline(state),/Skybound/);
-  const before=state.posts.length;
   assert.equal(recordRelease(state,{key:'manual:feature',type:'feature',name:'Skybound'}),null);
-  assert.deepEqual(advanceSocialActivity(state),[],
+  const created=advanceSocialActivity(state);
+  assert.ok(created.every(post=>post.autoKind!=='release'),
     'the daily tick cannot duplicate a release announcement');
-  assert.equal(state.posts.length,before);
+  assert.equal(state.posts.filter(post=>post.autoKind==='release').length,1);
+  assert.deepEqual(advanceSocialActivity(state),[], 'daily player discussion runs only once');
 });
 
 test('Social announcement panel refreshes in-place on the daily clock and keeps scroll', t => {
