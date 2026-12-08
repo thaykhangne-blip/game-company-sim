@@ -234,11 +234,11 @@ function validateQualityState(state) {
         if (!record(stage) || !positive(stage.need)) { valid = false; continue; }
         end += stage.need;
         if (job.prog >= end - EPSILON && !qualityJobReady({ qualityManaged: true, stages: [stage] })) {
-          // A small number of existing saves have all production work done
-          // but no final QA record. Accept only this recoverable state; the
-          // normal completion gate still requires an actual passing test.
+          // Some older completed jobs skipped a stage QA gate while advancing
+          // to the next stage. Such saves are recoverable, but release still
+          // requires every actual test to pass on the following game tick.
           const recoverable = job.releaseManaged === true &&
-            index === job.stages.length - 1 && Math.abs(job.prog - job.need) <= EPSILON &&
+            Math.abs(job.prog - job.need) <= EPSILON &&
             (stage.approved === true || stage.approved === 1) &&
             stage.qualityTest == null && job.releaseReady !== true;
           if (!recoverable) valid = false;
