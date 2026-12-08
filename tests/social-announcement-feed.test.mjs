@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { tick } from '../src/simulation.js';
-import { generatePost, automaticSocialPost, advanceSocialActivity, validSocialState } from '../src/social-model.js';
+import { generatePost, automaticSocialPost, advanceSocialActivity, validSocialState, socialPostTypeSelection } from '../src/social-model.js';
 import { feedOrder, socialTimeline } from '../src/social-timeline-ui.js';
 import { refreshSocialTimeline } from '../src/social-ui.js';
 import { load } from '../src/storage.js';
@@ -28,12 +28,46 @@ test('only hype, teasers and release announcements appear in the last 30 feed', 
   const html=socialTimeline(state);
   assert.equal((html.match(/class="x-post"/g)||[]).length,30);
   assert.match(html,/Showing 30 of the 30 most recent announcements/);
-  assert.doesNotMatch(html,/QA completed|A random review of equipment|studio-post-draft|x-left-rail|x-right-rail/);
+  assert.doesNotMatch(html,/QA completed|A random review of equipment|studio-post-draft/);
+  assert.match(html,/class="x-left-rail"/);
+  assert.match(html,/class="x-right-rail"/);
+  assert.match(html,/x-brand-mark/);
+  for (const kind of ['hype','teaser','release']) {
+    assert.match(html,new RegExp('x-post-type-tag x-post-type-'+kind));
+    assert.match(html,new RegExp('data-post-type="'+kind+'"'));
+  }
   assert.match(html,/Announcement 41/);
   assert.doesNotMatch(html,/Announcement 0</);
   assert.deepEqual(state,before,'rendering never creates posts');
   assert.equal(validSocialState(state),true);
   assert.equal(load(JSON.stringify(state)),true);
+});
+
+test('post-type tags filter only the latest 30 saved announcements', t => {
+  const { state } = gameFixture(t,3);
+  for (let index = 0; index < 36; index++) {
+    state.d = 50 + index;
+    const type = index % 3 === 0 ? 'hype' : index % 3 === 1 ? 'teaser' : 'release';
+    automaticSocialPost(state,type,'tag:'+index,'Post '+index);
+  }
+  assert.equal(feedOrder(state).length,30);
+  assert.equal(socialPostTypeSelection(state,'hype'),true);
+  const selected=feedOrder(state);
+  assert.equal(selected.length,10);
+  assert.ok(selected.every(post => post.autoKind === 'hype'));
+  assert.ok(selected.every(post => Number(post.autoKey.split(':')[1]) >= 6),
+    'the tag cannot reveal posts older than the global 30-post window');
+  const html=socialTimeline(state);
+  assert.match(html,/Showing 10 of the 30 most recent announcements · Hype/);
+  assert.match(html,/data-post-type="hype" class="active" aria-pressed="true"/);
+  assert.match(html,/onclick="setSocialPostType\('hype'\)"/);
+  assert.doesNotMatch(html,/Post 0<|Post 1</);
+  assert.equal(socialPostTypeSelection(state,'invalid'),false);
+  assert.equal(state.ui.socialPostType,'hype');
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(runtime.S.ui.socialPostType,'hype');
+  assert.equal(socialPostTypeSelection(runtime.S,'all'),true);
+  assert.equal(feedOrder(runtime.S).length,30);
 });
 
 test('game day generates contextual official teasers and release posts without duplicates', t => {

@@ -1,6 +1,7 @@
+import { ASP } from './config.js';
 import { esc } from './utils.js';
 import { profileFor } from './social-model.js';
-import { STUDIO_POST_TYPES } from './social-publicity.js';
+import { STUDIO_POST_TYPES, socialPublicityStatus } from './social-publicity.js';
 
 const count = value => Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
 const compact = value => count(value) >= 1000000 ? (count(value) / 1000000).toFixed(1) + 'M'
@@ -58,8 +59,13 @@ function postCard(post, state) {
   const showReplies = id > 0 && state.ui?.socialThreadId === id;
   const color = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
   const topic = post.topic || post.a || (post.sys ? 'studio' : 'community');
-  const officialType = post.autoKind ? { label: ({ hype:'Hype',teaser:'Teaser',release:'Release announcement' })[post.autoKind] } :
+  const officialType = post.autoKind ? { label: ({ hype:'Hype',teaser:'Teaser',release:'Release' })[post.autoKind] } :
     post.sys ? STUDIO_POST_TYPES.find(type => type.id === post.postType) : null;
+  const postTypeTag = post.autoKind ?
+    '<button type="button" class="x-post-type-tag x-post-type-' + post.autoKind +
+      '" onclick="setSocialPostType(\'' + post.autoKind + '\')" aria-label="Show ' +
+      esc(officialType.label) + ' posts">' + esc(officialType.label) + '</button>' :
+    '<span>' + esc(officialType?.label || topicLabel(topic)) + '</span>';
   const day = modern && Number.isFinite(post.day) ? 'Day ' + (post.day + 1) : 'Archived';
   const displayText = safePostText(post.t);
   const replyControl = id ? '<button type="button" class="x-action' + (showReplies ? ' x-action-selected' : '') +
@@ -105,32 +111,96 @@ function postCard(post, state) {
     '<div class="x-post-body"><div class="x-author"><b>' + esc(profile.name) + '</b>' +
     (profile.official ? '<span class="x-verified" aria-label="Official studio">✓</span>' : '') +
     '<span>@' + esc(profile.handle) + '</span><span aria-hidden="true">·</span><span>' + day + '</span></div>' +
-    '<div class="x-topic">' + esc(officialType?.label || topicLabel(topic)) + ' ' + quoted + '</div><p>' + displayText +
+    '<div class="x-topic">' + postTypeTag + '<span class="x-post-topic-label">' +
+      esc(topicLabel(topic)) + '</span>' + quoted + '</div><p>' + displayText +
     '</p>' + pollMarkup(post, id) + '<div class="x-post-actions">' + replyControl + repostControl + likeControl +
     '<span class="x-action x-action-static" aria-label="Simulated views">▥ ' +
     compact(modern ? (post.likes || 0) * 18 + (post.reposts || 0) * 5 : 0) + '</span></div>' +
     replyList + '</div></article>';
 }
 const VISIBLE_POSTS = 30;
-function feedOrder(state) {
-  return (Array.isArray(state?.posts)?state.posts:[])
-    .filter(post=>post?.socialVersion===1&&post.sys===1&&
+const POST_TYPES = [['all','All','⌂'],['hype','Hype','✦'],
+  ['teaser','Teasers','◈'],['release','Releases','↗']];
+
+function selectedPostType(state) {
+  const type = state?.ui?.socialPostType;
+  return POST_TYPES.some(([id]) => id === type) ? type : 'all';
+}
+// Apply the 30-post cap before filtering by post type. A tag cannot surface
+// older posts outside the current feed window.
+function newestAnnouncements(state) {
+  return (Array.isArray(state?.posts) ? state.posts : [])
+    .filter(post => post?.socialVersion === 1 && post.sys === 1 &&
       ['hype','teaser','release'].includes(post.autoKind))
-    .sort((a,b)=>(b.day??0)-(a.day??0)||(b.id??0)-(a.id??0))
+    .sort((a,b) => (b.day ?? 0) - (a.day ?? 0) || (b.id ?? 0) - (a.id ?? 0))
     .slice(0,VISIBLE_POSTS);
 }
+function feedOrder(state) {
+  const type = selectedPostType(state);
+  const latest = newestAnnouncements(state);
+  return type === 'all' ? latest : latest.filter(post => post.autoKind === type);
+}
 function socialTimeline(state) {
-  const posts=feedOrder(state);
-  return '<div class="x-shell x-announcement-shell" data-social-announcements="true">'+
-    '<main class="x-main x-announcement-main">'+
-    '<div class="x-timeline-head"><h3>Announcements</h3>'+
-    '<small>Automatic hype, teasers and releases · Live as the game progresses</small></div>'+
-    '<p class="x-feed-counter" aria-live="polite">Showing '+posts.length+
-    ' of the 30 most recent announcements</p>'+
-    '<div class="social-post-list x-post-list" aria-live="polite">'+
-    (posts.length?posts.map(post=>postCard(post,state)).join(''):
-      '<div class="empty-state"><h3>No announcements yet</h3>'+
-      '<p>Advance the game to see teasers, hype and release news.</p></div>')+
-    '</div></main></div>';
+  const type = selectedPostType(state);
+  const recent = newestAnnouncements(state);
+  const posts = type === 'all' ? recent : recent.filter(post => post.autoKind === type);
+  const live = state.ph === 3;
+  const satisfaction = Math.max(0,Math.min(100,Math.round(Number(state.sat)||0)));
+  const pulse = [
+    ['👥 Players',live ? compact(state.mau) : 'Pre-launch'],
+    ['♥ Satisfaction',live ? satisfaction + '%' : '—'],
+    ['📣 Publicity',Math.round(socialPublicityStatus(state).hype) + '/100'],
+    ['💬 Posts',String(recent.length)]
+  ];
+  const counts = Object.fromEntries(POST_TYPES.map(([id]) => [id,
+    id === 'all' ? recent.length : recent.filter(post => post.autoKind === id).length]));
+  const studio = { avatar: state.g?.logo || '🎮',color: state.g?.col || '#657b9a' };
+  return '<div class="x-shell x-announcement-shell" data-social-announcements="true">' +
+    '<aside class="x-left-rail" aria-label="Timeline navigation">' +
+    '<div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
+    POST_TYPES.map(([id,label,mark]) =>
+      '<button type="button" class="x-rail-link' + (type === id ? ' x-rail-active' : '') +
+        '" aria-pressed="' + (type === id) + '" onclick="setSocialPostType(\'' + id + '\')">' +
+        '<span aria-hidden="true">' + mark + '</span><span>' + label + '</span></button>').join('') +
+    '<div class="x-rail-profile">' + avatar(studio) +
+      '<div><strong>' + esc(state.g?.n || 'Your studio') +
+      '</strong><small>@official</small></div></div></aside>' +
+    '<main class="x-main x-announcement-main">' +
+    '<div class="x-timeline-head"><h3>Community feed</h3>' +
+      '<small>Official announcements · Live</small></div>' +
+    '<div class="x-topic-filters x-type-filters" role="group" aria-label="Filter posts by type">' +
+      POST_TYPES.map(([id,label]) =>
+        '<button type="button" data-post-type="' + id + '" class="' +
+          (type === id ? 'active' : '') + '" aria-pressed="' + (type === id) +
+          '" onclick="setSocialPostType(\'' + id + '\')">' + label + '</button>').join('') +
+    '</div>' +
+    '<p class="x-feed-counter" aria-live="polite">Showing ' + posts.length +
+      ' of the 30 most recent announcements' +
+      (type === 'all' ? '' : ' · ' + POST_TYPES.find(([id]) => id === type)[1]) + '</p>' +
+    '<div class="social-post-list x-post-list" aria-live="polite">' +
+      (posts.length ? posts.map(post => postCard(post,state)).join('') :
+        '<div class="empty-state"><h3>No posts in this category</h3>' +
+          '<p>New announcements appear as the game progresses.</p></div>') +
+    '</div></main>' +
+    '<aside class="x-right-rail" aria-label="Community information">' +
+      '<section class="x-side-card"><h3>Studio pulse</h3>' +
+        pulse.map(([label,value]) => '<div class="x-pulse"><span>' +
+          esc(label) + '</span><b>' + esc(value) + '</b></div>').join('') +
+      '</section>' +
+      '<section class="x-side-card"><h3>Post types</h3>' +
+        POST_TYPES.slice(1).map(([id,label]) =>
+          '<button type="button" class="x-trend x-type-trend" onclick="setSocialPostType(\'' +
+            id + '\')"><b>' + label + '</b><span>' + counts[id] +
+            ' recent</span></button>').join('') +
+      '</section>' +
+      '<section class="x-side-card"><h3>Community health</h3>' +
+        ASP.map(([key,label]) => {
+          const quality = Number.isFinite(state.q?.[key]) ?
+            Math.max(0,Math.min(100,Math.round(state.q[key] * 20))) : 0;
+          return '<div class="x-health"><span>' + esc(label) + '</span><span>' +
+            quality + '%</span><div class="x-health-bar"><i style="width:' +
+            quality + '%"></i></div></div>';
+        }).join('') +
+      '</section></aside></div>';
 }
 export { socialTimeline, safePostText, feedOrder };
