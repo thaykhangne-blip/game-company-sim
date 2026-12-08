@@ -822,8 +822,10 @@ function validReleasePlanningState(state) {
           (plan.updateKind !== 'major' || !['minor', 'major'].includes(plan.versionBump))) ||
         (plan.endgameRotationId !== undefined && (!positive(plan.endgameRotationId) ||
           endgameForPlan(state,plan)?.planId !== plan.id ||
-          !['draft','live','archived'].includes(endgameForPlan(state,plan)?.status) ||
-          plan.status !== 'published' && endgameForPlan(state,plan)?.status !== 'draft')) ||
+          !['draft','live','archived','cancelled'].includes(endgameForPlan(state,plan)?.status) ||
+          plan.status === 'cancelled' && endgameForPlan(state,plan)?.status !== 'cancelled' ||
+          plan.status === 'published' && !['live','archived'].includes(endgameForPlan(state,plan)?.status) ||
+          !['published','cancelled'].includes(plan.status) && endgameForPlan(state,plan)?.status !== 'draft')) ||
         (plan.bugFixIds!==undefined&&(!Array.isArray(plan.bugFixIds)||
           !plan.bugFixIds.every(positive)||!unique(plan.bugFixIds))) ||
         !Array.isArray(plan.contentKeys) ||
