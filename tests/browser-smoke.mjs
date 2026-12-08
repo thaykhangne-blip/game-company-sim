@@ -627,6 +627,20 @@ try {
   assert.equal(yearChart.chart, true);
   assert.equal(yearChart.report, true);
   assert.ok(yearChart.labels >= 1);
+  await evaluate('window.selectFinanceTab("analytics")');
+  const analyticsDesktop = await evaluate(`(() => {
+    const root=document.querySelector('#finance-analytics');
+    return {tab:window.runtime.S.ui.financeTab, sections:[...root.querySelectorAll('[id^=analytics-]')].map(e=>e.id),
+      empty:root.textContent.includes('No version observations yet'),
+      financeButtons:document.querySelectorAll('.finance-screen').length,
+      tableOverflows:[...root.querySelectorAll('.finance-table-scroll')].every(x=>x.scrollWidth>=x.clientWidth)};
+  })()`);
+  assert.equal(analyticsDesktop.tab,'analytics');
+  assert.deepEqual(analyticsDesktop.sections,['analytics-versions','analytics-funnel',
+    'analytics-banner-roi','analytics-drivers']);
+  assert.equal(analyticsDesktop.empty,true,'prelaunch analytics must not fabricate historical player data');
+  assert.equal(analyticsDesktop.financeButtons,1);
+  assert.equal(analyticsDesktop.tableOverflows,true);
   await evaluate('window.selectFinanceTab("overview")');
 
   // Phone-sized viewport: no horizontal page overflow; navigation stays usable.
@@ -640,6 +654,19 @@ try {
     'mobile layout must not overflow the page horizontally: ' + JSON.stringify(phone));
   assert.equal(phone.bodyOverflow, 'hidden', 'main panels scroll instead of the page');
   assert.equal(phone.tabs, 7);
+  await evaluate('window.selectTab("finance"); window.selectFinanceTab("analytics")');
+  const analyticsPhone = await evaluate(`(() => {
+    const root=document.querySelector('#finance-analytics'),funnel=root.querySelector('.analytics-funnel-grid');
+    return {bodyWidth:document.documentElement.scrollWidth,viewport:innerWidth,
+      columns:getComputedStyle(funnel).gridTemplateColumns.split(' ').length,
+      noPageOverflow:document.documentElement.scrollWidth<=innerWidth+2,
+      sections:root.querySelectorAll('.finance-analytics-section').length};
+  })()`);
+  assert.equal(analyticsPhone.noPageOverflow,true,
+    'Finance Analytics stays within the mobile page without horizontal page overflow');
+  assert.equal(analyticsPhone.sections,4);
+  assert.equal(analyticsPhone.columns,1,'the player funnel stacks on mobile');
+  await evaluate('window.selectTab("dev")');
   assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), true);
   const stickyMobile = await evaluate(stickyProbeExpression);
   checkStickyNavigation(stickyMobile, 'mobile');
