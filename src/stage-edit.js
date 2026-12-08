@@ -1,5 +1,5 @@
 import { C } from './config.js';
-import { roleCapacity } from './studio-staff.js';
+import { roleCapacity, liveUpdateRoleCapacity } from './studio-staff.js';
 
 const EPSILON = 1e-8;
 const round = value => Number(value.toFixed(8));
@@ -27,7 +27,7 @@ function quoteStageEdit(state, job, index, scopeNeed, changed) {
   if (!status.editable || !Number.isFinite(scopeNeed) || scopeNeed <= 0) return null;
   const stage = job.stages[index];
   const revision = status.approved;
-  const capacity = roleCapacity(state, stage.role);
+  const capacity = job.releaseManaged === true ? liveUpdateRoleCapacity(state, stage.role) : roleCapacity(state, stage.role);
   const reworkWeeks = revision && changed && status.started ? 1 : 0;
   // Replanning adds a full current team's weekly workload. A missing specialist
   // still adds one person's week of work, to be done once that role is staffed.
