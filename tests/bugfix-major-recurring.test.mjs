@@ -54,6 +54,7 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   const result=createUpdatePlan(state,'Crash fixes','hotfix','minor',Math.floor(state.d/7)+7);
   assert.equal(result.ok,true,result.error);
   const plan=result.plan;
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
   assert.equal(toggleReleaseBugFix(state,1,true).ok,true);
   const job=state.jobs[bugKey(1)];
   assert.ok(job&&job.roles.includes('eng'));
@@ -84,6 +85,8 @@ test('bugfix-only minor update engineers selected repairs, QA verifies, and unre
   assert.ok(!runtime.S.liveHealth.issues.some(issue=>issue.id===1));
   assert.ok(runtime.S.liveHealth.issues.some(issue=>issue.id===2));
   assert.equal(runtime.S.jobs[bugKey(1)],undefined);
+  assert.deepEqual(shortlistedBugIds(runtime.S),[],
+    'published fixes leave no stale triage candidates or packaging warnings');
   assert.equal(toggleReleaseBugFix(runtime.S,1,true).ok,false);
 });
 test('minor bugfix plans refuse event and feature production as well as arbitrary package content',t=>{
@@ -222,4 +225,14 @@ test('shortlist → Edit package → normal production progress is saved without
   assert.equal(runtime.S.jobs[bugKey(1)].prog,24);
   assert.equal(shortlistBugFix(runtime.S,1,false).ok,false,
     'unassign through Edit package before removing the shortlist');
+});
+
+test('removed or unconfirmed issues cannot leave stale shortlist warnings',t=>{
+  const {state}=gameFixture(t,3);
+  reports(state);
+  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  assert.deepEqual(shortlistedBugIds(state),[1]);
+  state.liveHealth.issues=state.liveHealth.issues.filter(issue=>issue.id!==1);
+  assert.deepEqual(shortlistedBugIds(state),[],'fixed report no longer appears as a candidate');
+  assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered reports remain unselectable');
 });
