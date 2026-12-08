@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['releases', 'Release Planner'], ['features', 'Features'],
+    ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['banners', 'Banners']
   ]);
@@ -45,7 +45,7 @@ test('Live tabs follow the release-first workflow', t => {
   }
 });
 
-test('old Development and Live tab destinations migrate to the seven-tab layout', t => {
+test('old Development and Live tab destinations migrate to current Live Operations tabs', t => {
   const { state } = gameFixture(t, 3);
   for (const [old, expected] of [
     ['live','overview'], ['updates','features'], ['banners','banners'], ['roster','roster']
@@ -56,7 +56,7 @@ test('old Development and Live tab destinations migrate to the seven-tab layout'
     assert.equal(nav.liveTab, expected);
   }
   for (const [old, expected] of [
-    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','releases']
+    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','bugfix']
   ]) {
     state.ui = { tab: 'live', devTab: 'overview', liveTab: old };
     assert.equal(normalizeNavigation().liveTab, expected);
@@ -95,6 +95,9 @@ test('Overview includes the new update creation button and live charts', t => {
   assert.equal((html.match(/class="live-dashboard-chart"/g) || []).length, 2);
   assert.match(html, /selectLiveTab\('releases'\)/);
   assert.doesNotMatch(html, /data-live-readiness=|Launch campaign history/);
+  assert.match(html, /aria-label="Combined live events and banners calendar"/);
+  assert.match(html, /data-live-calendar-week=/);
+  assert.doesNotMatch(html, /class="banner-calendar"|class="event-calendar-grid"/);
 });
 
 test('Live Operations is locked until launch and prelaunch Development is still interactive', t => {
