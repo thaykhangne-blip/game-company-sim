@@ -823,6 +823,10 @@ function saveRecoveryNotice() {
 }
 let lastMotionView = null;
 function R() {
+  const socialScroll = runtime.tab === 'social' ? {
+    main: $('#main')?.scrollTop, panel: $('#social-panel')?.scrollTop,
+    body: document.querySelector?.('#social-panel .x-main')?.scrollTop
+  } : null;
   const tableBefore = document.querySelector?.('#staff-table-scroll');
   const staffScroll = tableBefore ? { top: tableBefore.scrollTop, left: tableBefore.scrollLeft } : null;
   const previousChartBars = captureChartMotion($('#main'));
@@ -889,6 +893,12 @@ function R() {
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
+  if (socialScroll) {
+    if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;
+    const panel = $('#social-panel'), body = document.querySelector?.('#social-panel .x-main');
+    if (panel && Number.isFinite(socialScroll.panel)) panel.scrollTop = socialScroll.panel;
+    if (body && Number.isFinite(socialScroll.body)) body.scrollTop = socialScroll.body;
+  }
   const tableAfter = document.querySelector?.('#staff-table-scroll');
   if (staffScroll && tableAfter) {
     tableAfter.scrollTop = staffScroll.top;

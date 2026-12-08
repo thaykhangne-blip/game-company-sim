@@ -402,3 +402,17 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
   .x-poll{padding:11px}
 }
 @media(prefers-reduced-motion:reduce){.x-post,.x-feed-tabs button{transition:none}}
+
+/* A single, readable announcement feed replaces the old three-column layout. */
+.x-shell.x-announcement-shell{display:block;max-width:820px;min-height:0;margin:0 auto 16px;border-radius:16px}
+.x-announcement-main{width:100%;min-width:0}
+.x-announcement-main .x-timeline-head{padding:20px 22px 14px}
+.x-announcement-main .x-timeline-head h3{font-size:20px}
+.x-announcement-main .x-feed-counter{padding:11px 22px}
+.x-announcement-main .x-post{padding:16px 20px}
+.x-announcement-main .x-post:last-child{border-bottom:0}
+@media(max-width:540px){
+  .x-shell.x-announcement-shell{display:block;min-height:0}
+  .x-announcement-main .x-timeline-head{padding:16px}
+  .x-announcement-main .x-post{padding:14px 12px}
+}
