@@ -6,7 +6,7 @@ import { migrateStaffState } from '../src/studio-staff.js';
 import { live } from '../src/simulation.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   validReleasePlanningState } from '../src/release-planning.js';
-import { gameWeek, recommendedUpdateWeeks, releasePolish, polishSalesEffect } from '../src/update-timing.js';
+import { gameWeek, recommendedUpdateWeeks, assessUpdateDeadline, releasePolish, polishSalesEffect } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { load } from '../src/storage.js';
 
@@ -42,6 +42,39 @@ test('staff size and skill lower the recommended release duration, never below s
   const skilled = recommendedUpdateWeeks(state,'major');
   assert.ok(skilled <= bigger, 'higher skill should never slow the recommended deadline');
   assert.ok(skilled >= 6);
+});
+
+test('balanced deadline suggestion evaluates queue, capacity, cash runway and market timing without mutating state', t => {
+  const { state }=gameFixture(t,3);
+  delete state.staff;
+  state.st={des:1,art:1,eng:1,cm:1};
+  state.cash=1000000;
+  const before=JSON.stringify(state);
+  const baseline=assessUpdateDeadline(state,'major');
+  assert.equal(JSON.stringify(state),before,'suggestion is a read-only forecast');
+  assert.ok(baseline.weeks>=6 && baseline.weeks<=52);
+  assert.ok(baseline.weeks>=baseline.productionWeeks,
+    'balanced recommendation should not sacrifice the required production capacity');
+  assert.ok(baseline.weeks<52,'balanced recommendation should not simply select the longest possible date');
+  const early=releasePolish(state,{updateKind:'major',createdWeek:gameWeek(state),targetWeek:gameWeek(state)+6});
+  const recommended=releasePolish(state,{updateKind:'major',createdWeek:gameWeek(state),targetWeek:baseline.releaseWeek});
+  assert.ok(recommended.score>early.score);
+  assert.ok(recommended.satisfaction>early.satisfaction);
+  assert.ok(recommended.salesMultiplier>early.salesMultiplier);
+
+  state.jobs['a:tech']={need:240,prog:0,roles:['eng'],lb:'Unrelated backend project'};
+  const busy=assessUpdateDeadline(state,'major');
+  assert.ok(busy.productionWeeks>baseline.productionWeeks,'an unrelated active job consumes engineering capacity');
+  assert.ok(busy.weeks>baseline.weeks,'queueing work should extend a safe recommendation');
+  state.jobs={};
+  state.cash=0;
+  state.drev=0;
+  state.mau=0;
+  state.sat=20;
+  const urgent=assessUpdateDeadline(state,'major');
+  assert.ok(urgent.economy.urgency>baseline.economy.urgency);
+  assert.ok(urgent.weeks<=baseline.weeks,
+    'a cash-constrained, dissatisfied audience values earlier updates more strongly');
 });
 
 test('shorter deadlines give significantly lower polish, negative satisfaction and sales', t => {
