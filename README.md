@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.10.3-7658ed)
+![Version](https://img.shields.io/badge/version-v0.10.4-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.10.3** |
+| **Application version** | **v0.10.4** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.3).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.10.4).
 
 ## Features
 
@@ -31,7 +31,8 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases.
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
-- **Live content:** commission repeatable Quality patches and Story chapters directly from the grouped Features catalog; other features are one-time. Schedule live events and run promotions.
+- **Live content:** commission repeatable Quality patches and Story chapters from the grouped Features catalog; other features remain one-time. Schedule live events and run promotions.
+- **In-game shop:** discount original Development packs after launch; create and edit new Live packs containing currency, upgrade items, bonus tickets, outfit vouchers, and released characters or weapons. Extras go to simulated players only when a pack is purchased.
 - **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
 
 ## Play locally
