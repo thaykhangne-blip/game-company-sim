@@ -191,11 +191,11 @@ function quote(type, value) {
   };
 }
 
-test('a new studio starts with $10 million while importing an existing game preserves its balance', t => {
+test('a new studio starts with $2.5 million while importing an existing game preserves its balance', t => {
   surfaces(t);
   init();
-  assert.equal(C.cash, 10000000);
-  assert.equal(runtime.S.cash, 10000000);
+  assert.equal(C.cash, 2500000);
+  assert.equal(runtime.S.cash, 2500000);
   const existing = structuredClone(runtime.S);
   existing.cash = 432100;
   existing.g = { n: 'Existing studio', logo: '⭐', col: '#7c5cff', genre: 'Fantasy RPG', mon: 1 };
@@ -216,7 +216,7 @@ test('creating a game from an older empty save grants the new starting fund thro
   mc(0);
   assert.equal(runtime.S.g.n, 'New funded studio');
   assert.equal(runtime.S.g.mon, 1, 'new games use the neutral base monetization policy');
-  assert.equal(runtime.S.cash, 10000000);
+  assert.equal(runtime.S.cash, 2500000);
 });
 
 for (const type of ['4c', '5w']) test(`${type} draft exposes accessible reroll controls for each applicable field`, t => {

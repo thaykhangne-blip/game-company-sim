@@ -7,7 +7,7 @@ import {stagedJob,currentStage,prodDone} from '../src/development.js';
 import {work} from '../src/simulation.js';
 import {save,load} from '../src/storage.js';
 import {commission} from '../src/roster.js';
-test('module graph initializes and save round trips',()=>{init();assert.equal(runtime.S.cash,10_000_000);save();runtime.S.cash=0;assert.equal(load(),true);assert.equal(runtime.S.cash,10_000_000);});
+test('module graph initializes and save round trips',()=>{init();assert.equal(runtime.S.cash,C.cash);save();runtime.S.cash=0;assert.equal(load(),true);assert.equal(runtime.S.cash,C.cash);});
 test('stage approval gates production',()=>{init();runtime.S.ph=1;runtime.S.st.des=1;const j=stagedJob('gameplay',20,'Gameplay');runtime.S.jobs['a:gameplay']=j;work();assert.equal(j.prog,0);currentStage(j).stage.approved=true;work();assert.ok(j.prog>0);assert.equal(prodDone(),false);});
 
 function rosterForm(t, element) {
