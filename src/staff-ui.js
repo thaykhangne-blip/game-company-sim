@@ -31,7 +31,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<div class="staff-help-inline">Team capacity ' + helpTip('Core production starts at 4 work points per week; each skill level adds 15%. Live update sprints gain 2.8× baseline speed, team synergy and skill bonuses. Training halves output during two weekly cycles. Server costs are separate.') + '</div>' + notices(state) + '</section>';
+    '<div class="staff-help-inline">Team capacity ' + helpTip('Core production starts at 4 work points per week; each skill level adds 15%. Live update sprints gain 2.8× baseline speed, team synergy and skill bonuses. Training halves output during two weekly cycles. Starting late in the week means fewer calendar days. Server costs are separate.') + '</div>' + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
