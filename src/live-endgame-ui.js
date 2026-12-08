@@ -10,7 +10,7 @@ import { R, hud } from './ui.js';
 
 const choice = (options,value) => options.map(([id,label]) => '<option value="' + id + '"' +
   (id === value ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
-const setting = (label,field,html) => '<label class="endgame-setting"><span>' + label +
+const setting = (label,html) => '<label class="endgame-setting"><span>' + label +
   '</span>' + html + '</label>';
 const select = (id,field,options,value,locked) => '<select data-endgame-field="' + field +
   '" onchange="changeEndgameMode(\'' + id + '\',\'' + field + '\',this.value)"' +
@@ -68,6 +68,7 @@ function endgameScreen(state=runtime.S) {
     (prediction.satisfactionDelta > 0 ? '+' : '') + prediction.satisfactionDelta.toFixed(2) +
     '</strong></div></div>' +
     '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty, scoring objectives, enemy affixes or reward generosity to match player feedback.</p></section>';
+  const message = state.ui?.endgameMessage ? '<p class="mu" role="status">' + esc(state.ui.endgameMessage) + '</p>' : '';
   const planning = '<section class="c endgame-planning"><div class="workspace-header"><div><h3>Version rotation</h3>' +
     '<p class="mu">Content refresh is optional for every version. If skipped, the last published rotation stays live.</p>' +
     '</div><span class="research-status">' + (plan ? 'Update #' + plan.id : 'No active update') + '</span></div>' +
@@ -97,7 +98,7 @@ function endgameScreen(state=runtime.S) {
     '<div class="endgame-mode-grid">' + current.modes.map(mode=>modeCard(state,mode,editable,rotation?.id)).join('') +
     '</div>' + modePicker + '</section>' : '';
   const history = (state.endgame?.history || []).slice(-8).reverse();
-  return '<div class="endgame-workspace">' + overview + planning + rotationUi +
+  return '<div class="endgame-workspace">' + message + overview + planning + rotationUi +
     (history.length ? '<section class="c"><h3>Recent cycle feedback</h3><div class="release-plan-content-list">' +
       history.map(entry=>'<div class="release-plan-item"><b>Day ' + entry.day + '</b> · ' +
         entry.clearRate + '% clear rate · ' + entry.participation.toLocaleString() +
