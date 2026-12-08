@@ -3,11 +3,12 @@ import { esc, $f, n } from './utils.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
-import { activeBanners } from './banners.js';
+import { activeBanners, bannerState } from './banners.js';
+import { currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
-import { bannerScreen, bannerCalendarScreen } from './banner-ui.js';
+import { bannerScreen } from './banner-ui.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
@@ -86,6 +87,63 @@ function historyChart(state, field, label, format) {
     ' for the previous ' + history.length + ' weeks">' + bars + '</div></div>';
 }
 
+// The Overview is the live-service calendar, combining current/published
+// activity across versions. The dedicated tabs remain scoped to the update
+// currently being planned; unfinished future commissions never appear here.
+function liveOverviewCalendar(state) {
+  const now = currentWeek(state);
+  const weekNumbers = Array.from({ length: 8 }, (_, index) => now + index);
+  const events = eventRows(state).flatMap(row => {
+    if (row.plan.status !== 'published' || !row.update.done) return [];
+    const start = eventSchedule(state,row.update.id).start;
+    if (!Number.isSafeInteger(start) || start + row.duration <= now) return [];
+    return [{ name: row.update.name, start, end: start + row.duration,
+      kind: row.category === 'flagship' ? 'Flagship event' : 'Event' }];
+  });
+  const banners = (state.bans || []).flatMap(banner => {
+    const owner = (state.releasePlans || []).find(plan =>
+      plan.id === (banner.releasePlanId || banner.planningPlanId));
+    if (owner && owner.status !== 'published') return [];
+    if (!['active','scheduled'].includes(bannerState(state,banner))) return [];
+    return [{ name: banner.name || 'Banner #' + banner.id, start: banner.s,
+      end: banner.w == null ? Infinity : banner.s + banner.w,
+      kind: banner.kind === 'standard' ? 'Standard banner' : 'Banner' }];
+  });
+  const chips = (rows,week,type) => {
+    const active = rows.filter(row => row.start <= week && week < row.end);
+    return '<div class="live-calendar-lane" data-live-lane="' + type + '">' +
+      '<small class="live-calendar-lane-label">' + (type === 'events' ? 'EVENTS' : 'BANNERS') +
+      '</small>' + (active.length ? active.slice(0,3).map(row =>
+        '<div class="live-calendar-chip live-calendar-chip-' + type +
+        '" title="' + esc(row.name + ' · ' + row.kind) + '">' +
+        '<b>' + esc(row.name) + '</b><small>' + esc(row.kind) +
+        (row.start === week ? ' · Starts' : '') + '</small></div>').join('') +
+        (active.length > 3 ? '<small class="mu">+' + (active.length - 3) +
+        ' more</small>' : '') : '<small class="mu live-calendar-none">—</small>') +
+      '</div>';
+  };
+  return '<section class="c live-overview-calendar" aria-label="Combined live events and banners calendar">' +
+    '<div class="workspace-header"><div><h3>Live calendar</h3>' +
+    '<p class="mu">Current and upcoming events and banners across published versions · ' +
+    'Week ' + now + '–' + (now+7) + '</p></div>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\\'events\\')">' +
+    'Plan Events</button><button class="bt" onclick="selectLiveTab(\\'banners\\')">' +
+    'Plan Banners</button></div></div>' +
+    '<div class="live-calendar-summary"><span><b>' + events.length +
+    '</b> current/upcoming events</span><span><b>' + banners.length +
+    '</b> current/upcoming banners</span></div>' +
+    '<div class="live-calendar-scroll" tabindex="0" aria-label="Scroll to see eight weeks of live events and banners">' +
+    '<div class="live-calendar-grid" role="list">' + weekNumbers.map(week =>
+      '<div class="live-calendar-week' + (week === now ? ' is-current' : '') +
+      '" role="listitem" data-live-calendar-week="' + week + '">' +
+      '<div class="live-calendar-week-heading"><strong>Week ' + week + '</strong>' +
+      (week === now ? '<small>Current</small>' : '') + '</div>' +
+      chips(events,week,'events') + chips(banners,week,'banners') + '</div>').join('') +
+    '</div></div>' +
+    '<p class="mu live-calendar-footnote">Only released events and live or scheduled banners appear here. ' +
+    'Use the Events or Banners tab to plan the current update.</p></section>';
+}
+
 function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state),
     lifecycle = liveOperationsPressure(state);
@@ -116,8 +174,7 @@ function liveOverview(state) {
         metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
-    '<div class="live-overview-calendars" aria-label="Live release calendars">' +
-    eventCalendarScreen(state, 'overview') + bannerCalendarScreen(state) + '</div>' +
+    liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
     '<p class="mu">Your last 12 weeks.</p></div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
