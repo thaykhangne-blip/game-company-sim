@@ -42,7 +42,7 @@ test('staleness pressure begins after six weeks and grows much more slowly', t =
   assert.ok(livePressure(state).stalePenalty <= 10, 'long-term stale pressure remains bounded');
 });
 
-test('every published update resets protection, including a cosmetic-only Release Planner bundle', t => {
+test('small publications retain their history but cannot indefinitely refresh content grace', t => {
   const { state } = gameFixture(t, 3);
   state.d = 112;
   state.sat = 81;
@@ -51,16 +51,46 @@ test('every published update resets protection, including a cosmetic-only Releas
   const first = recordRelease(state, { key: 'plan:7', type: 'cosmetic', planId: 7,
     contentKeys: ['u:7'], researchPoints: 0, name: 'Cosmetic update' });
   assert.ok(first);
-  assert.equal(freshness(state).days, 0, 'a published cosmetic bundle counts as an update');
-  state.d += 41;
-  assert.equal(satisfactionAfterRelease(state, 10), 81);
-  state.d += 2;
-  assert.ok(satisfactionAfterRelease(state, 10) < 81);
+  assert.equal(freshness(state).days, 0, 'cosmetic bundle is a real publication');
+  assert.equal(freshness(state).substantialDays, 112,
+    'one cosmetic does not replace weeks of meaningful playable content');
+  state.d += 4;
+  assert.ok(satisfactionAfterRelease(state, 10) < 81,
+    'minor releases cannot freeze satisfaction after the launch grace expires');
   const second = recordRelease(state, { key: 'plan:8', type: 'patch', planId: 8,
     contentKeys: ['u:8'], researchPoints: 10, name: 'Hotfix' });
   assert.ok(second);
   assert.equal(freshness(state).days, 0);
-  assert.equal(satisfactionAfterRelease(state, 0), 81, 'a new publication begins a fresh grace window');
+  assert.ok(freshness(state).overdue>0,'hotfix relief must not clear existing staleness');
+  assert.ok(satisfactionAfterRelease(state, 0) < 81);
+  const substantial = recordRelease(state, { key: 'plan:9', type: 'feature', planId: 9,
+    contentKeys: ['u:9','u:10','u:11'], researchPoints: 30, name: 'Feature expansion' });
+  assert.ok(substantial);
+  assert.equal(freshness(state).substantialDays, 0);
+  assert.equal(satisfactionAfterRelease(state, 0), 81,
+    'three distinct released content items renew the full grace');
+});
+
+test('repeated hotfixes do not hold player satisfaction forever', t => {
+  const { state } = gameFixture(t,3);
+  state.d=70;
+  state.sat=88;
+  state.releases=[{id:1,key:'launch',type:'launch',day:70,version:'1.0.0'}];
+  for(let week=1;week<=25;week++){
+    state.d=70+7*week;
+    state.releases.push({id:week+1,key:'patch:'+week,type:'patch',
+      day:state.d,version:'1.0.'+week,contentKeys:['u:'+week]});
+    const next=satisfactionAfterRelease(state,10);
+    if(week<=6)assert.equal(next,state.sat,'launch grace still lasts six weeks');
+    else {
+      assert.ok(next<state.sat,'hotfix spam cannot stop post-grace feedback');
+      state.sat=next;
+    }
+  }
+  assert.ok(state.sat<86,'steady negative feedback eventually lowers sentiment');
+  assert.ok(freshness(state).days===0,'hotfixes are still recorded as publications');
+  assert.ok(freshness(state).substantialDays>6*7,
+    'content drought measures substantial content rather than patch timestamps');
 });
 
 test('passive satisfaction changes are slower, but positive feedback can still improve sentiment', () => {
