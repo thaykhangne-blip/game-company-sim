@@ -236,3 +236,15 @@ test('removed or unconfirmed issues cannot leave stale shortlist warnings',t=>{
   assert.deepEqual(shortlistedBugIds(state),[],'fixed report no longer appears as a candidate');
   assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered reports remain unselectable');
 });
+
+test('Bug Fixing routes major 2.0 plans through mandatory checkpoints before Edit package',t=>{
+  const {state}=gameFixture(t,3);
+  reports(state);
+  const plan=createUpdatePlan(state,'Next era','major','major',Math.floor(state.d/7)+8);
+  assert.equal(plan.ok,true,plan.error);
+  state.ui.liveTab='bugfix';
+  const html=liveScreen();
+  assert.match(html,/Finish release checkpoints/);
+  assert.match(html,/selectLiveTab\('releases'\)/);
+  assert.doesNotMatch(html,/onclick="openReleasePlanEditor\(1\)"/);
+});
