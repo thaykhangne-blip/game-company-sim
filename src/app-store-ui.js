@@ -63,6 +63,14 @@ function latestUpdate(state) {
     (notes.length ? '<ul>' + notes.map(note => '<li>' + esc(note) + '</li>').join('') + '</ul>' :
       '<p class="store-empty-note">New improvements and additional content.</p>') + '</div>';
 }
+const STORE_REVIEW_PAGE_SIZE = 8;
+const validReviews = state => (Array.isArray(state?.reviews) ? state.reviews : []).filter(review =>
+  review && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
+const reviewCount = state => {
+  const count = state?.ui?.storeReviewVisible;
+  return Number.isSafeInteger(count) && count >= STORE_REVIEW_PAGE_SIZE ?
+    count : STORE_REVIEW_PAGE_SIZE;
+};
 function reviewCards(state, reviews) {
   const sort = state.ui?.storeReviewSort === 'highest' || state.ui?.storeReviewSort === 'lowest'
     ? state.ui.storeReviewSort : 'recent';
@@ -71,28 +79,59 @@ function reviewCards(state, reviews) {
     if (sort === 'lowest') return a.review.rating - b.review.rating || b.review.day - a.review.day || a.index - b.index;
     return finite(b.review.day) - finite(a.review.day) || b.index - a.index;
   }).map(entry => entry.review);
+  const visible = Math.min(sorted.length, reviewCount(state));
   const select = '<div class="store-review-sort" role="group" aria-label="Sort player reviews">' +
     [['recent', 'Most recent'], ['highest', 'Highest rated'], ['lowest', 'Lowest rated']].map(([key, label]) =>
       '<button type="button" class="' + (sort === key ? 'selected' : '') +
       '" aria-pressed="' + (sort === key) + '" onclick="setStoreReviewSort(\'' + key +
       '\')">' + label + '</button>').join('') + '</div>';
-  const items = sorted.map(review => {
+  const items = sorted.slice(0, visible).map(review => {
     const week = Math.max(1, amount(review.week) || Math.floor(amount(review.day) / 7) + 1);
-    return '<article class="store-review-card review-card"><div class="store-review-card-header"><div><h4>' +
-      esc(reviewHeadline(review)) + '</h4>' + stars(review.rating) +
-      '</div><span>Week ' + week + '</span></div><p>' + esc(review.text) + '</p>' +
-      '<div class="review-meta"><span>by ' + esc(review.author || 'player') + '</span><span>Version ' +
-      esc(review.version || 'Unrecorded') + '</span><span>Simulated review</span></div></article>';
+    const author = review.author || 'player';
+    const mood = review.rating >= 4 ? 'positive' : review.rating === 3 ? 'mixed' : 'negative';
+    return '<article class="store-review-card review-card store-review-' + mood +
+      '" data-store-review-id="' + amount(review.id) + '">' +
+      '<div class="store-review-card-header"><div class="store-review-person">' +
+      '<span class="store-review-avatar" aria-hidden="true">' +
+      esc(author.trim().charAt(0).toUpperCase() || '?') + '</span>' +
+      '<div><strong>' + esc(author) + '</strong><small>Week ' + week + ' · Version ' +
+      esc(review.version || 'Unrecorded') + '</small></div></div>' +
+      stars(review.rating) + '</div>' +
+      '<h4>' + esc(reviewHeadline(review)) + '</h4><p>' + esc(review.text) + '</p>' +
+      '<div class="review-meta"><span>Simulated player review</span></div></article>';
   }).join('');
   const empty = state.ph === 3
     ? '<div class="empty-state"><h3>Waiting for player reviews</h3><p>Ratings appear when players experience new releases and as the live game progresses.</p></div>'
     : '<div class="empty-state"><h3>Not rated yet</h3><p>Launch your game to collect player ratings and reviews.</p></div>';
-  return select + '<div class="review-list store-review-grid">' + (items || empty) + '</div>';
+  const more = sorted.length > visible ? Math.min(STORE_REVIEW_PAGE_SIZE, sorted.length - visible) : 0;
+  const footer = sorted.length > STORE_REVIEW_PAGE_SIZE ?
+    '<div class="store-review-footer"><span aria-live="polite">Showing ' + visible +
+      ' of ' + sorted.length + ' reviews</span><div class="store-review-footer-actions">' +
+      (more ? '<button type="button" class="store-review-more" data-store-more="true" ' +
+        'onclick="showMoreStoreReviews()">See more (' + more + ')</button>' : '') +
+      (visible > STORE_REVIEW_PAGE_SIZE ?
+        '<button type="button" class="store-review-less" onclick="showLessStoreReviews()">' +
+        'Show less</button>' : '') +
+      '</div></div>' : '';
+  return select + '<div class="review-list store-review-grid" id="store-review-list">' +
+    (items || empty) + '</div>' + footer;
+}
+function showMoreReviews(state) {
+  if (!state?.ui || !Array.isArray(state.reviews) || state.ui.socialTab !== 'reviews') return false;
+  const total = validReviews(state).length;
+  const current = reviewCount(state);
+  if (current >= total) return false;
+  state.ui.storeReviewVisible = Math.min(total, current + STORE_REVIEW_PAGE_SIZE);
+  return true;
+}
+function showLessReviews(state) {
+  if (!state?.ui || reviewCount(state) <= STORE_REVIEW_PAGE_SIZE) return false;
+  state.ui.storeReviewVisible = STORE_REVIEW_PAGE_SIZE;
+  return true;
 }
 function storePage(state) {
   const game = state.g || {};
-  const reviews = (Array.isArray(state.reviews) ? state.reviews : []).filter(item =>
-    item && Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5);
+  const reviews = validReviews(state);
   const total = reviews.length;
   const average = total ? reviews.reduce((sum, review) => sum + review.rating, 0) / total : 0;
   const current = currentGameVersion(state);
@@ -146,6 +185,7 @@ function storePage(state) {
 function setReviewSort(state, value) {
   if (!state?.ui || !['recent', 'highest', 'lowest'].includes(value)) return false;
   state.ui.storeReviewSort = value;
+  state.ui.storeReviewVisible = STORE_REVIEW_PAGE_SIZE;
   return true;
 }
-export { storePage, setReviewSort };
+export { storePage, setReviewSort, showMoreReviews, showLessReviews, STORE_REVIEW_PAGE_SIZE };

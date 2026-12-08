@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { socialScreen } from '../src/social-ui.js';
 import { socialTimeline, safePostText } from '../src/social-timeline-ui.js';
-import { storePage, setReviewSort } from '../src/app-store-ui.js';
+import { storePage, setReviewSort, showMoreReviews, showLessReviews, STORE_REVIEW_PAGE_SIZE } from '../src/app-store-ui.js';
 import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_REPLIES } from '../src/social-database.js';
 import { generatePost, generateWeeklyConversation, automaticSocialPost, reactToPost, toggleSocialReplies,
   socialFeedSelection, migrateSocialState, validSocialState } from '../src/social-model.js';
@@ -132,4 +132,54 @@ test('generated player posts are limited and cannot exceed saved feed capacity',
   assert.equal(new Set(state.posts.map(post => post.id)).size, state.posts.length);
   assert.equal(validSocialState(state), true);
   assert.equal(state.socialPostId, 125);
+});
+
+test('App Store starts with eight comments and reveals more in batches without changing ratings',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='reviews';
+  state.reviews=Array.from({length:23},(_,index)=>({
+    id:index+1,author:'player'+index,rating:index%5+1,
+    day:index+10,week:Math.floor((index+10)/7)+1,version:'1.0.0',
+    text:'Review '+index+' is personal and different.'
+  }));
+  const original=structuredClone(state.reviews), ratings=storePage(state).match(/23 saved reviews/);
+  assert.ok(ratings,'all review ratings remain in the summary');
+  const countCards=()=> (storePage(state).match(/class="store-review-card review-card/g)||[]).length;
+  assert.equal(STORE_REVIEW_PAGE_SIZE,8);
+  assert.equal(countCards(),8);
+  assert.match(storePage(state),/Showing 8 of 23 reviews/);
+  assert.match(storePage(state),/data-store-more="true" onclick="showMoreStoreReviews\(\)">See more \(8\)/);
+  assert.match(storePage(state),/store-review-positive/);
+  assert.match(storePage(state),/store-review-mixed/);
+  assert.match(storePage(state),/store-review-negative/);
+  assert.equal(showMoreReviews(state),true);
+  assert.equal(countCards(),16);
+  assert.match(storePage(state),/Showing 16 of 23 reviews/);
+  assert.match(storePage(state),/Show less/);
+  assert.equal(showMoreReviews(state),true);
+  assert.equal(countCards(),23);
+  assert.doesNotMatch(storePage(state),/See more \(/);
+  assert.equal(showMoreReviews(state),false,'cannot paginate past the total');
+  assert.equal(showLessReviews(state),true);
+  assert.equal(countCards(),8);
+  assert.equal(showLessReviews(state),false);
+  assert.equal(showMoreReviews(state),true);
+  assert.equal(setReviewSort(state,'lowest'),true);
+  assert.equal(countCards(),8,'changing sort returns to first page');
+  assert.match(storePage(state),/id="store-review-list"/);
+  assert.deepEqual(state.reviews,original,'no reviews or ratings are modified by paging');
+  assert.equal(load(JSON.stringify(state)),true,'visible count survives a valid save');
+  assert.equal(runtime.S.ui.storeReviewVisible,8);
+});
+
+test('App Store shows fewer than eight reviews without an unnecessary See more control',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='reviews';
+  state.reviews=[{id:1,author:'Sarah',rating:5,day:10,version:'1.0.0',text:'Love the update'}];
+  assert.equal((storePage(state).match(/class="store-review-card review-card/g)||[]).length,1);
+  assert.doesNotMatch(storePage(state),/store-review-footer/);
+  assert.equal(showMoreReviews(state),false);
+  state.reviews=[];
+  assert.match(storePage(state),/Waiting for player reviews/);
+  assert.doesNotMatch(storePage(state),/See more/);
 });
