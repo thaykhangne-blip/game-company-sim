@@ -33,10 +33,14 @@ import { validEndgameState, migrateEndgame } from './live-endgame.js';
 const SAVE_KEY = 'gachaTycoon080';
 const BACKUP_KEY = 'gachaTycoon080:previous';
 const RECOVERY_KEY = 'gachaTycoon080:unreadable';
-function readSaved(key) {
-  try { return localStorage.getItem(key); }
-  catch { return null; }
+// Do not confuse blocked browser storage with an empty origin. A read error
+// must stop startup/autosave rather than allowing an empty game to overwrite
+// the inaccessible original when storage access returns.
+function readStored(key) {
+  try { return { text: localStorage.getItem(key), failed: false }; }
+  catch { return { text: null, failed: true }; }
 }
+function readSaved(key) { return readStored(key).text; }
 function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
 function storedSaveText(kind = 'current') {
   return readSaved(kind === 'backup' ? BACKUP_KEY :
@@ -164,23 +168,37 @@ function save(options = {}) {
   // A failed startup import is not a new-game decision. R() and pagehide may
   // call save immediately, so they must never replace an unreadable old save.
   if (runtime.saveProtection && options?.replace !== true) return false;
-  const json = JSON.stringify(runtime.S);
+  let json;
   try {
+    json = JSON.stringify(runtime.S);
+    if (typeof json !== 'string') return false;
     const previous = localStorage.getItem(SAVE_KEY);
-    if (previous && previous !== json) {
-      if (runtime.saveProtection) {
-        // Explicit restoration/import/reset: archive the original bytes first.
-        // If the browser cannot store the archive, do not destroy those bytes.
+    if (previous !== null && previous !== json) {
+      if (runtime.saveProtection || options?.replace === true) {
+        // Replacing a save on purpose (backup restore or import) must archive
+        // the previous primary before doing anything destructive. Never
+        // discard the last playable primary on an archive/quota failure.
         localStorage.setItem(RECOVERY_KEY, previous);
       } else {
-        // Keep the previous complete state for recovery from a future bad save.
-        // Backup failures must not prevent an otherwise valid ongoing save.
+        // Do not rotate a corrupted primary over the last good backup, or
+        // silently "repair" the primary using unrelated in-memory data.
+        let valid = false;
+        try { valid = validCoreState(JSON.parse(previous)); } catch {}
+        if (!valid) {
+          runtime.saveProtection = { kind: 'unreadable' };
+          runtime.mem = json;
+          return false;
+        }
+        // A backup failure may allow a normal save to proceed, but never
+        // changes an existing good backup. Primary failure also leaves the
+        // previous primary and backup intact.
         try { localStorage.setItem(BACKUP_KEY, previous); } catch {}
       }
     }
     localStorage.setItem(SAVE_KEY, json);
+    if (localStorage.getItem(SAVE_KEY) !== json) throw new Error('Primary save verification failed.');
   } catch {
-    runtime.mem = json;
+    runtime.mem = json || null;
     return false;
   }
   runtime.mem = null;
@@ -193,8 +211,13 @@ function save(options = {}) {
 // Do not use this for startup, autosave, or an implicit new-game creation.
 function saveResetGame() {
   if (!runtime.S) return false;
-  const oldPrimary = readSaved(SAVE_KEY);
-  const oldBackup = readSaved(BACKUP_KEY);
+  const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
+  // Never proceed with a destructive reset when storage could not be read.
+  if (primary.failed || backup.failed) {
+    runtime.saveProtection = runtime.saveProtection || { kind: 'storage' };
+    return false;
+  }
+  const oldPrimary = primary.text, oldBackup = backup.text;
   const oldProtection = runtime.saveProtection;
   let json;
   try {
@@ -226,15 +249,23 @@ function saveResetGame() {
 // autosave is loaded read-only until the user explicitly accepts restoration.
 function startupLoad() {
   runtime.saveProtection = null;
-  if (runtime.mem && load(runtime.mem)) return true;
-  const primary = readSaved(SAVE_KEY);
-  if (primary && load(primary)) return true;
-  const backup = readSaved(BACKUP_KEY);
-  if (backup && load(backup)) {
+  const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
+  if (primary.failed || backup.failed) {
+    runtime.saveProtection = { kind: 'storage' };
+    return false;
+  }
+  // On an existing origin, disk wins over any temporary unsaved memory.
+  // An unreadable primary is NEVER rescued implicitly by a pending mem save.
+  if (primary.text !== null && load(primary.text)) return true;
+  if (backup.text !== null && load(backup.text)) {
     runtime.saveProtection = { kind: 'backup' };
     return true;
   }
-  if (primary || backup) runtime.saveProtection = { kind: 'unreadable' };
+  if (primary.text !== null || backup.text !== null) {
+    runtime.saveProtection = { kind: 'unreadable' };
+    return false;
+  }
+  if (runtime.mem && load(runtime.mem)) return true;
   return false;
 }
 function loadSavedBackup() {
@@ -281,6 +312,9 @@ function load(json) {
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
     }
     normalizeNavigation(state);
+    // Validate both ends of migration. An old-but-valid envelope must not
+    // become a malformed current save because of partial optional fields.
+    if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
     return true;
   } catch {
     runtime.S = previous;
