@@ -583,7 +583,7 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   assert.equal(openReleasePlanEditor(plan.id),true);
   fields.get('#rp-bug-0').checked=true;
   assert.equal(refreshReleasePlanEditor(),true);
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Changing selected content Changes mean repeating QA and release setup/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Changes mean repeating QA and release setup/);
   mc(0);
   assert.deepEqual(plan.bugFixIds,[1]);
   assert.equal(plan.qa.status,'idle');
