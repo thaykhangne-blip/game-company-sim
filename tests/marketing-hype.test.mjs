@@ -12,6 +12,7 @@ import { MARKETING_ACTIVITIES, initialMarketingActivities, marketingActivitiesSt
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
 import { load } from '../src/storage.js';
+import { live } from '../src/simulation.js';
 
 test('marketing is accessible in Development throughout prelaunch and Live Operations after launch', t => {
   const { state } = gameFixture(t, 0);
@@ -116,4 +117,25 @@ test('active marketing campaigns and hype survive save/load; older saves migrate
   assert.deepEqual(runtime.S.marketingActivities, initialMarketingActivities());
   assert.equal(marketingHype(runtime.S), earned, 'legacy Social hype is retained');
   assert.equal(runtime.S.cash, cost, 'migration never recharges campaigns');
+});
+
+test('hype affects genuine live revenue and player acquisition without creating free cash', t => {
+  const { state } = gameFixture(t, 3);
+  state.d = 70;
+  const low = structuredClone(state), high = structuredClone(state);
+  low.socialPublicity.hype = 0;
+  high.socialPublicity.hype = 85;
+  runtime.S = low;
+  live();
+  const lowSales = low.drev, lowPlayers = low.mau;
+  runtime.S = high;
+  live();
+  assert.ok(high.drev > lowSales, 'marketing hype improves simulated paid activity');
+  assert.ok(high.mau > lowPlayers, 'marketing hype increases player discovery');
+  const lowRecorded = low.finance.entries.filter(entry => entry.kind === 'revenue' &&
+    entry.day === low.d).reduce((sum, entry) => sum + entry.amount, 0);
+  const highRecorded = high.finance.entries.filter(entry => entry.kind === 'revenue' &&
+    entry.day === high.d).reduce((sum, entry) => sum + entry.amount, 0);
+  assert.ok(Math.abs(lowRecorded - low.drev) < .02);
+  assert.ok(Math.abs(highRecorded - high.drev) < .02);
 });
