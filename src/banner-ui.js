@@ -124,7 +124,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
         const { banner, status } = entry;
         const pool = bannerPool(state, banner);
         const itemIcons = pool.slice(0, 3).map(item =>
-          '<span title="' + esc(item.n || 'Roster member') + '">' +
+          '<span title="' + esc((item.n || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
           esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
         const typeName = banner.name || type.name;
         const range = type.persistent ? 'Permanent from week ' + banner.s :
@@ -138,7 +138,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
           '" data-banner-timeline-id="' + banner.id +
           '" tabindex="-1" aria-label="' + esc(typeName + ', ' + statusLabel[status] + ', ' +
-            range) + '" onclick="focusBannerCalendar(' + banner.id + ')">' +
+            range + ', 5-star rate ' + (banner.rate ?? state.gacha?.rate ?? .8) + '%, ' + $f(banner.dailyRevenue || 0) + ' daily revenue') +
+          '" onclick="focusBannerCalendar(' + banner.id + ')">' +
           '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
           (status === 'active' ? '● Live' : '◷ Planned') +
           (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
