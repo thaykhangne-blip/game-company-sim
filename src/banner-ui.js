@@ -95,6 +95,7 @@ function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
 
 function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
   const view = bannerTimelineView(state, mode), visible = view.current.length;
+  const scheduling = bannerPlanningStatus(state), drafts = bannerDrafts(state);
   const header = '<div class="banner-timeline-head">' +
     '<div class="banner-timeline-corner">BANNERS<span>In-game schedule</span></div>' +
     view.weekNumbers.map(week => '<div class="banner-timeline-week' +
@@ -107,8 +108,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
       type.id + '"><div class="banner-timeline-label"><strong>' + esc(type.name) +
       '</strong><small>' + entries.length + ' in view</small></div>' +
       view.weekNumbers.map((week, index) => {
-        const writable = bannerPlanningStatus(state).editable &&
-          week >= bannerPlanningStatus(state).minWeek && bannerDrafts(state).some(draft => draft.kind === type.id);
+        const writable = scheduling.editable && week >= scheduling.minWeek &&
+          drafts.some(draft => draft.kind === type.id);
         return '<button type="button" class="banner-timeline-cell banner-timeline-drop' +
           (week === view.currentWeek ? ' is-current' : '') +
           '" style="grid-column:' + (index + 2) +
@@ -157,7 +158,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">← Earlier</button>' +
     (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">Current week</button>' : '') +
     '<button type="button" class="bt" onclick="moveBannerCalendar(1)"' +
-    (view.hasNext || bannerDrafts(state).length && view.endWeek < Math.max(view.currentWeek, bannerPlanningStatus(state).minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later →</button>' +
+    (view.hasNext || drafts.length && view.endWeek < Math.max(view.currentWeek, scheduling.minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later →</button>' +
     (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
       '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
       view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
