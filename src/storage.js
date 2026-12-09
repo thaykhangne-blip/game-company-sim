@@ -1,5 +1,6 @@
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
+import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
 import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
@@ -51,7 +52,13 @@ function readStored(key) {
     }
   } catch { return { text: null, raw: null, failed: true }; }
 }
-function readSaved(key) { return readStored(key).text; }
+function readSaved(key) {
+  if (runtime.storageMode === 'indexeddb') {
+    const slot = key === SAVE_KEY ? 'current' : key === BACKUP_KEY ? 'previous' : 'unreadable';
+    return runtime.indexedDBSnapshots?.[slot] ?? null;
+  }
+  return readStored(key).text;
+}
 function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
 function storedSaveText(kind = 'current') {
   return readSaved(kind === 'backup' ? BACKUP_KEY :
@@ -177,7 +184,56 @@ function normalizeLegacyFields(state) {
   for (const update of state.updates || []) update.bonus ??= UPDATE_TYPES[update.type].bonus;
 }
 
+// Browser writes are queued in order. The UI's existing synchronous render
+// loop can request an autosave without blocking, while manual Save/Import/Reset
+// await the IndexedDB transaction before reporting success.
+function validStoredText(text) {
+  try { return validCoreState(JSON.parse(decodeJson(text))); }
+  catch { return false; }
+}
+function queueIndexedDBSave(options = {}, reset = false) {
+  if (!runtime.S || (runtime.S.settings?.autoSave === false && options.force !== true && !reset) ||
+      (runtime.saveProtection && !options.replace && !reset)) return null;
+  let json;
+  try {
+    json = JSON.stringify(runtime.S);
+    if (!validStoredText(json)) throw new Error('Current game state needs recovery');
+  } catch {
+    runtime.saveProtection ||= { kind: 'storage' };
+    return null;
+  }
+  const task = (runtime.indexedDBSaveQueue || Promise.resolve(true)).then(async () => {
+    if (runtime.saveProtection && !options.replace && !reset) return false;
+    const result = await commitSnapshot(json, {
+      replace: options.replace === true, reset, validatePrevious: validStoredText
+    });
+    const cache = runtime.indexedDBSnapshots ||= { current: null, previous: null, unreadable: null };
+    if (reset) cache.previous = null;
+    else if (result.previous != null && result.previous !== json) {
+      if (options.replace) cache.unreadable = result.previous;
+      else cache.previous = result.previous;
+    }
+    cache.current = json;
+    runtime.mem = null;
+    runtime.saveProtection = null;
+    return true;
+  }).catch(error => {
+    runtime.mem = json;
+    runtime.saveProtection ||= { kind: error?.message === 'Previous save is unreadable' ?
+      'unreadable' : 'storage' };
+    return false;
+  });
+  runtime.indexedDBSaveQueue = task;
+  return task;
+}
+function savePersisted(options = {}) {
+  if (runtime.storageMode !== 'indexeddb') return save(options);
+  const queued = queueIndexedDBSave(options);
+  return queued || Promise.resolve(false);
+}
+
 function save(options = {}) {
+  if (runtime.storageMode === 'indexeddb') return !!queueIndexedDBSave(options);
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options?.force !== true)) return false;
   // A failed startup import is not a new-game decision. R() and pagehide may
   // call save immediately, so they must never replace an unreadable old save.
@@ -229,6 +285,8 @@ function save(options = {}) {
 // keep the protection flag active even after the player has reset the game.
 // Do not use this for startup, autosave, or an implicit new-game creation.
 function saveResetGame() {
+  if (runtime.storageMode === 'indexeddb')
+    return queueIndexedDBSave({ force: true, replace: true }, true) || Promise.resolve(false);
   if (!runtime.S) return false;
   const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
   // Never proceed with a destructive reset when storage could not be read.
@@ -267,6 +325,48 @@ function saveResetGame() {
 // missing save from an existing one that can no longer be read. A fallback
 // autosave is loaded read-only until the user explicitly accepts restoration.
 function startupLoad() {
+  if (hasIndexedDB()) return startupLoadIndexedDB();
+  runtime.storageMode = 'localStorage';
+  return startupLoadLegacy();
+}
+async function startupLoadIndexedDB() {
+  runtime.saveProtection = null;
+  runtime.storageMode = 'opening';
+  try {
+    let snapshots = await readSnapshots();
+    if (snapshots.current == null && snapshots.previous == null) {
+      const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY),
+        archive = readStored(RECOVERY_KEY);
+      if (primary.failed || backup.failed || archive.failed)
+        throw new Error('Legacy save storage cannot be read');
+      if (primary.raw != null || backup.raw != null || archive.raw != null) {
+        await seedSnapshots({ current: primary.raw, previous: backup.raw,
+          unreadable: archive.raw });
+        // Read the actual transaction result; concurrent tabs may already
+        // have seeded newer data.
+        snapshots = await readSnapshots();
+      }
+    }
+    runtime.indexedDBSnapshots = snapshots;
+    runtime.indexedDBSaveQueue = Promise.resolve(true);
+    runtime.storageMode = 'indexeddb';
+    if (snapshots.current != null && load(snapshots.current)) return true;
+    if (snapshots.previous != null && load(snapshots.previous)) {
+      runtime.saveProtection = { kind: 'backup' };
+      return true;
+    }
+    if (snapshots.current != null || snapshots.previous != null)
+      runtime.saveProtection = { kind: 'unreadable' };
+    return false;
+  } catch {
+    // A failed IndexedDB open/migration must not initialize an empty game
+    // over a previously saved studio. Keep the existing local data intact.
+    runtime.storageMode = 'indexeddb';
+    runtime.saveProtection = { kind: 'storage' };
+    return false;
+  }
+}
+function startupLoadLegacy() {
   runtime.saveProtection = null;
   const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
   if (primary.failed || backup.failed) {
@@ -348,5 +448,5 @@ function load(json) {
 // Keep the old entry point for saves/bookmarks while the controls live in Settings.
 function dataModal(){selectTab('settings')}
 
-export { save, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
+export { save, savePersisted, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
   hasStoredBackup, recoveryStatus, dataModal };
