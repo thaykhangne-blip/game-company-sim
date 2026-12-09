@@ -67,7 +67,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     const decision = pendingDecision(state);
     assert.equal(decision.kind, 'release-qa');
     assert.equal(decision.area, 'releases');
-    assert.match(decision.message, /Open Live Operations → Release Planner/);
+    assert.match(decision.message, /Open Release Planner to start QA/);
     assert.ok(liveAttentionTabs(state).releases.some(reason => /start Release QA/.test(reason)));
     assert.match(liveScreen(), /data-release-plan-qa="/);
     assert.match(liveScreen(), /QA approval pending/);
@@ -169,13 +169,13 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     const gate = pendingDecision(state);
     assert.equal(gate.kind, 'release-setup');
     assert.equal(gate.area, 'releases');
-    assert.match(gate.message, /Release QA passed/);
+    assert.match(gate.message, /QA passed for/);
     assert.match(gate.message, /choose whether to include banners/);
     assert.equal(liveAttentionTabs(state).qa, undefined, 'QA indicator clears on completion');
     assert.ok(liveAttentionTabs(state).releases.some(message => /choose whether/.test(message)));
     assert.match(liveScreen(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     R();
-    assert.match(fields.get('#hint').innerHTML, /Time paused: Release QA passed/);
+    assert.match(fields.get('#hint').innerHTML, /Time paused: QA passed for/);
     assert.equal(setSpeed(2), false, '3x cannot skip post-QA setup');
     assert.equal(state.d, 77);
 
@@ -285,7 +285,7 @@ test('passed QA never auto-releases an unscheduled event; event calendar and ban
   assert.deepEqual(processScheduledReleases(state),[],'scheduler must not bypass banner choice');
   assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
   assert.equal(pendingDecision(state)?.area,'events','unscheduled packaged event pauses time');
-  assert.match(pendingDecision(state).message,/place every event on the calendar/);
+  assert.match(pendingDecision(state).message,/a date. Set it in Live Operations → Events/);
   assert.ok(liveAttentionTabs(state).events.some(message=>/schedule/.test(message)));
   assert.match(releasePlannerScreen(),/data-release-event-setup="1"/);
   assert.match(releasePlannerScreen(),/0 \/ 1 scheduled/);
