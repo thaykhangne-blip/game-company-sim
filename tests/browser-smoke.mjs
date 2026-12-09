@@ -1268,7 +1268,7 @@ try {
     's.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
-  assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
+  assert.equal(await evaluate('!!document.querySelector(".banner-timeline-block .character-banner-tier.is-special")'),
     true, 'banner cards visibly identify Special characters in a real browser');
   await evaluate('window.selectFinanceTab("live")');
   const financeFeaturedNames = await evaluate('({' +
@@ -1286,11 +1286,13 @@ try {
     'const plan = document.querySelector(".banner-new-planner");' +
     'const studio = document.querySelector(".banner-studio-header");' +
     'const calendar = document.querySelector(".banner-calendar");' +
-    'if (!plan || !studio || !calendar) return { nested: false };' +
+    'const queue = document.querySelector(".banner-draft-shelf");' +
+    'if (!plan || !studio || !calendar || !queue) return { nested: false };' +
     'const buttons = [...plan.querySelectorAll(".banner-type-card > .bt")];' +
     'return { nested: !document.querySelector(".banner-lineup-panel") && !document.querySelector(".release-banner-checklist"),' +
     'preceding: !!(studio.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING) &&' +
-    '!!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING),' +
+    '!!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING) &&' +
+    '!!(calendar.compareDocumentPosition(queue) & Node.DOCUMENT_POSITION_FOLLOWING),' +
     'alwaysVisible: plan.tagName === "SECTION" && getComputedStyle(plan).display !== "none" &&' +
     'plan.getBoundingClientRect().height > 0 && buttons.every(button => button.getBoundingClientRect().height > 0),' +
     'noticeRemoved: !document.body.textContent.includes("Planning window open") &&' +
@@ -1299,7 +1301,7 @@ try {
     'buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),' +
     'buttonFonts: buttons.map(button => parseFloat(getComputedStyle(button).fontSize)) }; })()');
   assert.equal(compactPlanner.nested, true, 'banner lineup and release setup panels are absent');
-  assert.equal(compactPlanner.preceding, true, 'Banner Studio and creation precede the calendar');
+  assert.equal(compactPlanner.preceding, true, 'creation then calendar then unscheduled queue appear in order');
   assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
   assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
   assert.equal(compactPlanner.buttonCount, 5, 'four banner types and a rerun option remain available');
@@ -1325,9 +1327,12 @@ try {
     'weekly columns should scroll inside the mobile banner calendar');
   assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,
     'the full page must not overflow horizontally when week columns scroll internally');
-  await evaluate('[...document.querySelectorAll("[data-banner-timeline-id]")].find(node => node.dataset.bannerTimelineId === "7").click()');
-  assert.equal(await evaluate('document.querySelector("#banner-current-details").open'), true,
-    'selecting a timeline block reveals full banner details');
+  const inlineControls = await evaluate('(() => { const card = [...document.querySelectorAll("[data-banner-timeline-id]")].find(node => node.dataset.bannerTimelineId === "7");' +
+    'return { found: !!card, edit: !!card?.querySelector(".banner-timeline-card-action"),' +
+    'remove: !!card?.querySelector(".banner-timeline-card-action.is-remove"), details: !!document.querySelector("#banner-current-details") }; })()');
+  assert.equal(inlineControls.found, true);
+  assert.equal(inlineControls.edit, true, 'calendar cards contain direct edit controls');
+  assert.equal(inlineControls.details, false, 'duplicate upcoming details panel is removed');
   await evaluate('document.querySelector(".banner-history > summary").click()');
   assert.equal(await evaluate('document.querySelector(".banner-history").open'), true,
     'finished banners are accessible in expandable history');

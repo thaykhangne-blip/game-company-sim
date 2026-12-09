@@ -8,7 +8,7 @@ import { eventCalendarScreen } from '../src/live-events-ui.js';
 import { eventWorkspace, liveOverview } from '../src/live-ui.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { bannerTimeline } from '../src/banner-calendar.js';
-import { bannerScreen } from '../src/banner-ui.js';
+import { bannerScreen, jumpToNextBanner } from '../src/banner-ui.js';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 
@@ -93,8 +93,11 @@ test('Banners displays only the active version while Overview keeps existing liv
   assert.deepEqual(version.current.map(item=>item.banner.id), [2]);
   state.ui.liveTab = 'banners';
   const html = bannerScreen();
-  assert.match(html, /Version Banner/);
   assert.doesNotMatch(html, /Old Banner/);
+  assert.equal(jumpToNextBanner(), true, 'a future banner is reachable through the calendar');
+  const future = bannerScreen();
+  assert.match(future, /Version Banner/);
+  assert.doesNotMatch(future, /Old Banner/);
   state.ui.liveTab = 'overview';
   const overview = liveOverview(state);
   assert.match(overview, /Old Banner/);

@@ -78,7 +78,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   makeSchedule(state);
   const html = bannerCalendarScreen(state);
   const beforeHistory = html.slice(0, html.indexOf('<details class="c banner-history"'));
-  const timeline = html.slice(0, html.indexOf('id="banner-current-details"'));
+  const timeline = html.slice(0, html.indexOf('<details class="c banner-history"'));
   assert.match(timeline, /WEEK 15/);
   assert.match(timeline, /WEEK 20/);
   assert.equal((timeline.match(/class="banner-timeline-lane /g) || []).length, 4);
@@ -91,10 +91,13 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.match(html, /data-banner-history-id="1"/);
   assert.match(html, /Archived &lt;past&gt; festival/);
   assert.doesNotMatch(html, /<img onerror="bad\(\)">/);
-  assert.match(html, /id="banner-current-details"/);
+  assert.doesNotMatch(html, /id="banner-current-details"|Current &amp; upcoming banner details/);
+  assert.match(timeline, /character-banner-tier is-standard/);
+  assert.match(timeline, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
+  assert.doesNotMatch(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/, 'removal is hidden outside an editable planning window');
   assert.match(html, /aria-label="Banner types by week"/);
   assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
-  assert.match(bannerScreen(), /1\. Create a banner/);
+  assert.match(bannerScreen(), /<h3>Create a banner<\/h3>/);
 });
 
 test('pagination, skip-to-next and current-week actions replace only the timeline markup', t => {
@@ -118,33 +121,31 @@ test('pagination, skip-to-next and current-week actions replace only the timelin
   assert.equal(JSON.stringify(state), before, 'time and cash must not change when moving calendar weeks');
 });
 
-test('clicking an active or future timeline banner reveals its details without editing its schedule', t => {
+test('calendar cards can be focused directly without opening a duplicate details panel', t => {
   const { state, fields } = gameFixture(t, 3);
   makeSchedule(state);
-  const panel = { open: false }, focus = { count: 0, scroll: null,
+  const focus = { count: 0, scroll: null,
     focus() { this.count++; }, scrollIntoView(options) { this.scroll = options; } };
-  fields.set('#banner-current-details', panel);
-  fields.set('[data-banner-detail-id="4"]', focus);
+  fields.set('[data-banner-timeline-id="4"]', focus);
   const before = JSON.stringify(state);
   assert.equal(focusBannerCalendar(4), true);
-  assert.equal(panel.open, true);
   assert.equal(focus.count, 1);
   assert.equal(focus.scroll.behavior, 'smooth');
   state.settings.reducedMotion = true;
   assert.equal(focusBannerCalendar(4), true);
   assert.equal(focus.scroll.behavior, 'auto');
-  assert.equal(focusBannerCalendar(1), false, 'past banners are not clickable on the active calendar');
+  assert.equal(focusBannerCalendar(1), false);
   assert.equal(focusBannerCalendar(99), false);
   assert.equal(focusBannerCalendar(-1), false);
   assert.deepEqual(JSON.parse(JSON.stringify(state)).bans, JSON.parse(before).bans);
 });
 
-test('an empty live schedule keeps four labeled lanes and expandable history with no old cards in current details', t => {
+test('an empty live schedule keeps four labeled lanes and expandable history', t => {
   const { state } = gameFixture(t, 3);
   state.bans = [];
   const html = bannerCalendarScreen(state);
   assert.equal((html.match(/class="banner-timeline-lane /g) || []).length, 4);
-  assert.match(html, /Nothing is running or scheduled yet/);
+  assert.match(html, /No banners are currently running or scheduled/);
   assert.match(html, /No banners have ended yet/);
   assert.match(html, /Past banner history/);
 });
@@ -159,11 +160,14 @@ test('Banner Studio opens directly into creation without setup or lineup overvie
     const calendar = html.indexOf('class="c banner-calendar"');
     const history = html.indexOf('class="c banner-history"');
     assert.ok(studio >= 0 && studio < creation);
-    assert.ok(creation > studio && queue > creation && calendar > queue && history > calendar);
+    assert.ok(creation > studio && calendar > creation && queue > calendar && history > queue);
+    assert.match(html, /<h3>(?:Version banner calendar|Banner calendar)<\/h3>/);
+    assert.match(html, /<h3>Unscheduled banners<\/h3>/);
     assert.doesNotMatch(html, /class="c banner-lineup-panel"|class="c release-banner-checklist"/);
     assert.doesNotMatch(html, /Release #\d+ · Banner setup|<h2>Banner lineup<\/h2>/);
-    assert.match(html, /<h3>1\. Create a banner<\/h3>/);
-    assert.equal((html.slice(creation, queue).match(/onclick="openBannerDraftEditor\(/g) || []).length,
+    assert.match(html, /<h3>Create a banner<\/h3>/);
+    assert.doesNotMatch(html, /<h3>[123]\. |<b>0[123]<\/b>/);
+    assert.equal((html.slice(creation, calendar).match(/onclick="openBannerDraftEditor\(/g) || []).length,
       state.ph === 3 ? 5 : 4);
     assert.match(html, /WEEK /);
   };
@@ -174,4 +178,15 @@ test('Banner Studio opens directly into creation without setup or lineup overvie
   const liveSnapshot = JSON.stringify(state);
   check(bannerScreen());
   assert.equal(JSON.stringify(state), liveSnapshot);
+});
+
+test('future banner calendar cards expose direct Edit and Remove when planning is open', t => {
+  const { state } = gameFixture(t, 2);
+  makeSchedule(state);
+  state.lw = 16;
+  const html = bannerCalendarScreen(state);
+  const card = html.match(/<div class="banner-timeline-block[^>]*data-banner-timeline-id="4"[\s\S]*?<\/span><\/div>/)?.[0] || html;
+  assert.match(card, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
+  assert.match(card, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
+  assert.doesNotMatch(card, /id="banner-current-details"/);
 });
