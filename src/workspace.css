@@ -1031,8 +1031,8 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
 }
 .grouped-subnav .subnav-dropdown>summary::-webkit-details-marker{display:none}
 .grouped-subnav .subnav-dropdown>summary small{font-size:12px;font-weight:500;opacity:.85}
-.grouped-subnav .subnav-chevron{margin-left:4px;font-size:17px;line-height:1;transition:transform .16s}
-.grouped-subnav .subnav-dropdown[open] .subnav-chevron{transform:rotate(180deg)}
+.grouped-subnav .subnav-chevron{display:inline-block;width:7px;height:7px;flex:0 0 7px;margin:-3px 2px 0 5px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .18s ease,margin .18s ease}
+.grouped-subnav .subnav-dropdown[open] .subnav-chevron{transform:rotate(225deg);margin-top:3px}
 .grouped-subnav .subnav-dropdown-menu{
   position:absolute;top:calc(100% + 7px);left:0;z-index:30;
   display:flex;flex-direction:column;gap:3px;
