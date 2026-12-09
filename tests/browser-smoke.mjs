@@ -162,23 +162,25 @@ try {
   await evaluate('window.selectTab("settings")');
   assert.ok(await evaluate('!!document.querySelector("#settings-save")'),
     'Settings exposes the backup text field');
-  const saveAudit = await evaluate(`(() => {
+  const saveAudit = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     const current = window.runtime.S.cash;
     const exported = window.exportSave();
     const textarea = document.querySelector('#settings-save');
     const invalid = '{"ph":3,"g":';
     textarea.value = invalid;
-    const rejected = window.importSave();
+    const rejected = await window.importSave();
     const untouched = window.runtime.S.cash === current;
     textarea.value = exported;
     window.runtime.S.cash += 4250;
-    const saved = window.manualSave();
-    const previousPrimary = localStorage.getItem('gachaTycoon080');
-    const imported = window.importSave();
-    const archive = localStorage.getItem('gachaTycoon080:unreadable');
+    const saved = await window.manualSave();
+    const previousPrimary = (await readSnapshots()).current;
+    const imported = await window.importSave();
+    const snapshots = await readSnapshots();
+    const archive = snapshots.unreadable;
     return { current, exportCash:JSON.parse(exported).cash,
       rejected,untouched,saved,imported,restoredCash:window.runtime.S.cash,
-      primary:JSON.parse(localStorage.getItem('gachaTycoon080')).cash,
+      primary:JSON.parse(snapshots.current).cash,
       archiveCash:JSON.parse(archive).cash,previousPrimary:JSON.parse(previousPrimary).cash,
       originalVisible:document.querySelector('#main').textContent.includes('Export archived original') };
   })()`);
@@ -206,23 +208,21 @@ try {
   assert.equal(await evaluate('window.runtime.S.cash'),saveAudit.current);
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
 
-  const recoverAudit = await evaluate(`(() => {
-    const key='gachaTycoon080',backup=key+':previous';
-    // Original export is still the last verified snapshot.
-    const valid=localStorage.getItem(key);
-    localStorage.setItem(backup,valid);
+  const recoverAudit = await evaluate(`(async () => {
+    const { readSnapshots,commitSnapshot } = await import('./src/indexeddb-save-store.js');
+    const valid=(await readSnapshots()).current;
     const broken='{"ph":3,"g":';
-    localStorage.setItem(key,broken);
+    await commitSnapshot(broken,{validatePrevious:()=>true});
     return {validCash:JSON.parse(valid).cash,broken};
   })()`);
   await send('Page.reload', { ignoreCache:true }, sessionId);
   await waitFor(() => evaluate('window.runtime?.saveProtection?.kind === "backup"'),
     'corrupt primary loads last healthy backup in read-only mode');
-  const recoveryBefore = await evaluate(`(() => ({
+  const recoveryBefore = await evaluate(`(async () => ({
     kind:window.runtime.saveProtection?.kind,
     cash:window.runtime.S.cash,
-    canSave:window.manualSave(),
-    original:localStorage.getItem('gachaTycoon080')
+    canSave:await window.manualSave(),
+    original:(await (await import('./src/indexeddb-save-store.js')).readSnapshots()).current
   }))()`);
   assert.deepEqual(recoveryBefore,{
     kind:'backup',cash:recoverAudit.validCash,
@@ -234,7 +234,7 @@ try {
   const accepted = await evaluate('window.acceptRecoveredSave()');
   assert.equal(accepted,true,'explicit backup restoration resumes saving');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
-  assert.equal(await evaluate('localStorage.getItem("gachaTycoon080:unreadable")'),
+  assert.equal(await evaluate('(await (await import("./src/indexeddb-save-store.js")).readSnapshots()).unreadable'),
     recoverAudit.broken,'damaged bytes are retained as an exportable archive');
   await send('Page.reload', { ignoreCache:true }, sessionId);
   await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
@@ -244,7 +244,7 @@ try {
   // Keep this known-valid, actually reloaded snapshot for the later reset/
   // reimport journey. Other smoke cases deliberately inject mock release
   // records that are not complete player save data.
-  const stableBrowserBackup = await evaluate('localStorage.getItem("gachaTycoon080")');
+  const stableBrowserBackup = await evaluate('(await (await import("./src/indexeddb-save-store.js")).readSnapshots()).current');
   await evaluate('window.selectTab("dev")');
 
   // All seven workspaces must align near the viewport edges at large sizes,
@@ -1588,14 +1588,18 @@ try {
   await evaluate('window.selectTab("settings")');
   const beforeReset = stableBrowserBackup;
   assert.ok(JSON.parse(beforeReset).g?.n,'known-valid backup survives the full smoke journey');
-  const resetConfirmed = await evaluate(`(() => {
+  const resetConfirmed = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     window.confirmResetGame();
     const buttons=[...document.querySelectorAll('#md .modal-actions button')];
     const reset=buttons.find(button=>button.textContent.includes('Reset game'));
     if (!reset) return {hasButton:false};
     reset.click();
-    const primary=JSON.parse(localStorage.getItem('gachaTycoon080'));
-    const backup=localStorage.getItem('gachaTycoon080:previous');
+    await window.runtime.indexedDBSaveQueue;
+    await new Promise(resolve => setTimeout(resolve,20));
+    const snapshots=await readSnapshots();
+    const primary=JSON.parse(snapshots.current);
+    const backup=snapshots.previous;
     return {hasButton:true,game:window.runtime.S.g,phase:primary.ph,
       backupPhase:backup ? JSON.parse(backup).ph : null,
       backupGame:backup ? JSON.parse(backup).g : null,
@@ -1611,12 +1615,13 @@ try {
   await waitFor(() => evaluate('window.runtime?.S?.ph === 0 && !!document.querySelector("#splash .big")'),
     'reset to title persists through browser reload');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
-  const importedAfterReset = await evaluate(`(() => {
+  const importedAfterReset = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     window.selectTab('settings');
     document.querySelector('#settings-save').value = ${JSON.stringify(beforeReset)};
-    const imported=window.importSave();
+    const imported=await window.importSave();
     return { imported,game:window.runtime.S.g?.n,
-      saved:JSON.parse(localStorage.getItem('gachaTycoon080')).g?.n,
+      saved:JSON.parse((await readSnapshots()).current).g?.n,
       recovery:window.runtime.saveProtection };
   })()`);
   assert.deepEqual(importedAfterReset,{
