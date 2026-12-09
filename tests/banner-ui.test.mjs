@@ -149,7 +149,7 @@ test('planning explains production and launch-date gates with a mandatory Standa
   const html = bannerScreen();
   for (const label of ['Standard banner', 'Limited banner', 'Weapon banner', 'Beginner banner']) assert.ok(html.includes(label));
   assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
-  assert.match(html, /<section class="banner-new-planner" aria-label="Plan a new banner">/);
+  assert.match(html, /<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">/);
   assert.doesNotMatch(html, /<details class="banner-new-planner"/);
   assert.equal((html.match(/onclick="openBannerDraftEditor\(/g) || []).length, 5,
     'four banner types plus the required Standard quick action');
