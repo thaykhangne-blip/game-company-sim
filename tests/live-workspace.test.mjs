@@ -31,7 +31,7 @@ test('Live tabs follow the release-first workflow', t => {
   assert.deepEqual(LIVE_TABS, [
     ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
-    ['banners', 'Banners']
+    ['marketing', 'Marketing'], ['banners', 'Banners']
   ]);
   for (const [key, title] of LIVE_TABS) {
     state.ui.liveTab = key;
