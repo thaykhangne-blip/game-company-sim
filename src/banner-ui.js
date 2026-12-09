@@ -244,8 +244,7 @@ function releaseBannerChecklist(state) {
   return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
     '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
     (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
-    '</h3><p class="mu">Choose banners for ' + esc(selected.name) + '. Plan a banner below and link ' +
-    'at least one valid lineup before publication. QA remains passed when the banner lineup changes.</p></div>' +
+    '</h3><p class="mu">Choose banners for ' + esc(selected.name) + '. Add at least one before release.</p></div>' +
     '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Back to Release planner</button></div>' +
     '<div class="release-banner-candidates">' +
     (options.length ? options.map(banner => {
