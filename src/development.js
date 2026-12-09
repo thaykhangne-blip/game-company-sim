@@ -14,9 +14,10 @@ import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } 
 import { rosterComposition } from './quality.js';
 import { launchRosterStatus } from './launch-roster.js';
 import { gameConceptStatus } from './game-concept.js';
-import { $, n, cl, esc } from './utils.js';
+import { $, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
-import { modal, hud, R } from './ui.js';
+import { hud, R } from './ui.js';
+import { showReleaseResults } from './release-results-ui.js';
 import { roleCapacity, staffPayroll, staffEffects, staffSummary, hireBaselineEmployee } from './studio-staff.js';
 import { confirmDismissStaff } from './staff-ui.js';
 
@@ -54,7 +55,7 @@ function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Numbe
 function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready)return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
  const release=initialLaunchRelease(runtime.S);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
- modal('🚀 Launch day','<b>'+esc(runtime.S.g.logo)+' '+esc(runtime.S.g.n)+'</b> is live with '+n(runtime.S.mau)+' players. You earned <b>'+(release?.researchPoints||0)+' research points</b>. Spend them in Training to unlock new content, develop updates in Development, and follow reviews in Social.',[['Let\'s go',()=>{}]]);return true}
+ showReleaseResults(runtime.S, { ok: true, release });return true}
 function improvementQuote(state, aspect) {
   const quality = state?.q?.[aspect];
   return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5

@@ -1,6 +1,8 @@
 import { runtime } from './state.js';
 import { modal } from './ui.js';
-import { esc, n } from './utils.js';
+import { esc } from './utils.js';
+import { ASP } from './config.js';
+import { MARKETING_CAMPAIGNS } from './marketing.js';
 
 const num = value => Number.isFinite(value) ? value : 0;
 const signed = value => (value > 0 ? '+' : '') + num(value).toFixed(1);
@@ -8,14 +10,31 @@ const round = value => Math.round(num(value)).toLocaleString('en-US');
 
 function releaseResultMarkup(state, result) {
   const { plan, release } = result || {};
-  if (!plan || !release) return '';
+  const launching = release?.type === 'launch';
+  if (!release || !launching && !plan) return '';
   const reviews = (state?.reviews || []).filter(review =>
     review.version === release.version && review.day === release.day).slice(0, 3);
   const rating = reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : null;
-  const items = Array.isArray(plan.contents) ? plan.contents.length :
-    Array.isArray(plan.contentKeys) ? plan.contentKeys.length : 0;
-  const fixed = Array.isArray(plan.fixedIssueIds) ? plan.fixedIssueIds.length : 0;
-  const numbers = [
+  const items = Array.isArray(plan?.contents) ? plan.contents.length :
+    Array.isArray(plan?.contentKeys) ? plan.contentKeys.length : 0;
+  const fixed = Array.isArray(plan?.fixedIssueIds) ? plan.fixedIssueIds.length : 0;
+  const quality = ASP.reduce((total, [key]) =>
+    total + Math.max(0, Math.min(5, num(state?.q?.[key]))), 0) / ASP.length;
+  const startingRoster = (state?.items || []).filter(item => item?.done && !item.releasePending).length;
+  const startingBanners = (state?.bans || []).filter(banner =>
+    banner?.s === release.week && ['standard', 'limited', 'weapon', 'beginner'].includes(banner.kind)).length;
+  const campaign = MARKETING_CAMPAIGNS.find(entry =>
+    entry.id === state?.marketingCampaign?.id) || MARKETING_CAMPAIGNS[state?.mk];
+  const numbers = launching ? [
+    ['Game quality', quality.toFixed(1) + '/5'],
+    ['Launch satisfaction', num(release.satisfaction).toFixed(1) + '/100'],
+    ['Starting players', round(release.players)],
+    ['Starting roster', String(startingRoster)],
+    ['Launch banners', String(startingBanners)],
+    ['Marketing', campaign?.name || '—'],
+    ['Launch QA', state?.qa ? 'Passed' : '—'],
+    ['Research earned', '+' + round(release.researchPoints || 0) + ' RP']
+  ] : [
     ['Polish', Number.isFinite(release.polishScore) ? release.polishScore + '/100' : '—'],
     ['Satisfaction change', signed(release.satisfactionGain)],
     ['Current satisfaction', num(state.sat).toFixed(1) + '/100'],
@@ -27,9 +46,11 @@ function releaseResultMarkup(state, result) {
   ];
   return '<section class="release-result-screen" data-release-result="' + release.id + '">' +
     '<div class="release-result-hero"><span class="release-result-check" aria-hidden="true">✦</span>' +
-    '<small>UPDATE RELEASED · WEEK ' + release.week + '</small>' +
-    '<h3>v' + esc(release.version) + ' · ' + esc(release.name) + '</h3>' +
-    '<p>Your update is live. Here are the results.</p></div>' +
+    '<small>' + (launching ? 'LAUNCH DAY' : 'UPDATE RELEASED') + ' · WEEK ' + release.week + '</small>' +
+    '<h3>v' + esc(release.version) + ' · ' +
+      (launching && state?.g?.logo ? esc(state.g.logo) + ' ' : '') + esc(release.name) + '</h3>' +
+    '<p>' + (launching ? 'Your game is live. Here are the launch results.' :
+      'Your update is live. Here are the results.') + '</p></div>' +
     '<div class="release-result-stats">' +
     numbers.map(([label, value]) => '<div class="release-result-stat"><small>' + esc(label) +
       '</small><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
@@ -37,14 +58,19 @@ function releaseResultMarkup(state, result) {
       reviews.length + ' reviews)</p>' : '') +
     (release.livestream ? '<p class="release-result-review">Livestream audience: <b>' +
       round(release.livestreamViewers) + ' viewers</b></p>' : '') +
-    '<p class="mu release-result-note">Banner sales and player reactions will appear in Finance as the update runs.</p>' +
+    '<p class="mu release-result-note">' +
+    (launching ? 'See your first sales in Finance and player reactions in Social.' :
+      'Banner sales and player reactions will appear in Finance as the update runs.') +
+    '</p>' +
     '</section>';
 }
 
 function showReleaseResults(state, result) {
-  if (!state?.g || !result?.ok || !result.plan || !result.release ||
+  if (!state?.g || !result?.ok || !result.release ||
+      result.release.type !== 'launch' && !result.plan ||
       runtime.S !== state) return false;
-  modal('🚀 Release results', releaseResultMarkup(state, result),
+  modal(result.release.type === 'launch' ? '🚀 Launch results' : '🚀 Release results',
+    releaseResultMarkup(state, result),
     [['Continue', () => {}]], 'release-result-dialog');
   return true;
 }

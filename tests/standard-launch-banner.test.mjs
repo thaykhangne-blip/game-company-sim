@@ -108,3 +108,44 @@ test('initial launch rejects no banners and Limited-only banners even with roste
   assert.equal(launchGame(), true, 'a Standard plus an optional Limited is allowed');
   assert.equal(runtime.S.ph, 3);
 });
+
+test('1.0.0 launch displays the same release results box with real launch stats and first reviews', t => {
+  const { state, fields } = gameFixture(t, 2);
+  state.g.n = 'The <First> Game';
+  state.items = heroes();
+  state.qa = 1;
+  state.mk = 0;
+  state.lw = Math.floor(state.d / 7) + 1;
+  const permanent = standard(state);
+  const limited = saveBanner(state, { name: 'Opening limited', kind: 'limited',
+    pool: [3], s: state.lw, w: 3 });
+  assert.equal(permanent.ok, true, permanent.error);
+  assert.equal(limited.ok, true, limited.error);
+
+  assert.equal(launchGame(), true);
+  assert.equal(state.ph, 3);
+  assert.equal(runtime.speed, 0, 'launch pauses time while the results are open');
+  assert.equal(runtime.modalOpen, true);
+  assert.equal(state.releases.length, 1);
+  assert.equal(state.releases[0].type, 'launch');
+  assert.equal(state.releases[0].version, '1.0.0');
+  assert.equal(state.reviews.filter(review => review.version === '1.0.0').length, 3);
+  const html = fields.get('#md').innerHTML;
+  assert.match(html, /release-result-dialog/);
+  assert.match(html, /LAUNCH DAY/);
+  assert.match(html, /v1\.0\.0 · ⭐ The &lt;First&gt; Game/);
+  assert.match(html, /Game quality/);
+  assert.match(html, /3\.0\/5/);
+  assert.match(html, /Launch satisfaction/);
+  assert.match(html, /Starting players/);
+  assert.match(html, /Starting roster<\/small><strong>8/);
+  assert.match(html, /Launch banners<\/small><strong>2/);
+  assert.match(html, /Marketing<\/small><strong>Organic launch/);
+  assert.match(html, /Launch QA<\/small><strong>Passed/);
+  assert.match(html, /Research earned/);
+  assert.match(html, /First player reviews/);
+  assert.doesNotMatch(html, /Satisfaction change|Bugs fixed|Polish<\/small>/,
+    'launch results do not invent post-release metrics');
+  assert.equal(launchGame(), false, 'opening the results never repeats the launch');
+  assert.equal(state.releases.length, 1);
+});
