@@ -103,7 +103,7 @@ test('all seven quantities must be deliberately planned; approved goals become i
   const started=releasePlannerScreen();
   assert.match(started,/data-checkpoint-phase="production"/);
   assert.match(started,/7 chosen/);
-  assert.match(started,/Production unlocked/);
+  assert.match(started,/Ready to create/);
   assert.doesNotMatch(started,/disabled>Confirm plan/);
   state.updates=Array.from({length:6},(_,i)=>({id:i+1,type:'feature',name:'Feature '+(i+1)}));
   const scoped=majorScopeStatus(state,plan,state.updates.map(update=>'u:'+update.id));
