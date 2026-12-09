@@ -37,6 +37,7 @@ import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operatio
 import { recordLiveAnalyticsDay } from './live-analytics.js';
 import { advanceCEOEvents, ceoSalesMultiplier } from './ceo-events.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
+import { showReleaseResults } from './release-results-ui.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -332,6 +333,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    showMandatoryReleaseDelay(wasRunning);
    return;
  }
+ const newlyPublished = [];
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
  if (runtime.speed > 0) advanceCEOEvents(runtime.S);
  if(runtime.S.ph===3) {
@@ -340,16 +342,18 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  }
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph===3) {
-   for(const result of processScheduledReleases(runtime.S))
+   for (const result of processScheduledReleases(runtime.S)) {
+     newlyPublished.push(result);
      news('🚀 Scheduled update published automatically: ' + esc(result.release?.name || result.plan.name) +
        ' · v' + esc(result.plan.version) + '.');
+   }
  }
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();
    // Publish in the same tick as the final QA check.
-   if(runtime.S.ph===3)processScheduledReleases(runtime.S);
+   if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if(runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) R();
@@ -358,7 +362,12 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    setSpeed(0);
    showMandatoryReleaseDelay(wasRunning);
  }
- renderAdvisorChat();hud()}
+ renderAdvisorChat();hud();
+ if (newlyPublished.length) {
+   setSpeed(0);
+   showReleaseResults(runtime.S, newlyPublished.at(-1));
+ }
+}
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;
