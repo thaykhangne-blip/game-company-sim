@@ -263,3 +263,36 @@
   .banner-demand-row{align-items:stretch;flex-direction:column}
   .banner-demand-row>.bt{align-self:flex-start}
 }
+
+/* Shared Development / Live Operations Marketing. */
+.marketing-hype-panel,.marketing-activity-section{min-width:0}
+.marketing-hype-score{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:#f2d291}
+.marketing-hype-score small{color:var(--mu);font-size:12px;font-weight:500}
+.marketing-hype-track{height:12px;overflow:hidden;border-radius:999px;background:#ffffff16;margin:12px 0}
+.marketing-hype-track span{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#8a76f5,#f2c870);transition:width .3s ease}
+.marketing-hype-info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  font-size:12px;color:var(--mu)}
+.marketing-active-campaigns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:9px;margin-top:14px}
+.marketing-active-item{display:grid;gap:5px;padding:11px;border-radius:10px;border:1px solid #a592ea50;
+  background:#8b6bce10}
+.marketing-active-item b{font-size:12px}
+.marketing-active-item span{font-size:11px;color:var(--mu)}
+.marketing-type-filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.marketing-type-filters>.bt{font-size:12px;padding:8px 10px}
+.marketing-activity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px}
+.marketing-activity-card{padding:15px;display:flex;flex-direction:column;gap:11px;min-width:0;
+  border:1px solid #ffffff22;border-radius:12px;background:#ffffff08}
+.marketing-activity-heading{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.marketing-activity-card h4{color:var(--heading-gold,#f8d490);font-size:14px;margin:0}
+.marketing-activity-heading small{font-size:11px;white-space:nowrap;color:var(--mu)}
+.marketing-activity-card p{font-size:12px;line-height:1.5;margin:0;flex:1;color:var(--mu)}
+.marketing-activity-metrics{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;font-size:12px}
+.marketing-activity-metrics b{color:#f4e1aa;font-variant-numeric:tabular-nums}
+.marketing-activity-card>.bt{align-self:flex-start}
+.marketing-activity-lock{font-size:11px;color:var(--mu)}
+.marketing-campaign-history{margin-top:15px;font-size:12px;color:var(--mu)}
+.marketing-history-list{display:grid;gap:6px;margin-top:9px}
+.marketing-history-list p{margin:0;border-bottom:1px solid #ffffff10;padding:5px 0}
+@media(max-width:600px){.marketing-hype-info{display:grid}.marketing-activity-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.marketing-hype-track span{transition:none}}
