@@ -101,7 +101,7 @@ test('2.x major update pauses when the final production job finishes and only on
     assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     assert.match(screen,/data-major-requirements="true"/);
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
-    assert.match(fields.get('#hint').innerHTML,/Time paused: All commissioned production/);
+    assert.match(fields.get('#hint').innerHTML,/Time paused: Work on/);
     const missingKey=heldRoster(state,2,'5c','limited');
     const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
     assert.equal(updated.ok,true,updated.error);
