@@ -114,7 +114,7 @@ test('marketing panels align audience, creative, channel, affordability and comm
   assert.match(html, /Audience:<\/b>/);
   assert.match(html, /Creative:<\/b>/);
   assert.match(html, /Channel:<\/b>/);
-  assert.match(html, /Prices and audience fit are fictional game presets/);
+  assert.match(html, /Choose a campaign to attract players at launch/);
   assert.deepEqual(state, before);
   state.cash = 0;
   const buttons = [...marketingScreen().matchAll(/<button[^>]+>/g)].map(match => match[0]);
