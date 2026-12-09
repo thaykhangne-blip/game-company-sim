@@ -34,7 +34,7 @@ function operatingPulse(state) {
     clamp(Math.floor(Math.max(0, number(state.cash)) / weeklyCosts), 0, 999) : null;
   const signals = [];
   function add(level, title, action, area, detail) {
-    if (signals.some(row => row.area === area)) return;
+    if (area === 'finance' && signals.some(row => row.area === area)) return;
     signals.push({ level, title, action, area, detail });
   }
   if (money && money.profit < 0)
