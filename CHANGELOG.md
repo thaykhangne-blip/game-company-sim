@@ -2,12 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.11.9) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.12.0) are separate from in-game release versions.
 
 ## Latest maintenance
 
 | Pull request | Shipped change |
 |---|---|
+| **v0.12.0** | Core simulation refinement: frequent repeat marketing earns less hype across a rolling 12-week window; strong hype paired with low satisfaction raises churn, lowers paid interest, and worsens satisfaction targets within bounded limits. The new Live Operations Studio check-in uses recorded income/cost and audience data to recommend next actions without mutating saves or inventing history. Three-year strategy scenarios test sustainable marketing, always-on advertising and low-quality promotion against the established economy and payroll baselines. Existing saves and production/QA/deadline rules unchanged. |
 | **v0.11.9** | Add dedicated Marketing subtabs in Development and Live Operations; introduce a catalog of real-world-inspired reveals, pre-registrations, developer diaries, betas, trailers, creator/press previews, community contests, livestreams, paid ads and demos. Campaigns cost studio funds and have duration and repeat limits. Unify Social posts and campaigns into a capped public hype value that fades without activity; hype influences launch audience and genuine Live player acquisition/revenue without multiplying booked cash or bypassing existing game-quality balance. Save/restore campaign history; keep the original one-time post-production launch campaign intact. |
 | **v0.11.8** | Original game launch 1.0.0 now uses the same detailed results box as subsequent update releases. The launch-specific metrics show average game quality, opening players and satisfaction, roster and launch banners, marketing, QA, research earned, and actual first reviews. The launch only records once; no save schema or later release behavior changed. |
 | **v0.11.7** | UI copy cleanup: rewrite long and technical in-game instructions into short player-facing steps, including major-version planning, release packages, QA, banner calendars, roster, staff, shop, Economy, Live Ops, Finance, marketing and Market. Keep all required content counts, timing, Polish tradeoffs and game behavior unchanged; update copy-sensitive regression checks. |
