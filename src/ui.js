@@ -161,7 +161,7 @@ function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. You need them to start your game.':!invSet()?'Set a budget for each part of your game.':runtime.S.cash<planCost()?'Not enough funds. Lower your budget.':'Ready to start production.';
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Press 1x or 3x to start time.':'Your team is working on the game.';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose your launch campaign in Development → Marketing.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and plan your next update.':'Choose new banners in Live Operations.'}
  const decision=pendingDecision(runtime.S);
  if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
@@ -651,7 +651,11 @@ function readinessLaunch() {
   return '<section class="c dashboard-compact" data-overview-section="launch-planning">' +
     '<div class="workspace-header"><h3>Launch preparation</h3><span class="research-status">' +
     [!!state.qa, rosterOk, marketingOk, weekOk, standard.ready].filter(Boolean).length +
-    ' / 5 required checks</span></div><div class="readiness-check-grid">' +
+    ' / 5 required checks</span></div>' +
+    (!state.qa ? '<p class="mu" role="status">Complete QA &amp; Polish before your game can launch. Open QA &amp; Polish to finish the required check.</p>' : '') +
+    '<div class="readiness-check-grid">' +
+    readinessCheck('QA & Polish', !!state.qa, state.qa ?
+      'Final QA passed · launch quality approved' : 'Final QA must pass before launch', 'qa') +
     readinessCheck('Launch-ready roster', rosterOk, rosterOk ?
       launchRosterSummary(roster) + ' · ready to launch' :
       launchRosterSummary(roster) + ' · finish missing characters (weapons excluded)', 'roster') +
