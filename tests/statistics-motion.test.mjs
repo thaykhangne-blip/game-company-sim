@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseStatistic, formatStatistic, countEase, startStatisticAnimations } from '../src/statistics-motion.js';
+import { parseStatistic, formatStatistic, countEase, startStatisticAnimations, statisticPageKey } from '../src/statistics-motion.js';
 
 const file = name => readFileSync(new URL('../'+name, import.meta.url), 'utf8');
 
@@ -40,4 +40,19 @@ test('Statistic overlays leave real text unchanged and respect accessibility set
   assert.match(main,/startStatisticAnimations\(\)/);
   assert.ok(html.indexOf('src/statistics-motion.css')>html.indexOf('src/scrollbars.css'));
   assert.equal(typeof startStatisticAnimations(), 'function');
+});
+
+test('Returning to a workspace or subtab counts as a new animation visit', () => {
+  const state = { tab:'finance', S:{ui:{financeTab:'overview',liveTab:'features'}} };
+  assert.equal(statisticPageKey(state), 'finance:overview');
+  state.S.ui.financeTab = 'analytics';
+  assert.equal(statisticPageKey(state), 'finance:analytics');
+  state.S.ui.financeTab = 'overview';
+  assert.equal(statisticPageKey(state), 'finance:overview');
+  state.tab = 'live';
+  assert.equal(statisticPageKey(state), 'live:features');
+  const source = file('src/statistics-motion.js');
+  assert.match(source, /activeRoute !== lastPageKey/);
+  assert.match(source, /previous\.clear\(\)/);
+  assert.match(source, /lastPageKey = activeRoute/);
 });

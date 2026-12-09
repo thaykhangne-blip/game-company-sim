@@ -59,6 +59,21 @@ export function countEase(progress) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** A change of workspace or subtab should replay values even when unchanged. */
+export function statisticPageKey(runtime) {
+  const tab = runtime?.tab || 'startup';
+  const ui = runtime?.S?.ui || {};
+  const subtabs = {
+    dev: 'devTab',
+    live: 'liveTab',
+    finance: 'financeTab',
+    market: 'marketTab',
+    social: 'socialTab',
+    training: 'trainingTab'
+  };
+  return tab + ':' + (ui[subtabs[tab]] || 'overview');
+}
+
 /** Re-rendering replaces nodes frequently; key by active workspace and label. */
 export function startStatisticAnimations() {
   if (typeof document === 'undefined' || typeof window === 'undefined' ||
@@ -70,6 +85,7 @@ export function startStatisticAnimations() {
   let scheduledScan = false;
   let framePending = false;
   let stopped = false;
+  let lastPageKey = null;
 
   const reduced = () => document.documentElement?.dataset?.reducedMotion === 'true' ||
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -111,7 +127,14 @@ export function startStatisticAnimations() {
   function scan() {
     scheduledScan = false;
     if (stopped) return;
-    const activeRoute = window.runtime?.tab || 'startup';
+    const activeRoute = statisticPageKey(window.runtime);
+    const pageChanged = lastPageKey !== null && activeRoute !== lastPageKey;
+    if (pageChanged) {
+      // A return visit is a fresh entrance, not another game-time tick.
+      previous.clear();
+      for (const element of [...running.keys()]) finish(element);
+    }
+    lastPageKey = activeRoute;
     const targets = document.querySelectorAll(STAT_SELECTOR);
     let processed = 0;
     for (const element of targets) {
