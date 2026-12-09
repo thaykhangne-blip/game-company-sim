@@ -14,6 +14,7 @@ import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, ca
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
+import { rerunForecast } from './banner-reruns.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
@@ -211,6 +212,12 @@ function live() {
     }
     if (!Number.isFinite(banner.startedDay)) {
       banner.startedDay = runtime.S.d;
+      const rerun = rerunForecast(runtime.S, banner);
+      if (rerun) {
+        // One reception reaction per run. startedDay survives save/load and
+        // prevents weekly or daily reapplication.
+        runtime.S.sat = cl(runtime.S.sat + rerun.satisfaction);
+      }
       news('🎟 Banner live: ' + esc(banner.name || pool[0].n) + ' (' + banner.rate + '% 5★ rate).');
     }
     const quality = pool.reduce((sum, item) => {
