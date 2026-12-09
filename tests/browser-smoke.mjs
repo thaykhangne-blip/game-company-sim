@@ -1,12 +1,11 @@
 // Dependency-free Chrome DevTools Protocol smoke test. Requires a system
 // Chromium/Chrome and Node >= 22 (native WebSocket). Run: npm run test:browser
-// This tests the actual HTML/CSS/JS application, not a mocked DOM.
+// This tests the real SvelteKit app with its browser-only simulation bootstrap.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { createReadStream, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep, extname } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const root = process.cwd();
@@ -17,19 +16,26 @@ const browserBinary = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr
   '/usr/bin/chromium-browser', '/opt/google/chrome/chrome'].find(existsSync);
 if (!browserBinary) throw new Error('Chrome/Chromium is required for the browser smoke test. Set CHROME_BIN.');
 
-const http = createServer((request, response) => {
-  let pathname;
-  try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
-  catch { response.writeHead(400).end(); return; }
-  const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
-  if (!file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
-  const stream = createReadStream(file);
-  stream.on('error', () => { if (!response.headersSent) response.writeHead(404).end(); });
-  response.setHeader('Content-Type', mime[extname(file)] || 'application/octet-stream');
-  stream.pipe(response);
-});
-await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
-const port = http.address().port;
+// Run against the actual SvelteKit dev server, not a legacy static index.html.
+const port = 4177;
+const server = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm',
+  ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+  { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+let serverError = '';
+server.stderr.on('data', chunk => { serverError = (serverError + chunk.toString()).slice(-4000); });
+async function waitForServer() {
+  const until = Date.now() + 45000;
+  while (Date.now() < until) {
+    if (server.exitCode !== null) throw new Error('SvelteKit server exited: ' + serverError);
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/');
+      if (response.ok) return;
+    } catch { /* wait for Vite startup */ }
+    await delay(120);
+  }
+  throw new Error('SvelteKit dev server did not start: ' + serverError);
+}
+await waitForServer();
 const profile = await mkdtemp(join(tmpdir(), 'gacha-browser-'));
 const chrome = spawn(browserBinary, [
   '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
@@ -1741,6 +1747,6 @@ try {
 } finally {
   socket?.close();
   chrome.kill('SIGTERM');
-  await new Promise(resolve => http.close(resolve));
+  server.kill('SIGTERM');
   await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
 }

@@ -26,6 +26,10 @@ jobs:
             node --check "$file"
           done < <(find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
+      - name: Install SvelteKit dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build prerendered SvelteKit application
+        run: npm run build
       - name: Run regression tests
         run: npm test
       - name: Run Chromium browser smoke tests

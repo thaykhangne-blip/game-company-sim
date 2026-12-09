@@ -3,12 +3,12 @@
 ![Version](https://img.shields.io/badge/version-v0.12.1-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
-![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
+![Stack](https://img.shields.io/badge/stack-SvelteKit%20%7C%20Svelte%205%20%7C%20JavaScript-5b7f6b)
 [![JavaScript checks](https://github.com/thaykhangne-blip/game-company-sim/actions/workflows/js-syntax.yml/badge.svg?branch=main)](https://github.com/thaykhangne-blip/game-company-sim/actions/workflows/js-syntax.yml)
 
 **A browser-based gacha game company simulator.** Create a studio, develop a game, commission characters and weapons, run banners, and manage your live-service business.
 
-**Tags:** `management-sim` · `gacha` · `game-development` · `browser-game` · `vanilla-javascript`
+**Tags:** `management-sim` · `gacha` · `game-development` · `browser-game` · `sveltekit`
 
 ## Game state
 
@@ -20,7 +20,7 @@
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | IndexedDB autosave with previous-save recovery, automatic legacy migration, JSON export/import |
-| **Technology** | HTML, CSS, native JavaScript modules; no build step |
+| **Technology** | SvelteKit/Svelte 5 application shell, Vite, existing JavaScript simulation modules |
 
 The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.12.1).
 
@@ -52,16 +52,25 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 
 ## Play locally
 
-1. Clone or download this repository.
-2. From the project folder, start a local web server:
+Requires Node.js 22+ and npm.
 
-   ```bash
-   python3 -m http.server 8000
-   ```
+```bash
+npm install
+npm run dev
+```
 
-3. Open **http://localhost:8000** in a modern browser.
+Open the local URL printed by Vite (normally **http://localhost:5173**).
 
-Serve the files over HTTP because the game uses JavaScript modules. There is **no build step** and no JavaScript package installation needed to play.
+```bash
+npm test               # Node regression suite
+npm run test:browser   # Chromium integration tests (requires Chrome/Chromium)
+npm run build          # Prerendered static site in build/
+npm run preview        # Preview generated static site
+```
+
+The application now uses a **SvelteKit 2 + Svelte 5** shell. Existing JavaScript simulation and browser rendering modules are retained temporarily behind a client-only bootstrap, keeping established save formats, gameplay rules and navigation stable. New views should be implemented as Svelte components and progressively replace the legacy DOM rendering surface.
+
+For hosting at a repository subpath, set `BASE_PATH=/game-company-sim` during the build. SvelteKit prerenders the game shell using `adapter-static`. **Browser save storage is origin-specific**: switching from the former localhost port or deployment domain will not carry over IndexedDB automatically. Export from the old origin first, then import from Settings on the new origin.
 
 ## Saves and recovery
 
