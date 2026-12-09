@@ -65,6 +65,10 @@ test('three-day cooldown, slow decay and hard publicity cap survive long play', 
     publishStudioPost(state, 'announcement', words);
   }
   assert.ok(state.socialPublicity.hype <= MAX_PUBLICITY);
+  assert.ok(state.socialPublicity.hype < 95,
+    'posting the same free announcement every three days cannot keep hype permanently maxed');
+  assert.ok(socialPublicityStatus(state).postFatigue > .25);
+  assert.match(socialTimeline(state), /Frequent announcements get less attention/);
   assert.ok(liveSocialAcquisition(state) > 0);
   const once = state.socialPublicity.hype;
   decaySocialPublicity(state);

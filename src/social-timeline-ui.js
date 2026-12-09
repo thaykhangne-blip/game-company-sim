@@ -174,7 +174,10 @@ function studioComposer(state) {
       '</div>'+
     '<div class="x-studio-post-preview"><small>Generated post preview</small><p>'+safePostText(suggested)+
       '</p></div><div class="x-compose-bottom"><div><b>'+details+'</b>'+
-      '<small>Hype fades between posts. Cooldown: 3 game days.</small></div>'+
+      '<small>Hype fades between posts. Cooldown: 3 game days.</small>' +
+      (status.postFatigue >= .15 ?
+        '<small>Frequent announcements get less attention. Space them out.</small>' : '') +
+      '</div>'+
       '<button type="button" class="x-compose-submit" onclick="submitStudioPost()"'+
         (quote.ok?'':' disabled')+'>Publish post</button></div>'+
     (state.ui?.studioPostError?'<p class="x-compose-error" role="alert">'+

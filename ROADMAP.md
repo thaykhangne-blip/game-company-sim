@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.9**  
-**Latest update:** Phase-based Marketing subtabs and ongoing, decaying public hype  
+**Application version:** **v0.12.0**  
+**Latest update:** Core-simulation refinement, campaign fatigue and clearer management feedback  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -16,15 +16,15 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |
 | Live Operations | Shipped | Release Planner, recurring features, roster, improvements, cosmetics, Events, End-game, Promotions, Marketing with ongoing campaigns, Limited/Weapon reruns and community rerun requests |
 | Release management | Shipped (v0.11.7) | Major 2.0/3.0+ update content must all appear in Edit package before time runs; named updates, QA, automatic/manual publication and post-release results. Deadline-aware bug-fixing uses shared production capacity. |
-| Live engagement | Shipped (v0.11.4 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
-| Finance, Market and Social | Shipped (v0.11.5 balance) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
+| Live engagement | Shipped (v0.12.0 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
+| Finance, Market and Social | Shipped (v0.12.0 feedback) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
 | Studio Chat and CEO events | Shipped (v0.11.5) | Floating unified Chat for Advisor, Employees, Press and Companies; periodic fictional office/industry requests with choices and saved consequences, distinct from the scheduled in-game Events system. Pending CEO decisions place a ! on Chat and pause game time. |
 | Save protection | Shipped (v0.11.2) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
-**Development subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
+**Development subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Marketing · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
 
-**Current Live Operations subtabs:** Overview · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
+**Current Live Operations subtabs:** Overview · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Marketing · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
 
 ## Next development priorities
 
@@ -40,8 +40,11 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P1** | **Shipped (v0.11.7)** | **Banner reruns and Live release flow** | Rerun Limited/Weapon banners with timing-based sales/satisfaction outcomes, saved Social demand signals and a Banner notice. Enforce all x.0 planned content in Edit package before starting time; show missing items. Display results on manual/automatic release. Align bug fixing with studio production speed and add deadline-aware priorities. Live sticky subtabs reverted to their original backdrop in PR #141. |
 | **P2** | **Shipped (v0.11.8)** | **Launch 1.0.0 results screen** | Use the shared release results box for the original game launch; show actual launch data and first reviews without changing launch requirements or release rewards. |
 | **P1** | **Shipped (v0.11.9)** | **Marketing & public hype overhaul** | Development and Live Marketing subtabs offer realistic fictional activities inspired by game pre-registration drives, trailers, creator previews, developer livestreams, press, fan events, conventions and paid campaigns. Social posts and campaigns share a capped public hype pool; it decays over time, influences launch reach and live acquisition/spending, and is guarded by costs, run durations, cooldowns and save validation. |
+| **P1** | **Shipped (v0.12.0)** | **Core simulation refinement** | Three-year comparisons now exercise repeated marketing, steady outreach and low-quality overpromotion alongside existing operating styles. A rolling marketing fatigue curve limits repetitive publicity, and overhyping an unpopular game weakens paid demand and retention. Publicity-driven acquisition now obeys market saturation and competitor pressure rather than generating unlimited arrivals. Frequent free studio posts earn less hype and reach over a rolling four-week window. Studio check-in surfaces recorded money/player outcomes and actionable decisions without fabricating historical data or new save fields. |
 | **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
+
+See [SIMULATION_BALANCE.md](SIMULATION_BALANCE.md) for the three-year strategy matrix, marketing tradeoffs and remaining v1.0 checks.
 
 The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11.3; **v0.9.16 reliability** was addressed by v0.11.2. More sophisticated true returning-player cohorts would require explicit cohort simulation; Firefox/Safari coverage remains a separate UX task.
 
@@ -49,6 +52,7 @@ The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.12.0 — Simulation refinement** | Done | Rebalance repeated marketing and hype expectations; display an actionable read-only studio health summary in Live Operations, and add three-year decision-strategy stress tests with Finance/analytics validation. Remain a single-game playable alpha. |
 | **v0.11.9 — Marketing and hype** | Done | Marketing activities available from pre-production through Live Operations, reusable and time-limited. Shared Social and Marketing public hype slowly fades without activity, drives real launch and live results within limits, and is persisted alongside campaign spending and history. |
 | **v0.11.8 — Launch results** | Done | Replace the original launch-day text popup with the release results screen used by later updates, featuring game quality, initial players, satisfaction, roster, banners, campaign, QA, research and reviews; launch gating and saves are unchanged. |
 | **v0.11.7 — In-game text cleanup** | Done | Simplify prompts, tips and status messages across major update planning, release packages, QA, schedules and management screens. Prefer short actionable guidance over engine terminology, remove repetitive tooltips and warnings, preserve existing rules and update wording regression tests. |

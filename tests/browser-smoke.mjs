@@ -1144,14 +1144,24 @@ try {
   assert.equal(motionIntro.entered, true, 'changing pages triggers the gentle entrance');
   const balanceOverview = await evaluate(`(() => {
     const text=document.querySelector('[data-live-operations-health="true"]')?.textContent||'';
+    const pulse=document.querySelector('[data-simulation-pulse="true"]');
     return {value:text.includes('Shop value'),fatigue:text.includes('Promotion fatigue'),
       fee:text.includes('Distribution fees'),span:text.includes('in the last 24 weeks'),
+      pulse:!!pulse,players:pulse?.textContent?.includes('Player movement'),
+      cash:pulse?.textContent?.includes('Cash reserve'),
+      hype:pulse?.textContent?.includes('Public hype'),
+      action:!!pulse?.querySelector('.live-alert button'),
       pageWidth:document.documentElement.scrollWidth,viewport:innerWidth};
   })()`);
   assert.equal(balanceOverview.value,true,'the shop-value signal appears in Live Overview');
   assert.equal(balanceOverview.fatigue,true,'repeat-discount fatigue is visible');
   assert.equal(balanceOverview.fee,true,'distribution fees are not hidden from players');
   assert.equal(balanceOverview.span,true,'release fatigue names its recent scoring window');
+  assert.equal(balanceOverview.pulse,true,'the studio check-in appears in Live Overview');
+  assert.equal(balanceOverview.players,true,'player movement appears in the studio check-in');
+  assert.equal(balanceOverview.cash,true,'the studio check-in explains cash reserves');
+  assert.equal(balanceOverview.hype,true,'public hype is visible beside financial risk');
+  assert.equal(balanceOverview.action,true,'at least one next-action button is usable');
   assert.ok(balanceOverview.pageWidth<=balanceOverview.viewport+2,
     'extra sustainability metrics do not create horizontal mobile overflow');
   assert.ok(motionIntro.bars >= 6, 'live charts expose player and revenue bars');

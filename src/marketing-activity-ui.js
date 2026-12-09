@@ -23,7 +23,11 @@ function marketingActivityScreen(state = runtime.S) {
     '<div class="marketing-hype-info"><span>' + summary.active.length +
     ' active campaign' + (summary.active.length === 1 ? '' : 's') + ' · ' +
     summary.freeSlots + ' open slot' + (summary.freeSlots === 1 ? '' : 's') + '</span>' +
+    '<span>Ad fatigue: ' + Math.round(summary.fatigue * 100) + '%</span>' +
     '<span>Hype boosts launch interest, live player growth and spending.</span></div>' +
+    (summary.fatigue >= .14 ? '<p class="mu">Repeated ads have less impact. Space out campaigns.</p>' : '') +
+    (summary.expectations.risk >= .15 ?
+      '<p class="bad">Players expect more from your game. Improve satisfaction before another big campaign.</p>' : '') +
     (summary.active.length ? '<div class="marketing-active-campaigns">' +
       summary.active.map(entry => {
         const activity = MARKETING_ACTIVITIES.find(row => row.id === entry.type);
