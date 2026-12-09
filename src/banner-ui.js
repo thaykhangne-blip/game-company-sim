@@ -479,7 +479,8 @@ function activeEditor(token, submitting = false) {
   if (!session || session.state !== state || runtime.MB[0] !== session.submit ||
       (!runtime.modalOpen && !(submitting && session.submitting)) ||
       (token !== undefined && String(token) !== session.token) || form?.dataset?.bannerSession !== session.token ||
-      (session.banner && !state.bans.includes(session.banner))) return null;
+      (session.banner && !state.bans.includes(session.banner)) ||
+      (session.draftBeingEdited && !bannerDrafts(state).includes(session.draftBeingEdited))) return null;
   return session;
 }
 
@@ -548,7 +549,7 @@ function refreshBannerEditor(token) {
   editorInput(session, 'bw').disabled = type.persistent || session.lockedSchedule;
   draft.w = type.persistent ? null : draft.w;
   session.draft = draft;
-  const cost = session.banner ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
+  const cost = session.banner || session.draftBeingEdited ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
   const quote = editorInput(session, 'banner-editor-quote');
   const rerun = draft.rerun && draft.pool.length === 1 ?
     rerunForecast(session.state, { ...draft, s: session.stageDraft ? draft.s + 52 : draft.s, item: draft.pool[0] }, session.banner?.id) : null;
@@ -580,7 +581,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   if (banner && !canEdit(state, banner, planning)) return fail('Active timed banners and ended banners are locked.');
   const type = banner ? bannerType(state, banner) : typeFor(kind.startsWith('rerun') ? (kind === 'rerun-weapon' ? 'weapon' : 'limited') : kind);
   if (!type) return fail('Choose a valid banner type.');
-  const rerunMode = state.ph === 3 && (kind.startsWith('rerun') || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
+  const rerunMode = state.ph === 3 && (kind.startsWith('rerun') || !!draftBeingEdited?.rerun || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
   const session = { state, banner, draftBeingEdited, token: String(++editorSequence), originalKind: type.id, renderedKind: type.id,
     renderedRerun: draftBeingEdited?.rerun ?? rerunMode, renderedStart: banner?.s ?? planning.minWeek, stageDraft,
     lockedSchedule: !!banner && bannerState(state, banner) === 'active', poolItems: [], submitting: false, submit: null };
@@ -641,7 +642,7 @@ function saveBannerEditor() {
   if (!result.ok) return editorError(result.error || 'This banner could not be saved.');
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = '';
-  news('🗓 Banner ' + (session.stageDraft ? 'created for scheduling: ' : session.banner ? 'updated: ' : 'scheduled: ') + esc((result.banner || result.draft).name) + '.');
+  news('🗓 Banner ' + (session.stageDraft ? (session.draftBeingEdited ? 'draft updated: ' : 'created for scheduling: ') : session.banner ? 'updated: ' : 'scheduled: ') + esc((result.banner || result.draft).name) + '.');
   // A new banner created from the Release Planner's Yes flow is linked right
   // away when eligible. A failed link leaves the paid banner intact and shows
   // a clear action in the banner checklist for fixing the configuration.
