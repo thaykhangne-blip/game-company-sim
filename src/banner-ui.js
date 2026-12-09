@@ -178,7 +178,7 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
-    '<div class="workspace-header"><div><h3>2. ' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag an unscheduled banner from the queue below onto its matching week, or select it and choose + Place.</p>' +
+    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag an unscheduled banner from the queue below onto its matching week, or select it and choose + Place.</p>' +
     '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' + queue +
     '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
     '<summary><b>Current &amp; upcoming banner details</b><span class="mu">' +
@@ -365,7 +365,7 @@ function bannerDraftShelf(state, planning) {
   const drafts = bannerDrafts(state);
   const chosen = draftSelection?.state === state ? draftSelection.id : null;
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
-    '<div class="workspace-header"><div><h3>3. Unscheduled banners</h3>' +
+    '<div class="workspace-header"><div><h3>Unscheduled banners</h3>' +
     '<p class="mu">Drag a banner up onto the matching calendar row and week, or select one and use + Place above. Setup cost ' +
     $f(C.bannerCost) + ' is charged only when scheduled.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
@@ -438,14 +438,14 @@ function bannerScreen() {
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
   return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Create banners, schedule them on the calendar, and review the results.</p></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
-    '<a href="#banner-create" class="banner-studio-step"><b>01</b><span>Create</span></a>' +
-    '<a href="#banner-schedule" class="banner-studio-step"><b>02</b><span>Calendar</span></a>' +
-    '<a href="#banner-queue" class="banner-studio-step"><b>03</b><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
+    '<a href="#banner-create" class="banner-studio-step"><span>Create</span></a>' +
+    '<a href="#banner-schedule" class="banner-studio-step"><span>Calendar</span></a>' +
+    '<a href="#banner-queue" class="banner-studio-step"><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
-    '<h3>1. Create a banner</h3>' +
+    '<h3>Create a banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
