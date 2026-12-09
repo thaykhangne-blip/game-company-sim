@@ -91,6 +91,18 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
     reviewPenalty:Math.min(16,featureDeficit*4)};
 }
 
+
+// New x.0 updates may not start their clock with only part of the promised
+// package. All seven confirmed targets must be included (not merely created).
+// The content picker accepts unfinished commissions, so this does not require
+// waiting for production before packaging.
+function majorPackageDecision(state, plan) {
+  if (state?.ph !== 3 || !['draft', 'qa', 'ready'].includes(plan?.status) ||
+      !checkpointRequired(plan) || !checkpointReady(plan)) return null;
+  const scope = majorScopeStatus(state, plan);
+  return scope.ready ? null : scope.missing;
+}
+
 // A new 2.0 / 3.0 series can finish its commissioned production while still
 // missing required scope (for example 1/2 Limited characters). That is a
 // player decision, not more autonomous work. Keep the clock running while
@@ -109,5 +121,5 @@ function majorScopeDecision(state,plan,readiness) {
   return working ? null : readiness.majorScope.missing;
 }
 
-export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,majorScopeStatus,majorScopeDecision,
+export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,majorScopeStatus,majorPackageDecision,majorScopeDecision,
   checkpointRequired,checkpointReady,checkpointTargetValid,checkpointPlanValid,checkpointPlanningStatus};
