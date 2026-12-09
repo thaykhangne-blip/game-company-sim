@@ -195,7 +195,7 @@ function rosterQualityPanel(item, { quality, planned = !item.done, characterRole
   const scores = quality || rosterQuality(runtime.S, item);
   if (item.done && !item.quality && !item.production?.quality) {
     return '<div class="design-forecast"><b>Existing release preserved</b>' + roleDescription(item, characterRole) +
-      '<p class="mu">This item keeps its original power and banner readiness. It has no additional production quality modifier.</p></div>';
+      '<p class="mu">This item keeps its original stats.</p></div>';
   }
   const impact = planned ? projectedRosterImpact(scores) : rosterImpact(item);
   return '<section class="roster-quality-panel"><h3>' + (planned ? 'Projected release quality' : 'Release quality') +
@@ -206,17 +206,17 @@ function rosterQualityPanel(item, { quality, planned = !item.done, characterRole
       return '<div><span>' + esc(label) + '</span><b>' + value + '<small>/100</small></b>' +
         bars(value, 100, '') + '</div>';
     }).join('') + '</div><div class="design-effects">' + effectChips(impact) + '</div>' +
-    (planned ? '<p class="mu">Includes approved choices' + (quality ? ' and the option shown here' : '') +
-      '. Unconfigured stages use baseline quality; this is a forecast until all stages finish.</p>' : '') +
-    '<p class="mu">Visual appeal and identity influence paid sales while this completed item is featured. Combat quality and polish influence the satisfaction target after seven live banner days, while its banner remains active. These effects belong to this item and do not stack across the roster.</p>' +
-    '<small class="mu">Item limits: ±25% paid featured sales and ±6 reception points.</small></section>';
+    (planned ? '<p class="mu">Based on your choices' + (quality ? ' and the option shown here' : '') +
+      '. Final quality may change as you finish each step.</p>' : '') +
+    '<p class="mu">Looks affect banner sales. Combat and polish affect player satisfaction.</p>' +
+    '<small class="mu">Possible impact: up to ±25% banner sales and ±6 satisfaction.</small></section>';
 }
 
 function rosterStageSummary(stage, job, index) {
   const role = stage.characterRole ? '<small>Combat role: <b>' + esc(stage.characterRole) + '</b></small>' : '';
   const revisions = stage.revisions ? '<small class="mu">Reconfigured ' + esc(stage.revisions) + ' time' + (stage.revisions === 1 ? '' : 's') +
     ' · ' + amount(stage.reworkWork || 0) + ' added rework pts</small>' : '';
-  if (!stage.design) return role + (stage.choice ? '<small class="mu">Earlier production preserved without an extra charge.</small>' : '');
+  if (!stage.design) return role + (stage.choice ? '<small class="mu">Earlier work was kept at no extra cost.</small>' : '');
   const catalog = rosterCatalog(job, index);
   const option = catalog?.options.find(entry => entry.id === stage.design.optionId);
   const priority = ROSTER_PRIORITIES.find(entry => entry.id === stage.design.priorityId);
@@ -243,17 +243,17 @@ function rosterCard(item) {
     '<div class="roster-card-status"><b class="' + (item.done ? 'ok' : !active?.approved ? 'roster-waiting' : '') + '">' + esc(status) +
     '</b><span>' + Math.floor(progress.percent) + '%</span></div>' + bars(progress.percent, 100, 'roster:' + item.id) +
     (active ? '<p class="mu">Stage ' + (progress.index + 1) + ': ' + esc(active.name) + '<br>' +
-      'Production specialist: ' + esc(ROLE[active.role]) + '<br>' + amount(progress.prog) + ' / ' + amount(progress.need) + ' pts</p>' :
+      'Assigned to: ' + esc(ROLE[active.role]) + '<br>' + amount(progress.prog) + ' / ' + amount(progress.need) + ' pts</p>' :
       '<p class="mu">Power ' + amount(item.pw || 0) + ' · ' + amount(progress.need) + ' work points delivered</p>') +
     (item.done ? '<div class="design-effects">' + effectChips(impact) + '</div>' : '') +
     (active?.qualityTest?.status === 'rework' ? stageQualityFeedback(runtime.S.jobs[rosterJobKey(item.id)], progress.index) : '') +
-    (item.releasePending ? '<p class="mu">Add this completed member to a release plan in Release Planner. Banner sales begin after publication.</p><button class="bt" onclick="selectLiveTab(\'releases\')">Plan release</button>' : '') +
+    (item.releasePending ? '<p class="mu">Add this finished member to an update before featuring them in a banner.</p><button class="bt" onclick="selectLiveTab(\'releases\')">Plan release</button>' : '') +
     '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
       '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="' +
       (active.approved ? 'reconfigureRosterItem(' : 'configureRosterStage(') +
       item.id + ',' + progress.index + ')">' +
       (active.approved ? 'Reconfigure stage' : 'Configure stage') + '</button>' : '') +
-      '<button class="bt" onclick="rosterDetails(' + item.id + ')">' + (item.done ? 'Quality report' : 'View pipeline') + '</button></div></article>';
+      '<button class="bt" onclick="rosterDetails(' + item.id + ')">' + (item.done ? 'Quality report' : 'View progress') + '</button></div></article>';
 }
 
 export {
