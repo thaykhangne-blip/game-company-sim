@@ -1638,6 +1638,69 @@ try {
   await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
     'imported game restored across another full reload');
 
+  // IndexedDB must support the former failure range and payload sizes well
+  // beyond the usual 5 MiB localStorage limit.
+  const longSave = await evaluate(`(async () => {
+    const {readSnapshots}=await import('./src/indexeddb-save-store.js');
+    window.runtime.S.d=135*7;
+    window.runtime.S.ui.largeHistoryProbe='h'.repeat(5_300_000);
+    const saved=await window.manualSave();
+    const snapshot=(await readSnapshots()).current;
+    return {saved,week:Math.floor(window.runtime.S.d/7)+1,
+      size:snapshot?.length||0,backend:window.runtime.storageMode};
+  })()`);
+  assert.equal(longSave.saved,true,'IndexedDB saves payloads larger than localStorage quota');
+  assert.equal(longSave.week,136,'the old recovery threshold is explicitly exercised');
+  assert.ok(longSave.size>5_000_000,'large snapshot was persisted without data loss');
+  assert.equal(longSave.backend,'indexeddb');
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.ui?.largeHistoryProbe?.length===5300000'),
+    'week-136 large game recovered from IndexedDB');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  const beyondWeek136 = await evaluate(`(async () => {
+    delete window.runtime.S.ui.largeHistoryProbe;
+    window.runtime.S.d=155*7;
+    const saved=await window.manualSave();
+    return {saved,week:Math.floor(window.runtime.S.d/7)+1};
+  })()`);
+  assert.deepEqual(beyondWeek136,{saved:true,week:156});
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.d===155*7'),
+    'continued progress beyond week 136');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+
+  // Legacy migration uses original localStorage data once and never removes it.
+  const migrationBefore = await evaluate(`(async () => {
+    const {readSnapshots,DATABASE_NAME}=await import('./src/indexeddb-save-store.js');
+    const primary=(await readSnapshots()).current;
+    localStorage.setItem('gachaTycoon080',primary);
+    window.runtime.S.settings.autoSave=false;
+    const db=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DATABASE_NAME,1);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('snapshots','readwrite');
+      tx.objectStore('snapshots').clear();
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+    });
+    db.close();
+    return {saved:primary.length,legacy:localStorage.getItem('gachaTycoon080')?.length};
+  })()`);
+  assert.equal(migrationBefore.saved,migrationBefore.legacy);
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.storageMode==="indexeddb" && window.runtime?.S?.d===155*7'),
+    'legacy localStorage save migrated into IndexedDB');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  const afterMigration = await evaluate(`(async () => {
+    const {readSnapshots}=await import('./src/indexeddb-save-store.js');
+    return {new:JSON.parse((await readSnapshots()).current).d,
+      original:JSON.parse(localStorage.getItem('gachaTycoon080')).d};
+  })()`);
+  assert.deepEqual(afterMigration,{new:155*7,original:155*7},
+    'original localStorage bytes remain available after successful migration');
+
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');
 } finally {
