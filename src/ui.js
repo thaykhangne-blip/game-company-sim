@@ -279,7 +279,7 @@ function autoCommissionRoster(request = 'auto') {
 }
 function rosterCtl(kind = null) {
   const state = runtime.S, live = state.ph === 3;
-  if (state.ph === 2) return '<p class="mu">You can't create more characters or weapons after production.</p>';
+  if (state.ph === 2) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
