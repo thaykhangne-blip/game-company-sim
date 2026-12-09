@@ -177,7 +177,7 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
   const upcoming = view.current.map(item => item.banner);
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
-  return '<section id="banner-schedule" class="c banner-calendar" aria-label="Banner calendar">' +
+  return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
     '<div class="workspace-header"><div><h3>3. ' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner from the unscheduled list into its matching week, or select it and choose + Place.</p>' +
     '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' +
     '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
@@ -440,12 +440,12 @@ function bannerScreen() {
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
   return releaseBannerChecklist(state) + launchGate + bannerDemandNotice(state, planning) +
-    '<header class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Build your lineup, schedule it, and review the results.</p></div>' +
+    '<header id="banner-create" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Build your lineup, schedule it, and review the results.</p></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step"><b>01</b><span>Create</span></a>' +
     '<a href="#banner-queue" class="banner-studio-step"><b>02</b><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a>' +
     '<a href="#banner-schedule" class="banner-studio-step"><b>03</b><span>Calendar</span></a></nav></header>' +
-    '<section id="banner-create" class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Build a lineup</h2><p class="mu">Choose a banner type and roster now. Set its week later on the calendar.</p></div></div>' + notice + gate +
+    '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Choose a banner type and roster now. Set its week later on the calendar.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + (state.ph === 3 ? banners.filter(banner => bannerState(state,banner) === 'active').length : live.length) + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
