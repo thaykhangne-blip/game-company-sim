@@ -776,6 +776,7 @@ function developmentScreen() {
     eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
+  else if (devTab === 'marketing') content = marketingScreen();
   else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
