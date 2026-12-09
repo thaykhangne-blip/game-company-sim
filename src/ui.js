@@ -505,7 +505,7 @@ function developmentNav() {
     const button = '<button type="button" class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') +
       '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
       (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-      'onclick="selectDevelopmentTab(\\'' + key + '\\')">' + esc(label) +
+      'onclick="selectDevelopmentTab(' + String.fromCharCode(39) + key + String.fromCharCode(39) + ')">' + esc(label) +
       pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
     return [key, { button, label, reason }];
   }));
