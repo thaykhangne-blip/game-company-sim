@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { bannerScreen, openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
+import { bannerScreen, openBannerEditor, openBannerDraftEditor, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
 import { saveBanner } from '../src/banners.js';
 import { normalizeNavigation, selectTab } from '../src/navigation.js';
 import { R, V, TABS, mc, mclose } from '../src/ui.js';
@@ -416,4 +416,35 @@ test('banner selectors show character collection tags beside names, not on weapo
   assert.equal(banner.kind, 'limited');
   assert.match(bannerScreen(), /character-banner-tier is-special/);
   assert.equal(load(JSON.stringify(state)), true, 'existing banner pools retain character classifications');
+});
+
+test('Create-first banner workflow uses a draggable unscheduled queue before launch', t => {
+  const {state,fields} = fixture(t);
+  const cash = state.cash;
+  assert.equal(openBannerDraftEditor('standard'),true);
+  fields.get('#banner-name').value = 'Launch pool';
+  fields.get('#banner-pool-1').checked = true;
+  assert.equal(mc(0),undefined);
+  assert.equal(state.bans.length,0,'draft is not an active banner');
+  assert.equal(state.cash,cash,'creation does not charge before scheduling');
+  assert.equal(state.ui.bannerDrafts?.length,1);
+  assert.match(bannerScreen(),/data-banner-draft-id="1"/);
+  assert.match(bannerScreen(),/data-banner-drop-kind="standard"/);
+  assert.match(bannerScreen(),/ondrop="dropBannerDraft/);
+  const draft = state.ui.bannerDrafts[0];
+  const dragged = {};
+  const transfer = {
+    setData(type,value){dragged[type]=value;},
+    getData(type){return dragged[type]||'';}
+  };
+  assert.equal(startBannerDraftDrag({dataTransfer:transfer},draft.id),true);
+  assert.equal(dragged['application/x-gacha-banner-draft'],String(draft.id));
+  let allowed = false;
+  assert.equal(allowBannerDraftDrop({dataTransfer:transfer,preventDefault(){allowed=true;}},'standard',4),true);
+  assert.equal(allowed,true);
+  assert.equal(dropBannerDraft({dataTransfer:transfer,preventDefault(){}},'standard',4),true);
+  assert.equal(state.bans.length,1);
+  assert.equal(state.bans[0].s,4);
+  assert.equal(state.cash,cash-C.bannerCost);
+  assert.equal(state.ui.bannerDrafts.length,0);
 });
