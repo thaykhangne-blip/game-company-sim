@@ -1078,3 +1078,56 @@ html[data-reduced-motion="true"] .grouped-subnav .subnav-chevron{transition:none
 .banner-timeline-drop:not(:disabled):hover,.banner-timeline-drop:not(:disabled):focus-visible{
   background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--tx);outline-offset:-2px}
 .banner-timeline-drop:disabled{color:transparent;cursor:default}
+
+
+/* Banner Studio: compact navigation, drafting, and calendar scheduling. */
+.banner-studio-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;
+  padding:20px 22px;margin:0 0 14px;border:1px solid var(--pn2);border-radius:16px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--brand) 11%,var(--pn)),var(--pn))}
+.banner-studio-eyebrow{font-size:10px;font-weight:750;letter-spacing:.12em;color:var(--g)}
+.banner-studio-header h2{font-size:22px;margin:4px 0 5px}
+.banner-studio-header p{font-size:13px;line-height:1.5;margin:0;color:var(--mu)}
+.banner-studio-steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.banner-studio-step{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:40px;
+  border-radius:10px;border:1px solid var(--pn2);background:var(--pn);color:var(--tx);
+  text-decoration:none;font-size:12px;font-weight:650;transition:border-color .16s,background .16s}
+.banner-studio-step b{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;
+  background:color-mix(in srgb,var(--brand) 18%,var(--pn2));color:var(--g);font-size:11px}
+.banner-studio-step em{font-size:11px;font-style:normal;color:var(--mu);
+  padding:2px 6px;border-radius:8px;background:var(--pn2)}
+.banner-studio-step:hover,.banner-studio-step:focus-visible{border-color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--pn));outline-offset:2px}
+#banner-create,#banner-queue,#banner-schedule{scroll-margin-top:90px}
+.banner-lineup-panel{margin:0 0 12px}
+.banner-lineup-panel>.workspace-header{align-items:center;margin-bottom:12px}
+.banner-lineup-panel>.workspace-header h2{font-size:18px;margin-bottom:4px}
+.banner-lineup-panel>.workspace-header p{margin:0}
+.banner-lineup-panel .banner-new-planner{padding-top:12px}
+.banner-lineup-panel .banner-type-card{border-top-width:2px;border-color:var(--pn2);
+  border-top-color:var(--lane-accent,var(--brand));background:var(--pn)}
+.banner-lineup-panel .banner-type-card.banner-kind-standard{--lane-accent:#a99bff}
+.banner-lineup-panel .banner-type-card.banner-kind-limited{--lane-accent:var(--g)}
+.banner-lineup-panel .banner-type-card.banner-kind-weapon{--lane-accent:#ff93b6}
+.banner-lineup-panel .banner-type-card.banner-kind-beginner{--lane-accent:var(--ok)}
+.banner-lineup-panel .banner-type-card.banner-kind-rerun{--lane-accent:#7ecbff}
+.banner-lineup-panel .banner-type-card:hover{background:color-mix(in srgb,var(--brand) 6%,var(--pn));
+  border-color:var(--lane-accent,var(--brand))}
+.banner-draft-shelf>.workspace-header{margin-bottom:12px}
+.banner-draft-shelf>.workspace-header h3,.banner-calendar>.workspace-header h3{font-size:16px;margin:0 0 5px}
+.banner-draft-shelf>.workspace-header p,.banner-calendar>.workspace-header p{font-size:12px;line-height:1.5;margin:0}
+.banner-draft-card{position:relative;gap:9px;background:color-mix(in srgb,var(--brand) 5%,var(--pn));
+  border:1px solid var(--pn2);border-left:3px solid var(--brand);min-height:105px;transition:border-color .16s,transform .16s}
+.banner-draft-card:hover{border-color:var(--brand);transform:translateY(-1px)}
+.banner-draft-card.is-selected{border-color:var(--g)}
+.banner-draft-card .workspace-actions{flex-wrap:wrap}
+.banner-draft-card .bt{min-height:30px}
+.banner-calendar{margin:12px 0}
+.banner-timeline-drop:not(:disabled){color:var(--mu)}
+@media(max-width:700px){
+  .banner-studio-header{padding:14px}
+  .banner-studio-steps{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .banner-studio-step{justify-content:center;padding:8px 5px;gap:5px}
+  .banner-studio-step b{width:20px;height:20px}
+}
+html[data-reduced-motion="true"] .banner-studio-step,
+html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:none}

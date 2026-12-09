@@ -20,7 +20,7 @@ export function bannerDrafts(state) {
     (kindOf(draft.kind).persistent ? draft.w === null : positive(draft.w) && draft.w <= 12));
 }
 
-export function createBannerDraft(state, input) {
+function validatedDraft(state, input) {
   const planning = bannerPlanningStatus(state);
   if (!planning.editable) return draftError(planning.reason);
   if (!input || typeof input !== 'object') return draftError('Choose banner settings.');
@@ -39,17 +39,32 @@ export function createBannerDraft(state, input) {
     return draftError('Choose a duration from 1 to 12 weeks.');
   if (!(Number.isFinite(state.gacha?.rate) && state.gacha.rate > 0 && state.gacha.rate <= 100))
     return draftError('Configure a valid gacha rate first.');
+  return {ok:true,fields:{kind:type.id,name,pool:pool.slice(),
+    w:type.persistent ? null : input.w,rerun:input.rerun === true}};
+}
+
+export function createBannerDraft(state, input) {
+  const checked = validatedDraft(state,input);
+  if (!checked.ok) return checked;
   if (state.cash < C.bannerCost) return draftError('The studio cannot afford this banner.');
   if (bannerDrafts(state).length >= 24) return draftError('Schedule or remove an existing banner before creating more.');
   state.ui ||= {};
   const nextId = Math.max(0, positive(state.ui.bannerDraftSequence) ? state.ui.bannerDraftSequence : 0,
     ...allDrafts(state).map(draft => positive(draft.id) ? draft.id : 0)) + 1;
-  const draft = {id:nextId,planId:planScope(state),kind:type.id,name,pool:pool.slice(),
-    w:type.persistent ? null : input.w,rerun:input.rerun === true};
+  const draft = {id:nextId,planId:planScope(state),...checked.fields};
   state.ui.bannerDraftSequence = nextId;
   if (!Array.isArray(state.ui.bannerDrafts)) state.ui.bannerDrafts = [];
   state.ui.bannerDrafts.push(draft);
   return {ok:true,draft,cost:0};
+}
+
+export function updateBannerDraft(state, id, input) {
+  const existing = bannerDrafts(state).find(draft => draft.id === id);
+  if (!existing) return draftError('This unscheduled banner is no longer available.');
+  const checked = validatedDraft(state,input);
+  if (!checked.ok) return checked;
+  Object.assign(existing,checked.fields);
+  return {ok:true,draft:existing,cost:0};
 }
 
 export function removeBannerDraft(state, id) {
