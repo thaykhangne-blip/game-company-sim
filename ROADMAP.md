@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.4**  
-**Latest update:** Long-horizon balance and QA (P1)  
+**Application version:** **v0.11.5**  
+**Latest update:** Limited-banner spending balance and CEO Studio Chat decisions  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -17,7 +17,8 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Live Operations | Shipped | Release Planner, recurring and one-time features, roster composition circles, improvements, cosmetics, date-gated events, End-game Operations, shop-style Promotions and banners |
 | Release management | Shipped | Named hotfix/major updates, version jumps, release QA and automatic/manual publication |
 | Live engagement | Shipped (v0.11.4 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
-| Finance, Market and Social | Shipped (v0.11.4 balance) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
+| Finance, Market and Social | Shipped (v0.11.5 balance) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
+| Studio Chat and CEO events | Shipped (v0.11.5) | Floating unified Chat for Advisor, Employees, Press and Companies; periodic fictional office/industry requests with choices and saved consequences, distinct from the scheduled in-game Events system. Pending CEO decisions place a ! on Chat and pause game time. |
 | Save protection | Shipped (v0.11.2) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
@@ -34,12 +35,18 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P0** | **Shipped (v0.11.2)** | **Save reliability and recovery audit** | Old-version/partial-save, storage fault and multi-reload regression tests; blocked reads never look like absent saves; failed archive/import/restore/reset cannot silently replace the original; Chromium Settings import/export, backup restoration and reset round-trips. Additional browser engines remain a separate verification task. |
 | **P1** | **Shipped (v0.11.3)** | **Advanced live analytics** | Per-version modeled daily survival (not a true return cohort), satisfaction and revenue/day deltas; wallet-weighted engagement/purchases and earned/paid pull equivalents; banner gross paid sales minus tracked setup fees (not full profit); fatigue, saturation and bug drivers. Tracking starts at update for older saves without inventing earlier data. |
 | **P1** | **Shipped (v0.11.4)** | **Long-horizon balance and QA** | Multi-year scenarios compare varied vs shallow content, no updates, excess staffing, and unaffordable monetization with real wallet/cohort revenue and accounting. Recent 24-week release quality drives fatigue (no permanent penalty for longevity); tiny hotfixes no longer endlessly freeze satisfaction. Shop affordability, bounded promotion incentives and temporary discount fatigue affect purchasing. Weekly 22% fictional platform fees use actual last-seven-day gross game receipts without double counting or retroactive backfill. Full production QA/deadline rules retain separate workflow regressions. |
+| **P1** | **Shipped (v0.11.5)** | **Banner sales and CEO decision inbox** | Weight genuinely funded player purchases toward active Limited/Weapon banners, decay permanent Standard demand after launch, restore Standard relative demand when no featured banners are active; trigger bounded office, press and company decisions with cash, satisfaction, skill and temporary sales outcomes, saved histories and a mandatory Chat pause. |
 | **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
 The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11.3; **v0.9.16 reliability** was addressed by v0.11.2. More sophisticated true returning-player cohorts would require explicit cohort simulation; Firefox/Safari coverage remains a separate UX task.
 
 ## Recently completed
+
+| Release / change | Status | Delivered |
+|---|---|---|
+| **v0.11.5 — Limited-banner sales & CEO Studio Chat** | Done | Shift post-launch funded demand away from the permanently available Standard pool toward active new Limited/Weapon banners without fabricating sales; Standard recovers when featured banners are absent. Add unified floating Chat (Advisor, Employees, Press, Companies), recurring fictional CEO decision messages, persistent response histories, temporary demand shifts, employee skill/salary outcomes, cash/satisfaction changes and mandatory pause indicator. Existing saves migrate safely. |
+
 
 | Release / change | Status | Delivered |
 |---|---|---|
