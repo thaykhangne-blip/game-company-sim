@@ -107,7 +107,7 @@ test('roster and live updates show separate pending marks without marking unrela
   assert.equal(pendingDesignTabs(state).live, 1);
 });
 
-test('pre-production uses compact checks; post-production keeps marketing and launch controls on Overview', t => {
+test('pre-production uses compact checks; post-production checks QA and links to Marketing', t => {
   const { state, fields } = gameFixture(t, 0);
   state.ph = 0;
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
@@ -134,19 +134,29 @@ test('pre-production uses compact checks; post-production keeps marketing and la
     stages: [{ name: 'QA and polish', role: 'eng', need: 30, baseNeed: 30 }] };
   R();
   html = fields.get('#main').innerHTML;
-  for (const title of ['Launch-ready roster', 'Marketing campaign', 'Launch date',
-    'Standard launch banner', 'Launch marketing']) {
+  for (const title of ['QA &amp; Polish', 'Launch-ready roster', 'Marketing campaign', 'Launch date',
+    'Standard launch banner']) {
     assert.ok(html.includes(title), 'missing compact control: ' + title);
   }
-  assert.doesNotMatch(html, /data-qa-section="launch-qa"|QA &amp; polish|Production testing and quality reports/,
-    'QA controls and reports belong exclusively to the new subtab');
+  assert.doesNotMatch(html, /data-qa-section="launch-qa"|Production testing and quality reports/,
+    'QA stage controls and reports belong exclusively to the QA subtab');
+  assert.match(html, /Final QA must pass before launch/,
+    'launch preparation explicitly requires a passed QA check');
   assert.match(html, /data-readiness-tab="qa"/);
   assert.match(html, /onclick="selectDevelopmentTab\('qa'\)"/);
-  assert.match(html, /data-detail-key="overview:marketing"/);
+  assert.doesNotMatch(html, /data-detail-key="overview:marketing"/,
+    'the launch campaign editor must not appear on Overview');
+  assert.match(html, /onclick="selectDevelopmentTab\('marketing'\)"/,
+    'the marketing readiness check links to the Marketing subtab');
   assert.match(html, /id="launch-week"/);
   assert.match(html, /onclick="setLaunch\(\)"/);
   assert.match(html, /onclick="selectDevelopmentTab\('banners'\)"/);
   assert.doesNotMatch(html, /Detailed task list|Aspect summary|<h3>Team<\/h3>/);
+  state.ui.devTab = 'marketing';
+  R();
+  html = fields.get('#main').innerHTML;
+  assert.match(html, /Choose a launch campaign/,
+    'launch campaign selection belongs to Development Marketing');
 });
 
 test('Development drops Updates ring and Live Operations owns version packaging', t => {
