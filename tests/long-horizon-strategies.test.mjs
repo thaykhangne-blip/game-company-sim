@@ -17,6 +17,8 @@ import { createUpdatePlan } from '../src/release-planning.js';
 import { addPromotion,PROMOTION_PRESETS,validatePromotionState } from '../src/live-promotions.js';
 import { liveOperationsPressure,operationsDrivers,FATIGUE_WINDOW_DAYS } from '../src/live-operations-balance.js';
 import { liveOverview } from '../src/live-ui.js';
+import { startMarketingActivity, advanceMarketingActivities, marketingFatigue } from '../src/marketing-activities.js';
+import { decaySocialPublicity } from '../src/social-publicity.js';
 import { performanceSignals } from '../src/finance-analytics-ui.js';
 import { validLiveAnalyticsState } from '../src/live-analytics.js';
 
@@ -143,11 +145,13 @@ test('repeated discounts bring temporary promotion fatigue; waiting allows recov
 });
 
 function scenario(t,{
-  label,days=336*3,releases='varied',roles=2,shop='balanced',startingCash=350000
+  label,days=336*3,releases='varied',roles=2,shop='balanced',startingCash=350000,
+  marketing='none',quality=4.3
 }={}) {
   const {state}=gameFixture(t,3);
   state.rs=1234;state.d=70;state.mau=22000;state.sat=84;state.cash=startingCash;
-  state.q={gameplay:4.3,story:4.3,art:4.3,audio:4.3,tech:4.3,comm:4.3};
+  state.q={gameplay:quality,story:quality,art:quality,audio:quality,tech:quality,comm:quality};
+  state.sat=Math.min(state.sat,quality*20);
   delete state.staff;
   state.st={des:roles,art:roles,eng:roles,cm:roles};
   migrateStaffState(state);
@@ -160,9 +164,16 @@ function scenario(t,{
   recordRelease(state,{key:'launch',type:'launch',name:'Initial launch'});
   const snapshots=[];
   const cohortPaid=Object.fromEntries(SPENDING_PROFILES.map(profile=>[profile.id,0]));
-  let cost=0,published=0,bankruptDay=null,spentOnContent=0;
+  let cost=0,published=0,bankruptDay=null,spentOnContent=0,spentOnMarketing=0;
   for(let i=1;i<=days;i++){
     state.d=70+i;
+    if(marketing!=='none' && (i-1)%(marketing==='aggressive'?14:56)===0){
+      const choices=['dev-diary','gameplay-teaser','fan-art-contest','creator-preview'];
+      const index=Math.floor((i-1)/(marketing==='aggressive'?14:56))%choices.length;
+      const launched=startMarketingActivity(state,choices[index]);
+      if(launched.ok)spentOnMarketing+=launched.entry.cost;
+    }
+    decaySocialPublicity(state);advanceMarketingActivities(state);
     advanceMarket(state);advanceLiveHealth(state);
     const cadence=releases==='varied'?56:releases==='shallow'?21:
       releases==='spam'?7:Infinity;
@@ -202,7 +213,8 @@ function scenario(t,{
   const totals={
     label,days:bankruptDay===null?days:bankruptDay,
     bankruptDay,cash:money(state.cash),audience:Math.round(state.mau),
-    sat:money(state.sat),published,spentOnContent,
+    sat:money(state.sat),published,spentOnContent,spentOnMarketing,
+    marketingFatigue:money(marketingFatigue(state)),hype:money(state.socialPublicity?.hype||0),
     grossRevenue:money(lifetime.revenue),expenses:money(lifetime.expense),
     bannerRevenue:money(state.gachaPulls?.totals?.revenue||0),
     lastFatigue:money(liveOperationsPressure(state).releaseFatigue),
@@ -251,4 +263,33 @@ test('three-year scenarios reward varied releases over repetitive updates and ov
   assert.equal(load(stable),true,'multi-year audience, finance, wallets and analytics survive a real save import');
   assert.equal(runtime.S.liveAnalytics.lastDay,balanced.state.d);
   assert.equal(runtime.S.finance.years['1'].revenue>=0,true);
+});
+
+test('three-year marketing stress keeps overpromotion and low-quality launches distinct from balanced operations',t=>{
+  const steady=scenario(t,{label:'balanced outreach',releases:'varied',marketing:'steady'});
+  const aggressive=scenario(t,{label:'constant ads',releases:'varied',marketing:'aggressive'});
+  const neglected=scenario(t,{label:'ads without content',releases:'none',marketing:'aggressive',
+    quality:2.4,startingCash:350000});
+  const b=steady.totals,a=aggressive.totals,n=neglected.totals;
+  t.diagnostic('v0.12 outreach strategy comparison: '+JSON.stringify([b,a,n].map(row=>({
+    label:row.label,days:row.days,cash:row.cash,audience:row.audience,
+    satisfaction:row.sat,marketing:row.spentOnMarketing,fatigue:row.marketingFatigue,
+    hype:row.hype,bankruptDay:row.bankruptDay
+  }))));
+  assert.equal(b.days,1008,'sustainable updates and restrained marketing remain viable for three years');
+  assert.ok(a.spentOnMarketing>b.spentOnMarketing*2,
+    'always-on outreach spends substantially more real studio money');
+  assert.ok(a.marketingFatigue>=b.marketingFatigue,
+    'the repeated-campaign penalty does not reward constant advertising');
+  assert.ok(n.audience<b.audience,
+    'promotion cannot replace good games and meaningful updates');
+  assert.ok(n.sat<b.sat,
+    'disappointing players despite a big marketing push worsens satisfaction');
+  assert.ok(n.spentOnMarketing>0,'even unsuccessful campaigns were charged once');
+  assert.ok(a.grossRevenue>=0&&n.grossRevenue>=0,
+    'public hype never becomes imaginary negative or unrecorded income');
+  for(const item of [steady,aggressive,neglected]){
+    assert.ok(validFinanceState(item.state),item.totals.label+' finance remains valid');
+    assert.ok(validLiveAnalyticsState(item.state),item.totals.label+' version tracking remains valid');
+  }
 });
