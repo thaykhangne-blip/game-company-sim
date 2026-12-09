@@ -7,6 +7,9 @@ import { initialFinance, recordFinance, validFinanceState } from '../src/finance
 import { operatingPulse } from '../src/operating-pulse.js';
 import { liveOverview } from '../src/live-ui.js';
 import { load } from '../src/storage.js';
+import { runtime } from '../src/state.js';
+import { live } from '../src/simulation.js';
+import { liveSocialAcquisition } from '../src/social-publicity.js';
 
 test('fresh marketing remains effective but campaign repetition reduces future hype', t => {
   const { state } = gameFixture(t, 3);
@@ -98,3 +101,27 @@ test('Studio check-in responds to player loss and high-hype disappointment', t =
   assert.match(liveOverview(state),/Improve retention/);
   assert.equal(JSON.stringify(state),original);
 });
+
+test('market saturation also limits newly advertised players, not only organic growth', t => {
+  const { state } = gameFixture(t, 3);
+  state.d = 75; state.mau = 380000; state.sat = 80;
+  state.socialPublicity.hype = 100;
+  const promoted = structuredClone(state);
+  const quiet = structuredClone(state);
+  quiet.socialPublicity.hype = 0;
+  runtime.S = quiet;
+  live();
+  const quietReach = quiet.liveAnalytics.eras.at(-1).acquiredPlayers;
+  runtime.S = promoted;
+  const rawHypeReach = liveSocialAcquisition(promoted);
+  live();
+  const extraReach = promoted.liveAnalytics.eras.at(-1).acquiredPlayers - quietReach;
+  assert.ok(rawHypeReach > 0);
+  assert.ok(extraReach > 0, 'marketing still helps good games');
+  assert.ok(extraReach < rawHypeReach * .7,
+    'a crowded audience and rival releases substantially limit paid publicity reach');
+  assert.ok(Number.isFinite(promoted.mau) && promoted.mau >= 0);
+  assert.ok(promoted.drev >= 0 && promoted.finance.entries.length >= 1,
+    'all resulting income remains recorded, not invented');
+});
+
