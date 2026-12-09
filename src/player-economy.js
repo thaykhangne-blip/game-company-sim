@@ -181,7 +181,12 @@ function randomSource(economy, supplied) {
 function snapshotBanners(state) {
   const gacha = state.gacha;
   if (!record(gacha)) return [];
-  return activeBanners(state).slice(0, 16).flatMap(banner => {
+  const running = activeBanners(state).slice(0, 16);
+  const featuredAvailable = running.some(banner => ['limited', 'weapon'].includes(banner.kind) &&
+    (!banner.releasePlanId || state.releasePlans?.some(plan =>
+      plan.id === banner.releasePlanId && plan.status === 'published')) &&
+    availableBannerPool(state, banner).some(item => item.releasePending !== true));
+  return running.flatMap(banner => {
     const rules = { cost: gacha.cost, rate: finite(banner.rate) ? banner.rate : gacha.rate, mid: gacha.mid,
       pity: gacha.pity, featured: gacha.featured, carry: gacha.carry !== false,
       featuredGuarantee: gacha.featuredGuarantee === true, access: gacha.access };
@@ -196,9 +201,17 @@ function snapshotBanners(state) {
       ['4c', '5c', '4w', '5w'].includes(item.t) && !selected.has(item.id) &&
       (kind === 'weapon' ? item.t[1] === 'w' : item.t[1] === 'c')) : [];
     const entry = item => ({ id: item.id, n: String(item.n ?? ''), r: item.r, t: item.t });
+    // Fresh limited characters carry much stronger demand than the permanent
+    // launch pool. Actual simulated purchases stay attributed to their banner.
+    // Standard recovers when no limited or weapon banner is available.
+    const daysLive = Math.max(0, dayOf(state) - (Math.max(1, Number(banner.s) || 1) - 1) * 7);
+    const standardDecay = 1 - .55 * Math.min(1, daysLive / 42);
+    const kindWeight = kind === 'standard' ? (featuredAvailable ? .14 : .85) * standardDecay :
+      kind === 'limited' ? 2.6 : kind === 'weapon' ? 1.8 : .55;
+    const novelty = ['limited','weapon'].includes(kind) && daysLive < 14 ? 1.18 : 1;
     return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
       pool: pool.map(entry), offPool: offPool.map(entry),
-      attraction: ({ standard: .6, limited: 1, weapon: .75, beginner: .8 })[kind] *
+      attraction: kindWeight * novelty *
         (.5 + pool.reduce((sum, item) => sum + clamp(finite(item.pw) ? item.pw : 50, 0, 100), 0) / pool.length / 100) *
         pool.reduce((sum, item) => sum + rosterImpact(item).multiplier, 0) / pool.length }];
   });
