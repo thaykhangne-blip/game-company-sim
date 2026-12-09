@@ -5,6 +5,7 @@ const MAX_POSTS = 100;
 const MAX_REPLIES = 12;
 const INITIAL_REPLIES = 5;
 import { communityScene, contextualReply, studioResponse, communityPoll, hashSocial } from './social-conversation-engine.js';
+import { rerunRequestCandidates } from './banner-demand.js';
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => typeof value === 'string' ? value : '';
 const hash = value => {
@@ -61,6 +62,10 @@ function validSocialPost(post) {
     (post.postType == null || post.sys === 1 && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType)) &&
     (post.autoKind == null || post.sys === 1 && ['hype','teaser','release'].includes(post.autoKind)) &&
     (post.autoKey == null || typeof post.autoKey === 'string' && post.autoKey.length <= 120) &&
+    (post.rerunItemId == null && post.rerunKind == null ||
+      Number.isSafeInteger(post.rerunItemId) && post.rerunItemId > 0 &&
+      ['limited', 'weapon'].includes(post.rerunKind) &&
+      post.topic === 'banner' && post.sys === 0) &&
     post.t.length <= 1000;
 }
 function validSocialState(state) {
@@ -83,6 +88,11 @@ function profileFor(handle) {
 }
 function replyDatabaseEntry(state, post, index) {
   return contextualReply(state, post, index);
+}
+function positiveRerunRequest(options, system, topic) {
+  return !system && topic === 'banner' &&
+    Number.isSafeInteger(options.rerunItemId) && options.rerunItemId > 0 &&
+    ['limited', 'weapon'].includes(options.rerunKind);
 }
 function generatePost(state, text, sentiment = 0, aspect, options = {}) {
   if (!state || !Array.isArray(state.posts)) return null;
@@ -116,6 +126,8 @@ function generatePost(state, text, sentiment = 0, aspect, options = {}) {
     likes, reposts: system && !sponsored ? 0 :
       Math.round(likes * (.03 + (hash(seed + 'reposts') % 19) / 100)),
     ...(sponsored ? { promoted: true } : {}), replies,
+    ...(positiveRerunRequest(options, system, topic) ?
+      { rerunItemId: options.rerunItemId, rerunKind: options.rerunKind } : {}),
     ...(options.poll && validPoll(options.poll) ? { poll: options.poll } : {})
   };
   state.posts.unshift(record);
@@ -204,6 +216,25 @@ function advanceSocialActivity(state) {
   // actual player discussion and every fifth day includes a player poll.
   // All changes are saved and made only on the daily tick, never on render.
   if(state.ph>=2){
+    // A few organic, named rerun requests appear among normal player posts.
+    // Only previously featured, published characters/weapons can be requested.
+    if (state.ph === 3 && day % 11 === 7) {
+      const available = rerunRequestCandidates(state);
+      if (available.length) {
+        const pick = hashSocial((state.rs || 1) + ':rerun:' + day);
+        const wanted = available[pick % available.length];
+        const templates = [
+          'Please rerun {name}! I missed the last banner and have been saving ever since.',
+          'Anyone else hoping for a {name} rerun? The wait feels endless.',
+          'I really want {name} back on a banner. Please give us another chance!',
+          'I skipped {name} last time and still regret it. A rerun would be incredible.'
+        ];
+        const request = templates[pick % templates.length].replace('{name}', wanted.name);
+        const post = generatePost(state, request, 1, 'banner',
+          { rerunItemId: wanted.itemId, rerunKind: wanted.kind });
+        if (post) created.push(post);
+      }
+    }
     const scene=communityScene(state,0,'daily');
     if(scene){
       const pollTopic=['gameplay','roster','banner','story','release','tech','comm'][day%7];

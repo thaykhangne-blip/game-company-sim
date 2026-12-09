@@ -164,8 +164,8 @@ test('Plan a new banner is always visible inside Banner lineup before and after 
     assert.ok(calendar > lineupEnd, 'the timeline remains outside the lineup frame');
     assert.ok(history > calendar, 'past history remains below the calendar');
     assert.doesNotMatch(html, /class="c banner-new-planner"/, 'planner is not a second standalone card');
-    assert.equal((html.slice(planner, lineupEnd).match(/onclick="openBannerEditor\(null,/g) || []).length, 4,
-      'the planner retains exactly four banner types, plus a separate launch-required shortcut');
+    assert.equal((html.slice(planner, lineupEnd).match(/onclick="openBannerEditor\(null,/g) || []).length, state.ph === 3 ? 5 : 4,
+      'Live Operations adds one rerun choice to the four standard banner types');
     assert.match(html, /<h3>Plan a new banner<\/h3>/);
     assert.doesNotMatch(html, /<details class="banner-new-planner"|data-detail-key="banner:new"/);
     assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);

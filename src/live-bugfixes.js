@@ -71,6 +71,6 @@ function plannedBugIds(plan) {
 }
 function bugFixJob(issue) {
   return {need:12+12*issue.severity,prog:0,roles:['eng'],
-    lb:'Bug fix: '+TYPES[issue.type][0],planId:null};
+    lb:'Bug fix: '+TYPES[issue.type][0],planId:null,releaseManaged:true};
 }
 export {TYPES,bugKey,issueOf,bugPriority,reportedBugList,shortlistedBugIds,shortlistBugFix,plannedBugIds,bugFixJob,validId};

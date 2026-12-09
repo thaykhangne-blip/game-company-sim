@@ -12,6 +12,8 @@ import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
 import { financeBannerSales } from './finance-live-report.js';
+import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
+import { rerunDemandSignals } from './banner-demand.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -24,10 +26,13 @@ function bannerType(state, banner) {
   return typeFor(banner.kind) || typeFor(state.items.find(item => item.id === banner.item)?.t?.[1] === 'w' ? 'weapon' : 'limited');
 }
 
-function eligibleItems(state, kind) {
+function eligibleItems(state, kind, { rerun = false, start = 0, excludeId } = {}) {
   const type = typeFor(kind);
   return type ? state.items.filter(item => item.done && item.r >= 4 && Object.hasOwn(RO, item.t) &&
-    (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c'))) : [];
+    (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c')) &&
+    (state.ph !== 3 || !['limited', 'weapon'].includes(kind) ||
+      (rerun ? !!previousFeaturedBanner(state, kind, item.id, start, excludeId) :
+        !featuredBefore(state, kind, item.id, excludeId)))) : [];
 }
 
 function canEdit(state, banner, planning = bannerPlanningStatus(state)) {
@@ -43,6 +48,7 @@ function scheduleText(banner, type) {
 function bannerCard(banner, planning) {
   const state = runtime.S, type = bannerType(state, banner), status = bannerState(state, banner);
   const pool = bannerPool(state, banner), editable = canEdit(state, banner, planning);
+  const rerun = rerunForecast(state, banner);
   const removable = planning.editable && status === 'scheduled';
   const locked = !planning.editable ? 'Banner editing is not available right now.' :
     status === 'active' && !type.persistent ? 'This banner is live. Its lineup and schedule are locked.' :
@@ -51,8 +57,10 @@ function bannerCard(banner, planning) {
   const revenue = Number.isFinite(banner.dailyRevenue) ? banner.dailyRevenue : 0;
   const revenueLabel = status === 'ended' ? 'Last recorded daily revenue' : 'Banner revenue today';
   const lifetime = financeBannerSales(state).rows.find(row => row.id === banner.id)?.revenue || 0;
-  return '<article class="c banner-card banner-kind-' + type.id + '"><div class="workspace-header"><div><span class="banner-type-label">' +
-    esc(type.name) + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
+  return '<article class="c banner-card banner-kind-' + type.id + '"' +
+    (rerun ? ' data-banner-rerun="' + banner.id + '"' : '') +
+    '><div class="workspace-header"><div><span class="banner-type-label">' +
+    esc(type.name) + (rerun ? ' · Rerun' : '') + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
     statusLabel[status] + '</span></div><p class="banner-schedule">' + scheduleText(banner, type) + '</p>' +
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span>' +
@@ -62,6 +70,9 @@ function bannerCard(banner, planning) {
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
       (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>' +
+    (rerun ? '<p class="mu banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
+      rerun.gapWeeks + ' weeks since last run · Sales ' + signed(rerunSalesPercent(rerun)) +
+      '% · Satisfaction ' + signed(rerun.satisfaction) + ' on start</p>' : '') +
     (banner.releasePlanId ? '<p class="mu">Part of update #' + banner.releasePlanId + '. Starts when the update is released.</p>' : '') +
     (quality ? '<p class="mu">Featured quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
       ' reception pts after seven live banner days.</p>' : '') +
@@ -119,7 +130,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           (status === 'active' ? '● Live' : '◷ Planned') +
           (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
           '<strong class="banner-timeline-title">' +
-          (entry.continuesBefore ? '‹ ' : '') + esc(typeName) +
+          (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
           '<small>' + esc(range) + '</small></span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
@@ -270,6 +281,30 @@ function linkReleaseBanner(planId, bannerId, linked = true) {
   return result.ok;
 }
 
+function bannerDemandNotice(state, planning) {
+  if (state.ph !== 3) return '';
+  const requests = rerunDemandSignals(state).slice(0, 4);
+  if (!requests.length) return '';
+  const compact = value => value >= 1000 ? (value / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(value);
+  return '<section class="c banner-demand-panel" data-banner-rerun-requests="true" aria-label="Player rerun requests">' +
+    '<div class="workspace-header"><div><h3>💬 Players want these reruns</h3>' +
+    '<p class="mu">Recent Social posts show which characters and weapons players miss.</p></div>' +
+    '<span class="banner-demand-count">' + requests.length + ' requested</span></div>' +
+    '<div class="banner-demand-list">' + requests.map(request =>
+      '<article class="banner-demand-row" data-rerun-wanted="' + request.itemId + '">' +
+      '<div class="banner-demand-details"><strong>' + esc(request.name) + '</strong>' +
+      '<small>' + esc(request.kind === 'weapon' ? 'Weapon' : 'Character') + ' · ' +
+      request.requests + ' request' + (request.requests === 1 ? '' : 's') + ' · ' +
+      compact(request.engagement) + ' reactions · ' + esc(request.demand) + ' interest</small>' +
+      '<p>“' + esc(request.example) + '”</p></div>' +
+      '<button type="button" class="bt" onclick="openBannerEditor(null,\'rerun-' + request.kind +
+      '\',' + request.itemId + ')"' + (planning.editable ? '' : ' disabled') +
+      '>Consider rerun</button></article>').join('') +
+    '</div>' + (!planning.editable ?
+      '<p class="mu">Finish QA and choose banners in Release Planner to schedule a rerun.</p>' : '') +
+    '</section>';
+}
+
 function bannerScreen() {
   const state = runtime.S;
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
@@ -291,7 +326,7 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerEditor(null,\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + launchGate + bannerDemandNotice(state, planning) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + (state.ph === 3 ? banners.filter(banner => bannerState(state,banner) === 'active').length : live.length) + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
@@ -303,7 +338,12 @@ function bannerScreen() {
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
-      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></section></section>' +
+      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') +
+    (state.ph === 3 ? '<section class="c banner-type-card banner-kind-rerun"><h3>Rerun banner</h3>' +
+      '<p class="mu">Bring back a previously featured character or weapon. Timing changes sales and satisfaction.</p>' +
+      '<button class="bt on" onclick="openBannerEditor(null,\'rerun\')"' +
+      (planning.editable ? '' : ' disabled') + '>Plan rerun</button></section>' : '') +
+    '</div></section></section>' +
     bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all') +
     designImpactCard();
 }
@@ -335,13 +375,18 @@ function readDraft(session) {
   const rendered = typeFor(session.renderedKind);
   const pool = rendered.multiMember ? session.poolItems.filter(item => editorInput(session, 'banner-pool-' + item.id)?.checked).map(item => item.id) :
     [Number(editorInput(session, 'bi')?.value)].filter(id => Number.isSafeInteger(id) && id > 0);
-  return { kind, name, pool, s: Number(start.value), w: Number(weeks.value) };
+  return { kind, name, pool, s: Number(start.value), w: Number(weeks.value),
+    rerun: session.state.ph === 3 && ['limited', 'weapon'].includes(kind) &&
+      editorInput(session, 'banner-run-mode')?.value === 'rerun' };
 }
 
 function poolMarkup(session, type, draft) {
-  session.poolItems = eligibleItems(session.state, type.id);
-  if (!session.poolItems.length) return '<p class="mu">No eligible completed ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') +
-    ' are ready. Complete roster production before scheduling this banner.</p>' + (type.multiMember ? '' : '<select id="bi" aria-label="Featured roster member" disabled><option value="">No eligible member</option></select>');
+  session.poolItems = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: draft.s,
+    excludeId: session.banner?.id });
+  if (!session.poolItems.length) return '<p class="mu">' +
+    (draft.rerun ? 'No previous featured ' + type.itemKind + ' is ready for this week. Choose a later start week or another type.' :
+      'No new finished ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') + ' available for this banner.') +
+    '</p>' + (type.multiMember ? '' : '<select id="bi" aria-label="Featured roster member" disabled><option value="">No eligible member</option></select>');
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
   if (!type.multiMember) return '<label class="config-field" for="bi"><span>Featured ' + type.itemKind + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
@@ -361,12 +406,22 @@ function refreshBannerEditor(token) {
   const draft = readDraft(session), type = typeFor(draft?.kind);
   if (!draft || !type) return editorError('Choose a valid banner type.');
   if (session.lockedSchedule && type.id !== session.originalKind) return editorError('An active permanent banner keeps its type and schedule.');
-  if (type.id !== session.renderedKind) {
-    const eligible = eligibleItems(session.state, type.id).map(item => item.id);
+  const mayRerun = session.state.ph === 3 && ['limited', 'weapon'].includes(type.id);
+  const runModeField = editorInput(session, 'banner-rerun-field');
+  const runMode = editorInput(session, 'banner-run-mode');
+  if (runModeField) runModeField.hidden = !mayRerun;
+  if (runMode) { runMode.disabled = !mayRerun; if (!mayRerun) runMode.value = 'new'; }
+  draft.rerun = mayRerun && runMode?.value === 'rerun';
+  if (type.id !== session.renderedKind || draft.rerun !== session.renderedRerun ||
+      draft.s !== session.renderedStart) {
+    const eligible = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: draft.s,
+      excludeId: session.banner?.id }).map(item => item.id);
     draft.pool = draft.pool.filter(id => eligible.includes(id));
     if (!type.multiMember) draft.pool = draft.pool.slice(0, 1);
     editorInput(session, 'banner-editor-pool').innerHTML = poolMarkup(session, type, draft);
     session.renderedKind = type.id;
+    session.renderedRerun = draft.rerun;
+    session.renderedStart = draft.s;
   }
   const duration = editorInput(session, 'banner-duration-field');
   if (duration) duration.hidden = type.persistent;
@@ -375,31 +430,43 @@ function refreshBannerEditor(token) {
   session.draft = draft;
   const cost = session.banner ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
   const quote = editorInput(session, 'banner-editor-quote');
+  const rerun = draft.rerun && draft.pool.length === 1 ?
+    rerunForecast(session.state, { ...draft, item: draft.pool[0] }, session.banner?.id) : null;
   if (quote) quote.innerHTML = '<h3>Banner summary</h3><div class="design-quote-metrics"><div><span>Pay on save</span><strong>' + $f(cost) +
     '</strong></div><div><span>Pool members</span><strong>' + draft.pool.length + '</strong></div><div><span>5★ rate</span><strong>' +
     (session.banner?.rate ?? runtime.S.gacha?.rate ?? .8) + '%</strong></div></div><p>' +
     (type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? 'Cash after save: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to save this banner.') +
-    '</p><p class="mu">Uses the rate approved in your gacha system. Completed development choices and released pool quality affect paid banner sales.</p>';
+    '</p>' +
+    (draft.rerun ? (rerun ?
+      '<p class="banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
+      rerun.gapWeeks + ' weeks since last run · Expected sales ' + signed(rerunSalesPercent(rerun)) +
+      '% · Satisfaction ' + signed(rerun.satisfaction) + ' when it starts.</p>' :
+      '<p class="bad">Choose a character or weapon from an earlier banner.</p>') : '') +
+    '<p class="mu">Uses your gacha rates. Rerun timing changes real sales and satisfaction.</p>';
   const caption = editorInput(session, 'banner-pool-caption');
   if (caption) caption.textContent = type.multiMember ? 'Select one or more completed characters or weapons for this pool.' : 'Select exactly one completed ' + type.itemKind + ' to feature.';
   editorError('');
   return true;
 }
 
-function openBannerEditor(id = null, kind = 'standard') {
+function openBannerEditor(id = null, kind = 'standard', requestedItemId = null) {
   const state = runtime.S, planning = bannerPlanningStatus(state);
   const banner = id === null || id === undefined ? null : Number.isSafeInteger(id) ? state.bans.find(entry => entry.id === id) : null;
   const fail = message => { state.ui ||= {}; state.ui.bannerError = message; if (!runtime.modalOpen) { R(); hud(); } return false; };
   if (!planning.editable) return fail(planning.reason);
   if (id != null && !banner) return fail('This banner is no longer available.');
   if (banner && !canEdit(state, banner, planning)) return fail('Active timed banners and ended banners are locked.');
-  const type = banner ? bannerType(state, banner) : typeFor(kind);
+  const type = banner ? bannerType(state, banner) : typeFor(kind.startsWith('rerun') ? (kind === 'rerun-weapon' ? 'weapon' : 'limited') : kind);
   if (!type) return fail('Choose a valid banner type.');
+  const rerunMode = state.ph === 3 && (kind.startsWith('rerun') || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
   const session = { state, banner, token: String(++editorSequence), originalKind: type.id, renderedKind: type.id,
+    renderedRerun: rerunMode, renderedStart: banner?.s ?? planning.minWeek,
     lockedSchedule: !!banner && bannerState(state, banner) === 'active', poolItems: [], submitting: false, submit: null };
-  const draft = { kind: type.id, name: banner?.name || type.name + ' lineup', pool: banner ? bannerPool(state, banner).map(item => item.id) : [],
-    s: banner?.s ?? planning.minWeek, w: type.persistent ? null : banner?.w ?? type.defaultWeeks };
+  const draft = { kind: type.id, name: banner?.name || (rerunMode ? 'Rerun lineup' : type.name + ' lineup'),
+    pool: banner ? bannerPool(state, banner).map(item => item.id) :
+      Number.isSafeInteger(requestedItemId) && requestedItemId > 0 ? [requestedItemId] : [],
+    s: banner?.s ?? planning.minWeek, w: type.persistent ? null : banner?.w ?? type.defaultWeeks, rerun: rerunMode };
   session.draft = draft;
   session.submit = () => {
     if (editorSession !== session) return;
@@ -416,7 +483,15 @@ function openBannerEditor(id = null, kind = 'standard') {
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +
     '</select></label><label class="config-field" for="banner-name"><span>Banner name</span><input id="banner-name" maxlength="60" value="' + esc(draft.name) +
     '" oninput="' + refresh + '"><small>Up to 60 characters.</small></label></div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Roster pool</legend><p id="banner-pool-caption" class="config-caption"></p>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Roster pool</legend>' +
+    '<label id="banner-rerun-field" class="config-field" for="banner-run-mode"' +
+    (state.ph === 3 && ['limited', 'weapon'].includes(type.id) ? '' : ' hidden') +
+    '><span>Appearance</span><select id="banner-run-mode" onchange="' + refresh + '"' +
+    (state.ph === 3 && ['limited', 'weapon'].includes(type.id) ? '' : ' disabled') + '>' +
+    '<option value="new"' + (rerunMode ? '' : ' selected') + '>New featured banner</option>' +
+    '<option value="rerun"' + (rerunMode ? ' selected' : '') + '>Rerun a past banner</option>' +
+    '</select><small>Only previously featured characters or weapons can rerun.</small></label>' +
+    '<p id="banner-pool-caption" class="config-caption"></p>' +
     '<p class="config-caption">Standard characters suit permanent pools. Limited and Special characters make stronger featured-banner choices. Tags guide you; they do not lock banner options.</p>' +
     '<div id="banner-editor-pool">' + poolMarkup(session, type, draft) + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Schedule</legend><div class="config-fields"><label class="config-field" for="bs"><span>Start week</span>' +

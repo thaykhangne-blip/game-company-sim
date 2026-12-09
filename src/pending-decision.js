@@ -1,7 +1,7 @@
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './release-planning.js';
 import { checkpointRequired,checkpointReady } from './release-scope.js';
-import { majorScopeDecision } from './release-scope.js';
+import { majorScopeDecision, majorPackageDecision } from './release-scope.js';
 import { pendingCEOEvent } from './ceo-events.js';
 
 function pendingDecision(state) {
@@ -12,6 +12,19 @@ function pendingDecision(state) {
   const ceo = pendingCEOEvent(state);
   if (ceo) return { kind: 'ceo-event', area: 'chat', count: 1,
     message: ceo.sender + ' is waiting for a CEO decision in Chat. Choose a response to continue.' };
+  // Treat the major-version package as one commitment. Do not let time start
+  // until every selected target is included in Edit package, even when those
+  // projects are still in production.
+  if (state.ph === 3) {
+    const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];
+    for (const plan of plans) {
+      const missing = majorPackageDecision(state, plan);
+      if (!missing?.length) continue;
+      return { kind: 'major-package', area: 'releases', count: missing.length, planId: plan.id,
+        message: 'Add all planned content to Edit package to resume time. Missing: ' +
+          missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ') + '.' };
+    }
+  }
   const pending = pendingDesignTabs(state);
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {

@@ -1,4 +1,5 @@
 import { activeBanners, availableBannerPool } from './banners.js';
+import { rerunForecast } from './banner-reruns.js';
 import { rosterImpact } from './roster-production.js';
 import { PACK_TIERS, MAX_PACKS, validId, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
 import { validShopInventory, grantShopPackRewards } from './live-shop-packs.js';
@@ -209,9 +210,11 @@ function snapshotBanners(state) {
     const kindWeight = kind === 'standard' ? (featuredAvailable ? .14 : .85) * standardDecay :
       kind === 'limited' ? 2.6 : kind === 'weapon' ? 1.8 : .55;
     const novelty = ['limited','weapon'].includes(kind) && daysLive < 14 ? 1.18 : 1;
+    const rerun = rerunForecast(state, banner);
     return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
+      rerunMultiplier: rerun?.salesMultiplier ?? 1,
       pool: pool.map(entry), offPool: offPool.map(entry),
-      attraction: kindWeight * novelty *
+      attraction: kindWeight * novelty * (rerun?.salesMultiplier ?? 1) *
         (.5 + pool.reduce((sum, item) => sum + clamp(finite(item.pw) ? item.pw : 50, 0, 100), 0) / pool.length / 100) *
         pool.reduce((sum, item) => sum + rosterImpact(item).multiplier, 0) / pool.length }];
   });
@@ -301,7 +304,12 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   const population = populationOf(state), policy = policyById(economy.policy), draw = randomSource(economy, random);
   const banners = snapshotBanners(state);
   const access = ACCESSES.includes(state.gacha?.access) ? state.gacha.access : 'Earned and purchased';
-  const demand = finite(interest) ? clamp(interest, .25, 2) : 1;
+  // Timing changes actual player spending, not a display-only sales estimate.
+  // Average featured demand prevents running several reruns from stacking buffs.
+  const featured = banners.filter(banner => ['limited', 'weapon'].includes(banner.kind));
+  const rerunDemand = featured.length ?
+    featured.reduce((sum, banner) => sum + banner.rerunMultiplier, 0) / featured.length : 1;
+  const demand = clamp((finite(interest) ? interest : 1) * rerunDemand, .25, 2);
   const satisfaction = finite(state.sat) ? clamp(state.sat, 0, 100) : 60;
   const report = { processed: true, day, population, sampleSize, policy: policy.id, satisfactionDelta: policy.satisfaction,
     ...emptyCounters(), orders: [], banners, byBanner: banners.map(banner => ({ id: banner.id, name: banner.name, kind: banner.kind,

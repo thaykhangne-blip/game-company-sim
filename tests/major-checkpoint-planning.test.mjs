@@ -141,7 +141,7 @@ test('legacy active x.0 saves, ordinary feature releases and hotfixes retain the
   delete legacy.planningRequired;
   delete legacy.majorCheckpointPlan;
   assert.equal(checkpointReady(legacy),true);
-  assert.equal(pendingDecision(state)?.kind,'release-package',
+  assert.equal(pendingDecision(state)?.kind,'major-package',
     'legacy unfinished plans also require an explicit release package before time runs');
   assert.equal(canCommissionForRelease(state,'feature'),true);
   assert.equal(validReleasePlanningState(state),true);

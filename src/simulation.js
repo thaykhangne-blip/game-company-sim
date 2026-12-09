@@ -14,6 +14,8 @@ import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, ca
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
+import { rerunForecast } from './banner-reruns.js';
+import { issueOf } from './live-bugfixes.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
@@ -36,6 +38,7 @@ import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operatio
 import { recordLiveAnalyticsDay } from './live-analytics.js';
 import { advanceCEOEvents, ceoSalesMultiplier } from './ceo-events.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
+import { showReleaseResults } from './release-results-ui.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -64,13 +67,24 @@ function work() {
       return !stageCatalog(key, job, index) || current.stage.approved;
     });
     const sprintCapacity = liveUpdateRoleCapacity(runtime.S, role);
-    for (const key of eligible) {
+    const plan = runtime.S.ph === 3 ? pendingReleasePlan(runtime.S) : null;
+    // Prioritize selected repairs, especially urgent reported bugs close to
+    // the release date. Capacity is shared, never invented or duplicated.
+    const weeksLeft = plan?.targetWeek ? plan.targetWeek - wk() : Infinity;
+    const weights = eligible.map(key => {
+      if (!key.startsWith('bugfix:')) return 1;
+      const id = Number(key.slice(7));
+      const severity = Math.max(1, Math.min(4, issueOf(runtime.S, id)?.severity || 1));
+      return 1.55 + severity * .2 + (weeksLeft <= 3 ? .65 : weeksLeft <= 6 ? .3 : 0);
+    });
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    for (const [index, key] of eligible.entries()) {
       const job = runtime.S.jobs[key];
       const cap = active[key]?.end ?? job.need;
       const liveSprint = runtime.S.ph === 3 && (job.releaseManaged === true ||
-        key.startsWith('releaseqa:'));
+        key.startsWith('releaseqa:') || key.startsWith('bugfix:'));
       const throughput = liveSprint ? sprintCapacity : capacity;
-      job.prog = Math.min(cap, job.prog + throughput / eligible.length);
+      job.prog = Math.min(cap, job.prog + throughput * weights[index] / totalWeight);
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
@@ -211,6 +225,12 @@ function live() {
     }
     if (!Number.isFinite(banner.startedDay)) {
       banner.startedDay = runtime.S.d;
+      const rerun = rerunForecast(runtime.S, banner);
+      if (rerun) {
+        // One reception reaction per run. startedDay survives save/load and
+        // prevents weekly or daily reapplication.
+        runtime.S.sat = cl(runtime.S.sat + rerun.satisfaction);
+      }
       news('🎟 Banner live: ' + esc(banner.name || pool[0].n) + ' (' + banner.rate + '% 5★ rate).');
     }
     const quality = pool.reduce((sum, item) => {
@@ -325,6 +345,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    showMandatoryReleaseDelay(wasRunning);
    return;
  }
+ const newlyPublished = [];
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
  if (runtime.speed > 0) advanceCEOEvents(runtime.S);
  if(runtime.S.ph===3) {
@@ -333,16 +354,18 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  }
  if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready&&wk()>=runtime.S.lw)launchGame();
  if(runtime.S.ph===3) {
-   for(const result of processScheduledReleases(runtime.S))
+   for (const result of processScheduledReleases(runtime.S)) {
+     newlyPublished.push(result);
      news('🚀 Scheduled update published automatically: ' + esc(result.release?.name || result.plan.name) +
        ' · v' + esc(result.plan.version) + '.');
+   }
  }
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
  if(runtime.S.d%7==0){week();
    // Publish in the same tick as the final QA check.
-   if(runtime.S.ph===3)processScheduledReleases(runtime.S);
+   if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if(runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) R();
@@ -351,7 +374,12 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    setSpeed(0);
    showMandatoryReleaseDelay(wasRunning);
  }
- renderAdvisorChat();hud()}
+ renderAdvisorChat();hud();
+ if (newlyPublished.length) {
+   setSpeed(0);
+   showReleaseResults(runtime.S, newlyPublished.at(-1));
+ }
+}
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;

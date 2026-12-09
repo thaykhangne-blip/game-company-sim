@@ -9,6 +9,7 @@ import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
+import { rerunDemandSignals } from './banner-demand.js';
 import { qualityOverview } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
@@ -513,6 +514,7 @@ function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'overview';
   const attention = liveAttentionTabs(state);
+  const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
   const nav = '<nav class="subnav" aria-label="Live operations sections">' +
     LIVE_TABS.map(([id, name]) => {
       const reasons = attention[id] || [], reason = reasons.join(' · ');
@@ -521,6 +523,8 @@ function liveScreen() {
         (reason ? 'aria-label="' + esc(name + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
         'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) +
         (reasons.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
+        (id === 'banners' && rerunRequests ?
+          '<span class="banner-demand-nav" title="Players are asking for reruns" aria-label="Rerun requests">💬</span>' : '') +
         '</button>';
     }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
