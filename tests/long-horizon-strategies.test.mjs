@@ -279,8 +279,8 @@ test('three-year marketing stress keeps overpromotion and low-quality launches d
   assert.equal(b.days,1008,'sustainable updates and restrained marketing remain viable for three years');
   assert.ok(a.spentOnMarketing>b.spentOnMarketing*2,
     'always-on outreach spends substantially more real studio money');
-  assert.ok(a.marketingFatigue>=b.marketingFatigue,
-    'the repeated-campaign penalty does not reward constant advertising');
+  assert.ok(a.marketingFatigue>=.15 && b.marketingFatigue<.10,
+    'always-on ads build meaningful fatigue while spaced campaigns remain effective');
   assert.ok(n.audience<b.audience,
     'promotion cannot replace good games and meaningful updates');
   assert.ok(n.sat<b.sat,
