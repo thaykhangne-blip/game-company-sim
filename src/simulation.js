@@ -326,7 +326,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    return;
  }
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
- advanceCEOEvents(runtime.S);
+ if (runtime.speed > 0) advanceCEOEvents(runtime.S);
  if(runtime.S.ph===3) {
    const discovered=advanceLiveHealth(runtime.S);
    if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
