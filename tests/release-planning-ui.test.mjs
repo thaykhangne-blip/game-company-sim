@@ -212,7 +212,7 @@ test('metadata edits preserve passed QA while selecting more content visibly res
   openReleasePlanEditor(release.id);
   fields.get('#rp-content-1').checked = true;
   refreshReleasePlanEditor();
-  assert.match(fields.get('#release-plan-preview').innerHTML, /will reset release QA/);
+  assert.match(fields.get('#release-plan-preview').innerHTML, /Changes mean repeating QA and release setup/);
   mc(0);
   assert.deepEqual(release.contentKeys, [first, second]);
   assert.equal(releaseReadiness(state, release).qaPassed, false);
@@ -358,7 +358,7 @@ test('release package editor lets the studio select a livestream before QA witho
   const before = structuredClone(state);
   assert.equal(openReleasePlanEditor(), true);
   assert.match(modal.innerHTML, /release-package-form/);
-  assert.match(modal.innerHTML, /Choose what goes into this version/);
+  assert.match(modal.innerHTML, /Add content to this update/);
   assert.match(modal.innerHTML, /Name this version/);
   assert.match(modal.innerHTML, /<small>Version\s*<\/small>/);
   assert.match(modal.innerHTML, /id="rp-livestream"/);
@@ -470,7 +470,7 @@ test('the package editor warns immediately when a ninth new feature erodes the o
   assert.equal(refreshReleasePlanEditor(),true);
   const before=fields.get('#release-plan-preview').innerHTML;
   assert.match(before,/data-feature-polish-budget="8"/);
-  assert.match(before,/The next feature will reduce Polish/);
+  assert.match(before,/One more will lower Polish/);
   assert.doesNotMatch(before,/data-feature-polish-warning=/);
   const base=Number(before.match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
   fields.get('#rp-content-8').checked=true;
@@ -583,7 +583,7 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   assert.equal(openReleasePlanEditor(plan.id),true);
   fields.get('#rp-bug-0').checked=true;
   assert.equal(refreshReleasePlanEditor(),true);
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Changing selected content will reset release QA/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Changing selected content Changes mean repeating QA and release setup/);
   mc(0);
   assert.deepEqual(plan.bugFixIds,[1]);
   assert.equal(plan.qa.status,'idle');
