@@ -53,7 +53,7 @@ function qualityOverview() {
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
       ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' is also working on other projects.</p></article>').join('') + '</div>' :
-      '<p class="mu">No production repairs need attention.</p>') +
+      '<p class="mu">No repairs needed.</p>') +
     (summary.history.length ? '<details class="config-frame" data-detail-key="quality:history"><summary>Recent quality reports (' + summary.history.length + ')</summary><p class="mu">Recent ' +
       summary.limit + ' tests, newest first.</p><div class="release-list">' +
       [...summary.history].reverse().map(entry => '<article class="release-plan-item"><div class="workspace-header"><b>' + esc(entry.label) + '</b><span class="' +
