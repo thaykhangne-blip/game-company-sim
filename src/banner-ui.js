@@ -172,14 +172,14 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     '</p>';
 }
 
-function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state), mode = 'all') {
+function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state), mode = 'all', queue = '') {
   const view = bannerTimelineView(state, mode);
   const upcoming = view.current.map(item => item.banner);
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
-    '<div class="workspace-header"><div><h3>3. ' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner from the unscheduled list into its matching week, or select it and choose + Place.</p>' +
-    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' +
+    '<div class="workspace-header"><div><h3>2. ' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag an unscheduled banner from the queue below onto its matching week, or select it and choose + Place.</p>' +
+    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' + queue +
     '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
     '<summary><b>Current &amp; upcoming banner details</b><span class="mu">' +
     upcoming.length + ' banner' + (upcoming.length === 1 ? '' : 's') + '</span></summary>' +
@@ -365,8 +365,8 @@ function bannerDraftShelf(state, planning) {
   const drafts = bannerDrafts(state);
   const chosen = draftSelection?.state === state ? draftSelection.id : null;
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
-    '<div class="workspace-header"><div><h3>2. Unscheduled banners</h3>' +
-    '<p class="mu">Select or drag a banner to the calendar below. Setup cost ' +
+    '<div class="workspace-header"><div><h3>3. Unscheduled banners</h3>' +
+    '<p class="mu">Drag a banner up onto the matching calendar row and week, or select one and use + Place above. Setup cost ' +
     $f(C.bannerCost) + ' is charged only when scheduled.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
@@ -439,8 +439,8 @@ function bannerScreen() {
   return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Create banners, schedule them on the calendar, and review the results.</p></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step"><b>01</b><span>Create</span></a>' +
-    '<a href="#banner-queue" class="banner-studio-step"><b>02</b><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a>' +
-    '<a href="#banner-schedule" class="banner-studio-step"><b>03</b><span>Calendar</span></a></nav></header>' +
+    '<a href="#banner-schedule" class="banner-studio-step"><b>02</b><span>Calendar</span></a>' +
+    '<a href="#banner-queue" class="banner-studio-step"><b>03</b><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
@@ -456,8 +456,7 @@ function bannerScreen() {
       '<button class="bt on" onclick="openBannerDraftEditor(\'rerun\')"' +
       (planning.editable ? '' : ' disabled') + '>Create rerun</button></section>' : '') +
     '</div></section>' +
-    bannerDraftShelf(state,planning) +
-    bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all') +
+    bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all', bannerDraftShelf(state,planning)) +
     designImpactCard();
 }
 
