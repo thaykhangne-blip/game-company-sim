@@ -12,6 +12,7 @@ import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
 import { financeBannerSales } from './finance-live-report.js';
+import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -24,10 +25,13 @@ function bannerType(state, banner) {
   return typeFor(banner.kind) || typeFor(state.items.find(item => item.id === banner.item)?.t?.[1] === 'w' ? 'weapon' : 'limited');
 }
 
-function eligibleItems(state, kind) {
+function eligibleItems(state, kind, { rerun = false, start = 0, excludeId } = {}) {
   const type = typeFor(kind);
   return type ? state.items.filter(item => item.done && item.r >= 4 && Object.hasOwn(RO, item.t) &&
-    (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c'))) : [];
+    (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c')) &&
+    (state.ph !== 3 || !['limited', 'weapon'].includes(kind) ||
+      (rerun ? !!previousFeaturedBanner(state, kind, item.id, start, excludeId) :
+        !featuredBefore(state, kind, item.id, excludeId)))) : [];
 }
 
 function canEdit(state, banner, planning = bannerPlanningStatus(state)) {
@@ -43,6 +47,7 @@ function scheduleText(banner, type) {
 function bannerCard(banner, planning) {
   const state = runtime.S, type = bannerType(state, banner), status = bannerState(state, banner);
   const pool = bannerPool(state, banner), editable = canEdit(state, banner, planning);
+  const rerun = rerunForecast(state, banner);
   const removable = planning.editable && status === 'scheduled';
   const locked = !planning.editable ? 'Banner editing is not available right now.' :
     status === 'active' && !type.persistent ? 'This banner is live. Its lineup and schedule are locked.' :
@@ -51,8 +56,10 @@ function bannerCard(banner, planning) {
   const revenue = Number.isFinite(banner.dailyRevenue) ? banner.dailyRevenue : 0;
   const revenueLabel = status === 'ended' ? 'Last recorded daily revenue' : 'Banner revenue today';
   const lifetime = financeBannerSales(state).rows.find(row => row.id === banner.id)?.revenue || 0;
-  return '<article class="c banner-card banner-kind-' + type.id + '"><div class="workspace-header"><div><span class="banner-type-label">' +
-    esc(type.name) + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
+  return '<article class="c banner-card banner-kind-' + type.id + '"' +
+    (rerun ? ' data-banner-rerun="' + banner.id + '"' : '') +
+    '><div class="workspace-header"><div><span class="banner-type-label">' +
+    esc(type.name) + (rerun ? ' · Rerun' : '') + '</span><h3>' + esc(banner.name || type.name) + '</h3></div><span class="banner-status banner-status-' + status + '">' +
     statusLabel[status] + '</span></div><p class="banner-schedule">' + scheduleText(banner, type) + '</p>' +
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span>' +
@@ -62,6 +69,9 @@ function bannerCard(banner, planning) {
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
       (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>' +
+    (rerun ? '<p class="mu banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
+      rerun.gapWeeks + ' weeks since last run · Sales ' + signed(rerunSalesPercent(rerun)) +
+      '% · Satisfaction ' + signed(rerun.satisfaction) + ' on start</p>' : '') +
     (banner.releasePlanId ? '<p class="mu">Part of update #' + banner.releasePlanId + '. Starts when the update is released.</p>' : '') +
     (quality ? '<p class="mu">Featured quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
       ' reception pts after seven live banner days.</p>' : '') +
@@ -119,7 +129,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           (status === 'active' ? '● Live' : '◷ Planned') +
           (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
           '<strong class="banner-timeline-title">' +
-          (entry.continuesBefore ? '‹ ' : '') + esc(typeName) +
+          (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
           '<small>' + esc(range) + '</small></span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
@@ -303,7 +313,12 @@ function bannerScreen() {
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
         type.minWeeks + '–' + type.maxWeeks + ' weeks · ' + (type.multiMember ? 'multiple pool members' : 'one featured ' + type.itemKind)) +
       '</p><button class="bt on" onclick="openBannerEditor(null,\'' + type.id + '\')"' + (planning.editable ? '' : ' disabled') +
-      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') + '</div></section></section>' +
+      '>Plan ' + esc(type.name.toLowerCase()) + '</button></section>').join('') +
+    (state.ph === 3 ? '<section class="c banner-type-card banner-kind-rerun"><h3>Rerun banner</h3>' +
+      '<p class="mu">Bring back a previously featured character or weapon. Timing changes sales and satisfaction.</p>' +
+      '<button class="bt on" onclick="openBannerEditor(null,\'rerun\')"' +
+      (planning.editable ? '' : ' disabled') + '>Plan rerun</button></section>' : '') +
+    '</div></section></section>' +
     bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all') +
     designImpactCard();
 }
