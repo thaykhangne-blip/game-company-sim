@@ -61,7 +61,7 @@ function majorPackage(state,{lastWorking=false,characters=1,promotion=true,large
   return plan;
 }
 
-test('2.x major update pauses when the final production job finishes and only one limited character is missing',t=>{
+test('2.x major update stays paused until every planned requirement is packaged',t=>{
   const {state,fields}=gameFixture(t,3);
   state.d=76;
   state.ui.tab='live';state.ui.liveTab='releases';runtime.tab='live';
@@ -85,10 +85,10 @@ test('2.x major update pauses when the final production job finishes and only on
     assert.equal(runtime.timer,null);
     assert.ok(cleared.includes(timers[0]));
     const decision=pendingDecision(state);
-    assert.equal(decision.kind,'major-scope');
-    assert.equal(decision.area,'roster');
+    assert.equal(decision.kind,'major-package');
+    assert.equal(decision.area,'releases');
     assert.match(decision.message,/Limited characters 1\/2/);
-    assert.match(decision.message,/to continue to QA/);
+    assert.match(decision.message,/Edit package to resume time/);
     assert.equal(releaseReadiness(state,plan).contentReady,false);
     assert.equal(setSpeed(1),false);
     assert.equal(setSpeed(2),false);
@@ -101,7 +101,7 @@ test('2.x major update pauses when the final production job finishes and only on
     assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     assert.match(screen,/data-major-requirements="true"/);
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
-    assert.match(fields.get('#hint').innerHTML,/Time paused: Work on/);
+    assert.match(fields.get('#hint').innerHTML,/Time paused: Add all planned content/);
     const missingKey=heldRoster(state,2,'5c','limited');
     const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
     assert.equal(updated.ok,true,updated.error);
@@ -139,8 +139,8 @@ test('missing major-series categories flag their matching subtabs while minor pl
   approveCheckpoint(state,major);
   assert.equal(saveReleasePlan(state,{name:major.name,notes:'',contentKeys:['u:1']},major.id).ok,true);
   const decision=pendingDecision(state);
-  assert.equal(decision.kind,'major-scope');
-  assert.equal(decision.area,'features');
+  assert.equal(decision.kind,'major-package');
+  assert.equal(decision.area,'releases');
   for(const category of ['features','roster','cosmetics','events','promotions']){
     assert.ok((liveAttentionTabs(state)[category]||[]).length,category+' requires attention');
     const tile=liveProjectReadiness(state).tiles.find(tile=>tile.id===category);
