@@ -146,7 +146,10 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '<strong class="banner-timeline-title">' +
           (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
-          '<small>' + esc(range) + '</small></span>' +
+          '<small>' + esc(range) + '</small>' +
+          (pool.find(item => item.t?.[1] === 'c') ?
+            '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
+          '</span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
             (pool.length > 3 ? '<em>+' + (pool.length - 3) + '</em>' : '') + '</span>' : '') +
           '<span class="banner-timeline-card-actions">' +
