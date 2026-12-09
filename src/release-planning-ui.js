@@ -17,7 +17,7 @@ import {
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
-import { checkpointPlanningStatus,checkpointReady } from './release-scope.js';
+import { checkpointPlanningStatus,checkpointReady,majorScopeStatus } from './release-scope.js';
 
 const CONTENT_TYPES = { patch: 'Quality patch', event: 'Event', chapter: 'Story chapter', feature: 'Feature',
   character: 'Character', weapon: 'Weapon', improvement: 'Aspect improvement', cosmetic: 'Cosmetic', bugfix: 'Bug fix' };
@@ -199,10 +199,16 @@ function planCard(plan) {
     '</div>' + majorCheckpointSection(plan,polish) + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
-    (readiness.planningReady && packageEmpty ?
+    (readiness.planningReady && packageEmpty && !readiness.majorScope?.required ?
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
-      '">! Choose content or bug fixes in Edit package. '+
-        'Time is paused until you save your choices.</p>' : '') +
+      '">! Choose content or bug fixes in Edit package to resume time.</p>' : '') +
+    (readiness.planningReady && readiness.majorScope?.required && !readiness.scopeReady ?
+      '<p class="bad release-package-gate-note" role="alert" data-major-package-gate="'+plan.id+
+      '"><b>! Add all planned content to Edit package to resume time.</b> Missing: ' +
+      readiness.majorScope.missing.map(rule => esc(rule.label) + ' ' + rule.count + '/' + rule.minimum).join(' · ') +
+      '. Create missing content first.' +
+      (readiness.majorScope.missing.some(rule => rule.key === 'promotions') ?
+        ' Add promotions in Promotion.' : '') + '</p>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
@@ -214,7 +220,8 @@ function planCard(plan) {
         '" onclick="selectLiveTab(\''+rule.tab+'\')"><span>' +
         (rule.ready?'✓':'!')+' '+rule.label+'</span><b>'+rule.count+'/'+rule.minimum+
         '</b></button>').join('')+'</div>'+
-      '<small>Aim for 8+ features for better reviews.</small>'+
+      '<small>' + (!readiness.scopeReady ? 'Complete the missing items and add them in Edit package.' :
+        'Aim for 8+ features for better reviews.') + '</small>'+
       '</section>' : '') +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
@@ -285,7 +292,8 @@ function planCard(plan) {
         '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
     '<div class="release-plan-actions"><button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
     (!readiness.planningReady ? ' disabled' : '') + '>Edit package' +
-    (readiness.planningReady && packageEmpty ?
+    (readiness.planningReady && (packageEmpty ||
+      readiness.majorScope?.required && !readiness.scopeReady) ?
       ' <span class="pending-design-mark" aria-label="Release package needs content">!</span>' : '')+
     '</button>' +
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
@@ -443,6 +451,7 @@ function refreshReleasePlanEditor(token) {
   if (qaReset && prospective.updateKind)
     prospective.polishWorkWeeks = productionWindow(runtime.S, prospective.updateKind, prospective).weeks;
   const polish = releasePolish(runtime.S, prospective);
+  const majorPackage = majorScopeStatus(runtime.S, prospective, draft.contentKeys);
   const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
@@ -457,6 +466,11 @@ function refreshReleasePlanEditor(token) {
     polish.featureCount + ' · Aim for ' + polish.featureThreshold + ' or fewer.' +
     (polish.atFeatureThreshold ? ' One more will lower Polish.' : '') + '</p>' +
     packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
+    (majorPackage.required && majorPackage.missing.length ?
+      '<p class="bad" role="status" data-major-package-preview="true"><b>! Add all planned content before resuming time.</b> Missing: ' +
+        majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
+        '</p>' : majorPackage.required ?
+      '<p class="ok" data-major-package-preview="true">All planned content added. Time can resume.</p>' : '') +
     (qaReset ? '<p class="bad">Changes mean repeating QA and release setup.</p>' : '');
   modalError('');
   return true;
