@@ -234,7 +234,7 @@ try {
   const accepted = await evaluate('window.acceptRecoveredSave()');
   assert.equal(accepted,true,'explicit backup restoration resumes saving');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
-  assert.equal(await evaluate('(await (await import("./src/indexeddb-save-store.js")).readSnapshots()).unreadable'),
+  assert.equal(await evaluate('(async()=> (await (await import("./src/indexeddb-save-store.js")).readSnapshots()).unreadable)()'),
     recoverAudit.broken,'damaged bytes are retained as an exportable archive');
   await send('Page.reload', { ignoreCache:true }, sessionId);
   await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
@@ -244,7 +244,7 @@ try {
   // Keep this known-valid, actually reloaded snapshot for the later reset/
   // reimport journey. Other smoke cases deliberately inject mock release
   // records that are not complete player save data.
-  const stableBrowserBackup = await evaluate('(await (await import("./src/indexeddb-save-store.js")).readSnapshots()).current');
+  const stableBrowserBackup = await evaluate('(async()=> (await (await import("./src/indexeddb-save-store.js")).readSnapshots()).current)()');
   await evaluate('window.selectTab("dev")');
 
   // All seven workspaces must align near the viewport edges at large sizes,
