@@ -7,7 +7,7 @@
 - [x] Inventory repository tree and tests; identify model, UI, navigation, save and startup boundaries.
 - [x] Document key runtime risks and acceptance gates in [MIGRATION_AUDIT.md](MIGRATION_AUDIT.md).
 - [x] Create isolated migration branch `feat/sveltekit-migration` and draft PR.
-- [ ] Verify the provisional SvelteKit bootstrap with real installation/build/Node/Chromium tests.
+- [ ] Verify the provisional SvelteKit bootstrap with real installation/build/Node/Chromium tests (dependency install is blocked in the current execution environment; CI results pending).
 - [x] Add initial TypeScript configuration, typed browser bootstrap/contracts, GitHub Pages base path and gated Pages workflow (verification pending).
 - [ ] Complete typed engine command/event adapter and verify the production Pages path and static build.
 - [ ] Migrate every workspace UI with parity tests; preserve all previous features.

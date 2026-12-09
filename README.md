@@ -62,13 +62,14 @@ npm run dev
 Open the local URL printed by Vite (normally **http://localhost:5173**).
 
 ```bash
+npm run check          # TypeScript and Svelte checks
 npm test               # Node regression suite
 npm run test:browser   # Chromium integration tests (requires Chrome/Chromium)
 npm run build          # Prerendered static site in build/
 npm run preview        # Preview generated static site
 ```
 
-The application now uses a **SvelteKit 2 + Svelte 5** shell. Existing JavaScript simulation and browser rendering modules are retained temporarily behind a client-only bootstrap, keeping established save formats, gameplay rules and navigation stable. New views should be implemented as Svelte components and progressively replace the legacy DOM rendering surface.
+The migration branch introduces a provisional **SvelteKit 2 + Svelte 5 + TypeScript** foundation (the released application on `main` remains the v0.12.1 vanilla JavaScript build until validated and merged). Existing JavaScript simulation and browser rendering modules are retained temporarily behind a client-only bootstrap, keeping established save formats, gameplay rules and navigation stable. New views should be implemented as Svelte components and progressively replace the legacy DOM rendering surface.
 
 For hosting at a repository subpath, set `BASE_PATH=/game-company-sim` during the build. SvelteKit prerenders the game shell using `adapter-static`. **Browser save storage is origin-specific**: switching from the former localhost port or deployment domain will not carry over IndexedDB automatically. Export from the old origin first, then import from Settings on the new origin.
 
