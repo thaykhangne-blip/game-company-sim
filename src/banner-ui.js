@@ -13,6 +13,7 @@ import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
 import { financeBannerSales } from './finance-live-report.js';
 import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
+import { rerunDemandSignals } from './banner-demand.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -280,6 +281,30 @@ function linkReleaseBanner(planId, bannerId, linked = true) {
   return result.ok;
 }
 
+function bannerDemandNotice(state, planning) {
+  if (state.ph !== 3) return '';
+  const requests = rerunDemandSignals(state).slice(0, 4);
+  if (!requests.length) return '';
+  const compact = value => value >= 1000 ? (value / 1000).toFixed(1).replace(/\\.0$/, '') + 'K' : String(value);
+  return '<section class="c banner-demand-panel" data-banner-rerun-requests="true" aria-label="Player rerun requests">' +
+    '<div class="workspace-header"><div><h3>💬 Players want these reruns</h3>' +
+    '<p class="mu">Recent Social posts show which characters and weapons players miss.</p></div>' +
+    '<span class="banner-demand-count">' + requests.length + ' requested</span></div>' +
+    '<div class="banner-demand-list">' + requests.map(request =>
+      '<article class="banner-demand-row" data-rerun-wanted="' + request.itemId + '">' +
+      '<div class="banner-demand-details"><strong>' + esc(request.name) + '</strong>' +
+      '<small>' + esc(request.kind === 'weapon' ? 'Weapon' : 'Character') + ' · ' +
+      request.requests + ' request' + (request.requests === 1 ? '' : 's') + ' · ' +
+      compact(request.engagement) + ' reactions · ' + esc(request.demand) + ' interest</small>' +
+      '<p>“' + esc(request.example) + '”</p></div>' +
+      '<button type="button" class="bt" onclick="openBannerEditor(null,\'rerun-' + request.kind +
+      '\',' + request.itemId + ')"' + (planning.editable ? '' : ' disabled') +
+      '>Consider rerun</button></article>').join('') +
+    '</div>' + (!planning.editable ?
+      '<p class="mu">Finish QA and choose banners in Release Planner to schedule a rerun.</p>' : '') +
+    '</section>';
+}
+
 function bannerScreen() {
   const state = runtime.S;
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
@@ -301,7 +326,7 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerEditor(null,\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return releaseBannerChecklist(state) + launchGate + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
+  return releaseBannerChecklist(state) + launchGate + bannerDemandNotice(state, planning) + '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup ' + '' + '</h2></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + (state.ph === 3 ? banners.filter(banner => bannerState(state,banner) === 'active').length : live.length) + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
@@ -425,21 +450,22 @@ function refreshBannerEditor(token) {
   return true;
 }
 
-function openBannerEditor(id = null, kind = 'standard') {
+function openBannerEditor(id = null, kind = 'standard', requestedItemId = null) {
   const state = runtime.S, planning = bannerPlanningStatus(state);
   const banner = id === null || id === undefined ? null : Number.isSafeInteger(id) ? state.bans.find(entry => entry.id === id) : null;
   const fail = message => { state.ui ||= {}; state.ui.bannerError = message; if (!runtime.modalOpen) { R(); hud(); } return false; };
   if (!planning.editable) return fail(planning.reason);
   if (id != null && !banner) return fail('This banner is no longer available.');
   if (banner && !canEdit(state, banner, planning)) return fail('Active timed banners and ended banners are locked.');
-  const type = banner ? bannerType(state, banner) : typeFor(kind === 'rerun' ? 'limited' : kind);
+  const type = banner ? bannerType(state, banner) : typeFor(kind.startsWith('rerun') ? (kind === 'rerun-weapon' ? 'weapon' : 'limited') : kind);
   if (!type) return fail('Choose a valid banner type.');
-  const rerunMode = state.ph === 3 && (kind === 'rerun' || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
+  const rerunMode = state.ph === 3 && (kind.startsWith('rerun') || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
   const session = { state, banner, token: String(++editorSequence), originalKind: type.id, renderedKind: type.id,
     renderedRerun: rerunMode, renderedStart: banner?.s ?? planning.minWeek,
     lockedSchedule: !!banner && bannerState(state, banner) === 'active', poolItems: [], submitting: false, submit: null };
   const draft = { kind: type.id, name: banner?.name || (rerunMode ? 'Rerun lineup' : type.name + ' lineup'),
-    pool: banner ? bannerPool(state, banner).map(item => item.id) : [],
+    pool: banner ? bannerPool(state, banner).map(item => item.id) :
+      Number.isSafeInteger(requestedItemId) && requestedItemId > 0 ? [requestedItemId] : [],
     s: banner?.s ?? planning.minWeek, w: type.persistent ? null : banner?.w ?? type.defaultWeeks, rerun: rerunMode };
   session.draft = draft;
   session.submit = () => {
