@@ -107,7 +107,7 @@ function marketingFatigue(state) {
   const counts = new Map();
   for (const entry of recent) counts.set(entry.type, (counts.get(entry.type) || 0) + 1);
   const repeats = [...counts.values()].reduce((sum, count) => sum + Math.max(0, count - 2), 0);
-  return round(clamp(Math.max(0, recent.length - 5) * .055 + repeats * .035, 0, .42));
+  return round(clamp(Math.max(0, recent.length - 3) * .06 + repeats * .035, 0, .42));
 }
 // A heavily promoted game with poor player satisfaction raises expectations
 // it cannot meet. High-quality games retain the upside of effective marketing.
