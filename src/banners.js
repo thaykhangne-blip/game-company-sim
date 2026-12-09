@@ -1,6 +1,7 @@
 import { C, ASP, RO } from './config.js';
 import { recordFinance } from './finance-model.js';
 import { pendingReleasePlan, releaseReadiness } from './release-planning.js';
+import { rerunForecast } from './banner-reruns.js';
 
 const BANNER_TYPES = [
   { id: 'standard', name: 'Standard banner', persistent: true, multiMember: true, itemKind: 'any',
@@ -189,7 +190,15 @@ function saveBanner(state, input, editId) {
   }
   const rate = activeStandard ? existing.rate : state.gacha?.rate;
   if (!validRate(rate)) return saveError('Configure a valid gacha rate before planning a banner.');
-  const candidate = { kind, name, pool: pool.slice(), item: pool[0], s: start, w: type.persistent ? null : input.w, rate };
+  const proposal = { kind, item: pool[0], s: start, w: type.persistent ? null : input.w };
+  const rerun = state.ph === 3 ? rerunForecast(state, proposal, existing?.id) : null;
+  if (input.rerun === true && !rerun)
+    return saveError('Choose a previously featured character or weapon and start after its last banner ends.');
+  // Classify every repeated featured item automatically: omitting the rerun
+  // option cannot avoid the real sales and satisfaction consequences.
+  const candidate = { kind, name, pool: pool.slice(), ...proposal, rate,
+    ...(['limited', 'weapon'].includes(kind) && state.ph === 3 ?
+      { rerun: !!rerun, ...(rerun ? { rerunOf: rerun.previous.id } : {}) } : {}) };
   if (overlapping(state, candidate, existing?.id)) {
     return saveError('This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
   }
@@ -197,6 +206,7 @@ function saveBanner(state, input, editId) {
   if (!Number.isFinite(state.cash) || (cost > 0 && state.cash < cost)) return saveError('The studio cannot afford this banner.');
   if (existing) {
     Object.assign(existing, candidate);
+    if (!rerun) { delete existing.rerunOf; if (!['limited', 'weapon'].includes(kind)) delete existing.rerun; }
     return { ok: true, banner: existing, cost: 0 };
   }
   const id = highestBannerId(state) + 1;
