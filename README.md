@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.4-7658ed)
+![Version](https://img.shields.io/badge/version-v0.11.5-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,25 +15,26 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.4** |
+| **Application version** | **v0.11.5** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.4).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.5).
 
 ## Features
 
 - **Build your studio:** recruit and train specialists, upgrade facilities, research systems, and consult an in-game Game advisor.
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
-- **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases.
+- **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases. After launch, new Limited banners attract most funded gacha purchases while the permanent Standard pool steadily ages; without an available Limited/Weapon banner, Standard demand rebounds.
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
 - **Live content:** commission repeatable Quality patches and Story chapters and new renewable feature projects (Map Expansion, boss encounters, dungeons, gear sets and more) from Features. Each recurring commission produces its own named production job and belongs to the current update. Schedule live events and run promotions.
 - **Release package handoff:** creating a Live update freezes 1×/3× game time until at least one commissioned content item is explicitly added through **Edit package** (or selected bugfix/End-game work is assigned). The Edit package button and Release Planner show a red `!` while empty. Newly created 2.0/3.0 versions still first require seven checkpoint approvals. Removing the last selection pauses time again, and cancelling the plan removes the pause.
 - **Polish scope budget:** a release begins with a frozen scheduling/staffing-based Polish baseline at creation. For 1.x feature-series versions (1.2.0, 1.3.0, etc.), selecting fewer than **three** packaged content items reduces Polish; **3–8** is the recommended range; packaging more than eight also lowers it. Counts and projected penalties recalculate in Edit package before saving. New feature counts above eight retain their progressive feature penalty, and oversized staffing schedules still lose Polish without moving a fixed release date. Hotfixes and 2.0/3.0 major-checklist versions use their own scope rules.
+- **Studio Chat and CEO decisions:** a unified floating **Chat** button organizes Advisor (still its own channel), Employees, Press and Companies. Fictional requests and industry/office happenings appear every few in-game weeks, with different CEO responses affecting player satisfaction, temporary sales demand, company funds and sometimes an employee's skill. Unanswered decisions stop the simulation automatically and add **!** to Chat. Choose a response to see the dated outcome and manually resume time; conversations and event schedules survive saves.
 - **Social timeline:** an X-style mixed feed displays the latest 30 official and player posts, including player comments and polls; category tags filter within the 30-post window. Studio posts require one click with game-aware generated captions (Hype, Teaser, Development diary, Character spotlight, Release announcement), award publicity and obey the three-day cooldown. Daily community activity updates while the Social screen is open.
 - **Major-series planning gate:** every *new* 2.0 / 3.0+ release begins in a paused, pre-production Release Planner phase. Explicitly choose and approve targets for all seven mandatory checkpoints (features, Limited characters and weapons, cosmetics, flagship and small events, promotions) before commissioning. Targets are fixed commitments for that release; overambitious feature targets already reduce projected Polish. Existing in-progress major-version saves remain compatible.
 - **Major-series completion handoff:** once commissioned work for a 2.0 / 3.0 series is finished but the promised content is still incomplete, the simulation pauses again and puts a red ! on the relevant Live tab and Release Planner readiness ring. Completing the missing work clears the pause; Release QA begins only when the committed requirements are met.

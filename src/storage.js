@@ -20,6 +20,7 @@ import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
 import { validAdvisorChat } from './advisor-chat.js';
+import { validCEOEvents, migrateCEOEvents } from './ceo-events.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
 import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
 import { validFinanceState, migrateFinance } from './finance-model.js';
@@ -149,7 +150,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
     validateQualityState(state) && validateMarketingState(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) &&
-    validAdvisorChat(state) && validEndgameState(state) && validLiveAnalyticsState(state);
+    validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) && validLiveAnalyticsState(state);
 }
 
 function normalizeLegacyFields(state) {
@@ -313,6 +314,7 @@ function load(json) {
     migrateQuality(state);
     migrateMarketingState(state);
     migrateStaffState(state);
+    migrateCEOEvents(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
         rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };

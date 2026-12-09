@@ -2,12 +2,16 @@ import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './release-planning.js';
 import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision } from './release-scope.js';
+import { pendingCEOEvent } from './ceo-events.js';
 
 function pendingDecision(state) {
   if (!state?.g || state.over) return null;
   // The unavoidable deadline acknowledgement outranks every normal hand-off.
   const overdue = releaseDeadlineDecision(state);
   if (overdue) return overdue;
+  const ceo = pendingCEOEvent(state);
+  if (ceo) return { kind: 'ceo-event', area: 'chat', count: 1,
+    message: ceo.sender + ' is waiting for a CEO decision in Chat. Choose a response to continue.' };
   const pending = pendingDesignTabs(state);
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {

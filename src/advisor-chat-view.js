@@ -4,8 +4,11 @@ import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { advisorStatus } from './advisor-engine.js';
 import { advisorDate, advisorMessages, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
+import { pendingCEOEvent, ceoTemplate, ceoChannelEntries, resolveCEOEvent } from './ceo-events.js';
+import { R, hud } from './ui.js';
 
 let open = false, draft = '', stateRef = null, signature = '', applyId = null;
+let selectedChannel = 'advisor', eventError = '';
 let responder = null;
 const registerAdvisorChatResponder = fn => { responder = typeof fn === 'function' ? fn : null; };
 function advisorChatApplyMessage(id) {
@@ -36,39 +39,89 @@ function advisorChatBubble(message, showDate) {
       'onclick="applyStudioAdvisor()">Apply to editor</button>' : '') +
     '</div></div></article>';
 }
+const CHAT_CHANNELS = [
+  ['advisor', 'Advisor'], ['employees', 'Employees'], ['press', 'Press'], ['companies', 'Companies']
+];
+function eventBubble(entry, state) {
+  const template = ceoTemplate(entry.templateId);
+  if (!template) return '';
+  const pending = entry.status === 'pending';
+  const selected = template.choices.find(option => option.id === entry.choiceId);
+  return '<article class="advisor-chat-message is-event" data-ceo-event="' + entry.id + '">' +
+    '<span class="advisor-chat-avatar" aria-hidden="true">' +
+    (entry.channel === 'employees' ? '👤' : entry.channel === 'press' ? '📰' : '🏢') + '</span>' +
+    '<div class="advisor-chat-message-body"><div class="advisor-chat-message-meta">' +
+    '<strong>' + esc(entry.sender) + '</strong><time>' + esc(advisorDate(entry.day)) + '</time>' +
+    (pending ? '<small class="studio-chat-urgent">CEO decision required</small>' :
+      '<small>Resolved</small>') + '</div>' +
+    '<div class="advisor-chat-bubble"><b>' + esc(template.title) + '</b>' +
+    '<p>' + esc(template.text) + '</p>' +
+    (pending ? '<div class="studio-chat-choices" role="group" aria-label="CEO response options">' +
+      template.choices.map(option => '<button class="bt studio-chat-choice" type="button" onclick="respondCEOEvent(' +
+        entry.id + ',\'' + option.id + '\')"' +
+        (state.cash < option.cost ? ' disabled title="Insufficient studio funds"' : '') + '>' +
+        esc(option.label) + '</button>').join('') +
+      '</div>' : '<div class="studio-chat-result"><strong>Decision: ' +
+        esc(selected?.label || 'Answered') + '</strong><p>' + esc(entry.result) +
+        '</p></div>') + '</div></div></article>';
+}
 function advisorChatPanel() {
   const state = runtime.S, status = advisorStatus(state), messages = advisorMessages(state);
-  const conversation = messages.length ? messages.map((message, i) => advisorChatBubble(message,
+  const pending = pendingCEOEvent(state), advisor = selectedChannel === 'advisor';
+  const activeName = CHAT_CHANNELS.find(([id]) => id === selectedChannel)?.[1] || 'Advisor';
+  const conversation = advisor ? (messages.length ? messages.map((message, i) => advisorChatBubble(message,
     i === 0 || advisorDate(messages[i - 1].day) !== advisorDate(message.day))).join('') :
     '<div class="advisor-chat-welcome"><span aria-hidden="true">✦</span><h3>Start a conversation</h3>' +
     '<p>Ask about your game company. Recommendations will appear here and stay available later.</p>' +
-    '<small>Conversation history shows in-game Year and Week.</small></div>';
-  return '<section class="advisor-chat-shell" role="dialog" aria-label="Studio Advisor chat" aria-modal="false">' +
-    '<header class="advisor-chat-head"><div class="advisor-chat-head-avatar">✦<i></i></div>' +
-    '<div class="advisor-chat-title"><strong>Studio Advisor</strong><small>' +
-      (status.hired ? esc(status.advisor.name) + ' · Skill ' + status.skill + '/5 · ' +
-        esc(status.level) : 'Advisor not hired · HR → Recruitment') + '</small></div>' +
+    '<small>Conversation history shows in-game Year and Week.</small></div>') :
+    (() => {
+      const entries = ceoChannelEntries(state, selectedChannel);
+      return entries.length ? entries.map(entry => eventBubble(entry, state)).join('') :
+        '<div class="advisor-chat-welcome"><span aria-hidden="true">✉</span><h3>No messages yet</h3>' +
+        '<p>Requests and happenings from ' + esc(activeName.toLowerCase()) +
+        ' will appear here throughout your studio career.</p></div>';
+    })();
+  return '<section class="advisor-chat-shell" role="dialog" aria-label="' +
+    (advisor ? 'Studio Advisor chat' : 'Studio Chat') + '" aria-modal="false">' +
+    '<header class="advisor-chat-head"><div class="advisor-chat-head-avatar">💬</div>' +
+    '<div class="advisor-chat-title"><strong>Studio Chat</strong><small>' +
+      (pending ? 'CEO attention required · clock paused' : 'Studio messages · Year ' +
+        (Math.floor((state.d || 0) / 336) + 1)) + '</small></div>' +
     '<button class="advisor-chat-close" type="button" onclick="closeAdvisorChat()" ' +
-      'aria-label="Minimize advisor chat" title="Minimize">−</button></header>' +
-    '<div class="advisor-chat-channel"><b>Chat</b><span>Local, skill-based game strategy</span></div>' +
+      'aria-label="Minimize chat" title="Minimize">−</button></header>' +
+    '<nav class="studio-chat-tabs" aria-label="Chat channels">' +
+    CHAT_CHANNELS.map(([id, name]) => '<button type="button" class="studio-chat-tab' +
+      (id === selectedChannel ? ' is-selected' : '') + '" onclick="selectChatChannel(\'' + id +
+      '\')" aria-pressed="' + (id === selectedChannel) + '">' + name +
+      (pending?.channel === id ? '<span class="studio-chat-pending" aria-label="Decision required">!</span>' : '') +
+      '</button>').join('') + '</nav>' +
+    '<div class="advisor-chat-channel"><b>' + esc(activeName) + '</b><span>' +
+      (advisor ? (status.hired ? esc(status.advisor.name) + ' · Skill ' + status.skill + '/5' :
+        'Advisor not hired · Recruitment') :
+      (pending?.channel === selectedChannel ? 'A response is needed to resume time' :
+        'Company correspondence and decisions')) + '</span></div>' +
     '<div class="advisor-chat-thread" id="advisor-chat-thread" role="log" aria-live="polite" aria-relevant="additions">' +
       conversation + '</div>' +
-    (status.hired ? '<div class="advisor-chat-suggestions" aria-label="Suggested questions">' +
+    (eventError ? '<p class="studio-chat-error" role="alert">' + esc(eventError) + '</p>' : '') +
+    (advisor ? (status.hired ? '<div class="advisor-chat-suggestions" aria-label="Suggested questions">' +
       '<button type="button" onclick="advisorChatQuick(\'market\')">Market outlook</button>' +
       '<button type="button" onclick="advisorChatQuick(\'next\')">What next?</button>' +
       '<button type="button" onclick="advisorChatQuick(\'budget\')">Budget advice</button></div>' :
-      '<div class="advisor-chat-recruit"><p>Hire a Game advisor to receive new recommendations. ' +
+      '<div class="advisor-chat-recruit"><p>Hire a Game advisor to receive recommendations. ' +
       'Earlier messages remain available.</p><button class="bt on" type="button" ' +
       'onclick="advisorChatRecruit()">Open Recruitment</button></div>') +
-    '<form class="advisor-chat-compose" onsubmit="return sendAdvisorChatMessage()">' +
-    '<label for="advisor-chat-input">Message your advisor</label>' +
-    '<div class="advisor-chat-input-row"><textarea id="advisor-chat-input" rows="2" ' +
+      '<form class="advisor-chat-compose" onsubmit="return sendAdvisorChatMessage()">' +
+      '<label for="advisor-chat-input">Message your advisor</label>' +
+      '<div class="advisor-chat-input-row"><textarea id="advisor-chat-input" rows="2" ' +
       'maxlength="' + ADVISOR_QUESTION_LIMIT + '" onkeydown="return advisorChatKeyDown(event)" ' +
       (status.hired ? 'placeholder="Ask about gameplay, finance, releases…" ' :
         'placeholder="Hire a game advisor to chat" disabled ') + '>' + esc(draft) + '</textarea>' +
-    '<button type="submit" aria-label="Send advisor message" class="advisor-chat-send"' +
+      '<button type="submit" aria-label="Send advisor message" class="advisor-chat-send"' +
       (status.hired ? '' : ' disabled') + '>➤</button></div>' +
-    '<small>Enter to send · Shift+Enter for a new line</small></form>' +
+      '<small>Enter to send · Shift+Enter for a new line</small></form>' :
+      '<p class="studio-chat-footer">Decisions are saved, and their outcomes affect your studio. ' +
+      (pending?.channel === selectedChannel ? 'Choose a response to unlock the game clock.' :
+        'New requests will arrive periodically.') + '</p>') +
     '</section>';
 }
 function renderAdvisorChat(force = false) {
@@ -77,6 +130,7 @@ function renderAdvisorChat(force = false) {
   const state = runtime.S;
   if (stateRef !== state) {
     stateRef = state; open = false; draft = ''; applyId = null; signature = '';
+    selectedChannel = 'advisor'; eventError = '';
   }
   if (!state?.g) {
     if (root.innerHTML) root.innerHTML = '';
@@ -85,16 +139,22 @@ function renderAdvisorChat(force = false) {
   }
   const status = advisorStatus(state);
   const messages = advisorMessages(state);
-  const next = [open, state.advisorChat?.nextId || 0, messages.length, status.advisor?.id || 0,
-    status.skill, applyId || 0].join(':');
+  const pending = pendingCEOEvent(state);
+  const events = state.ceoEvents?.entries || [];
+  const next = [open, selectedChannel, state.advisorChat?.nextId || 0, messages.length,
+    status.advisor?.id || 0, status.skill, applyId || 0,
+    state.ceoEvents?.nextId || 0, events.length, pending?.id || 0, eventError].join(':');
   if (!force && signature === next && root.innerHTML) return;
   const prev = $('#advisor-chat-input');
   if (prev) draft = prev.value || '';
   root.innerHTML = '<button id="advisor-chat-fab" class="advisor-chat-fab' +
-    (open ? ' is-open' : '') + '" type="button" onclick="openAdvisorChat()" ' +
-    'aria-label="Open advisor messages" aria-expanded="' + open + '" aria-controls="advisor-chat-panel">' +
-      '<span aria-hidden="true">✦</span><small>Advisor</small>' +
-      (messages.length && !open ? '<i class="advisor-chat-dot" aria-hidden="true"></i>' : '') + '</button>' +
+    (open ? ' is-open' : '') + (pending ? ' is-attention' : '') +
+    '" type="button" onclick="openStudioChat()" ' +
+    'aria-label="' + (pending ? 'Open Chat — CEO decision required' : 'Open Chat') +
+    '" aria-expanded="' + open + '" aria-controls="advisor-chat-panel">' +
+      '<span aria-hidden="true">💬</span><small>Chat</small>' +
+      (pending ? '<i class="studio-chat-bang" aria-label="Attention required">!</i>' :
+        messages.length && !open ? '<i class="advisor-chat-dot" aria-hidden="true"></i>' : '') + '</button>' +
     '<div id="advisor-chat-panel"' + (open ? '' : ' hidden') + '>' +
       (open ? advisorChatPanel() : '') + '</div>';
   signature = next;
@@ -103,10 +163,31 @@ function renderAdvisorChat(force = false) {
     if (thread) thread.scrollTop = thread.scrollHeight;
   }
 }
+function selectChatChannel(channel) {
+  if (!CHAT_CHANNELS.some(([id]) => id === channel)) return false;
+  if (selectedChannel !== 'advisor') draft = '';
+  selectedChannel = channel;
+  eventError = '';
+  open = true;
+  renderAdvisorChat(true);
+  if (channel === 'advisor') $('#advisor-chat-input')?.focus?.();
+  return true;
+}
+function openStudioChat() {
+  if (!runtime.S?.g) return false;
+  if (stateRef !== runtime.S) renderAdvisorChat();
+  selectedChannel = pendingCEOEvent(runtime.S)?.channel || selectedChannel;
+  open = true;
+  renderAdvisorChat(true);
+  if (selectedChannel === 'advisor') $('#advisor-chat-input')?.focus?.();
+  return true;
+}
 function openAdvisorChat() {
   if (!runtime.S?.g) return false;
   if (stateRef !== runtime.S) renderAdvisorChat();
-  open = true; renderAdvisorChat(true);
+  selectedChannel = 'advisor';
+  open = true;
+  renderAdvisorChat(true);
   $('#advisor-chat-input')?.focus?.();
   return true;
 }
@@ -115,9 +196,21 @@ function closeAdvisorChat() {
   open = false; renderAdvisorChat(true);
   return true;
 }
+function respondCEOEvent(id, choiceId) {
+  const response = resolveCEOEvent(runtime.S, Number(id), choiceId);
+  if (!response.ok) {
+    eventError = response.error || 'Unable to apply the selected response.';
+    renderAdvisorChat(true);
+    return false;
+  }
+  eventError = '';
+  R(); hud();
+  return true;
+}
 function sendAdvisorChatMessage(text = null) {
   const message = String(text ?? $('#advisor-chat-input')?.value ?? '').trim().slice(0, ADVISOR_QUESTION_LIMIT);
   if (!message || !responder) return false;
+  selectedChannel = 'advisor';
   if (responder(message) === false) return false;
   const input = $('#advisor-chat-input');
   if (input) input.value = '';
@@ -150,5 +243,6 @@ function advisorChatRecruit() {
   window.selectTrainingTab?.('recruitment');
 }
 export { registerAdvisorChatResponder, advisorChatApplyMessage, renderAdvisorChat,
+  openStudioChat, selectChatChannel, respondCEOEvent,
   openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage, advisorChatQuick,
   advisorChatKeyDown, advisorChatRecruit, advisorChatJump };

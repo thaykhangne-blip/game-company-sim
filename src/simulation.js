@@ -34,6 +34,8 @@ import { pendingDecision } from './pending-decision.js';
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { recordLiveAnalyticsDay } from './live-analytics.js';
+import { advanceCEOEvents, ceoSalesMultiplier } from './ceo-events.js';
+import { renderAdvisorChat } from './advisor-chat-view.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -195,8 +197,9 @@ function live() {
   const monetization = MON[runtime.S.g.mon];
   const impact = designImpact(runtime.S);
   const composition = rosterComposition(runtime.S);
+  const incidentDemand = ceoSalesMultiplier(runtime.S);
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) *
-    pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier;
+    pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier * incidentDemand;
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
@@ -225,7 +228,7 @@ function live() {
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
   const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier * pressure.polishRevenueMultiplier *
-    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier });
+    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier * incidentDemand });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);
@@ -323,6 +326,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    return;
  }
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);
+ if (runtime.speed > 0) advanceCEOEvents(runtime.S);
  if(runtime.S.ph===3) {
    const discovered=advanceLiveHealth(runtime.S);
    if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
@@ -347,7 +351,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    setSpeed(0);
    showMandatoryReleaseDelay(wasRunning);
  }
- hud()}
+ renderAdvisorChat();hud()}
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;
