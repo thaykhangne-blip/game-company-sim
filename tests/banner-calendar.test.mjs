@@ -93,7 +93,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.doesNotMatch(html, /<img onerror="bad\(\)">/);
   assert.doesNotMatch(html, /id="banner-current-details"|Current &amp; upcoming banner details/);
   assert.match(timeline, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
-  assert.match(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
+  assert.doesNotMatch(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/, 'removal is hidden outside an editable planning window');
   assert.match(html, /aria-label="Banner types by week"/);
   assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
   assert.match(bannerScreen(), /<h3>Create a banner<\/h3>/);
@@ -177,4 +177,15 @@ test('Banner Studio opens directly into creation without setup or lineup overvie
   const liveSnapshot = JSON.stringify(state);
   check(bannerScreen());
   assert.equal(JSON.stringify(state), liveSnapshot);
+});
+
+test('future banner calendar cards expose direct Edit and Remove when planning is open', t => {
+  const { state } = gameFixture(t, 2);
+  makeSchedule(state);
+  state.lw = 16;
+  const html = bannerCalendarScreen(state);
+  const card = html.match(/<div class="banner-timeline-block[^>]*data-banner-timeline-id="4"[\s\S]*?<\/span><\/div>/)?.[0] || html;
+  assert.match(card, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
+  assert.match(card, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
+  assert.doesNotMatch(card, /id="banner-current-details"/);
 });
