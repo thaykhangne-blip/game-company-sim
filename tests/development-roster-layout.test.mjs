@@ -19,7 +19,7 @@ test('prelaunch Roster places Create roster immediately below Combat framework',
   assert.match(html, /addItem\(\'4c\'\)/);
   assert.doesNotMatch(html, /Commission more/);
   assert.match(html, /0 ready · 0 planned/);
-  assert.match(html, /Launch characters: 5★ 0\/3 · 4★ 0\/5/);
+  assert.match(html, /Launch roster: 5★ 0\/3 · 4★ 0\/5/);
   assert.match(html, /No roster members yet\. Use Create roster above/);
   assert.equal(state.items.length, 0);
 });
