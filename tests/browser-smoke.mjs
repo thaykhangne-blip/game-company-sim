@@ -1254,7 +1254,7 @@ try {
   assert.equal(compactPlanner.preceding, true, 'lineup still precedes the calendar');
   assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
   assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
-  assert.equal(compactPlanner.buttonCount, 4, 'all four plan controls remain available');
+  assert.equal(compactPlanner.buttonCount, 5, 'four banner types and a rerun option remain available');
   assert.ok(compactPlanner.buttonHeights.every(height => height <= 36),
     'planning buttons should be visibly compact: ' + JSON.stringify(compactPlanner));
   assert.ok(compactPlanner.buttonFonts.every(size => size <= 12.5),
