@@ -350,13 +350,18 @@ function readDraft(session) {
   const rendered = typeFor(session.renderedKind);
   const pool = rendered.multiMember ? session.poolItems.filter(item => editorInput(session, 'banner-pool-' + item.id)?.checked).map(item => item.id) :
     [Number(editorInput(session, 'bi')?.value)].filter(id => Number.isSafeInteger(id) && id > 0);
-  return { kind, name, pool, s: Number(start.value), w: Number(weeks.value) };
+  return { kind, name, pool, s: Number(start.value), w: Number(weeks.value),
+    rerun: session.state.ph === 3 && ['limited', 'weapon'].includes(kind) &&
+      editorInput(session, 'banner-run-mode')?.value === 'rerun' };
 }
 
 function poolMarkup(session, type, draft) {
-  session.poolItems = eligibleItems(session.state, type.id);
-  if (!session.poolItems.length) return '<p class="mu">No eligible completed ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') +
-    ' are ready. Complete roster production before scheduling this banner.</p>' + (type.multiMember ? '' : '<select id="bi" aria-label="Featured roster member" disabled><option value="">No eligible member</option></select>');
+  session.poolItems = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: draft.s,
+    excludeId: session.banner?.id });
+  if (!session.poolItems.length) return '<p class="mu">' +
+    (draft.rerun ? 'No previous featured ' + type.itemKind + ' is ready for this week. Choose a later start week or another type.' :
+      'No new finished ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') + ' available for this banner.') +
+    '</p>' + (type.multiMember ? '' : '<select id="bi" aria-label="Featured roster member" disabled><option value="">No eligible member</option></select>');
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
   if (!type.multiMember) return '<label class="config-field" for="bi"><span>Featured ' + type.itemKind + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
@@ -376,12 +381,22 @@ function refreshBannerEditor(token) {
   const draft = readDraft(session), type = typeFor(draft?.kind);
   if (!draft || !type) return editorError('Choose a valid banner type.');
   if (session.lockedSchedule && type.id !== session.originalKind) return editorError('An active permanent banner keeps its type and schedule.');
-  if (type.id !== session.renderedKind) {
-    const eligible = eligibleItems(session.state, type.id).map(item => item.id);
+  const mayRerun = session.state.ph === 3 && ['limited', 'weapon'].includes(type.id);
+  const runModeField = editorInput(session, 'banner-rerun-field');
+  const runMode = editorInput(session, 'banner-run-mode');
+  if (runModeField) runModeField.hidden = !mayRerun;
+  if (runMode) { runMode.disabled = !mayRerun; if (!mayRerun) runMode.value = 'new'; }
+  draft.rerun = mayRerun && runMode?.value === 'rerun';
+  if (type.id !== session.renderedKind || draft.rerun !== session.renderedRerun ||
+      draft.s !== session.renderedStart) {
+    const eligible = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: draft.s,
+      excludeId: session.banner?.id }).map(item => item.id);
     draft.pool = draft.pool.filter(id => eligible.includes(id));
     if (!type.multiMember) draft.pool = draft.pool.slice(0, 1);
     editorInput(session, 'banner-editor-pool').innerHTML = poolMarkup(session, type, draft);
     session.renderedKind = type.id;
+    session.renderedRerun = draft.rerun;
+    session.renderedStart = draft.s;
   }
   const duration = editorInput(session, 'banner-duration-field');
   if (duration) duration.hidden = type.persistent;
@@ -390,12 +405,20 @@ function refreshBannerEditor(token) {
   session.draft = draft;
   const cost = session.banner ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
   const quote = editorInput(session, 'banner-editor-quote');
+  const rerun = draft.rerun && draft.pool.length === 1 ?
+    rerunForecast(session.state, { ...draft, item: draft.pool[0] }, session.banner?.id) : null;
   if (quote) quote.innerHTML = '<h3>Banner summary</h3><div class="design-quote-metrics"><div><span>Pay on save</span><strong>' + $f(cost) +
     '</strong></div><div><span>Pool members</span><strong>' + draft.pool.length + '</strong></div><div><span>5★ rate</span><strong>' +
     (session.banner?.rate ?? runtime.S.gacha?.rate ?? .8) + '%</strong></div></div><p>' +
     (type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? 'Cash after save: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to save this banner.') +
-    '</p><p class="mu">Uses the rate approved in your gacha system. Completed development choices and released pool quality affect paid banner sales.</p>';
+    '</p>' +
+    (draft.rerun ? (rerun ?
+      '<p class="banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
+      rerun.gapWeeks + ' weeks since last run · Expected sales ' + signed(rerunSalesPercent(rerun)) +
+      '% · Satisfaction ' + signed(rerun.satisfaction) + ' when it starts.</p>' :
+      '<p class="bad">Choose a character or weapon from an earlier banner.</p>') : '') +
+    '<p class="mu">Uses your gacha rates. Rerun timing changes real sales and satisfaction.</p>';
   const caption = editorInput(session, 'banner-pool-caption');
   if (caption) caption.textContent = type.multiMember ? 'Select one or more completed characters or weapons for this pool.' : 'Select exactly one completed ' + type.itemKind + ' to feature.';
   editorError('');
