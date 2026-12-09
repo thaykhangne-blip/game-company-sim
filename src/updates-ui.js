@@ -175,7 +175,7 @@ function updatePipeline(update) {
   return '<section class="c workspace-panel release-card" data-live-project-id="' + update.id + '"><div class="workspace-header"><h3>' + esc(update.name) +
     '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : update.ready ? 'Ready · awaiting publication' : 'In development') +
     '</span></div>' + (pipeline ? '<p class="mu">' + Number(pipeline.prog.toFixed(2)) + ' / ' +
-      Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Finished steps can't be changed.' :
+      Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Finished steps cannot be changed.' :
         '+' + (RELEASE_REWARDS[update.type] || 0) + ' RP when the complete pipeline ships.') + '</p>' +
       bars(pipeline.prog, pipeline.need, 'update:' + update.id) + (update.done ? '<details><summary>Production history</summary>' : '') +
       stageView(pipeline, 'update:' + update.id) + (update.done ? '</details>' : '') :
