@@ -168,8 +168,9 @@ function quoteMarketingActivity(state, id) {
 function startMarketingActivity(state, id) {
   const quote = quoteMarketingActivity(state, id);
   if (!quote.ok) return quote;
-  const data = migrateMarketingActivities(state);
-  migrateSocialPublicity(state);
+  const data = migrateMarketingActivities(state), publicity = migrateSocialPublicity(state);
+  // Decay must begin even when there has never been a Social post.
+  publicity.lastDecayDay ??= state.d;
   state.cash -= quote.cost;
   recordFinance(state, -quote.cost, 'expense', state.ph === 3 ? 'Live marketing' : 'Launch marketing', quote.activity.name);
   // Charging for the production slot does not create instant publicity.
