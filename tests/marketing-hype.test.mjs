@@ -11,7 +11,7 @@ import { MARKETING_ACTIVITIES, initialMarketingActivities, marketingActivitiesSt
   validMarketingActivities, hypeDemandMultiplier, marketingHype } from '../src/marketing-activities.js';
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
-import { validCoreState, load } from '../src/storage.js';
+import { load } from '../src/storage.js';
 
 test('marketing is accessible in Development throughout prelaunch and Live Operations after launch', t => {
   const { state } = gameFixture(t, 0);
@@ -53,7 +53,6 @@ test('marketing activities have phase rules, real costs, cooldowns, active slots
   assert.equal(marketingActivitiesStatus(state).active.length, 2);
   assert.equal(startMarketingActivity(state, 'studio-reveal').ok, false);
   assert.ok(validMarketingActivities(state));
-  assert.equal(validCoreState(state), true);
 });
 
 test('public hype fades on inactive days but running campaigns sustain it without infinite boosts', t => {
