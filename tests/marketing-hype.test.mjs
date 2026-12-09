@@ -61,20 +61,33 @@ test('public hype fades on inactive days but running campaigns sustain it withou
   assert.equal(marketingHype(state), 0);
   startMarketingActivity(state, 'studio-reveal');
   const starting = marketingHype(state);
-  assert.ok(starting > 0);
+  assert.equal(starting, 0, 'no one-time hype on campaign creation');
   state.d += 1;
   decaySocialPublicity(state);
   const afterDecay = marketingHype(state);
   advanceMarketingActivities(state);
-  assert.ok(marketingHype(state) > afterDecay, 'active campaign tops up public awareness');
-  const steady = marketingHype(state);
+  assert.ok(marketingHype(state) > afterDecay, 'campaign work builds hype every day');
+  const firstDay = marketingHype(state);
+  const progress = marketingActivitiesStatus(state).active[0];
+  assert.equal(progress.progress, 10);
+  assert.ok(progress.delivered > 0 && progress.delivered < progress.gain);
   advanceMarketingActivities(state);
-  assert.equal(marketingHype(state), steady, 'daily campaign effect is not duplicated');
-  state.d += 30;
-  decaySocialPublicity(state);
-  advanceMarketingActivities(state);
+  assert.equal(marketingHype(state), firstDay, 'daily campaign effect is not duplicated');
+  for (let i = 0; i < 9; i++) {
+    state.d++;
+    decaySocialPublicity(state);
+    advanceMarketingActivities(state);
+  }
+  const peak = marketingHype(state);
+  assert.ok(peak > firstDay, 'hype grew throughout production');
+  assert.equal(marketingActivitiesStatus(state).active.length, 0);
+  for (let i = 0; i < 20; i++) {
+    state.d++;
+    decaySocialPublicity(state);
+    advanceMarketingActivities(state);
+  }
   const faded = marketingHype(state);
-  assert.ok(faded < steady, 'hype fades once campaigns end');
+  assert.ok(faded < peak, 'hype fades once campaigns end');
   assert.equal(marketingActivitiesStatus(state).active.length, 0);
   assert.ok(MARKETING_ACTIVITIES.length >= 10, 'a varied marketing catalog is available');
 });
@@ -84,7 +97,10 @@ test('Social posts and campaigns share hype; launch and live outcomes respond wi
   const originalLaunch = launchSocialReach(state);
   const originalDemand = hypeDemandMultiplier(state);
   startMarketingActivity(state, 'studio-reveal');
+  state.d++;
+  advanceMarketingActivities(state);
   const campaignHype = marketingHype(state);
+  assert.ok(campaignHype > 0);
   const post = publishStudioPost(state, 'hype');
   assert.ok(post.ok);
   assert.ok(marketingHype(state) > campaignHype);

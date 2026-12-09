@@ -266,6 +266,10 @@
 
 /* Shared Development / Live Operations Marketing. */
 .marketing-hype-panel,.marketing-activity-section{min-width:0}
+.marketing-work-track{margin:3px 0;height:8px}
+.live-subtab-flow{margin:0 0 15px}
+.live-subtab-flow>span{background:var(--pn)}
+@media(max-width:620px){.live-subtab-flow{grid-template-columns:minmax(0,1fr)}}
 .marketing-hype-score{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:#f2d291}
 .marketing-hype-score small{color:var(--mu);font-size:12px;font-weight:500}
 .marketing-hype-track{height:12px;overflow:hidden;border-radius:999px;background:#ffffff16;margin:12px 0}

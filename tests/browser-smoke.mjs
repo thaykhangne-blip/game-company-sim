@@ -162,23 +162,25 @@ try {
   await evaluate('window.selectTab("settings")');
   assert.ok(await evaluate('!!document.querySelector("#settings-save")'),
     'Settings exposes the backup text field');
-  const saveAudit = await evaluate(`(() => {
+  const saveAudit = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     const current = window.runtime.S.cash;
     const exported = window.exportSave();
     const textarea = document.querySelector('#settings-save');
     const invalid = '{"ph":3,"g":';
     textarea.value = invalid;
-    const rejected = window.importSave();
+    const rejected = await window.importSave();
     const untouched = window.runtime.S.cash === current;
     textarea.value = exported;
     window.runtime.S.cash += 4250;
-    const saved = window.manualSave();
-    const previousPrimary = localStorage.getItem('gachaTycoon080');
-    const imported = window.importSave();
-    const archive = localStorage.getItem('gachaTycoon080:unreadable');
+    const saved = await window.manualSave();
+    const previousPrimary = (await readSnapshots()).current;
+    const imported = await window.importSave();
+    const snapshots = await readSnapshots();
+    const archive = snapshots.unreadable;
     return { current, exportCash:JSON.parse(exported).cash,
       rejected,untouched,saved,imported,restoredCash:window.runtime.S.cash,
-      primary:JSON.parse(localStorage.getItem('gachaTycoon080')).cash,
+      primary:JSON.parse(snapshots.current).cash,
       archiveCash:JSON.parse(archive).cash,previousPrimary:JSON.parse(previousPrimary).cash,
       originalVisible:document.querySelector('#main').textContent.includes('Export archived original') };
   })()`);
@@ -206,23 +208,21 @@ try {
   assert.equal(await evaluate('window.runtime.S.cash'),saveAudit.current);
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
 
-  const recoverAudit = await evaluate(`(() => {
-    const key='gachaTycoon080',backup=key+':previous';
-    // Original export is still the last verified snapshot.
-    const valid=localStorage.getItem(key);
-    localStorage.setItem(backup,valid);
+  const recoverAudit = await evaluate(`(async () => {
+    const { readSnapshots,commitSnapshot } = await import('./src/indexeddb-save-store.js');
+    const valid=(await readSnapshots()).current;
     const broken='{"ph":3,"g":';
-    localStorage.setItem(key,broken);
+    await commitSnapshot(broken,{validatePrevious:()=>true});
     return {validCash:JSON.parse(valid).cash,broken};
   })()`);
   await send('Page.reload', { ignoreCache:true }, sessionId);
   await waitFor(() => evaluate('window.runtime?.saveProtection?.kind === "backup"'),
     'corrupt primary loads last healthy backup in read-only mode');
-  const recoveryBefore = await evaluate(`(() => ({
+  const recoveryBefore = await evaluate(`(async () => ({
     kind:window.runtime.saveProtection?.kind,
     cash:window.runtime.S.cash,
-    canSave:window.manualSave(),
-    original:localStorage.getItem('gachaTycoon080')
+    canSave:await window.manualSave(),
+    original:(await (await import('./src/indexeddb-save-store.js')).readSnapshots()).current
   }))()`);
   assert.deepEqual(recoveryBefore,{
     kind:'backup',cash:recoverAudit.validCash,
@@ -234,7 +234,7 @@ try {
   const accepted = await evaluate('window.acceptRecoveredSave()');
   assert.equal(accepted,true,'explicit backup restoration resumes saving');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
-  assert.equal(await evaluate('localStorage.getItem("gachaTycoon080:unreadable")'),
+  assert.equal(await evaluate('(async()=> (await (await import("./src/indexeddb-save-store.js")).readSnapshots()).unreadable)()'),
     recoverAudit.broken,'damaged bytes are retained as an exportable archive');
   await send('Page.reload', { ignoreCache:true }, sessionId);
   await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
@@ -244,7 +244,7 @@ try {
   // Keep this known-valid, actually reloaded snapshot for the later reset/
   // reimport journey. Other smoke cases deliberately inject mock release
   // records that are not complete player save data.
-  const stableBrowserBackup = await evaluate('localStorage.getItem("gachaTycoon080")');
+  const stableBrowserBackup = await evaluate('(async()=> (await (await import("./src/indexeddb-save-store.js")).readSnapshots()).current)()');
   await evaluate('window.selectTab("dev")');
 
   // All seven workspaces must align near the viewport edges at large sizes,
@@ -1563,7 +1563,8 @@ try {
     'App Store retains its unrated message');
 
   // Real browser interaction: launch marketing in Live Operations on mobile.
-  const marketingInteraction = await evaluate(`(() => {
+  const marketingInteraction = await evaluate(`(async () => {
+    const { advanceMarketingActivities } = await import('./src/marketing-activities.js');
     window.runtime.S.ph = 3;
     window.runtime.S.cash = Math.max(window.runtime.S.cash, 10000);
     window.selectLiveTab('marketing');
@@ -1571,31 +1572,41 @@ try {
     const card = document.querySelector('[data-marketing-activity="dev-diary"]');
     const before = window.runtime.S.cash, hype = window.runtime.S.socialPublicity.hype;
     card?.querySelector('button')?.click();
+    const instantHype = window.runtime.S.socialPublicity.hype;
+    window.runtime.S.d++;
+    advanceMarketingActivities(window.runtime.S);
+    window.R();
     return {hasScreen: !!screen, hasCard: !!card,
       spent: before - window.runtime.S.cash,
-      increasedHype: window.runtime.S.socialPublicity.hype > hype,
+      instantHype: instantHype === hype,
+      gradualHype: window.runtime.S.socialPublicity.hype > hype,
       active: window.runtime.S.marketingActivities?.history?.length,
+      progress: Number(document.querySelector('.marketing-work-track')?.getAttribute('aria-valuenow')),
       refreshed: !!document.querySelector('.marketing-active-campaigns'),
       overflow: document.documentElement.scrollWidth > innerWidth + 2};
   })()`);
   assert.deepEqual(marketingInteraction,{
-    hasScreen:true,hasCard:true,spent:5000,increasedHype:true,
-    active:1,refreshed:true,overflow:false
-  },'Live Marketing can launch a paid campaign and fit a mobile viewport');
+    hasScreen:true,hasCard:true,spent:5000,instantHype:true,gradualHype:true,
+    active:1,progress:10,refreshed:true,overflow:false
+  },'Live Marketing charges once and gradually builds hype with visible production progress');
 
   // Confirmed reset must persist a fresh title screen; the saved game must
   // still be importable afterward through the actual Settings controls.
   await evaluate('window.selectTab("settings")');
   const beforeReset = stableBrowserBackup;
   assert.ok(JSON.parse(beforeReset).g?.n,'known-valid backup survives the full smoke journey');
-  const resetConfirmed = await evaluate(`(() => {
+  const resetConfirmed = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     window.confirmResetGame();
     const buttons=[...document.querySelectorAll('#md .modal-actions button')];
     const reset=buttons.find(button=>button.textContent.includes('Reset game'));
     if (!reset) return {hasButton:false};
     reset.click();
-    const primary=JSON.parse(localStorage.getItem('gachaTycoon080'));
-    const backup=localStorage.getItem('gachaTycoon080:previous');
+    await window.runtime.indexedDBSaveQueue;
+    await new Promise(resolve => setTimeout(resolve,20));
+    const snapshots=await readSnapshots();
+    const primary=JSON.parse(snapshots.current);
+    const backup=snapshots.previous;
     return {hasButton:true,game:window.runtime.S.g,phase:primary.ph,
       backupPhase:backup ? JSON.parse(backup).ph : null,
       backupGame:backup ? JSON.parse(backup).g : null,
@@ -1611,12 +1622,13 @@ try {
   await waitFor(() => evaluate('window.runtime?.S?.ph === 0 && !!document.querySelector("#splash .big")'),
     'reset to title persists through browser reload');
   assert.equal(await evaluate('window.runtime.saveProtection'),null);
-  const importedAfterReset = await evaluate(`(() => {
+  const importedAfterReset = await evaluate(`(async () => {
+    const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     window.selectTab('settings');
     document.querySelector('#settings-save').value = ${JSON.stringify(beforeReset)};
-    const imported=window.importSave();
+    const imported=await window.importSave();
     return { imported,game:window.runtime.S.g?.n,
-      saved:JSON.parse(localStorage.getItem('gachaTycoon080')).g?.n,
+      saved:JSON.parse((await readSnapshots()).current).g?.n,
       recovery:window.runtime.saveProtection };
   })()`);
   assert.deepEqual(importedAfterReset,{
@@ -1625,6 +1637,69 @@ try {
   await send('Page.reload',{ignoreCache:true},sessionId);
   await waitFor(() => evaluate('window.runtime?.S?.g?.n === "Browser Smoke RPG"'),
     'imported game restored across another full reload');
+
+  // IndexedDB must support the former failure range and payload sizes well
+  // beyond the usual 5 MiB localStorage limit.
+  const longSave = await evaluate(`(async () => {
+    const {readSnapshots}=await import('./src/indexeddb-save-store.js');
+    window.runtime.S.d=135*7;
+    window.runtime.S.ui.largeHistoryProbe='h'.repeat(5_300_000);
+    const saved=await window.manualSave();
+    const snapshot=(await readSnapshots()).current;
+    return {saved,week:Math.floor(window.runtime.S.d/7)+1,
+      size:snapshot?.length||0,backend:window.runtime.storageMode};
+  })()`);
+  assert.equal(longSave.saved,true,'IndexedDB saves payloads larger than localStorage quota');
+  assert.equal(longSave.week,136,'the old recovery threshold is explicitly exercised');
+  assert.ok(longSave.size>5_000_000,'large snapshot was persisted without data loss');
+  assert.equal(longSave.backend,'indexeddb');
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.ui?.largeHistoryProbe?.length===5300000'),
+    'week-136 large game recovered from IndexedDB');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  const beyondWeek136 = await evaluate(`(async () => {
+    delete window.runtime.S.ui.largeHistoryProbe;
+    window.runtime.S.d=155*7;
+    const saved=await window.manualSave();
+    return {saved,week:Math.floor(window.runtime.S.d/7)+1};
+  })()`);
+  assert.deepEqual(beyondWeek136,{saved:true,week:156});
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.d===155*7'),
+    'continued progress beyond week 136');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+
+  // Legacy migration uses original localStorage data once and never removes it.
+  const migrationBefore = await evaluate(`(async () => {
+    const {readSnapshots,DATABASE_NAME}=await import('./src/indexeddb-save-store.js');
+    const primary=(await readSnapshots()).current;
+    localStorage.setItem('gachaTycoon080',primary);
+    window.runtime.S.settings.autoSave=false;
+    const db=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DATABASE_NAME,1);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('snapshots','readwrite');
+      tx.objectStore('snapshots').clear();
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+    });
+    db.close();
+    return {saved:primary.length,legacy:localStorage.getItem('gachaTycoon080')?.length};
+  })()`);
+  assert.equal(migrationBefore.saved,migrationBefore.legacy);
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(() => evaluate('window.runtime?.storageMode==="indexeddb" && window.runtime?.S?.d===155*7'),
+    'legacy localStorage save migrated into IndexedDB');
+  assert.equal(await evaluate('window.runtime.saveProtection'),null);
+  const afterMigration = await evaluate(`(async () => {
+    const {readSnapshots}=await import('./src/indexeddb-save-store.js');
+    return {new:JSON.parse((await readSnapshots()).current).d,
+      original:JSON.parse(localStorage.getItem('gachaTycoon080')).d};
+  })()`);
+  assert.deepEqual(afterMigration,{new:155*7,original:155*7},
+    'original localStorage bytes remain available after successful migration');
 
   assert.deepEqual(exceptions, [], 'browser runtime must not throw uncaught exceptions');
   console.log('Browser smoke passed: startup, keyboard navigation, 390px mobile/reduced motion, banner timeline, current/upcoming filtering, history and pagination.');

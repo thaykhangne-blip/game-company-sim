@@ -291,5 +291,7 @@ test('three-year marketing stress keeps overpromotion and low-quality launches d
   for(const item of [steady,aggressive,neglected]){
     assert.ok(validFinanceState(item.state),item.totals.label+' finance remains valid');
     assert.ok(validLiveAnalyticsState(item.state),item.totals.label+' version tracking remains valid');
+    assert.equal(load(JSON.stringify(item.state)),true,
+      item.totals.label+' full saved game must reopen after multiple in-game years');
   }
 });

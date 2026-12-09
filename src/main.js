@@ -162,7 +162,11 @@ function resetMarketPeriod() {
 }
 Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
-if(!startupLoad())init();
+const loadedAtStartup = await startupLoad();
+if (!loadedAtStartup) init();
 normalizeNavigation();
 window.addEventListener('pagehide',save);
+document.addEventListener?.('visibilitychange', () => {
+  if (document.hidden) save();
+});
 R();hud();

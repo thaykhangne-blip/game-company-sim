@@ -382,6 +382,8 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
+ else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||
+   (runtime.tab === 'dev' && runtime.S.ui?.devTab === 'marketing')) R();
  else if(runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) R();
  if (runtime.speed && pendingDecision(runtime.S)) {
    const wasRunning=runtime.speed;

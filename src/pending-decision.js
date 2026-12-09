@@ -4,6 +4,20 @@ import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision, majorPackageDecision } from './release-scope.js';
 import { pendingCEOEvent } from './ceo-events.js';
 
+// All update types require a deliberate release-package handoff.
+// Commissioning work by itself must never make the clock start.
+function emptyReleasePackageDecision(state) {
+  if (state?.ph !== 3) return null;
+  const plan = (state.releasePlans || []).find(plan =>
+    ['draft','qa','ready'].includes(plan?.status) &&
+    checkpointReady(plan) && !hasPackagedScope(plan));
+  if (!plan) return null;
+  const label = plan.updateKind === 'hotfix' ? 'Minor update' :
+    plan.versionBump === 'major' ? 'Major update' : 'Feature update';
+  return { kind: 'release-package', area: 'releases', count: 1, planId: plan.id,
+    message: label + ' needs content in Edit package. Add a project or bug fix before resuming time.' };
+}
+
 function pendingDecision(state) {
   if (!state?.g || state.over) return null;
   // The unavoidable deadline acknowledgement outranks every normal hand-off.
@@ -25,6 +39,8 @@ function pendingDecision(state) {
           missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ') + '.' };
     }
   }
+  const packageChoice = emptyReleasePackageDecision(state);
+  if (packageChoice) return packageChoice;
   const pending = pendingDesignTabs(state);
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {
@@ -48,12 +64,6 @@ function pendingDecision(state) {
     if(needsPlan)return {kind:'major-planning',area:'releases',
       message:'Choose the major update content for '+(needsPlan.name||'this update')+
         ' in Release Planner to start work.'};
-    // Commissioned work alone does not unblock the clock. The player selects
-    // both commissioned content and bug fixes inside Edit package.
-    const emptyPackage=plans.find(plan=>['draft','qa','ready'].includes(plan?.status) &&
-      checkpointReady(plan) && !hasPackagedScope(plan));
-    if(emptyPackage)return {kind:'release-package',area:'releases',
-      message:'Choose what to include in Edit package to resume time.'};
     // A major x.0 version may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
@@ -122,4 +132,4 @@ function pendingDecision(state) {
   }
   return null;
 }
-export { pendingDecision };
+export { pendingDecision, emptyReleasePackageDecision };

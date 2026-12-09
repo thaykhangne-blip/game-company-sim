@@ -31,14 +31,22 @@ function marketingActivityScreen(state = runtime.S) {
     (summary.active.length ? '<div class="marketing-active-campaigns">' +
       summary.active.map(entry => {
         const activity = MARKETING_ACTIVITIES.find(row => row.id === entry.type);
-        return '<div class="marketing-active-item"><b>' + esc(activity?.name || entry.type) +
-          '</b><span>Ends Week ' + weekOf(entry.endDay) + ' · Day ' + entry.endDay + '</span></div>';
+        return '<div class="marketing-active-item" data-marketing-progress="' + entry.id + '">' +
+          '<b>' + esc(activity?.name || entry.type) + '</b>' +
+          '<span>' + entry.progress + '% complete · ' + entry.remainingDays +
+            ' day' + (entry.remainingDays === 1 ? '' : 's') + ' left</span>' +
+          '<div class="marketing-hype-track marketing-work-track" role="progressbar" ' +
+            'aria-label="' + esc(activity?.name || entry.type) +
+            ' campaign progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+            entry.progress + '"><span style="width:' + entry.progress + '%"></span></div>' +
+          '<span>Hype built: +' + entry.delivered.toFixed(1) + ' / +' +
+            entry.gain.toFixed(1) + '</span></div>';
       }).join('') + '</div>' : '<p class="mu">No campaign is running. Post on Social or choose an activity below.</p>') +
     (state.ui?.marketingActivityMessage ? '<p class="' + (state.ui.marketingActivityError ? 'bad' : 'ok') +
       '" role="status">' + esc(state.ui.marketingActivityMessage) + '</p>' : '') + '</section>' +
     '<section class="c marketing-activity-section"><div class="workspace-header"><div><h3>Marketing activities</h3>' +
     '<p class="mu">Choose an activity for your current game stage: ' + esc(phaseName[state.ph]) +
-    '.</p></div></div>' +
+    '. Each campaign builds hype over time.</p></div></div>' +
     '<div class="marketing-type-filters" role="group" aria-label="Marketing types">' +
     MARKETING_TYPES.map(type => '<button type="button" class="bt' +
       (selected === type.id ? ' on' : '') + '" onclick="chooseMarketingType(\'' +
@@ -51,7 +59,8 @@ function marketingActivityScreen(state = runtime.S) {
         '<small>' + activity.days + ' days</small></div>' +
         '<p>' + esc(activity.description) + '</p>' +
         '<div class="marketing-activity-metrics"><span>Cost <b>' + $f(activity.cost) + '</b></span>' +
-        '<span>Hype ' + (quote.ok ? '<b>+' + quote.gain.toFixed(1) + '</b>' :
+        '<span>Hype over ' + activity.days + ' days ' +
+          (quote.ok ? '<b>up to +' + quote.gain.toFixed(1) + '</b>' :
           '<b>up to +' + activity.gain + '</b>') + '</span></div>' +
         '<button type="button" class="bt' + (quote.ok ? ' on' : '') +
         '" onclick="startMarketingCampaign(\'' + activity.id + '\')"' +
@@ -82,7 +91,7 @@ function startMarketingCampaign(id) {
   runtime.S.ui ||= {};
   runtime.S.ui.marketingActivityError = !result.ok;
   runtime.S.ui.marketingActivityMessage = result.ok ?
-    result.activity.name + ' started. Hype +' + result.gain.toFixed(1) + '.' : result.error;
+    result.activity.name + ' started. Hype builds over ' + result.days + ' days.' : result.error;
   R(); hud();
   return result.ok;
 }

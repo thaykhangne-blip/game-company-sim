@@ -80,6 +80,8 @@ function validMarketingActivities(state) {
         !integer(entry.endDay) || entry.endDay !== entry.day + activity.days ||
         ![0,1,2,3].includes(entry.phase) || !activity.phases.includes(entry.phase) ||
         !finite(entry.gain) || entry.gain < 0 || entry.gain > MAX_HYPE ||
+        (entry.delivered !== undefined && (!finite(entry.delivered) ||
+          entry.delivered < 0 || entry.delivered > entry.gain + .01)) ||
         entry.cost !== activity.cost || entry.id > data.nextId) return false;
     seen.add(entry.id);
     return true;
@@ -87,6 +89,9 @@ function validMarketingActivities(state) {
 }
 function migrateMarketingActivities(state) {
   state.marketingActivities ??= initialMarketingActivities();
+  // Older saves already received their publicity on campaign creation.
+  // Missing 'delivered' therefore means its original gain was fully applied;
+  // never pay an old campaign twice after an upgrade.
   return state.marketingActivities;
 }
 function marketingHype(state) {
@@ -123,7 +128,12 @@ function marketingExpectationRisk(state) {
 function marketingActivitiesStatus(state) {
   const data = state?.marketingActivities || initialMarketingActivities();
   const day = integer(state?.d) ? state.d : 0;
-  const active = data.history.filter(entry => entry.endDay > day);
+  const active = data.history.filter(entry => entry.endDay > day).map(entry => ({
+    ...entry, progress: clamp(Math.round(100 * (day - entry.day) /
+      Math.max(1, entry.endDay - entry.day)), 0, 100),
+    remainingDays: Math.max(0, entry.endDay - day),
+    delivered: entry.delivered ?? entry.gain
+  }));
   const mostRecent = data.history.at(0);
   return { score: round(marketingHype(state)), fatigue: marketingFatigue(state),
     expectations: marketingExpectationRisk(state), active, history: data.history,
@@ -159,16 +169,20 @@ function startMarketingActivity(state, id) {
   const quote = quoteMarketingActivity(state, id);
   if (!quote.ok) return quote;
   const data = migrateMarketingActivities(state), publicity = migrateSocialPublicity(state);
+  // Decay must begin even when there has never been a Social post.
+  publicity.lastDecayDay ??= state.d;
   state.cash -= quote.cost;
   recordFinance(state, -quote.cost, 'expense', state.ph === 3 ? 'Live marketing' : 'Launch marketing', quote.activity.name);
-  publicity.hype = round(clamp(marketingHype(state) + quote.gain, 0, MAX_HYPE));
-  publicity.lastDecayDay = state.d; // starts daily fading even without any post
+  // Charging for the production slot does not create instant publicity.
+  // Hype arrives gradually over the campaign's actual duration.
   const entry = { id: ++data.nextId, type: id, day: state.d,
-    endDay: quote.endDay, phase: state.ph, cost: quote.cost, gain: quote.gain };
+    endDay: quote.endDay, phase: state.ph, cost: quote.cost,
+    gain: quote.gain, delivered: 0 };
   data.history.unshift(entry);
   data.history = data.history.slice(0, HISTORY_LIMIT);
   data.lastDay = state.d;
-  return { ok: true, activity: quote.activity, entry, hype: publicity.hype, gain: quote.gain };
+  return { ok: true, activity: quote.activity, entry,
+    hype: marketingHype(state), gain: quote.gain, days: quote.days };
 }
 function advanceMarketingActivities(state) {
   const data = migrateMarketingActivities(state);
@@ -176,13 +190,18 @@ function advanceMarketingActivities(state) {
   const publicity = migrateSocialPublicity(state);
   const from = data.lastDay == null ? state.d : data.lastDay + 1;
   for (let day = from; day <= state.d; day++) {
-    const active = data.history.filter(entry => entry.day < day && entry.endDay >= day);
-    // Short campaigns sustain interest, but their effect stops when they end.
-    if (active.length) {
-      const daily = active.reduce((sum, entry) => sum + activityFor(entry.type).daily, 0);
-      publicity.hype = round(clamp(marketingHype(state) +
-        daily * (1 - marketingHype(state) / MAX_HYPE) *
-        (1 - .5 * marketingFatigue({ ...state, d: day })), 0, MAX_HYPE));
+    for (const entry of data.history) {
+      if (entry.day >= day || entry.endDay < day) continue;
+      // Legacy campaigns applied their complete gain at activation. They
+      // cannot receive that same publicity again.
+      if (entry.delivered === undefined) continue;
+      const activity = activityFor(entry.type);
+      if (!activity) continue;
+      const elapsed = Math.min(activity.days, day - entry.day);
+      const due = round(entry.gain * elapsed / activity.days);
+      const added = Math.max(0, round(due - entry.delivered));
+      publicity.hype = round(clamp(marketingHype(state) + added, 0, MAX_HYPE));
+      entry.delivered = due;
     }
   }
   data.lastDay = state.d;

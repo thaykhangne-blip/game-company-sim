@@ -30,6 +30,27 @@ import { ASP } from './config.js';
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
+
+const LIVE_WORKFLOW_STEPS = Object.freeze({
+  releases: ['Create an update', 'Add work in Edit package', 'Finish QA and release'],
+  features: ['Choose new features', 'Include in Edit package', 'Develop and test'],
+  roster: ['Create characters or weapons', 'Include in Edit package', 'Develop and test'],
+  improvements: ['Choose improvements', 'Include in Edit package', 'Develop and test'],
+  cosmetics: ['Create cosmetics', 'Include in Edit package', 'Develop and test'],
+  events: ['Create events', 'Include in Edit package', 'Schedule after QA'],
+  endgame: ['Choose a challenge', 'Include in your update', 'Develop and test'],
+  promotions: ['Choose offers', 'Add to your update', 'Launch with the release'],
+  marketing: ['Choose a campaign', 'Start production', 'Build hype each day'],
+  banners: ['Choose a banner lineup', 'Link to your update', 'Launch after QA']
+});
+function liveWorkflowGuide(tab) {
+  const steps = LIVE_WORKFLOW_STEPS[tab];
+  return steps ? '<div class="bug-fixing-flow live-subtab-flow" data-live-workflow="' + tab +
+    '" aria-label="' + esc(tab) + ' workflow steps">' +
+    steps.map((step,index) => '<span><b>' + (index + 1) + '</b>' + esc(step) + '</span>').join('') +
+    '</div>' : '';
+}
+
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -579,7 +600,8 @@ function liveScreen() {
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
     liveOverview(state);
-  return header + nav + '<div class="live-screen" id="live-' + selected + '">' + body + '</div>';
+  return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
+    liveWorkflowGuide(selected) + body + '</div>';
 }
 
 export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
