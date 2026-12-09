@@ -27,47 +27,37 @@ const amount = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const work = value => Number(amount(value).toFixed(1));
 const sameSelection = (left = [], right = []) => left.length === right.length && left.every(value => right.includes(value));
 function deadlinePolishNotice(polish) {
-  const shortage=Math.max(0,polish.productionWeeks-polish.leadWeeks);
+  const shortage = Math.max(0, polish.productionWeeks - polish.leadWeeks);
   if (!shortage) return '';
   return '<div class="release-scope-overload" role="alert" data-polish-deadline-shortfall="' +
-    shortage + '"><strong>⚠ Production overload: scope exceeds the planned window by ' +
-    shortage + ' week' + (shortage===1?'':'s') + '.</strong>' +
-    '<p>Current staffing and workload suggest ' + polish.productionWeeks +
-    ' weeks including QA, but the scheduled release allows ' + polish.leadWeeks +
-    '. If unfinished one week before the deadline, production is extended by two weeks ' +
-    'after a mandatory acknowledgement. Every extension triggers a Social announcement and an escalating satisfaction loss. ' +
-    'Nothing is auto-completed; Release QA must genuinely pass.</p></div>';
+    shortage + '"><strong>⚠ Your team needs about ' + shortage +
+    ' more week' + (shortage === 1 ? '' : 's') + '.</strong>' +
+    '<p>Planned: ' + polish.leadWeeks + ' weeks · Estimated: ' + polish.productionWeeks +
+    '. Running late means a two-week delay and lower satisfaction. QA must still pass.</p></div>';
 }
 function packagePolishNotice(polish) {
   if (!polish.scopeRangeApplies) return '';
-  const count=polish.scopeCount,minimum=polish.scopeMinimum,maximum=polish.scopeMaximum;
-  const range=minimum+'–'+maximum+' content items';
-  if (polish.scopeShortfall)
-    return '<div class="release-scope-overload" role="alert" data-polish-underfill="'+
-      polish.scopeShortfall+'"><strong>⚠ Too little content: '+count+
-      ' packaged · aim for '+range+'.</strong><p>'+
-      'Polish -'+polish.underfillPenalty+
-      ' · Expected: <b>'+polish.score+
-      '/100</b> (was '+(polish.initialScore??polish.baseScore)+'/100).</p></div>';
+  const count = polish.scopeCount;
+  const range = polish.scopeMinimum + '–' + polish.scopeMaximum;
+  if (polish.scopeShortfall) return '<div class="release-scope-overload" role="alert" data-polish-underfill="' +
+    polish.scopeShortfall + '"><strong>⚠ Too little content: ' + count + ' added · aim for ' +
+    range + '.</strong><p>Polish -' + polish.underfillPenalty + ' · Expected: <b>' +
+    polish.score + '/100</b>.</p></div>';
   if (polish.scopeExcess && !polish.excessFeatures)
-    return '<div class="release-scope-overload" role="alert" data-polish-package-overload="'+
-      polish.scopeExcess+'"><strong>⚠ Too much content: '+count+
-      ' packaged · recommended '+range+'.</strong><p>Polish -'+
-      polish.scopeOverloadPenalty+' · Expected: <b>'+
-      polish.score+'/100</b>.</p></div>';
-  return '<p class="mu release-package-scope-summary" data-polish-package-count="'+count+
-    '">Content: '+count+' items · aim for '+range+
-    (polish.scopeExcess?' · overloaded':' · within range')+'.</p>';
+    return '<div class="release-scope-overload" role="alert" data-polish-package-overload="' +
+      polish.scopeExcess + '"><strong>⚠ Too much content: ' + count + ' added · aim for ' +
+      range + '.</strong><p>Polish -' + polish.scopeOverloadPenalty +
+      ' · Expected: <b>' + polish.score + '/100</b>.</p></div>';
+  return '<p class="mu release-package-scope-summary" data-polish-package-count="' + count +
+    '">Content: ' + count + ' items · aim for ' + range + '.</p>';
 }
 function polishBudgetNotice(polish) {
   if (!polish.excessFeatures) return '';
-  const original=polish.initialScore !== null ? ' · Creation estimate ' + polish.initialScore + '/100' : '';
   return '<div class="release-scope-overload" role="alert" data-feature-polish-warning="' +
     polish.featureCount + '"><strong>⚠ Too many features: ' + polish.featureCount +
-    ' new features exceed the ' + polish.featureThreshold + ' features.</strong>' +
-    '<p>Polish -' + polish.overloadPenalty +
-    ' · Expected: <b>' + polish.score + '/100</b>' +
-    original + '. Save extra features for the next update.</p></div>';
+    ' · aim for ' + polish.featureThreshold + ' or fewer.</strong>' +
+    '<p>Polish -' + polish.overloadPenalty + ' · Expected: <b>' +
+    polish.score + '/100</b>. Save extra features for the next update.</p></div>';
 }
 let releaseModalSession = null;
 let releaseModalSequence = 0;
@@ -85,8 +75,8 @@ function majorCheckpointSection(plan,polish) {
     }).join('');
     return '<label class="major-checkpoint-target" for="major-checkpoint-'+rule.key+'"><span>'+
       esc(rule.label)+'<small>Minimum '+rule.minimum+
-      (rule.maximum===rule.minimum?' required':'  · choose amount')+'</small></span>'+
-      (status.ready?'<strong>'+rule.target+' planned</strong>':
+      (rule.maximum===rule.minimum?' required':'')+'</small></span>'+
+      (status.ready?'<strong>'+rule.target+' chosen</strong>':
       '<select id="major-checkpoint-'+rule.key+'" data-checkpoint-target="'+rule.key+'"'+
       ' onchange="setMajorCheckpointChoice('+plan.id+',\''+rule.key+'\',this.value)">'+
       '<option value="">Choose amount</option>'+values+'</select>')+'</label>';
@@ -97,7 +87,7 @@ function majorCheckpointSection(plan,polish) {
     '<div class="workspace-header"><div><h4>Plan your major update</h4>'+
     '<p class="mu">Choose what to make before starting. Everything you pick must be ready for release.</p></div>'+
     '<span class="research-status">'+(status.ready?'✓ Ready to create':
-      status.progress+'/'+status.total+' planned')+'</span></div>'+
+      status.progress+'/'+status.total+' chosen')+'</span></div>'+
     '<div class="major-checkpoint-grid">'+rows+'</div>'+
     (status.ready?'<p class="ok">Plan confirmed. Create your content, then add it to this update.</p>':
       '<div class="release-checkpoint-actions">'+
@@ -105,8 +95,8 @@ function majorCheckpointSection(plan,polish) {
         'Choose an amount for every category to continue.')+'</p>'+
       '<button type="button" class="bt on" onclick="approveMajorCheckpointPlan('+plan.id+')"'+
         (full?'':' disabled')+'>Confirm plan · Start creating</button></div>')+
-    (status.requirements.find(rule=>rule.key==='features')?.target>=8?
-      '<p class="mu">More than 8 features lowers Polish. A tight schedule can lower it further.</p>':'')+
+    (status.requirements.find(rule=>rule.key==='features')?.target>8?
+      '<p class="mu">More than 8 features lowers Polish.</p>':'')+
     '</section>';
 }
 function contentRoute(content) {
@@ -464,8 +454,8 @@ function refreshReleasePlanEditor(token) {
     '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
     '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
-    polish.featureCount + ' / ' + polish.featureThreshold + ' within the base Polish budget.' +
-    (polish.atFeatureThreshold ? ' The next feature will reduce Polish.' : '') + '</p>' +
+    polish.featureCount + ' · Aim for ' + polish.featureThreshold + ' or fewer.' +
+    (polish.atFeatureThreshold ? ' One more will lower Polish.' : '') + '</p>' +
     packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
       'Changing content means repeating QA and release setup.' :
