@@ -28,7 +28,7 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.match(html, /data-readiness-tab="story" data-completion="0"/);
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
   assert.match(html, /Stage 1\/5 needs design/);
-  assert.match(html, /2 active design approvals required/);
+  assert.match(html, /2 design choices needed/);
   assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 3,
     'two design issues and the missing launch roster each mark their own readiness circle');
   assert.match(html, /data-readiness-tab="roster"[^>]*aria-label="Roster, 0% complete\. Launch character requirement incomplete/);
