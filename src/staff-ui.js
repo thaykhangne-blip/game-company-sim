@@ -30,7 +30,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu staff-training-note">Training temporarily halves employee output.</p>' + notices(state) + '</section>';
+    '<p class="mu staff-training-note">Training temporarily reduces an employee’s availability.</p>' + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
@@ -156,7 +156,7 @@ function recruitment(state, summary) {
     ' Recruitment lists are stable within each week. Each list contains one candidate at skills 1, 2 and 3 for every role.</p></div>' +
     '<button type="button" class="bt" onclick="refreshRecruitment()"' + disabled(summary.canRefreshCandidates) + '>' +
     (summary.canRefreshCandidates ? (summary.candidateWeek ? 'Refresh for week ' + weekOf(state) : 'Find candidates') : 'Candidates refreshed this week') + '</button></div>' +
-    '<p class="mu">Refreshing candidates is free. New hires cost a one-time fee plus weekly salary.</p>' +
+    '<p class="mu">Finding candidates is free. Hiring costs money and adds weekly salary.</p>' +
     (summary.candidates.length ? STAFF_ROLES.map(role => {
       const candidates = summary.candidates.filter(candidate => candidate.role === role.id);
       if (!candidates.length) return '';
@@ -168,7 +168,7 @@ function recruitment(state, summary) {
           '<button type="button" class="bt on" onclick="recruitStaff(' + candidate.id + ')" aria-label="Recruit ' + esc(candidate.name) + ' as ' + esc(role.name) + '"' +
           disabled(!problem) + '>Recruit for ' + money(candidate.fee) + '</button></article>';
       }).join('') + '</div></section>';
-    }).join('') : '<p class="mu">No candidates are currently listed. Find candidates or return when a new weekly list is available.</p>') + '</section>';
+    }).join('') : '<p class="mu">No candidates yet. Find new candidates to get started.</p>') + '</section>';
 }
 
 function staffScreen() {
@@ -225,8 +225,8 @@ function facilitiesScreen() {
         (!quote.available && !maximum ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
         '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + facility.id + '\')" aria-label="Upgrade ' + esc(facility.name) + '"' +
         disabled(quote.available) + '>' + (maximum ? 'Maximum level' : 'Upgrade for ' + money(quote.cost)) + '</button></article>';
-    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades take effect immediately and increase weekly upkeep.</p>' +
-    '<p class="mu">Office space, training slots and QA improvements apply to future work.</p></section>';
+    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades work right away and increase weekly costs.</p>' +
+    '<p class="mu">Upgrades help your team with future work.</p></section>';
 }
 
 function resultNotice(result, message) {
