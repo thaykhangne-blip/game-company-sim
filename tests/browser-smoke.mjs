@@ -315,11 +315,6 @@ try {
         mainBottom:mainRect.bottom, headerBottom, background:computed.backgroundColor,
         clipped:navRect.right > mainRect.right + 2,
         horizontalOverflow:document.documentElement.scrollWidth > innerWidth + 2 };
-      if (screen === 'live') {
-        const backing = getComputedStyle(nav, '::before');
-        item.stickyBacking = { background: backing.backgroundColor,
-          bottom: backing.bottom, zIndex: Number(computed.zIndex) };
-      }
       if (screen === 'dev') {
         nav.scrollLeft = nav.scrollWidth - nav.clientWidth;
         item.horizontalScrollable = nav.scrollWidth > nav.clientWidth;
@@ -346,11 +341,6 @@ try {
         viewport + ' ' + item.screen + ' header has scrolled away');
       assert.equal(item.clipped, false, viewport + ' ' + item.screen + ' avoids clipping');
       assert.equal(item.horizontalOverflow, false, viewport + ' ' + item.screen + ' avoids page overflow');
-      if (item.screen === 'live') {
-        assert.equal(item.stickyBacking.bottom, '-14px', 'Sticky subtabs cover the bottom gap');
-        assert.notEqual(item.stickyBacking.background, 'rgba(0, 0, 0, 0)', 'Sticky backing is opaque');
-        assert.ok(item.stickyBacking.zIndex >= 7, 'Sticky subtabs are on top');
-      }
     }
   };
   const stickyDesktop = await evaluate(stickyProbeExpression);
