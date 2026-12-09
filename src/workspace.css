@@ -1131,3 +1131,19 @@ html[data-reduced-motion="true"] .grouped-subnav .subnav-chevron{transition:none
 }
 html[data-reduced-motion="true"] .banner-studio-step,
 html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:none}
+
+/* Keep Banner Studio first, with lineup metrics and creation as separate cards. */
+#banner-studio,#banner-create{scroll-margin-top:90px}
+.banner-new-planner{padding:16px 18px;margin:12px 0;border:1px solid var(--pn2);border-radius:14px;background:var(--pn)}
+.banner-new-planner>h3{font-size:16px;margin:0 0 13px}
+.banner-new-planner .banner-type-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;margin:0}
+.banner-new-planner .banner-type-card{padding:10px 12px;gap:3px;border-radius:10px;min-width:0;border-top-width:2px;border-color:var(--pn2);border-top-color:var(--lane-accent,var(--brand));background:var(--pn)}
+.banner-new-planner .banner-type-card.banner-kind-standard{--lane-accent:#a99bff}
+.banner-new-planner .banner-type-card.banner-kind-limited{--lane-accent:var(--g)}
+.banner-new-planner .banner-type-card.banner-kind-weapon{--lane-accent:#ff93b6}
+.banner-new-planner .banner-type-card.banner-kind-beginner{--lane-accent:var(--ok)}
+.banner-new-planner .banner-type-card.banner-kind-rerun{--lane-accent:#7ecbff}
+.banner-new-planner .banner-type-card h3{font-size:14px;margin:2px 0 4px}
+.banner-new-planner .banner-type-card p{font-size:12px;line-height:1.4;margin:2px 0 7px}
+.banner-new-planner .banner-type-card>.bt{width:auto;min-height:30px;margin-top:auto;padding:6px 10px;font-size:12px;line-height:1.2;border-radius:8px}
+.banner-new-planner .banner-type-card:hover{background:color-mix(in srgb,var(--brand) 6%,var(--pn));border-color:var(--lane-accent,var(--brand))}

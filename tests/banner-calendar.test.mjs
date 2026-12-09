@@ -149,33 +149,33 @@ test('an empty live schedule keeps four labeled lanes and expandable history wit
   assert.match(html, /Past banner history/);
 });
 
-test('Banner creation is always visible inside Banner lineup before and after launch', t => {
+test('Banner Studio leads the page and lineup metrics and creation are separate sections', t => {
   const { state } = gameFixture(t, 2);
   state.lw = 4;
   const check = html => {
+    const studio = html.indexOf('<header id="banner-studio"');
     const lineup = html.indexOf('<section class="c banner-lineup-panel">');
-    const planner = html.indexOf('<section class="banner-new-planner"');
-    const lineupEnd = html.indexOf('</section></section>', planner);
+    const lineupEnd = html.indexOf('</section>', lineup);
+    const planner = html.indexOf('<section id="banner-create" class="c banner-new-planner"');
+    const plannerEnd = html.indexOf('</section>', planner);
+    const queue = html.indexOf('id="banner-queue"');
     const calendar = html.indexOf('class="c banner-calendar"');
     const history = html.indexOf('class="c banner-history"');
-    assert.ok(lineup >= 0, 'the existing Banner lineup frame is present');
-    assert.ok(planner > lineup, 'always-visible planning content is inside the Banner lineup frame');
-    assert.ok(lineupEnd > planner, 'Banner lineup contains the entire planning section');
-    assert.ok(calendar > lineupEnd, 'the timeline remains outside the lineup frame');
-    assert.ok(history > calendar, 'past history remains below the calendar');
-    assert.doesNotMatch(html, /class="c banner-new-planner"/, 'planner is not a second standalone card');
-    assert.equal((html.slice(planner, lineupEnd).match(/onclick="openBannerDraftEditor\(/g) || []).length, state.ph === 3 ? 5 : 4,
-      'Live Operations adds one rerun choice to the four standard banner types');
+    assert.ok(studio >= 0 && studio < lineup, 'Banner Studio appears before all content cards');
+    assert.ok(lineup > studio && lineupEnd < planner, 'Banner lineup metrics have their own card');
+    assert.ok(planner > lineupEnd && plannerEnd < queue, 'Banner creation is a separate card before the queue');
+    assert.ok(calendar > queue && history > calendar, 'the queue, calendar and history preserve their order');
+    assert.match(html, /<h2>Banner lineup<\/h2>/);
     assert.match(html, /<h3>1\. Create a banner<\/h3>/);
-    assert.doesNotMatch(html, /<details class="banner-new-planner"|data-detail-key="banner:new"/);
-    assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
-    assert.match(html, /WEEK /, 'the schedule remains available');
+    assert.equal((html.slice(planner,queue).match(/onclick="openBannerDraftEditor\(/g) || []).length,
+      state.ph === 3 ? 5 : 4, 'creation offers every banner type');
+    assert.match(html, /WEEK /, 'the calendar stays available');
   };
   const before = JSON.stringify(state);
   check(bannerScreen());
-  assert.equal(JSON.stringify(state), before, 'prelaunch rendering does not mutate state');
+  assert.equal(JSON.stringify(state), before);
   state.ph = 3;
   const liveBefore = JSON.stringify(state);
   check(bannerScreen());
-  assert.equal(JSON.stringify(state), liveBefore, 'live rendering does not mutate state');
+  assert.equal(JSON.stringify(state), liveBefore);
 });
