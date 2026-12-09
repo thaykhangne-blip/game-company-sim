@@ -631,7 +631,7 @@ try {
   const analyticsDesktop = await evaluate(`(() => {
     const root=document.querySelector('#finance-analytics');
     return {tab:window.runtime.S.ui.financeTab, sections:[...root.querySelectorAll('[id^=analytics-]')].map(e=>e.id),
-      empty:root.textContent.includes('No version observations yet'),
+      empty:root.textContent.includes('Release an update to start tracking its performance'),
       financeButtons:document.querySelectorAll('.finance-screen').length,
       tableOverflows:[...root.querySelectorAll('.finance-table-scroll')].every(x=>x.scrollWidth>=x.clientWidth)};
   })()`);
