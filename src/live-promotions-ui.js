@@ -64,7 +64,7 @@ function liveShopFront(state,plan) {
             '<span class="mu promotion-shop-lock">🔒 Contents locked</span>') +
         '</div></article>';
     }).join('') + '</div>' +
-    '<p class="mu promotion-shop-hint">Creating or editing a Live pack changes only future purchases. Sale discounts require an active update plan and activate only after that release. Historic player orders and already-granted bonuses remain unchanged.</p>' +
+    '<p class="mu promotion-shop-hint">Pack edits affect future sales. Discounts start when your next update goes live.</p>' +
     '</section>';
 }
 function shopModalError(message) {
@@ -93,7 +93,7 @@ function openLiveShopPackEditor(id = null) {
     '" step="1" value="' + (current[key] || 0) + '"></label>').join('');
   const weapons=availablePackRoster(state,'weapon'), heroes=availablePackRoster(state,'character');
   const body='<div class="live-shop-editor">' +
-    '<p class="mu">Compose a pack for the in-game shop. Choose premium currency, optional upgrade items and released roster members. Players receive extras only when purchasing the pack.</p>' +
+    '<p class="mu">Choose what players get when they buy this pack.</p>' +
     '<div class="live-shop-editor-fields">' +
       '<label><span>Pack name</span><input id="live-shop-pack-name" maxlength="40" value="' +
         esc(pack?.name || 'New Live bundle') + '"></label>' +
@@ -112,7 +112,7 @@ function openLiveShopPackEditor(id = null) {
     '<label class="live-shop-enable"><input id="live-shop-pack-enabled" type="checkbox"' +
       (!pack || pack.enabled ? ' checked' : '') + '> Offer this pack to players</label>' +
     '<p id="live-shop-pack-error" class="bad" role="alert" hidden></p>' +
-    '<p class="mu">Only Live-created packs can be edited. Released roster members may be bundled; planned or unreleased characters and weapons cannot be sold.</p></div>';
+    '<p class="mu">You can edit new packs, but not packs from before launch. Only released characters and weapons can be included.</p></div>';
   modal(pack ? 'Edit Live pack' : 'Create Live pack',body,
     [[pack?'Save changes':'Create pack',saveLiveShopPackEditor],['Cancel',()=>{liveShopEditorId=null;}]],
     'design-dialog config-dialog live-shop-editor-dialog');
