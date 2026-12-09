@@ -26,7 +26,7 @@ const STAT_SELECTOR = [
   '.finance-banner-total strong'
 ].join(',');
 
-const VALUE_PATTERN = /^(\s*(?:[+−-]?\$?|[$€£][+−-]?))(\d[\d,]*(?:\.\d+)?)([KMBTkmbt]?)(\s*(?:%|RP|\/100)?\s*)$/;
+const VALUE_PATTERN = /^(\s*(?:[+−-]?\s*\$?|[$€£][+−-]?))(\d[\d,]*(?:\.\d+)?)([KMBTkmbt]?)(\s*(?:%|RP|\/100)?\s*)$/;
 const digits = (value) => (value.split('.')[1] || '').length;
 const numberFormatter = (places) => new Intl.NumberFormat('en-US', {
   minimumFractionDigits: places,
