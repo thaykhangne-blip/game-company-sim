@@ -25,7 +25,8 @@ import { save } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
 import { refreshSocialTimeline } from './social-ui.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
-import { advanceMarketingActivities, hypeDemandMultiplier, marketingHype } from './marketing-activities.js';
+import { advanceMarketingActivities, hypeDemandMultiplier, marketingHype,
+  marketingExpectationRisk } from './marketing-activities.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { advanceMarket } from './market-model.js';
@@ -215,6 +216,7 @@ function live() {
   const incidentDemand = ceoSalesMultiplier(runtime.S);
   const publicHype = marketingHype(runtime.S);
   const marketingDemand = hypeDemandMultiplier(runtime.S);
+  const expectations = marketingExpectationRisk(runtime.S);
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) *
     pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier * incidentDemand *
     (1 + .16 * publicHype / 100);
@@ -252,7 +254,8 @@ function live() {
   runtime.S.act = banners[0]?.id || 0;
   runtime.S.hype = hype;
   const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier * pressure.polishRevenueMultiplier *
-    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier * incidentDemand * marketingDemand });
+    (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier * incidentDemand * marketingDemand *
+    expectations.paidDemandMultiplier });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);
@@ -273,14 +276,16 @@ function live() {
     (runtime.S.sat / 50) + 15 + (banners.length ? hype * runtime.S.mau * .00012 : 0)) *
     pressure.acquisitionMultiplier * lifecycle.acquisitionMultiplier;
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) *
-    pressure.churnMultiplier * endgame.churnMultiplier * lifecycle.churnMultiplier;
+    pressure.churnMultiplier * endgame.churnMultiplier * lifecycle.churnMultiplier *
+    expectations.churnMultiplier;
   const acquiredPlayers = (organic * (1 + eventAcquisitionBonus(runtime.S)) +
     liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + acquiredPlayers - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
     reception / (banners.length || 1) + (economy.satisfactionDelta || 0) + playerResponse.satisfactionDelta +
-    composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta + lifecycle.satisfactionDelta);
+    composition.satisfactionDelta + pressure.satisfactionDelta + endgame.satisfactionDelta +
+    lifecycle.satisfactionDelta - expectations.satisfactionPenalty);
   runtime.S.sat = satisfactionAfterRelease(runtime.S, targetSatisfaction);
   recordLiveAnalyticsDay(runtime.S,{beforePlayers,acquiredPlayers,lostPlayers:churn,
     baseRevenue,gachaRevenue:runtime.S.bannerRevenue,economyReport:economy});
