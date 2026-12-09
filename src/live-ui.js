@@ -34,15 +34,15 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
   (help ? '<small>' + esc(help) + '</small>' : '') + '</div>';
 function liveAlerts(state) {
   const signals = [], pressure = livePressure(state);
-  if (pressure.overdueDays > 0) signals.push({ label: 'Content drought: ' + pressure.daysSinceSubstantial + ' days since substantial update',
-    detail: 'Player satisfaction and spending decline without meaningful releases.', route: 'features', priority: 'attention' });
+  if (pressure.overdueDays > 0) signals.push({ label: 'No major update for ' + pressure.daysSinceSubstantial + ' days',
+    detail: 'Players lose interest without fresh content.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
-    detail: 'Neglected bugs compound dissatisfaction. Choose reported issues in Bug Fixing, then include them in Edit package.', route: 'bugfix', priority: 'attention' });
+    detail: 'Fix reported bugs and add them to your next update.', route: 'bugfix', priority: 'attention' });
   if (pressure.controversies.length) signals.push({ label: 'Unpopular character combinations on banners',
     detail: pressure.controversies.map(item => item.name + ': ' + item.reason).join('; '),
     route: 'banners', priority: 'attention' });
   if (pressure.rivalPressure > 2) signals.push({ label: 'Competing releases are pulling players away',
-    detail: 'Monitor the rival calendar and prepare stronger updates.', route: 'releases', priority: 'attention' });
+    detail: 'Check rival releases and plan your next update.', route: 'releases', priority: 'attention' });
   const plans = (state.releasePlans || []).filter(plan => ['draft', 'qa', 'scheduled', 'ready'].includes(plan.status));
   const blocked = Object.entries(state.jobs || {}).filter(([key, job]) => {
     if (!key.startsWith('u:') || !Array.isArray(job?.stages) || job.prog >= job.need) return false;
@@ -58,11 +58,11 @@ function liveAlerts(state) {
     route: 'improvements', priority: 'attention'
   });
   if (blocked) signals.push({
-    label: 'Development needs a design choice', detail: blocked + ' project(s) have work waiting for approval.',
+    label: 'A project needs your decision', detail: blocked + ' projects need your approval.',
     route: 'features', priority: 'attention'
   });
   if (!plans.length) signals.push({
-    label: 'No active release plan', detail: 'Start a project, then group completed content into a release.',
+    label: 'No active release plan', detail: 'Create your next update in Release Planner.',
     route: 'releases', priority: 'info'
   });
   if ((state.research?.points || 0) >= 20) signals.push({
@@ -281,7 +281,7 @@ function liveProjectDashboard(state) {
       (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
         'Update') + '. ' : '') +
     '' +
-    'Choose an area to manage your work.</p>' +
+    'Select a circle to see what needs work.</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
@@ -289,7 +289,7 @@ function liveProjectDashboard(state) {
     '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
     (board.actions ? '<p class="bad readiness-design-note">! ' + board.actions +
       ' area' + (board.actions === 1 ? '' : 's') +
-      ' need attention. Open a highlighted circle for details.</p>' : '') +
+      ' need attention. Check the highlighted circles.</p>' : '') +
     '</section>';
 }
 
@@ -323,7 +323,7 @@ function liveUpdateProgressCard(state, entry) {
     '<span class="live-work-bar" role="progressbar" aria-valuenow="' + entry.percent +
     '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + entry.percent + '%"></i></span>' +
     '<small class="' + (pending ? 'bad' : 'mu') + '">' + esc(entry.status) + '</small>' +
-    '<span class="live-work-progress-hint">Production stages · configure or approve here</span></summary>' +
+    '<span class="live-work-progress-hint">Choose the next step</span></summary>' +
     '<div class="live-work-progress-stages">' + (stages ? stageView(job || {
       ...update.production, prog: update.production.need, designGroup: 'update:' + update.type
     }, 'update:' + update.id) : '<p class="mu">Production stages are unavailable.</p>') +
@@ -367,16 +367,16 @@ function eventWorkspace(state) {
     (prelaunch ? ' data-development-events="launch"' : '') + '>' +
     '<div class="workspace-header"><div><h3>Events</h3>' +
     '<p class="mu">' + (prelaunch ?
-      state.ph === 2 ? 'Post-production: schedule the events commissioned during production.' :
-      'Plan launch events using the same calendar and event formats as Live Operations.' :
-      'Choose a ready-made event format. No stage configuration required.') +
+      state.ph === 2 ? 'Choose dates for your launch events.' :
+      'Create events for your game's launch.' :
+      'Choose an event to create.') +
     '</p></div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
     (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
     eventCalendarScreen(state) +
     (entries.length ? '<div class="live-work-list">' +
       entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +
       '</div>' : '<p class="mu">' + (prelaunch ? 'No launch events commissioned yet.' :
-        'No event commissions in this update.') + '</p>') +
+        'No events in this update yet.') + '</p>') +
     drawer + '</section>';
 }
 function liveContentWorkspace(state, category) {
@@ -389,7 +389,7 @@ function liveContentWorkspace(state, category) {
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
     (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
-      isCosmetic ? 'Create character outfits, weapon skins and collectible profile designs.' :
+      isCosmetic ? 'Create outfits, weapon skins and profile designs.' :
       'Create fixes, story chapters and new game features.') +
     '</p></div>' + (isCosmetic ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
@@ -426,7 +426,7 @@ function liveImprovementsScreen(state) {
         esc(entry.name) + '</b><span>' + entry.percent + '%</span></span><span class="live-work-bar" ' +
         'role="progressbar" aria-valuenow="' + entry.percent + '" aria-valuemin="0" aria-valuemax="100">' +
         '<i style="width:' + entry.percent + '%"></i></span><small class="' + (entry.pending ? 'bad' : 'mu') +
-        '">' + esc(entry.status) + '</small><span class="live-work-progress-hint">Production stages · configure or approve here</span>' +
+        '">' + esc(entry.status) + '</small><span class="live-work-progress-hint">Choose the next step</span>' +
         '</summary><div class="live-work-progress-stages">' + (job ? stageView(job, 'improve:' + entry.area) : '') +
         '</div></details>';
     }).join('') + '</div>' : '') +
@@ -441,7 +441,7 @@ function liveImprovementsScreen(state) {
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (!canCommissionForRelease(state,'improvement') || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
-        (job ? '<p class="mu">Manage stages in the progress card above.</p>' : '') + '</section>';
+        (job ? '<p class="mu">Choose steps in the progress card above.</p>' : '') + '</section>';
     }).join('') + '</div></section>';
 }
 
@@ -528,7 +528,7 @@ function liveScreen() {
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
-    '<p>Finish game development, the starting roster and launch QA before managing your game here.</p>' +
+    '<p>Launch your game to unlock Live Operations.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
   const body = selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
     selected === 'bugfix' ? bugFixingScreen(state) :
