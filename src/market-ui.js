@@ -177,7 +177,7 @@ function marketCalendar(state) {
           'Patch' : event.kind === 'event' ? 'Event' : 'Feature') + '</span></article>').join('') +
       '</div>' : '<div class="empty-state"><p>No competitor updates are scheduled in this view. ' +
       'Try a different month or switch to Year.</p></div>') +
-    '<p class="market-footnote">Future rival updates are simulated forecasts.</p></section>';
+    '<p class="market-footnote">Rival updates are estimates.</p></section>';
 }
 function marketTrends(state) {
   const trend = marketTrend(state.d);
@@ -209,12 +209,12 @@ function marketTrends(state) {
       '<strong>' + audienceScore + ' / 100</strong>' +
       '<div class="market-revenue-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
         audienceScore + '" aria-label="Game fit with current consumer interests"><i data-motion-chart="market:audience-fit" data-motion-axis="width" style="width:' +
-        audienceScore + '%"></i></div><p class="mu">A planning guide only. Your game’s theme and mechanics stay locked after production; use events, chapters, features, and polish to react to shifting tastes.</p></div>' +
+        audienceScore + '%"></i></div><p class="mu">The game theme and combat style cannot change after production. Use new content to follow player trends.</p></div>' +
       '<div><h4>Looking ahead</h4><p>Next month’s likely request: <b>' +
       esc(trend.nextContentLabel) + '</b>.</p><button class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Open release planner</button></div></div>' +
     '<p class="market-footnote">' + esc(trend.confidence) +
-    '. Trends change each in-game month and do not guarantee revenue or success.</p></section>' +
+    '. Trends change monthly and do not guarantee sales.</p></section>' +
     marketCompetitionDetails(state);
 }
 function marketScreen() {

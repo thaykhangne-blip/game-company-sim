@@ -28,14 +28,14 @@ function stageQualityFeedback(job, index) {
     const policy = qualityPolicyForPriority(stage.design?.priorityId);
     const risk = qualityRiskForPriority(stage.design?.priorityId, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
     return '<div class="config-frame"><b>' + esc(policy.name) + '</b><p class="mu">' + esc(policy.description) +
-      ' Current defect risk: ' + count(risk * 100, 0) + '%. Testing runs when this stage’s work finishes. A failed check adds bounded repair work and preserves completed progress.</p></div>';
+      ' Current defect risk: ' + count(risk * 100, 0) + '%. Testing starts when work is done. If issues are found, the team fixes them.</p></div>';
   }
   const policy = qualityPolicyForPriority(test.priorityId), repaired = test.status === 'passed' && test.defects > 0;
   return '<div class="config-frame"><div class="workspace-header"><b>' + esc(policy.name) + '</b><span class="' + (test.status === 'rework' ? 'bad' : 'ok') + '">' +
     (test.status === 'rework' ? 'Findings · repairs in progress' : repaired ? 'Repairs verified · passed' : 'Testing passed') + '</span></div>' +
     '<p class="mu">Saved test in week ' + week(test.testedDay) + ' · defect risk at test time: ' + count(test.risk * 100, 1) + '% · findings: ' + count(test.defects, 0) +
     ' · added repair work: ' + count(test.reworkWork, 2) + ' pts.</p>' +
-    (test.status === 'rework' ? '<p class="mu">The team completes the added repair work before this stage advances. These saved findings are not rolled again after loading.</p>' : '') +
+    (test.status === 'rework' ? '<p class="mu">The team must finish repairs before continuing.</p>' : '') +
     (test.history?.length ? '<p class="mu">' + test.history.length + ' earlier approval test' + (test.history.length === 1 ? '' : 's') +
       ' retained · total repair work across revisions: ' + count(test.totalReworkWork, 2) + ' pts.</p>' : '') + '</div>';
 }
@@ -52,10 +52,10 @@ function qualityOverview() {
     '' +
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
-      ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' capacity is shared with other active work.</p></article>').join('') + '</div>' :
-      '<p class="mu">No production repairs are currently waiting.</p>') +
-    (summary.history.length ? '<details class="config-frame" data-detail-key="quality:history"><summary>Recent quality reports (' + summary.history.length + ')</summary><p class="mu">Up to ' +
-      summary.limit + ' approval tests are retained. Newest tests appear first; repaired findings stay in their original report.</p><div class="release-list">' +
+      ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' is also working on other projects.</p></article>').join('') + '</div>' :
+      '<p class="mu">No repairs needed.</p>') +
+    (summary.history.length ? '<details class="config-frame" data-detail-key="quality:history"><summary>Recent quality reports (' + summary.history.length + ')</summary><p class="mu">Recent ' +
+      summary.limit + ' tests, newest first.</p><div class="release-list">' +
       [...summary.history].reverse().map(entry => '<article class="release-plan-item"><div class="workspace-header"><b>' + esc(entry.label) + '</b><span class="' +
         (entry.status === 'passed' ? 'ok' : 'bad') + '">' + (entry.status === 'passed' ? 'Passed' : 'Repair required') + '</span></div><p class="mu">' +
         esc(entry.stageName) + ' · week ' + week(entry.testedDay) + ' · ' + count(entry.defects, 0) + ' findings · ' + count(entry.reworkWork, 2) +
@@ -110,7 +110,7 @@ function rosterCompositionCard() {
   return '<section class="c roster-composition-card">' +
     '<div class="workspace-header"><h3>Roster composition</h3>' +
       '<span class="research-status">' + coverage + ' coverage</span></div>' +
-    '<p class="mu roster-panel-note">Finished members count toward coverage. Only developed, released members count; every missing role, element and weapon category is listed below, with commissions in production marked separately.</p>' +
+    '<p class="mu roster-panel-note">Released characters and weapons count toward coverage. Missing categories appear below, with upcoming work marked separately.</p>' +
     '<div class="roster-composition-stats">' +
       metric('Characters', count(composition.characters, 0)) +
       metric('Weapons', count(composition.weapons, 0)) +
@@ -178,13 +178,13 @@ function liveRosterCompositionCard() {
     '<div class="live-roster-dimensions">' + dimensions + '</div>' +
     '<div class="live-roster-gaps"><h4>What to develop next</h4>' +
       (next.length ?
-        '<p class="mu">Unrepresented categories without a commission underway:</p>' +
+        '<p class="mu">Consider creating something for these missing categories:</p>' +
         '<div class="live-roster-gap-tags">' + next.map(entry =>
           '<span class="live-roster-gap-tag">' + esc(entry.name) +
           '<small>' + esc(entry.dimension) + '</small></span>').join('') + '</div>' :
-        '<p class="mu">Every defined category has a released member or a commission underway.</p>') +
-    '</div><p class="mu live-roster-legend">Counts in circles include only released characters and weapons. ' +
-    'The <b>+ upcoming</b> figure includes in-development and ready-to-publish items; it does not inflate live coverage.</p>' +
+        '<p class="mu">All categories are covered or in progress.</p>') +
+    '</div><p class="mu live-roster-legend">Circles count released members. ' +
+    '<b>+ upcoming</b> shows members still in development or awaiting release.</p>' +
     '</section>';
 }
 

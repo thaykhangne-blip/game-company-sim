@@ -58,8 +58,8 @@ function eventCalendarScreen(state, mode = 'version') {
     '<div class="workspace-header"><div><h3>' +
       (readOnly ? 'Live events' : 'Event calendar') + '</h3>' +
     (readOnly ? '' : '<p class="mu">' + (prelaunch ?
-      'Schedule launch events from the launch week onward.' :
-      'Arrange this version’s events from its release week onward.') + '</p>') +
+      'Choose event dates starting from launch week.' :
+      'Choose event dates starting from release week.') + '</p>') +
     '</div>' + (readOnly ? '' : '<div class="workspace-actions">' +
     '<button type="button" class="bt advisor-call" onclick="advisorArrangeLiveEvents()"' +
       (!advisor.hired || !activeRows.length || !canSchedule ? ' disabled' : '') +
@@ -68,15 +68,15 @@ function eventCalendarScreen(state, mode = 'version') {
       (active.targetWeek ? (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek :
         prelaunch ? ' · Choose a launch week in Development → Overview' :
           ' · Set release week in Release Planner after QA') + '</p>' :
-      '<p class="mu">Create a new update in Overview to commission and plan new events.</p>') +
+      '<p class="mu">Create an update in Overview to add events.</p>') +
     (!readOnly && !canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
        esc(gate.error) + '</p>' : '') +
-     (!readOnly && !advisor.hired ? '<p class="mu">Hire a Game advisor in Recruitment for automatic scheduling.</p>' : '') +
+     (!readOnly && !advisor.hired ? '<p class="mu">Hire an advisor to arrange events for you.</p>' : '') +
     (readOnly ? '' : '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
     (activeRows.length ? activeRows.map(row => '<option value="' + row.update.id + '"' +
       (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
-      '<option value="">' + (prelaunch ? 'No commissioned launch events' :
-        'No commissioned events in this update') + '</option>') +
+      '<option value="">' + (prelaunch ? 'No launch events yet' :
+        'No events in this update yet') + '</option>') +
     '</select></label></div>') +
     (!readOnly && notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
@@ -105,7 +105,7 @@ function eventCalendarScreen(state, mode = 'version') {
         '<small class="mu">' + (info.start ? 'Scheduled week ' + info.start :
           (eventSchedulingPermission(state,row.plan).ok ? 'Unscheduled · drag into calendar' :
              'Unscheduled · release date required')) + (row.plan.status === 'published' ? ' · Published' : '') + '</small></div>';
-    }).join('') + '</div>' : '<p class="mu">Commission an event below to place it on the calendar.</p>') +
+    }).join('') + '</div>' : '<p class="mu">Create an event to add it to the calendar.</p>') +
     '</div>') + '</section>';
 }
 function report(result, success) {

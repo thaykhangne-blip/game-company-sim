@@ -57,9 +57,9 @@ test('prelaunch Economy offers only packs and shared Gacha configuration; wallet
   assert.match(html, /1\. Microtransaction packs/);
   assert.match(html, /2\. Gacha pull cost, rates and development/);
   assert.match(html, /openEconomyPacks\(\)/);
-  assert.match(html, /Automatic player simulation and reports/);
+  assert.match(html, /Player spending reports/);
   assert.match(html, /No spending report yet/);
-  assert.match(html, /simulation assumptions, not player-configurable settings/);
+  assert.match(html, /Reward policy:/);
   assert.doesNotMatch(html, /setEconomyPolicy\(/);
   assert.deepEqual(state, before, 'read-only rendering does not create wallets or charge the studio');
 });
@@ -87,10 +87,10 @@ test('current reports distinguish sample actions from weighted estimates and sho
   assert.ok(report.samplePulls > 0);
   assert.notEqual(report.pulls, report.samplePulls);
   const before = structuredClone(state), html = economyScreen();
-  assert.match(html, /64 representative player wallets/);
+  assert.match(html, /Based on 64 sample player wallets/);
   assert.match(html, /Estimated population pulls/);
   assert.match(html, /Simulated sample pulls/);
-  assert.match(html, /Sample pulls count actions performed by the representative wallets/);
+  assert.match(html, /Pulls and purchases are estimates based on sample players/);
   assert.match(html, /Earned Crystals/);
   assert.match(html, /Purchased Crystals/);
   assert.match(html, /Earned tickets/);
@@ -122,7 +122,7 @@ test('ticket-only and earned-only access describe actual pack purchasing rather 
   assert.match(html, /Starter pack/);
   assert.match(html, /1 ticket\(s\)/);
   assert.match(html, /Ticket[s]? only/);
-  assert.match(html, /Legacy saves retain their previously selected reward policy/);
+  assert.match(html, /Reward policy:/);
   assert.doesNotMatch(html, /setEconomyPolicy\(/);
   state.gacha.access = 'Earned only';
   state.d++;
@@ -140,8 +140,8 @@ test('history shows saved days newest first while totals and renderers remain re
   const html = economyScreen(), history = html.slice(html.indexOf('Saved daily economy reports'));
   assert.ok(history.indexOf('Week 1, day 3') < history.indexOf('Week 1, day 2'));
   assert.ok(history.indexOf('Week 1, day 2') < history.indexOf('Week 1, day 1'));
-  assert.match(html, /3 recorded days shown/);
-  assert.match(html, /totals cover all recorded days/);
+  assert.match(html, /3 days shown/);
+  assert.match(html, /shown, newest first/);
   assert.ok(summary.totals.samplePulls >= summary.today.samplePulls);
   assert.deepEqual(state, before);
 });

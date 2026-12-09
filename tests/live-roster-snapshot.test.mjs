@@ -79,8 +79,8 @@ test('Live roster UI displays category count circles, pending counts and specifi
   assert.match(html,/\+2 upcoming/);
   assert.match(html,/Not represented/);
   assert.match(html,/What to develop next/);
-  assert.match(html,/Unrepresented categories without a commission underway/);
-  assert.match(html,/Counts in circles include only released characters and weapons/);
+  assert.match(html,/Consider creating something for these missing categories/);
+  assert.match(html,/Circles count released members/);
   assert.doesNotMatch(html,/data-roster-missing-count/,'Live uses its own count-based presentation');
 });
 

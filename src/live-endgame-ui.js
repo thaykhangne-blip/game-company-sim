@@ -59,7 +59,7 @@ function endgameScreen(state=runtime.S) {
   const editable = !!rotation && plan?.status==='draft' && plan?.qa?.status==='idle';
   const prediction = previewEndgame(state,current);
   const overview = '<section class="c endgame-overview"><div class="workspace-header"><div>' +
-    '<h3>End-game Content</h3><p class="mu">Recurring challenges · balancing cycles · player feedback</p></div>' +
+    '<h3>End-game Content</h3><p class="mu">Challenges and player feedback</p></div>' +
     '<span class="research-status">' + (active ? 'Live since v' + esc(active.version) : 'No published rotation') + '</span></div>' +
     '<div class="endgame-feedback"><div><small>Active players (est.)</small><strong>' +
     prediction.participation.toLocaleString() + '</strong></div><div><small>Avg. clear rate</small><strong>' +
@@ -67,20 +67,20 @@ function endgameScreen(state=runtime.S) {
     (prediction.satisfactionDelta < 0 ? 'bad' : 'ok') + '">' +
     (prediction.satisfactionDelta > 0 ? '+' : '') + prediction.satisfactionDelta.toFixed(2) +
     '</strong></div></div>' +
-    '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty, scoring objectives, enemy affixes or reward generosity to match player feedback.</p></section>';
+    '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty and rewards to keep players engaged.</p></section>';
   const message = state.ui?.endgameMessage ? '<p class="mu" role="status">' + esc(state.ui.endgameMessage) + '</p>' : '';
   const planning = '<section class="c endgame-planning"><div class="workspace-header"><div><h3>Version rotation</h3>' +
-    '<p class="mu">Content refresh is optional for every version. If skipped, the last published rotation stays live.</p>' +
+    '<p class="mu">Updating challenges is optional. Your current challenges stay live until replaced.</p>' +
     '</div><span class="research-status">' + (plan ? 'Update #' + plan.id : 'No active update') + '</span></div>' +
-    (!plan ? '<p>Create a new release to commission a refresh.</p>' +
+    (!plan ? '<p>Create an update to add new challenges.</p>' +
       '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' :
-      plan.updateKind==='hotfix' ? '<p class="mu">Bugfix-only updates cannot include End-game adjustments. The current rotation continues.</p>' :
+      plan.updateKind==='hotfix' ? '<p class="mu">Bugfix updates cannot change End-game challenges.</p>' :
       rotation ? '<div class="endgame-planning-actions"><span>' +
         esc(rotation.name) + ' · ' + Math.round(endgameProgress(state,plan).percent) +
         '% developed</span>' +
         (editable ? '<button class="bt" onclick="skipEndgameRotationUI()">Skip this version</button>' :
           '<span class="mu">Locked for Release QA</span>') + '</div>' +
-        (editable ? '<p class="mu">Changing an in-progress rotation adds 12 work points and costs $6,000 in rework. The configuration locks when QA begins.</p>' : '') :
+        (editable ? '<p class="mu">Changes cost $6,000 and extra work. Finish them before QA.</p>' : '') :
         '<p>No end-game changes planned for this version.</p>' +
         (plan.status==='draft' && plan.qa?.status==='idle' ?
           '<button class="bt on" onclick="beginEndgameRotationUI()">Commission rotation · $40,000</button>' : '')) +
@@ -91,7 +91,7 @@ function endgameScreen(state=runtime.S) {
       mode.icon + ' ' + esc(mode.name) + '</button>').join('') + '</div>' : '';
   const rotationUi = current ? '<section class="endgame-config">' +
     '<div class="workspace-header"><div><h3>' + esc(rotation ? 'Draft challenge lineup' : 'Live challenge lineup') +
-    '</h3><p class="mu">' + current.modes.length + ' mode(s) · per-update challenge and reward customization</p></div></div>' +
+    '</h3><p class="mu">' + current.modes.length + ' challenges · customize difficulty and rewards</p></div></div>' +
     '<section class="c"><div class="workspace-header"><div><h4>Reward track</h4><p class="mu">More generous rewards help accessibility. Prestige-only rewards favor dedicated players.</p></div>' +
     '<select onchange="changeEndgameRewards(this.value)"' + (editable ? '' : ' disabled') +
     '>' + choice(REWARD_TIERS,current.rewardTier) + '</select></div></section>' +

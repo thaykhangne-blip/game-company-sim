@@ -43,7 +43,7 @@ test('a newly created 1.x release halts 1x/3x until content is actually packaged
   assert.equal(runtime.speed,0);
   assert.match(releasePlannerScreen(),/data-release-package-empty="1"/);
   assert.match(releasePlannerScreen(),/Edit package <span class="pending-design-mark" aria-label="Release package needs content">!<\/span>/);
-  assert.match(releasePlannerScreen(),/Package needs content/);
+  assert.match(releasePlannerScreen(),/Choose package content/);
   assert.match(liveAttentionTabs(state).releases.join(' '),/Edit package !/);
   const key=makeContent(state,1);
   assert.equal(pendingDecision(state)?.kind,'release-package',

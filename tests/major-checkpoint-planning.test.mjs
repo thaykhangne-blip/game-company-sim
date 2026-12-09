@@ -41,7 +41,7 @@ test('new x.0 versions pause the clock at planning, flag Release Planner, and lo
   assert.equal(checkpointPlanningStatus(plan).progress,0);
   assert.equal(pendingDecision(state)?.kind,'major-planning');
   assert.equal(pendingDecision(state)?.area,'releases');
-  assert.match(pendingDecision(state).message,/before production can begin/);
+  assert.match(pendingDecision(state).message,/in Release Planner to start work/);
   assert.equal(setSpeed(1),false);
   assert.equal(setSpeed(2),false);
   assert.equal(canCommissionForRelease(state,'feature'),false);
@@ -56,9 +56,9 @@ test('new x.0 versions pause the clock at planning, flag Release Planner, and lo
   const card=releasePlannerScreen();
   assert.match(card,/data-major-checkpoint-plan="1"/);
   assert.match(card,/data-checkpoint-phase="planning"/);
-  assert.match(card,/0\/7 planned/);
-  assert.match(card,/Approve checkpoints · Begin production<\/button>/);
-  assert.match(card,/disabled>Approve checkpoints/);
+  assert.match(card,/0\/7 chosen/);
+  assert.match(card,/Confirm plan · Start creating<\/button>/);
+  assert.match(card,/disabled>Confirm plan/);
   assert.match(card,/onclick="openReleasePlanEditor\(1\)" disabled/);
   state.updates=[{id:1,type:'feature',name:'Unauthorized scope',done:false}];
   state.jobs['u:1']={need:12,prog:0,roles:['eng'],releaseManaged:true};
@@ -88,8 +88,8 @@ test('all seven quantities must be deliberately planned; approved goals become i
     assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
   assert.equal(checkpointPlanningStatus(plan).progress,7);
   const draft=releasePlannerScreen();
-  assert.match(draft,/7\/7 planned/);
-  assert.doesNotMatch(draft,/disabled>Approve checkpoints/);
+  assert.match(draft,/7\/7 chosen/);
+  assert.doesNotMatch(draft,/disabled>Confirm plan/);
   assert.equal(approveMajorCheckpointPlan(plan.id),true);
   assert.equal(plan.majorCheckpointPlan.confirmed,true);
   assert.equal(plan.majorCheckpointPlan.targets.features,7);
@@ -102,9 +102,9 @@ test('all seven quantities must be deliberately planned; approved goals become i
   assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,false,'no repeat approval');
   const started=releasePlannerScreen();
   assert.match(started,/data-checkpoint-phase="production"/);
-  assert.match(started,/7 planned/);
-  assert.match(started,/Production unlocked/);
-  assert.doesNotMatch(started,/disabled>Approve checkpoints/);
+  assert.match(started,/7 chosen/);
+  assert.match(started,/Ready to create/);
+  assert.doesNotMatch(started,/disabled>Confirm plan/);
   state.updates=Array.from({length:6},(_,i)=>({id:i+1,type:'feature',name:'Feature '+(i+1)}));
   const scoped=majorScopeStatus(state,plan,state.updates.map(update=>'u:'+update.id));
   assert.equal(scoped.requirements.find(rule=>rule.key==='features').minimum,7);

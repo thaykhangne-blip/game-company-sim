@@ -14,9 +14,9 @@ import { assignedFlagships, launchEventPlan } from './live-event-calendar.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 
 const UPDATE_DESCRIPTIONS = {
-  patch: 'Resolve player complaints through triage, repairs and verification. Patches are always available after launch.',
-  event: 'Build an event with its own design, assets, implementation and testing.',
-  chapter: 'Expand the story through narrative, art production, integration and testing.'
+  patch: 'Fix player-reported issues. Available after launch.',
+  event: 'Create a new in-game event.',
+  chapter: 'Add a new story chapter.'
 };
 
 function researchRequirement(type) {
@@ -90,10 +90,10 @@ function featureCards() {
     }).join('');
   return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
     '<div class="workspace-header"><div><h3>Feature catalog</h3><p class="mu">' +
-    LIVE_FEATURES.length + ' choices grouped by system. Recurring content can be developed once per update.' +
+    LIVE_FEATURES.length + ' features to choose from. Repeatable features return each update.' +
     '</p></div><span class="research-status">' + LIVE_FEATURES.filter(f=>f.recurring).length +
     ' recurring · ' + LIVE_FEATURES.filter(f=>!f.recurring).length + ' one-time</span></div>' +
-    (!plan ? '<p class="workspace-notice">Create an update in Live Operations → Overview before commissioning content. ' +
+    (!plan ? '<p class="workspace-notice">Create an update in Overview first. ' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     LIVE_FEATURE_GROUPS.map(group => '<section class="feature-group" data-feature-group="' +
@@ -132,19 +132,19 @@ function eventPresetCards() {
           (prelaunch ? 'launch' : 'version') + '.</p>' : '') + '</article>';
     }).join('') + '</div></section>';
   return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
-    '<p class="mu">Schedule commissioned events on the calendar.</p>' +
+    '<p class="mu">Choose event dates in the calendar.</p>' +
     (!researched ? researchRequirement('event') : '') +
     section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
-      prelaunch ? 'The headline event for the initial launch. You can commission one flagship for launch.' :
-        'The headline activity for a version. Only one flagship can be commissioned or packaged per version.') +
-    section('general', 'General events', 'Smaller events that can run alongside the flagship.') +
+      prelaunch ? 'Choose one big event for launch.' :
+        'Choose one big event per update.') +
+    section('general', 'General events', 'Add smaller events alongside your flagship.') +
     '</section>';
 }
 function cosmeticPresetCards() {
   const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
   const released = (state.items || []).filter(item => item.done && !item.releasePending);
   return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
-    '<p class="mu">Outfits and weapon looks require released roster members.</p>' +
+    '<p class="mu">Choose a released character or weapon for each cosmetic.</p>' +
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_COSMETIC_PRESETS.map(preset => {
       const quote = researchProductionQuote(state, 'cosmetic', developmentCost(state, preset.cost), preset.need);
@@ -175,12 +175,12 @@ function updatePipeline(update) {
   return '<section class="c workspace-panel release-card" data-live-project-id="' + update.id + '"><div class="workspace-header"><h3>' + esc(update.name) +
     '</h3><span class="research-status">' + (update.done ? 'Released · week ' + esc(update.completed) : update.ready ? 'Ready · awaiting publication' : 'In development') +
     '</span></div>' + (pipeline ? '<p class="mu">' + Number(pipeline.prog.toFixed(2)) + ' / ' +
-      Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Completed stages are locked.' :
+      Number(pipeline.need.toFixed(2)) + ' work points · ' + (update.done ? 'Finished steps cannot be changed.' :
         '+' + (RELEASE_REWARDS[update.type] || 0) + ' RP when the complete pipeline ships.') + '</p>' +
       bars(pipeline.prog, pipeline.need, 'update:' + update.id) + (update.done ? '<details><summary>Production history</summary>' : '') +
       stageView(pipeline, 'update:' + update.id) + (update.done ? '</details>' : '') :
-      '<p class="mu">' + (update.done ? 'This update was released before detailed pipeline history was recorded.' :
-        'No active production stages are available for this update.') + '</p>') + '</section>';
+      '<p class="mu">' + (update.done ? 'Earlier production details are not available.' :
+        'No active work on this update.') + '</p>') + '</section>';
 }
 
 function updatesScreen({ includePlans = true, compact = false, embedded = false,
@@ -188,8 +188,8 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Develop content for your next release.</p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
-    '<p>Launching the game earns ' + RELEASE_REWARDS.launch + ' research points. Spend them in HR → Research to unlock roster expansion, events, story chapters and features.</p>' +
-    '<p>Quality patches and aspect improvements are available immediately after launch, so there is always a way to earn more research points.</p>' +
+    '<p>Launching gives you ' + RELEASE_REWARDS.launch + ' research points to unlock new content in Research.</p>' +
+    '<p>You can start quality improvements right after launch.</p>' +
     '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
@@ -200,7 +200,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
     '' +
-    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Plan an update before starting new projects. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
+    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Create an update before starting new work. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
     types.filter(type => ['patch','event','chapter','cosmetic'].includes(type)).map(type =>

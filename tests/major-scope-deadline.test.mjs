@@ -88,7 +88,7 @@ test('2.x major update pauses when the final production job finishes and only on
     assert.equal(decision.kind,'major-scope');
     assert.equal(decision.area,'roster');
     assert.match(decision.message,/Limited characters 1\/2/);
-    assert.match(decision.message,/before Release QA/);
+    assert.match(decision.message,/to continue to QA/);
     assert.equal(releaseReadiness(state,plan).contentReady,false);
     assert.equal(setSpeed(1),false);
     assert.equal(setSpeed(2),false);
@@ -101,7 +101,7 @@ test('2.x major update pauses when the final production job finishes and only on
     assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     assert.match(screen,/data-major-requirements="true"/);
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
-    assert.match(fields.get('#hint').innerHTML,/Time paused: All commissioned production/);
+    assert.match(fields.get('#hint').innerHTML,/Time paused: Work on/);
     const missingKey=heldRoster(state,2,'5c','limited');
     const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
     assert.equal(updated.ok,true,updated.error);
@@ -162,7 +162,7 @@ test('a fully scoped but overloaded 2.0 release extends by two weeks instead of 
   assert.ok(projected.score<initial);
   const html=releasePlannerScreen();
   assert.match(html,/data-polish-deadline-shortfall="\d+"/);
-  assert.match(html,/two weeks/);
+  assert.match(html,/two-week delay/);
   assert.equal(pendingDecision(state),null);
   state.d=(targetWeek-2)*7;
   assert.equal(pendingDecision(state)?.kind,'release-extension');

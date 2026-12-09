@@ -7,17 +7,17 @@ function releasePackageEditor({
     'data-release-session="' + esc(token) + '">' +
     '' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> ' +
-      'Choose what goes into this version ' + '' + '</legend>' +
+      'Add content to this update ' + '' + '</legend>' +
       '<div class="release-selection-options">' + (contentOptions ||
-        '<p class="mu">No content available yet. Commission work under Features, Roster, Improvements or Events.</p>') +
+        '<p class="mu">Create features, characters or events first, then add them here.</p>') +
       '</div></fieldset>' +
     '<fieldset class="config-frame" data-release-package-bugs="true"><legend><span class="config-step">2</span> ' +
-      'Bug fixing · select repairs for this update</legend>' +
-      '<p class="mu">Selected reports become Engineering production jobs and enter Release QA with the rest of the package.</p>' +
+      'Choose bug fixes</legend>' +
+      '<p class="mu">Select the bugs you want fixed in this update.</p>' +
       '<div class="release-selection-options">' + (bugOptions ||
-        '<p class="mu">No bug fixes shortlisted yet. Go to Live Operations → Bug Fixing to choose reported issues, then reopen Edit package.</p>') + '</div></fieldset>' +
+        '<p class="mu">Choose bugs in Bug Fixing to add them here.</p>') + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
-      'Name this version</legend>' +
+      'Update details</legend>' +
       '<div class="release-auto-version"><small>Version ' + '' + '</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
       '</div>' +
@@ -32,16 +32,16 @@ function releasePackageEditor({
     '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
       'Developer livestream</legend>' +
       (plan?.updateKind === 'hotfix' ?
-        '<p class="mu">Minor bugfix updates cannot include a livestream.</p>' :
+        '<p class="mu">Livestreams are not available for bugfixes.</p>' :
         '<label class="release-stream-toggle" for="rp-livestream">' +
         '<input id="rp-livestream" type="checkbox"' +
         (plan?.livestream === true ? ' checked' : '') +
         ' onchange="' + refresh + '">' +
-        '<span><b>Host a developer livestream for this update</b>' +
+        '<span><b>Host a developer livestream</b>' +
         '<small>Optional · ' + esc(livestreamCost || '$8.0K') +
-        ' charged on release · Adds community hype and viewers</small></span></label>') +
+        ' at release · Brings in more viewers</small></span></label>') +
       '</fieldset>' +
-    '<section class="config-frame release-after-qa"><h3>Release QA</h3><small>Changing included content after QA resets approval.</small></section>' +
+    '<section class="config-frame release-after-qa"><h3>Release QA</h3><small>Changes after QA mean testing again.</small></section>' +
     '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>' +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
 }

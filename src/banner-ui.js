@@ -44,7 +44,7 @@ function bannerCard(banner, planning) {
   const state = runtime.S, type = bannerType(state, banner), status = bannerState(state, banner);
   const pool = bannerPool(state, banner), editable = canEdit(state, banner, planning);
   const removable = planning.editable && status === 'scheduled';
-  const locked = !planning.editable ? 'Open a development planning window to make changes.' :
+  const locked = !planning.editable ? 'Banner editing is not available right now.' :
     status === 'active' && !type.persistent ? 'This banner is live. Its lineup and schedule are locked.' :
       status === 'ended' ? 'This banner has ended. Its history is locked.' : '';
   const quality = pool.length === 1 ? rosterImpact(pool[0]) : null;
@@ -61,14 +61,14 @@ function bannerCard(banner, planning) {
       esc(item.n) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
       (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
-      '<p class="mu">No completed roster members are available in this pool.</p>') + '</div>' +
-    (banner.releasePlanId ? '<p class="mu">Linked to release plan #' + banner.releasePlanId + '. Starts after that release is published.</p>' : '') +
+      '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>' +
+    (banner.releasePlanId ? '<p class="mu">Part of update #' + banner.releasePlanId + '. Starts when the update is released.</p>' : '') +
     (quality ? '<p class="mu">Featured quality: ' + signed(quality.sales) + '% paid sales · ' + signed(quality.satisfaction) +
       ' reception pts after seven live banner days.</p>' : '') +
     '<div class="workspace-actions"><button class="bt" onclick="openBannerEditor(' + banner.id + ')"' + (editable ? '' : ' disabled') +
     '>Edit banner</button>' + (removable ? '<button class="bt" onclick="deleteBanner(' + banner.id + ')">Remove · refund ' + $f(C.bannerCost) + '</button>' : '') +
     (pool.length === 1 ? '<button class="bt" onclick="rosterDetails(' + pool[0].id + ')">Quality report</button>' : '') + '</div>' +
-    (locked ? '<p class="mu banner-lock-note">' + locked + '</p>' : status === 'active' ? '<p class="mu banner-lock-note">The permanent pool and name can be edited during this planning window.</p>' : '') + '</article>';
+    (locked ? '<p class="mu banner-lock-note">' + locked + '</p>' : status === 'active' ? '<p class="mu banner-lock-note">You can edit this Standard banner now.</p>' : '') + '</article>';
 }
 
 // The reference image supplies only the schedule layout. These rows use the
@@ -142,8 +142,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     '<div class="banner-timeline-scroll" tabindex="0" aria-label="Banner timeline, scroll horizontally to see each week">' +
     '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
     header + lanes + '</div></div>' +
-    '<p class="mu banner-timeline-footnote">Rows group banner types; blocks span their in-game duration. ' +
-    'Select a block for pool, rate and editing details.' +
+    '<p class="mu banner-timeline-footnote">' +
+    'Select a banner to see its details.' +
     (!view.current.length ? ' No banners are currently running or scheduled.' :
       view.rows.every(row => row.entries.length === 0) ? ' Scheduled banners are outside this six-week view.' : '') +
     '</p>';
@@ -244,8 +244,7 @@ function releaseBannerChecklist(state) {
   return '<section class="c release-banner-checklist" aria-label="Release banner setup">' +
     '<div class="workspace-header"><div><h3>Release #' + selected.id + ' · Banner setup ' +
     (readiness.bannersReady ? '<span class="ok">✓ Complete</span>' : '<span class="bad">! Required</span>') +
-    '</h3><p class="mu">Banners are enabled for ' + esc(selected.name) + '. Plan a banner below and link ' +
-    'at least one valid lineup before publication. QA remains passed when the banner lineup changes.</p></div>' +
+    '</h3><p class="mu">Choose banners for ' + esc(selected.name) + '. Add at least one before release.</p></div>' +
     '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Back to Release planner</button></div>' +
     '<div class="release-banner-candidates">' +
     (options.length ? options.map(banner => {
@@ -257,8 +256,8 @@ function releaseBannerChecklist(state) {
         (attached ? 'Remove from release' : 'Link to release') + '</button></div>';
     }).join('') : '<p class="mu">No upcoming banners yet. Create one below.</p>') +
     '</div><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '">' +
-    (readiness.bannersReady ? 'Banner setup complete. Return to Release Planner when ready.' :
-      'Add a banner before publishing this update.') +
+    (readiness.bannersReady ? 'Banners ready.' :
+      'Add at least one banner to release this update.') +
     '</p></section>';
 }
 

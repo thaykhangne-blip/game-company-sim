@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.5-7658ed)
+![Version](https://img.shields.io/badge/version-v0.11.6-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.5** |
+| **Application version** | **v0.11.6** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.5).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.6).
 
 ## Features
 
@@ -75,6 +75,10 @@ npm run test:browser
 ```
 
 Use **Node.js 22+** for the test commands; the browser test requires Chrome/Chromium. GitHub Actions runs syntax checks, regression tests, and browser smoke checks on pull requests to `main`.
+
+## In-game writing style
+
+Keep instructions short and player-focused: **what to do**, **where to do it**, and **what changes**. Show important limits, costs and consequences, but skip internal simulation jargon and repeated rules. Use clear labels such as "Choose content" instead of "Approve checkpoints". Reserve detailed figures for optional reports.
 
 ## Roadmap
 

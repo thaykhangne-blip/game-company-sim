@@ -19,15 +19,15 @@ test('the obsolete question-mark tooltip system is fully removed', () => {
 test('only decision-critical guidance remains visible', () => {
   assert.match(source('roster.js'), /More detail raises appeal, cost, and workload/);
   assert.match(source('roster.js'), /More appeal, cost, and development time/);
-  assert.match(source('staff-ui.js'), /Training temporarily halves employee output/);
+  assert.match(source('staff-ui.js'), /Training temporarily reduces an employee’s availability/);
   assert.match(source('design-plan-ui.js'), /Applies to all unfinished stages/);
   assert.match(source('release-planning-ui.js'), /Publishes once release requirements are met/);
-  assert.match(source('updates-ui.js'), /Outfits and weapon looks require released roster members/);
-  assert.match(source('market-ui.js'), /simulated forecasts/);
+  assert.match(source('updates-ui.js'), /Choose a released character or weapon for each cosmetic/);
+  assert.match(source('market-ui.js'), /Rival updates are estimates/);
   const content = releasePackageEditor({
     plan: { name: 'Update', notes: '' }, token: '1', refresh: 'noop()',
     contentOptions: '<label>New hero</label>', version: '1.2.0'
   });
   assert.doesNotMatch(content, /help-tooltip|aria-label="\?"/);
-  assert.match(content, /Changing included content after QA resets approval/);
+  assert.match(content, /Changes after QA mean testing again/);
 });

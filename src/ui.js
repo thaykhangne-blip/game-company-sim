@@ -52,7 +52,7 @@ function stageView(job, key) {
   const configureAll = pending.length ? '<div class="workspace-actions design-plan-cta">' +
     '<button type="button" class="bt on" onclick="configureDesignPlan(\'' + esc(jobKey) +
     '\')">Configure all ' + pending.length + ' remaining stages</button>' +
-    '<small class="mu">Advisor optional · approve all in one step</small></div>' : '';
+    '<small class="mu">Choose all remaining steps at once</small></div>' : '';
   return configureAll + '<div class="stage-list">' + job.stages.map((stage, index) => {
     const start = end;
     end += stage.need;
@@ -121,7 +121,7 @@ function setup() {
         esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
     '</fieldset>' +
     '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
-    '<p class="mu">Choose the world theme and core RPG mechanics in Development after starting your studio.</p>' +
+    '<p class="mu">Choose the world and combat style in Development.</p>' +
   '</div>';
   modal('Create your studio & game', form, [['Create game', () => {
     if (runtime.S.g || runtime.S.ph !== 0) return false;
@@ -158,13 +158,13 @@ function setGameMechanics(id){if(!chooseGameMechanics(runtime.S,id))return false
 function feedModal(){selectTab('social')}
 function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
- if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. Without them the game cannot be made.':!invSet()?'Choose an investment level for every aspect of your game.':runtime.S.cash<planCost()?'You cannot afford this plan. Lower an investment.':'Plan complete. Press Begin production.';
- else if(runtime.S.ph==1)t=!runtime.S.items.length?'Roster creation is unlocked. Open Development → Roster to design characters and weapons.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star launch characters before post-production; new commissions will lock.':prodDone()?'Production is finished. Move to post-production from Development → Overview.':runtime.speed==0?'Press 1x or 3x so your team can work. Hire more staff to go faster.':'Your team is building the game. Hire more staff to go faster.';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Legacy launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. New commissions are locked in post-production.':!runtime.S.qa?'Wait for QA to finish (Engineers).':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set a launch date in Development → Overview, then plan your lineup in Development → Banners.':(!launchStandardBannerStatus(runtime.S).ready?'Schedule at least one Standard banner for launch in Development → Banners. Limited banners are optional.':'Launching in week '+runtime.S.lw+'. Your required Standard banner is ready.');
- else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and watch your cash.':'Plan banners in Live Operations → Banners while a live development project is active.'}
+ if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. You need them to start your game.':!invSet()?'Set a budget for each part of your game.':runtime.S.cash<planCost()?'Not enough funds. Lower your budget.':'Ready to start production.';
+ else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Press 1x or 3x to start time.':'Your team is working on the game.';
+ else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose pre-launch marketing in Development → Overview.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
+ else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and plan your next update.':'Choose new banners in Live Operations.'}
  const decision=pendingDecision(runtime.S);
  if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
- if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. Each choice affects workload, satisfaction and banner sales.';
+ if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
  return'💡 '+t}
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
@@ -254,17 +254,17 @@ function team() {
           '">Dismiss ' + esc(employee.name) + '</button>' : '') + '</div>' +
         (full || atLimit ? '<p class="mu">' + (full ? 'Studio is full.' : 'Role limit reached.') + ' Upgrade the office to hire more.</p>' : '') +
         '</article>';
-    }).join('') + '</div><p class="mu">Training temporarily reduces staff availability. ' +
-    'Open Staff to choose an employee, review their salary or start training.</p></section>';
+    }).join('') + '</div><p class="mu">Training makes employees less available. ' +
+    'Choose employees to train in Staff.</p></section>';
 }
 function invCard(aspectKey) {
   const selected = aspectKey ? ASP.filter(aspect => aspect[0] === aspectKey) : ASP;
-  return '<div class="c"><h3>Investment plan</h3><p class="mu">Higher investment raises potential quality and adds development work. Choose each aspect’s budget before production begins.</p>' +
+  return '<div class="c"><h3>Investment plan</h3><p class="mu">Higher budgets can improve quality but take more time. Choose before starting.</p>' +
     selected.map(([key, name, icon, role]) => '<div class="investment-frame"><b>' + icon + ' ' + name + '</b> <span class="mu">' + ROLE[role] + '</span>' + (runtime.S.ph === 0 ? inlineAdvisor('investment', key) : '') + '<div class="investment-options">' +
       INV.map((level, index) => '<button class="bt ' + (runtime.S.inv[key] === index ? 'on' : '') + '" aria-pressed="' + (runtime.S.inv[key] === index) +
         '" onclick="runtime.S.inv[\'' + key + '\']=' + index + ';R();hud()" ' + (runtime.S.ph ? 'disabled' : '') + '>' + level[0] +
         '<span>' + (level[1] ? $f(developmentCost(runtime.S, level[1])) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
-    '<p class="mu">Total game investment: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
+    '<p class="mu">Total budget: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
 }
 function autoCommissionRoster(request = 'auto') {
   const result = autoCommissionRosterModel(runtime.S, request);
@@ -272,24 +272,24 @@ function autoCommissionRoster(request = 'auto') {
   runtime.S.ui.rosterAutoNotice = result.ok ?
     'Created ' + result.item.n + ' · ' + result.type[0] + '★ ' +
     (result.type.endsWith('w') ? 'weapon' : 'Standard character') +
-    ' · production stages approved; work and QA remain required.' : result.error;
+    ' · Ready for production and testing.' : result.error;
   runtime.S.ui.rosterAutoError = !result.ok;
   R(); hud();
   return result.ok;
 }
 function rosterCtl(kind = null) {
   const state = runtime.S, live = state.ph === 3;
-  if (state.ph === 2) return '<p class="mu">New roster commissions are locked in post-production.</p>';
+  if (state.ph === 2) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
     plan.planningRequired===true&&!plan.majorCheckpointPlan?.confirmed);
   const notice = activeMajorPlan ?
-    '<div class="workspace-notice"><b>Checkpoint planning required</b><p>Approve the major-version roster, feature, event and shop targets before commissioning characters or weapons.</p><button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' :
+    '<div class="workspace-notice"><b>Plan your major update first</b><p>Choose your major update content in Release Planner first.</p><button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' :
     !canCommissionForRelease(state,'roster') ?
-    '<div class="workspace-notice"><b>Plan an update first</b><p>Create a new update in Overview before commissioning characters or weapons.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
+    '<div class="workspace-notice"><b>Plan an update first</b><p>Create an update in Overview first.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
-    ' required</b><p>Unlock live roster expansion in HR → Research for ' + (research?.cost || 20) +
+    ' required</b><p>Unlock roster expansion in Research for ' + (research?.cost || 20) +
     ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '';
   return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&
@@ -326,20 +326,20 @@ function rosterCtl(kind = null) {
 function rosterCreationPanel() {
   const state = runtime.S;
   if (state.ph === 2) return '<section class="c development-roster-create roster-scope-locked" data-post-production-scope="locked">' +
-    '<h3>Roster scope locked</h3><p class="mu">New characters and weapons can no longer be added. Review the finished roster and prepare launch banners.</p></section>';
+    '<h3>Roster scope locked</h3><p class="mu">Your roster is set. Choose banners for launch.</p></section>';
   const live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
   const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
   return '<section class="c development-roster-create roster-creation-shared">' +
     '<div class="workspace-header"><div><h3>Create roster</h3><p class="mu">' +
-    (live ? 'Commission new characters and weapons for your next live update.' :
-      'Customize a commission or instantly create a Standard member to fill roster gaps.') +
+    (live ? 'Create characters and weapons for your next update.' :
+      'Make your own character or auto-fill a roster gap.') +
     '</p></div>' + (!live ? '<button class="bt on roster-auto-next" onclick="autoCommissionRoster(\'auto\')"' +
     (!auto?.ok ? ' disabled' : '') + '>✦ Auto-fill next gap' +
     (next ? ' · ' + next[0] + '★ ' + (next.endsWith('w') ? 'weapon' : 'character') : '') +
     '</button>' : '') + '</div>' +
     (notice && !live ? '<p class="' + (state.ui?.rosterAutoError ? 'bad' : 'ok') +
       ' roster-auto-notice" role="status">' + esc(notice) + '</p>' : '') +
-    (!live ? '<p class="mu roster-auto-help">Auto-create immediately commissions an original Standard character or regular weapon with balanced, preapproved stages. It targets the least-covered roles and categories; production fees and QA still apply.</p>' : '') +
+    (!live ? '<p class="mu roster-auto-help">Auto-create fills a roster gap. Normal costs and testing still apply.</p>' : '') +
     '<div class="roster-commission-list">' + rosterCtl() + '</div></section>';
 }
 function liveWorkspace(){return updatesScreen()}
@@ -540,8 +540,8 @@ function readinessBoard() {
         '</button>';
     }).join('') + '</div>' +
     (summary.pendingCount ? '<p class="readiness-design-note bad">! ' + summary.pendingCount +
-      ' active design approval' + (summary.pendingCount === 1 ? '' : 's') +
-      ' required. Open the marked circle to configure the current stage.</p>' : '') + '</section>';
+      ' design choice' + (summary.pendingCount === 1 ? '' : 's') +
+      ' needed. Open the marked circle to continue.</p>' : '') + '</section>';
 }
 function openReadinessQA() {
   if (runtime.S.ph !== 2) return false;
@@ -659,7 +659,7 @@ function readinessLaunch() {
     readinessCheck('Launch date', weekOk,
       weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
     readinessCheck('Standard launch banner', standard.ready,
-      launchStandardBannerSummary(standard) + ' · At least one valid Standard pool required; other banners optional', 'banners') +
+      launchStandardBannerSummary(standard) + ' · At least one Standard banner required', 'banners') +
     ((state.updates || []).some(update => update.type === 'event' && update.launchEvent === true) ?
       readinessCheck('Launch event schedule', !postProductionAttention(state).events,
         postProductionAttention(state).events || 'All commissioned launch events have calendar dates', 'events') : '') + '</div>' +
@@ -796,7 +796,7 @@ live:liveScreen,
     const roster = '<section class="c development-roster-list">' +
       '<div class="workspace-header"><h3>Roster</h3>' +
         '<span class="research-status">' + ready + ' ready · ' + planned + ' planned</span></div>' +
-      '<p class="mu roster-panel-note">Launch characters: 5★ ' +
+      '<p class="mu roster-panel-note">Launch roster: 5★ ' +
         launch.fiveStar + '/' + launch.requiredFiveStar + ' · 4★ ' +
         launch.fourStar + '/' + launch.requiredFourStar + '</p>' +
       (items.length ? '<div class="g roster-grid">' + items.map(rosterCard).join('') +
@@ -814,7 +814,7 @@ settings:settingsScreen
 };
 
 const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>v0.10.4 · Live Shop and editable premium bundles</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) return '';
   const fromBackup = runtime.saveProtection.kind === 'backup';

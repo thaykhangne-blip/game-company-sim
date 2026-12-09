@@ -246,7 +246,7 @@ test('quality and composition panels expose saved findings and escape authored c
   const html = qualityOverview() + rosterCompositionCard() + feedback;
   assert.match(feedback, /Findings · repairs in progress/);
   assert.match(html, /Repairs in progress/);
-  assert.match(html, /Finished members count toward coverage/);
+  assert.match(html, /Released characters and weapons count toward coverage/);
   assert.match(html, /roster-composition-details/);
   assert.match(html, /data-detail-key="quality:history"/);
   assert.doesNotMatch(html, /<script\b|<img\b|<svg\b/);
