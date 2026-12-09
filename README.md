@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.12.0-7658ed)
+![Version](https://img.shields.io/badge/version-v0.12.1-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.12.0** |
+| **Application version** | **v0.12.1** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
-| **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
+| **Saves** | IndexedDB autosave with previous-save recovery, automatic legacy migration, JSON export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.12.0).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.12.1).
 
 ## Features
 
@@ -30,12 +30,13 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
 - **Launch results:** Game launch **1.0.0** now shows the same results screen as later updates, with opening players, satisfaction, game quality, starting roster, launch banners, marketing, research points, and first reviews.
-- **Marketing and public hype:** Marketing is available in Development (Pre-production, Production, Post-production) and Live Operations. Choose activity types (community, trailers, creators/press, paid promotion, showcases) with costs and limited running windows. Official Social posts and marketing increase a shared 0–100 public hype score; it fades daily without promotion. Hype drives launch awareness, live player acquisition and modest paid demand but does not replace quality content. Active campaigns, results, and cooldowns persist in saves. The one-time launch marketing package is still chosen during Post-production.
+- **Marketing and public hype:** Marketing is available in Development (Pre-production, Production, Post-production) and Live Operations. Campaigns build hype gradually during their production period, with a visible progress bar and days remaining. Choose activity types (community, trailers, creators/press, paid promotion, showcases) with costs and limited running windows. Official Social posts and marketing increase a shared 0–100 public hype score; it fades daily without promotion. Hype drives launch awareness, live player acquisition and modest paid demand but does not replace quality content. Active campaigns, results, and cooldowns persist in saves. The one-time launch marketing package is still chosen during Post-production.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases. After launch, new Limited banners attract most funded gacha purchases while the permanent Standard pool steadily ages; without an available Limited/Weapon banner, Standard demand rebounds.
 - **Banner reruns and player demand:** Live Operations lets you rerun previously featured Limited characters and weapons. Reruns too early or too late affect real player spending and satisfaction. Banner planning previews the impact; recent Social requests surface characters and weapons that players miss, with a direct **Consider rerun** option. The request indicator is informational and does not stop time.
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
 - **Live content:** commission repeatable Quality patches and Story chapters and new renewable feature projects (Map Expansion, boss encounters, dungeons, gear sets and more) from Features. Each recurring commission produces its own named production job and belongs to the current update. Schedule live events and run promotions.
-- **Release package handoff:** creating a Live update pauses 1×/3× time until content or bug fixes are included through **Edit package**. Major 2.0/3.0+ versions must include **every planned requirement** before time runs; the planner lists missing amounts and shows `!`. Older saved updates use the same major-package rule. Once an update launches, a results screen shows Polish, player satisfaction, content, bugs fixed and research earned.
+- **Live workflow guides:** Each Live Operations work tab displays a short three-step guide like Bug Fixing. Public hype also appears beside Satisfaction in the global status bar.
+- **Release package handoff:** creating a Minor, Feature or Major update stops 1×/3× time until the appropriate work is included in **Edit package**. The Release Planner explains what is missing. Major 2.0/3.0+ versions must include **every planned requirement** before time runs; the planner lists missing amounts and shows `!`. Older saved updates use the same major-package rule. Once an update launches, a results screen shows Polish, player satisfaction, content, bugs fixed and research earned.
 - **Polish scope budget:** a release begins with a frozen scheduling/staffing-based Polish baseline at creation. For 1.x feature-series versions (1.2.0, 1.3.0, etc.), selecting fewer than **three** packaged content items reduces Polish; **3–8** is the recommended range; packaging more than eight also lowers it. Counts and projected penalties recalculate in Edit package before saving. New feature counts above eight retain their progressive feature penalty, and oversized staffing schedules still lose Polish without moving a fixed release date. Hotfixes and 2.0/3.0 major-checklist versions use their own scope rules.
 - **Studio Chat and CEO decisions:** a unified floating **Chat** button organizes Advisor (still its own channel), Employees, Press and Companies. Fictional requests and industry/office happenings appear every few in-game weeks, with different CEO responses affecting player satisfaction, temporary sales demand, company funds and sometimes an employee's skill. Unanswered decisions stop the simulation automatically and add **!** to Chat. Choose a response to see the dated outcome and manually resume time; conversations and event schedules survive saves.
 - **Social timeline:** an X-style mixed feed displays the latest 30 official and player posts, including player comments and polls; category tags filter within the 30-post window. Studio posts require one click with game-aware generated captions (Hype, Teaser, Development diary, Character spotlight, Release announcement), award publicity and obey the three-day cooldown. Daily community activity updates while the Social screen is open.
@@ -64,7 +65,9 @@ Serve the files over HTTP because the game uses JavaScript modules. There is **n
 
 ## Saves and recovery
 
-Progress is stored in your **current browser and site origin**, not in GitHub or a cloud account. Use **Settings → Save data → Export backup** to keep an external copy before switching devices or clearing browser data.
+Progress is stored in **IndexedDB in your current browser and site origin**, not in GitHub or a cloud account. Saves from older versions are copied from localStorage on first launch; the original bytes remain untouched during migration. Use **Settings → Save data → Export backup** to keep an external copy before switching devices or clearing browser data.
+
+IndexedDB keeps the current save and previous recovery copy in one transactional browser database, avoiding the typical 5 MB localStorage limit for long-running studios. The **week-136** regression covers a larger-than-5-MB save, reload, and later progress. If browser storage is blocked or corrupted, autosave remains paused until you recover or export your data.
 
 The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) and **v0.11.2 recovery audit** prevent unreadable saves from being silently overwritten, retain a previous autosave, and provide recovery options. An inaccessible browser storage area is **not** treated as an empty game; autosave and destructive reset stay blocked until access is restored. If the primary save is unreadable, a valid previous autosave is loaded **read-only** until you explicitly accept it.
 
@@ -89,7 +92,7 @@ Keep instructions short and player-focused: **what to do**, **where to do it**, 
 
 The multi-year strategy suite now compares balanced updates, shallow updates, no updates, excess hiring, overpriced packs, steady marketing, expensive always-on campaigns and heavy advertising of a low-quality game. Tests check real wallet-funded receipts, cash outlays, player churn, marketing fatigue, Finance reporting and save compatibility. Simulated campaigns in the test harness are already completed releases; real production, QA, time-pause and deadline gates are tested separately.
 
-The [simulation balance audit](SIMULATION_BALANCE.md) records three-year strategy results, the v0.12.0 changes and remaining limitations.
+The [simulation balance audit](SIMULATION_BALANCE.md) records three-year strategy results, the v0.12.1 changes and remaining limitations.
 
 ## Marketing inspiration
 
