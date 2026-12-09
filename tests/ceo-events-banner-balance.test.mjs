@@ -58,8 +58,8 @@ test('a featured limited banner has higher funded pull demand than an old standa
 
 test('periodic CEO events are bounded, saved and cannot spawn twice while unanswered', t => {
   const { state } = gameFixture(t, 3);
-  migrateStaffState(state);
   state.d = 21;
+  migrateStaffState(state);
   const entry = advanceCEOEvents(state);
   assert.ok(entry);
   assert.equal(entry.status, 'pending');
@@ -120,8 +120,8 @@ test('external press decisions produce tracked sales boosts, satisfaction effect
 test('a CEO message pauses the actual simulation clock and highlights the correct Chat channel', t => {
   const { state, fields } = gameFixture(t, 3);
   fields.set('#advisor-chat-root', { innerHTML: '' });
-  migrateStaffState(state);
   state.d = 20;
+  migrateStaffState(state);
   state.ceoEvents = initialCEOEvents(state);
   state.ceoEvents.nextDay = 21;
   runtime.speed = 1; // The time progression loop is running.
