@@ -12,7 +12,8 @@ function marketingActivityScreen(state = runtime.S) {
   const summary = marketingActivitiesStatus(state);
   const selected = MARKETING_TYPES.some(type => type.id === state.ui?.marketingType) ?
     state.ui.marketingType : 'all';
-  const campaignRows = MARKETING_ACTIVITIES.filter(activity => selected === 'all' || activity.type === selected);
+  const campaignRows = MARKETING_ACTIVITIES.filter(activity =>
+    activity.phases.includes(state.ph) && (selected === 'all' || activity.type === selected));
   return '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
     '<div class="workspace-header"><div><h3>Public hype</h3>' +
     '<p class="mu">Social posts and campaigns build hype. It fades when you stop promoting.</p></div>' +
@@ -39,7 +40,7 @@ function marketingActivityScreen(state = runtime.S) {
       (selected === type.id ? ' on' : '') + '" onclick="chooseMarketingType(\'' +
       type.id + '\')"' + (selected === type.id ? ' aria-pressed="true"' : ' aria-pressed="false"') +
       '>' + esc(type.name) + '</button>').join('') + '</div>' +
-    '<div class="marketing-activity-grid">' + campaignRows.map(activity => {
+    '<div class="marketing-activity-grid">' + (campaignRows.length ? campaignRows.map(activity => {
       const quote = quoteMarketingActivity(state, activity.id);
       return '<article class="marketing-activity-card" data-marketing-activity="' + activity.id + '">' +
         '<div class="marketing-activity-heading"><h4>' + esc(activity.name) + '</h4>' +
@@ -53,7 +54,7 @@ function marketingActivityScreen(state = runtime.S) {
         (quote.ok ? '' : ' disabled') + '>Run campaign</button>' +
         (!quote.ok ? '<small class="marketing-activity-lock">' + esc(quote.error) + '</small>' : '') +
       '</article>';
-    }).join('') + '</div>' +
+    }).join('') : '<p class="mu">No activities in this category right now. Choose another type.</p>') + '</div>' +
     (summary.history.length ? '<details class="marketing-campaign-history"><summary>Previous campaigns (' +
       summary.history.length + ')</summary><div class="marketing-history-list">' +
       summary.history.slice(0, 12).map(entry => {
