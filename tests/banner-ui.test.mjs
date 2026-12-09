@@ -414,7 +414,8 @@ test('banner selectors show character collection tags beside names, not on weapo
     'weapon names are not given a character classification');
   const banner = plan(state, 'limited', [1]);
   assert.equal(banner.kind, 'limited');
-  assert.match(bannerScreen(), /character-banner-tier is-special/);
+  assert.match(bannerScreen(), /title="Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · Special"/,
+    'the calendar roster portrait retains the character tier in its tooltip');
   assert.equal(load(JSON.stringify(state)), true, 'existing banner pools retain character classifications');
 });
 
