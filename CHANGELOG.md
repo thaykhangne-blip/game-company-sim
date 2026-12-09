@@ -8,6 +8,7 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 | Pull request | Shipped change |
 |---|---|
+| **Scrollbar styling — original theme** | Standardize slim, rounded purple scrollbar thumbs and dark tracks across all workspace panels, tables, dialogs, timelines, calendars, and overflow regions. Includes hover/active states, mobile pointer sizing, and high-contrast accessibility. No changes to scrolling behavior or saved data. |
 | **Animated startup screen** | A full-screen Gacha Tycoon star emblem and wordmark animate while initial saves are read; fades out after the first game render, with reload recovery on startup failure and reduced-motion support. |
 | **UI rollback — original theme restored** | Reverted the iOS-inspired glassmorphism overlay and restored the original dark-purple game interface; kept the animated Gacha Tycoon startup screen. |
 | **v0.12.1** | Move game autosaves and recovery snapshots to transactional IndexedDB with automatic non-destructive localStorage migration, verified manual saves/imports/resets, and week-136 large-save regression. Marketing campaigns charge at activation but gain hype over their production days with visible progress, preserving legacy already-awarded hype. Display Hype beside Satisfaction, show consistent three-step guides across Live work tabs, and pause 1x/3x for empty Minor/Feature/Major release packages with explicit instructions. |

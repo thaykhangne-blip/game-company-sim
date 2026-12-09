@@ -1,0 +1,46 @@
+/* Shared Gacha Tycoon scrollbar theme.
+   Keep each existing scroll container/axis intact: this file styles only
+   scrollbars and does not alter overflow, dimensions, or page scrolling. */
+:root{
+  --scroll-track: #17152d;
+  --scroll-thumb: #64518f;
+  --scroll-thumb-hover: #8c71c8;
+  --scroll-thumb-active: #ac92e7;
+  --scroll-thumb-border: #252042;
+}
+/* Firefox and browsers supporting the standards-based properties.
+   This applies to the entire interface, including overflow panels that
+   are created dynamically after navigation or simulation ticks. */
+html,
+body,
+body *{
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+/* Chromium / Safari / Edge. Covers vertical and horizontal scrollbars.
+   Rounded inset thumbs match the original solid purple card theme. */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{
+  background:var(--scroll-track);
+  border-radius:999px;
+}
+::-webkit-scrollbar-thumb{
+  background:var(--scroll-thumb);
+  border:2px solid var(--scroll-track);
+  border-radius:999px;
+}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)}
+::-webkit-scrollbar-thumb:active{background:var(--scroll-thumb-active)}
+::-webkit-scrollbar-corner{background:var(--scroll-track)}
+/* Do not introduce double borders around already-rounded tables, modals,
+   shop shelves or carousel views. Their existing clipping is preserved. */
+@media (hover:none) and (pointer:coarse){
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{border-width:1px}
+}
+@media (forced-colors:active){
+  html,body,body *{scrollbar-color:auto}
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-corner{background:auto;border-color:auto}
+}
