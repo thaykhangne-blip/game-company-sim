@@ -115,9 +115,9 @@ test('urgent production alerts flag only the current blocked stage', t => {
   state.jobs['u:1'] = { need: 20, prog: 0,
     stages: [{ name: 'Stage 1', need: 10, role: 'des', approved: true },
       { name: 'Stage 2', need: 10, role: 'eng', approved: false }] };
-  assert.equal(liveAlerts(state).some(alert => /Development needs a design choice/.test(alert.label)), false);
+  assert.equal(liveAlerts(state).some(alert => /A project needs your decision/.test(alert.label)), false);
   state.jobs['u:1'].prog = 10;
-  assert.equal(liveAlerts(state).some(alert => /Development needs a design choice/.test(alert.label)), true);
+  assert.equal(liveAlerts(state).some(alert => /A project needs your decision/.test(alert.label)), true);
 });
 
 test('Overview combines published live Events and Banners without showing unshipped plans',t=>{
