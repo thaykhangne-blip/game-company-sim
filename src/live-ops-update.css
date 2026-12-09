@@ -241,3 +241,25 @@
   .release-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .release-result-hero h3{font-size:19px}
 }
+
+/* Community rerun requests are advisory, not mandatory release tasks. */
+.banner-demand-panel{border-color:#cbb3ff52}
+.banner-demand-panel .workspace-header{align-items:center}
+.banner-demand-count{font-size:11px;font-weight:750;color:#d8c6ff;
+  border:1px solid #ba9eff5e;border-radius:20px;padding:5px 10px;white-space:nowrap}
+.banner-demand-list{display:grid;gap:9px;margin-top:12px}
+.banner-demand-row{display:flex;align-items:center;justify-content:space-between;
+  gap:15px;padding:12px 13px;border:1px solid #ffffff19;border-radius:11px;background:#ffffff07}
+.banner-demand-details{min-width:0;flex:1;display:grid;gap:5px}
+.banner-demand-details strong{color:#f6eeff;font-size:13px;overflow-wrap:anywhere}
+.banner-demand-details small{color:var(--mu);font-size:11px}
+.banner-demand-details p{margin:2px 0 0;color:#dbcdec;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.banner-demand-row>.bt{flex-shrink:0}
+.banner-demand-nav{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;
+  padding:0 3px;font-size:12px;vertical-align:middle}
+.banner-rerun-impact{border-left:3px solid #bd9bff;padding:7px 9px;
+  border-radius:5px;background:#d1a8ff16;line-height:1.55}
+@media(max-width:640px){
+  .banner-demand-row{align-items:stretch;flex-direction:column}
+  .banner-demand-row>.bt{align-self:flex-start}
+}
