@@ -255,8 +255,8 @@ try {
     ' h3: getComputedStyle(document.querySelector("#main h3")).color,' +
     ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
     ' resources: document.querySelector("#main")?.textContent.includes("CEO Jordan Vale") })');
-  assert.equal(headings.colorToken, '#ffe1a3');
-  assert.equal(headings.h3, 'rgb(255, 225, 163)', 'h3 section headings use the current bright gold theme token');
+  assert.equal(headings.colorToken, '#ffda81');
+  assert.equal(headings.h3, 'rgb(255, 218, 129)', 'h3 section headings use bright gold');
   assert.notEqual(headings.h2, headings.h3, 'page headings remain visually distinct');
   assert.equal(headings.resources, true, 'Development overview displays the CEO identity');
   await mkdir('artifacts/browser-smoke', { recursive: true });
