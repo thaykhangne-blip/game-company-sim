@@ -1162,3 +1162,6 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .banner-timeline-card-action.is-remove{color:#ffb6b6;border-color:#ff949455}
 .banner-timeline-card-action.is-remove:hover{background:#ff94941a;border-color:#ff9494}
 .banner-timeline-card-action:disabled{opacity:.45;cursor:not-allowed}
+
+.banner-timeline-tier{display:block;margin-top:2px;min-width:0}
+.banner-timeline-tier .character-banner-tier{font-size:10px;padding:2px 5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
