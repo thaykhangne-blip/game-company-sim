@@ -92,6 +92,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.match(html, /Archived &lt;past&gt; festival/);
   assert.doesNotMatch(html, /<img onerror="bad\(\)">/);
   assert.doesNotMatch(html, /id="banner-current-details"|Current &amp; upcoming banner details/);
+  assert.match(timeline, /character-banner-tier is-standard/);
   assert.match(timeline, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
   assert.doesNotMatch(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/, 'removal is hidden outside an editable planning window');
   assert.match(html, /aria-label="Banner types by week"/);
