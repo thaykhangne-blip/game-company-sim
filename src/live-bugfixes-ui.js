@@ -18,15 +18,15 @@ function bugFixingScreen(state = runtime.S) {
   const colors = {Critical:'bad',High:'bad',Medium:'warning',Low:'mu'};
   return '<section class="c bug-fixing-screen" data-live-bug-fixing="true">' +
     '<div class="workspace-header"><div><h3>Bug Fixing</h3>' +
-      '<p class="mu">Player-reported issues, sorted by urgency. Shortlist repairs here, then include them in Edit package to begin production.</p></div>' +
+      '<p class="mu">Choose bugs to fix, then add them in Edit package.</p></div>' +
       '<span class="research-status">' + rows.length + ' open reports' +
       (high ? ' · ' + high + ' high priority' : '') + '</span></div>' +
     '<div class="bug-fixing-flow"><span><b>1</b> Choose bug fixes</span>' +
       '<span><b>2</b> Include in Edit package</span>' +
-      '<span><b>3</b> Engineering progress &amp; Release QA</span></div>' +
+      '<span><b>3</b> Fix and test</span></div>' +
     '<div class="workspace-header bug-fixing-controls"><p class="mu">' +
       shortlist.size + ' shortlisted · ' + selected.size + ' in the current package' +
-      (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update to assemble a package') +
+      (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update first') +
       '</p><button type="button" class="bt on" onclick="' +
       (canPackage ? 'openReleasePlanEditor(' + plan.id + ')' :
         plan ? 'selectLiveTab(\'releases\')' : 'openNewLiveUpdate()') + '">' +
