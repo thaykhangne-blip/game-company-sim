@@ -133,7 +133,7 @@ function startMarketingActivity(state, id) {
   if (!quote.ok) return quote;
   const data = migrateMarketingActivities(state), publicity = migrateSocialPublicity(state);
   state.cash -= quote.cost;
-  recordFinance(state, -quote.cost, 'expense', 'Marketing', quote.activity.name);
+  recordFinance(state, -quote.cost, 'expense', state.ph === 3 ? 'Live marketing' : 'Launch marketing', quote.activity.name);
   publicity.hype = round(clamp(marketingHype(state) + quote.gain, 0, MAX_HYPE));
   publicity.lastDecayDay = state.d; // starts daily fading even without any post
   const entry = { id: ++data.nextId, type: id, day: state.d,
