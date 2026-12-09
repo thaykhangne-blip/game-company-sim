@@ -37,13 +37,13 @@ test('marketing is accessible in Development throughout prelaunch and Live Opera
 
 test('marketing activities have phase rules, real costs, cooldowns, active slots and finance entries', t => {
   const { state } = gameFixture(t, 0);
-  const cash = state.cash, ledgerCount = state.finance.ledger.length;
+  const cash = state.cash, ledgerCount = state.finance.entries.length;
   assert.equal(quoteMarketingActivity(state, 'cinematic-trailer').ok, false);
   assert.equal(quoteMarketingActivity(state, 'preregistration').ok, true);
   const first = startMarketingActivity(state, 'preregistration');
   assert.ok(first.ok);
   assert.equal(state.cash, cash - first.activity.cost);
-  assert.equal(state.finance.ledger.length, ledgerCount + 1);
+  assert.equal(state.finance.entries.length, ledgerCount + 1);
   assert.ok(first.gain > 0);
   assert.equal(marketingActivitiesStatus(state).active.length, 1);
   assert.equal(startMarketingActivity(state, 'preregistration').ok, false);
