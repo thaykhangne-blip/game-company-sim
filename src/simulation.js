@@ -15,6 +15,7 @@ import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
 import { rerunForecast } from './banner-reruns.js';
+import { issueOf } from './live-bugfixes.js';
 import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
@@ -66,13 +67,24 @@ function work() {
       return !stageCatalog(key, job, index) || current.stage.approved;
     });
     const sprintCapacity = liveUpdateRoleCapacity(runtime.S, role);
-    for (const key of eligible) {
+    const plan = runtime.S.ph === 3 ? pendingReleasePlan(runtime.S) : null;
+    // Prioritize selected repairs, especially urgent reported bugs close to
+    // the release date. Capacity is shared, never invented or duplicated.
+    const weeksLeft = plan?.targetWeek ? plan.targetWeek - wk() : Infinity;
+    const weights = eligible.map(key => {
+      if (!key.startsWith('bugfix:')) return 1;
+      const id = Number(key.slice(7));
+      const severity = Math.max(1, Math.min(4, issueOf(runtime.S, id)?.severity || 1));
+      return 1.55 + severity * .2 + (weeksLeft <= 3 ? .65 : weeksLeft <= 6 ? .3 : 0);
+    });
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    for (const [index, key] of eligible.entries()) {
       const job = runtime.S.jobs[key];
       const cap = active[key]?.end ?? job.need;
       const liveSprint = runtime.S.ph === 3 && (job.releaseManaged === true ||
-        key.startsWith('releaseqa:'));
+        key.startsWith('releaseqa:') || key.startsWith('bugfix:'));
       const throughput = liveSprint ? sprintCapacity : capacity;
-      job.prog = Math.min(cap, job.prog + throughput / eligible.length);
+      job.prog = Math.min(cap, job.prog + throughput * weights[index] / totalWeight);
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }
   }
