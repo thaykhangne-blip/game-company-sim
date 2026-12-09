@@ -656,7 +656,7 @@ function readinessLaunch() {
       launchRosterSummary(roster) + ' · ready to launch' :
       launchRosterSummary(roster) + ' · finish missing characters (weapons excluded)', 'roster') +
     readinessCheck('Marketing campaign', marketingOk, marketingOk ?
-      'Campaign approved · locked' : 'Choose a campaign for your audience') +
+      'Campaign approved · locked' : 'Choose a campaign for your audience', 'marketing') +
     readinessCheck('Launch date', weekOk,
       weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
     readinessCheck('Standard launch banner', standard.ready,
@@ -668,12 +668,7 @@ function readinessLaunch() {
     '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
     (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
     '<button class="bt on" onclick="setLaunch()">' + (state.lw ? 'Change date' : 'Set date') +
-    '</button><small class="mu">Current week ' + wk() + '</small></div>' +
-    '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="overview:marketing">' +
-    '<summary><span><b>Launch marketing</b><small>' + (marketingOk ?
-      'View your committed campaign' : 'Choose and commit a campaign') +
-      '</small></span><span class="mu">Campaigns</span></summary>' +
-    launchMarketingScreen() + '</details></section>';
+    '</button><small class="mu">Current week ' + wk() + '</small></div></section>';
 }
 function readinessLive() {
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
