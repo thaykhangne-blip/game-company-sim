@@ -15,6 +15,7 @@ import {
   startReleaseQA as beginQA, publishReleasePlan as publishPlan
 } from './release-planning.js';
 import { bars, modal, mclose, R, hud } from './ui.js';
+import { showReleaseResults } from './release-results-ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 import { checkpointPlanningStatus,checkpointReady,majorScopeStatus } from './release-scope.js';
@@ -552,8 +553,9 @@ function startReleasePlanQA(id) {
 
 function publishReleasePlanNow(id) {
   const result = publishPlan(runtime.S, id);
-  return planFeedback(result, result.ok ? 'Release published. Player satisfaction +' +
-    result.release.satisfactionGain.toFixed(2) + ' from content and development decisions. Research rewards are now live.' : '');
+  if (!planFeedback(result, result.ok ? 'Release published.' : '')) return false;
+  showReleaseResults(runtime.S, result);
+  return true;
 }
 
 function cancelReleasePlanDraft(id) {
