@@ -472,6 +472,8 @@ try {
     if (pool) pool.checked = true;
     const save = document.querySelector('#md .modal-actions button');
     save?.click();
+    const drafted = state.ui?.bannerDrafts?.some(b => b.kind === 'standard' && b.pool.includes(501));
+    if (drafted) window.placeBannerDraft('standard',state.lw);
     const saved = state.bans.some(b => b.kind === 'standard' && b.s === state.lw && b.pool.includes(501));
     window.selectDevelopmentTab('overview');
     const secondCircle = document.querySelector('[data-readiness-tab="banners"]');

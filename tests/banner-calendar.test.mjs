@@ -94,7 +94,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.match(html, /id="banner-current-details"/);
   assert.match(html, /aria-label="Banner types by week"/);
   assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
-  assert.match(bannerScreen(), /Plan a new banner/);
+  assert.match(bannerScreen(), /1\. Create a banner/);
 });
 
 test('pagination, skip-to-next and current-week actions replace only the timeline markup', t => {
@@ -149,7 +149,7 @@ test('an empty live schedule keeps four labeled lanes and expandable history wit
   assert.match(html, /Past banner history/);
 });
 
-test('Plan a new banner is always visible inside Banner lineup before and after launch', t => {
+test('Banner creation is always visible inside Banner lineup before and after launch', t => {
   const { state } = gameFixture(t, 2);
   state.lw = 4;
   const check = html => {
@@ -164,9 +164,9 @@ test('Plan a new banner is always visible inside Banner lineup before and after 
     assert.ok(calendar > lineupEnd, 'the timeline remains outside the lineup frame');
     assert.ok(history > calendar, 'past history remains below the calendar');
     assert.doesNotMatch(html, /class="c banner-new-planner"/, 'planner is not a second standalone card');
-    assert.equal((html.slice(planner, lineupEnd).match(/onclick="openBannerEditor\(null,/g) || []).length, state.ph === 3 ? 5 : 4,
+    assert.equal((html.slice(planner, lineupEnd).match(/onclick="openBannerDraftEditor\(/g) || []).length, state.ph === 3 ? 5 : 4,
       'Live Operations adds one rerun choice to the four standard banner types');
-    assert.match(html, /<h3>Plan a new banner<\/h3>/);
+    assert.match(html, /<h3>1\. Create a banner<\/h3>/);
     assert.doesNotMatch(html, /<details class="banner-new-planner"|data-detail-key="banner:new"/);
     assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
     assert.match(html, /WEEK /, 'the schedule remains available');
