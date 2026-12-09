@@ -71,7 +71,7 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.match(html, /4 \/ 20/);
   assert.match(recruitmentScreen(), /\$3,200/);
   assert.match(html, /4 work points \/ week/);
-  assert.match(html, /Training temporarily halves employee output/);
+  assert.match(html, /Training temporarily reduces an employee’s availability/);
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);
@@ -212,7 +212,7 @@ test('training displays the real fee, slot limit, reduced work and later salary 
   const { state } = fixture(t);
   const employee = state.staff.employees[0], cash = state.cash;
   state.d = 6;
-  assert.match(staffScreen(), /Training temporarily halves employee output/);
+  assert.match(staffScreen(), /Training temporarily reduces an employee’s availability/);
   assert.match(staffScreen(), /Completes in week 3/);
   assert.equal(startStaffTraining(employee.id), true);
   assert.equal(state.cash, cash - 2000);
@@ -302,7 +302,7 @@ test('facility screens expose actual immediate benefits, rising prices, upkeep a
   assert.match(html, /\$18,000/);
   assert.match(html, /\$22,000/);
   assert.match(html, /\+\$750 \/ week/);
-  assert.match(html, /Upgrades take effect immediately and increase weekly upkeep/);
+  assert.match(html, /Upgrades work right away and increase weekly costs/);
   assert.deepEqual(state, before);
   const cash = state.cash;
   assert.equal(upgradeStaffFacility('office'), true);
