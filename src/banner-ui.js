@@ -285,7 +285,7 @@ function bannerDemandNotice(state, planning) {
   if (state.ph !== 3) return '';
   const requests = rerunDemandSignals(state).slice(0, 4);
   if (!requests.length) return '';
-  const compact = value => value >= 1000 ? (value / 1000).toFixed(1).replace(/\\.0$/, '') + 'K' : String(value);
+  const compact = value => value >= 1000 ? (value / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(value);
   return '<section class="c banner-demand-panel" data-banner-rerun-requests="true" aria-label="Player rerun requests">' +
     '<div class="workspace-header"><div><h3>💬 Players want these reruns</h3>' +
     '<p class="mu">Recent Social posts show which characters and weapons players miss.</p></div>' +
