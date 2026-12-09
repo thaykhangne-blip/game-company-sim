@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.12.0**  
-**Latest update:** Core-simulation refinement, campaign fatigue and clearer management feedback  
+**Application version:** **v0.12.1**  
+**Latest update:** IndexedDB save migration, gradual marketing, Live workflow guides and package pauses  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -19,7 +19,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Live engagement | Shipped (v0.12.0 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
 | Finance, Market and Social | Shipped (v0.12.0 feedback) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
 | Studio Chat and CEO events | Shipped (v0.11.5) | Floating unified Chat for Advisor, Employees, Press and Companies; periodic fictional office/industry requests with choices and saved consequences, distinct from the scheduled in-game Events system. Pending CEO decisions place a ! on Chat and pause game time. |
-| Save protection | Shipped (v0.11.2) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
+| Save protection | Shipped (v0.12.1) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
 **Development subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Marketing · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
@@ -41,6 +41,7 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P2** | **Shipped (v0.11.8)** | **Launch 1.0.0 results screen** | Use the shared release results box for the original game launch; show actual launch data and first reviews without changing launch requirements or release rewards. |
 | **P1** | **Shipped (v0.11.9)** | **Marketing & public hype overhaul** | Development and Live Marketing subtabs offer realistic fictional activities inspired by game pre-registration drives, trailers, creator previews, developer livestreams, press, fan events, conventions and paid campaigns. Social posts and campaigns share a capped public hype pool; it decays over time, influences launch reach and live acquisition/spending, and is guarded by costs, run durations, cooldowns and save validation. |
 | **P1** | **Shipped (v0.12.0)** | **Core simulation refinement** | Three-year comparisons now exercise repeated marketing, steady outreach and low-quality overpromotion alongside existing operating styles. A rolling marketing fatigue curve limits repetitive publicity, and overhyping an unpopular game weakens paid demand and retention. Publicity-driven acquisition now obeys market saturation and competitor pressure rather than generating unlimited arrivals. Frequent free studio posts earn less hype and reach over a rolling four-week window. Studio check-in surfaces recorded money/player outcomes and actionable decisions without fabricating historical data or new save fields. |
+| **P0** | **Shipped (v0.12.1)** | **IndexedDB save reliability & release handoffs** | Migrate old localStorage saves into transactional IndexedDB without wiping their original bytes, keep validated backups/recovery, and test week-136 multi-megabyte persistence. Campaigns earn hype through progress, the HUD shows Hype beside Satisfaction, Live subtabs show 3-step guidance and all update types pause for missing package decisions. |
 | **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
@@ -52,6 +53,7 @@ The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.12.1 — IndexedDB, workflows and campaign production** | Done | Replace browser-local primary saves with IndexedDB, migrate existing localStorage progress safely, and verify multi-megabyte saves through week 136 and beyond. Marketing now earns hype gradually; minor/feature/major release packages pause time when empty, and Live subtabs share three-step instructions. |
 | **v0.12.0 — Simulation refinement** | Done | Rebalance repeated marketing and hype expectations; display an actionable read-only studio health summary in Live Operations, and add three-year decision-strategy stress tests with Finance/analytics validation. Remain a single-game playable alpha. |
 | **v0.11.9 — Marketing and hype** | Done | Marketing activities available from pre-production through Live Operations, reusable and time-limited. Shared Social and Marketing public hype slowly fades without activity, drives real launch and live results within limits, and is persisted alongside campaign spending and history. |
 | **v0.11.8 — Launch results** | Done | Replace the original launch-day text popup with the release results screen used by later updates, featuring game quality, initial players, satisfaction, roster, banners, campaign, QA, research and reviews; launch gating and saves are unchanged. |
