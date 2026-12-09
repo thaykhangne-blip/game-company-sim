@@ -6,10 +6,12 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const html = read('index.html');
 const css = read('src/scrollbars.css');
 
-test('global scrollbar theme loads last without restoring glassmorphism', () => {
+test('global scrollbar theme follows the original design without restoring glassmorphism', () => {
   const cssLinks = [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)]
     .map(match => match[1]);
-  assert.equal(cssLinks.at(-1), './src/scrollbars.css');
+  assert.ok(cssLinks.indexOf('./src/scrollbars.css') > cssLinks.indexOf('./src/workspace.css'));
+  assert.ok(cssLinks.indexOf('./src/scrollbars.css') > cssLinks.indexOf('./src/loading-screen.css'));
+  assert.ok(cssLinks.includes('./src/statistics-motion.css'), 'a later statistics layer does not undo the scrollbar colors');
   assert.ok(cssLinks.includes('./src/style.css'));
   assert.ok(cssLinks.includes('./src/workspace.css'));
   assert.ok(cssLinks.includes('./src/loading-screen.css'));

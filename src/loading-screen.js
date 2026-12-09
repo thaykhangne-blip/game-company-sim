@@ -12,7 +12,7 @@ export function finishLoadingScreen() {
 }
 
 export function failLoadingScreen() {
-  const screen = document.getElementById('game-loading');
+  const screen = document.getElementById?.('game-loading');
   if (!screen || screen.dataset.finished === 'true') return;
   screen.classList.add('has-error');
   const message = document.getElementById?.('game-loading-message');
