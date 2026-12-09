@@ -432,12 +432,15 @@ function openBannerEditor(id = null, kind = 'standard') {
   if (!planning.editable) return fail(planning.reason);
   if (id != null && !banner) return fail('This banner is no longer available.');
   if (banner && !canEdit(state, banner, planning)) return fail('Active timed banners and ended banners are locked.');
-  const type = banner ? bannerType(state, banner) : typeFor(kind);
+  const type = banner ? bannerType(state, banner) : typeFor(kind === 'rerun' ? 'limited' : kind);
   if (!type) return fail('Choose a valid banner type.');
+  const rerunMode = state.ph === 3 && (kind === 'rerun' || !!banner?.rerun || !!(banner && rerunForecast(state, banner)));
   const session = { state, banner, token: String(++editorSequence), originalKind: type.id, renderedKind: type.id,
+    renderedRerun: rerunMode, renderedStart: banner?.s ?? planning.minWeek,
     lockedSchedule: !!banner && bannerState(state, banner) === 'active', poolItems: [], submitting: false, submit: null };
-  const draft = { kind: type.id, name: banner?.name || type.name + ' lineup', pool: banner ? bannerPool(state, banner).map(item => item.id) : [],
-    s: banner?.s ?? planning.minWeek, w: type.persistent ? null : banner?.w ?? type.defaultWeeks };
+  const draft = { kind: type.id, name: banner?.name || (rerunMode ? 'Rerun lineup' : type.name + ' lineup'),
+    pool: banner ? bannerPool(state, banner).map(item => item.id) : [],
+    s: banner?.s ?? planning.minWeek, w: type.persistent ? null : banner?.w ?? type.defaultWeeks, rerun: rerunMode };
   session.draft = draft;
   session.submit = () => {
     if (editorSession !== session) return;
@@ -454,7 +457,15 @@ function openBannerEditor(id = null, kind = 'standard') {
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +
     '</select></label><label class="config-field" for="banner-name"><span>Banner name</span><input id="banner-name" maxlength="60" value="' + esc(draft.name) +
     '" oninput="' + refresh + '"><small>Up to 60 characters.</small></label></div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Roster pool</legend><p id="banner-pool-caption" class="config-caption"></p>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Roster pool</legend>' +
+    '<label id="banner-rerun-field" class="config-field" for="banner-run-mode"' +
+    (state.ph === 3 && ['limited', 'weapon'].includes(type.id) ? '' : ' hidden') +
+    '><span>Appearance</span><select id="banner-run-mode" onchange="' + refresh + '"' +
+    (state.ph === 3 && ['limited', 'weapon'].includes(type.id) ? '' : ' disabled') + '>' +
+    '<option value="new"' + (rerunMode ? '' : ' selected') + '>New featured banner</option>' +
+    '<option value="rerun"' + (rerunMode ? ' selected' : '') + '>Rerun a past banner</option>' +
+    '</select><small>Only previously featured characters or weapons can rerun.</small></label>' +
+    '<p id="banner-pool-caption" class="config-caption"></p>' +
     '<p class="config-caption">Standard characters suit permanent pools. Limited and Special characters make stronger featured-banner choices. Tags guide you; they do not lock banner options.</p>' +
     '<div id="banner-editor-pool">' + poolMarkup(session, type, draft) + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Schedule</legend><div class="config-fields"><label class="config-field" for="bs"><span>Start week</span>' +
