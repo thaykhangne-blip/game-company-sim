@@ -98,7 +98,7 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
 // waiting for production before packaging.
 function majorPackageDecision(state, plan) {
   if (state?.ph !== 3 || !['draft', 'qa', 'ready'].includes(plan?.status) ||
-      !checkpointRequired(plan) || !checkpointReady(plan)) return null;
+      !isMajorSeries(plan) || !checkpointReady(plan)) return null;
   const scope = majorScopeStatus(state, plan);
   return scope.ready ? null : scope.missing;
 }
