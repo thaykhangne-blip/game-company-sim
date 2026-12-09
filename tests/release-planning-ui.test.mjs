@@ -359,7 +359,7 @@ test('release package editor lets the studio select a livestream before QA witho
   assert.equal(openReleasePlanEditor(), true);
   assert.match(modal.innerHTML, /release-package-form/);
   assert.match(modal.innerHTML, /Add content to this update/);
-  assert.match(modal.innerHTML, /Name this version/);
+  assert.match(modal.innerHTML, /Update details/);
   assert.match(modal.innerHTML, /<small>Version\s*<\/small>/);
   assert.match(modal.innerHTML, /id="rp-livestream"/);
   assert.doesNotMatch(modal.innerHTML, /id="rp-week"|rp-banner-/);
@@ -477,7 +477,7 @@ test('the package editor warns immediately when a ninth new feature erodes the o
   assert.equal(refreshReleasePlanEditor(),true);
   const after=fields.get('#release-plan-preview').innerHTML;
   assert.match(after,/data-feature-polish-warning="9"/);
-  assert.match(after,/Integration and testing pressure/);
+  assert.match(after,/Polish -/);
   assert.match(after,/Creation estimate/);
   assert.match(after,/scope penalty/);
   const reduced=Number(after.match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
