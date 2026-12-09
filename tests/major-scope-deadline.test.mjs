@@ -70,29 +70,26 @@ test('2.x major update stays paused until every planned requirement is packaged'
   assert.equal(before.majorScope.required,true);
   assert.deepEqual(before.majorScope.missing.map(rule=>[rule.key,rule.count,rule.minimum,rule.tab]),
     [['limitedCharacters',1,2,'roster']]);
-  assert.equal(pendingDecision(state),null,'production in progress must not freeze time');
+  assert.equal(pendingDecision(state)?.kind,'major-package',
+    'all planned items must be packaged before time can run, even with work in progress');
   assert.equal(liveAttentionTabs(state).roster,undefined);
   const oldSetInterval=globalThis.setInterval,oldClearInterval=globalThis.clearInterval;
-  const timers=[],cleared=[];
+  const timers=[];
   globalThis.setInterval=(callback,delay)=>{const timer={callback,delay};timers.push(timer);return timer;};
-  globalThis.clearInterval=timer=>{if(timer)cleared.push(timer);};
+  globalThis.clearInterval=()=>{};
   try {
-    assert.equal(setSpeed(1),true);
-    tick();
-    assert.equal(state.d,77);
-    assert.equal(state.jobs['u:13'].releaseReady,true);
-    assert.equal(runtime.speed,0,'the clock stops immediately after the final job');
+    assert.equal(setSpeed(1),false,'incomplete package cannot start 1x');
+    assert.equal(setSpeed(2),false,'incomplete package cannot start 3x');
+    assert.equal(runtime.speed,0);
     assert.equal(runtime.timer,null);
-    assert.ok(cleared.includes(timers[0]));
+    assert.equal(state.d,76,'time has not advanced');
+    assert.equal(timers.length,0,'no timer is created while content is missing');
+    assert.equal(releaseReadiness(state,plan).contentReady,false);
     const decision=pendingDecision(state);
     assert.equal(decision.kind,'major-package');
     assert.equal(decision.area,'releases');
     assert.match(decision.message,/Limited characters 1\/2/);
     assert.match(decision.message,/Edit package to resume time/);
-    assert.equal(releaseReadiness(state,plan).contentReady,false);
-    assert.equal(setSpeed(1),false);
-    assert.equal(setSpeed(2),false);
-    assert.equal(state.d,77);
     assert.ok(liveAttentionTabs(state).roster.some(note=>/Limited characters 1\/2/.test(note)));
     assert.equal(liveProjectReadiness(state).tiles.find(tile=>tile.id==='roster').scopeMissing.length,1);
     const rings=liveProjectDashboard(state);
@@ -100,8 +97,11 @@ test('2.x major update stays paused until every planned requirement is packaged'
     const screen=liveScreen();
     assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     assert.match(screen,/data-major-requirements="true"/);
+    assert.match(screen,/data-major-package-gate="/);
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
     assert.match(fields.get('#hint').innerHTML,/Time paused: Add all planned content/);
+    state.jobs['u:13'].prog=state.jobs['u:13'].need;
+    assert.equal(completeReleaseContent(state,'u:13',state.jobs['u:13']),true);
     const missingKey=heldRoster(state,2,'5c','limited');
     const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
     assert.equal(updated.ok,true,updated.error);
