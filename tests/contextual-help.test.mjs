@@ -19,7 +19,7 @@ test('the obsolete question-mark tooltip system is fully removed', () => {
 test('only decision-critical guidance remains visible', () => {
   assert.match(source('roster.js'), /More detail raises appeal, cost, and workload/);
   assert.match(source('roster.js'), /More appeal, cost, and development time/);
-  assert.match(source('staff-ui.js'), /Training temporarily halves employee output/);
+  assert.match(source('staff-ui.js'), /Training temporarily reduces an employee’s availability/);
   assert.match(source('design-plan-ui.js'), /Applies to all unfinished stages/);
   assert.match(source('release-planning-ui.js'), /Publishes once release requirements are met/);
   assert.match(source('updates-ui.js'), /Outfits and weapon looks require released roster members/);
