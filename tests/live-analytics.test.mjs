@@ -212,7 +212,7 @@ test('real live daily simulation populates analytics and refreshes Finance Analy
 
 test('dashboard empty states, trend explanations, and 64-version retention stay bounded',t=>{
   const {state}=gameFixture(t,2);
-  assert.match(financeAnalytics(state),/No version observations yet/);
+  assert.match(financeAnalytics(state),/Release an update to start tracking its performance/);
   assert.match(playerFunnel(state),/No player spending days tracked/);
   assert.match(bannerEconomics(state),/No banners yet/);
   state.ph=3;
