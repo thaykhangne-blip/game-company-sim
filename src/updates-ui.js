@@ -179,7 +179,7 @@ function updatePipeline(update) {
         '+' + (RELEASE_REWARDS[update.type] || 0) + ' RP when the complete pipeline ships.') + '</p>' +
       bars(pipeline.prog, pipeline.need, 'update:' + update.id) + (update.done ? '<details><summary>Production history</summary>' : '') +
       stageView(pipeline, 'update:' + update.id) + (update.done ? '</details>' : '') :
-      '<p class="mu">' + (update.done ? 'Earlier production details aren't available.' :
+      '<p class="mu">' + (update.done ? 'Earlier production details are not available.' :
         'No active work on this update.') + '</p>') + '</section>';
 }
 
