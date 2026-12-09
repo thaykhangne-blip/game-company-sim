@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.9-7658ed)
+![Version](https://img.shields.io/badge/version-v0.12.0-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.9** |
+| **Application version** | **v0.12.0** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.9).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.12.0).
 
 ## Features
 
@@ -44,6 +44,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **End-game Operations:** spend 55 RP after Events research to unlock seasonal boss, wave, theater, and ascent challenges. Each release can optionally commission a rotation with adjustable HP, scoring goals, affixes, squads, roster constraints and reward tiers. Predict player clear rates and feedback, with difficulty affecting long-term satisfaction. Skipped versions retain the current rotation.
 - **In-game shop:** discount original Development packs after launch; create and edit new Live packs containing currency, upgrade items, bonus tickets, outfit vouchers, and released characters or weapons. Extras go to simulated players only when a pack is purchased.
 - **Bug fixing and deadlines:** Reported issues use the same Live Operations production speed as other work. Urgent bugs get higher engineering priority as release week approaches. Existing QA and automatic delay penalties still apply if a release is overloaded.
+- **Simulation refinement:** Running too many marketing campaigns in 12 weeks reduces their impact. Heavy promotion of a poorly received game weakens paid demand and increases churn; successful high-quality launches keep marketing's benefits. **Live Operations → Overview → Studio check-in** now shows recent recorded profit, player movement, public hype, expense-only cash reserves and practical next steps. No free sales or changes to saved-game structures.
 - **Live-service sustainability:** mature audience saturation, upkeep, and market competition prevent a few good releases from guaranteeing endless growth. **v0.11.4** measures release fatigue from the last 24 in-game weeks rather than all releases ever shipped; regular high-quality updates remain sustainable, while recurring shallow patches cannot indefinitely reset the six-week satisfaction grace. A substantial update (at least three distinct content items, or a legacy feature/story chapter release) earns the full grace; minor hotfixes still publish and briefly reduce staleness. Shop value, affordable packs, short-term promotion appeal and excessive discounting affect future player spending. Live Overview and Finance Analytics explain the drivers. A fictional **22% blended digital distribution/payment-processing fee** is booked once per week against actual gross game sales and paid gacha purchases; it is **not a real platform contract**, does not reduce reported gross sales, and never retroactively charges unknown historical income. Meaningful content and responsible costs are rewarded.
 - **Advanced Live Analytics:** Finance → Analytics compares each published version’s modeled daily audience survival, average satisfaction, average daily revenue and audience growth. See weighted daily player engagement/purchases, earned-versus-paid pull equivalents, and banner paid sales versus their recorded setup fee. Model-driven explanations call out content fatigue, audience saturation and unresolved bugs. Tracking started with v0.11.3 for existing saves; older days and missing banner setup fees are never reconstructed. Daily survival is **not** a real-player returning-cohort measure, and banner contribution excludes content development, marketing, payroll and other indirect costs.
 - **Manage the business:** track funds, sales, player satisfaction, market competition, simulated social posts, reviews, and finance reports.
@@ -83,6 +84,10 @@ Use **Node.js 22+** for the test commands; the browser test requires Chrome/Chro
 ## In-game writing style
 
 Keep instructions short and player-focused: **what to do**, **where to do it**, and **what changes**. Show important limits, costs and consequences, but skip internal simulation jargon and repeated rules. Use clear labels such as "Choose content" instead of "Approve checkpoints". Reserve detailed figures for optional reports.
+
+## Core-simulation testing
+
+The multi-year strategy suite now compares balanced updates, shallow updates, no updates, excess hiring, overpriced packs, steady marketing, expensive always-on campaigns and heavy advertising of a low-quality game. Tests check real wallet-funded receipts, cash outlays, player churn, marketing fatigue, Finance reporting and save compatibility. Simulated campaigns in the test harness are already completed releases; real production, QA, time-pause and deadline gates are tested separately.
 
 ## Marketing inspiration
 
