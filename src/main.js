@@ -1,4 +1,5 @@
 import { runtime, init } from './state.js';
+import { finishLoadingScreen } from './loading-screen.js';
 import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
 import { configureDesignPlan, refreshDesignPlan, applyDesignPlanStrategy, consultDesignPlanAdvisor } from './design-plan-ui.js';
@@ -170,3 +171,4 @@ document.addEventListener?.('visibilitychange', () => {
   if (document.hidden) save();
 });
 R();hud();
+finishLoadingScreen();
