@@ -1,0 +1,74 @@
+/* Unscheduled banner commissions live outside state.bans until placed on the
+ * calendar. This preserves the legacy save validator, launch requirement,
+ * overlap rules, and actual banner revenue simulation. */
+import { RO, C } from './config.js';
+import { BANNER_TYPES, bannerPlanningStatus, saveBanner } from './banners.js';
+import { pendingReleasePlan } from './release-planning.js';
+
+const positive = value => Number.isSafeInteger(value) && value > 0;
+const planScope = state => state?.ph === 2 ? 0 : pendingReleasePlan(state)?.id ?? null;
+const kindOf = kind => BANNER_TYPES.find(type => type.id === kind);
+const allDrafts = state => Array.isArray(state?.ui?.bannerDrafts) ? state.ui.bannerDrafts : [];
+const draftError = error => ({ok:false,error});
+
+export function bannerDrafts(state) {
+  const scope = planScope(state);
+  return scope == null ? [] : allDrafts(state).filter(draft => draft?.planId === scope);
+}
+
+export function createBannerDraft(state, input) {
+  const planning = bannerPlanningStatus(state);
+  if (!planning.editable) return draftError(planning.reason);
+  if (!input || typeof input !== 'object') return draftError('Choose banner settings.');
+  const type = kindOf(input.kind), name = typeof input.name === 'string' ? input.name.trim() : '';
+  if (!type || !name || name.length > 60) return draftError('Enter a banner type and name of up to 60 characters.');
+  const pool = input.pool;
+  if (!Array.isArray(pool) || !pool.length || pool.length > 100 ||
+      pool.some(id => !positive(id)) || new Set(pool).size !== pool.length ||
+      (!type.multiMember && pool.length !== 1)) return draftError('Choose an eligible roster pool without duplicates.');
+  if (pool.some(id => {
+    const item = (state.items || []).find(item => item.id === id);
+    return !item || !item.done || !Object.hasOwn(RO,item.t) ||
+      (type.itemKind !== 'any' && item.t[1] !== (type.itemKind === 'weapon' ? 'w' : 'c'));
+  })) return draftError('All banner members must be completed and match the banner type.');
+  if (!type.persistent && (!positive(input.w) || input.w < type.minWeeks || input.w > type.maxWeeks))
+    return draftError('Choose a duration from 1 to 12 weeks.');
+  if (!(Number.isFinite(state.gacha?.rate) && state.gacha.rate > 0 && state.gacha.rate <= 100))
+    return draftError('Configure a valid gacha rate first.');
+  if (state.cash < C.bannerCost) return draftError('The studio cannot afford this banner.');
+  if (bannerDrafts(state).length >= 24) return draftError('Schedule or remove an existing banner before creating more.');
+  state.ui ||= {};
+  const nextId = Math.max(0, state.ui.bannerDraftSequence || 0,
+    ...allDrafts(state).map(draft => positive(draft.id) ? draft.id : 0)) + 1;
+  const draft = {id:nextId,planId:planScope(state),kind:type.id,name,pool:pool.slice(),
+    w:type.persistent ? null : input.w,rerun:input.rerun === true};
+  state.ui.bannerDraftSequence = nextId;
+  state.ui.bannerDrafts ||= [];
+  state.ui.bannerDrafts.push(draft);
+  return {ok:true,draft,cost:0};
+}
+
+export function removeBannerDraft(state, id) {
+  const planning = bannerPlanningStatus(state);
+  if (!planning.editable) return draftError(planning.reason);
+  const draft = bannerDrafts(state).find(draft => draft.id === id);
+  if (!draft) return draftError('This draft is no longer available.');
+  state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
+  return {ok:true,draft};
+}
+
+export function scheduleBannerDraft(state, id, week) {
+  const planning = bannerPlanningStatus(state);
+  if (!planning.editable) return draftError(planning.reason);
+  const draft = bannerDrafts(state).find(entry => entry.id === id);
+  if (!draft) return draftError('Choose a banner from the unscheduled list.');
+  if (!positive(week) || week < planning.minWeek)
+    return draftError('Choose a week on or after week ' + planning.minWeek + '.');
+  // saveBanner owns costs, rerun eligibility, same-type overlaps and release
+  // plan associations. A failed placement must leave the draft untouched.
+  const result = saveBanner(state,{kind:draft.kind,name:draft.name,pool:draft.pool,
+    w:draft.w,s:week,rerun:draft.rerun});
+  if (!result.ok) return result;
+  state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
+  return { ...result, draft };
+}

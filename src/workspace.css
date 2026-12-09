@@ -1060,3 +1060,21 @@ html[data-reduced-motion="true"] .grouped-subnav .subnav-chevron{transition:none
 }
 
 .grouped-subnav .subnav-dropdown>summary.on{background:var(--brand);color:#fff}
+
+/* Banner post-production queue, matching the draggable Event calendar. */
+.banner-draft-shelf{margin:12px 0}
+.banner-draft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:9px}
+.banner-draft-card{padding:11px;border-radius:11px;background:var(--pn2);border:1px solid #b8a6ee55;
+  display:flex;flex-direction:column;gap:5px;cursor:grab;min-width:0}
+.banner-draft-card:active{cursor:grabbing}
+.banner-draft-card.is-selected{border-color:var(--g);box-shadow:inset 0 0 0 1px #ffda8177}
+.banner-draft-card strong{font-size:13px;overflow-wrap:anywhere}
+.banner-draft-card small{font-size:11px;color:var(--mu);line-height:1.4}
+.banner-draft-card .workspace-actions{margin-top:auto;gap:4px}
+.banner-draft-card .bt{font-size:11px;padding:6px 9px}
+.banner-timeline-drop{grid-row:1;display:flex;align-items:end;justify-content:center;align-self:stretch;
+  padding:0 4px 8px;color:var(--mu);font-size:11px;border:0;min-width:0;
+  border-left:1px dashed #ffffff24;background:transparent;cursor:pointer}
+.banner-timeline-drop:not(:disabled):hover,.banner-timeline-drop:not(:disabled):focus-visible{
+  background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--tx);outline-offset:-2px}
+.banner-timeline-drop:disabled{color:transparent;cursor:default}
