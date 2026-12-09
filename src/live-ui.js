@@ -14,6 +14,7 @@ import { qualityOverview } from './quality-ui.js';
 import { marketingActivityScreen } from './marketing-activity-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
+import { operatingPulse } from './operating-pulse.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
@@ -147,6 +148,37 @@ function liveOverviewCalendar(state) {
     'Use the Events or Banners tab to plan the current update.</p></section>';
 }
 
+
+function operatingPulseScreen(state) {
+  const pulse = operatingPulse(state);
+  const movement = pulse.players?.net;
+  return '<section class="c live-operations-health" data-simulation-pulse="true">' +
+    '<div class="workspace-header"><div><h3>Studio check-in</h3>' +
+    '<p class="mu">Money, players and what needs attention.</p></div>' +
+    '<span class="research-status">' +
+      (pulse.days >= 7 ? pulse.days + ' recorded days' : 'Gathering data') +
+    '</span></div>' +
+    '<div class="live-stat-grid">' +
+      metric('Net income', pulse.money ? $f(pulse.money.profit) : '—',
+        'Income minus recorded costs; last ' + pulse.days + ' tracked days') +
+      metric('Player movement', movement == null ? '—' :
+        (movement > 0 ? '+' : '') + n(Math.round(movement)),
+        pulse.players ? 'New minus lost since version ' + pulse.players.since : 'Available after live tracking') +
+      metric('Public hype', Math.round(pulse.marketing.score) + '/100',
+        'Fades without Social posts or campaigns') +
+      metric('Cash reserve', pulse.reserveWeeks == null ? '—' : pulse.reserveWeeks + ' weeks',
+        'How long cash covers recent costs if sales stop') +
+    '</div><div class="live-priority-list">' +
+      pulse.signals.map(signal => '<div class="live-alert" data-simulation-signal="' +
+        esc(signal.area) + '"><div><b>' + esc(signal.title) + '</b><p class="mu">' +
+        esc(signal.detail) + '</p></div>' +
+        '<button type="button" class="bt" onclick="' +
+          (signal.area === 'finance' ? "selectTab('finance')" :
+            "selectLiveTab('" + signal.area + "')") + '">' +
+          esc(signal.action) + '</button></div>').join('') +
+    '</div></section>';
+}
+
 function liveOverview(state) {
   const version = currentGameVersion(state), pressure = livePressure(state),
     lifecycle = liveOperationsPressure(state);
@@ -181,6 +213,7 @@ function liveOverview(state) {
         metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
         metric('Distribution fees',$f(weeklyPlatformFees(state)),'22% blended fee on recorded game sales this week') +
       '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
+    operatingPulseScreen(state) +
     liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
     '<p class="mu">Your last 12 weeks.</p></div>' +
