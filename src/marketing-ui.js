@@ -3,11 +3,12 @@ import { esc, $f } from './utils.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign, commitMarketingCampaign, marketingSummary } from './marketing.js';
 import { R, hud } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
+import { marketingActivityScreen } from './marketing-activity-ui.js';
 
 const count = value => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
 
-function marketingScreen() {
+function launchMarketingScreen() {
   const state = runtime.S;
   if (!state?.g) return '';
   const saved = marketingSummary(state);
@@ -50,4 +51,9 @@ function selectMarketingCampaign(id) {
   return result.ok;
 }
 
-export { marketingScreen, selectMarketingCampaign };
+function marketingScreen() {
+  // Campaign activities are available throughout development; the optional
+  // one-time launch campaign stays in Post-production to preserve old saves.
+  return marketingActivityScreen() + launchMarketingScreen();
+}
+export { marketingScreen, launchMarketingScreen, selectMarketingCampaign };
