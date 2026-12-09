@@ -1552,6 +1552,27 @@ try {
   assert.ok(await evaluate('!!document.querySelector(".store-review-grid .empty-state")'),
     'App Store retains its unrated message');
 
+  // Real browser interaction: launch marketing in Live Operations on mobile.
+  const marketingInteraction = await evaluate(`(() => {
+    window.runtime.S.ph = 3;
+    window.runtime.S.cash = Math.max(window.runtime.S.cash, 10000);
+    window.selectLiveTab('marketing');
+    const screen = document.querySelector('[data-marketing-hype="true"]');
+    const card = document.querySelector('[data-marketing-activity="dev-diary"]');
+    const before = window.runtime.S.cash, hype = window.runtime.S.socialPublicity.hype;
+    card?.querySelector('button')?.click();
+    return {hasScreen: !!screen, hasCard: !!card,
+      spent: before - window.runtime.S.cash,
+      increasedHype: window.runtime.S.socialPublicity.hype > hype,
+      active: window.runtime.S.marketingActivities?.history?.length,
+      refreshed: !!document.querySelector('.marketing-active-campaigns'),
+      overflow: document.documentElement.scrollWidth > innerWidth + 2};
+  })()`);
+  assert.deepEqual(marketingInteraction,{
+    hasScreen:true,hasCard:true,spent:5000,increasedHype:true,
+    active:1,refreshed:true,overflow:false
+  },'Live Marketing can launch a paid campaign and fit a mobile viewport');
+
   // Confirmed reset must persist a fresh title screen; the saved game must
   // still be importable afterward through the actual Settings controls.
   await evaluate('window.selectTab("settings")');
