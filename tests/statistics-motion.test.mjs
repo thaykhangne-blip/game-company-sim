@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseStatistic, formatStatistic, countEase, startStatisticAnimations } from '../src/statistics-motion.js';
+
+const file = name => readFileSync(new URL('../'+name, import.meta.url), 'utf8');
+
+test('Count-up parses compact currency, signed financial values, percentages and RP', () => {
+  assert.deepEqual(parseStatistic('$2.50M'), {
+    value:2.5,prefix:'$',suffix:'M',decimals:2,formatted:'$2.50M'
+  });
+  assert.equal(formatStatistic(parseStatistic('−$1.25K'), 0.5),'−$0.50K');
+  assert.equal(formatStatistic(parseStatistic('+ $1,234'), 1234),'+ $1,234');
+  assert.equal(formatStatistic(parseStatistic('87%'), 34),'34%');
+  assert.equal(formatStatistic(parseStatistic('125 RP'), 12),'12 RP');
+  assert.equal(parseStatistic('Week 125, day 2'),null);
+  assert.equal(parseStatistic('v1.2.0'),null);
+  assert.equal(parseStatistic('Level 5'),null);
+});
+
+test('Easing is increasing, bounded and completes exactly at 1', () => {
+  assert.equal(countEase(-1),0);
+  assert.equal(countEase(0),0);
+  assert.ok(countEase(.5)> .5);
+  assert.equal(countEase(1),1);
+  assert.equal(countEase(9),1);
+});
+
+test('Statistic overlays leave real text unchanged and respect accessibility settings', () => {
+  const css=file('src/statistics-motion.css');
+  const js=file('src/statistics-motion.js');
+  const html=file('index.html');
+  const main=file('src/main.js');
+  assert.match(css,/data-stat-display/);
+  assert.match(css,/tabular-nums/);
+  assert.match(css,/prefers-reduced-motion/);
+  assert.match(css,/data-reduced-motion/);
+  assert.match(js,/MutationObserver/);
+  assert.doesNotMatch(js,/element\.textContent\s*=/);
+  assert.match(main,/startStatisticAnimations\(\)/);
+  assert.ok(html.indexOf('src/statistics-motion.css')>html.indexOf('src/scrollbars.css'));
+  assert.equal(typeof startStatisticAnimations(), 'function');
+});
