@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Latest maintenance
 
+| **UI update — iOS-inspired glass** | A presentation-only glassmorphism theme adds frosted translucent cards, a unified glass HUD and nav, softer layered background depth, beveled controls, frosted dialogs and advisor chat, with reduced-transparency and mobile fallbacks. Original game mechanics, saved data, navigation and charts remain intact. |
+
 | Pull request | Shipped change |
 |---|---|
 | **v0.12.1** | Move game autosaves and recovery snapshots to transactional IndexedDB with automatic non-destructive localStorage migration, verified manual saves/imports/resets, and week-136 large-save regression. Marketing campaigns charge at activation but gain hype over their production days with visible progress, preserving legacy already-awarded hype. Display Hype beside Satisfaction, show consistent three-step guides across Live work tabs, and pause 1x/3x for empty Minor/Feature/Major release packages with explicit instructions. |
