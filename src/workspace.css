@@ -1147,3 +1147,18 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .banner-new-planner .banner-type-card p{font-size:12px;line-height:1.4;margin:2px 0 7px}
 .banner-new-planner .banner-type-card>.bt{width:auto;min-height:30px;margin-top:auto;padding:6px 10px;font-size:12px;line-height:1.2;border-radius:8px}
 .banner-new-planner .banner-type-card:hover{background:color-mix(in srgb,var(--brand) 6%,var(--pn));border-color:var(--lane-accent,var(--brand))}
+
+/* Calendar banner cards now own their editing controls. */
+.banner-timeline-lane{min-height:114px}
+.banner-timeline-block{flex-direction:column;align-items:stretch;justify-content:center;gap:5px;cursor:default;overflow:visible}
+.banner-timeline-block .banner-timeline-copy{width:100%;flex:0 1 auto}
+.banner-timeline-block .banner-timeline-portraits{justify-content:flex-start;padding-left:5px}
+.banner-timeline-card-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}
+.banner-timeline-card-action{border:1px solid color-mix(in srgb,var(--lane-accent) 65%,var(--pn2));
+  border-radius:6px;min-height:24px;padding:3px 7px;font:inherit;font-size:10px;line-height:1.1;
+  color:var(--tx);background:var(--pn2);cursor:pointer}
+.banner-timeline-card-action:not(:disabled):hover,.banner-timeline-card-action:focus-visible{
+  border-color:var(--lane-accent);background:color-mix(in srgb,var(--lane-accent) 20%,var(--pn2))}
+.banner-timeline-card-action.is-remove{color:#ffb6b6;border-color:#ff949455}
+.banner-timeline-card-action.is-remove:hover{background:#ff94941a;border-color:#ff9494}
+.banner-timeline-card-action:disabled{opacity:.45;cursor:not-allowed}
