@@ -89,10 +89,10 @@ test('rerun forecasts treat early and overdue reruns differently in paid banner 
   const same = structuredClone(state);
   same.d = 91; // Week 14, rerun starts in Week 13.
   same.bans.push({ id: 3, kind: 'limited', item: 7, pool: [7], s: 13, w: 3, rate: .8, rerun: true, rerunOf: 1 });
-  const actual = runPlayerEconomyDay(same).banners.find(row => row.id === 3);
-  assert.ok(actual?.rerunMultiplier > 1, 'banner timing informs the real purchase simulator');
   const unfeatured = structuredClone(same);
   unfeatured.bans.splice(0, 1);
+  const actual = runPlayerEconomyDay(same).banners.find(row => row.id === 3);
+  assert.ok(actual?.rerunMultiplier > 1, 'banner timing informs the real purchase simulator');
   const firstRun = runPlayerEconomyDay(unfeatured).banners.find(row => row.id === 3);
   assert.ok(firstRun?.attraction < actual.attraction,
     'the timing modifier is applied to player banner attraction');
