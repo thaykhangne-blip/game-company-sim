@@ -1327,9 +1327,12 @@ try {
     'weekly columns should scroll inside the mobile banner calendar');
   assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,
     'the full page must not overflow horizontally when week columns scroll internally');
-  await evaluate('[...document.querySelectorAll("[data-banner-timeline-id]")].find(node => node.dataset.bannerTimelineId === "7").click()');
-  assert.equal(await evaluate('document.querySelector("#banner-current-details").open'), true,
-    'selecting a timeline block reveals full banner details');
+  const inlineControls = await evaluate('(() => { const card = [...document.querySelectorAll("[data-banner-timeline-id]")].find(node => node.dataset.bannerTimelineId === "7");' +
+    'return { found: !!card, edit: !!card?.querySelector(".banner-timeline-card-action"),' +
+    'remove: !!card?.querySelector(".banner-timeline-card-action.is-remove"), details: !!document.querySelector("#banner-current-details") }; })()');
+  assert.equal(inlineControls.found, true);
+  assert.equal(inlineControls.edit, true, 'calendar cards contain direct edit controls');
+  assert.equal(inlineControls.details, false, 'duplicate upcoming details panel is removed');
   await evaluate('document.querySelector(".banner-history > summary").click()');
   assert.equal(await evaluate('document.querySelector(".banner-history").open'), true,
     'finished banners are accessible in expandable history');
