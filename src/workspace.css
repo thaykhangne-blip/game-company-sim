@@ -1054,3 +1054,5 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
   .grouped-subnav .subnav-dropdown:nth-last-child(-n+2) .subnav-dropdown-menu{left:auto;right:0}
   .grouped-subnav .subnav-dropdown>summary small{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+.grouped-subnav .subnav-dropdown>summary.on{background:var(--brand);color:#fff}
