@@ -278,8 +278,13 @@ function live() {
   const churn = runtime.S.mau * .005 * Math.max(.4, 1 + (55 - runtime.S.sat) / 50) *
     pressure.churnMultiplier * endgame.churnMultiplier * lifecycle.churnMultiplier *
     expectations.churnMultiplier;
+  // All discovery channels face the same competitive and audience limits.
+  // Previously marketing bypassed saturation, making constant advertising
+  // overwhelm churn and produce unrealistic runaway growth.
+  const socialDiscovery = liveSocialAcquisition(runtime.S) *
+    pressure.acquisitionMultiplier * lifecycle.acquisitionMultiplier;
   const acquiredPlayers = (organic * (1 + eventAcquisitionBonus(runtime.S)) +
-    liveSocialAcquisition(runtime.S)) * staffEffects(runtime.S).marketingMultiplier;
+    socialDiscovery) * staffEffects(runtime.S).marketingMultiplier;
   runtime.S.mau = Math.max(0, runtime.S.mau + acquiredPlayers - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +
