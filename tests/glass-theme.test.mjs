@@ -6,9 +6,12 @@ const css = readFileSync(new URL('../src/glass.css', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('Glass material loads last and retains all existing game entry resources', () => {
-  const last = html.lastIndexOf('rel="stylesheet"');
-  assert.equal(html.indexOf('src/glass.css', last) >= 0, true,
-    'glass overrides must load after other CSS');
+  const glass = html.indexOf('src/glass.css');
+  const priorStyles = ['src/style.css', 'src/workspace.css', 'src/advisor-chat.css'];
+  assert.ok(glass >= 0 && priorStyles.every(path => html.indexOf(path) >= 0 && html.indexOf(path) < glass),
+    'glass overrides must load after the existing game styles');
+  assert.ok(html.indexOf('src/loading-screen.css') > glass,
+    'isolated startup-screen styles may load after glass without changing the game theme');
   assert.match(html, /src\/main\.js/);
   assert.match(html, /id="main"/);
   assert.match(html, /id="md"/);

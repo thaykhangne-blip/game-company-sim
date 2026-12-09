@@ -21,3 +21,16 @@ test('Startup dismisses loading only after save recovery and first render',()=>{
   assert.match(get('src/loading-screen.js'),/setTimeout\(remove, 650\)/);
   assert.match(get('src/loading-screen.css'),/prefers-reduced-motion:reduce/);
 });
+
+test('Splash controls tolerate minimal document mocks used by engine regression tests', async () => {
+  const { finishLoadingScreen, failLoadingScreen } = await import('../src/loading-screen.js');
+  const originalDocument = globalThis.document;
+  try {
+    globalThis.document = {};
+    assert.doesNotThrow(() => finishLoadingScreen());
+    assert.doesNotThrow(() => failLoadingScreen());
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+});
