@@ -1,13 +1,14 @@
-<script>
+<script lang="ts">
   import { onMount } from 'svelte';
+  import { bootLegacyGame } from '$lib/engine/bootstrap';
 
-  let startupError = $state('');
+  let startupError = $state<string>('');
 
   onMount(() => {
     // The simulation and its DOM-rendering compatibility layer only run after
     // hydration. Never import main.js during server-side rendering/prerender.
     let active = true;
-    import('../../main.js').catch(error => {
+    bootLegacyGame().catch((error: unknown) => {
       console.error('Gacha Tycoon could not initialize', error);
       if (active) startupError = 'The game could not start. Refresh the page to try again; your saved data has not been cleared.';
     });

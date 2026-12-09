@@ -8,7 +8,8 @@
 - [x] Document key runtime risks and acceptance gates in [MIGRATION_AUDIT.md](MIGRATION_AUDIT.md).
 - [x] Create isolated migration branch `feat/sveltekit-migration` and draft PR.
 - [ ] Verify the provisional SvelteKit bootstrap with real installation/build/Node/Chromium tests.
-- [ ] Finish TypeScript foundation, typed engine adapter and exact GitHub Pages static path support.
+- [x] Add initial TypeScript configuration, typed browser bootstrap/contracts, GitHub Pages base path and gated Pages workflow (verification pending).
+- [ ] Complete typed engine command/event adapter and verify the production Pages path and static build.
 - [ ] Migrate every workspace UI with parity tests; preserve all previous features.
 - [ ] Verify old saves, new saves, QA/release deadlines and production Pages output end-to-end.
 - [ ] Publish separate preview, then merge/deploy only after required checks.

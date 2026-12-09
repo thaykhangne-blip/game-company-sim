@@ -28,6 +28,8 @@ jobs:
 
       - name: Install SvelteKit dependencies
         run: npm install --no-audit --no-fund
+      - name: Check TypeScript and Svelte components
+        run: npm run check
       - name: Build prerendered SvelteKit application
         run: npm run build
       - name: Run regression tests

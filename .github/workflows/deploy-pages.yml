@@ -1,0 +1,65 @@
+name: Deploy Gacha Tycoon to GitHub Pages
+
+# Deliberately only publish from main. Migration PR branches may build and
+# upload test artifacts, but must not overwrite the live Pages site.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Typecheck
+        run: npm run check
+      - name: Run regression tests
+        run: npm test
+      - name: Build Pages static site
+        env:
+          BASE_PATH: /game-company-sim
+        run: npm run build
+      - name: Verify static output
+        run: |
+          test -f build/index.html
+          test -d build/_app
+          test -f build/.nojekyll
+          if grep -E '(src="/_app/|href="/_app/)' build/index.html; then
+            echo "Found an unprefixed asset path" >&2
+            exit 1
+          fi
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        name: Deploy to Pages
+        uses: actions/deploy-pages@v4
