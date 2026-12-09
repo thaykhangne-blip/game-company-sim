@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { compressJson, decodeJson } from './save-codec.js';
 import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
@@ -40,8 +41,15 @@ const RECOVERY_KEY = 'gachaTycoon080:unreadable';
 // must stop startup/autosave rather than allowing an empty game to overwrite
 // the inaccessible original when storage access returns.
 function readStored(key) {
-  try { return { text: localStorage.getItem(key), failed: false }; }
-  catch { return { text: null, failed: true }; }
+  try {
+    const raw = localStorage.getItem(key);
+    try { return { text: decodeJson(raw), raw, failed: false }; }
+    catch {
+      // An invalid compressed payload is an unreadable save, NOT denied
+      // browser storage. Preserve its exact bytes for manual recovery.
+      return { text: raw, raw, failed: false };
+    }
+  } catch { return { text: null, raw: null, failed: true }; }
 }
 function readSaved(key) { return readStored(key).text; }
 function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
@@ -178,8 +186,9 @@ function save(options = {}) {
   try {
     json = JSON.stringify(runtime.S);
     if (typeof json !== 'string') return false;
+    const packed = compressJson(json);
     const previous = localStorage.getItem(SAVE_KEY);
-    if (previous !== null && previous !== json) {
+    if (previous !== null && previous !== packed) {
       if (runtime.saveProtection || options?.replace === true) {
         // Replacing a save on purpose (backup restore or import) must archive
         // the previous primary before doing anything destructive. Never
@@ -189,7 +198,7 @@ function save(options = {}) {
         // Do not rotate a corrupted primary over the last good backup, or
         // silently "repair" the primary using unrelated in-memory data.
         let valid = false;
-        try { valid = validCoreState(JSON.parse(previous)); } catch {}
+        try { valid = validCoreState(JSON.parse(decodeJson(previous))); } catch {}
         if (!valid) {
           runtime.saveProtection = { kind: 'unreadable' };
           runtime.mem = json;
@@ -201,8 +210,8 @@ function save(options = {}) {
         try { localStorage.setItem(BACKUP_KEY, previous); } catch {}
       }
     }
-    localStorage.setItem(SAVE_KEY, json);
-    if (localStorage.getItem(SAVE_KEY) !== json) throw new Error('Primary save verification failed.');
+    localStorage.setItem(SAVE_KEY, packed);
+    if (localStorage.getItem(SAVE_KEY) !== packed) throw new Error('Primary save verification failed.');
   } catch {
     // Failed explicit import/restore must remain read-only. A subsequent UI
     // render or pagehide may call save() without replace; allowing that write
@@ -231,7 +240,7 @@ function saveResetGame() {
   const oldProtection = runtime.saveProtection;
   let json;
   try {
-    json = JSON.stringify(runtime.S);
+    json = compressJson(JSON.stringify(runtime.S));
     // The old data has been explicitly discarded in the reset confirmation.
     // Clearing first avoids a quota failure when a large old save must be
     // duplicated into both the archive and the new primary save.
@@ -290,7 +299,7 @@ function load(json) {
     if (json !== undefined && typeof json !== 'string') return false;
     const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
-    const state = JSON.parse(text);
+    const state = JSON.parse(decodeJson(text));
     if (!validCoreState(state)) return false;
     normalizeLegacyFields(state);
     migrateGameConcept(state);
