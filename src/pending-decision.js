@@ -40,9 +40,7 @@ function pendingDecision(state) {
     const emptyPackage=plans.find(plan=>['draft','qa','ready'].includes(plan?.status) &&
       checkpointReady(plan) && !hasPackagedScope(plan));
     if(emptyPackage)return {kind:'release-package',area:'releases',
-      message:'Your update '+(emptyPackage.name||'the next update')+
-        ' needs content. Open Edit package and choose what to include.'+
-        ' Time is paused until you choose.'};
+      message:'Choose what to include in Edit package to resume time.'};
     // A major x.0 version may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
