@@ -31,6 +31,13 @@ const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 
+const LIVE_NAV_GROUPS = [
+  ['Overview', ['overview']],
+  ['Release Planner', ['releases']],
+  ['Production', ['bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'endgame']],
+  ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
+];
+
 const LIVE_WORKFLOW_STEPS = Object.freeze({
   releases: ['Create an update', 'Add work in Edit package', 'Finish QA and release'],
   features: ['Choose new features', 'Include in Edit package', 'Develop and test'],
@@ -595,17 +602,33 @@ function liveScreen() {
     state.ui.liveTab : 'overview';
   const attention = liveAttentionTabs(state);
   const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
-  const nav = '<nav class="subnav" aria-label="Live operations sections">' +
-    LIVE_TABS.map(([id, name]) => {
-      const reasons = attention[id] || [], reason = reasons.join(' · ');
-      return '<button type="button" class="bt subnav-button ' +
+  const links = new Map(LIVE_TABS.map(([id, name]) => {
+    const reasons = attention[id] || [], reason = reasons.join(' · ');
+    return [id, { name, reasons,
+      button: '<button type="button" class="bt subnav-button ' +
         (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
         (reason ? 'aria-label="' + esc(name + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-        'onclick="selectLiveTab(\'' + id + '\')">' + esc(name) +
+        'onclick="selectLiveTab(' + String.fromCharCode(39) + id + String.fromCharCode(39) + ')">' + esc(name) +
         (reasons.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
         (id === 'banners' && rerunRequests ?
           '<span class="banner-demand-nav" title="Players are asking for reruns" aria-label="Rerun requests">💬</span>' : '') +
-        '</button>';
+        '</button>' }];
+  }));
+  const nav = '<nav class="subnav grouped-subnav" aria-label="Live operations sections">' +
+    LIVE_NAV_GROUPS.map(([name, ids]) => {
+      if (ids.length === 1) return links.get(ids[0]).button;
+      const active = ids.includes(selected);
+      const warnings = ids.filter(id => links.get(id)?.reasons.length);
+      const current = active ? links.get(selected)?.name : '';
+      return '<details class="subnav-dropdown"' + (active ? ' open' : '') + '>' +
+        '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
+        'aria-label="' + esc(name + (current ? ', ' + current : '') +
+          (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
+        esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
+        (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
+        '<span class="subnav-chevron" aria-hidden="true">⌄</span></summary>' +
+        '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
+        ids.map(id => links.get(id).button).join('') + '</div></details>';
     }).join('') + '</nav>';
   const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
     '' + '</div>' +
