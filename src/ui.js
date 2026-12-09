@@ -521,7 +521,7 @@ function developmentNav() {
           (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
         esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
         (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
-        '<span class="subnav-chevron" aria-hidden="true">⌄</span></summary>' +
+        '<span class="subnav-chevron" aria-hidden="true"></span></summary>' +
         '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
         ids.map(id => links.get(id).button).join('') + '</div></details>';
     }).join('') + '</nav>';
