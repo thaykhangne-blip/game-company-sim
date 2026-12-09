@@ -34,7 +34,7 @@ const metric = (label, value, help = '') => '<div class="live-metric"><span>' + 
   (help ? '<small>' + esc(help) + '</small>' : '') + '</div>';
 function liveAlerts(state) {
   const signals = [], pressure = livePressure(state);
-  if (pressure.overdueDays > 0) signals.push({ label: 'No major update for ' + pressure.daysSinceSubstantial + ' days',
+  if (pressure.overdueDays > 0) signals.push({ label: 'No significant update for ' + pressure.daysSinceSubstantial + ' days',
     detail: 'Players lose interest without fresh content.', route: 'features', priority: 'attention' });
   if (pressure.bugsReported > 0) signals.push({ label: pressure.bugsReported + ' reported issues remain open',
     detail: 'Fix reported bugs and add them to your next update.', route: 'bugfix', priority: 'attention' });
@@ -368,7 +368,7 @@ function eventWorkspace(state) {
     '<div class="workspace-header"><div><h3>Events</h3>' +
     '<p class="mu">' + (prelaunch ?
       state.ph === 2 ? 'Choose dates for your launch events.' :
-      'Create events for your game's launch.' :
+      'Create events for launch.' :
       'Choose an event to create.') +
     '</p></div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
     (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
