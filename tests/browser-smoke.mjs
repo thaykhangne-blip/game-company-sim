@@ -1563,7 +1563,8 @@ try {
     'App Store retains its unrated message');
 
   // Real browser interaction: launch marketing in Live Operations on mobile.
-  const marketingInteraction = await evaluate(`(() => {
+  const marketingInteraction = await evaluate(`(async () => {
+    const { advanceMarketingActivities } = await import('./src/marketing-activities.js');
     window.runtime.S.ph = 3;
     window.runtime.S.cash = Math.max(window.runtime.S.cash, 10000);
     window.selectLiveTab('marketing');
@@ -1571,17 +1572,23 @@ try {
     const card = document.querySelector('[data-marketing-activity="dev-diary"]');
     const before = window.runtime.S.cash, hype = window.runtime.S.socialPublicity.hype;
     card?.querySelector('button')?.click();
+    const instantHype = window.runtime.S.socialPublicity.hype;
+    window.runtime.S.d++;
+    advanceMarketingActivities(window.runtime.S);
+    window.R();
     return {hasScreen: !!screen, hasCard: !!card,
       spent: before - window.runtime.S.cash,
-      increasedHype: window.runtime.S.socialPublicity.hype > hype,
+      instantHype: instantHype === hype,
+      gradualHype: window.runtime.S.socialPublicity.hype > hype,
       active: window.runtime.S.marketingActivities?.history?.length,
+      progress: Number(document.querySelector('.marketing-work-track')?.getAttribute('aria-valuenow')),
       refreshed: !!document.querySelector('.marketing-active-campaigns'),
       overflow: document.documentElement.scrollWidth > innerWidth + 2};
   })()`);
   assert.deepEqual(marketingInteraction,{
-    hasScreen:true,hasCard:true,spent:5000,increasedHype:true,
-    active:1,refreshed:true,overflow:false
-  },'Live Marketing can launch a paid campaign and fit a mobile viewport');
+    hasScreen:true,hasCard:true,spent:5000,instantHype:true,gradualHype:true,
+    active:1,progress:10,refreshed:true,overflow:false
+  },'Live Marketing charges once and gradually builds hype with visible production progress');
 
   // Confirmed reset must persist a fresh title screen; the saved game must
   // still be importable afterward through the actual Settings controls.
