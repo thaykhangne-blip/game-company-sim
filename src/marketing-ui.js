@@ -14,7 +14,7 @@ function marketingScreen() {
   if (saved.committed) {
     const campaign = saved.preset;
     return '<section class="c"><div class="workspace-header"><div><h3>Launch campaign</h3><p class="mu">' +
-      (saved.legacy ? 'This existing campaign retains its original cost and audience contribution.' : 'The selected package and quoted audience contribution are committed.') +
+      (saved.legacy ? 'Your original campaign is unchanged.' : 'Your launch campaign is confirmed.') +
       '</p></div><span class="ok">Committed · locked</span></div><h4>' + esc(campaign?.name || saved.name) + '</h4>' +
       (campaign ? '<p><b>Audience:</b> ' + esc(campaign.audience) + '</p><p><b>Creative:</b> ' + esc(campaign.creative) +
         '</p><p><b>Channel:</b> ' + esc(campaign.channel) + '</p>' : '') +
@@ -22,8 +22,8 @@ function marketingScreen() {
       metric('Committed fit', saved.fit.toFixed(2) + '×') + metric(state.ph === 3 ? 'Launch audience contribution' : 'Additional launch players', count(saved.launchPlayers)) +
       '</div></section>';
   }
-  if (state.ph !== 2) return '<section class="c"><h3>Launch marketing</h3><p class="mu">Campaign selection opens in post-production. Completed game quality, theme and available roster breadth determine each package’s audience fit.</p></section>';
-  return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3><p class="mu">Predefined audience, creative and channel packages. Prices and audience fit are fictional game presets.</p></div></div>' +
+  if (state.ph !== 2) return '<section class="c"><h3>Launch marketing</h3><p class="mu">Choose your launch campaign after production.</p></section>';
+  return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3><p class="mu">Choose a campaign to attract players at launch.</p></div></div>' +
     inlineAdvisor('marketing') +
     (state.ui?.marketingError ? '<p class="bad" role="alert">' + esc(state.ui.marketingError) + '</p>' : '') +
     '<div class="workspace-grid">' +
@@ -33,9 +33,9 @@ function marketingScreen() {
         '<p><b>Creative:</b> ' + esc(campaign.creative) + '</p><p><b>Channel:</b> ' + esc(campaign.channel) + '</p>' +
         '<div class="m">' + metric('Cost', $f(quote.cost)) + metric('Base reach', count(quote.baseReach)) + metric('Fit', quote.fit.toFixed(2) + '×') +
         metric('Additional launch players', count(quote.reach)) + '</div>' +
-        (campaign.id === 'none' ? '<p class="mu">' + esc(quote.reason) + '</p>' : '<p class="mu">Relevant completed quality: ' + quote.quality.toFixed(2) +
-          '/5 · roster coverage: ' + (quote.composition === null ? 'neutral legacy reference' : count(quote.composition * 100) + '%') +
-          ' · theme fit: ' + (quote.genreMatch ? 'matching audience' : 'general audience') + '.</p>') +
+        (campaign.id === 'none' ? '<p class="mu">' + esc(quote.reason) + '</p>' : '<p class="mu">Game quality: ' + quote.quality.toFixed(2) +
+          '/5 · roster coverage: ' + (quote.composition === null ? 'Not available' : count(quote.composition * 100) + '%') +
+          ' · Audience: ' + (quote.genreMatch ? 'matching audience' : 'general audience') + '.</p>') +
         '<button type="button" class="bt' + (affordable ? ' on' : '') + '" onclick="selectMarketingCampaign(\'' + campaign.id + '\')"' +
         (affordable ? '' : ' disabled') + '>Commit ' + esc(campaign.name.toLowerCase()) + ' · ' + $f(quote.cost) + '</button></article>';
     }).join('') + '</div><p class="mu">' + esc(quoteMarketingCampaign(state, 'community').formula) + '</p></section>';
