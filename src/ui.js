@@ -477,32 +477,53 @@ function overviewTasks({ embedded = false } = {}) {
     '' +
     '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
+const DEVELOPMENT_NAV_GROUPS = [
+  ['Overview', ['overview']],
+  ['Game Design', ['gameplay', 'story', 'art', 'audio', 'tech', 'economy']],
+  ['Content', ['roster', 'events', 'banners']],
+  ['Audience', ['comm', 'marketing']],
+  ['Release', ['qa', 'updates']]
+];
 function developmentNav() {
-  const ui = normalizeNavigation();
-  const pending = pendingDesignTabs(runtime.S);
+  const ui = normalizeNavigation(), pending = pendingDesignTabs(runtime.S);
   if (runtime.S.ph === 3) return '';
   const launchWarning = launchRosterNeedsAttention(runtime.S);
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
   const launchAttention = postProductionAttention(runtime.S);
-  return '<nav class="subnav development-subnav" aria-label="Development areas">' +
-    DEVELOPMENT_TABS.map(([key, label]) => {
-      const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
-      const standardWarning = key === 'banners' && bannerWarning;
-      const launchReason = launchAttention[key] || '';
-      const reason = [
-        designCount ? designCount + ' design approval(s) required' : '',
-        rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-        standardWarning ? 'Standard launch banner required: ' + bannerSummary : '',
-        launchReason && !(rosterWarning || standardWarning) ? launchReason : ''
-      ].filter(Boolean).join(' · ');
-      return '<button class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') + '" ' +
-        (ui.devTab === key ? 'aria-current="page" ' : '') +
-        (reason ? 'aria-label="' + esc(label + ': ' + reason) +
-          '" title="' + esc(reason) + '" ' : '') +
-        'onclick="selectDevelopmentTab(\'' + key + '\')">' +
-        label + pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
+  const links = new Map(DEVELOPMENT_TABS.map(([key, label]) => {
+    const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
+    const standardWarning = key === 'banners' && bannerWarning;
+    const launchReason = launchAttention[key] || '';
+    const reason = [
+      designCount ? designCount + ' design approval(s) required' : '',
+      rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
+      standardWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+      launchReason && !(rosterWarning || standardWarning) ? launchReason : ''
+    ].filter(Boolean).join(' · ');
+    const button = '<button type="button" class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') +
+      '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
+      (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
+      'onclick="selectDevelopmentTab(\\'' + key + '\\')">' + esc(label) +
+      pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
+    return [key, { button, label, reason }];
+  }));
+  return '<nav class="subnav grouped-subnav development-subnav" aria-label="Development areas">' +
+    DEVELOPMENT_NAV_GROUPS.map(([name, ids]) => {
+      if (ids.length === 1) return links.get(ids[0]).button;
+      const active = ids.includes(ui.devTab);
+      const warnings = ids.filter(id => links.get(id)?.reason);
+      const current = active ? links.get(ui.devTab)?.label : '';
+      return '<details class="subnav-dropdown"' + (active ? ' open' : '') + '>' +
+        '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
+        'aria-label="' + esc(name + (current ? ', ' + current : '') +
+          (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
+        esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
+        (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
+        '<span class="subnav-chevron" aria-hidden="true">⌄</span></summary>' +
+        '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
+        ids.map(id => links.get(id).button).join('') + '</div></details>';
     }).join('') + '</nav>';
 }
 function developmentSummary() {
