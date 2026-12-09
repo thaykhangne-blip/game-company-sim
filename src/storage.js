@@ -61,8 +61,9 @@ function readSaved(key) {
 }
 function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
 function storedSaveText(kind = 'current') {
-  return readSaved(kind === 'backup' ? BACKUP_KEY :
+  const raw = readSaved(kind === 'backup' ? BACKUP_KEY :
     kind === 'unreadable' ? RECOVERY_KEY : SAVE_KEY);
+  try { return decodeJson(raw); } catch { return raw; }
 }
 function recoveryStatus() {
   return runtime.saveProtection?.kind || null;
@@ -202,6 +203,9 @@ function queueIndexedDBSave(options = {}, reset = false) {
     runtime.saveProtection ||= { kind: 'storage' };
     return null;
   }
+  if (!reset && !options.replace && runtime.lastQueuedSave === json &&
+      runtime.indexedDBSaveQueue) return runtime.indexedDBSaveQueue;
+  runtime.lastQueuedSave = json;
   const task = (runtime.indexedDBSaveQueue || Promise.resolve(true)).then(async () => {
     if (runtime.saveProtection && !options.replace && !reset) return false;
     const result = await commitSnapshot(json, {
@@ -214,6 +218,14 @@ function queueIndexedDBSave(options = {}, reset = false) {
       else cache.previous = result.previous;
     }
     cache.current = json;
+    if (reset) {
+      // A confirmed reset must not resurrect the old localStorage save if
+      // the browser later clears IndexedDB independently.
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(BACKUP_KEY);
+      } catch {}
+    }
     runtime.mem = null;
     runtime.saveProtection = null;
     return true;
@@ -349,6 +361,7 @@ async function startupLoadIndexedDB() {
     }
     runtime.indexedDBSnapshots = snapshots;
     runtime.indexedDBSaveQueue = Promise.resolve(true);
+    runtime.lastQueuedSave = null;
     runtime.storageMode = 'indexeddb';
     if (snapshots.current != null && load(snapshots.current)) return true;
     if (snapshots.previous != null && load(snapshots.previous)) {
