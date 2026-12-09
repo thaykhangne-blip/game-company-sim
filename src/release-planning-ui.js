@@ -457,9 +457,7 @@ function refreshReleasePlanEditor(token) {
     polish.featureCount + ' · Aim for ' + polish.featureThreshold + ' or fewer.' +
     (polish.atFeatureThreshold ? ' One more will lower Polish.' : '') + '</p>' +
     packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
-    '<p class="' + (qaReset ? 'bad' : 'mu') + '">' + (qaReset ?
-      'Changing content means repeating QA and release setup.' :
-      'QA unchanged.') + '</p>';
+    (qaReset ? '<p class="bad">Changes mean repeating QA and release setup.</p>' : '');
   modalError('');
   return true;
 }
