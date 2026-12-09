@@ -96,12 +96,37 @@ function hypeDemandMultiplier(state) {
   // Even a full 100-point campaign cannot replace compelling game content.
   return round(1 + .18 * marketingHype(state) / MAX_HYPE);
 }
+// A rolling twelve-week window discourages permanent hype from endless paid
+// campaigns. This is derived from saved campaign history, not a new penalty
+// that gets applied each time the screen renders.
+const FATIGUE_WINDOW_DAYS = 84;
+function marketingFatigue(state) {
+  const day = integer(state?.d) ? state.d : 0;
+  const recent = (state?.marketingActivities?.history || []).filter(entry =>
+    integer(entry?.day) && entry.day <= day && entry.day > day - FATIGUE_WINDOW_DAYS);
+  const counts = new Map();
+  for (const entry of recent) counts.set(entry.type, (counts.get(entry.type) || 0) + 1);
+  const repeats = [...counts.values()].reduce((sum, count) => sum + Math.max(0, count - 2), 0);
+  return round(clamp(Math.max(0, recent.length - 5) * .055 + repeats * .035, 0, .42));
+}
+// A heavily promoted game with poor player satisfaction raises expectations
+// it cannot meet. High-quality games retain the upside of effective marketing.
+function marketingExpectationRisk(state) {
+  if (state?.ph !== 3) return { risk: 0, churnMultiplier: 1, paidDemandMultiplier: 1, satisfactionPenalty: 0 };
+  const hype = clamp(marketingHype(state), 0, MAX_HYPE);
+  const satisfaction = clamp(finite(state?.sat) ? state.sat : 60, 0, 100);
+  const mismatch = clamp((hype - 55) / 45, 0, 1) * clamp((60 - satisfaction) / 35, 0, 1);
+  const risk = round(clamp(mismatch, 0, 1));
+  return { risk, churnMultiplier: round(1 + .18 * risk),
+    paidDemandMultiplier: round(1 - .17 * risk), satisfactionPenalty: round(3 * risk) };
+}
 function marketingActivitiesStatus(state) {
   const data = state?.marketingActivities || initialMarketingActivities();
   const day = integer(state?.d) ? state.d : 0;
   const active = data.history.filter(entry => entry.endDay > day);
   const mostRecent = data.history.at(0);
-  return { score: round(marketingHype(state)), active, history: data.history,
+  return { score: round(marketingHype(state)), fatigue: marketingFatigue(state),
+    expectations: marketingExpectationRisk(state), active, history: data.history,
     lastActivityDay: Math.max(state?.socialPublicity?.lastPostDay ?? -1, mostRecent?.day ?? -1),
     freeSlots: Math.max(0, MAX_SIMULTANEOUS - active.length),
     upcomingEndDay: active.length ? Math.min(...active.map(entry => entry.endDay)) : null,
@@ -124,8 +149,10 @@ function quoteMarketingActivity(state, id) {
     return { ok: false, error: 'Not enough funds for this campaign.' };
   const score = marketingHype(state);
   // Diminishing publicity above 60; high spend cannot guarantee a win.
-  const gain = round(Math.min(MAX_HYPE - score, activity.gain * (1 - .5 * score / MAX_HYPE)));
-  return { ok: true, activity, cost: activity.cost, gain, days: activity.days,
+  const fatigue = marketingFatigue(state);
+  const gain = round(Math.min(MAX_HYPE - score,
+    activity.gain * (1 - .5 * score / MAX_HYPE) * (1 - .7 * fatigue)));
+  return { ok: true, activity, cost: activity.cost, gain, fatigue, days: activity.days,
     endDay: day + activity.days };
 }
 function startMarketingActivity(state, id) {
@@ -154,7 +181,8 @@ function advanceMarketingActivities(state) {
     if (active.length) {
       const daily = active.reduce((sum, entry) => sum + activityFor(entry.type).daily, 0);
       publicity.hype = round(clamp(marketingHype(state) +
-        daily * (1 - marketingHype(state) / MAX_HYPE), 0, MAX_HYPE));
+        daily * (1 - marketingHype(state) / MAX_HYPE) *
+        (1 - .5 * marketingFatigue({ ...state, d: day })), 0, MAX_HYPE));
     }
   }
   data.lastDay = state.d;
@@ -162,4 +190,5 @@ function advanceMarketingActivities(state) {
 }
 export { MARKETING_TYPES, MARKETING_ACTIVITIES, initialMarketingActivities,
   validMarketingActivities, migrateMarketingActivities, marketingHype, hypeDemandMultiplier,
-  marketingActivitiesStatus, quoteMarketingActivity, startMarketingActivity, advanceMarketingActivities };
+  marketingActivitiesStatus, marketingFatigue, marketingExpectationRisk,
+  quoteMarketingActivity, startMarketingActivity, advanceMarketingActivities };
