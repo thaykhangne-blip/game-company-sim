@@ -1268,7 +1268,7 @@ try {
     's.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
   await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
     'weekly banner timeline on mobile');
-  assert.equal(await evaluate('!!document.querySelector(".banner-pool-chips .character-banner-tier.is-special")'),
+  assert.equal(await evaluate('!!document.querySelector(".banner-timeline-block .character-banner-tier.is-special")'),
     true, 'banner cards visibly identify Special characters in a real browser');
   await evaluate('window.selectFinanceTab("live")');
   const financeFeaturedNames = await evaluate('({' +
