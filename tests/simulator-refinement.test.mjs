@@ -10,6 +10,7 @@ import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 import { live } from '../src/simulation.js';
 import { liveSocialAcquisition } from '../src/social-publicity.js';
+import { marketingActivityScreen } from '../src/marketing-activity-ui.js';
 
 test('fresh marketing remains effective but campaign repetition reduces future hype', t => {
   const { state } = gameFixture(t, 3);
@@ -30,6 +31,7 @@ test('fresh marketing remains effective but campaign repetition reduces future h
   assert.ok(marketingFatigue(state) <= .42);
   assert.ok(repeated.gain < fresh.gain, 'repeated ads provide less extra hype');
   assert.equal(marketingActivitiesStatus(state).fatigue, marketingFatigue(state));
+  assert.match(marketingActivityScreen(state), /Repeated ads have less impact/);
   state.d += 90;
   assert.equal(marketingFatigue(state), 0, 'campaign fatigue expires naturally');
   assert.equal(quoteMarketingActivity(state, 'press-preview').gain, fresh.gain);
@@ -39,6 +41,7 @@ test('hype expectation risk exists only for unhappy, overpromoted live games', t
   const { state } = gameFixture(t, 3);
   state.sat = 38; state.socialPublicity.hype = 90;
   const risk = marketingExpectationRisk(state);
+  assert.match(marketingActivityScreen(state), /Players expect more from your game/);
   assert.ok(risk.risk > 0);
   assert.ok(risk.churnMultiplier > 1 && risk.churnMultiplier <= 1.18);
   assert.ok(risk.paidDemandMultiplier < 1 && risk.paidDemandMultiplier >= .83);
