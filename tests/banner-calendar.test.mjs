@@ -149,33 +149,29 @@ test('an empty live schedule keeps four labeled lanes and expandable history wit
   assert.match(html, /Past banner history/);
 });
 
-test('Banner Studio leads the page and lineup metrics and creation are separate sections', t => {
+test('Banner Studio opens directly into creation without setup or lineup overview', t => {
   const { state } = gameFixture(t, 2);
   state.lw = 4;
   const check = html => {
     const studio = html.indexOf('<header id="banner-studio"');
-    const lineup = html.indexOf('<section class="c banner-lineup-panel">');
-    const lineupEnd = html.indexOf('</section>', lineup);
-    const planner = html.indexOf('<section id="banner-create" class="c banner-new-planner"');
-    const plannerEnd = html.indexOf('</section>', planner);
+    const creation = html.indexOf('<section id="banner-create" class="c banner-new-planner"');
     const queue = html.indexOf('id="banner-queue"');
     const calendar = html.indexOf('class="c banner-calendar"');
     const history = html.indexOf('class="c banner-history"');
-    assert.ok(studio >= 0 && studio < lineup, 'Banner Studio appears before all content cards');
-    assert.ok(lineup > studio && lineupEnd < planner, 'Banner lineup metrics have their own card');
-    assert.ok(planner > lineupEnd && plannerEnd < queue, 'Banner creation is a separate card before the queue');
-    assert.ok(calendar > queue && history > calendar, 'the queue, calendar and history preserve their order');
-    assert.match(html, /<h2>Banner lineup<\/h2>/);
+    assert.ok(studio >= 0 && studio < creation);
+    assert.ok(creation > studio && queue > creation && calendar > queue && history > calendar);
+    assert.doesNotMatch(html, /class="c banner-lineup-panel"|class="c release-banner-checklist"/);
+    assert.doesNotMatch(html, /Release #\d+ · Banner setup|<h2>Banner lineup<\/h2>/);
     assert.match(html, /<h3>1\. Create a banner<\/h3>/);
-    assert.equal((html.slice(planner,queue).match(/onclick="openBannerDraftEditor\(/g) || []).length,
-      state.ph === 3 ? 5 : 4, 'creation offers every banner type');
-    assert.match(html, /WEEK /, 'the calendar stays available');
+    assert.equal((html.slice(creation, queue).match(/onclick="openBannerDraftEditor\(/g) || []).length,
+      state.ph === 3 ? 5 : 4);
+    assert.match(html, /WEEK /);
   };
-  const before = JSON.stringify(state);
+  const snapshot = JSON.stringify(state);
   check(bannerScreen());
-  assert.equal(JSON.stringify(state), before);
+  assert.equal(JSON.stringify(state), snapshot);
   state.ph = 3;
-  const liveBefore = JSON.stringify(state);
+  const liveSnapshot = JSON.stringify(state);
   check(bannerScreen());
-  assert.equal(JSON.stringify(state), liveBefore);
+  assert.equal(JSON.stringify(state), liveSnapshot);
 });
