@@ -67,7 +67,7 @@ test('the entire planned major package is required before the clock can start', 
   assert.equal(confirmMajorCheckpointPlan(state, plan.id).ok, true);
   const decision = pendingDecision(state);
   assert.equal(decision.kind, 'major-package');
-  assert.match(decision.message, /Features 0\/8/);
+  assert.match(decision.message, /New features 0\/8/);
   assert.match(decision.message, /Edit package/);
   assert.match(releasePlannerScreen(), /data-major-package-gate/);
 });
