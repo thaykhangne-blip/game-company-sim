@@ -129,15 +129,16 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
         const typeName = banner.name || type.name;
         const range = type.persistent ? 'Permanent from week ' + banner.s :
           'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
-        return '<button type="button" class="banner-timeline-block' +
+        const canChange = canEdit(state, banner, scheduling);
+        const canRemove = scheduling.editable && status === 'scheduled';
+        return '<div class="banner-timeline-block' +
           (status === 'active' ? ' is-live' : '') +
           (entry.continuesBefore ? ' continues-before' : '') +
           (entry.continuesAfter ? ' continues-after' : '') +
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
           '" data-banner-timeline-id="' + banner.id +
-          '" aria-label="' + esc(typeName + ', ' + statusLabel[status] + ', ' +
-            range + '. Open banner details.') +
-          '" onclick="focusBannerCalendar(' + banner.id + ')">' +
+          '" tabindex="-1" aria-label="' + esc(typeName + ', ' + statusLabel[status] + ', ' +
+            range) + '" onclick="focusBannerCalendar(' + banner.id + ')">' +
           '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
           (status === 'active' ? '● Live' : '◷ Planned') +
           (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
@@ -147,7 +148,12 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '<small>' + esc(range) + '</small></span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
             (pool.length > 3 ? '<em>+' + (pool.length - 3) + '</em>' : '') + '</span>' : '') +
-          '</button>';
+          '<span class="banner-timeline-card-actions">' +
+          '<button type="button" class="banner-timeline-card-action" onclick="event.stopPropagation();openBannerEditor(' + banner.id + ')"' +
+          (canChange ? '' : ' disabled title="Banner editing is locked"') + '>Edit</button>' +
+          (canRemove ? '<button type="button" class="banner-timeline-card-action is-remove" onclick="event.stopPropagation();deleteBanner(' +
+            banner.id + ')" title="Remove planned banner and refund its setup cost">Remove</button>' : '') +
+          '</span></div>';
       }).join('') + '</div>').join('');
   return '<div class="banner-timeline-controls">' +
     '<div><b>Weeks ' + view.startWeek + '–' + view.endWeek + '</b>' +
@@ -166,7 +172,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
     header + lanes + '</div></div>' +
     '<p class="mu banner-timeline-footnote">' +
-    'Select a banner to see its details.' +
+    'Manage scheduled banners directly on the calendar.' +
     (!view.current.length ? ' No banners are currently running or scheduled.' :
       view.rows.every(row => row.entries.length === 0) ? ' Scheduled banners are outside this six-week view.' : '') +
     '</p>';
@@ -174,20 +180,11 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
 
 function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus(state), mode = 'all', queue = '') {
   const view = bannerTimelineView(state, mode);
-  const upcoming = view.current.map(item => item.banner);
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
     '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag an unscheduled banner from the queue below onto its matching week, or select it and choose + Place.</p>' +
     '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' + queue +
-    '<details class="c banner-details-list" id="banner-current-details" data-detail-key="banner:upcoming">' +
-    '<summary><b>Current &amp; upcoming banner details</b><span class="mu">' +
-    upcoming.length + ' banner' + (upcoming.length === 1 ? '' : 's') + '</span></summary>' +
-    (upcoming.length ? '<div class="banner-calendar-grid">' +
-      upcoming.map(banner => '<div class="banner-detail-entry" data-banner-detail-id="' + banner.id +
-        '" tabindex="-1">' + bannerCard(banner, planning) + '</div>').join('') +
-      '</div>' : '<p class="mu">Nothing is running or scheduled yet.</p>') +
-    '</details>' +
     '<details class="c banner-history" data-detail-key="banner:history">' +
     '<summary><b>Past banner history</b><span class="mu">' +
     history.length + ' finished' + (unavailable.length ? ' · ' + unavailable.length + ' unavailable' : '') +
@@ -237,10 +234,8 @@ function jumpToNextBanner() {
 function focusBannerCalendar(id) {
   if (!Number.isSafeInteger(id) || id <= 0 ||
       !bannerTimelineView(runtime.S).current.some(item => item.banner.id === id)) return false;
-  const details = document.querySelector?.('#banner-current-details');
-  const target = document.querySelector?.('[data-banner-detail-id="' + id + '"]');
-  if (!details || !target) return false;
-  details.open = true;
+  const target = document.querySelector?.('[data-banner-timeline-id="' + id + '"]');
+  if (!target) return false;
   target.focus?.({ preventScroll: true });
   target.scrollIntoView?.({
     behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'nearest'
