@@ -243,7 +243,7 @@ function profileCards(summary, currency) {
 
 function bannerReport(summary) {
   const report = summary.today;
-  if (!report) return '<section class="c empty-state"><h3>No spending report yet</h3><p>Live simulation days will record login rewards, wallet purchases and funded pulls. Configure rewards now and review the results after launch.</p></section>';
+  if (!report) return '<section class="c empty-state"><h3>No spending report yet</h3><p>Player spending appears here after launch.</p></section>';
   const rows = Array.isArray(report.byBanner) ? report.byBanner : [];
   return '<section class="c"><div class="workspace-header"><div><h3>Latest spending report</h3><p class="mu">' + gameDay(report.day) + ' · policy used: ' +
     esc(summary.policies.find(policy => policy.id === report.policy)?.name || report.policy) + '</p></div></div><div class="workspace-stats">' +
@@ -253,7 +253,7 @@ function bannerReport(summary) {
       rows.map(row => '<tr><th scope="row">' + esc(row.name || 'Banner #' + row.id) + '</th><td>' + esc(row.kind || 'Banner') + '</td><td>' + count(row.pulls, 1) + '</td><td>' +
         count(row.samplePulls) + '</td><td>' + dollars(row.revenue) + '</td><td>' + count(row.purchasedCurrency, 1) + '</td><td>' + count(row.purchasedTickets, 1) + '</td></tr>').join('') +
       '</tbody></table></div>' : '<p class="mu">No banner spending was recorded for this day.</p>') +
-    '<p class="mu">Sample pulls count actions performed by the representative wallets. Estimated population pulls and purchases apply profile weights; they are not separately simulated players.</p></section>';
+    '<p class="mu">Pulls and purchases are estimates based on sample players.</p></section>';
 }
 
 function shopSalesReport(summary) {
@@ -271,7 +271,7 @@ function economyHistory(summary) {
   const history = [...summary.history].reverse();
   return '<section class="c"><h3>Spending history</h3><div class="workspace-stats">' + metric('Purchase revenue recorded', dollars(summary.totals.revenue)) +
     metric('Estimated pulls recorded', count(summary.totals.pulls, 1)) + metric('Sample pulls recorded', count(summary.totals.samplePulls)) + '</div>' +
-    (history.length ? '<p class="mu">' + history.length + ' recorded day' + (history.length === 1 ? '' : 's') + ' shown, newest first. Up to 90 daily reports are retained; totals cover all recorded days.</p>' +
+    (history.length ? '<p class="mu">' + history.length + ' day' + (history.length === 1 ? '' : 's') + ' shown, newest first.</p>' +
       '<div class="economy-ledger-wrap"><table class="economy-ledger"><caption>Saved daily economy reports</caption><thead><tr><th scope="col">Game day</th><th scope="col">Policy</th><th scope="col">Purchase revenue</th><th scope="col">Estimated pulls</th><th scope="col">Sample pulls</th><th scope="col">Earned currency / tickets (est.)</th><th scope="col">Purchased currency / tickets (est.)</th></tr></thead><tbody>' +
       history.map(day => '<tr><th scope="row">' + gameDay(day.day) + '</th><td>' + esc(summary.policies.find(policy => policy.id === day.policy)?.name || day.policy || 'Unrecorded') +
         '</td><td>' + dollars(day.revenue) + '</td><td>' + count(day.pulls, 1) + '</td><td>' + count(day.samplePulls) + '</td><td>' + count(day.earnedCurrency, 1) + ' / ' +
@@ -287,10 +287,10 @@ function economyScreen() {
     (state.ui?.economyError ? '<p class="bad" role="alert">' + esc(state.ui.economyError) + '</p>' : '') +
     (state.ui?.economyMessage ? '<p class="ok" role="status">' + esc(state.ui.economyMessage) + '</p>' : '') +
     packCards(state) + gachaPricingCard(state) +
-    '<details class="c economy-reports" data-detail-key="economy:reports"><summary><b>Automatic player simulation and reports</b> <span class="mu">· read-only</span></summary>' +
-    '<p class="mu">Rewards and player spending profiles are fixed simulation assumptions, not player-configurable settings. ' +
-    'Legacy saves retain their previously selected reward policy (' + esc(summary.policy.name) + '). ' +
-    'Reports use ' + summary.sampleSize + ' representative player wallets weighted to the population.</p>' +
+    '<details class="c economy-reports" data-detail-key="economy:reports"><summary><b>Player spending reports</b> <span class="mu">· read-only</span></summary>' +
+    '<p class="mu">' +
+    'Reward policy: ' + esc(summary.policy.name) + '). ' +
+    'Based on ' + summary.sampleSize + ' sample player wallets.</p>' +
     '<div class="workspace-stats">' + metric('Representative wallets', count(summary.sampleSize)) +
     metric('Game population represented', count(summary.population, 1)) +
     metric('Purchase revenue recorded', dollars(summary.totals.revenue)) +
