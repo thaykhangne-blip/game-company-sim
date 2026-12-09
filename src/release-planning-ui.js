@@ -202,7 +202,10 @@ function planCard(plan) {
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     (readiness.planningReady && packageEmpty && !readiness.majorScope?.required ?
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
-      '">! Choose content or bug fixes in Edit package to resume time.</p>' : '') +
+      '"><b>! ' + (plan.updateKind === 'hotfix' ? 'Minor update' : 'Feature update') +
+      ' needs content in Edit package.</b> ' +
+      (plan.updateKind === 'hotfix' ? 'Add a bug fix or Quality patch' :
+        'Choose content and add it to the package') + ' to resume time.</p>' : '') +
     (readiness.planningReady && readiness.majorScope?.required && !readiness.scopeReady ?
       '<p class="bad release-package-gate-note" role="alert" data-major-package-gate="'+plan.id+
       '"><b>! Add all planned content to Edit package to resume time.</b> Missing: ' +
