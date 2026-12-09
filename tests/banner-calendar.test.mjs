@@ -78,7 +78,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   makeSchedule(state);
   const html = bannerCalendarScreen(state);
   const beforeHistory = html.slice(0, html.indexOf('<details class="c banner-history"'));
-  const timeline = html.slice(0, html.indexOf('id="banner-current-details"'));
+  const timeline = html.slice(0, html.indexOf('<details class="c banner-history"'));
   assert.match(timeline, /WEEK 15/);
   assert.match(timeline, /WEEK 20/);
   assert.equal((timeline.match(/class="banner-timeline-lane /g) || []).length, 4);
@@ -91,7 +91,9 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.match(html, /data-banner-history-id="1"/);
   assert.match(html, /Archived &lt;past&gt; festival/);
   assert.doesNotMatch(html, /<img onerror="bad\(\)">/);
-  assert.match(html, /id="banner-current-details"/);
+  assert.doesNotMatch(html, /id="banner-current-details"|Current &amp; upcoming banner details/);
+  assert.match(timeline, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
+  assert.match(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
   assert.match(html, /aria-label="Banner types by week"/);
   assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
   assert.match(bannerScreen(), /<h3>Create a banner<\/h3>/);
@@ -118,22 +120,20 @@ test('pagination, skip-to-next and current-week actions replace only the timelin
   assert.equal(JSON.stringify(state), before, 'time and cash must not change when moving calendar weeks');
 });
 
-test('clicking an active or future timeline banner reveals its details without editing its schedule', t => {
+test('calendar cards can be focused directly without opening a duplicate details panel', t => {
   const { state, fields } = gameFixture(t, 3);
   makeSchedule(state);
-  const panel = { open: false }, focus = { count: 0, scroll: null,
+  const focus = { count: 0, scroll: null,
     focus() { this.count++; }, scrollIntoView(options) { this.scroll = options; } };
-  fields.set('#banner-current-details', panel);
-  fields.set('[data-banner-detail-id="4"]', focus);
+  fields.set('[data-banner-timeline-id="4"]', focus);
   const before = JSON.stringify(state);
   assert.equal(focusBannerCalendar(4), true);
-  assert.equal(panel.open, true);
   assert.equal(focus.count, 1);
   assert.equal(focus.scroll.behavior, 'smooth');
   state.settings.reducedMotion = true;
   assert.equal(focusBannerCalendar(4), true);
   assert.equal(focus.scroll.behavior, 'auto');
-  assert.equal(focusBannerCalendar(1), false, 'past banners are not clickable on the active calendar');
+  assert.equal(focusBannerCalendar(1), false);
   assert.equal(focusBannerCalendar(99), false);
   assert.equal(focusBannerCalendar(-1), false);
   assert.deepEqual(JSON.parse(JSON.stringify(state)).bans, JSON.parse(before).bans);
