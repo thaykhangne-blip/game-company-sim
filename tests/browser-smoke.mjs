@@ -1284,21 +1284,22 @@ try {
   await evaluate('window.selectLiveTab("banners")');
   const compactPlanner = await evaluate('(() => {' +
     'const plan = document.querySelector(".banner-new-planner");' +
-    'const lineup = document.querySelector(".banner-lineup-panel");' +
+    'const studio = document.querySelector(".banner-studio-header");' +
     'const calendar = document.querySelector(".banner-calendar");' +
-    'if (!plan || !lineup || !calendar) return { nested: false };' +
+    'if (!plan || !studio || !calendar) return { nested: false };' +
     'const buttons = [...plan.querySelectorAll(".banner-type-card > .bt")];' +
-    'return { nested: !lineup.contains(plan) && !plan.contains(lineup) && !lineup.contains(calendar),' +
-    'preceding: !!(lineup.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING),' +
+    'return { nested: !document.querySelector(".banner-lineup-panel") && !document.querySelector(".release-banner-checklist"),' +
+    'preceding: !!(studio.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING) &&' +
+    '!!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING),' +
     'alwaysVisible: plan.tagName === "SECTION" && getComputedStyle(plan).display !== "none" &&' +
     'plan.getBoundingClientRect().height > 0 && buttons.every(button => button.getBoundingClientRect().height > 0),' +
-    'noticeRemoved: !lineup.textContent.includes("Planning window open") &&' +
-    '!lineup.textContent.includes("An unfinished live development project allows banner planning."),' +
+    'noticeRemoved: !document.body.textContent.includes("Planning window open") &&' +
+    '!document.querySelector(".live-screen").textContent.includes("Release #2 · Banner setup"),' +
     'buttonCount: buttons.length,' +
     'buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),' +
     'buttonFonts: buttons.map(button => parseFloat(getComputedStyle(button).fontSize)) }; })()');
-  assert.equal(compactPlanner.nested, true, 'banner planner is a separate section from the lineup');
-  assert.equal(compactPlanner.preceding, true, 'lineup still precedes the calendar');
+  assert.equal(compactPlanner.nested, true, 'banner lineup and release setup panels are absent');
+  assert.equal(compactPlanner.preceding, true, 'Banner Studio and creation precede the calendar');
   assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
   assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
   assert.equal(compactPlanner.buttonCount, 5, 'four banner types and a rerun option remain available');
