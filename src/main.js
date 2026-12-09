@@ -12,7 +12,8 @@ import { save, load, startupLoad, dataModal } from './storage.js';
 import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
-  advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump } from './advisor-chat-view.js';
+  advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump,
+  openStudioChat, selectChatChannel, respondCEOEvent } from './advisor-chat-view.js';
 import { openLiveProject } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
@@ -39,7 +40,8 @@ import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEd
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
   publishReleasePlanNow, cancelReleasePlanDraft } from './release-planning-ui.js';
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
-  advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump});
+  advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
+  openStudioChat,selectChatChannel,respondCEOEvent});
 Object.assign(window,{autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectDevelopmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,manualSave,exportSave,importSave,confirmResetGame,setSaveDraft,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,openBannerEditor,refreshBannerEditor,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
