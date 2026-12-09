@@ -17,13 +17,13 @@ function pendingDecision(state) {
   if (waiting.length) {
     const [area, count] = waiting[0];
     return { kind: 'design', area, count: waiting.reduce((sum, [, n]) => sum + n, 0),
-      message: area === 'economy' && !state.gacha ? 'Configure the gacha economy to continue production.' :
-        'Approve the waiting ' + area + ' production stage to continue.' };
+      message: area === 'economy' && !state.gacha ? 'Set up Gacha in Economy to continue.' :
+        'Make a choice for the ' + area + ' stage to continue.' };
   }
   if (state.ph === 1 && state.gacha && !state.jobs.gacha &&
       !Object.keys(state.jobs || {}).some(key => key.startsWith('a:')) &&
       state.items?.length && state.items.every(item => item.done))
-    return { kind: 'milestone', area: 'overview', message: 'Production is complete. Advance to post-production.' };
+    return { kind: 'milestone', area: 'overview', message: 'Production finished. Move to post-production.' };
   if (state.ph === 2 && state.qa && !state.jobs.qa) {
     if (state.mk == null) return { kind: 'launch', area: 'overview', message: 'Choose pre-launch marketing.' };
     if (!state.lw) return { kind: 'launch', area: 'overview', message: 'Schedule a launch week.' };
@@ -33,16 +33,16 @@ function pendingDecision(state) {
     const needsPlan=plans.find(plan=>['draft','qa','ready'].includes(plan?.status)&&
       checkpointRequired(plan)&&!checkpointReady(plan));
     if(needsPlan)return {kind:'major-planning',area:'releases',
-      message:'Finish the mandatory 2.0 / 3.0 checkpoint plan for '+(needsPlan.name||'this update')+
-        ' in Live Operations → Release Planner before production can begin.'};
+      message:'Choose the major update content for '+(needsPlan.name||'this update')+
+        ' in Release Planner to start work.'};
     // Commissioned work alone does not unblock the clock. The player selects
     // both commissioned content and bug fixes inside Edit package.
     const emptyPackage=plans.find(plan=>['draft','qa','ready'].includes(plan?.status) &&
       checkpointReady(plan) && !hasPackagedScope(plan));
     if(emptyPackage)return {kind:'release-package',area:'releases',
-      message:'The release package for '+(emptyPackage.name||'the next update')+
-        ' is empty. Open Release Planner → Edit package and add commissioned content or player-reported bugs.'+
-        ' The game clock stays paused until content is selected.'};
+      message:'Your update '+(emptyPackage.name||'the next update')+
+        ' needs content. Open Edit package and choose what to include.'+
+        ' Time is paused until you choose.'};
     // A major x.0 version may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
@@ -53,13 +53,13 @@ function pendingDecision(state) {
       const first=missing[0];
       const summary=missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ');
       return { kind:'major-scope', area:first.tab, count:missing.length,
-        message:'All commissioned production for ' + (plan.name || 'the major update') +
-          ' is complete, but version requirements are missing: ' + summary +
+        message:'Work on ' + (plan.name || 'the major update') +
+          ' is finished, but you still need: ' + summary +
           '. Open Live Operations → ' + (first.tab === 'roster' ? 'Roster' :
             first.tab === 'features' ? 'Features' :
             first.tab === 'cosmetics' ? 'Cosmetics' :
             first.tab === 'events' ? 'Events' : 'Promotion') +
-          ' to complete the checklist before Release QA.' };
+          ' to continue to QA.' };
     }
     // A prepared package is an actionable hand-off: pause when its final
     // selected production item is done, so players can explicitly start QA.
@@ -71,10 +71,10 @@ function pendingDecision(state) {
       return readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle';
     });
     if (readyForQA) return { kind: 'release-qa', area: 'releases',
-      message: 'All production for ' + (readyForQA.name || 'the update') +
-        ' is finished. Open Live Operations → Release Planner to start QA.' };
+      message: 'Everything for ' + (readyForQA.name || 'the update') +
+        ' is ready. Open Release Planner to start QA.' };
     // Once Release QA passes, stop for the explicit banner decision and
-    // every packaged event's calendar date. Even delayed releases must not
+    // every event's calendar date. Even delayed releases must not
     // skip this post-QA setup checkpoint.
     for (const plan of plans) {
       if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan)) continue;
@@ -83,22 +83,22 @@ function pendingDecision(state) {
       const releaseName = plan.name || 'the update';
       if (readiness.bannerChoice === null)
         return { kind: 'release-setup', area: 'releases',
-          message: 'Release QA passed for ' + releaseName +
-            '. Open Live Operations → Release Planner and choose whether to include banners.' };
+          message: 'QA passed for ' + releaseName +
+            '. Choose whether to include banners in Release Planner.' };
       if (!readiness.bannersReady)
         return { kind: 'release-setup', area: 'banners',
           message: 'Release QA passed for ' + releaseName +
-            '. Complete and link its banner lineup in Live Operations → Banners.' };
+            '. Choose its banners in Live Operations → Banners.' };
       if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
         return { kind: 'release-setup', area: 'releases',
           message: 'Release QA passed for ' + releaseName +
-            '. Schedule its release week in Live Operations → Release Planner.' };
+            '. Choose its release week in Release Planner.' };
       if (!readiness.eventsReady) {
         const missing = readiness.eventSchedule?.missing || [];
         return { kind: 'release-setup', area: 'events', count: missing.length,
           message: 'Release QA passed for ' + releaseName + ', but ' + missing.length +
             ' packaged event' + (missing.length === 1 ? ' needs' : 's need') +
-            ' scheduling. Open Live Operations → Events to place every event on the calendar.' };
+            ' a date. Set it in Live Operations → Events.' };
       }
     }
     // Manual releases still pause when due. Opted-in automatic releases must
@@ -107,7 +107,7 @@ function pendingDecision(state) {
       plan.autoPublish !== true && plan.targetWeek &&
       plan.targetWeek <= Math.floor(state.d / 7) + 1);
     if (due) return { kind: 'release', area: 'releases', message: 'Version ' +
-      (due.name || '#' + due.id) + ' is ready and scheduled. Publish or reschedule it.' };
+      (due.name || '#' + due.id) + ' is ready. Publish it or choose another week.' };
   }
   return null;
 }
