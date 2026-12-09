@@ -43,6 +43,32 @@ const LIVE_WORKFLOW_STEPS = Object.freeze({
   marketing: ['Choose a campaign', 'Start production', 'Build hype each day'],
   banners: ['Choose a banner lineup', 'Link to your update', 'Launch after QA']
 });
+// Keep each workflow inside its category card, directly below its header.
+// The Bug Fixing tab owns its own guide and is deliberately excluded.
+function placeLiveWorkflowGuide(tab, body) {
+  const guide = liveWorkflowGuide(tab);
+  if (!guide) return body;
+  const header = body.indexOf('class="workspace-header"');
+  if (header !== -1) {
+    const start = body.lastIndexOf('<div', header);
+    const tags = /<\\/?div\\b[^>]*>/g;
+    tags.lastIndex = start;
+    let depth = 0, match;
+    while ((match = tags.exec(body))) {
+      depth += match[0].startsWith('</') ? -1 : 1;
+      if (depth === 0) {
+        return body.slice(0, tags.lastIndex) + guide + body.slice(tags.lastIndex);
+      }
+    }
+  }
+  // Some specialized tabs use a heading instead of a workspace-header.
+  const heading = /<h[23]\\b[^>]*>[^<]*<\\/h[23]>/i.exec(body);
+  if (heading) {
+    const end = heading.index + heading[0].length;
+    return body.slice(0, end) + guide + body.slice(end);
+  }
+  return guide + body;
+}
 function liveWorkflowGuide(tab) {
   const steps = LIVE_WORKFLOW_STEPS[tab];
   return steps ? '<div class="bug-fixing-flow live-subtab-flow" data-live-workflow="' + tab +
@@ -601,7 +627,7 @@ function liveScreen() {
     selected === 'banners' ? bannerScreen() :
     liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
-    liveWorkflowGuide(selected) + body + '</div>';
+    (selected === 'bugfix' ? body : placeLiveWorkflowGuide(selected, body)) + '</div>';
 }
 
 export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
