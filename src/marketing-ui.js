@@ -54,6 +54,6 @@ function selectMarketingCampaign(id) {
 function marketingScreen() {
   // Campaign activities are available throughout development; the optional
   // one-time launch campaign stays in Post-production to preserve old saves.
-  return marketingActivityScreen() + launchMarketingScreen();
+  return marketingActivityScreen() + (runtime.S?.ph === 2 ? launchMarketingScreen() : '');
 }
 export { marketingScreen, launchMarketingScreen, selectMarketingCampaign };
