@@ -90,18 +90,21 @@ test('2.x major update stays paused until every planned requirement is packaged'
     assert.equal(decision.area,'releases');
     assert.match(decision.message,/Limited characters 1\/2/);
     assert.match(decision.message,/Edit package to resume time/);
-    assert.ok(liveAttentionTabs(state).roster.some(note=>/Limited characters 1\/2/.test(note)));
-    assert.equal(liveProjectReadiness(state).tiles.find(tile=>tile.id==='roster').scopeMissing.length,1);
-    const rings=liveProjectDashboard(state);
-    assert.match(rings,/data-live-readiness="roster"[\s\S]*?readiness-circle-alert/);
+    // Planner shows missing package content immediately. Other category
+    // readiness alerts still wait until production is otherwise complete.
+    assert.equal(liveAttentionTabs(state).roster,undefined);
     const screen=liveScreen();
-    assert.match(screen,/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     assert.match(screen,/data-major-requirements="true"/);
     assert.match(screen,/data-major-package-gate="/);
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
     assert.match(fields.get('#hint').innerHTML,/Time paused: Add all planned content/);
     state.jobs['u:13'].prog=state.jobs['u:13'].need;
     assert.equal(completeReleaseContent(state,'u:13',state.jobs['u:13']),true);
+    assert.ok(liveAttentionTabs(state).roster.some(note=>/Limited characters 1\/2/.test(note)));
+    assert.equal(liveProjectReadiness(state).tiles.find(tile=>tile.id==='roster').scopeMissing.length,1);
+    const rings=liveProjectDashboard(state);
+    assert.match(rings,/data-live-readiness="roster"[\s\S]*?readiness-circle-alert/);
+    assert.match(liveScreen(),/Roster<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
     const missingKey=heldRoster(state,2,'5c','limited');
     const updated=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[...plan.contentKeys,missingKey]},plan.id);
     assert.equal(updated.ok,true,updated.error);
