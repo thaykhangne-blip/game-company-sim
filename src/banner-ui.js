@@ -439,19 +439,20 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return releaseBannerChecklist(state) + launchGate + bannerDemandNotice(state, planning) +
-    '<header id="banner-create" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Build your lineup, schedule it, and review the results.</p></div>' +
+  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Build your lineup, schedule it, and review the results.</p></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step"><b>01</b><span>Create</span></a>' +
     '<a href="#banner-queue" class="banner-studio-step"><b>02</b><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a>' +
     '<a href="#banner-schedule" class="banner-studio-step"><b>03</b><span>Calendar</span></a></nav></header>' +
-    '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Choose a banner type and roster now. Set its week later on the calendar.</p></div></div>' + notice + gate +
+    releaseBannerChecklist(state) + launchGate + bannerDemandNotice(state, planning) +
+    '<section class="c banner-lineup-panel"><div class="workspace-header"><div><h2>Banner lineup</h2><p class="mu">Your current banner performance and upcoming schedule at a glance.</p></div></div>' + notice + gate +
     '<div class="workspace-stats"><div><span class="mu">Active banners</span><b>' + (state.ph === 3 ? banners.filter(banner => bannerState(state,banner) === 'active').length : live.length) + '</b></div><div><span class="mu">Upcoming banners</span><b>' +
     banners.filter(banner => bannerState(state, banner) === 'scheduled').length + '</b></div><div><span class="mu">Banner revenue today</span><b id="banner-revenue-today">' +
     $f(state.bannerRevenue || 0) + '</b></div><div><span class="mu">5★ rate</span><b>' + (state.gacha?.rate ?? .8) + '%</b></div></div>' +
     '' +
     (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
-    '<section class="banner-new-planner" aria-label="Plan a new banner">' +
+    '</section>' +
+    '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     '<h3>1. Create a banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
@@ -462,7 +463,7 @@ function bannerScreen() {
       '<p class="mu">Bring back a previously featured character or weapon. Timing changes sales and satisfaction.</p>' +
       '<button class="bt on" onclick="openBannerDraftEditor(\'rerun\')"' +
       (planning.editable ? '' : ' disabled') + '>Create rerun</button></section>' : '') +
-    '</div></section></section>' +
+    '</div></section>' +
     bannerDraftShelf(state,planning) +
     bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all') +
     designImpactCard();
