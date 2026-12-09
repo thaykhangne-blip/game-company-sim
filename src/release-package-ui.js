@@ -32,7 +32,7 @@ function releasePackageEditor({
     '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
       'Developer livestream</legend>' +
       (plan?.updateKind === 'hotfix' ?
-        '<p class="mu">Livestreams aren't available for bugfixes.</p>' :
+        '<p class="mu">Livestreams are not available for bugfixes.</p>' :
         '<label class="release-stream-toggle" for="rp-livestream">' +
         '<input id="rp-livestream" type="checkbox"' +
         (plan?.livestream === true ? ' checked' : '') +
