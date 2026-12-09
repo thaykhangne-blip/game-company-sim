@@ -11,7 +11,7 @@ import { releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { rerunDemandSignals } from './banner-demand.js';
 import { qualityOverview } from './quality-ui.js';
-import { marketingScreen } from './marketing-ui.js';
+import { marketingActivityScreen } from './marketing-activity-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
 import { weeklyPlatformFees } from './platform-fees.js';
@@ -28,7 +28,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['banners', 'Banners']];
+  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -542,6 +542,7 @@ function liveScreen() {
     selected === 'events' ? liveContentWorkspace(state, 'events') :
     selected === 'endgame' ? endgameScreen(state) :
     selected === 'promotions' ? livePromotionsScreen(state) :
+     selected === 'marketing' ? marketingActivityScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
     liveOverview(state);
