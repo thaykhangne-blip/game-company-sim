@@ -149,3 +149,35 @@ test('an existing content-ready release still enters Release QA rather than the 
   assert.equal(pendingDecision(state)?.kind,'release-qa');
   assert.match(releasePlannerScreen(),/QA approval pending/);
 });
+
+test('minor, feature and major plans prevent 1x/3x without a valid Edit package', t => {
+  const {state}=gameFixture(t,3);
+  for (const [name,kind,bump,expected] of [
+    ['Hotfix 1.0.1','hotfix','minor','Minor update'],
+    ['Feature 1.1.0','major','minor','Feature update'],
+    ['Expansion 2.0','major','major','major']
+  ]) {
+    const result=createUpdatePlan(state,name,kind,bump,
+      Math.floor(state.d/7)+10);
+    assert.equal(result.ok,true,result.error);
+    const decision=pendingDecision(state);
+    assert.ok(decision, name + ' must block progression');
+    assert.equal(decision.area,'releases');
+    if (bump!=='major') {
+      assert.equal(decision.kind,'release-package');
+      assert.match(decision.message,new RegExp(expected));
+      assert.match(releasePlannerScreen(),new RegExp(expected+' needs content in Edit package'));
+    } else {
+      assert.equal(decision.kind,'major-planning',
+        'major versions still require checkpoint planning before package selection');
+    }
+    assert.equal(setSpeed(1),false,name+' cannot play at 1x');
+    assert.equal(setSpeed(2),false,name+' cannot play at 3x');
+    const day=state.d;
+    runtime.speed=1;tick();
+    assert.equal(state.d,day,'the running timer must freeze');
+    assert.equal(runtime.speed,0);
+    assert.equal(cancelReleasePlan(state,result.plan.id).ok,true);
+    assert.equal(pendingDecision(state),null);
+  }
+});
