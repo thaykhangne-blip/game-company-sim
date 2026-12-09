@@ -515,7 +515,7 @@ function developmentNav() {
       const active = ids.includes(ui.devTab);
       const warnings = ids.filter(id => links.get(id)?.reason);
       const current = active ? links.get(ui.devTab)?.label : '';
-      return '<details class="subnav-dropdown"' + (active ? ' open' : '') + '>' +
+      return '<details class="subnav-dropdown">' +
         '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
         'aria-label="' + esc(name + (current ? ', ' + current : '') +
           (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
