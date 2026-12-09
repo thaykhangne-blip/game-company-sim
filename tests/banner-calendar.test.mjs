@@ -94,7 +94,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.match(html, /id="banner-current-details"/);
   assert.match(html, /aria-label="Banner types by week"/);
   assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
-  assert.match(bannerScreen(), /1\. Create a banner/);
+  assert.match(bannerScreen(), /<h3>Create a banner<\/h3>/);
 });
 
 test('pagination, skip-to-next and current-week actions replace only the timeline markup', t => {
@@ -160,11 +160,12 @@ test('Banner Studio opens directly into creation without setup or lineup overvie
     const history = html.indexOf('class="c banner-history"');
     assert.ok(studio >= 0 && studio < creation);
     assert.ok(creation > studio && calendar > creation && queue > calendar && history > queue);
-    assert.match(html, /<h3>2\. (Version )?Banner calendar<\/h3>/);
-    assert.match(html, /<h3>3\. Unscheduled banners<\/h3>/);
+    assert.match(html, /<h3>(Version )?Banner calendar<\/h3>/);
+    assert.match(html, /<h3>Unscheduled banners<\/h3>/);
     assert.doesNotMatch(html, /class="c banner-lineup-panel"|class="c release-banner-checklist"/);
     assert.doesNotMatch(html, /Release #\d+ · Banner setup|<h2>Banner lineup<\/h2>/);
-    assert.match(html, /<h3>1\. Create a banner<\/h3>/);
+    assert.match(html, /<h3>Create a banner<\/h3>/);
+    assert.doesNotMatch(html, /<h3>[123]\. |<b>0[123]<\/b>/);
     assert.equal((html.slice(creation, calendar).match(/onclick="openBannerDraftEditor\(/g) || []).length,
       state.ph === 3 ? 5 : 4);
     assert.match(html, /WEEK /);
