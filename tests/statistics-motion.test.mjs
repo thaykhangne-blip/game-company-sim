@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseStatistic, formatStatistic, countEase, startStatisticAnimations, statisticPageKey } from '../src/statistics-motion.js';
+import { parseStatistic, formatStatistic, countEase, startStatisticAnimations, statisticPageKey, clearPageStatisticHistory } from '../src/statistics-motion.js';
 
 const file = name => readFileSync(new URL('../'+name, import.meta.url), 'utf8');
 
@@ -53,6 +53,20 @@ test('Returning to a workspace or subtab counts as a new animation visit', () =>
   assert.equal(statisticPageKey(state), 'live:features');
   const source = file('src/statistics-motion.js');
   assert.match(source, /activeRoute !== lastPageKey/);
-  assert.match(source, /previous\.clear\(\)/);
+  assert.match(source, /clearPageStatisticHistory\(previous\)/);
   assert.match(source, /lastPageKey = activeRoute/);
+});
+
+test('Page changes reset only workspace stats; the top HUD keeps its last value', () => {
+  const history = new Map([
+    ['hud:B:1:Cash', {formatted:'$1.34M'}],
+    ['hud:B:2:Players', {formatted:'53.9K'}],
+    ['finance:overview:STRONG:3:Revenue', {formatted:'$4.00M'}],
+    ['finance:live:STRONG:4:Sales', {formatted:'$2.00M'}]
+  ]);
+  clearPageStatisticHistory(history);
+  assert.deepEqual([...history.keys()], ['hud:B:1:Cash','hud:B:2:Players']);
+  const source = file('src/statistics-motion.js');
+  assert.match(source, /if \(!element\.closest\('#top'\)\) finish\(element\)/);
+  assert.match(source, /key\.startsWith\('hud:'\) && !existing/);
 });

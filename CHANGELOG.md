@@ -8,6 +8,7 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 | Pull request | Shipped change |
 |---|---|
+| **HUD count-up refinement** | Top HUD statistics no longer replay when visiting a page/subtab or initially loading; they animate only when their value changes. Page-level statistic cards still replay on every revisit. |
 | **Statistic animation replay** | Replays count-up when returning to a workspace or subtab, including unchanged values; ordinary in-page simulation updates still animate only when values change. Respects reduced-motion preferences. |
 | **Animated statistics** | Added smooth count-up transitions for statistics in the HUD, Finance, Live Operations, markets and other data cards. Compact money units, currencies, negative balances and percentages retain their final values and exact formatting; reduced-motion preferences disable effects. |
 | **Scrollbar styling — original theme** | Standardize slim, rounded purple scrollbar thumbs and dark tracks across all workspace panels, tables, dialogs, timelines, calendars, and overflow regions. Includes hover/active states, mobile pointer sizing, and high-contrast accessibility. No changes to scrolling behavior or saved data. |

@@ -74,6 +74,13 @@ export function statisticPageKey(runtime) {
   return tab + ':' + (ui[subtabs[tab]] || 'overview');
 }
 
+/** Returning to a page replays its cards without forgetting unchanged HUD values. */
+export function clearPageStatisticHistory(previous) {
+  for (const key of previous.keys()) {
+    if (!key.startsWith('hud:')) previous.delete(key);
+  }
+}
+
 /** Re-rendering replaces nodes frequently; key by active workspace and label. */
 export function startStatisticAnimations() {
   if (typeof document === 'undefined' || typeof window === 'undefined' ||
@@ -130,9 +137,13 @@ export function startStatisticAnimations() {
     const activeRoute = statisticPageKey(window.runtime);
     const pageChanged = lastPageKey !== null && activeRoute !== lastPageKey;
     if (pageChanged) {
-      // A return visit is a fresh entrance, not another game-time tick.
-      previous.clear();
-      for (const element of [...running.keys()]) finish(element);
+      // Replay statistics inside the visited page, but never reset the top HUD.
+      // Cash, players, satisfaction, hype, etc. should only animate on
+      // actual changes, not when switching workspaces or subtabs.
+      clearPageStatisticHistory(previous);
+      for (const element of [...running.keys()]) {
+        if (!element.closest('#top')) finish(element);
+      }
     }
     lastPageKey = activeRoute;
     const targets = document.querySelectorAll(STAT_SELECTOR);
@@ -148,6 +159,12 @@ export function startStatisticAnimations() {
       const key = (element.closest('#top') ? 'hud' : activeRoute) +
         ':' + element.tagName + ':' + processed + ':' + label;
       const existing = previous.get(key);
+      // The HUD does not replay on tab switches (and does not count up on
+      // initial load); only values that actually changed should roll.
+      if (key.startsWith('hud:') && !existing) {
+        previous.set(key, parsed);
+        continue;
+      }
       // Exact same formatted value should never animate again on a daily rerender.
       if (existing?.formatted === parsed.formatted) continue;
       previous.set(key, parsed);
