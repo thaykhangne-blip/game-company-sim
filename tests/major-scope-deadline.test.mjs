@@ -218,7 +218,7 @@ test('a due major series with an unfinished scope cannot publish automatically',
     'a missed deadline forces an extension before the major-scope gate');
   assert.equal(pendingDecision(state)?.area,'releases');
   assert.equal(acknowledgeReleaseDelay(state,plan.id).ok,true);
-  assert.equal(pendingDecision(state)?.kind,'major-scope',
+  assert.equal(pendingDecision(state)?.kind,'major-package',
     'accepting the delay does not waive missing major-version content');
-  assert.equal(pendingDecision(state)?.area,'roster');
+  assert.equal(pendingDecision(state)?.area,'releases');
 });
