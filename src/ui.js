@@ -521,7 +521,9 @@ function developmentNav() {
           (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
         esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
         (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
-        '<span class="subnav-chevron" aria-hidden="true"></span></summary>' +
+        '<svg class="subnav-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
+        'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
+        'aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>' +
         '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
         ids.map(id => links.get(id).button).join('') + '</div></details>';
     }).join('') + '</nav>';
