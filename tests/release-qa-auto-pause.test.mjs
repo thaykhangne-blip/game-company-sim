@@ -187,7 +187,7 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true,
       'choosing no optional Live banners is allowed');
     assert.equal(pendingDecision(state)?.area, 'releases');
-    assert.match(pendingDecision(state).message, /Schedule its release week/);
+    assert.match(pendingDecision(state).message, /Choose its release week/);
     assert.equal(setSpeed(1), false, 'release week remains required');
 
     const week = Math.floor(state.d / 7) + 1;
