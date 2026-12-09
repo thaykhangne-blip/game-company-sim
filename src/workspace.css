@@ -1021,3 +1021,36 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
 @media(prefers-reduced-motion:reduce){
   .live-roster-count-circle{transition:none}
 }
+
+
+/* Compact, accessible category menus for Development and Live Operations. */
+#main > nav.grouped-subnav{overflow:visible;flex-wrap:wrap;align-items:center;isolation:auto}
+.grouped-subnav .subnav-dropdown{position:relative;flex:0 0 auto;min-width:0}
+.grouped-subnav .subnav-dropdown>summary{
+  display:flex;align-items:center;gap:5px;list-style:none;cursor:pointer;user-select:none
+}
+.grouped-subnav .subnav-dropdown>summary::-webkit-details-marker{display:none}
+.grouped-subnav .subnav-dropdown>summary small{font-size:12px;font-weight:500;opacity:.85}
+.grouped-subnav .subnav-chevron{margin-left:4px;font-size:17px;line-height:1;transition:transform .16s}
+.grouped-subnav .subnav-dropdown[open] .subnav-chevron{transform:rotate(180deg)}
+.grouped-subnav .subnav-dropdown-menu{
+  position:absolute;top:calc(100% + 7px);left:0;z-index:30;
+  display:flex;flex-direction:column;gap:3px;
+  width:max-content;min-width:210px;max-width:min(320px,calc(100vw - 32px));
+  max-height:min(65vh,450px);overflow-y:auto;
+  padding:7px;border:1px solid #ffffff26;border-radius:13px;
+  background:var(--pn);box-shadow:0 16px 38px #08071dbb
+}
+.grouped-subnav .subnav-dropdown:last-child .subnav-dropdown-menu{left:auto;right:0}
+.grouped-subnav .subnav-dropdown-menu .subnav-button{
+  display:flex;align-items:center;justify-content:space-between;gap:9px;
+  width:100%;margin:0;text-align:left;white-space:normal
+}
+.grouped-subnav .subnav-dropdown-menu .subnav-button.on{background:var(--brand)}
+.grouped-subnav .subnav-dropdown>summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:640px){
+  #main > nav.grouped-subnav{overflow:visible;flex-wrap:wrap}
+  .grouped-subnav .subnav-dropdown-menu{min-width:190px}
+  .grouped-subnav .subnav-dropdown:nth-last-child(-n+2) .subnav-dropdown-menu{left:auto;right:0}
+  .grouped-subnav .subnav-dropdown>summary small{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
