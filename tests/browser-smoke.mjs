@@ -315,11 +315,6 @@ try {
         mainBottom:mainRect.bottom, headerBottom, background:computed.backgroundColor,
         clipped:navRect.right > mainRect.right + 2,
         horizontalOverflow:document.documentElement.scrollWidth > innerWidth + 2 };
-      if (screen === 'dev') {
-        nav.scrollLeft = nav.scrollWidth - nav.clientWidth;
-        item.horizontalScrollable = nav.scrollWidth > nav.clientWidth;
-        item.scrollLeft = nav.scrollLeft;
-      }
       height.remove();
       main.scrollTop = 0;
       return item;
@@ -343,8 +338,52 @@ try {
       assert.equal(item.horizontalOverflow, false, viewport + ' ' + item.screen + ' avoids page overflow');
     }
   };
+  const checkGroupedNavigation = async viewport => {
+    await mkdir('artifacts/browser-smoke', { recursive: true });
+    for (const screen of ['dev', 'live']) {
+      await evaluate('window.selectTab(' + JSON.stringify(screen) + ');' +
+        'document.querySelector("#main").classList.remove("motion-view-enter")');
+      const probe = `(() => {
+        const nav = document.querySelector('#main > nav.grouped-subnav');
+        const groups = [...(nav?.querySelectorAll('.subnav-dropdown') || [])];
+        const summary = groups[0]?.querySelector('summary');
+        const icon = summary?.querySelector('.subnav-chevron');
+        if (!icon) return { missing: true };
+        const box = icon.getBoundingClientRect(), label = summary.getBoundingClientRect();
+        const menu = groups[0].querySelector('.subnav-dropdown-menu').getBoundingClientRect();
+        return { count: groups.length, open: groups[0].open,
+          centerX: box.x + box.width / 2, centerY: box.y + box.height / 2,
+          labelCenterY: label.y + label.height / 2,
+          menuLeft: menu.left, menuRight: menu.right, viewport: innerWidth };
+      })()`;
+      const closed = await evaluate(probe);
+      assert.equal(closed.missing, undefined, viewport + ' ' + screen + ' renders category menus');
+      assert.ok(closed.count >= 2, 'related subtabs are grouped into menus');
+      assert.equal(closed.open, false, 'category menus start collapsed');
+      await evaluate('document.querySelector(".subnav-dropdown > summary").focus()');
+      await key('Enter');
+      await delay(250);
+      const opened = await evaluate(probe);
+      assert.equal(opened.open, true, 'category menus open with the keyboard');
+      assert.ok(Math.abs(opened.centerX - closed.centerX) < .5 &&
+        Math.abs(opened.centerY - closed.centerY) < .5,
+        'opening a category keeps its chevron in place');
+      assert.ok(Math.abs(opened.centerY - opened.labelCenterY) < .5,
+        'the chevron stays vertically centered beside its label');
+      assert.ok(opened.menuLeft >= 0 && opened.menuRight <= opened.viewport + 2,
+        viewport + ' ' + screen + ' dropdown fits inside the viewport');
+      const screenshot = await send('Page.captureScreenshot',
+        { format: 'png', captureBeyondViewport: false }, sessionId);
+      await writeFile('artifacts/browser-smoke/' + viewport + '-' + screen + '-navigation.png',
+        Buffer.from(screenshot.data, 'base64'));
+      await key('Enter');
+      assert.equal((await evaluate(probe)).open, false, 'category menus close with the keyboard');
+    }
+    await evaluate('window.selectTab("dev")');
+  };
   const stickyDesktop = await evaluate(stickyProbeExpression);
   checkStickyNavigation(stickyDesktop, 'desktop');
+  await checkGroupedNavigation('desktop');
 
   await evaluate('window.selectTab("live")');
   await mkdir('artifacts/browser-smoke', { recursive: true });
@@ -670,11 +709,7 @@ try {
   assert.equal(await evaluate('!!Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Live"))'), true);
   const stickyMobile = await evaluate(stickyProbeExpression);
   checkStickyNavigation(stickyMobile, 'mobile');
-  const mobileDevelopmentNav = stickyMobile.find(item => item.screen === 'dev');
-  assert.equal(mobileDevelopmentNav.horizontalScrollable, true,
-    'Development subtabs scroll horizontally instead of growing to multiple sticky rows');
-  assert.ok(mobileDevelopmentNav.scrollLeft > 0,
-    'hidden Development subtabs remain accessible in the sticky row');
+  await checkGroupedNavigation('mobile');
 
   const mobileRoster = await evaluate(`(() => {
     const state = window.runtime.S;
@@ -871,7 +906,7 @@ try {
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Bug Fixing','Features','Roster',
-    'Improvements','Cosmetics','Events','End-game','Promotion','Marketing','Banners']);
+    'Improvements','Cosmetics','End-game','Events','Banners','Promotion','Marketing']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','banners','qa']);
   assert.equal(readinessUi.releaseWarning, '!',
