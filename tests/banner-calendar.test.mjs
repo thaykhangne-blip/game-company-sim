@@ -139,12 +139,12 @@ test('calendar cards can be focused directly without opening a duplicate details
   assert.deepEqual(JSON.parse(JSON.stringify(state)).bans, JSON.parse(before).bans);
 });
 
-test('an empty live schedule keeps four labeled lanes and expandable history with no old cards in current details', t => {
+test('an empty live schedule keeps four labeled lanes and expandable history', t => {
   const { state } = gameFixture(t, 3);
   state.bans = [];
   const html = bannerCalendarScreen(state);
   assert.equal((html.match(/class="banner-timeline-lane /g) || []).length, 4);
-  assert.match(html, /Nothing is running or scheduled yet/);
+  assert.match(html, /No banners are currently running or scheduled/);
   assert.match(html, /No banners have ended yet/);
   assert.match(html, /Past banner history/);
 });
