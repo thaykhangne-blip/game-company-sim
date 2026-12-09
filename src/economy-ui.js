@@ -289,7 +289,7 @@ function economyScreen() {
     packCards(state) + gachaPricingCard(state) +
     '<details class="c economy-reports" data-detail-key="economy:reports"><summary><b>Player spending reports</b> <span class="mu">· read-only</span></summary>' +
     '<p class="mu">' +
-    'Reward policy: ' + esc(summary.policy.name) + '). ' +
+    'Reward policy: ' + esc(summary.policy.name) + '. ' +
     'Based on ' + summary.sampleSize + ' sample player wallets.</p>' +
     '<div class="workspace-stats">' + metric('Representative wallets', count(summary.sampleSize)) +
     metric('Game population represented', count(summary.population, 1)) +
