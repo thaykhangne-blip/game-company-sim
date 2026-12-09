@@ -287,7 +287,8 @@ test('selecting Yes redirects to Banners and requires a linked lineup before pub
   assert.equal(chooseReleaseBanners(release.id, true), true);
   assert.equal(state.ui.liveTab, 'banners', 'Yes navigates to the dedicated Banners tab');
   assert.equal(state.ui.releaseBannerPlanId, release.id);
-  assert.match(fields.get('#main').innerHTML, /Banner setup.*Required/);
+  assert.match(fields.get('#main').innerHTML, /Banner Studio/);
+  assert.doesNotMatch(fields.get('#main').innerHTML, /Banner setup.*Required|Banner lineup/);
   assert.match(releaseBannerChecklist(state), /Link to release/);
   assert.equal(releaseReadiness(state, release).bannersReady, false);
   assert.equal(linkReleaseBanner(release.id, 1), true);
