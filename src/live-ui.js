@@ -652,7 +652,7 @@ function liveScreen() {
     selected === 'banners' ? bannerScreen() :
     liveOverview(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
-    (selected === 'bugfix' ? body : placeLiveWorkflowGuide(selected, body)) + '</div>';
+    (['bugfix', 'banners'].includes(selected) ? body : placeLiveWorkflowGuide(selected, body)) + '</div>';
 }
 
 export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };

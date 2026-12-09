@@ -61,7 +61,8 @@ test('Events contains event production only; Banners is an independent tab', t =
   assert.doesNotMatch(html, /Banner lineup|Banner calendar|Past banner history/);
   assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
   const banners = tab(state, 'banners');
-  assert.match(banners, /Banner lineup/);
+  assert.match(banners, /Banner Studio/);
+  assert.doesNotMatch(banners, /Banner lineup|Banner setup/);
   assert.match(banners, /Banner calendar/);
   assert.match(banners, /Past banner history/);
   assert.doesNotMatch(banners, /data-live-project-type="event"/);
