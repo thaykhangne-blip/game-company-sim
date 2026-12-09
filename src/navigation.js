@@ -4,11 +4,11 @@ const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'set
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
+  ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
-const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'banners'];
+const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
@@ -54,6 +54,7 @@ function route(key) {
   if (key === 'ros') return runtime.S?.ph === 3 ?
     { tab: 'live', liveTab: 'roster' } : { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
+  if (key === 'marketing') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'marketing' } : { tab: 'dev', devTab: 'marketing' };
   if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
     { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
@@ -129,6 +130,7 @@ function selectDevelopmentTab(key) {
     }
     return selectLiveTab(destination === 'qa' ? 'releases' : destination === 'roster' ? 'roster' :
       destination === 'banners' ? 'banners' : destination === 'events' ? 'events' :
+      destination === 'marketing' ? 'marketing' :
         ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
           'improvements' : 'features');
   }

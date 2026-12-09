@@ -1,7 +1,7 @@
 import { generatePost } from './social-model.js';
 
-// Publicity is intentionally separate from state.hype, which is the combined
-// daily banner hype and gets recalculated by the live economy.
+// Public hype from posts and marketing campaigns lives in socialPublicity.hype.
+// Legacy state.hype remains the per-banner excitement sum, not public awareness.
 const STUDIO_POST_TYPES = [
   { id: 'hype', label: 'Build hype', topic: 'comm', gain: 8,
     example: 'The adventure continues. Get ready for the next surprise!' },
@@ -139,12 +139,12 @@ function decaySocialPublicity(state) {
   return publicity.hype;
 }
 function launchSocialReach(state) {
-  return Math.round((state?.socialPublicity?.hype || 0) * 22);
+  return Math.round((state?.socialPublicity?.hype || 0) * 65);
 }
 function liveSocialAcquisition(state) {
   if (state?.ph !== 3) return 0;
   return round2((state?.socialPublicity?.hype || 0) *
-    (Math.max(0, state.mau || 0) * .00004 + .45));
+    (Math.max(0, state.mau || 0) * .000045 + .85));
 }
 
 export { STUDIO_POST_TYPES, POST_COOLDOWN_DAYS, MAX_PUBLICITY, MAX_POST_LENGTH,

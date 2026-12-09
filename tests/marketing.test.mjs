@@ -4,7 +4,7 @@ import { ASP, MK } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign, commitMarketingCampaign, marketingLaunchPlayers,
   marketingSummary, validateMarketingState, migrateMarketingState } from '../src/marketing.js';
-import { marketingScreen, selectMarketingCampaign } from '../src/marketing-ui.js';
+import { launchMarketingScreen, selectMarketingCampaign } from '../src/marketing-ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 
 function fixture() {
@@ -109,7 +109,7 @@ test('saved campaigns validate and reload without changing their snapshot, charg
 test('marketing panels align audience, creative, channel, affordability and committed launch results', t => {
   const previous = runtime.S; t.after(() => { runtime.S = previous; });
   const state = runtime.S = fixture();
-  const before = structuredClone(state), html = marketingScreen();
+  const before = structuredClone(state), html = launchMarketingScreen();
   for (const campaign of MARKETING_CAMPAIGNS) assert.ok(html.includes("selectMarketingCampaign('" + campaign.id + "')"));
   assert.match(html, /Audience:<\/b>/);
   assert.match(html, /Creative:<\/b>/);
@@ -117,13 +117,13 @@ test('marketing panels align audience, creative, channel, affordability and comm
   assert.match(html, /Choose a campaign to attract players at launch/);
   assert.deepEqual(state, before);
   state.cash = 0;
-  const buttons = [...marketingScreen().matchAll(/<button[^>]+>/g)].map(match => match[0]);
+  const buttons = [...launchMarketingScreen().matchAll(/<button[^>]+>/g)].map(match => match[0]);
   assert.equal(buttons.filter(button => button.includes('disabled')).length, 3);
   assert.ok(!buttons.find(button => button.includes("'none'")).includes('disabled'));
   state.cash = 1000000;
   commitMarketingCampaign(state, 'community');
   state.ph = 3;
-  const selected = marketingScreen();
+  const selected = launchMarketingScreen();
   assert.match(selected, /Committed · locked/);
   assert.match(selected, /Launch audience contribution/);
   assert.doesNotMatch(selected, /onclick="selectMarketingCampaign/);
@@ -159,7 +159,7 @@ test('marketing action stores its result and blocks duplicate clicks while feedb
   assert.match(runtime.S.ui.marketingError, /already committed/);
   runtime.S.mk = null; delete runtime.S.marketingCampaign;
   runtime.S.ui.marketingError = '<img src=x onerror="bad()">';
-  const html = marketingScreen();
+  const html = launchMarketingScreen();
   assert.doesNotMatch(html, /<img\b/);
   assert.match(html, /&lt;img src=x onerror=&quot;bad\(\)&quot;&gt;/);
 });

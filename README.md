@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.11.8-7658ed)
+![Version](https://img.shields.io/badge/version-v0.11.9-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,14 +15,14 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.11.8** |
+| **Application version** | **v0.11.9** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | Browser-local autosave, previous-autosave recovery, manual export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.8).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.11.9).
 
 ## Features
 
@@ -30,6 +30,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
 - **Launch results:** Game launch **1.0.0** now shows the same results screen as later updates, with opening players, satisfaction, game quality, starting roster, launch banners, marketing, research points, and first reviews.
+- **Marketing and public hype:** Marketing is available in Development (Pre-production, Production, Post-production) and Live Operations. Choose activity types (community, trailers, creators/press, paid promotion, showcases) with costs and limited running windows. Official Social posts and marketing increase a shared 0–100 public hype score; it fades daily without promotion. Hype drives launch awareness, live player acquisition and modest paid demand but does not replace quality content. Active campaigns, results, and cooldowns persist in saves. The one-time launch marketing package is still chosen during Post-production.
 - **Launch and operate:** plan standard and limited banners, pass QA, package updates, choose version numbers, and schedule releases. After launch, new Limited banners attract most funded gacha purchases while the permanent Standard pool steadily ages; without an available Limited/Weapon banner, Standard demand rebounds.
 - **Banner reruns and player demand:** Live Operations lets you rerun previously featured Limited characters and weapons. Reruns too early or too late affect real player spending and satisfaction. Banner planning previews the impact; recent Social requests surface characters and weapons that players miss, with a direct **Consider rerun** option. The request indicator is informational and does not stop time.
 - **Events:** commission General and Flagship events in Development; calendar placement unlocks in Post-production after setting a launch date. In Live Operations, set an update release date before scheduling events or asking the advisor.
@@ -82,6 +83,10 @@ Use **Node.js 22+** for the test commands; the browser test requires Chrome/Chro
 ## In-game writing style
 
 Keep instructions short and player-focused: **what to do**, **where to do it**, and **what changes**. Show important limits, costs and consequences, but skip internal simulation jargon and repeated rules. Use clear labels such as "Choose content" instead of "Approve checkpoints". Reserve detailed figures for optional reports.
+
+## Marketing inspiration
+
+The fictional marketing activities draw on real game promotion: [Genshin Impact pre-registration rewards](https://genshin.hoyoverse.com/m/en/news/detail/5552), its [version gameplay trailer](https://genshin.hoyoverse.com/en/news/detail/5775) and [developer-hosted special programs](https://genshin.hoyoverse.com/en/news/detail/159031), and [Wuthering Waves creative community activities](https://wutheringwaves.kurogames.com/m/en/main/news). Campaign costs, hype scores and effects are designed for the simulator, not real advertising performance.
 
 ## Roadmap
 

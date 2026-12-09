@@ -29,7 +29,7 @@ test('studio announcement creates a single official post with replies and bounde
   assert.equal(state.cash, baseline.cash);
   assert.equal(state.rs, baseline.rs);
   assert.equal(publishStudioPost(state, 'teaser', words).ok, false);
-  assert.equal(launchSocialReach(state), Math.round(published.hype * 22));
+  assert.equal(launchSocialReach(state), Math.round(published.hype * 65));
   const before = structuredClone(state);
   const html = socialTimeline(state);
   assert.match(html, /Announcements/);

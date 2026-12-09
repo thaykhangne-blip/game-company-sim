@@ -2,12 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.11.8) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.11.9) are separate from in-game release versions.
 
 ## Latest maintenance
 
 | Pull request | Shipped change |
 |---|---|
+| **v0.11.9** | Add dedicated Marketing subtabs in Development and Live Operations; introduce a catalog of real-world-inspired reveals, pre-registrations, developer diaries, betas, trailers, creator/press previews, community contests, livestreams, paid ads and demos. Campaigns cost studio funds and have duration and repeat limits. Unify Social posts and campaigns into a capped public hype value that fades without activity; hype influences launch audience and genuine Live player acquisition/revenue without multiplying booked cash or bypassing existing game-quality balance. Save/restore campaign history; keep the original one-time post-production launch campaign intact. |
 | **v0.11.8** | Original game launch 1.0.0 now uses the same detailed results box as subsequent update releases. The launch-specific metrics show average game quality, opening players and satisfaction, roster and launch banners, marketing, QA, research earned, and actual first reviews. The launch only records once; no save schema or later release behavior changed. |
 | **v0.11.7** | UI copy cleanup: rewrite long and technical in-game instructions into short player-facing steps, including major-version planning, release packages, QA, banner calendars, roster, staff, shop, Economy, Live Ops, Finance, marketing and Market. Keep all required content counts, timing, Polish tradeoffs and game behavior unchanged; update copy-sensitive regression checks. |
 | **v0.11.5** | Balance post-launch paid pull demand toward active Limited and Weapon banners while gradually aging the permanently available Standard pool; keep Standard viable when no featured banner runs. Replace floating Advisor-only entry with Studio Chat channels (Advisor, Employees, Press, Companies) and recurring fiction-only office/industry CEO decisions that require a response, auto-pause time, show an exclamation mark, persist conversations and apply bounded sales, satisfaction, cash and employee-skill consequences. Preserve saved games with schema migration and dedicated regression tests. |

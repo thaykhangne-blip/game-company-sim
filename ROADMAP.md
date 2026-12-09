@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.11.8**  
-**Latest update:** First 1.0.0 launch shares the later update results screen  
+**Application version:** **v0.11.9**  
+**Latest update:** Phase-based Marketing subtabs and ongoing, decaying public hype  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -14,7 +14,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
 | Development | Shipped | Six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |
-| Live Operations | Shipped | Release Planner, recurring features, roster, improvements, cosmetics, date-gated events, End-game Operations, Promotions, Limited/Weapon reruns with timing effects, and community rerun requests |
+| Live Operations | Shipped | Release Planner, recurring features, roster, improvements, cosmetics, Events, End-game, Promotions, Marketing with ongoing campaigns, Limited/Weapon reruns and community rerun requests |
 | Release management | Shipped (v0.11.7) | Major 2.0/3.0+ update content must all appear in Edit package before time runs; named updates, QA, automatic/manual publication and post-release results. Deadline-aware bug-fixing uses shared production capacity. |
 | Live engagement | Shipped (v0.11.4 balance) | 26 one-time features, recurring Quality patch and Story chapter, timed events and shop promotions; recent release depth determines sustained loyalty, shallow hotfixes cannot renew substantial-content grace indefinitely, and frequent discount campaigns diminish their own effect |
 | Finance, Market and Social | Shipped (v0.11.5 balance) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
@@ -39,6 +39,7 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P2** | **Shipped (v0.11.7)** | **Player-facing guidance cleanup** | Short, action-first instructions across Release Planner, Development, Live Operations, banners, roster, staff, marketing, shop, Economy, Finance and Market. Retain explicit gameplay requirements and decision impacts; no engine changes. Copy-sensitive regression tests refreshed. |
 | **P1** | **Shipped (v0.11.7)** | **Banner reruns and Live release flow** | Rerun Limited/Weapon banners with timing-based sales/satisfaction outcomes, saved Social demand signals and a Banner notice. Enforce all x.0 planned content in Edit package before starting time; show missing items. Display results on manual/automatic release. Align bug fixing with studio production speed and add deadline-aware priorities. Live sticky subtabs reverted to their original backdrop in PR #141. |
 | **P2** | **Shipped (v0.11.8)** | **Launch 1.0.0 results screen** | Use the shared release results box for the original game launch; show actual launch data and first reviews without changing launch requirements or release rewards. |
+| **P1** | **Shipped (v0.11.9)** | **Marketing & public hype overhaul** | Development and Live Marketing subtabs offer realistic fictional activities inspired by game pre-registration drives, trailers, creator previews, developer livestreams, press, fan events, conventions and paid campaigns. Social posts and campaigns share a capped public hype pool; it decays over time, influences launch reach and live acquisition/spending, and is guarded by costs, run durations, cooldowns and save validation. |
 | **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
@@ -48,6 +49,7 @@ The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11
 
 | Release / change | Status | Delivered |
 |---|---|---|
+| **v0.11.9 — Marketing and hype** | Done | Marketing activities available from pre-production through Live Operations, reusable and time-limited. Shared Social and Marketing public hype slowly fades without activity, drives real launch and live results within limits, and is persisted alongside campaign spending and history. |
 | **v0.11.8 — Launch results** | Done | Replace the original launch-day text popup with the release results screen used by later updates, featuring game quality, initial players, satisfaction, roster, banners, campaign, QA, research and reviews; launch gating and saves are unchanged. |
 | **v0.11.7 — In-game text cleanup** | Done | Simplify prompts, tips and status messages across major update planning, release packages, QA, schedules and management screens. Prefer short actionable guidance over engine terminology, remove repetitive tooltips and warnings, preserve existing rules and update wording regression tests. |
 | **v0.11.5 — Limited-banner sales & CEO Studio Chat** | Done | Shift post-launch funded demand away from the permanently available Standard pool toward active new Limited/Weapon banners without fabricating sales; Standard recovers when featured banners are absent. Add unified floating Chat (Advisor, Employees, Press, Companies), recurring fictional CEO decision messages, persistent response histories, temporary demand shifts, employee skill/salary outcomes, cash/satisfaction changes and mandatory pause indicator. Existing saves migrate safely. |

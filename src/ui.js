@@ -37,7 +37,7 @@ import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransiti
 import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
-import { marketingScreen } from './marketing-ui.js';
+import { marketingScreen, launchMarketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { GAME_THEMES, RPG_TYPES, gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
@@ -672,7 +672,7 @@ function readinessLaunch() {
     '<summary><span><b>Launch marketing</b><small>' + (marketingOk ?
       'View your committed campaign' : 'Choose and commit a campaign') +
       '</small></span><span class="mu">Campaigns</span></summary>' +
-    marketingScreen() + '</details></section>';
+    launchMarketingScreen() + '</details></section>';
 }
 function readinessLive() {
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
@@ -776,6 +776,7 @@ function developmentScreen() {
     eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
+  else if (devTab === 'marketing') content = marketingScreen();
   else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);

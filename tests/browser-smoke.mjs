@@ -871,7 +871,7 @@ try {
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
   assert.deepEqual(readinessUi.tabs, ['Overview','Release Planner','Bug Fixing','Features','Roster',
-    'Improvements','Cosmetics','Events','End-game','Promotion','Banners']);
+    'Improvements','Cosmetics','Events','End-game','Promotion','Marketing','Banners']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','banners','qa']);
   assert.equal(readinessUi.releaseWarning, '!',
@@ -1551,6 +1551,27 @@ try {
   assertDark(await evaluate(themeProbe),'unrated App Store',0);
   assert.ok(await evaluate('!!document.querySelector(".store-review-grid .empty-state")'),
     'App Store retains its unrated message');
+
+  // Real browser interaction: launch marketing in Live Operations on mobile.
+  const marketingInteraction = await evaluate(`(() => {
+    window.runtime.S.ph = 3;
+    window.runtime.S.cash = Math.max(window.runtime.S.cash, 10000);
+    window.selectLiveTab('marketing');
+    const screen = document.querySelector('[data-marketing-hype="true"]');
+    const card = document.querySelector('[data-marketing-activity="dev-diary"]');
+    const before = window.runtime.S.cash, hype = window.runtime.S.socialPublicity.hype;
+    card?.querySelector('button')?.click();
+    return {hasScreen: !!screen, hasCard: !!card,
+      spent: before - window.runtime.S.cash,
+      increasedHype: window.runtime.S.socialPublicity.hype > hype,
+      active: window.runtime.S.marketingActivities?.history?.length,
+      refreshed: !!document.querySelector('.marketing-active-campaigns'),
+      overflow: document.documentElement.scrollWidth > innerWidth + 2};
+  })()`);
+  assert.deepEqual(marketingInteraction,{
+    hasScreen:true,hasCard:true,spent:5000,increasedHype:true,
+    active:1,refreshed:true,overflow:false
+  },'Live Marketing can launch a paid campaign and fit a mobile viewport');
 
   // Confirmed reset must persist a fresh title screen; the saved game must
   // still be importable afterward through the actual Settings controls.

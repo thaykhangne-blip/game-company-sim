@@ -29,6 +29,7 @@ import { openBannerEditor, refreshBannerEditor, saveBannerEditor, deleteBanner, 
   moveBannerCalendar, resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
 import { selectMarketingCampaign } from './marketing-ui.js';
+import { startMarketingCampaign, chooseMarketingType } from './marketing-activity-ui.js';
 import { reactToPost, socialFeedSelection, toggleSocialReplies, respondToSocialPost,
   reactToSocialReply, voteSocialPoll as voteSocialPollModel, socialTopicSelection, socialPostTypeSelection } from './social-model.js';
 import { setReviewSort, showMoreReviews, showLessReviews } from './app-store-ui.js';
@@ -51,7 +52,7 @@ function commissionCosmeticPreset(id) {
 Object.assign(window,{commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
-  refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
+  refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,

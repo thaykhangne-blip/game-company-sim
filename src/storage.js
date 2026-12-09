@@ -16,6 +16,7 @@ import { migrateGachaPulls, validateGachaPullsState } from './gacha-pulls.js';
 import { validResearchProductionSnapshot } from './research-progression.js';
 import { migrateQuality, validateQualityState } from './quality.js';
 import { migrateMarketingState, validateMarketingState } from './marketing.js';
+import { validMarketingActivities, migrateMarketingActivities } from './marketing-activities.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
@@ -152,7 +153,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) &&
+    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) &&
     validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) && validLiveAnalyticsState(state);
 }
 
@@ -316,6 +317,7 @@ function load(json) {
     migrateGachaPulls(state);
     migrateQuality(state);
     migrateMarketingState(state);
+    migrateMarketingActivities(state);
     migrateStaffState(state);
     migrateCEOEvents(state);
     if (state.ph >= 2 && !state.gacha) {
