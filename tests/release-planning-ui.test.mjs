@@ -363,7 +363,7 @@ test('release package editor lets the studio select a livestream before QA witho
   assert.match(modal.innerHTML, /<small>Version\s*<\/small>/);
   assert.match(modal.innerHTML, /id="rp-livestream"/);
   assert.doesNotMatch(modal.innerHTML, /id="rp-week"|rp-banner-/);
-  assert.match(modal.innerHTML, /Changing included content after QA resets approval/);
+  assert.match(modal.innerHTML, /Changes after QA mean testing again/);
   fields.get('#rp-content-0').checked = true;
   fields.get('#rp-livestream').checked = true;
   fields.get('#rp-name').value = 'Moonlit Celebration';
@@ -478,8 +478,8 @@ test('the package editor warns immediately when a ninth new feature erodes the o
   const after=fields.get('#release-plan-preview').innerHTML;
   assert.match(after,/data-feature-polish-warning="9"/);
   assert.match(after,/Polish -/);
-  assert.match(after,/Creation estimate/);
-  assert.match(after,/scope penalty/);
+  assert.match(after,/Expected:/);
+  assert.match(after,/Save extra features/);
   const reduced=Number(after.match(/<span>Projected Polish<\/span><strong>(\d+)\/100/)?.[1]);
   assert.ok(reduced<base,'preview reacts before saving the package');
   assert.equal(state.releasePlans[0].contentKeys.length,0,'preview never changes saved scope');
