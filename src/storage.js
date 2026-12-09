@@ -93,6 +93,9 @@ function validBanner(banner) {
       !integer(banner.s) || banner.s < 1 || !finite(banner.rate) || banner.rate <= 0 || banner.rate > 100) return false;
   if (banner.kind != null && !BANNER_TYPES.some(type => type.id === banner.kind)) return false;
   if (!optional(banner.releasePlanId, value => integer(value) && value > 0)) return false;
+  if (!optional(banner.rerun, value => typeof value === 'boolean') ||
+      !optional(banner.rerunOf, value => integer(value) && value > 0) ||
+      (banner.rerun === true && !['limited', 'weapon'].includes(banner.kind))) return false;
   if (banner.kind === 'standard' ? banner.w !== null : !integer(banner.w) || banner.w < 1) return false;
   if (!optional(banner.name, value => typeof value === 'string') || !optional(banner.pool, pool =>
       Array.isArray(pool) && pool.length > 0 && pool.every(id => integer(id) && id > 0) && new Set(pool).size === pool.length)) return false;
