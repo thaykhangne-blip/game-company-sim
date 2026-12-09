@@ -220,3 +220,24 @@
 .release-checkpoint-actions .mu{margin:0}
 .release-major-planning[data-checkpoint-phase="planning"] .research-status{color:#ffd195}
 @media(max-width:570px){.major-checkpoint-grid{grid-template-columns:1fr}.release-checkpoint-actions .bt{width:100%}}
+
+/* Post-release results use the same decision modal as the first launch. */
+.release-result-dialog{max-width:min(680px,calc(100vw - 28px));width:100%;max-height:min(86vh,820px);overflow-y:auto}
+.release-result-screen{display:grid;gap:15px}
+.release-result-hero{text-align:center;padding:18px 13px;border:1px solid #f4cf7950;
+  border-radius:14px;background:linear-gradient(140deg,#f5cc5a15,#9778f927)}
+.release-result-check{display:block;color:#ffdc87;font-size:35px;line-height:1.2}
+.release-result-hero small{display:block;margin:7px auto;color:#f5cc82;font-size:11px;letter-spacing:.09em;font-weight:800}
+.release-result-hero h3{font-size:23px;line-height:1.3;overflow-wrap:anywhere;margin:8px 0;color:var(--heading-gold,#ffdf9c)}
+.release-result-hero p{font-size:12px;margin:5px 0 0;color:var(--mu)}
+.release-result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.release-result-stat{display:grid;gap:5px;padding:12px 9px;border-radius:9px;
+  border:1px solid #ffffff21;background:#ffffff08;min-width:0}
+.release-result-stat small{font-size:11px;color:var(--mu)}
+.release-result-stat strong{font-size:16px;color:#f6f2ff;overflow-wrap:anywhere}
+.release-result-review{font-size:12px;color:#ebddff;background:#a18cf215;padding:10px 13px;border-radius:9px;margin:0}
+.release-result-note{font-size:11px;line-height:1.55;margin:0}
+@media(max-width:620px){
+  .release-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .release-result-hero h3{font-size:19px}
+}
