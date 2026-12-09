@@ -44,6 +44,8 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
 | **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
+See [SIMULATION_BALANCE.md](SIMULATION_BALANCE.md) for the three-year strategy matrix, marketing tradeoffs and remaining v1.0 checks.
+
 The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11.3; **v0.9.16 reliability** was addressed by v0.11.2. More sophisticated true returning-player cohorts would require explicit cohort simulation; Firefox/Safari coverage remains a separate UX task.
 
 ## Recently completed
