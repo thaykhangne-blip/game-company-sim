@@ -139,7 +139,9 @@ function decaySocialPublicity(state) {
   return publicity.hype;
 }
 function launchSocialReach(state) {
-  return Math.round((state?.socialPublicity?.hype || 0) * 65);
+  // Reach converts to *interested players*, not guaranteed installs. Market
+  // saturation and rival pressure are applied by the live acquisition step.
+  return Math.round((state?.socialPublicity?.hype || 0) * 28);
 }
 function liveSocialAcquisition(state) {
   if (state?.ph !== 3) return 0;
