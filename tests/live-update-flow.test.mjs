@@ -225,7 +225,7 @@ test('the Overview creation modal chooses update type and navigates to Release P
   assert.match(fields.get('#md').innerHTML, /Content update/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
   assert.match(fields.get('#md').innerHTML, /Planned release week/);
-  assert.match(fields.get('#md').innerHTML, /Minimum: 6 weeks/);
+  assert.match(fields.get('#md').innerHTML, /At least 6 weeks/);
   fields.set('#new-live-update-name', { value: 'The grand return' });
   fields.set('#new-live-release-week', { value: String(Math.floor(state.d / 7) + 7) });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
@@ -277,7 +277,7 @@ test('a stale creation modal cannot create a second update after a plan is start
   mc(0);
   assert.equal(state.releasePlans.length, 1);
   assert.equal(state.releasePlans[0].name, 'Already started');
-  assert.match(fields.get('#new-live-update-error').textContent, /already in planning/);
+  assert.match(fields.get('#new-live-update-error').textContent, /Finish or cancel your current update first/);
 });
 
 test('readiness rings appear in Release Planner only after creating the update and route to eight tabs', t => {
