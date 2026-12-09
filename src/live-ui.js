@@ -51,7 +51,7 @@ function placeLiveWorkflowGuide(tab, body) {
   const header = body.indexOf('class="workspace-header"');
   if (header !== -1) {
     const start = body.lastIndexOf('<div', header);
-    const tags = /<\\/?div\\b[^>]*>/g;
+    const tags = /<\/?div\b[^>]*>/g;
     tags.lastIndex = start;
     let depth = 0, match;
     while ((match = tags.exec(body))) {
@@ -62,7 +62,7 @@ function placeLiveWorkflowGuide(tab, body) {
     }
   }
   // Some specialized tabs use a heading instead of a workspace-header.
-  const heading = /<h[23]\\b[^>]*>[^<]*<\\/h[23]>/i.exec(body);
+  const heading = /<h[23]\b[^>]*>[^<]*<\/h[23]>/i.exec(body);
   if (heading) {
     const end = heading.index + heading[0].length;
     return body.slice(0, end) + guide + body.slice(end);
