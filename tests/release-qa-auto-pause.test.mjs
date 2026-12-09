@@ -74,7 +74,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     R();
     assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
     assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
-    assert.match(fields.get('#hint').innerHTML, /Time paused: All production/);
+    assert.match(fields.get('#hint').innerHTML, /Time paused: Everything for/);
     assert.equal(setSpeed(1), false, 'QA must be started before the clock resumes');
     assert.equal(runtime.speed, 0);
     assert.equal(state.d, 77, 'attempting to resume cannot skip the action');
@@ -89,7 +89,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     assert.equal(state.d, 78);
     assert.equal(setSpeed(0), true);
     R();
-    assert.doesNotMatch(fields.get('#hint').innerHTML, /Time paused: All production/);
+    assert.doesNotMatch(fields.get('#hint').innerHTML, /Time paused: Everything for/);
   } finally {
     clearInterval(runtime.timer);
     runtime.timer = null;
@@ -170,7 +170,7 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     assert.equal(gate.kind, 'release-setup');
     assert.equal(gate.area, 'releases');
     assert.match(gate.message, /QA passed for/);
-    assert.match(gate.message, /choose whether to include banners/);
+    assert.match(gate.message, /Choose whether to include banners/);
     assert.equal(liveAttentionTabs(state).qa, undefined, 'QA indicator clears on completion');
     assert.ok(liveAttentionTabs(state).releases.some(message => /choose whether/.test(message)));
     assert.match(liveScreen(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
