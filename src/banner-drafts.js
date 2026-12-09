@@ -13,7 +13,11 @@ const draftError = error => ({ok:false,error});
 
 export function bannerDrafts(state) {
   const scope = planScope(state);
-  return scope == null ? [] : allDrafts(state).filter(draft => draft?.planId === scope);
+  return scope == null ? [] : allDrafts(state).filter(draft => draft?.planId === scope &&
+    positive(draft.id) && kindOf(draft.kind) && typeof draft.name === 'string' &&
+    draft.name.length > 0 && draft.name.length <= 60 && Array.isArray(draft.pool) &&
+    draft.pool.length > 0 && draft.pool.length <= 100 && draft.pool.every(positive) &&
+    (kindOf(draft.kind).persistent ? draft.w === null : positive(draft.w) && draft.w <= 12));
 }
 
 export function createBannerDraft(state, input) {
@@ -38,12 +42,12 @@ export function createBannerDraft(state, input) {
   if (state.cash < C.bannerCost) return draftError('The studio cannot afford this banner.');
   if (bannerDrafts(state).length >= 24) return draftError('Schedule or remove an existing banner before creating more.');
   state.ui ||= {};
-  const nextId = Math.max(0, state.ui.bannerDraftSequence || 0,
+  const nextId = Math.max(0, positive(state.ui.bannerDraftSequence) ? state.ui.bannerDraftSequence : 0,
     ...allDrafts(state).map(draft => positive(draft.id) ? draft.id : 0)) + 1;
   const draft = {id:nextId,planId:planScope(state),kind:type.id,name,pool:pool.slice(),
     w:type.persistent ? null : input.w,rerun:input.rerun === true};
   state.ui.bannerDraftSequence = nextId;
-  state.ui.bannerDrafts ||= [];
+  if (!Array.isArray(state.ui.bannerDrafts)) state.ui.bannerDrafts = [];
   state.ui.bannerDrafts.push(draft);
   return {ok:true,draft,cost:0};
 }
