@@ -94,7 +94,7 @@ function marketingHype(state) {
 }
 function hypeDemandMultiplier(state) {
   // Even a full 100-point campaign cannot replace compelling game content.
-  return round(.92 + .26 * marketingHype(state) / MAX_HYPE);
+  return round(1 + .18 * marketingHype(state) / MAX_HYPE);
 }
 function marketingActivitiesStatus(state) {
   const data = state?.marketingActivities || initialMarketingActivities();
