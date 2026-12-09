@@ -2,6 +2,7 @@ import { developmentCost, developmentYear } from './development-costs.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
+import { marketingHype } from './marketing-activities.js';
 import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
@@ -167,7 +168,7 @@ function hint(){const ms=missing();let t;
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
  return'💡 '+t}
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
- const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
+ const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['✨','Hype',Math.round(marketingHype(runtime.S))+'/100'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
  const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
  const label = studio ? studio.name : g.n;
