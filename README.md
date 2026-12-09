@@ -89,6 +89,8 @@ Keep instructions short and player-focused: **what to do**, **where to do it**, 
 
 The multi-year strategy suite now compares balanced updates, shallow updates, no updates, excess hiring, overpriced packs, steady marketing, expensive always-on campaigns and heavy advertising of a low-quality game. Tests check real wallet-funded receipts, cash outlays, player churn, marketing fatigue, Finance reporting and save compatibility. Simulated campaigns in the test harness are already completed releases; real production, QA, time-pause and deadline gates are tested separately.
 
+The [simulation balance audit](SIMULATION_BALANCE.md) records three-year strategy results, the v0.12.0 changes and remaining limitations.
+
 ## Marketing inspiration
 
 The fictional marketing activities draw on real game promotion: [Genshin Impact pre-registration rewards](https://genshin.hoyoverse.com/m/en/news/detail/5552), its [version gameplay trailer](https://genshin.hoyoverse.com/en/news/detail/5775) and [developer-hosted special programs](https://genshin.hoyoverse.com/en/news/detail/159031), and [Wuthering Waves creative community activities](https://wutheringwaves.kurogames.com/m/en/main/news). Campaign costs, hype scores and effects are designed for the simulator, not real advertising performance.
