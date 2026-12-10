@@ -570,9 +570,7 @@ function readinessBoard() {
           '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
         '</button>';
     }).join('') + '</div>' +
-    (summary.pendingCount ? '<p class="readiness-design-note bad">! ' + summary.pendingCount +
-      ' design choice' + (summary.pendingCount === 1 ? '' : 's') +
-      ' needed. Open the marked circle to continue.</p>' : '') + '</section>';
+    '</section>';
 }
 function openReadinessQA() {
   if (runtime.S.ph !== 2) return false;
