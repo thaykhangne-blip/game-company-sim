@@ -18,7 +18,10 @@ const CHECKPOINT_LIMITS=Object.freeze({
   features:16,limitedCharacters:6,limitedWeapons:6,cosmetics:8,
   flagshipEvents:1,smallEvents:18,promotions:12
 });
-const checkpointRequired=plan=>isMajorSeries(plan)&&plan?.planningRequired===true;
+// Only previously confirmed blueprints remain binding. Older unfinished
+// blueprints no longer block production after removal of the planning panel.
+const checkpointRequired=plan=>isMajorSeries(plan)&&
+  plan?.planningRequired===true&&plan?.majorCheckpointPlan?.confirmed===true;
 const checkpointReady=plan=>!checkpointRequired(plan)||plan.majorCheckpointPlan?.confirmed===true;
 function checkpointTargetValid(key,value) {
   const rule=REQUIREMENTS.find(item=>item.key===key);
@@ -26,7 +29,8 @@ function checkpointTargetValid(key,value) {
 }
 function checkpointPlanValid(plan,day=Infinity) {
   if (plan?.planningRequired===undefined&&plan?.majorCheckpointPlan===undefined)return true;
-  if (!checkpointRequired(plan)||!record(plan.majorCheckpointPlan))return false;
+  if (!isMajorSeries(plan)||plan.planningRequired!==true||
+      !record(plan.majorCheckpointPlan))return false;
   const saved=plan.majorCheckpointPlan;
   if (typeof saved.confirmed!=='boolean'||!record(saved.targets)||
       Object.keys(saved.targets).some(key=>!checkpointTargetValid(key,saved.targets[key])))return false;
@@ -76,7 +80,8 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
   const packs=(state?.economyPacks?.packs||[]).filter(pack=>pack.source==='live'&&
     pack.createdPlanId===plan?.id&&pack.enabled!==false);
   counts.promotions=campaigns.length+packs.length;
-  const targets=checkpointReady(plan)?plan?.majorCheckpointPlan?.targets:null;
+  const targets=plan?.majorCheckpointPlan?.confirmed===true?
+    plan.majorCheckpointPlan.targets:null;
   const requirements=REQUIREMENTS.map(rule=>{
     const minimum=checkpointTargetValid(rule.key,targets?.[rule.key])?targets[rule.key]:rule.minimum;
     return {...rule,minimum,count:counts[rule.key],
@@ -98,7 +103,7 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
 // waiting for production before packaging.
 function majorPackageDecision(state, plan) {
   if (state?.ph !== 3 || !['draft', 'qa', 'ready'].includes(plan?.status) ||
-      !isMajorSeries(plan) || !checkpointReady(plan)) return null;
+      !isMajorSeries(plan) || !checkpointRequired(plan) || !checkpointReady(plan)) return null;
   const scope = majorScopeStatus(state, plan);
   return scope.ready ? null : scope.missing;
 }
