@@ -61,22 +61,17 @@ test('Development and Live Operations use matching group labels with lifecycle-s
     ['overview'], ['bugfix', 'features', 'improvements', 'endgame'],
     ['roster', 'cosmetics'], ['events', 'banners', 'promotions', 'marketing'], ['releases']
   ];
-  const getGroups = (html, action) => {
-    const sections = [];
-    for (const name of groupNames) {
-      const entry = name === 'Overview' ? html.indexOf('>' + name + '</button>') :
-        name === 'Release' && action === 'selectLiveTab'
-          ? html.indexOf('>Release Planner</button>')
-          : html.indexOf('>' + name + (name === 'Production' && action === 'selectDevelopmentTab' ? '<small>' : ''));
-      // Group summaries may contain the selected subtab, so find their
-      // explicit semantic menu labels instead of matching displayed text.
-      const group = name === 'Overview' || name === 'Release' && action === 'selectLiveTab'
-        ? entry : html.indexOf('aria-label="' + name + ' sections"');
-      assert.ok(group >= 0, action + ' contains group ' + name);
-      sections.push(group);
-    }
-    for (let index = 1; index < sections.length; index++)
-      assert.ok(sections[index] > sections[index - 1], action + ' uses shared group order');
+  const getGroups = (html, handler) => {
+    const overview = html.indexOf('onclick="' + handler + '(\'overview\')"');
+    const release = handler === 'selectLiveTab'
+      ? html.indexOf('onclick="selectLiveTab(\'releases\')"')
+      : html.indexOf('aria-label="Release sections"');
+    const indices = [overview, ...groupNames.slice(1,4)
+      .map(name => html.indexOf('aria-label="' + name + ' sections"')), release];
+    indices.forEach((index, position) =>
+      assert.ok(index >= 0, handler + ' includes ' + groupNames[position]));
+    for (let i = 1; i < indices.length; i++)
+      assert.ok(indices[i] > indices[i - 1], handler + ' retains shared group order');
   };
   getGroups(development, 'selectDevelopmentTab');
   getGroups(live, 'selectLiveTab');
