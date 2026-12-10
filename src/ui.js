@@ -3,6 +3,10 @@ import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { marketingHype } from './marketing-activities.js';
+import { financeLifetime } from './finance-model.js';
+import { pendingReleasePlan, releaseReadiness } from './release-planning.js';
+import { liveProjectReadiness } from './live-project-readiness.js';
+import { currentGameVersion } from './releases.js';
 import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
@@ -149,8 +153,8 @@ function setup() {
       n: gameName, logo: $('input[name=lg]:checked').value,
       col: $('input[name=cl]:checked').value, theme: null, mechanics: null, mon: 1
     };
-    runtime.tab = 'dev';
-    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'overview' };
+    runtime.tab = 'home';
+    runtime.S.ui = { ...runtime.S.ui, tab: 'home', devTab: 'overview' };
     news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
       gameName + '. Choose a theme and RPG mechanics before production.');
     R(); hud();
@@ -811,7 +815,147 @@ function developmentScreen() {
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
   return '<header class="workspace-header"><div><h2>Development ' + '' + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
+// The studio hub is a view of authoritative simulation data, not a second
+// dashboard state. Every navigation shortcut uses the existing screen router.
+function homeScreen() {
+  const state = runtime.S;
+  if (!state?.g) return '';
+  const live = state.ph === 3, studio = validStudioIdentity(state.studio) ?
+    state.studio.name : state.g.n;
+  const date = 'Year ' + (Math.floor(state.d / 336) + 1) +
+    ' · Week ' + wk() + ' · Day ' + (state.d % 7 + 1);
+  const plan = live ? pendingReleasePlan(state) : null;
+  const readiness = plan ? releaseReadiness(state, plan) : null;
+  const hype = Math.round(marketingHype(state));
+  const staff = staffSummary(state);
+  const finances = financeLifetime(state);
+  const blocked = pendingDecision(state);
+  const tasks = [];
+  const shortcut = (label, action, className = '') =>
+    '<button type="button" class="bt ' + className + '" onclick="' + action + '">' + label + '</button>';
+  const task = (icon, label, detail, action, button = 'Open') => {
+    tasks.push('<article class="home-task"><span class="home-task-icon">' + icon +
+      '</span><div><b>' + esc(label) + '</b><p class="mu">' + esc(detail) +
+      '</p></div>' + shortcut(button, action) + '</article>');
+  };
+  if (state.salesReports?.pending?.length)
+    task('📊', 'Sales report awaiting acknowledgment',
+      'Review the completed report before resuming the simulation.', "selectTab('finance')", 'Finance');
+  if (runtime.saveProtection)
+    task('🛡️', 'Save recovery needed', 'Autosave is protected until the recovery issue is resolved.',
+      "selectTab('settings')", 'Recover');
+  if (live) {
+    if (!plan) task('🗂️', 'Plan your next update',
+      'Start a release cycle to develop new content and retain players.',
+      'openNewLiveUpdate()', 'Plan update');
+    else {
+      if (blocked && blocked.area === 'marketing') task('📣', 'Marketing campaign needed',
+        blocked.message, "selectLiveTab('marketing')", 'Marketing');
+      else if (blocked && ['releases','banners','events'].includes(blocked.area))
+        task('⚠️', 'Release action required', blocked.message,
+          "selectLiveTab('" + (blocked.area === 'banners' ? 'banners' : blocked.area === 'events' ? 'events' : 'releases') + "')", 'Resolve');
+      if (readiness?.qaPassed && !readiness?.bannersReady)
+        task('🎟️', 'Banner lineup required', 'Complete the release banner calendar before publication.',
+          "selectLiveTab('banners')", 'Banners');
+    }
+  } else {
+    const stageName = ['Pre-production','Production','Post-production'][state.ph] || 'Development';
+    task('🛠️', stageName + ' checklist', 'Review production readiness and the next milestone.',
+      "selectDevelopmentTab('overview')", 'Development');
+    if (state.ph >= 1 && !state.items?.length)
+      task('🌟', 'Build your launch roster', 'Create characters and weapons for your first release.',
+        "selectDevelopmentTab('roster')", 'Roster');
+  }
+  if (!tasks.length) task('✅', 'Studio running smoothly',
+    'No urgent handoffs. Explore your departments or review the latest performance.',
+    live ? "selectLiveTab('overview')" : "selectDevelopmentTab('overview')", 'Overview');
+  const kpis = [
+    ['💰', 'Studio cash', $f(state.cash), 'Operating funds', "selectTab('finance')"],
+    ['📈', live ? 'Weekly sales' : 'Production phase', live ? $f(state.lr || 0) :
+      ['Pre-production', 'Production', 'Post-production'][state.ph],
+      live ? 'Gross game sales' : 'Current development stage',
+      live ? "selectFinanceTab('live')" : "selectDevelopmentTab('overview')"],
+    ['👥', live ? 'Active players' : 'Team members', live ? n(state.mau || 0) :
+      n(staff.headcount), live ? 'Live player audience' : 'Employees hired',
+      live ? "selectLiveTab('overview')" : "selectTrainingTab('staff')"],
+    ['😊', live ? 'Satisfaction' : 'Team capacity', live ? Math.round(state.sat) + '%' :
+      n(staff.headcount) + '/' + n(staff.headcountLimit),
+      live ? 'Player sentiment' : 'Office headcount',
+      live ? "selectSocialTab('reviews')" : "selectTrainingTab('staff')"],
+    ['✨', 'Public hype', hype + '/100', 'Decays without promotion',
+      live ? "selectLiveTab('marketing')" : "selectDevelopmentTab('marketing')"],
+    ['🔬', live ? 'Research points' : 'Project roster',
+      live ? n(state.research?.points || 0) + ' RP' : n(state.items?.length || 0),
+      live ? 'Available for research' : 'Characters and weapons',
+      live ? "selectTrainingTab('research')" : "selectDevelopmentTab('roster')"]
+  ];
+  const departments = [
+    ['🛠️','Development','Production pipeline, design and launch', "selectTab('dev')"],
+    ['💵','Finance','Cash flow, revenue and expenses', "selectTab('finance')"],
+    ['🌐','Market','Competitors and market performance', "selectTab('market')"],
+    ['📱','Social','Community, reviews and critics', "selectTab('social')"],
+    ['👥','HR & Research','Recruit, train and unlock upgrades', "selectTab('training')"],
+    ['⚙️','Settings','Preferences, saves and recovery', "selectTab('settings')"]
+  ];
+  if (live) departments.splice(1, 0, ['🎮','Live Operations','Release pipeline and live-service tools',"selectTab('live')"]);
+  const activeJobs = Object.values(state.jobs || {}).filter(job =>
+    Number.isFinite(job?.need) && job.need > 0 && Number.isFinite(job.prog) &&
+    job.prog < job.need).length;
+  const releaseProgress = plan && readiness ?
+    '<section class="home-module home-release"><div class="home-section-head"><div><span class="home-kicker">CURRENT SPRINT</span>' +
+      '<h3>' + esc(plan.name) + '</h3><p class="mu">Release Week ' + esc(plan.targetWeek || 'TBD') +
+      ' · ' + activeJobs + ' active production jobs</p></div>' +
+      shortcut('Open Release Planner', "selectLiveTab('releases')", 'on') + '</div>' +
+      '<div class="home-release-steps">' +
+      [['Package', readiness.planningReady && !!(plan.contentKeys?.length || plan.bugFixIds?.length)],
+        ['Production', readiness.contentReady], ['Marketing', readiness.marketingReady],
+        ['Release QA', readiness.qaPassed], ['Banners', readiness.bannersReady]].map(([label, done]) =>
+          '<span class="' + (done ? 'is-done' : '') + '">' + (done ? '✓ ' : '○ ') +
+          label + '</span>').join('') + '</div></section>' : '';
+  return '<div class="home-hub" data-studio-home="true">' +
+    '<section class="home-hero"><div><span class="home-kicker">STUDIO COMMAND CENTER · ' + esc(date) +
+    '</span><h2>Welcome to ' + esc(studio) + '</h2><p>' +
+    esc(live ? state.g.n + ' · Version ' + currentGameVersion(state) + ' is live. Keep the studio growing.' :
+      'Build ' + state.g.n + ' from concept to launch. Your next milestone is waiting.') +
+    '</p><div class="home-hero-actions">' +
+    shortcut(live ? '🎮 Live Operations' : '🛠️ Continue development',
+      live ? "selectLiveTab('overview')" : "selectDevelopmentTab('overview')", 'on') +
+    shortcut(live ? '📋 Release Planner' : '🌟 Create roster',
+      live ? "selectLiveTab('releases')" : "selectDevelopmentTab('roster')") +
+    '</div></div><div class="home-hero-mark"><span>🎮</span><small>' +
+    esc(live ? 'LIVE SERVICE' : 'IN DEVELOPMENT') + '</small></div></section>' +
+    '<section class="home-kpis" aria-label="Live studio statistics">' +
+    kpis.map(([icon,label,value,detail,action]) =>
+      '<button type="button" class="home-kpi" onclick="' + action + '">' +
+      '<span class="home-kpi-label">' + icon + ' ' + label + '</span><strong>' + esc(value) +
+      '</strong><small>' + esc(detail) + '</small></button>').join('') + '</section>' +
+    releaseProgress +
+    '<div class="home-two-col"><section class="home-module"><div class="home-section-head"><div>' +
+      '<span class="home-kicker">ACTION BOARD</span><h3>Needs your attention</h3></div>' +
+      '<span class="home-count">' + tasks.length + ' tasks</span></div>' +
+      '<div class="home-task-list">' + tasks.slice(0, 5).join('') + '</div></section>' +
+    '<section class="home-module"><div class="home-section-head"><div>' +
+      '<span class="home-kicker">STUDIO PULSE</span><h3>At a glance</h3></div></div>' +
+      '<div class="home-pulse">' +
+      [['Cash runway', finances.profit >= 0 ? 'Positive lifetime result' : 'Lifetime loss',
+        $f(finances.profit)], ['Production queue', activeJobs + ' jobs underway',
+        n(Object.keys(state.jobs || {}).length) + ' total'], ['Team strength',
+        staff.headcount + ' employees', 'QA testers: ' + (staff.counts.tester || 0)],
+        ['Campaign momentum', hype >= 60 ? 'Strong hype' : hype >= 30 ? 'Building interest' : 'Needs promotion',
+          hype + '/100']].map(([name,info,value]) =>
+        '<div class="home-pulse-item"><span>' + name + '<small>' + esc(info) +
+          '</small></span><b>' + esc(value) + '</b></div>').join('') +
+      '</div></section></div>' +
+    '<section class="home-module"><div class="home-section-head"><div>' +
+      '<span class="home-kicker">WORKSPACE SHORTCUTS</span><h3>Your departments</h3></div></div>' +
+      '<div class="home-departments">' + departments.map(([icon,name,detail,action]) =>
+        '<button type="button" class="home-department" onclick="' + action + '">' +
+        '<span class="home-department-icon">' + icon + '</span><span><b>' + name +
+        '</b><small>' + detail + '</small></span><span class="home-chevron">›</span></button>').join('') +
+      '</div></section></div>';
+}
 const V={
+home:homeScreen,
 dev:developmentScreen,
 live:liveScreen,
   ros() {
@@ -843,7 +987,7 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+const TABS={home:'🏠 Home',dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) return '';
