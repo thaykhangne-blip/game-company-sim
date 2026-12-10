@@ -66,7 +66,8 @@ test('Home is a spatial studio hub with working department links and real statis
   assert.match(live,/Plan your next update/);
   assert.match(live,/openNewLiveUpdate\(\)/);
   assert.match(live,/data-home-department="live" onclick="selectTab\('live'\)"/);
-  assert.match(live,/studio-hub-mini-stats/);
+  assert.doesNotMatch(live,/studio-hub-mini-stats|studio-hub-bottom/,
+    'no duplicate statistics strip underneath the spatial hub');
   assert.doesNotMatch(live,/studio-hub-action-strip|studio-hub-utility/,
     'Home has no action or utility footer below the hub');
   selectTab('finance');
