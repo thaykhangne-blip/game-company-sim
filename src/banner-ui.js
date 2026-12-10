@@ -8,6 +8,7 @@ import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
 import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
+import { pendingDecision } from './pending-decision.js';
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
@@ -430,7 +431,12 @@ function bannerScreen() {
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
   const planning = bannerPlanningStatus(state);
   const standard = state.ph === 2 ? launchStandardBannerStatus(state) : null;
-  const gate = planning.editable ? '' :
+  const globalAction = pendingDecision(state);
+  // The persistent pause banner already tells the player to configure banners.
+  // Keep the disabled controls, but do not repeat the same instruction here.
+  const duplicateGate = state.ph === 3 && globalAction?.kind === 'release-setup' &&
+    globalAction.area === 'banners';
+  const gate = planning.editable || duplicateGate ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
