@@ -58,7 +58,9 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
     const slots = [[], []], ends = [-Infinity, -Infinity];
     for (const entry of entries) {
       const first = ends.findIndex(end => end <= entry.banner.s);
-      const slot = first < 0 ? 1 : first;
+      const preferred = entry.banner.slot;
+      const slot = (preferred===0||preferred===1) && ends[preferred] <= entry.banner.s ?
+        preferred : first < 0 ? 1 : first;
       slots[slot].push(entry);
       ends[slot] = entry.banner.s + entry.banner.w;
     }
