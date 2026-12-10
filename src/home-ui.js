@@ -216,6 +216,7 @@ function homeScreen() {
   const history=Array.isArray(state.hist)?state.hist.slice(-12):[];
   const series=key=>history.map(row=>row?.[key]).filter(finite);
   const sat=bounded(state.sat), hypeScore=bounded(hype);
+  const launchProgress=!live ? readinessSnapshot(state).percent : 0;
   const priority=pendingDecision(state);
   const focus=priority?.message || (live ?
     plan ? 'Stay on top of release production, QA and campaign milestones.' :
@@ -268,7 +269,7 @@ function homeScreen() {
           '<span class="home-v2-live-dot">' + (live?'● LIVE':'● BUILDING') + '</span></div>' +
           '<div class="home-v2-vital-meters">' +
           meter(live?'Satisfaction':'Launch progress',
-            live?sat:state.ph===0?15:state.ph===1?55:85,
+            live?sat:launchProgress,
             live?'Player sentiment':'Current stage',
             'cyan',live?"selectSocialTab('reviews')":"selectDevelopmentTab('overview')") +
           meter('Public hype',hypeScore,live?'Campaign momentum':'Launch awareness',
