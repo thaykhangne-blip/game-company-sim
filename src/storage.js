@@ -39,6 +39,23 @@ import { validLiveAnalyticsState, migrateLiveAnalytics } from './live-analytics.
 const SAVE_KEY = 'gachaTycoon080';
 const BACKUP_KEY = 'gachaTycoon080:previous';
 const RECOVERY_KEY = 'gachaTycoon080:unreadable';
+// Keep technical failures in memory, never inside an untrusted save payload.
+function saveFailure(kind, operation, error, { preserve = false } = {}) {
+  const previous = runtime.saveProtection;
+  const name = typeof error?.name === 'string' ? error.name : 'Error';
+  const message = typeof error?.message === 'string' ? error.message :
+    typeof error === 'string' ? error : 'An unknown save operation failure occurred.';
+  const stack = typeof error?.stack === 'string' ? error.stack.slice(0, 8000) : '';
+  const code = typeof error?.code === 'number' || typeof error?.code === 'string' ?
+    String(error.code) : '';
+  const detail = { operation, name, message: message.slice(0, 1500), code, stack,
+    storageMode: runtime.storageMode || 'localStorage',
+    day: Number.isSafeInteger(runtime.S?.d) ? runtime.S.d : null,
+    phase: Number.isSafeInteger(runtime.S?.ph) ? runtime.S.ph : null };
+  runtime.saveProtection = { kind: preserve && previous?.kind ? previous.kind : kind,
+    detail };
+  return runtime.saveProtection;
+}
 // Do not confuse blocked browser storage with an empty origin. A read error
 // must stop startup/autosave rather than allowing an empty game to overwrite
 // the inaccessible original when storage access returns.
@@ -51,7 +68,7 @@ function readStored(key) {
       // browser storage. Preserve its exact bytes for manual recovery.
       return { text: raw, raw, failed: false };
     }
-  } catch { return { text: null, raw: null, failed: true }; }
+  } catch (error) { return { text: null, raw: null, failed: true, error }; }
 }
 function readSaved(key) {
   if (runtime.storageMode === 'indexeddb') {
@@ -200,8 +217,8 @@ function queueIndexedDBSave(options = {}, reset = false) {
   try {
     json = JSON.stringify(runtime.S);
     if (!validStoredText(json)) throw new Error('Current game state needs recovery');
-  } catch {
-    runtime.saveProtection ||= { kind: 'storage' };
+  } catch (error) {
+    saveFailure('storage', 'Validate IndexedDB save', error);
     return null;
   }
   if (!reset && !options.replace && runtime.lastQueuedSave === json &&
@@ -232,8 +249,9 @@ function queueIndexedDBSave(options = {}, reset = false) {
     return true;
   }).catch(error => {
     runtime.mem = json;
-    runtime.saveProtection ||= { kind: error?.message === 'Previous save is unreadable' ?
-      'unreadable' : 'storage' };
+    saveFailure(error?.message === 'Previous save is unreadable' ? 'unreadable' :
+      'storage', 'Commit IndexedDB snapshot', error, { preserve: true });
+    runtime.lastQueuedSave = null;
     return false;
   });
   runtime.indexedDBSaveQueue = task;
@@ -254,7 +272,7 @@ function save(options = {}) {
   let json;
   try {
     json = JSON.stringify(runtime.S);
-    if (typeof json !== 'string') return false;
+    if (typeof json !== 'string') throw new TypeError('Game state did not serialize to a JSON string.');
     const packed = compressJson(json);
     const previous = localStorage.getItem(SAVE_KEY);
     if (previous !== null && previous !== packed) {
@@ -269,7 +287,8 @@ function save(options = {}) {
         let valid = false;
         try { valid = validCoreState(JSON.parse(decodeJson(previous))); } catch {}
         if (!valid) {
-          runtime.saveProtection = { kind: 'unreadable' };
+          saveFailure('unreadable', 'Validate previous localStorage save',
+            new Error('Existing primary save failed structural validation.'));
           runtime.mem = json;
           return false;
         }
@@ -281,11 +300,11 @@ function save(options = {}) {
     }
     localStorage.setItem(SAVE_KEY, packed);
     if (localStorage.getItem(SAVE_KEY) !== packed) throw new Error('Primary save verification failed.');
-  } catch {
+  } catch (error) {
     // Failed explicit import/restore must remain read-only. A subsequent UI
     // render or pagehide may call save() without replace; allowing that write
     // would silently overwrite the original we could not archive.
-    if (options?.replace === true && !runtime.saveProtection) runtime.saveProtection = { kind: 'storage' };
+    saveFailure('storage', 'Write or verify localStorage save', error, { preserve: true });
     runtime.mem = json || null;
     return false;
   }
@@ -304,7 +323,8 @@ function saveResetGame() {
   const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
   // Never proceed with a destructive reset when storage could not be read.
   if (primary.failed || backup.failed) {
-    runtime.saveProtection = runtime.saveProtection || { kind: 'storage' };
+    saveFailure('storage', 'Read storage before reset',
+      primary.error || backup.error || new Error('Browser storage could not be read.'), { preserve: true });
     return false;
   }
   const oldPrimary = primary.text, oldBackup = backup.text;
@@ -319,7 +339,7 @@ function saveResetGame() {
     localStorage.removeItem(BACKUP_KEY);
     localStorage.setItem(SAVE_KEY, json);
     if (localStorage.getItem(SAVE_KEY) !== json) throw new Error('Save verification failed.');
-  } catch {
+  } catch (error) {
     // The reset must never falsely claim success. Restore prior bytes when
     // possible, and keep autosave blocked so no subsequent render overwrites
     // the failed recovery.
@@ -327,7 +347,9 @@ function saveResetGame() {
       if (oldPrimary != null) localStorage.setItem(SAVE_KEY, oldPrimary);
       if (oldBackup != null) localStorage.setItem(BACKUP_KEY, oldBackup);
     } catch {}
-    runtime.saveProtection = oldProtection || { kind: 'storage' };
+    saveFailure('storage', 'Write or verify reset save', error, { preserve: true });
+    if (oldProtection?.kind && oldProtection.kind !== 'storage')
+      runtime.saveProtection.kind = oldProtection.kind;
     return false;
   }
   runtime.mem = null;
@@ -372,11 +394,11 @@ async function startupLoadIndexedDB() {
     if (snapshots.current != null || snapshots.previous != null)
       runtime.saveProtection = { kind: 'unreadable' };
     return false;
-  } catch {
+  } catch (error) {
     // A failed IndexedDB open/migration must not initialize an empty game
     // over a previously saved studio. Keep the existing local data intact.
     runtime.storageMode = 'indexeddb';
-    runtime.saveProtection = { kind: 'storage' };
+    saveFailure('storage', 'Open or migrate IndexedDB save', error);
     return false;
   }
 }
@@ -384,7 +406,8 @@ function startupLoadLegacy() {
   runtime.saveProtection = null;
   const primary = readStored(SAVE_KEY), backup = readStored(BACKUP_KEY);
   if (primary.failed || backup.failed) {
-    runtime.saveProtection = { kind: 'storage' };
+    saveFailure('storage', 'Read startup localStorage save',
+      primary.error || backup.error || new Error('Browser storage read failed.'));
     return false;
   }
   // On an existing origin, disk wins over any temporary unsaved memory.
@@ -395,7 +418,8 @@ function startupLoadLegacy() {
     return true;
   }
   if (primary.text !== null || backup.text !== null) {
-    runtime.saveProtection = { kind: 'unreadable' };
+    saveFailure('unreadable', 'Validate startup save',
+      runtime.lastLoadError || new Error('Primary and backup saves failed validation.'));
     return false;
   }
   if (runtime.mem && load(runtime.mem)) return true;
@@ -414,7 +438,7 @@ function load(json) {
     const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
     const state = JSON.parse(decodeJson(text));
-    if (!validCoreState(state)) return false;
+    if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
     normalizeLegacyFields(state);
     migrateGameConcept(state);
     migrateSocialState(state);
@@ -453,7 +477,8 @@ function load(json) {
     // become a malformed current save because of partial optional fields.
     if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
     return true;
-  } catch {
+  } catch (error) {
+    runtime.lastLoadError = error;
     runtime.S = previous;
     runtime.tab = previousTab;
     return false;
