@@ -286,7 +286,8 @@ test('major 2.0 and 3.0 updates require their own completed marketing campaign',
   assert.equal(plan.marketingRequired,true);
   assert.equal(releaseMarketingStatus(state,plan).required,true);
   assert.equal(releaseReadiness(state,plan).marketingReady,false);
-  assert.match(releasePlannerScreen(),/data-release-marketing-required="/);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-marketing-required="/,
+    "marketing requirement remains enforced without a redundant planner prompt");
   // Saves created before the marketing flag existed still require an x.0
   // campaign; already-published versions remain untouched.
   delete plan.marketingRequired;
