@@ -200,6 +200,8 @@ function planCard(plan) {
       (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
         '/100' + (polish.score < polish.initialScore ? ' · down ' +
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
+      '<small>QA team bonus: +' + (polish.qaBonus || 0) +
+        ' Polish · Recruit and train Testers in HR to improve release quality.</small>' +
     '</div>' + majorCheckpointSection(plan,polish) + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
