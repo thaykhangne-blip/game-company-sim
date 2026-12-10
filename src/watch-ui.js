@@ -266,7 +266,7 @@ function watchStudio(state,plan){
     '<div><small>Scheduled premieres</small><strong>'+
     list.filter(v=>videoStatus(state,v)==='scheduled').length+'</strong></div></div>'+
     '<section class="watch-studio-section"><h2>Create & plan</h2>'+
-    '<details class="watch-studio-accordion"'+(required||watchUi(state).watchStudioPanel==='livestream'?' open':'')+'>'+
+    '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='livestream'||required&&!watchUi(state).watchStudioPanel?' open':'')+'>'+
     '<summary><span>◉</span><div><b>Developer livestream</b></div><i>⌄</i></summary><div class="watch-accordion-body">'+
     (watchPlanner(state,plan)||(scheduled?'<div class="watch-studio-scheduled"><b>Premiere scheduled</b><p class="watch-note">'+
       esc(scheduled.title)+' · '+esc(fmtDay(scheduled.day))+'</p>'+
