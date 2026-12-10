@@ -2,9 +2,12 @@ import { runtime } from './state.js';
 import { socialTimeline } from './social-timeline-ui.js';
 import { storePage } from './app-store-ui.js';
 import { criticPage } from './critic-ui.js';
+import { watchScreen } from './watch-ui.js';
+import { watchPlanningNeeded } from './watch-model.js';
 
 const SOCIAL_TABS = [
   ['media', 'Timeline'],
+  ['watch', 'Watch'],
   ['reviews', 'App Store'],
   ['critics', 'Metacritic']
 ];
@@ -18,10 +21,14 @@ function socialScreen() {
       SOCIAL_TABS.map(([key, label]) => '<button id="social-tab-' + key +
         '" class="bt subnav-button' + (key === active ? ' on' : '') + '"' +
         (key === active ? ' aria-current="page"' : '') +
-        ' onclick="selectSocialTab(\'' + key + '\')">' + label + '</button>').join('') +
+        ' onclick="selectSocialTab(\'' + key + '\')">' + label +
+        (key==='watch' && (state.releasePlans||[]).some(plan=>watchPlanningNeeded(state,plan)) ?
+          ' <span class="watch-tab-alert" aria-label="Livestream planning required">!</span>' : '') +
+        '</button>').join('') +
     '</nav><div id="social-panel" role="region" aria-labelledby="social-tab-' +
     active + '">' + (active === 'reviews' ? storePage(state) :
-      active === 'critics' ? criticPage(state) : socialTimeline(state)) + '</div>';
+      active === 'critics' ? criticPage(state) :
+      active === 'watch' ? watchScreen(state) : socialTimeline(state)) + '</div>';
 }
 // Update the visible Social panel every simulated day without navigating away.
 // Preserve scroll positions when the feed receives new posts.
