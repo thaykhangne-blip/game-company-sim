@@ -258,7 +258,8 @@ function focusBannerCalendar(id) {
 function releaseBannerChecklist(state) {
   if (state.ph !== 3) return '';
   const required = (state.releasePlans || []).filter(plan =>
-    ['draft', 'qa', 'ready'].includes(plan.status) && plan.bannerChoice === true &&
+    ['draft', 'qa', 'ready'].includes(plan.status) &&
+    (plan.bannerRequired === true || plan.bannerChoice === true) &&
     releaseReadiness(state, plan).qaPassed);
   if (!required.length) return '';
   const selected = required.find(plan => plan.id === state.ui?.releaseBannerPlanId) || required[0];
