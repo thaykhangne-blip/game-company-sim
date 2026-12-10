@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { bannerScreen, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
+import { bannerScreen, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
 import { saveBanner } from '../src/banners.js';
 import { normalizeNavigation, selectTab } from '../src/navigation.js';
 import { R, V, TABS, mc, mclose } from '../src/ui.js';
@@ -191,6 +191,33 @@ test('a timed character form filters eligible members, preserves invalid drafts 
   submit();
   assert.equal(state.bans.length, 1);
   assert.equal(state.cash, balance - C.bannerCost);
+});
+
+test('featured Limited lineup excludes Standard five-stars and can auto-pick three four-stars',t=>{
+  const {state,fields,modal}=fixture(t);
+  assert.equal(openBannerDraftEditor('limited'),true);
+  assert.deepEqual(fields.get('#bi').options.map(option=>option.value),['','1']);
+  assert.match(modal.innerHTML,/Auto-choose 3/);
+  assert.match(modal.innerHTML,/Featured 4★ characters/);
+  assert.doesNotMatch(modal.innerHTML,/Permanent 5star/);
+  fields.get('#bi').value='1';
+  assert.equal(autoChooseLimitedFourStars(),true);
+  for(const id of [10,11,12])assert.equal(fields.get('#banner-pool-'+id).checked,true);
+  mc(0);
+  assert.deepEqual(state.ui.bannerDrafts[0].pool,[1,10,11,12]);
+});
+
+test('manual 4-star choices are capped at three during limited banner creation',t=>{
+  const {state,fields,modal}=fixture(t);
+  state.items.push({id:14,t:'4c',r:4,n:'Fourth candidate',done:1});
+  assert.equal(openBannerDraftEditor('limited'),true);
+  for(const id of [10,11,12])fields.get('#banner-pool-'+id).checked=true;
+  const extra=fields.get('#banner-pool-14');
+  extra.checked=true;
+  const token=modal.innerHTML.match(/data-banner-session="([^"]+)"/)?.[1];
+  assert.equal(toggleLimitedFourStar(extra,token),true);
+  assert.equal(extra.checked,false);
+  assert.equal([10,11,12,14].filter(id=>fields.get('#banner-pool-'+id).checked).length,3);
 });
 
 test('a permanent multi-member pool stays editable in draft and survives a save reload', t => {
