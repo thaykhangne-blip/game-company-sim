@@ -167,7 +167,8 @@ function planCard(plan) {
       ready:!!job && job.need > 0 && job.prog >= job.need };
   });
   const packageContent = [...content,...bugContent];
-  const canQA = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
+  const canQA = readiness.contentReady && readiness.marketingReady &&
+    !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
   const unpackaged = unpackagedReleaseContent(state, plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
@@ -220,6 +221,13 @@ function planCard(plan) {
       '. Create missing content first.' +
       (readiness.majorScope.missing.some(rule => rule.key === 'promotions') ?
         ' Add promotions in Promotion.' : '') + '</p>' : '') +
+    (readiness.marketing?.required ?
+      '<section class="release-plan-qa" data-release-marketing="' + plan.id +
+      '"><div class="release-plan-item-heading"><b>Release Marketing</b><span class="' +
+      (readiness.marketingReady ? 'ok' : 'mu') + '">' +
+      esc(readiness.marketing.status) + '</span></div>' +
+      '<p class="mu">Complete at least one campaign for this update before Release QA.</p>' +
+      '<button type="button" class="bt" onclick="selectLiveTab(\'marketing\')">Open Marketing</button></section>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
