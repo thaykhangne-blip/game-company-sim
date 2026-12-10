@@ -6,6 +6,7 @@ import { esc, $f } from './utils.js';
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
+import { cosmeticTargetAvailable } from './release-planning.js';
 import { bars, stageView } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
@@ -142,22 +143,23 @@ function eventPresetCards() {
 }
 function cosmeticPresetCards() {
   const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
-  const released = (state.items || []).filter(item => item.done && !item.releasePending);
+  const candidates = (state.items || []).filter(item => cosmeticTargetAvailable(state,item));
   return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
-    '<p class="mu">Choose a released character or weapon for each cosmetic.</p>' +
+    '<p class="mu">Choose any released or planned character or weapon. Unreleased targets must be included in the same release package.</p>' +
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_COSMETIC_PRESETS.map(preset => {
       const quote = researchProductionQuote(state, 'cosmetic', developmentCost(state, preset.cost), preset.need);
-      const eligible = !preset.target ? [] : released.filter(item =>
+      const eligible = !preset.target ? [] : candidates.filter(item =>
         item.t?.endsWith(preset.target === 'character' ? 'c' : 'w'));
       return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
         preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
         '<p class="mu">' + esc(preset.description) + '</p>' +
         (preset.target ? '<label for="cosmetic-target-' + preset.id +
           '">Apply to <select id="cosmetic-target-' + preset.id +
-          '" aria-label="Choose a released ' + preset.target + '">' +
+          '" aria-label="Choose a released or planned ' + preset.target + '">' +
           (eligible.length ? eligible.map(item => '<option value="' + item.id + '">' +
-            esc(item.n) + '</option>').join('') : '<option value="">No released ' +
+            esc(item.n) + (item.done && !item.releasePending ? ' · Released' :
+              item.done ? ' · Awaiting release' : ' · In production') + '</option>').join('') : '<option value="">No released or planned ' +
             preset.target + 's available</option>') + '</select></label>' : '') +
         '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · +' +
         RELEASE_REWARDS.cosmetic + ' RP</p>' +

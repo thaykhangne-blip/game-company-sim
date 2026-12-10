@@ -204,6 +204,36 @@ function matchingQASignature(state, plan) {
   } catch { return false; }
 }
 
+// A character/weapon can receive cosmetics as soon as its live roster
+// commission exists. It need not have finished production or been published.
+function cosmeticTargetAvailable(state,item,target=null){
+  if(!item || !Number.isSafeInteger(item.id) || item.id<=0 ||
+     !['c','w'].includes(item.t?.[1]) ||
+     target && item.t[1] !== (target==='character'?'c':'w'))return false;
+  if(item.done && !item.releasePending)return true;
+  const key='r:'+item.id;
+  const liveJob=state?.jobs?.[key];
+  const held=state?.releaseContent?.[key];
+  return state?.ph===3 && (liveJob?.releaseManaged===true ||
+    !!held && !held.publishedPlanId && held.type===(item.t[1]==='c'?'character':'weapon'));
+}
+function cosmeticPackageDependencies(state,keys){
+  const selected=new Set(keys||[]),missing=[];
+  for(const key of selected){
+    if(!/^u:[1-9]\d*$/.test(key))continue;
+    const update=state.updates?.find(row=>row.id===Number(key.slice(2)));
+    if(update?.type!=='cosmetic' || !Number.isSafeInteger(update.cosmeticTargetId))continue;
+    const target=state.items?.find(row=>row.id===update.cosmeticTargetId);
+    if(!target || !cosmeticTargetAvailable(state,target)){
+      missing.push({key,rosterKey:null,name:update.cosmeticTargetName||'Roster member'});
+      continue;
+    }
+    if(target.done && !target.releasePending)continue;
+    const rosterKey='r:'+target.id;
+    if(!selected.has(rosterKey))missing.push({key,rosterKey,name:target.n});
+  }
+  return missing;
+}
 function releaseReadiness(state, idOrPlan) {
   const plan = record(idOrPlan) ? plansOf(state).find(plan => plan === idOrPlan) : planOf(state, idOrPlan);
   const empty = { ready: false, contentReady: false, qaPassed: false, due: false, missing: [], unfinished: [],
@@ -218,6 +248,7 @@ function releaseReadiness(state, idOrPlan) {
     if (!item || item.reservedBy !== plan.id) missing.push(key);
     else { content.push(item); if (!item.ready) unfinished.push(key); }
   }
+  const cosmeticDependencies=cosmeticPackageDependencies(state,plan.contentKeys);
   const bugIds=plannedBugIds(plan), unavailableBugs=bugIds.filter(id=>!issueOf(state,id));
   const bugJobs=bugIds.map(id=>state.jobs?.[bugKey(id)]).filter(Boolean);
   const bugsReady=bugIds.length===bugJobs.length&&!unavailableBugs.length&&
@@ -232,7 +263,7 @@ function releaseReadiness(state, idOrPlan) {
   const marketing = releaseMarketingStatus(state, plan);
   const livestreamReady = plan.livestream !== true || !!videoForPlan(state,plan.id);
   const contentReady=hasPackagedScope(plan)&&
-    !missing.length&&!unfinished.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
+    !missing.length&&!unfinished.length&&!cosmeticDependencies.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
   const bannersReady = (plan.updateKind!=='hotfix'||bannerChoice===false) && (bannerChoice === false ||
     bannerChoice === true && (plan.bannerIds || []).length > 0 && bannerIssues.length === 0);
@@ -270,6 +301,7 @@ function releaseReadiness(state, idOrPlan) {
       majorScope.missing.map(row=>row.label+' '+row.count+'/'+row.minimum).join(' · ') :
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
+    cosmeticDependencies.length ? 'Include and finish the base character or weapon in this release before its cosmetic can pass Release QA: '+cosmeticDependencies.map(row=>row.name).join(', ')+'.' :
     !marketing.ready ? 'Complete a marketing campaign for this update in Live Operations → Marketing before Release QA.' :
     !livestreamReady ? 'Schedule the developer livestream in Social → Watch.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
@@ -282,7 +314,7 @@ function releaseReadiness(state, idOrPlan) {
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
   return {ready:contentReady&&marketing.ready&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
-    marketing,marketingReady:marketing.ready,livestreamReady,
+    cosmeticDependencies,marketing,marketingReady:marketing.ready,livestreamReady,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
     majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
@@ -991,6 +1023,7 @@ function validReleasePlanningState(state) {
 }
 
 export { hasPackagedScope,setMajorCheckpointTarget,confirmMajorCheckpointPlan,
+  cosmeticTargetAvailable, cosmeticPackageDependencies,
   availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,

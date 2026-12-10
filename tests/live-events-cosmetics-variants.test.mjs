@@ -5,7 +5,8 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from '../src/live-content-catalog.js';
 import { runtime } from '../src/state.js';
 import { commissionUpdate } from '../src/simulation.js';
-import { createUpdatePlan, availableReleaseContent } from '../src/release-planning.js';
+import { createUpdatePlan, availableReleaseContent, saveReleasePlan, releaseReadiness, cosmeticTargetAvailable } from '../src/release-planning.js';
+import { createRosterJob } from '../src/roster-production.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
 import { stageView } from '../src/ui.js';
@@ -76,6 +77,51 @@ test('Cosmetics has its own readiness circle, released target checks and release
   assert.match(html, /Nova/);
   assert.match(html, /commissionCosmeticPreset/);
   assert.equal(load(JSON.stringify(state)), true, 'cosmetic choices are saved');
+});
+
+test('planned character and weapon can receive cosmetics before roster production ends',t=>{
+  const {state}=gameFixture(t,3);
+  const planResult=createUpdatePlan(state,'New roster and cosmetics','major');
+  assert.equal(planResult.ok,true,planResult.error);
+  const plan=planResult.plan;
+  state.items=[
+    {id:11,n:'Future Hero',t:'5c',r:5,done:0,need:24,role:'Damage'},
+    {id:12,n:'Future Sword',t:'5w',r:5,done:0,need:20},
+    {id:13,n:'No commission',t:'4c',r:4,done:0,need:18}
+  ];
+  state.iid=13;
+  for(const id of [11,12]){
+    const item=state.items.find(row=>row.id===id);
+    state.jobs['r:'+id]={...createRosterJob(item),releaseManaged:true};
+  }
+  assert.equal(cosmeticTargetAvailable(state,state.items[0],'character'),true);
+  assert.equal(cosmeticTargetAvailable(state,state.items[1],'weapon'),true);
+  assert.equal(cosmeticTargetAvailable(state,state.items[2]),false);
+  assert.equal(commissionUpdate('cosmetic','outfit',11),true,'outfit may start during character production');
+  assert.equal(commissionUpdate('cosmetic','weapon-skin',12),true,'skin may start during weapon production');
+  assert.equal(commissionUpdate('cosmetic','outfit',13),false,'uncommissioned draft is not eligible');
+  const cosmetics=state.updates.filter(entry=>entry.type==='cosmetic');
+  assert.equal(cosmetics.length,2);
+  assert.deepEqual(cosmetics.map(entry=>entry.cosmeticTargetId),[11,12]);
+  state.ui.liveTab='cosmetics';
+  const html=liveScreen();
+  assert.match(html,/Future Hero · In production/);
+  assert.match(html,/Future Sword · In production/);
+  assert.doesNotMatch(html,/No commission · In production/);
+  const cosmeticKeys=cosmetics.map(entry=>'u:'+entry.id);
+  const cosmeticOnly=saveReleasePlan(state,{name:plan.name,contentKeys:cosmeticKeys},plan.id);
+  assert.equal(cosmeticOnly.ok,true,cosmeticOnly.error);
+  let readiness=releaseReadiness(state,plan);
+  assert.equal(readiness.cosmeticDependencies.length,2,
+    'a cosmetic cannot be released without its unpublished base roster item');
+  assert.equal(readiness.contentReady,false);
+  const linked=saveReleasePlan(state,{name:plan.name,contentKeys:[
+    'r:11','r:12',...cosmeticKeys]},plan.id);
+  assert.equal(linked.ok,true,linked.error);
+  readiness=releaseReadiness(state,plan);
+  assert.equal(readiness.cosmeticDependencies.length,0);
+  assert.equal(readiness.contentReady,false,'unfinished production remains a release blocker');
+  assert.equal(load(JSON.stringify(state)),true,'save remains valid with cosmetics in parallel production');
 });
 
 test('character commission chooses original or a released-hero variant with an editable starting profile', t => {

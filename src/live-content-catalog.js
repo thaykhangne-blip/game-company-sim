@@ -51,10 +51,10 @@ const LIVE_EVENT_PRESETS = [
 ];
 const LIVE_COSMETIC_PRESETS = [
   {id:'outfit',name:'Character outfit',icon:'👗',target:'character',
-    description:'A new costume for an already released hero.',cost:16000,need:23,bonus:3,
+    description:'Design an outfit for a planned, in-production or released character.',cost:16000,need:23,bonus:3,
     stages:[['Outfit concept','art',30],['Costume modelling','art',45],['In-game testing','eng',25]]},
   {id:'weapon-skin',name:'Weapon appearance',icon:'🗡️',target:'weapon',
-    description:'A new look for an already released weapon.',cost:11000,need:17,bonus:2,
+    description:'Create an appearance for a planned, in-production or released weapon.',cost:11000,need:17,bonus:2,
     stages:[['Weapon art direction','art',30],['Asset creation','art',45],['Equip and QA','eng',25]]},
   {id:'profile-card',name:'Profile card',icon:'🪪',target:null,
     description:'Collectible player profile artwork and frames.',cost:6000,need:10,bonus:1,
