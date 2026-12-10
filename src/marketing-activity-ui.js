@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { $f, esc } from './utils.js';
 import { R, hud } from './ui.js';
 import { MARKETING_ACTIVITIES, MARKETING_TYPES, marketingActivitiesStatus,
-  quoteMarketingActivity, startMarketingActivity } from './marketing-activities.js';
+  quoteMarketingActivity, startMarketingActivity, releaseMarketingStatus } from './marketing-activities.js';
 
 const phaseName = ['Pre-production', 'Production', 'Post-production', 'Live'];
 const weekOf = day => Math.floor(day / 7) + 1;
@@ -10,11 +10,21 @@ const weekOf = day => Math.floor(day / 7) + 1;
 function marketingActivityScreen(state = runtime.S) {
   if (!state?.g) return '';
   const summary = marketingActivitiesStatus(state);
+  const plan = state.ph === 3 ? (state.releasePlans || []).find(plan =>
+    ['draft','qa','ready'].includes(plan?.status)) : null;
+  const releaseMarketing = releaseMarketingStatus(state, plan);
   const selected = MARKETING_TYPES.some(type => type.id === state.ui?.marketingType) ?
     state.ui.marketingType : 'all';
   const campaignRows = MARKETING_ACTIVITIES.filter(activity =>
     activity.phases.includes(state.ph) && (selected === 'all' || activity.type === selected));
-  return '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
+  return (plan?.marketingRequired ?
+    '<section class="c marketing-release-requirement" data-release-marketing-plan="' + plan.id +
+    '"><div class="workspace-header"><div><h3>Release marketing · ' + esc(plan.name) +
+    '</h3><p class="mu">Complete at least one campaign for this update before Release QA. ' +
+    'Campaigns build hype gradually while the simulation runs.</p></div><span class="' +
+    (releaseMarketing.ready ? 'ok' : 'mu') + '">' + esc(releaseMarketing.status) +
+    '</span></div></section>' : '') +
+    '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
     '<div class="workspace-header"><div><h3>Public hype</h3>' +
     '<p class="mu">Social posts and campaigns build hype. It fades when you stop promoting.</p></div>' +
     '<span class="marketing-hype-score">' + summary.score.toFixed(0) + '<small>/100</small></span></div>' +
