@@ -78,7 +78,7 @@ export function removeBannerDraft(state, id) {
   return {ok:true,draft};
 }
 
-export function scheduleBannerDraft(state, id, week) {
+export function scheduleBannerDraft(state, id, week, slot=0) {
   const planning = bannerPlanningStatus(state);
   if (!planning.editable) return draftError(planning.reason);
   const draft = bannerDrafts(state).find(entry => entry.id === id);
@@ -88,7 +88,7 @@ export function scheduleBannerDraft(state, id, week) {
   // saveBanner owns costs, rerun eligibility, same-type overlaps and release
   // plan associations. A failed placement must leave the draft untouched.
   const result = saveBanner(state,{kind:draft.kind,name:draft.name,pool:draft.pool,
-    w:draft.w,s:week,rerun:draft.rerun});
+    w:draft.w,s:week,rerun:draft.rerun,...(draft.kind==='limited'?{slot}: {})});
   if (!result.ok) return result;
   state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
   return { ...result, draft };
