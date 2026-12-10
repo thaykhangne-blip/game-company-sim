@@ -498,8 +498,7 @@ function commissionUpdate(type, featureId, targetId = null) {
     launchEvent ? 'Pre-launch event production' : 'New live update development');
   runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? feature?.bonus ?? update.bonus, done: false,
     researchSnapshot: { ...quote, sources: [...quote.sources] },
-    ...(runtime.S.ph===3 && (type==='patch'||type==='chapter'||feature?.recurring) ?
-      { commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
+    ...(runtime.S.ph===3 ? { commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
     ...(feature ? { featureId: feature.id, description: feature.description } : {}),
     ...(preset ? { presetId: preset.id, description: preset.description } : {}),
     ...(type === 'event' && preset ? launchEvent ?
