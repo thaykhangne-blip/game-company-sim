@@ -69,6 +69,32 @@ test('a newly created 1.x release halts 1x/3x until content is actually packaged
   assert.equal(load(JSON.stringify(state)),true);
   assert.equal(runtime.S.releasePlans[0].status,'cancelled');
 });
+test('commissioned feature content must be explicitly packaged even if another item is already selected', t => {
+  const { state } = gameFixture(t, 3);
+  const plan = createUpdatePlan(state, 'Feature cycle', 'major', 'minor',
+    Math.floor(state.d / 7) + 9).plan;
+  const first = makeContent(state, 1);
+  packageKeys(state, plan, [first]);
+  assert.equal(pendingDecision(state), null);
+  // Simulate commissioning a second feature in the current update.
+  const second = makeContent(state, 2);
+  state.updates.at(-1).commissionPlanId = plan.id;
+  assert.deepEqual(plan.contentKeys, [first], 'commissioning did not add the second feature');
+  assert.equal(pendingDecision(state)?.kind, 'release-package');
+  assert.match(pendingDecision(state).message, /commissioned project/);
+  assert.match(releasePlannerScreen(), /data-release-unpackaged="1"/);
+  assert.equal(setSpeed(1), false);
+  assert.equal(setSpeed(2), false);
+  const before = state.d;
+  runtime.speed = 1;
+  tick();
+  assert.equal(state.d, before);
+  assert.equal(runtime.speed, 0);
+  packageKeys(state, plan, [first, second]);
+  assert.equal(pendingDecision(state), null);
+  assert.equal(setSpeed(0), true);
+});
+
 test('hotfix and 2.0 checkpoint planning have distinct package handoffs; bugfix/endgame selections count',t=>{
   const {state}=gameFixture(t,3);
   const hotfix=createUpdatePlan(state,'Bug repair','hotfix').plan;
