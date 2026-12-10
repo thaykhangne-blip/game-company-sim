@@ -27,6 +27,7 @@ import { validCEOEvents, migrateCEOEvents } from './ceo-events.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
 import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
 import { validFinanceState, migrateFinance } from './finance-model.js';
+import { validSalesReportsState, migrateSalesReports } from './sales-reports.js';
 import { validMarketState, migrateMarket } from './market-model.js';
 import { validLiveHealth, migrateLiveHealth } from './live-pressure.js';
 import { validateEventCalendarState } from './live-event-calendar.js';
@@ -142,7 +143,7 @@ function validCoreState(state) {
         ['standard','limited'].includes(value)))) return false;
   if (!validSignatureWeapons(state) || !state.bans.every(validBanner) ||
       !state.hist.every(record) || !validSocialState(state) || !validSocialPublicity(state) ||
-      !validFinanceState(state) || !validMarketState(state) || !validLiveHealth(state)) return false;
+      !validFinanceState(state) || !validSalesReportsState(state) || !validMarketState(state) || !validLiveHealth(state)) return false;
   if (!['act', 'iid', 'bid', 'lw', 'updateId', 'improvementId'].every(key => optional(state[key], integer)) ||
       !optional(state.lastProcessedWeek, value => integer(value) && value <= Math.floor(state.d / 7) + 1) ||
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
@@ -419,6 +420,7 @@ function load(json) {
     migrateSocialState(state);
     migrateSocialPublicity(state);
     migrateFinance(state);
+    migrateSalesReports(state);
     migrateMarket(state);
     migrateLiveHealth(state);
     runtime.S = state;
