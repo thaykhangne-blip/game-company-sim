@@ -15,10 +15,6 @@ function socialScreen() {
   const state = runtime.S;
   const active = SOCIAL_TABS.some(([key]) => key === state.ui?.socialTab) ?
     state.ui.socialTab : 'media';
-  // Watch takes over the Social surface for an immersive video-platform layout.
-  // The Watch top-right menu still exposes the other Social destinations.
-  if (active === 'watch') return '<div id="social-panel" role="region" aria-label="Watch">' +
-    watchScreen(state) + '</div>';
   return '<header class="workspace-header"><div><h2>📱 Social</h2>' +
     '<p class="mu">Announcements, player reviews and critic scores.</p></div></header>' +
     '<nav class="subnav" aria-label="Social views">' +
