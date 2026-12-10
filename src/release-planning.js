@@ -444,6 +444,8 @@ function saveReleasePlan(state, input, editId) {
       return fail('Include every unreleased roster member from the linked banner in this release.');
     banners.push(banner);
   }
+  if (banners.filter(banner => banner.kind === 'limited').length > 2)
+    return fail('A release can include at most two Limited character banners; the second is optional.');
   const sameBanners = !!plan && sameSet(ids, initialIds);
   const earliest = banners.length ? Math.min(...banners.map(banner => banner.s)) : 0;
   const offsets = Object.fromEntries(banners.map(banner => [banner.id,
