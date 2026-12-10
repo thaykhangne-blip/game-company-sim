@@ -149,11 +149,6 @@ function homeScreen() {
     ['southeast','settings','⚙️','Settings','Save data & preferences',
       "selectTab('settings')",runtime.saveProtection?1:0,true]
   ];
-  const miniature=live?
-    [['💰','Cash',$f(state.cash)],['👥','Players',n(state.mau||0)],
-      ['😊','Satisfaction',satisfaction+'%'],['✨','Hype',hype+'/100']]:
-    [['💰','Cash',$f(state.cash)],['👥','Staff',n(staff.headcount)],
-      ['⚒️','Projects',String(activeJobs)],['✨','Hype',hype+'/100']];
   return '<div class="studio-hub" data-studio-home="true" data-home-layout="spatial">' +
     '<div class="studio-hub-heading"><div><span class="home-kicker">STUDIO HQ · YEAR '+year+
     ' / WEEK '+week+'</span><h2>Studio Hub</h2><p class="mu">Choose a department or continue your current objective.</p></div>'+
@@ -185,11 +180,6 @@ function homeScreen() {
         centralRoute,'on studio-hub-core-action')+
     '</section>'+
     '</section>'+
-    '<section class="studio-hub-bottom" aria-label="Studio pulse and actions">'+
-      '<div class="studio-hub-mini-stats" aria-label="Live studio statistics">'+
-      miniature.map(([icon,label,value])=>
-        '<div class="studio-hub-mini-stat"><span>'+icon+' '+esc(label)+'</span><strong>'+
-          esc(value)+'</strong></div>').join('')+'</div>'+
-    '</section></div>';
+    '</div>';
 }
 export { homeScreen };
