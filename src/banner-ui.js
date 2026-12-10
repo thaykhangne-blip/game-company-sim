@@ -103,12 +103,14 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
       '</b><small>' + (week === view.currentWeek ? 'Current week' :
         week < view.currentWeek + 6 ? 'Upcoming' : 'Future') +
       '</small></div>').join('') + '</div>';
-  const lanes = view.rows.map(({ type, entries }) =>
+  const lanes = view.rows.map(({ type, entries, slot = 0 }) =>
     '<div class="banner-timeline-lane banner-kind-' + type.id + '" data-banner-lane="' +
-      type.id + '"><div class="banner-timeline-label"><strong>' + esc(type.name) +
-      '</strong><small>' + entries.length + ' in view</small></div>' +
+      type.id + '" data-banner-slot="' + slot + '"><div class="banner-timeline-label"><strong>' +
+      esc(type.id === 'limited' && slot === 1 ? 'Limited banner · 2' : type.name) +
+      '</strong><small>' + (type.id === 'limited' && slot === 1 ? 'Optional second banner' :
+        entries.length + ' in view') + '</small></div>' +
       view.weekNumbers.map((week, index) => {
-        const writable = scheduling.editable && week >= scheduling.minWeek &&
+        const writable = slot === 0 && scheduling.editable && week >= scheduling.minWeek &&
           drafts.some(draft => draft.kind === type.id);
         return '<button type="button" class="banner-timeline-cell banner-timeline-drop' +
           (week === view.currentWeek ? ' is-current' : '') +
