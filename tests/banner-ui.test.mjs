@@ -220,6 +220,17 @@ test('manual 4-star choices are capped at three during limited banner creation',
   assert.equal([10,11,12,14].filter(id=>fields.get('#banner-pool-'+id).checked).length,3);
 });
 
+test('both concurrent limited banner lanes remain valid after a full game save reload',t=>{
+  const {state}=fixture(t);
+  state.items.push({id:14,t:'5c',r:5,n:'Moon Special',done:1,bannerTier:'special'});
+  const first=saveBanner(state,{kind:'limited',name:'Sun',pool:[1,10,11,12],s:4,w:3,slot:0});
+  const second=saveBanner(state,{kind:'limited',name:'Moon',pool:[14,10,11,12],s:4,w:3,slot:1});
+  assert.equal(first.ok,true,first.error);
+  assert.equal(second.ok,true,second.error);
+  assert.equal(load(JSON.stringify(state)),true,'save validation permits both rows and full featured pools');
+  assert.deepEqual(runtime.S.bans.map(b=>[b.slot,b.pool.length]),[[0,4],[1,4]]);
+});
+
 test('a permanent multi-member pool stays editable in draft and survives a save reload', t => {
   const { state, fields } = fixture(t);
   openBannerEditor(null, 'standard');
