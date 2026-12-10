@@ -127,6 +127,9 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '<span title="' + esc((item.n || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
           esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
         const typeName = banner.name || type.name;
+        // Only timed Limited Character and Weapon banners expose their featured
+        // member directly in the calendar; Standard/Beginner pool cards stay as-is.
+        const featuredName = ['limited', 'weapon'].includes(type.id) ? pool[0]?.n : null;
         const range = type.persistent ? 'Permanent from week ' + banner.s :
           'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
         const canChange = canEdit(state, banner, scheduling);
@@ -146,6 +149,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '<strong class="banner-timeline-title">' +
           (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
+          (featuredName ? '<span class="banner-timeline-featured" title="' + esc(featuredName) +
+            '">' + esc(featuredName) + '</span>' : '') +
           '<small>' + esc(range) + '</small>' +
           (pool.find(item => item.t?.[1] === 'c') ?
             '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
