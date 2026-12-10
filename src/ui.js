@@ -904,10 +904,19 @@ function restoreWorkspaceScroll(root, snapshot) {
   root.scrollTop = snapshot.top;
   root.scrollLeft = snapshot.left;
 }
+function workspaceScrollKey(tab, ui = {}) {
+  const field = { dev:'devTab', live:'liveTab', finance:'financeTab',
+    market:'marketTab', social:'socialTab', training:'trainingTab' }[tab];
+  // Unlike motionViewKey, filters such as daily/monthly finance charts do not
+  // count as navigation; changing them should never jump the page.
+  return String(tab || 'dev') + ':' + (field ? String(ui?.[field] || '') : '');
+}
 let lastMotionView = null;
+let lastScrollView = null;
 function R() {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
-  const previousScrollView = lastMotionView;
+  const scrollView = workspaceScrollKey(runtime.tab, runtime.S.ui);
+  const previousScrollView = lastScrollView;
   const socialScroll = runtime.tab === 'social' ? {
     main: $('#main')?.scrollTop, panel: $('#social-panel')?.scrollTop,
     body: document.querySelector?.('#social-panel .x-main')?.scrollTop
@@ -945,6 +954,7 @@ function R() {
       (['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
+    lastScrollView = scrollView;
     renderAdvisorChat();
     return;
   }
@@ -1006,8 +1016,9 @@ function R() {
     }
   }
   renderAdvisorChat();
-  if (previousScrollView === motionView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
+  if (previousScrollView === scrollView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
   else if (previousScrollView !== null && $('#main')) $('#main').scrollTop = 0;
+  lastScrollView = scrollView;
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
