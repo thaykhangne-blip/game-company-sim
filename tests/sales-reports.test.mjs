@@ -44,7 +44,7 @@ test('sales change direction uses progressively stronger red or green for larger
   const report = queueCompletedSalesReports(state)[0];
   const markup = (total, previousTotal) =>
     salesReportMarkup({ ...report, total, previousTotal });
-  const strength = html => Number(html.match(/--sales-change-intensity:(\\d+)%/)?.[1]);
+  const strength = html => Number(html.match(/--sales-change-intensity:(\d+)%/)?.[1]);
 
   const minorFall = markup(99, 100);
   const majorFall = markup(25, 100);
@@ -60,8 +60,8 @@ test('sales change direction uses progressively stronger red or green for larger
     'larger percentage increases should be more intensely green');
   assert.equal(strength(markup(10, 0)), 100,
     'growth from zero uses the maximum green intensity without dividing by zero');
-  assert.match(markup(100, 100), /class="sales-report-comparison">No change<\\/strong>/);
-  assert.match(markup(100, null), /class="sales-report-comparison">First recorded week<\\/strong>/);
+  assert.match(markup(100, 100), /class="sales-report-comparison">No change<\/strong>/);
+  assert.match(markup(100, null), /class="sales-report-comparison">First recorded week<\/strong>/);
 });
 
 test('month-end shows monthly only, not weekly, with four weekly chart bars', t => {
