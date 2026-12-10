@@ -179,27 +179,9 @@ function planCard(plan) {
       ' needs content in Edit package.</b> ' +
       (plan.updateKind === 'hotfix' ? 'Add a bug fix or Quality patch' :
         'Choose content and add it to the package') + ' to resume time.</p>' : '') +
-    (readiness.planningReady && readiness.majorScope?.required && !readiness.scopeReady ?
-      '<p class="bad release-package-gate-note" role="alert" data-major-package-gate="'+plan.id+
-      '"><b>! Major-version requirements remain.</b> Missing: ' +
-      readiness.majorScope.missing.map(rule => esc(rule.label) + ' ' + rule.count + '/' + rule.minimum).join(' · ') +
-      '. Create missing content first.' +
-      (readiness.majorScope.missing.some(rule => rule.key === 'promotions') ?
-        ' Add promotions in Promotion.' : '') + '</p>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
-    (readiness.majorScope?.required ? '<section class="release-major-checklist" data-major-requirements="true">'+
-      '<div class="release-plan-item-heading"><b>Major version requirements</b><strong>'+
-      (readiness.scopeReady?'Complete':'Incomplete')+'</strong></div>'+
-      '<div class="release-major-requirements">'+readiness.majorScope.requirements.map(rule=>
-        '<button type="button" class="bt '+(rule.ready?'is-complete':'is-pending')+
-        '" onclick="selectLiveTab(\''+rule.tab+'\')"><span>' +
-        (rule.ready?'✓':'!')+' '+rule.label+'</span><b>'+rule.count+'/'+rule.minimum+
-        '</b></button>').join('')+'</div>'+
-      '<small>' + (!readiness.scopeReady ? 'Complete the missing items and add them in Edit package.' :
-        'Aim for 8+ features for better reviews.') + '</small>'+
-      '</section>' : '') +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
