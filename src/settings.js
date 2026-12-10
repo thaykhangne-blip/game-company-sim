@@ -62,9 +62,9 @@ function settingsScreen() {
         'Error: ' + saveError.name,
         'Message: ' + saveError.message,
         saveError.code ? 'Code: ' + saveError.code : '',
-        'Storage: ' + saveError.storageMode,
-        'Game day: ' + (saveError.day ?? 'unknown'),
-        'Phase: ' + (saveError.phase ?? 'unknown'),
+        'Storage: ' + (saveError.storageMode || runtime.storageMode || 'localStorage'),
+        'Game day: ' + (saveError.day ?? state.d ?? 'unknown'),
+        'Phase: ' + (saveError.phase ?? state.ph ?? 'unknown'),
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
@@ -98,7 +98,7 @@ function copySaveDiagnostics() {
     'Error: ' + detail.name,
     'Message: ' + detail.message,
     detail.code ? 'Code: ' + detail.code : '',
-    'Storage: ' + detail.storageMode,
+    'Storage: ' + (detail.storageMode || runtime.storageMode || 'localStorage'),
     'Game day: ' + (detail.day ?? 'unknown'),
     'Phase: ' + (detail.phase ?? 'unknown'),
     detail.stack ? 'Stack trace:\n' + detail.stack : ''
