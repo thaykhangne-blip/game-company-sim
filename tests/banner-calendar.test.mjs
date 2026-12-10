@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { bannerTimeline, TIMELINE_WEEKS } from '../src/banner-calendar.js';
+import { bannerScheduleConflicts } from '../src/banners.js';
 import { bannerCalendarScreen, bannerScreen, moveBannerCalendar,
   resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from '../src/banner-ui.js';
 
@@ -27,6 +28,45 @@ function makeSchedule(state) {
       item: 3, s: 40, w: 3, rate: .8 }
   ];
 }
+
+test('two different limited characters may overlap for one update, never three', t => {
+  const { state } = gameFixture(t, 3);
+  state.items = [
+    {id:1,t:'5c',done:1,n:'Solar'}, {id:2,t:'5c',done:1,n:'Lunar'},
+    {id:3,t:'5c',done:1,n:'Stellar'}
+  ];
+  const one={id:1,kind:'limited',pool:[1],item:1,s:15,w:4,planningPlanId:7};
+  const two={id:2,kind:'limited',pool:[2],item:2,s:16,w:4,planningPlanId:7};
+  const three={id:3,kind:'limited',pool:[3],item:3,s:17,w:3,planningPlanId:7};
+  state.bans=[one];
+  assert.equal(bannerScheduleConflicts(state,two),false,'second limited banner can be concurrent');
+  state.bans.push(two);
+  assert.equal(bannerScheduleConflicts(state,three),true,'third overlapping banner is blocked');
+  assert.equal(bannerScheduleConflicts(state,{...two,id:4,pool:[1],item:1}),true,
+    'one featured character cannot occupy two concurrent limited banners');
+  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),true,
+    'banners belonging to different updates cannot overlap');
+  assert.equal(bannerScheduleConflicts(state,{...three,id:4,s:21}),false,
+    'a subsequent non-overlapping window remains valid');
+});
+
+test('concurrent limited characters render in distinct calendar rows', t => {
+  const { state } = gameFixture(t, 2);
+  makeSchedule(state);
+  state.items.push({id:7,t:'5c',done:1,r:5,n:'Moon hero',e:'🌙'});
+  state.bans.push({id:7,kind:'limited',name:'Moon debut',pool:[7],item:7,
+    s:15,w:3,rate:.8});
+  const view=bannerTimeline(state);
+  const limited=view.rows.filter(row=>row.type.id==='limited');
+  assert.equal(limited.length,2);
+  assert.deepEqual(limited.map(row=>row.entries.map(entry=>entry.banner.id)),[[3],[7]]);
+  const html=bannerCalendarScreen(state);
+  assert.match(html,/data-banner-lane="limited" data-banner-slot="0"/);
+  assert.match(html,/data-banner-lane="limited" data-banner-slot="1"/);
+  assert.match(html,/Optional second banner/);
+  assert.match(html,/data-banner-timeline-id="3"/);
+  assert.match(html,/data-banner-timeline-id="7"/);
+});
 
 test('six columns show current and future only; finished banners move to history', t => {
   const { state } = gameFixture(t, 3);
