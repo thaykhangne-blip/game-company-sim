@@ -9,7 +9,7 @@ import { hire, beginProd, toPost, setMk, setLaunch, improve } from './developmen
 import { frameworkEditor, loadFrameworkPackage, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, reconfigureRosterItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature,
   setCharacterOrigin, chooseCharacterBase } from './roster.js';
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
-import { setSpeed, commissionUpdate } from './simulation.js';
+import { setSpeed, commissionUpdate, presentPendingSalesReports } from './simulation.js';
 import { save, load, startupLoad, dataModal } from './storage.js';
 import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
@@ -176,3 +176,5 @@ document.addEventListener?.('visibilitychange', () => {
 R();hud();
 startStatisticAnimations();
 finishLoadingScreen();
+// A saved period-end report must still require acknowledgement after reload.
+presentPendingSalesReports();
