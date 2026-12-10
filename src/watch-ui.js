@@ -88,11 +88,13 @@ function watchPlayer(state,video){
   const status=videoStatus(state,video),metrics=videoMetrics(state,video);
   if(status==='scheduled'){
     const days=video.day-state.d;
-    return '<div class="watch-player-countdown" data-watch-countdown="'+video.id+'">'+
-      '<span class="watch-countdown-icon">🎥</span><span class="home-kicker">UPCOMING PREMIERE</span>'+
-      '<strong>'+esc(video.title)+'</strong><div class="watch-countdown-clock">'+days+
-      '<span> IN-GAME DAY'+(days===1?'':'S')+'</span></div>'+
-      '<p>Starts '+esc(fmtDay(video.day))+'</p></div>';
+    return '<div class="watch-player watch-player-countdown" data-watch-countdown="'+video.id+'">'+
+      '<div class="watch-countdown-content">'+
+      '<span class="watch-countdown-icon" aria-hidden="true">🎥</span>'+
+      '<span class="watch-countdown-eyebrow">UPCOMING PREMIERE</span>'+
+      '<div class="watch-countdown-clock">'+days+
+      '<span>IN-GAME DAY'+(days===1?'':'S')+'</span></div>'+
+      '<p>Premieres '+esc(fmtDay(video.day))+'</p></div></div>';
   }
   const scenes=premiereScenes(state,video);
   const index=Math.min(scenes.length-1,activeScene.get(video.id)||0);

@@ -227,3 +227,36 @@ test('nested Watch navigation highlights remain constrained inside sidebar', asy
   assert.match(css,/\.watch-menu-children \.watch-nav-link\{[^}]*max-width:100%/);
   assert.match(css,/\.watch-menu-children \.watch-nav-label\{[^}]*text-overflow:ellipsis/);
 });
+
+
+test('scheduled Watch premiere has a centered 16:9 player and metadata directly below it',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const scheduled=planWatchLivestream(state,plan.id,{
+    title:'Upcoming update reveal',day:premiereWindow(state,plan).release,highlights:[]
+  });
+  assert.equal(scheduled.ok,true,scheduled.error);
+  state.ui.socialTab='watch';
+  state.ui.watchView='player';
+  state.ui.watchSelectedId=scheduled.video.id;
+  const html=socialScreen();
+  assert.match(html,/class="watch-player watch-player-countdown" data-watch-countdown="/);
+  assert.match(html,/class="watch-countdown-content"/);
+  assert.match(html,/class="watch-countdown-clock"/);
+  assert.match(html,/UPCOMING PREMIERE/);
+  assert.match(html,/watch-countdown-content[\s\S]*?<\/div><\/div><h1>Upcoming update reveal<\/h1>/);
+  assert.doesNotMatch(html,/class="watch-player-countdown" data-watch-countdown="/,
+    'countdown must use the shared player class');
+  state.d=scheduled.video.day;
+  const premiere=socialScreen();
+  assert.match(premiere,/data-watch-player="/);
+  assert.doesNotMatch(premiere,/class="watch-player watch-player-countdown"/);
+});
+
+test('scheduled Watch player shares common box styling and responsive dimensions',async()=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../src/social-theme.css',import.meta.url),'utf8');
+  assert.match(css,/\.watch-view-primary \.watch-player-countdown\{[^}]*display:flex;[^}]*align-items:center;[^}]*justify-content:center/);
+  assert.match(css,/\.watch-countdown-content\{[^}]*max-width:520px/);
+  assert.match(css,/\.watch-view-primary \.watch-player,\.watch-view-primary \.watch-player-countdown\{[^}]*aspect-ratio:16\/9/);
+});
