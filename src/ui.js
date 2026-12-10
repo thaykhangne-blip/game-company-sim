@@ -1003,11 +1003,16 @@ function R() {
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
   const launchAttention = postProductionAttention(runtime.S);
   const liveAttention = liveAttentionTabs(runtime.S);
+  const watchAttention = runtime.S.ph===3 && (runtime.S.releasePlans||[]).some(plan=>
+    plan.livestream===true && ['draft','qa','ready'].includes(plan.status) &&
+    !(runtime.S.watchChannel?.videos||[]).some(video=>
+      video.type==='livestream' && video.planId===plan.id));
   const liveActionSummary = Object.entries(liveAttention)
     .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
   navigation.innerHTML = Object.keys(TABS).map(key => {
     const alert = key === 'dev' ? devPending || launchWarning || bannerWarning || Object.values(launchAttention).some(Boolean) :
-      key === 'live' ? livePending || !!liveActionSummary : 0;
+      key === 'live' ? livePending || !!liveActionSummary :
+      key === 'social' ? watchAttention : 0;
     const title = key === 'dev' ? [
       devPending ? devPending + ' design approval(s) required' : '',
       launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
