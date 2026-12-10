@@ -155,10 +155,10 @@ function bannerScheduleConflicts(state, candidate, existingId, proposed = banner
     positiveInteger(banner.s) && (type.persistent || positiveInteger(banner.w)) &&
     candidate.s < intervalEnd(state, banner) && banner.s < end);
   if (!overlaps.length) return false;
-  if (kind !== 'limited' || state?.ph !== 3 ||
-      !limitedBannerOwner(candidate)) return true;
+  if (kind !== 'limited' || ![2,3].includes(state?.ph)) return true;
   if (overlaps.some(banner => limitedBannerOwner(banner) !== limitedBannerOwner(candidate) ||
-      poolIds(banner)[0] === poolIds(candidate)[0])) return true;
+      poolIds(banner)[0] === poolIds(candidate)[0] ||
+      (candidate.slot===0||candidate.slot===1) && candidate.slot===banner.slot)) return true;
   // Check actual concurrent weeks, not simply the count of partially
   // overlapping intervals; sequential overlaps may still be valid.
   for (let week = candidate.s; week < end; week++) {
@@ -231,7 +231,11 @@ function saveBanner(state, input, editId) {
     return saveError('Choose a previously featured character or weapon and start after its last banner ends.');
   // Classify every repeated featured item automatically: omitting the rerun
   // option cannot avoid the real sales and satisfaction consequences.
+  const slot=kind==='limited' ? (input.slot===0||input.slot===1 ? input.slot : existing?.slot) : undefined;
+  if(kind==='limited'&&input.slot!==undefined&&input.slot!==0&&input.slot!==1)
+    return saveError('Select the first or second Limited banner row.');
   const candidate = { kind, name, pool: pool.slice(), ...proposal, rate,
+    ...(slot===0||slot===1?{slot}:{}),
     ...(['limited', 'weapon'].includes(kind) && state.ph === 3 ?
       { rerun: !!rerun, ...(rerun ? { rerunOf: rerun.previous.id } : {}) } : {}) };
   const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
@@ -239,10 +243,10 @@ function saveBanner(state, input, editId) {
   // merely because a new release is currently being planned.
   if (planningPlan && (!existing || limitedBannerOwner(existing) === planningPlan.id))
     candidate.planningPlanId = planningPlan.id;
-  if (kind === 'limited' && planningPlan &&
+  if (kind === 'limited' &&
       bannersOf(state).filter(banner => banner.id !== existing?.id &&
         kindOf(state, banner) === 'limited' &&
-        limitedBannerOwner(banner) === planningPlan.id).length >= 2) {
+        limitedBannerOwner(banner) === (planningPlan?.id||null)).length >= 2) {
     return saveError('Each update supports at most two Limited character banners. The second is optional.');
   }
   if (bannerScheduleConflicts(state, candidate, existing?.id)) {
