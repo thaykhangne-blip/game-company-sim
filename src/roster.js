@@ -754,12 +754,12 @@ function addItem(type, editing = null) {
         ' work points</span><small>+ ' + feature[3] + ' collection appeal</small></span></label></div>';
     }).join('') +
     '</div></fieldset>' +
-    (weapon ? '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+    (weapon ? '<details class="roster-advanced-config" open' +
       '><summary><b>Production setup</b><small>' +
       (isEditing ? 'Current stage editable · Other stages locked' : '6 stages pre-approved · Optional adjustments') +
       '</small></summary>' + rosterCommissionSection('weapon', 'weapon', editing) + '</details>' :
       heroSignatureSection +
-      '<details class="roster-advanced-config"' + (isEditing ? ' open' : '') +
+      '<details class="roster-advanced-config" open' +
       '><summary><b>Production setup</b><small>' +
       (isEditing ? 'Current stage editable · Other stages locked' : '8 stages pre-approved · Optional adjustments') +
       '</small></summary>' + rosterCommissionSection('character', 'character', editing) + '</details>') +
