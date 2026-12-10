@@ -100,8 +100,17 @@ function copySaveDiagnostics() {
     'Phase: ' + (detail.phase ?? 'unknown'),
     detail.stack ? 'Stack trace:\n' + detail.stack : ''
   ].filter(Boolean).join('\n');
-  const editor = $('#settings-save');
-  if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
+  // Clipboard access may be blocked (insecure contexts, permissions). In that
+  // case select the diagnostic text for manual copying instead.
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {
+      const editor = $('#settings-save');
+      if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
+    });
+  } else {
+    const editor = $('#settings-save');
+    if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
+  }
   return text;
 }
 function changeSetting(key, value) {
