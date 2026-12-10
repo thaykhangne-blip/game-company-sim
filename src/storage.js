@@ -218,9 +218,15 @@ function queueIndexedDBSave(options = {}, reset = false) {
   let json;
   try {
     json = JSON.stringify(runtime.S);
-    if (!validStoredText(json)) throw new Error('Current game state needs recovery');
+    if (!validStoredText(json)) throw new Error('Current in-memory game state failed save validation.');
+    runtime.saveValidationError = null;
   } catch (error) {
-    saveFailure('storage', 'Validate IndexedDB save', error);
+    // The browser has not failed and no stored data was found unreadable.
+    // Keep the last good snapshot and retry on the next valid update instead
+    // of entering the destructive-looking Save recovery flow.
+    runtime.saveValidationError = { operation:'Validate pending IndexedDB autosave',
+      name:error?.name || 'Error', message:error?.message || String(error),
+      stack:typeof error?.stack === 'string' ? error.stack.slice(0,8000) : '' };
     return null;
   }
   if (!reset && !options.replace && runtime.lastQueuedSave === json &&
@@ -275,8 +281,14 @@ function save(options = {}) {
   try {
     json = JSON.stringify(runtime.S);
     if (typeof json !== 'string') throw new TypeError('Game state did not serialize to a JSON string.');
-    if (!validStoredText(json))
-      throw new Error('Current game state failed save validation; original browser save preserved.');
+    if (!validStoredText(json)) {
+      runtime.saveValidationError = { operation:'Validate pending localStorage autosave',
+        name:'SaveValidationError',
+        message:'Current in-memory game state failed save validation; previous snapshot preserved.',
+        stack:'' };
+      return false;
+    }
+    runtime.saveValidationError = null;
     const packed = compressJson(json);
     const previous = localStorage.getItem(SAVE_KEY);
     if (previous !== null && previous !== packed) {
