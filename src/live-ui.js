@@ -618,7 +618,9 @@ function liveScreen() {
   }));
   const nav = '<nav class="subnav grouped-subnav" aria-label="Live operations sections">' +
     LIVE_NAV_GROUPS.map(([name, ids]) => {
-      if (ids.length === 1) return links.get(ids[0]).button;
+      // Keep Overview as the direct entry. Release is a consistent group menu
+      // in both Development and Live Operations, even with one Live destination.
+      if (ids.length === 1 && ids[0] === 'overview') return links.get(ids[0]).button;
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id)?.reasons.length);
       const current = active ? links.get(selected)?.name : '';
