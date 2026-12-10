@@ -37,7 +37,9 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
   assert.ok(LIVE_TABS.some(([id])=>id==='bugfix'),'Bug Fixing is the triage catalog');
   state.ui.liveTab='bugfix';
   assert.match(liveScreen(),/data-live-bug-fixing="true"/);
-  assert.match(liveScreen(),/Choose for package/);
+  assert.match(liveScreen(),/Shortlist/);
+  assert.match(liveScreen(),/Plan the next update before shortlisting/);
+  assert.match(liveScreen(),/disabled title="Plan the next update first"/);
   assert.doesNotMatch(liveScreen(),/Connection failures/,'unconfirmed reports are hidden');
   assert.ok(listed.find(issue=>issue.id===3).observed===false,
     'undiscovered issues remain excluded from package selection');
@@ -204,11 +206,12 @@ test('saved Bug Fixing tab remains accessible for player bug triage',t=>{
 test('shortlist → Edit package → normal production progress is saved without premature work',t=>{
   const {state}=gameFixture(t,3);
   reports(state);
+  assert.equal(shortlistBugFix(state,1,true).ok,false,'shortlisting requires a planned update');
+  const plan=createUpdatePlan(state,'Crash recovery','hotfix','minor',Math.floor(state.d/7)+7).plan;
   assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered issues cannot be selected');
   assert.equal(shortlistBugFix(state,1,true).ok,true);
   assert.deepEqual(shortlistedBugIds(state),[1]);
   assert.equal(state.jobs[bugKey(1)],undefined,'shortlisting never starts Engineering work');
-  const plan=createUpdatePlan(state,'Crash recovery','hotfix','minor',Math.floor(state.d/7)+7).plan;
   assert.equal(saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[],bugFixIds:[1]},plan.id).ok,true);
   const job=state.jobs[bugKey(1)];
   assert.ok(job&&job.roles.includes('eng'));
@@ -232,6 +235,7 @@ test('shortlist → Edit package → normal production progress is saved without
 test('removed or unconfirmed issues cannot leave stale shortlist warnings',t=>{
   const {state}=gameFixture(t,3);
   reports(state);
+  createUpdatePlan(state, 'Bug cleanup', 'hotfix');
   assert.equal(shortlistBugFix(state,1,true).ok,true);
   assert.deepEqual(shortlistedBugIds(state),[1]);
   state.liveHealth.issues=state.liveHealth.issues.filter(issue=>issue.id!==1);
