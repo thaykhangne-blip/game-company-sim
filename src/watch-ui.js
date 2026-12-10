@@ -274,7 +274,7 @@ function watchStudio(state,plan){
       '<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>'))+
     '</div></details>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='showcase'?' open':'')+'>'+
-    '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary'+
+    '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>'+
     '<div class="watch-accordion-body">'+
     (showcasePlanner(state)||'<p class="watch-note">Finish a character or weapon in Development or Live Operations to unlock showcases.</p>')+
     '</div></details></section>'+
