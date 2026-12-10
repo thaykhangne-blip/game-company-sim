@@ -5,6 +5,7 @@ import { releaseSatisfaction } from './release-satisfaction.js';
 import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
+import { videoForPlan } from './watch-model.js';
 import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { qualityJobReady } from './quality.js';
@@ -229,6 +230,7 @@ function releaseReadiness(state, idOrPlan) {
   const endgame = endgameProgress(state,plan);
   const endgameReady = !plan.endgameRotationId || endgame.ready;
   const marketing = releaseMarketingStatus(state, plan);
+  const livestreamReady = plan.livestream !== true || !!videoForPlan(state,plan.id);
   const contentReady=hasPackagedScope(plan)&&
     !missing.length&&!unfinished.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
@@ -269,6 +271,7 @@ function releaseReadiness(state, idOrPlan) {
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
     !marketing.ready ? 'Complete a marketing campaign for this update in Live Operations → Marketing before Release QA.' :
+    !livestreamReady ? 'Schedule the developer livestream in Social → Watch.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
         bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
           !bannersReady ? bannerIssues.length ? 'A linked banner is invalid or unavailable. Fix its lineup before publishing.' :
@@ -278,8 +281,8 @@ function releaseReadiness(state, idOrPlan) {
               !due ? 'The release week has not arrived yet.' : '';
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
-  return {ready:contentReady&&marketing.ready&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
-    marketing,marketingReady:marketing.ready,
+  return {ready:contentReady&&marketing.ready&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
+    marketing,marketingReady:marketing.ready,livestreamReady,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
     majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
@@ -676,7 +679,8 @@ function publishReleasePlan(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
   if (!readiness.ready) return fail(readiness.reason || 'This release is not ready to publish.');
   if (state.releases?.some(release => release.key === 'plan:' + id || release.planId === id)) return fail('This release has already been published.');
-  const show = livestreamQuote(state, plan.livestream === true);
+  const show = livestreamQuote(state, plan.livestream === true &&
+    plan.livestreamHosted !== true);
   if (show.enabled && (!Array.isArray(state.posts) || !finite(state.cash) || state.cash < show.cost))
     return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
   if (!validFlagshipPackage(state,plan.id,plan.contentKeys))
@@ -742,14 +746,10 @@ function publishReleasePlan(state, id) {
     release.polishSalesMultiplier = polish.salesMultiplier;
   }
   if (plan.livestream === true) {
-    const stream = hostReleaseLivestream(state, release);
-    // The livestream is simulated once, on publication, never on draft/edit.
-    if (stream) {
-      plan.livestreamHosted = true;
-      plan.livestreamViewers = stream.viewers;
-      release.livestream = true;
-      release.livestreamViewers = stream.viewers;
-    }
+    // Live audience/hype are delivered at the scheduled Watch premiere,
+    // not a second time when the update publishes.
+    release.livestream = true;
+    release.livestreamViewers = plan.livestreamViewers || 0;
   }
   publishPlanEndgame(state,plan,release);
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
