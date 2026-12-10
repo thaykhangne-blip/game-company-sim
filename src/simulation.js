@@ -35,8 +35,8 @@ import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
-import { advanceWatch, nextWatchPremiere } from './watch-model.js';
-import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype } from './release-livestream.js';
+import { advanceWatch, nextWatchPremiere, videoMetrics } from './watch-model.js';
+import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowcaseHype } from './release-livestream.js';
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { recordLiveAnalyticsDay } from './live-analytics.js';
@@ -404,6 +404,11 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
            plan.livestreamViewers=quoted.viewers;
            grantLivestreamHype(runtime.S,quoted.viewers);
          }
+       } else {
+         // Showcases create a smaller, organic publicity boost on premiere.
+         // advanceWatch returns each video only once, so replaying it
+         // or opening the Watch page never creates duplicate hype.
+         grantShowcaseHype(runtime.S,videoMetrics(runtime.S,video).views);
        }
      }
      news('📺 Watch premiere now available: '+esc(video.title));
