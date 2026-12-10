@@ -123,7 +123,7 @@ function plan(state, kind, pool, s = 4, w = kind === 'standard' ? null : 3) {
 
 test('legacy banner routes resolve to Development and the compatibility renderer remains usable', t => {
   const { fields } = fixture(t);
-  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['home', 'dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
   const loaded = { ui: { tab: 'ban', devTab: 'story' } }, target = { tab: 'dev' };
   normalizeNavigation(loaded, target);
   assert.equal(target.tab, 'dev');
