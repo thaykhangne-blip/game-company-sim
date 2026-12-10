@@ -370,16 +370,12 @@ function liveProjectDashboard(state) {
     '<p class="mu">' + (plan ? '<b>' + esc(plan.name) + '</b> · ' +
       (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
         'Update') + '. ' : '') +
-    '' +
-    'Select a circle to see what needs work.</p>' +
+    '</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
       (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
     '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
-    (board.actions ? '<p class="bad readiness-design-note">! ' + board.actions +
-      ' area' + (board.actions === 1 ? '' : 's') +
-      ' need attention. Check the highlighted circles.</p>' : '') +
     '</section>';
 }
 
@@ -456,11 +452,7 @@ function eventWorkspace(state) {
   return '<section class="c live-content-workspace" data-live-category="events"' +
     (prelaunch ? ' data-development-events="launch"' : '') + '>' +
     '<div class="workspace-header"><div><h3>Events</h3>' +
-    '<p class="mu">' + (prelaunch ?
-      state.ph === 2 ? 'Choose dates for your launch events.' :
-      'Create events for launch.' :
-      'Choose an event to create.') +
-    '</p></div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
+    '</div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
     (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
     eventCalendarScreen(state) +
     (entries.length ? '<div class="live-work-list">' +
@@ -506,7 +498,6 @@ function liveImprovementsScreen(state) {
   const jobs = liveProjectReadiness(state).groups.improvements;
   return '<section class="c live-improvement-screen" data-live-category="improvements">' +
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
-    '<p class="mu">Improve your game with targeted upgrades.</p>' +
     '</div></div>' +
     (jobs.length ? '<div class="live-work-list">' + jobs.map(entry => {
       const job = state.jobs?.['i:' + entry.area];
@@ -531,7 +522,7 @@ function liveImprovementsScreen(state) {
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (!canCommissionForRelease(state,'improvement') || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
-        (job ? '<p class="mu">Choose steps in the progress card above.</p>' : '') + '</section>';
+        '</section>';
     }).join('') + '</div></section>';
 }
 
