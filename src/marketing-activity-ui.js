@@ -20,13 +20,12 @@ function marketingActivityScreen(state = runtime.S) {
   return (plan?.marketingRequired ?
     '<section class="c marketing-release-requirement" data-release-marketing-plan="' + plan.id +
     '"><div class="workspace-header"><div><h3>Release marketing · ' + esc(plan.name) +
-    '</h3><p class="mu">Complete at least one campaign for this update before Release QA. ' +
-    'Campaigns build hype gradually while the simulation runs.</p></div><span class="' +
+    '</h3></div><span class="' +
     (releaseMarketing.ready ? 'ok' : 'mu') + '">' + esc(releaseMarketing.status) +
     '</span></div></section>' : '') +
     '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
     '<div class="workspace-header"><div><h3>Public hype</h3>' +
-    '<p class="mu">Social posts and campaigns build hype. It fades when you stop promoting.</p></div>' +
+    '</div>' +
     '<span class="marketing-hype-score">' + summary.score.toFixed(0) + '<small>/100</small></span></div>' +
     '<div class="marketing-hype-track" role="progressbar" aria-label="Public hype" aria-valuenow="' +
     summary.score + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + summary.score + '%"></span></div>' +
