@@ -144,7 +144,7 @@ function watchRail(view,attention){
     watchNavLink('history','◷','History',view==='history')+
     '<div class="watch-rail-divider"></div>'+
     '<details class="watch-menu-group"'+(ui.watchChannelOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'channel\')"><span class="watch-nav-symbol">▣</span>'+
-    '<span class="watch-nav-label">Your channel</span><span class="watch-chevron">⌄</span></summary>'+
+    '<span class="watch-nav-label">Your channel</span><svg class="watch-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>'+
     '<div class="watch-menu-children">'+
     watchNavLink('channel','⌂','Channel home',view==='channel')+
     watchNavLink('videos','▤','Videos',view==='videos')+
@@ -154,7 +154,7 @@ function watchRail(view,attention){
     '<details class="watch-menu-group"'+(ui.watchStudioOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'studio\')"><span class="watch-nav-symbol">✎</span>'+
     '<span class="watch-nav-label">Creator Studio</span>'+
     (attention?'<span class="watch-tab-alert" aria-label="Livestream planning required">!</span>':'')+
-    '<span class="watch-chevron">⌄</span></summary><div class="watch-menu-children">'+
+    '<svg class="watch-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary><div class="watch-menu-children">'+
     watchNavLink('studio','▦','Dashboard',view==='studio'&&!planner)+
     '<button type="button" class="watch-nav-link'+(planner==='livestream'?' is-active':'')+
     '"'+(planner==='livestream'?' aria-current="page"':'')+
@@ -267,14 +267,14 @@ function watchStudio(state,plan){
     list.filter(v=>videoStatus(state,v)==='scheduled').length+'</strong></div></div>'+
     '<section class="watch-studio-section"><h2>Create & plan</h2>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='livestream'||required&&!watchUi(state).watchStudioPanel?' open':'')+'>'+
-    '<summary><span>◉</span><div><b>Developer livestream</b></div><i>⌄</i></summary><div class="watch-accordion-body">'+
+    '<summary><span>◉</span><div><b>Developer livestream</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary><div class="watch-accordion-body">'+
     (watchPlanner(state,plan)||(scheduled?'<div class="watch-studio-scheduled"><b>Premiere scheduled</b><p class="watch-note">'+
       esc(scheduled.title)+' · '+esc(fmtDay(scheduled.day))+'</p>'+
       '<button type="button" class="watch-secondary" onclick="selectWatchVideo('+scheduled.id+')">View premiere</button></div>':
       '<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>'))+
     '</div></details>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='showcase'?' open':'')+'>'+
-    '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><i>⌄</i></summary'+
+    '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary'+
     '<div class="watch-accordion-body">'+
     (showcasePlanner(state)||'<p class="watch-note">Finish a character or weapon in Development or Live Operations to unlock showcases.</p>')+
     '</div></details></section>'+
