@@ -40,7 +40,6 @@ function openNewLiveUpdate() {
   const session = { state, token: String((creationSession?.sequence || 0) + 1) };
   session.sequence = Number(session.token);
   creationSession = session;
-  const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
   const earliest = minimumUpdateWeek(state);
   const suggestion = assessUpdateDeadline(state, 'major');
@@ -86,18 +85,17 @@ function openNewLiveUpdate() {
 
 function refreshNewLiveVersionChoices() {
   if (!creationSession || creationSession.state !== runtime.S) return false;
-  const kind = 'major';
   const selected = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
   const versions = $('#new-live-version-choice');
   if (versions) versions.hidden = false;
   const preview = $('#new-live-major-version-preview');
   if (preview) preview.textContent = 'v' + nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
-  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, kind);
+  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, 'major');
   const date = $('#new-live-release-week');
   if (date && (Number(date.value) === creationSession.lastSuggestedWeek || !date.value)) date.value = String(suggested);
   creationSession.lastSuggestedWeek = suggested;
   refreshNewLiveReleaseTiming();
-  return kind === 'major';
+  return true;
 }
 
 function refreshNewLiveReleaseTiming() {
