@@ -1232,3 +1232,11 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 @media(max-width:720px){.studio-hub-heading{padding:0 2px}.studio-hub-stage{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;gap:9px;min-height:0;padding:15px;border-radius:19px}.studio-hub-orbit,.studio-hub-spokes{display:none}.studio-hub-core{position:relative;order:-1;flex:0 0 100%;min-height:0;width:100%;padding:23px 18px;margin:0 0 7px;border-radius:19px}.studio-hub-core-halo{inset:-6px;border-radius:23px}.studio-hub-node{order:1;flex-direction:row;text-align:left;flex:1 1 calc(50% - 9px);width:calc(50% - 9px);max-width:none;min-width:0;min-height:75px;justify-content:flex-start;padding:10px 9px}.studio-hub-node-copy strong{font-size:12px}.studio-hub-node-icon{width:36px;height:36px;flex:0 0 36px}.studio-hub-mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-hub-action-strip{flex-wrap:wrap}.studio-hub-action-strip .bt{margin-left:52px}.studio-hub-alert-count{margin-left:auto}}
 @media(max-width:430px){.studio-hub-stage{padding:10px;gap:7px}.studio-hub-node{padding:9px 7px;gap:7px}.studio-hub-node-icon{width:31px;height:31px;flex-basis:31px;font-size:17px}.studio-hub-node-copy small{font-size:9px}.studio-hub-node-copy strong{font-size:11px}.studio-hub-mini-stat{padding:10px;flex-wrap:wrap}.studio-hub-utility{flex-wrap:wrap}.studio-hub-utility>span{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.studio-hub-node,.studio-hub-progress-track i{transition:none!important}}
+
+
+/* A single actionable clock-blocker prompt; never shown for manual pause. */
+.time-pause-notice{display:flex;align-items:center;gap:12px;width:100%;padding:10px 13px;border:1px solid #e8b27c66;border-radius:12px;background:linear-gradient(90deg,#b1784c24,#614c8a13);box-sizing:border-box}
+.time-pause-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:10px;background:#f0ca9428;color:#f8dfb6;font-size:17px}
+.time-pause-copy{display:grid;gap:3px;min-width:0;flex:1}.time-pause-copy b{font-size:12px;color:#f6cd93}.time-pause-copy small{font-size:11px;color:#e5d9eb;line-height:1.45;overflow-wrap:anywhere}
+.time-pause-notice .bt{flex:0 0 auto;margin:0;white-space:nowrap}
+@media(max-width:530px){.time-pause-notice{flex-wrap:wrap}.time-pause-notice .bt{margin-left:48px}}
