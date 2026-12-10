@@ -256,7 +256,7 @@ function watchStudio(state,plan){
   const likes=list.reduce((sum,v)=>sum+videoMetrics(state,v).likes,0);
   return '<div class="watch-studio-page">'+
     '<div class="watch-studio-heading"><div><span class="watch-eyebrow">CREATOR STUDIO</span>'+
-    '<h1>Channel dashboard</h1></div'+
+    '<h1>Channel dashboard</h1></div>'+
     '<button type="button" class="watch-secondary" onclick="watchNavigate(\'channel\')">View channel ↗</button></div>'+
     '<div class="watch-studio-stats">'+
     '<div><small>Total views</small><strong>'+n(plays)+'</strong></div>'+
