@@ -1023,6 +1023,7 @@ function validReleasePlanningState(state) {
 }
 
 export { hasPackagedScope,setMajorCheckpointTarget,confirmMajorCheckpointPlan,
+  cosmeticTargetAvailable, cosmeticPackageDependencies,
   availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, createUpdatePlan, pendingReleasePlan, canCommissionForRelease,
   bannerChoiceOf, setReleaseBannerChoice, setReleaseBannerLinked, setReleaseLivestream,
   toggleReleaseBugFix,
