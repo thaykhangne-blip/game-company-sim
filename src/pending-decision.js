@@ -134,10 +134,10 @@ function pendingDecision(state) {
       const readiness = releaseReadiness(state, plan);
       if (!readiness.qaPassed) continue;
       const releaseName = plan.name || 'the update';
-      if (readiness.bannerChoice === null)
+      if (plan.bannerRequired !== true && readiness.bannerChoice === null)
         return { kind: 'release-setup', area: 'releases',
           message: 'QA passed for ' + releaseName +
-            '. Choose whether to include banners in Release Planner.' };
+            '. Complete banner setup in Release Planner.' };
       if (!readiness.bannersReady)
         return { kind: 'release-setup', area: 'banners',
           message: 'Release QA passed for ' + releaseName +
