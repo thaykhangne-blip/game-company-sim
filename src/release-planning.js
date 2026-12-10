@@ -220,7 +220,7 @@ function cosmeticTargetAvailable(state,item,target=null){
 function cosmeticPackageDependencies(state,keys){
   const selected=new Set(keys||[]),missing=[];
   for(const key of selected){
-    if(!/^u:[1-9]\\d*$/.test(key))continue;
+    if(!/^u:[1-9]\d*$/.test(key))continue;
     const update=state.updates?.find(row=>row.id===Number(key.slice(2)));
     if(update?.type!=='cosmetic' || !Number.isSafeInteger(update.cosmeticTargetId))continue;
     const target=state.items?.find(row=>row.id===update.cosmeticTargetId);
