@@ -41,9 +41,8 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
     const last = persistent ? banner.s : banner.s + banner.w - 1;
     if (Number.isFinite(last)) lastRelevantWeek = Math.max(lastRelevantWeek, last);
   }
-  const rows = BANNER_TYPES.map(type => ({
-    type,
-    entries: current.filter(item => item.kind === type.id).flatMap(item => {
+  const rows = BANNER_TYPES.flatMap(type => {
+    const entries = current.filter(item => item.kind === type.id).flatMap(item => {
       const { banner } = item;
       const stop = type.persistent ? Infinity : banner.s + banner.w; // exclusive
       const shownStart = Math.max(startWeek, banner.s);
@@ -52,8 +51,21 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
       return [{ ...item, startColumn: shownStart - startWeek + 2,
         span: shownStop - shownStart, continuesBefore: banner.s < startWeek,
         continuesAfter: stop > endWeek + 1 }];
-    })
-  }));
+    });
+    if (type.id !== 'limited' || entries.length < 2) return [{ type, entries, slot: 0 }];
+    // Split overlapping limited characters into two visible lanes instead of
+    // stacking their cards in the same CSS grid cell.
+    const slots = [[], []], ends = [-Infinity, -Infinity];
+    for (const entry of entries) {
+      const first = ends.findIndex(end => end <= entry.banner.s);
+      const slot = first < 0 ? 1 : first;
+      slots[slot].push(entry);
+      ends[slot] = entry.banner.s + entry.banner.w;
+    }
+    return slots[1].length ?
+      slots.map((items, slot) => ({ type, entries: items, slot })) :
+      [{ type, entries, slot: 0 }];
+  });
   const nextScheduledWeek = current.filter(item => item.banner.s > endWeek)
     .reduce((minimum, item) => Math.min(minimum, item.banner.s), Infinity);
   return {
