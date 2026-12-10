@@ -157,9 +157,9 @@ function submitNewLiveUpdate(session = creationSession) {
   if(runtime.speed) setSpeed(0);
   runtime.S.ui.activeReleasePlanId = result.plan.id;
   runtime.S.ui.releasePlanError = '';
-  runtime.S.ui.releasePlanMessage = checkpointRequired(result.plan) ?
-    'Major update created. Choose your content in Release Planner.' :
-    'Update created. Create content, then add it in Edit package to resume time.';
+  // The persistent action-required banner already explains the package handoff.
+  // Avoid another copy of that instruction inside Release Planner.
+  runtime.S.ui.releasePlanMessage = '';
   selectLiveTab('releases');
   R(); hud();
   return true;
