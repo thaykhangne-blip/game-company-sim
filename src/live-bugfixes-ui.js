@@ -11,6 +11,7 @@ import { R, hud } from './ui.js';
 function bugFixingScreen(state = runtime.S) {
   const plan = pendingReleasePlan(state);
   const canPackage = !!plan && checkpointReady(plan);
+  const canShortlist = !!plan;
   const rows = reportedBugList(state).filter(issue => issue.observed);
   const shortlist = new Set(shortlistedBugIds(state));
   const selected = new Set(plan?.bugFixIds || []);
@@ -18,10 +19,12 @@ function bugFixingScreen(state = runtime.S) {
   const colors = {Critical:'bad',High:'bad',Medium:'warning',Low:'mu'};
   return '<section class="c bug-fixing-screen" data-live-bug-fixing="true">' +
     '<div class="workspace-header"><div><h3>Bug Fixing</h3>' +
-      '<p class="mu">Choose bugs to fix, then add them in Edit package.</p></div>' +
+      '<p class="mu">' + (canShortlist ?
+        'Shortlist reported bugs, then include them in Edit package to begin repairs.' :
+        'Plan the next update before shortlisting reported bugs.') + '</p></div>' +
       '<span class="research-status">' + rows.length + ' open reports' +
       (high ? ' · ' + high + ' high priority' : '') + '</span></div>' +
-    '<div class="bug-fixing-flow"><span><b>1</b> Choose bug fixes</span>' +
+    '<div class="bug-fixing-flow"><span><b>1</b> Shortlist bugs</span>' +
       '<span><b>2</b> Include in Edit package</span>' +
       '<span><b>3</b> Fix and test</span></div>' +
     '<div class="workspace-header bug-fixing-controls"><p class="mu">' +
@@ -61,8 +64,9 @@ function bugFixingScreen(state = runtime.S) {
           '<td>' + (inPackage ?
             '<span class="ok">In release package</span><small>Remove through Edit package</small>' :
             '<button type="button" class="bt ' + (shortlisted ? '' : 'on') +
-            '" onclick="toggleBugFixShortlist(' + issue.id + ',' + (!shortlisted) + ')">' +
-            (shortlisted ? 'Remove shortlist' : 'Choose for package') + '</button>') +
+            '" onclick="toggleBugFixShortlist(' + issue.id + ',' + (!shortlisted) + ')"' +
+            (canShortlist ? '' : ' disabled title="Plan the next update first"') + '>' +
+            (shortlisted ? 'Remove shortlist' : 'Shortlist') + '</button>') +
             '</td></tr>';
       }).join('') + '</tbody></table></div>' :
       '<div class="empty-state"><h4>No reported bugs</h4>' +
