@@ -96,8 +96,8 @@ test('2.x major update stays paused until every planned requirement is packaged'
     // readiness alerts still wait until production is otherwise complete.
     assert.equal(liveAttentionTabs(state).roster,undefined);
     const screen=liveScreen();
-    assert.match(screen,/data-major-requirements="true"/);
-    assert.match(screen,/data-major-package-gate="/);
+    assert.doesNotMatch(screen,/data-major-requirements=|data-major-package-gate=/,
+      'major scope requirements must not duplicate Release Planner sections');
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
     assert.match(fields.get('#hint').innerHTML,/Time paused: Add all planned content/);
     state.jobs['u:13'].prog=state.jobs['u:13'].need;
