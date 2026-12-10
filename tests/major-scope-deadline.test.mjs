@@ -18,6 +18,9 @@ import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
 const week = state => Math.floor(state.d / 7) + 1;
 function approveCheckpoint(state,plan) {
+  // Explicit legacy confirmed blueprints retain their contracted targets.
+  plan.planningRequired = true;
+  plan.majorCheckpointPlan = { confirmed:false, targets:{} };
   for(const rule of REQUIREMENTS)
     assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
   assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,true);
@@ -128,7 +131,7 @@ test('2.x major update stays paused until every planned requirement is packaged'
 test('missing major-series categories flag their matching subtabs while minor plans retain package gate',t=>{
   const {state}=gameFixture(t,3);
   const empty=createUpdatePlan(state,'Empty 3.0','major','major').plan;
-  assert.equal(pendingDecision(state)?.kind,'major-planning','a new x.0 must finish planning first');
+  assert.equal(pendingDecision(state)?.kind,'release-package','a new x.0 starts with Edit package rather than preselecting targets');
   assert.equal(liveAttentionTabs(state).roster,undefined);
   empty.status='cancelled';
   const ordinary=createUpdatePlan(state,'Standard 1.x','major','minor').plan;
