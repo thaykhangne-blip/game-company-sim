@@ -112,16 +112,16 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
       '</strong><small>' + (type.id === 'limited' && slot === 1 ? 'Optional second banner' :
         entries.length + ' in view') + '</small></div>' +
       view.weekNumbers.map((week, index) => {
-        const writable = slot === 0 && scheduling.editable && week >= scheduling.minWeek &&
+        const writable = scheduling.editable && week >= scheduling.minWeek &&
           drafts.some(draft => draft.kind === type.id);
         return '<button type="button" class="banner-timeline-cell banner-timeline-drop' +
           (week === view.currentWeek ? ' is-current' : '') +
           '" style="grid-column:' + (index + 2) +
           '" data-banner-drop-kind="' + type.id + '" data-banner-drop-week="' + week +
           '" aria-label="Place ' + esc(type.name) + ' in week ' + week +
-          '" onclick="placeBannerDraft(\'' + type.id + '\',' + week +
+          '" onclick="placeBannerDraft(\'' + type.id + '\',' + week + ',null,' + slot +
           ')" ondragover="allowBannerDraftDrop(event,\'' + type.id + '\',' + week +
-          ')" ondrop="dropBannerDraft(event,\'' + type.id + '\',' + week +
+          ')" ondrop="dropBannerDraft(event,\'' + type.id + '\',' + week + ',' + slot +
           ')"' + (writable ? '' : ' disabled') + '>+ Place</button>';
       }).join('') +
       entries.map(entry => {
@@ -319,13 +319,13 @@ function pickedDraft(kind) {
   }
   return bannerDrafts(runtime.S).find(draft => draft.kind === kind) || null;
 }
-function placeBannerDraft(kind,week,id=null) {
+function placeBannerDraft(kind,week,id=null,slot=0) {
   const draft = id == null ? pickedDraft(kind) : activeDraft(id);
   if (!draft || draft.kind !== kind) {
     runtime.S.ui ||= {}; runtime.S.ui.bannerError = 'Select an unscheduled ' + kind + ' banner first.';
     R(); return false;
   }
-  const result = scheduleBannerDraft(runtime.S,draft.id,week);
+  const result = scheduleBannerDraft(runtime.S,draft.id,week,slot);
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = result.ok ? '' : result.error;
   if (result.ok) {
@@ -357,11 +357,11 @@ function allowBannerDraftDrop(event,kind,week) {
   if (event?.dataTransfer) event.dataTransfer.dropEffect = 'move';
   return true;
 }
-function dropBannerDraft(event,kind,week) {
+function dropBannerDraft(event,kind,week,slot=0) {
   event?.preventDefault?.();
   const raw = event?.dataTransfer?.getData('application/x-gacha-banner-draft');
   const id = raw ? Number(raw) : pickedDraft(kind)?.id;
-  return placeBannerDraft(kind,week,id);
+  return placeBannerDraft(kind,week,id,slot);
 }
 function removeBannerDraft(id) {
   const result = discardBannerDraft(runtime.S,id);
