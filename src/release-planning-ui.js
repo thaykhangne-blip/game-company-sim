@@ -7,6 +7,7 @@ import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
 import { selectLiveTab } from './navigation.js';
+import { unpackagedReleaseContent } from './pending-decision.js';
 import {
   availableReleaseContent, previewReleaseVersion, releaseReadiness,
   saveReleasePlan as savePlan, setReleaseBannerChoice as chooseBanners, setReleaseLivestream as setStream, hasPackagedScope,
@@ -168,6 +169,7 @@ function planCard(plan) {
   const packageContent = [...content,...bugContent];
   const canQA = readiness.contentReady && !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
+  const unpackaged = unpackagedReleaseContent(state, plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
   const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
@@ -200,6 +202,11 @@ function planCard(plan) {
     '</div>' + majorCheckpointSection(plan,polish) + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
+    (readiness.planningReady && unpackaged.length && !packageEmpty ?
+      '<p class="bad release-package-gate-note" role="alert" data-release-unpackaged="' + plan.id +
+      '"><b>! ' + unpackaged.length + ' commissioned project' +
+      (unpackaged.length === 1 ? '' : 's') +
+      ' not in Edit package.</b> Add every newly commissioned project to the release package before time can resume.</p>' : '') +
     (readiness.planningReady && packageEmpty && !readiness.majorScope?.required ?
       '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
       '"><b>! ' + (plan.updateKind === 'hotfix' ? 'Minor update' : 'Feature update') +
