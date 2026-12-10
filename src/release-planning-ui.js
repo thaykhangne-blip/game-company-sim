@@ -136,7 +136,8 @@ function planCard(plan) {
   const unpackaged = unpackagedReleaseContent(state, plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
-  const canPublish = readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
+  const delayed = (plan.delayCount || 0) > 0;
+  const canPublish = !delayed && readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const polish = releasePolish(state, plan);
   const label = !readiness.planningReady ? 'Choose content' : packageEmpty ? 'Choose package content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !readiness.bannersReady || !readiness.eventsReady ? 'Finish release setup' : !scheduled ? 'QA passed' :
@@ -154,7 +155,7 @@ function planCard(plan) {
       '">Production extended ' + plan.delayCount + ' time' + (plan.delayCount===1?'':'s') +
       ' · Original Week ' + plan.originalTargetWeek + ' · Current Week ' + plan.targetWeek +
       ' · -' + (plan.delayPenaltyTotal || 0) + ' satisfaction from delays. ' +
-      'Automatic publication follows final Release QA and event/banner setup.</p>' : '') +
+      'Automatic publication is locked to Week ' + plan.targetWeek + ' after final Release QA and event/banner setup.</p>' : '') +
     '<div class="release-plan-polish" data-release-polish-score="' + polish.score + '">' +
       '<span>Projected Polish <strong>' + polish.score + '/100</strong></span>' +
       '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
@@ -182,6 +183,11 @@ function planCard(plan) {
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
+    (readiness.marketing?.required ?
+      '<div class="release-marketing-status" data-release-marketing-required="'+plan.id+'">'+
+      '<b>Marketing campaign · <span class="'+(readiness.marketingReady?'ok':'bad')+'">'+
+      (readiness.marketingReady?'Completed':readiness.marketing.status)+'</span></b>'+
+      '<button type="button" class="bt" onclick="selectLiveTab(\'marketing\')">Open Marketing</button></div>' : '') +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
@@ -237,8 +243,9 @@ function planCard(plan) {
       readiness.majorScope?.required && !readiness.scopeReady) ?
       ' <span class="pending-design-mark" aria-label="Release package needs content">!</span>' : '')+
     '</button>' +
-    '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
-    (canPublish ? '' : ' disabled') + '>Publish release</button>' +
+    (delayed ? '<span class="release-auto-locked" role="status">Auto-release · Week ' + plan.targetWeek + '</span>' :
+      '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
+      (canPublish ? '' : ' disabled') + '>Publish release</button>') +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
     '</article>';
 }
@@ -491,6 +498,9 @@ function startReleasePlanQA(id) {
 }
 
 function publishReleasePlanNow(id) {
+  const plan = runtime.S.releasePlans?.find(entry=>entry.id===id);
+  if ((plan?.delayCount || 0) > 0) return planFeedback({ok:false,error:
+    'This update is delayed and locked to Week ' + plan.targetWeek + '. It will publish automatically; manual release is disabled.'});
   const result = publishPlan(runtime.S, id);
   if (!planFeedback(result, result.ok ? 'Release published.' : '')) return false;
   showReleaseResults(runtime.S, result);

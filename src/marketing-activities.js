@@ -146,7 +146,11 @@ function marketingActivitiesStatus(state) {
 // A new release has its own marketing work; older saved release plans keep
 // their original workflow and unrelated global hype does not satisfy this.
 function releaseMarketingStatus(state, plan) {
-  const required = plan?.marketingRequired === true;
+  // New feature releases require a campaign, and every active x.0 major
+  // release must satisfy the same gate, including plans from older saves.
+  const required = plan?.marketingRequired === true ||
+    plan?.updateKind === 'major' && plan?.versionBump === 'major' &&
+    ['draft','qa','ready'].includes(plan?.status);
   const history = (state?.marketingActivities?.history || []).filter(entry =>
     Number.isSafeInteger(plan?.id) && entry.phase === 3 && entry.planId === plan.id);
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;

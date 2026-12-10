@@ -275,3 +275,33 @@ test('hype affects genuine live revenue and player acquisition without creating 
   assert.ok(Math.abs(lowRecorded - low.drev) < .02);
   assert.ok(Math.abs(highRecorded - high.drev) < .02);
 });
+
+
+test('major 2.0 and 3.0 updates require their own completed marketing campaign',t=>{
+  const {state}=gameFixture(t,3);
+  const major=createUpdatePlan(state,'Major expansion 2.0','major','major',
+    Math.floor(state.d/7)+12);
+  assert.equal(major.ok,true,major.error);
+  const plan=major.plan;
+  assert.equal(plan.marketingRequired,true);
+  assert.equal(releaseMarketingStatus(state,plan).required,true);
+  assert.equal(releaseReadiness(state,plan).marketingReady,false);
+  assert.match(releasePlannerScreen(),/data-release-marketing-required="/);
+  // Saves created before the marketing flag existed still require an x.0
+  // campaign; already-published versions remain untouched.
+  delete plan.marketingRequired;
+  assert.equal(releaseMarketingStatus(state,plan).required,true);
+  assert.equal(releaseMarketingStatus(state,plan).ready,false);
+  assert.equal(load(JSON.stringify(state)),true,'legacy major planning saves remain valid');
+  const restored=runtime.S.releasePlans.find(row=>row.id===plan.id);
+  assert.equal(releaseMarketingStatus(runtime.S,restored).ready,false);
+  const campaign=startMarketingActivity(runtime.S,'dev-diary');
+  assert.equal(campaign.ok,true);
+  assert.equal(campaign.entry.planId,restored.id);
+  assert.equal(releaseMarketingStatus(runtime.S,restored).ready,false,
+    'starting a campaign is not completing it');
+  runtime.S.d=campaign.entry.endDay;
+  advanceMarketingActivities(runtime.S);
+  assert.equal(releaseMarketingStatus(runtime.S,restored).ready,true);
+  assert.equal(releaseReadiness(runtime.S,restored).marketingReady,true);
+});
