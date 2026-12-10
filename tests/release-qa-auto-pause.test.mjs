@@ -34,6 +34,16 @@ function packageWithTwoProjects(state) {
   return saved.plan;
 }
 
+test('new content releases require banners automatically with no yes/no selection',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createUpdatePlan(state,'Automatic banner gate','major').plan;
+  assert.equal(plan.bannerRequired,true);
+  assert.equal(plan.bannerChoice,true);
+  assert.equal(releaseReadiness(state,plan).bannersReady,false);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,false);
+  assert.doesNotMatch(releasePlannerScreen(),/Include banners with this release\?/);
+});
+
 test('Live clock pauses at the final planned production completion and marks Release QA !', t => {
   const { state, fields } = gameFixture(t, 3);
   state.d = 76; // Next tick enters a new week and completes the remaining work.
