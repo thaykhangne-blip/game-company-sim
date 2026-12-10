@@ -1,0 +1,47 @@
+/* Period-end sales results: compact, readable and scroll-safe on phones. */
+#md>.sales-report-dialog{max-width:790px;width:min(790px,100%);max-height:min(90vh,820px);
+  padding:clamp(16px,3vw,25px);border:1px solid var(--pn2);
+  box-shadow:0 24px 84px #0009}
+.sales-report-dialog #modal-title{font-size:18px;margin-bottom:10px;color:var(--tx)}
+.sales-report-screen{display:grid;gap:15px}
+.sales-report-hero{padding:16px 19px;border-radius:15px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--brand) 22%,var(--pn2)),
+    color-mix(in srgb,var(--g) 8%,var(--pn)));
+  border:1px solid color-mix(in srgb,var(--brand) 40%,var(--pn2))}
+.sales-report-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--g)}
+.sales-report-hero h3{font-size:24px;font-weight:800;margin:7px 0}
+.sales-report-hero p{margin:0;font-size:13px;color:var(--mu);line-height:1.5}
+.sales-report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sales-report-metrics>div{min-width:0;background:var(--pn2);border:1px solid color-mix(in srgb,var(--tx) 9%,var(--pn2));
+  padding:12px 13px;border-radius:12px}
+.sales-report-metrics small{display:block;color:var(--mu);font-size:11px;line-height:1.3;margin-bottom:7px}
+.sales-report-metrics strong{display:block;min-width:0;font-size:18px;line-height:1.15;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sales-report-metrics .sales-report-comparison{font-size:13px;line-height:1.4}
+.sales-report-chart-wrap{padding:13px 14px 7px;border:1px solid var(--pn2);border-radius:14px}
+.sales-report-chart-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}
+.sales-report-chart-title b{font-size:14px}
+.sales-report-chart-title small{color:var(--mu);font-size:11px}
+.sales-report-chart-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.sales-report-chart{display:block;width:100%;min-width:580px;height:auto;max-height:245px}
+.sales-report-chart .sales-report-grid{stroke:color-mix(in srgb,var(--tx) 11%,transparent);stroke-dasharray:3 5;stroke-width:1}
+.sales-report-chart .sales-report-axis{font-size:10px;fill:var(--mu);font-family:inherit}
+.sales-report-bar rect{fill:var(--brand);transition:fill .18s ease}
+.sales-report-bar:nth-child(2n) rect{fill:color-mix(in srgb,var(--brand) 70%,var(--g))}
+.sales-report-bar:hover rect{fill:var(--g)}
+.sales-report-bar.is-partial rect{opacity:.55}
+.sales-report-bar text{font-size:10px;fill:var(--mu);font-family:inherit}
+.sales-report-note,.sales-report-remaining{font-size:12px;line-height:1.55;color:var(--mu);margin:0}
+.sales-report-remaining{color:var(--g);font-weight:700}
+#md>.sales-report-dialog .modal-actions{margin-top:18px;display:flex;justify-content:flex-end}
+#md>.sales-report-dialog .modal-actions .bt{min-width:132px;min-height:40px;
+  border-color:var(--brand);background:var(--brand);color:#fff;font-weight:750}
+@media(max-width:600px){
+  #md>.sales-report-dialog{max-height:92vh;padding:15px;border-radius:14px}
+  .sales-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sales-report-metrics>div:last-child{grid-column:1/-1}
+  .sales-report-hero h3{font-size:20px}
+  .sales-report-chart{min-width:580px}
+  #md>.sales-report-dialog .modal-actions .bt{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.sales-report-bar rect{transition:none}}
