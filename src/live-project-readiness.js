@@ -51,9 +51,9 @@ function bannerSetupTile(state, plan, readiness) {
   if (plan.updateKind === 'hotfix')
     return { percent: 100, pending: 0, status: 'Not needed for hotfix', optional: true };
   const ids = Array.isArray(plan.bannerIds) ? plan.bannerIds : [];
-  if (readiness.bannerChoice === false)
+  if (readiness.bannerChoice === false && plan.bannerRequired !== true)
     return { percent: 100, pending: 0, status: 'No banners · confirmed', complete: true };
-  if (readiness.bannerChoice === null) return {
+  if (readiness.bannerChoice === null && plan.bannerRequired !== true) return {
     percent: 0, pending: readiness.qaPassed ? 1 : 0,
     status: readiness.qaPassed ? 'Choose banners or no banners' : 'Decision opens after QA',
     optional: !readiness.qaPassed
@@ -257,7 +257,7 @@ function liveAttentionTabs(state) {
     if (readiness.contentReady && readiness.marketingReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
-      if (readiness.bannerChoice === null) {
+      if (readiness.bannerChoice === null && plan.bannerRequired !== true) {
         add('releases', name + ': choose whether this release includes banners');
         add('banners', name + ': awaiting banner selection in Release Planner');
       }
