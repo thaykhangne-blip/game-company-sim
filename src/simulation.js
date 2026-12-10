@@ -36,7 +36,7 @@ import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './liv
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 import { advanceWatch, nextWatchPremiere } from './watch-model.js';
-import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
+import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype } from './release-livestream.js';
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { recordLiveAnalyticsDay } from './live-analytics.js';
@@ -399,8 +399,10 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
            plan.livestreamHosted=true;
            plan.livestreamViewers=result.viewers;
          } else {
-           // A planned stream still premieres even if funds have become low.
+           // The premiere itself still builds community hype even when the
+           // studio cannot pay for the separate marketing/hosting package.
            plan.livestreamViewers=quoted.viewers;
+           grantLivestreamHype(runtime.S,quoted.viewers);
          }
        }
      }

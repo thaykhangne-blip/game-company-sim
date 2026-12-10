@@ -14,6 +14,19 @@ function livestreamQuote(state, enabled) {
   return { enabled: true, cost: LIVESTREAM_COST, hype: LIVESTREAM_HYPE,
     viewers: Math.min(50000, Math.max(600, Math.round(players * .18 + 1200))) };
 }
+// Award the organic premiere buzz even when the studio cannot afford paid
+// livestream promotion. The caller is responsible for firing this only once.
+function grantLivestreamHype(state,viewers=0){
+  if(!state||!Number.isSafeInteger(state.d)||state.d<0)return 0;
+  const publicity=migrateSocialPublicity(state);
+  const before=finite(publicity.hype)?Math.max(0,Math.min(100,publicity.hype)):0;
+  const after=Math.min(100,Math.round((before+LIVESTREAM_HYPE)*100)/100);
+  publicity.hype=after;
+  publicity.lastDecayDay=state.d;
+  publicity.lastGain=Math.round((after-before)*100)/100;
+  publicity.lastReach=Math.max(0,Math.round(finite(viewers)?viewers:0));
+  return publicity.lastGain;
+}
 function hostReleaseLivestream(state, release) {
   if (!state || !release?.version || !release?.name || !Array.isArray(state.posts) ||
       !finite(state.cash) || state.cash < LIVESTREAM_COST) return null;
@@ -23,16 +36,11 @@ function hostReleaseLivestream(state, release) {
   const post = generatePost(state, message, 1, 'release',
     { system: true, engagement: true, reach: quote.viewers });
   if (!post) return null;
-  migrateSocialPublicity(state);
   state.cash -= quote.cost;
   recordFinance(state, -quote.cost, 'expense', 'Live marketing',
     'Release livestream for version ' + release.version);
-  state.socialPublicity.hype = Math.min(100,
-    Math.round((state.socialPublicity.hype + quote.hype) * 100) / 100);
-  state.socialPublicity.lastDecayDay = state.d;
-  state.socialPublicity.lastGain = quote.hype;
-  state.socialPublicity.lastReach = quote.viewers;
+  const hype=grantLivestreamHype(state,quote.viewers);
   state.socialPublicity.totalPosts += 1;
-  return { cost: quote.cost, hype: quote.hype, viewers: quote.viewers, postId: post.id };
+  return { cost: quote.cost, hype, viewers: quote.viewers, postId: post.id };
 }
-export { LIVESTREAM_COST, LIVESTREAM_HYPE, livestreamQuote, hostReleaseLivestream };
+export { LIVESTREAM_COST, LIVESTREAM_HYPE, livestreamQuote, hostReleaseLivestream, grantLivestreamHype };

@@ -8,6 +8,8 @@ import {validWatchState,videoForPlan,planWatchLivestream,watchPlanningNeeded,
   premiereWindow,advanceWatch,nextWatchPremiere,acknowledgePremiere,videoMetrics,
   premiereScenes,createShowcase} from '../src/watch-model.js';
 import {socialScreen} from '../src/social-ui.js';
+import {LIVESTREAM_HYPE,livestreamQuote,hostReleaseLivestream,grantLivestreamHype} from '../src/release-livestream.js';
+import {marketingHype} from '../src/marketing-activities.js';
 import {load,save} from '../src/storage.js';
 
 function createStreamPlan(state){
@@ -330,4 +332,56 @@ test('Watch video removes Up next and preserves premiere chat only when availabl
   assert.doesNotMatch(html,/Up next|More videos will appear/);
   assert.match(html,/watch-recommendations/);
   assert.match(html,/Premiere chat replay/);
+});
+
+
+test('a Watch livestream grants capped public hype and is safe to save and reload',t=>{
+  const {state}=gameFixture(t,3);
+  state.socialPublicity={hype:92,lastPostDay:null,lastDecayDay:null,totalPosts:0,
+    lastGain:0,lastReach:0};
+  const quote=livestreamQuote(state,true);
+  const gain=grantLivestreamHype(state,quote.viewers);
+  assert.equal(gain,8);
+  assert.equal(marketingHype(state),100);
+  assert.equal(state.socialPublicity.lastGain,8);
+  assert.equal(state.socialPublicity.lastDecayDay,state.d);
+  assert.equal(state.socialPublicity.lastReach,quote.viewers);
+  assert.equal(save({force:true}),true);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(marketingHype(runtime.S),100);
+});
+
+test('paid livestream hosting gives one hype reward and still charges its standard cost',t=>{
+  const {state}=gameFixture(t,3);
+  state.socialPublicity={hype:20,lastPostDay:null,lastDecayDay:null,totalPosts:0,
+    lastGain:0,lastReach:0};
+  const initialCash=state.cash;
+  const result=hostReleaseLivestream(state,{name:'New World',version:'2.0.0'});
+  assert.ok(result);
+  assert.equal(result.hype,LIVESTREAM_HYPE);
+  assert.equal(marketingHype(state),34);
+  assert.equal(state.cash,initialCash-result.cost);
+  assert.equal(state.socialPublicity.totalPosts,1);
+});
+
+test('unfunded premiere earns hype once when Watch marks the video premiered',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const {video}=planWatchLivestream(state,plan.id,{
+    title:'Community reveal',day:premiereWindow(state,plan).release,highlights:[]
+  });
+  state.cash=0;
+  state.d=video.day;
+  const quote=livestreamQuote(state,true);
+  assert.equal(hostReleaseLivestream(state,{name:plan.name,version:'2.0.0'}),null);
+  const first=advanceWatch(state);
+  assert.deepEqual(first.map(v=>v.id),[video.id]);
+  if(first.length)grantLivestreamHype(state,quote.viewers);
+  assert.equal(marketingHype(state),LIVESTREAM_HYPE);
+  assert.deepEqual(advanceWatch(state),[]);
+  assert.equal(marketingHype(state),LIVESTREAM_HYPE,
+    'rendering/revisiting a premiere never awards another bonus');
+  assert.equal(state.socialPublicity.lastDecayDay,state.d);
+  assert.equal(validWatchState(state),true);
+  assert.equal(save({force:true}),true);
 });
