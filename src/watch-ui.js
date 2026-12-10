@@ -242,6 +242,7 @@ function watchChannel(state,view){
 }
 function watchStudio(state,plan){
   const required=!!(plan&&watchPlanningNeeded(state,plan));
+  const scheduled=plan?videoForPlan(state,plan.id):null;
   const list=videos(state),plays=list.reduce((sum,v)=>sum+videoMetrics(state,v).views,0);
   const likes=list.reduce((sum,v)=>sum+videoMetrics(state,v).likes,0);
   return '<div class="watch-studio-page">'+
@@ -261,7 +262,10 @@ function watchStudio(state,plan){
     '<summary><span>◉</span><div><b>Developer livestream</b><small>'+
     (required?'Required to resume time':'Plan your next developer program')+
     '</small></div><i>⌄</i></summary><div class="watch-accordion-body">'+
-    (watchPlanner(state,plan)||'<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>')+
+    (watchPlanner(state,plan)||(scheduled?'<div class="watch-studio-scheduled"><b>Premiere scheduled</b><p class="watch-note">'+
+      esc(scheduled.title)+' · '+esc(fmtDay(scheduled.day))+'</p>'+
+      '<button type="button" class="watch-secondary" onclick="selectWatchVideo('+scheduled.id+')">View premiere</button></div>':
+      '<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>'))+
     '</div></details>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='showcase'?' open':'')+'>'+
     '<summary><span>✦</span><div><b>Character & weapon showcase</b><small>Create a gameplay video</small></div><i>⌄</i></summary>'+
