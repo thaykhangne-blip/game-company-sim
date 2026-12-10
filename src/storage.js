@@ -388,11 +388,13 @@ async function startupLoadIndexedDB() {
     runtime.storageMode = 'indexeddb';
     if (snapshots.current != null && load(snapshots.current)) return true;
     if (snapshots.previous != null && load(snapshots.previous)) {
-      runtime.saveProtection = { kind: 'backup' };
+      saveFailure('backup', 'Recover IndexedDB backup',
+        new Error('Primary save could not be validated; loaded previous snapshot.'));
       return true;
     }
     if (snapshots.current != null || snapshots.previous != null)
-      runtime.saveProtection = { kind: 'unreadable' };
+      saveFailure('unreadable', 'Validate IndexedDB startup snapshots',
+        runtime.lastLoadError || new Error('Primary and previous saves failed validation.'));
     return false;
   } catch (error) {
     // A failed IndexedDB open/migration must not initialize an empty game
@@ -414,7 +416,8 @@ function startupLoadLegacy() {
   // An unreadable primary is NEVER rescued implicitly by a pending mem save.
   if (primary.text !== null && load(primary.text)) return true;
   if (backup.text !== null && load(backup.text)) {
-    runtime.saveProtection = { kind: 'backup' };
+    saveFailure('backup', 'Recover localStorage backup',
+      new Error('Primary save failed validation; previous autosave loaded.'));
     return true;
   }
   if (primary.text !== null || backup.text !== null) {
@@ -434,6 +437,7 @@ function load(json) {
   const previous = runtime.S;
   const previousTab = runtime.tab;
   try {
+    runtime.lastLoadError = null;
     if (json !== undefined && typeof json !== 'string') return false;
     const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
