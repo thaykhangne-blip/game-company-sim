@@ -34,6 +34,7 @@ function settingsMessage(message, error = false) {
 
 function settingsScreen() {
   const state = runtime.S;
+  const saveError = runtime.saveProtection?.detail || runtime.saveValidationError;
   const preferences = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) =>
     [key, typeof state.settings?.[key] === 'boolean' ? state.settings[key] : fallback]));
   const controls = [
@@ -48,21 +49,23 @@ function settingsScreen() {
       '<input id="setting-' + key + '" type="checkbox"' + (preferences[key] ? ' checked' : '') +
       ' onchange="changeSetting(\'' + key + '\',this.checked)"><span><strong>' + label + '</strong><small class="mu">' + description + '</small></span></label></div>').join('') +
     '</div></section><section class="c workspace-panel settings-data"><h3>Save data</h3>' +
+    (runtime.saveValidationError && !runtime.saveProtection ?
+      '<p class="bad" role="alert">Autosave paused because the in-memory game state did not pass validation. The previous browser snapshot is unchanged. Export a backup before reloading.</p>' : '') +
     (recoveryStatus() ? '<p class="bad" role="alert">' +
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
       recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
       'The existing browser save did not load. Automatic saving is paused to protect the original.') + '</p>' : '') +
-    (runtime.saveProtection?.detail ? '<details class="save-recovery-diagnostics"><summary>Technical save error details</summary>' +
+    (saveError ? '<details class="save-recovery-diagnostics"><summary>Technical save error details</summary>' +
       '<p class="mu">Copy these details when reporting a save bug. No saved game data is included.</p>' +
       '<pre class="save-recovery-diagnostic-text">' + esc([
-        'Operation: ' + runtime.saveProtection.detail.operation,
-        'Error: ' + runtime.saveProtection.detail.name,
-        'Message: ' + runtime.saveProtection.detail.message,
-        runtime.saveProtection.detail.code ? 'Code: ' + runtime.saveProtection.detail.code : '',
-        'Storage: ' + runtime.saveProtection.detail.storageMode,
-        'Game day: ' + (runtime.saveProtection.detail.day ?? 'unknown'),
-        'Phase: ' + (runtime.saveProtection.detail.phase ?? 'unknown'),
-        runtime.saveProtection.detail.stack ? 'Stack trace:\n' + runtime.saveProtection.detail.stack : ''
+        'Operation: ' + saveError.operation,
+        'Error: ' + saveError.name,
+        'Message: ' + saveError.message,
+        saveError.code ? 'Code: ' + saveError.code : '',
+        'Storage: ' + saveError.storageMode,
+        'Game day: ' + (saveError.day ?? 'unknown'),
+        'Phase: ' + (saveError.phase ?? 'unknown'),
+        saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
     '<p class="mu">Progress is saved in IndexedDB on supported browsers, with a recovery backup. Export JSON backups for safekeeping. Existing browser saves migrate automatically.</p>' +
@@ -88,7 +91,7 @@ function settingsScreen() {
 }
 
 function copySaveDiagnostics() {
-  const detail = runtime.saveProtection?.detail;
+  const detail = runtime.saveProtection?.detail || runtime.saveValidationError;
   if (!detail) return false;
   const text = [
     'Operation: ' + detail.operation,
