@@ -99,8 +99,7 @@ function watchPlayer(state,video){
   const scenes=premiereScenes(state,video);
   const index=Math.min(scenes.length-1,activeScene.get(video.id)||0);
   const current=scenes[index];
-  const comments=metrics.comments.slice(0,Math.min(metrics.comments.length,(index+1)*3));
-  return '<div class="watch-player-wrap"><div class="watch-player" data-watch-player="'+video.id+'">'+
+  return '<div class="watch-player" data-watch-player="'+video.id+'">'+
     '<div class="watch-player-status">'+(status==='premiere'?'🔴 PREMIERE':'▶ REPLAY')+
     '<span>'+n(metrics.watching)+' watching</span></div>'+
     '<div class="watch-scene-icon">'+current.icon+'</div>'+
@@ -109,10 +108,21 @@ function watchPlayer(state,video){
     '<div class="watch-player-controls"><span>Scene '+(index+1)+' / '+scenes.length+'</span>'+
     '<div class="watch-player-progress"><i style="width:'+((index+1)/scenes.length*100)+'%"></i></div>'+
     '<button type="button" class="bt" onclick="advanceWatchScene('+video.id+')">'+
-      (index===scenes.length-1?'Replay':'Next scene ❯')+'</button></div></div>'+
-    '<aside class="watch-live-chat"><div class="watch-live-header">💬 '+(status==='premiere'?'Live chat':'Premiere chat replay')+'</div>'+
-    comments.map(comment=>'<div class="watch-comment"><b>'+esc(comment.author)+'</b>'+
-      '<span>'+esc(comment.text)+'</span></div>').join('')+'</aside></div>';
+      (index===scenes.length-1?'Replay':'Next scene ❯')+'</button></div></div>';
+}
+function watchPremiereChat(state,video){
+  if(videoStatus(state,video)==='scheduled')return '';
+  const status=videoStatus(state,video);
+  const metrics=videoMetrics(state,video);
+  const scenes=premiereScenes(state,video);
+  const index=Math.min(scenes.length-1,activeScene.get(video.id)||0);
+  const comments=metrics.comments.slice(0,Math.min(metrics.comments.length,(index+1)*3));
+  return '<section class="watch-live-chat" aria-label="'+(status==='premiere'?'Live chat':'Premiere chat replay')+'">'+
+    '<div class="watch-live-header">💬 '+(status==='premiere'?'Live chat':'Premiere chat replay')+'</div>'+
+    '<div class="watch-chat-messages">'+comments.map(comment=>
+      '<div class="watch-chat-line"><b>'+esc(comment.author)+'</b><span>'+esc(comment.text)+'</span></div>'
+    ).join('')+'</div>'+
+    '<div class="watch-chat-foot">Simulated community chat · read only</div></section>';
 }
 const WATCH_VIEWS=['home','channel','videos','live','upcoming','history','studio','player'];
 const WATCH_FILTERS=[['all','All'],['showcase','Showcases'],['livestream','Livestreams'],['upcoming','Upcoming']];
@@ -325,7 +335,7 @@ function watchPlayerPage(state,video){
     ' comments</h2>'+metrics.comments.map(c=>'<div class="watch-comment"><span class="watch-comment-avatar">'+
     esc(c.author.slice(1,2).toUpperCase())+'</span><div><b>'+esc(c.author)+'</b>'+
     '<p>'+esc(c.text)+'</p><small>♡ '+n(c.likes)+'</small></div></div>').join('')+'</section>':'')+
-    '</div><aside class="watch-recommendations"><h2>Up next</h2>'+
+    '</div><aside class="watch-recommendations">'+watchPremiereChat(state,video)+'<h2>Up next</h2>'+
     (others.length?others.map(v=>watchVideoCard(state,v,false,'list')).join(''):
       '<p class="watch-note">More videos will appear as your studio publishes them.</p>')+
     '</aside></div>';
