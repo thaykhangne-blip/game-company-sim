@@ -1007,6 +1007,7 @@ function R() {
   }
   renderAdvisorChat();
   if (previousScrollView === motionView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
+  else if (previousScrollView !== null && $('#main')) $('#main').scrollTop = 0;
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
@@ -1021,10 +1022,10 @@ function R() {
 }
 
 setNavigationRenderer(() => {
+  // Same-tab selections are UI refreshes, not jumps to the top.
+  // R() handles true cross-view navigation separately.
   R();
   hud();
-  const main = $('#main');
-  if (main) main.scrollTop = 0;
 });
 
 export { autoCommissionRoster, rosterCreationPanel, stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, invCard, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
