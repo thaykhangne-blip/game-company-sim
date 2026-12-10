@@ -318,8 +318,7 @@ function watchPlayerPage(state,video){
   if(!video)return '<div class="watch-empty"><h2>Video unavailable</h2>'+
     '<button class="watch-primary" onclick="watchNavigate(\'home\')">Back to videos</button></div>';
   const metrics=videoMetrics(state,video),status=videoStatus(state,video);
-  const others=videos(state).filter(v=>v.id!==video.id).slice(0,12);
-  return '<div class="watch-view-page"><div class="watch-view-primary">'+
+  return '<div class="watch-view-page'+(status==='scheduled'?' watch-view-no-chat':'')+'"><div class="watch-view-primary">'+
     watchPlayer(state,video)+'<h1>'+esc(video.title)+'</h1>'+
     '<div class="watch-playing-actions"><button type="button" class="watch-channel-mini" onclick="watchNavigate(\'channel\')">'+
     '<span class="watch-video-avatar">'+esc(state.g?.logo||'✦')+'</span><span><b>'+
@@ -335,10 +334,7 @@ function watchPlayerPage(state,video){
     ' comments</h2>'+metrics.comments.map(c=>'<div class="watch-comment"><span class="watch-comment-avatar">'+
     esc(c.author.slice(1,2).toUpperCase())+'</span><div><b>'+esc(c.author)+'</b>'+
     '<p>'+esc(c.text)+'</p><small>♡ '+n(c.likes)+'</small></div></div>').join('')+'</section>':'')+
-    '</div><aside class="watch-recommendations">'+watchPremiereChat(state,video)+'<h2>Up next</h2>'+
-    (others.length?others.map(v=>watchVideoCard(state,v,false,'list')).join(''):
-      '<p class="watch-note">More videos will appear as your studio publishes them.</p>')+
-    '</aside></div>';
+    '</div>'+(status==='scheduled'?'':'<aside class="watch-recommendations">'+watchPremiereChat(state,video)+'</aside>')+'</div>';
 }
 function openWatchPlanner(panel){
   if(!['livestream','showcase'].includes(panel))return false;
