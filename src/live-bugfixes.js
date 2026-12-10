@@ -55,6 +55,10 @@ function shortlistedBugIds(state) {
 function shortlistBugFix(state, id, selected) {
   if (state?.ph !== 3 || !validId(id) || typeof selected !== 'boolean')
     return { ok: false, error: 'Choose a valid reported bug.' };
+  const activePlan = (state.releasePlans || []).find(plan =>
+    ['draft', 'qa', 'ready'].includes(plan?.status));
+  if (!activePlan)
+    return { ok: false, error: 'Plan the next update before shortlisting bugs.' };
   const reported = reportedBugList(state).find(issue => issue.id === id && issue.observed);
   if (!reported) return { ok: false, error: 'That bug has no confirmed player reports.' };
   const current = shortlistedBugIds(state);
