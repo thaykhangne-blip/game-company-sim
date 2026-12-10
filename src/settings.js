@@ -52,6 +52,19 @@ function settingsScreen() {
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
       recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
       'The existing browser save did not load. Automatic saving is paused to protect the original.') + '</p>' : '') +
+    (runtime.saveProtection?.detail ? '<details class="save-recovery-diagnostics"><summary>Technical save error details</summary>' +
+      '<p class="mu">Copy these details when reporting a save bug. No saved game data is included.</p>' +
+      '<pre class="save-recovery-diagnostic-text">' + esc([
+        'Operation: ' + runtime.saveProtection.detail.operation,
+        'Error: ' + runtime.saveProtection.detail.name,
+        'Message: ' + runtime.saveProtection.detail.message,
+        runtime.saveProtection.detail.code ? 'Code: ' + runtime.saveProtection.detail.code : '',
+        'Storage: ' + runtime.saveProtection.detail.storageMode,
+        'Game day: ' + (runtime.saveProtection.detail.day ?? 'unknown'),
+        'Phase: ' + (runtime.saveProtection.detail.phase ?? 'unknown'),
+        runtime.saveProtection.detail.stack ? 'Stack trace:\n' + runtime.saveProtection.detail.stack : ''
+      ].filter(Boolean).join('\n')) + '</pre>' +
+      '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
     '<p class="mu">Progress is saved in IndexedDB on supported browsers, with a recovery backup. Export JSON backups for safekeeping. Existing browser saves migrate automatically.</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
@@ -74,6 +87,23 @@ function settingsScreen() {
     '<button class="bt" onclick="confirmResetGame()">Reset game…</button></section>';
 }
 
+function copySaveDiagnostics() {
+  const detail = runtime.saveProtection?.detail;
+  if (!detail) return false;
+  const text = [
+    'Operation: ' + detail.operation,
+    'Error: ' + detail.name,
+    'Message: ' + detail.message,
+    detail.code ? 'Code: ' + detail.code : '',
+    'Storage: ' + detail.storageMode,
+    'Game day: ' + (detail.day ?? 'unknown'),
+    'Phase: ' + (detail.phase ?? 'unknown'),
+    detail.stack ? 'Stack trace:\n' + detail.stack : ''
+  ].filter(Boolean).join('\n');
+  const editor = $('#settings-save');
+  if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
+  return text;
+}
 function changeSetting(key, value) {
   if (!Object.hasOwn(DEFAULT_SETTINGS, key) || typeof value !== 'boolean') return false;
   const field = $('#settings-save');
@@ -250,5 +280,5 @@ function confirmResetGame() {
   ], 'config-dialog');
 }
 
-export { DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, manualSave, exportSave,
+export { DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, copySaveDiagnostics, manualSave, exportSave,
   importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };
