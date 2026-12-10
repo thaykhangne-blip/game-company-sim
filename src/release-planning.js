@@ -9,6 +9,7 @@ import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
+import { releaseMarketingStatus } from './marketing-activities.js';
 import { cancelPlanPromotions } from './live-promotions.js';
 import { majorScopeStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
   checkpointTargetValid,checkpointPlanningStatus,isMajorSeries } from './release-scope.js';
@@ -226,6 +227,7 @@ function releaseReadiness(state, idOrPlan) {
     catalog.find(item=>item.key===key)?.type==='patch');
   const endgame = endgameProgress(state,plan);
   const endgameReady = !plan.endgameRotationId || endgame.ready;
+  const marketing = releaseMarketingStatus(state, plan);
   const contentReady=hasPackagedScope(plan)&&
     !missing.length&&!unfinished.length&&bugsReady&&planningReady&&scopeReady&&minorValid&&endgameReady;
   const bannerIssues = bannerProblems(state, plan), bannerChoice = bannerChoiceOf(plan);
@@ -265,6 +267,7 @@ function releaseReadiness(state, idOrPlan) {
       majorScope.missing.map(row=>row.label+' '+row.count+'/'+row.minimum).join(' · ') :
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
+    !marketing.ready ? 'Complete a marketing campaign for this update in Live Operations → Marketing before Release QA.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
         bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
           !bannersReady ? bannerIssues.length ? 'A linked banner is invalid or unavailable. Fix its lineup before publishing.' :
@@ -274,7 +277,8 @@ function releaseReadiness(state, idOrPlan) {
               !due ? 'The release week has not arrived yet.' : '';
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
-  return {ready:contentReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
+  return {ready:contentReady&&marketing.ready&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
+    marketing,marketingReady:marketing.ready,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
     majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
@@ -496,6 +500,8 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   const result = saveReleasePlan(state, { name, notes: '', contentKeys: [],
     updateKind, ...(updateKind === 'major' ? { versionBump } : {}),
     targetWeek, ...(targetWeek !== null ? { autoPublish: true } : {}) });
+  // New releases require a campaign, but existing saves are grandfathered.
+  if (result.ok) result.plan.marketingRequired = true;
   if (result.ok && isMajorSeries(result.plan)) {
     result.plan.planningRequired = true;
     result.plan.majorCheckpointPlan = { confirmed: false, targets: {} };
@@ -632,7 +638,10 @@ function completeReleaseContent(state, key, job, { roll = .5 } = {}) {
 
 function startReleaseQA(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
-  if (!plan || !activePlan(plan) || !readiness.contentReady) return fail(readiness.reason || 'Finish the selected content before starting QA.');
+  if (!plan || !activePlan(plan) || !readiness.contentReady)
+    return fail(readiness.reason || 'Finish the selected content before starting QA.');
+  if (!readiness.marketingReady)
+    return fail('Complete at least one marketing campaign for this update before starting Release QA.');
   if (readiness.qaPassed) return fail('This release has already passed QA.');
   if (readiness.qa.status === 'running') return fail('Release QA is already in progress.');
   const snapshot = researchProductionQuote(state, 'release-qa', 0, qaNeed(plan));
@@ -925,6 +934,7 @@ function validReleasePlanningState(state) {
         (plan.qa.status === 'passed' && (plan.qa.qualityManaged === true || plan.qa.quality) &&
           !qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality })) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
+    if (plan.marketingRequired !== undefined && typeof plan.marketingRequired !== 'boolean') return false;
     if (plan.createdWeek !== undefined && (!positive(plan.createdWeek) ||
         plan.createdWeek !== Math.floor(plan.createdDay / 7) + 1)) return false;
     if (plan.minimumReleaseWeek !== undefined && (!positive(plan.minimumReleaseWeek) ||
