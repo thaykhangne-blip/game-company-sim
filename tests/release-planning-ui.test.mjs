@@ -493,12 +493,12 @@ test('the package editor warns immediately when a ninth new feature erodes the o
 });
 
 
-test('Edit package preview displays the empty warning and updates Polish as scope reaches a healthy size',t=>{
+test('Edit package preview keeps empty-package state concise and updates Polish as scope reaches a healthy size',t=>{
   const {state,fields}=fixture(t);
   const result=createUpdatePlan(state,'New season','major','minor',Math.floor(state.d/7)+52);
   assert.equal(result.ok,true,result.error);
   const plan=result.plan,baseline=plan.initialPolishScore;
-  assert.match(releasePlannerScreen(),/data-release-package-empty="1"/);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-package-empty=/);
   assert.match(releasePlannerScreen(),/data-polish-underfill="3"/);
   assert.match(releasePlannerScreen(),/Edit package <span class="pending-design-mark"/);
   for(let id=1;id<=3;id++){
