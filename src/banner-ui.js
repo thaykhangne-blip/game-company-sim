@@ -127,7 +127,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
       entries.map(entry => {
         const { banner, status } = entry;
         const pool = bannerPool(state, banner);
-        const itemIcons = pool.slice(0, 3).map(item =>
+        const portraitCount = type.id === 'limited' ? 4 : 3;
+        const itemIcons = pool.slice(0, portraitCount).map(item =>
           '<span title="' + esc((item.n || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
           esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
         const typeName = banner.name || type.name;
@@ -160,7 +161,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
             '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
           '</span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
-            (pool.length > 3 ? '<em>+' + (pool.length - 3) + '</em>' : '') + '</span>' : '') +
+            (pool.length > portraitCount ? '<em>+' + (pool.length - portraitCount) + '</em>' : '') + '</span>' : '') +
           '<span class="banner-timeline-card-actions">' +
           '<button type="button" class="banner-timeline-card-action" onclick="event.stopPropagation();openBannerEditor(' + banner.id + ')"' +
           (canChange ? '' : ' disabled title="Banner editing is locked"') + '>Edit</button>' +
