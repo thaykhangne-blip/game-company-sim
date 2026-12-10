@@ -31,11 +31,13 @@ const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 
+// Match Development's group labels and order while keeping Live-specific tabs.
 const LIVE_NAV_GROUPS = [
   ['Overview', ['overview']],
-  ['Release Planner', ['releases']],
-  ['Production', ['bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'endgame']],
-  ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
+  ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
+  ['Content', ['roster', 'cosmetics']],
+  ['Engagement', ['events', 'banners', 'promotions', 'marketing']],
+  ['Release', ['releases']]
 ];
 
 const LIVE_WORKFLOW_STEPS = Object.freeze({
