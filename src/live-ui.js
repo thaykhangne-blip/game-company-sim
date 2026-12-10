@@ -624,7 +624,7 @@ function liveScreen() {
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id)?.reasons.length);
       const current = active ? links.get(selected)?.name : '';
-      return '<details class="subnav-dropdown">' +
+      return '<details class="subnav-dropdown" name="workspace-nav-menu">' +
         '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
         'aria-label="' + esc(name + (current ? ', ' + current : '') +
           (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
