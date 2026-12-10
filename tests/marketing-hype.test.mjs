@@ -24,7 +24,8 @@ test('new releases require one completed linked campaign while legacy plans rema
     Math.floor(state.d / 7) + 9).plan;
   assert.equal(plan.marketingRequired, true);
   assert.equal(releaseMarketingStatus(state, plan).ready, false);
-  assert.match(releasePlannerScreen(), /data-release-marketing="1"/);
+  assert.doesNotMatch(releasePlannerScreen(), /data-release-marketing=|<b>Release Marketing<\/b>/,
+    'Marketing requirement remains in the Marketing ring, not a duplicate planner panel');
   assert.equal(liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing').percent, 0);
   const legacy = { id: 999, status: 'draft' };
   assert.equal(releaseMarketingStatus(state, legacy).ready, true);
