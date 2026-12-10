@@ -632,7 +632,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   const refresh = 'refreshBannerEditor(\'' + session.token + '\')';
   const body = '<div id="banner-editor" class="config-form" data-banner-session="' + session.token + '"><p class="design-brief">' +
     (session.lockedSchedule ? 'Edit the name and pool of this active permanent banner. Its start week and approved rate remain fixed.' :
-      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. Different types may run together; the same type cannot overlap.')) + '</p>' +
+      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. You may schedule up to two Limited character banners concurrently in separate rows. Other same-type banners cannot overlap.')) + '</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Banner identity</legend><div class="config-fields">' +
     '<label class="config-field" for="banner-kind"><span>Banner type</span><select id="banner-kind" onchange="' + refresh + '"' + (session.lockedSchedule ? ' disabled' : '') + '>' +
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +
