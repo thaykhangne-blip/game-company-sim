@@ -4,7 +4,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { tick, setSpeed, presentPendingSalesReports } from '../src/simulation.js';
-import { mc } from '../src/ui.js';
+import { mc, modal } from '../src/ui.js';
 import { YEAR_DAYS, MONTH_DAYS } from '../src/finance-model.js';
 import {
   queueCompletedSalesReports, acknowledgeSalesReport, hasPendingSalesReports,
@@ -172,4 +172,29 @@ test('weekly changes compare with the actual preceding week after a suppressed m
   assert.equal(weekAfterMonth.kind, 'week');
   assert.equal(weekAfterMonth.total, 210);
   assert.equal(weekAfterMonth.previousTotal, 140);
+});
+
+test('a queued report waits for a release result dialog to close', t => {
+  const { state, fields } = gameFixture(t, 3);
+  seedDailySales(state, 28, 14);
+  queueCompletedSalesReports(state);
+  modal('Release results', '<p>Version published</p>', [['Continue', () => {}]]);
+  assert.equal(presentPendingSalesReports(), false, 'the report never overwrites a release result');
+  assert.match(fields.get('#md').innerHTML, /Version published/);
+  mc(0);
+  assert.equal(runtime.modalOpen, true);
+  assert.match(fields.get('#md').innerHTML, /Monthly sales report/);
+  mc(0);
+  assert.equal(hasPendingSalesReports(state), false);
+  assert.equal(runtime.modalOpen, false);
+});
+
+test('period reports are limited to the live game and completed weeks', t => {
+  const { state } = gameFixture(t, 1);
+  seedDailySales(state, 28, 6);
+  assert.deepEqual(queueCompletedSalesReports(state), []);
+  state.ph = 3;
+  state.d = 27;
+  assert.deepEqual(queueCompletedSalesReports(state), []);
+  assert.equal(state.salesReports.pending.length, 0);
 });
