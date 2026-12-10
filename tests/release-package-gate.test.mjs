@@ -109,8 +109,8 @@ test('hotfix and 2.0 checkpoint planning have distinct package handoffs; bugfix/
   assert.equal(pendingDecision(state),null);
   assert.equal(cancelReleasePlan(state,hotfix.id).ok,true);
   const major=createUpdatePlan(state,'Version 2.0','major','major').plan;
-  assert.equal(pendingDecision(state)?.kind,'major-planning',
-    'the seven checkpoint quantities come before the package selection');
+  assert.equal(pendingDecision(state)?.kind,'release-package',
+    'new major versions start in Edit package; minimum requirements still apply at QA');
   assert.equal(releasePolish(state,major).scopeRangeApplies,false,
     'the 1.x content minimum must not replace mandatory x.0 requirements');
 });
@@ -194,8 +194,8 @@ test('minor, feature and major plans prevent 1x/3x without a valid Edit package'
       assert.match(decision.message,new RegExp(expected));
       assert.match(releasePlannerScreen(),new RegExp(expected+' needs content in Edit package'));
     } else {
-      assert.equal(decision.kind,'major-planning',
-        'major versions still require checkpoint planning before package selection');
+      assert.equal(decision.kind,'release-package',
+        'major versions no longer require upfront checkpoint quantities');
     }
     assert.equal(setSpeed(1),false,name+' cannot play at 1x');
     assert.equal(setSpeed(2),false,name+' cannot play at 3x');
