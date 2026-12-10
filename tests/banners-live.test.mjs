@@ -48,7 +48,8 @@ function fixture(t, phase = 2) {
     ui: { tab: 'dev', devTab: 'overview', socialTab: 'media' },
     items: ['5c', '4c', '5w', '4w'].map((type, index) => ({
       id: index + 1, t: type, r: RO[type][1], n: ['Aster', 'Mira', 'Dawn Oath', 'Mooncrest'][index],
-      e: type[1] === 'w' ? '⚔️' : '✦', done: 1, need: RO[type][3], pw: 70, quality: quality()
+      e: type[1] === 'w' ? '⚔️' : '✦', done: 1, need: RO[type][3], pw: 70, quality: quality(),
+      ...(index===0?{bannerTier:'limited'}:{})
     })).concat(Array.from({ length: 6 }, (_, index) => ({
       id: index + 5, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
       n: 'Additional launch hero ' + (index + 1), e: '✦', done: 1, need: 16, pw: 70, quality: quality()
@@ -70,7 +71,8 @@ function fixture(t, phase = 2) {
 }
 
 function plan(state, kind, pool, overrides = {}) {
-  const result = saveBanner(state, { name: kind + ' lineup', kind, pool, s: state.lw,
+  const selected=kind==='limited'&&pool.length===1?[pool[0],2,7,8]:pool;
+  const result = saveBanner(state, { name: kind + ' lineup', kind, pool:selected, s: state.lw,
     w: kind === 'standard' ? null : 12, ...overrides });
   assert.equal(result.ok, true, result.error);
   return result.banner;
