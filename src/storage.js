@@ -273,6 +273,8 @@ function save(options = {}) {
   try {
     json = JSON.stringify(runtime.S);
     if (typeof json !== 'string') throw new TypeError('Game state did not serialize to a JSON string.');
+    if (!validStoredText(json))
+      throw new Error('Current game state failed save validation; original browser save preserved.');
     const packed = compressJson(json);
     const previous = localStorage.getItem(SAVE_KEY);
     if (previous !== null && previous !== packed) {
