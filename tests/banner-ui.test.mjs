@@ -97,10 +97,14 @@ function fixture(t, phase = 2) {
     inv: Object.fromEntries(ASP.map(([key]) => [key, 1])), q: Object.fromEntries(ASP.map(([key]) => [key, 3])),
     gacha: { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: 1.4, mid: 5, pity: 90, featured: 50, carry: true },
     items: [
-      { id: 1, t: '5c', r: 5, n: 'Aster <Sun> & "Dawn"', e: '🔥', done: 1, role: 'Damage', type: 'Sword', pw: 90 },
+      { id: 1, t: '5c', r: 5, n: 'Aster <Sun> & "Dawn"', e: '🔥', done: 1, role: 'Damage', type: 'Sword', pw: 90, bannerTier:'limited' },
       { id: 2, t: '5w', r: 5, n: 'Star & "Vigil"', e: '⚔️', done: 1, role: 'Energy', type: 'Sword', pw: 70 },
-      { id: 3, t: '4c', r: 4, n: 'Unfinished hero', e: '✦', done: 0, role: 'Support', type: 'Sword', pw: 0 }
-    ], iid: 3, ui: { tab: 'dev', devTab: 'banners' }
+      { id: 3, t: '4c', r: 4, n: 'Unfinished hero', e: '✦', done: 0, role: 'Support', type: 'Sword', pw: 0 },
+      {id:10,t:'4c',r:4,n:'Four A',done:1,role:'Support',type:'Sword'},
+      {id:11,t:'4c',r:4,n:'Four B',done:1,role:'Damage',type:'Bow'},
+      {id:12,t:'4c',r:4,n:'Four C',done:1,role:'Support',type:'Catalyst'},
+      {id:13,t:'5c',r:5,n:'Permanent 5star',done:1,bannerTier:'standard'}
+    ], iid: 13, ui: { tab: 'dev', devTab: 'banners' }
   });
   runtime.tab = 'dev'; runtime.modalOpen = false; runtime.speed = 0;
   resetCashFeedback();
@@ -116,7 +120,8 @@ function fixture(t, phase = 2) {
 }
 
 function plan(state, kind, pool, s = 4, w = kind === 'standard' ? null : 3) {
-  const result = saveBanner(state, { kind, name: kind + ' plan', pool, s, w });
+  const selected=kind==='limited'&&pool.length===1?[pool[0],10,11,12]:pool;
+  const result = saveBanner(state, { kind, name: kind + ' plan', pool:selected, s, w });
   assert.equal(result.ok, true, result.error);
   return result.banner;
 }
@@ -164,6 +169,7 @@ test('a timed character form filters eligible members, preserves invalid drafts 
   assert.match(fields.get('#banner-editor-quote').innerHTML, /1\.4%/);
   fields.get('#banner-name').value = 'First <festival>';
   fields.get('#bi').value = '1';
+  for(const id of [10,11,12])fields.get('#banner-pool-'+id).checked=true;
   fields.get('#bw').value = '0';
   const submit = runtime.MB[0];
   mc(0);
@@ -179,7 +185,7 @@ test('a timed character form filters eligible members, preserves invalid drafts 
   mc(0);
   assert.equal(modal.hidden, true);
   assert.equal(state.bans[0].kind, 'limited');
-  assert.deepEqual(state.bans[0].pool, [1]);
+  assert.deepEqual(state.bans[0].pool, [1,10,11,12]);
   assert.equal(state.bans[0].rate, 1.4);
   assert.equal(state.cash, balance - C.bannerCost);
   submit();
@@ -256,6 +262,7 @@ test('same-kind overlap is shown in the open draft and another kind can run conc
   const balance = state.cash;
   openBannerEditor(null, 'limited');
   fields.get('#bi').value = '1'; fields.get('#bs').value = '5';
+  for(const id of [10,11,12])fields.get('#banner-pool-'+id).checked=true;
   fields.get('#banner-name').value = 'Keep my draft';
   mc(0);
   assert.match(fields.get('#banner-editor-error').textContent, /overlaps/);
@@ -401,10 +408,11 @@ test('banner selectors show character collection tags beside names, not on weapo
     done: 1, role: 'Support', type: 'Sword' });
   openBannerEditor(null, 'limited');
   const limited = fields.get('#md').innerHTML;
-  assert.match(limited, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · 5★ · Special/);
+  assert.match(limited, /Aster &lt;Sun&gt; &amp; &quot;Dawn&quot; · Special/);
   assert.doesNotMatch(limited, /Archon-tier|Archon-level/);
-  assert.match(limited, /Limited Princess · 5★ · Limited/);
-  assert.match(limited, /Old hero · 4★ · Standard/, 'old characters display as Standard');
+  assert.match(limited, /Limited Princess · Limited/);
+  assert.match(limited, /Old hero/, 'finished 4-star characters remain eligible for featured slots');
+  assert.doesNotMatch(limited, /Permanent 5star/, 'standard 5-star characters are excluded');
   openBannerEditor(null, 'standard');
   const standard = fields.get('#md').innerHTML;
   assert.match(standard, /character-banner-tier is-special/);
@@ -470,6 +478,7 @@ test('banner draft creation excludes start-week controls and assigns a date only
   assert.doesNotMatch(modal.innerHTML,/<span>Start week<\/span>/);
   fields.get('#banner-name').value = 'Moonlight Debut';
   fields.get('#bi').value = '1';
+  for(const id of [10,11,12])fields.get('#banner-pool-'+id).checked=true;
   fields.get('#bw').value = '5';
   mc(0);
   assert.equal(state.bans.length,0);
