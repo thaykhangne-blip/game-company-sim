@@ -41,11 +41,28 @@ function watchPlanner(state,plan){
     '<label>Premiere date<select id="watch-day">'+
     choices.map(day=>'<option value="'+day+'">'+esc(fmtDay(day))+'</option>').join('')+
     '</select></label></div>'+
-    '<div class="watch-highlights"><b>Featured highlights</b>'+
-    (contents.length?contents.map((entry,i)=>'<label><input type="checkbox" class="watch-highlight" value="'+
-      esc(entry.key)+'"'+(i===0?' checked':'')+'><span>'+esc(entry.name)+'</span></label>').join(''):
-      '<p class="mu">No packaged content yet. Add release content in Edit package to select highlights.</p>')+
-    '</div><div class="watch-planner-foot">'+
+    '<section class="watch-highlights" aria-label="Featured highlights">'+
+    '<div class="watch-highlight-heading"><strong>Featured highlights</strong>'+
+    '<span id="watch-highlight-count" role="status" aria-live="polite">'+(contents.length?'1':'0')+' / 4 selected</span></div>'+
+    '<div class="watch-selected-row" id="watch-selected-highlights" aria-label="Selected highlights">'+
+    (contents.length?'<span class="watch-selected-chip">'+esc(contents[0].name)+
+      ' <button type="button" aria-label="Remove '+esc(contents[0].name)+'" onclick="removeWatchHighlight(0)">×</button></span>':
+      '<span class="watch-selected-empty">Nothing featured yet — optional</span>')+'</div>'+
+    (contents.length?'<div class="watch-highlight-picker">'+
+      '<label class="watch-highlight-search-label" for="watch-highlight-search">Find packaged content</label>'+
+      '<input id="watch-highlight-search" type="search" placeholder="Search '+contents.length+' additions…"'+
+      ' oninput="filterWatchHighlights()" autocomplete="off">'+
+      '<div class="watch-highlight-options" role="group" aria-label="Available package additions">'+
+      contents.map((entry,i)=>'<label class="watch-highlight-option">'+
+        '<input type="checkbox" class="watch-highlight" value="'+esc(entry.key)+'"'+
+        (i===0?' checked':'')+' onchange="updateWatchHighlights()">'+
+        '<span class="watch-highlight-option-name">'+esc(entry.name)+'</span>'+
+        '</label>').join('')+'</div>'+
+      '<p class="watch-highlight-no-results" id="watch-highlight-empty" hidden>No matching additions.</p>'+
+      '</div><div class="watch-highlight-tools"><small>Only featured items receive dedicated scenes.</small>'+
+      '<button type="button" class="watch-clear-highlights" onclick="clearWatchHighlights()">Clear selection</button></div>':
+      '<p class="watch-note">No packaged content yet. Add content to your release package to select highlights.</p>')+
+    '</section><div class="watch-planner-foot">'+
     '<button class="bt on" onclick="saveWatchLivestream('+plan.id+')">Schedule premiere</button></div>'+
     '<p id="watch-form-error" class="bad" role="alert"></p></section>';
 }
@@ -332,6 +349,70 @@ function watchScreen(state=runtime.S){
     '<div class="watch-content" role="region" aria-label="Watch '+esc(view)+'">'+content+
     '</div></div></div>';
 }
+function updateWatchHighlights(){
+  const inputs=[...document.querySelectorAll('.watch-highlight')];
+  const selected=inputs.filter(input=>input.checked);
+  // If the fourth item is already selected, additional items cannot be picked.
+  if(selected.length>4){
+    const latest=inputs.find(input=>input.checked&&!input.dataset.watchPrior);
+    (latest||selected[selected.length-1]).checked=false;
+  }
+  const chosen=inputs.filter(input=>input.checked);
+  for(const input of inputs){
+    input.dataset.watchPrior=input.checked?'1':'';
+    input.disabled=!input.checked&&chosen.length>=4;
+    input.closest('.watch-highlight-option')?.classList.toggle('is-selected',input.checked);
+  }
+  const count=field('watch-highlight-count');
+  if(count)count.textContent=chosen.length+' / 4 selected';
+  const container=field('watch-selected-highlights');
+  if(container){
+    container.replaceChildren();
+    if(!chosen.length){
+      const empty=document.createElement('span');
+      empty.className='watch-selected-empty';
+      empty.textContent='Nothing featured yet — optional';
+      container.append(empty);
+    }else for(const selectedInput of chosen){
+      const chip=document.createElement('span');
+      chip.className='watch-selected-chip';
+      chip.append(document.createTextNode(selectedInput.closest('label')?.querySelector('.watch-highlight-option-name')?.textContent||selectedInput.value));
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.textContent='×';
+      remove.setAttribute('aria-label','Remove highlight');
+      remove.onclick=()=>{selectedInput.checked=false;updateWatchHighlights();};
+      chip.append(remove);
+      container.append(chip);
+    }
+  }
+  return chosen.length;
+}
+function filterWatchHighlights(){
+  const query=String(field('watch-highlight-search')?.value||'').trim().toLocaleLowerCase();
+  const labels=[...document.querySelectorAll('.watch-highlight-option')];
+  let matching=0;
+  for(const label of labels){
+    const found=(label.querySelector('.watch-highlight-option-name')?.textContent||'').toLocaleLowerCase().includes(query);
+    label.hidden=!found;
+    if(found)matching++;
+  }
+  const empty=field('watch-highlight-empty');
+  if(empty)empty.hidden=matching!==0;
+  return matching;
+}
+function clearWatchHighlights(){
+  for(const input of document.querySelectorAll('.watch-highlight'))input.checked=false;
+  updateWatchHighlights();
+  return true;
+}
+function removeWatchHighlight(index){
+  const selected=[...document.querySelectorAll('.watch-highlight:checked')];
+  if(!selected[index])return false;
+  selected[index].checked=false;
+  updateWatchHighlights();
+  return true;
+}
 function saveWatchLivestream(planId){
   const title=field('watch-title')?.value;
   const day=Number(field('watch-day')?.value);
@@ -371,5 +452,6 @@ function dismissPremiere(id){
   save();hud();return true;
 }
 export {watchScreen,watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
+  updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
   openWatchPlanner,saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
   advanceWatchScene,visitPremiere,dismissPremiere};
