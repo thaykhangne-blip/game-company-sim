@@ -138,6 +138,15 @@ function packagePolishPressure(plan,keys=plan?.contentKeys) {
     shortfall,excess,underfillPenalty:shortfall*(shortfall+6),
     overloadPenalty:Math.min(MAX_FEATURE_POLISH_PENALTY,excess*(excess+3))};
 }
+// Tested releases benefit from dedicated QA skill, without allowing
+// headcount alone to erase penalties for rushed or oversized production.
+function testerPolishBonus(state,plan) {
+  const team = staffSummary(state).employees.filter(person => person.role === 'tester');
+  const effective = team.reduce((sum, person) => sum +
+    person.skill * (person.training ? .5 : 1), 0);
+  const trained = plan?.qa?.status === 'passed' ? 1 : .5;
+  return Math.min(9, Math.round(Math.sqrt(effective) * 2.5 * trained));
+}
 function scopedPolish(state,plan,lead,reference) {
   const result=polishResult(lead,reference),pressure=featurePolishPressure(state,plan),
     scope=packagePolishPressure(plan);
@@ -150,10 +159,11 @@ function scopedPolish(state,plan,lead,reference) {
   // The two overload calculations describe the same integration workload.
   // Take the larger, not their sum, to avoid double charging nine features.
   const overloadPenalty=Math.max(pressure.penalty,scope.overloadPenalty);
-  const score=clamp(capped-overloadPenalty-scope.underfillPenalty,8,97);
+  const qaBonus=testerPolishBonus(state,plan);
+  const score=clamp(capped-overloadPenalty-scope.underfillPenalty+qaBonus,8,97);
   return { ...result,score,satisfaction:round(clamp((score-65)*.13,-7,4)),
     salesMultiplier:releasePolishSalesMultiplier(score),baseScore:result.score,
-    initialScore,featureCount:pressure.count,featureThreshold:pressure.threshold,
+    initialScore,qaBonus,featureCount:pressure.count,featureThreshold:pressure.threshold,
     excessFeatures:pressure.excess,overloadPenalty,
     featureOverloadPenalty:pressure.penalty,
     scopeRangeApplies:scope.applies,scopeCount:scope.count,
