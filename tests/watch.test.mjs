@@ -193,3 +193,37 @@ test('Watch uses matching Operations SVG chevrons for channel and planning dropd
   assert.equal((html.match(/<path d="M4 6l4 4 4-4"\/>/g)||[]).length,4);
   assert.match(html, /<\/svg><\/summary><div class="watch-accordion-body">/);
 });
+
+
+test('livestream highlights use a searchable compact picker with a visible four-slot selection',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const names=['Quality patch','Story chapter','Map expansion','Flagship event','Co-op challenge','Cosmetic pack'];
+  plan.contentKeys=names.map((_,i)=>'u:'+(i+100));
+  state.updates=names.map((name,i)=>({id:i+100,type:'feature',name,done:false}));
+  state.ui.socialTab='watch';
+  state.ui.watchView='studio';
+  state.ui.watchStudioPanel='livestream';
+  const html=socialScreen();
+  assert.match(html,/id="watch-highlight-count"[^>]*>1 \/ 4 selected/);
+  assert.match(html,/id="watch-selected-highlights"/);
+  assert.match(html,/id="watch-highlight-search"/);
+  assert.match(html,/oninput="filterWatchHighlights\(\)"/);
+  assert.match(html,/class="watch-highlight-options"/);
+  assert.match(html,/onchange="updateWatchHighlights\(this\)"/);
+  assert.match(html,/onclick="clearWatchHighlights\(\)"/);
+  assert.match(html,/onclick="removeWatchHighlight\(0\)"/);
+  assert.equal((html.match(/class="watch-highlight-option"/g)||[]).length,6);
+  assert.equal((html.match(/class="watch-highlight" value=/g)||[]).length,6);
+  assert.equal((html.match(/class="watch-selected-chip"/g)||[]).length,1);
+  assert.match(html,/Schedule premiere/);
+});
+
+
+test('nested Watch navigation highlights remain constrained inside sidebar', async()=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../src/social-theme.css',import.meta.url),'utf8');
+  assert.match(css,/\.watch-menu-children\{[^}]*width:calc\(100% - 8px\)/);
+  assert.match(css,/\.watch-menu-children \.watch-nav-link\{[^}]*max-width:100%/);
+  assert.match(css,/\.watch-menu-children \.watch-nav-label\{[^}]*text-overflow:ellipsis/);
+});

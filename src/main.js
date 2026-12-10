@@ -38,7 +38,8 @@ import { reactToPost, socialFeedSelection, toggleSocialReplies, respondToSocialP
 import { setReviewSort, showMoreReviews, showLessReviews } from './app-store-ui.js';
 import { setCriticVersion } from './critic-model.js';
 import { watchNavigate, toggleWatchSidebar, toggleWatchGroup, setWatchFilter, searchWatchVideos, clearWatchSearch,
-  openWatchPlanner, saveWatchLivestream, publishWatchShowcase, selectWatchVideo,
+  openWatchPlanner, updateWatchHighlights, filterWatchHighlights, clearWatchHighlights, removeWatchHighlight,
+  saveWatchLivestream, publishWatchShowcase, selectWatchVideo,
   advanceWatchScene, visitPremiere, dismissPremiere } from './watch-ui.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -63,7 +64,8 @@ Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEco
   publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
 Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
-  openWatchPlanner,saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
+  openWatchPlanner,updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
+  saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
   advanceWatchScene,visitPremiere,dismissPremiere});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility});
