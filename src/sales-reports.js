@@ -91,13 +91,16 @@ function queueCompletedSalesReports(state) {
   const reports = migrateSalesReports(state);
   if (reports.lastCapturedDay === state.d) return [];
   if (reports.pending.length) return [];
-  const period = [...PERIODS].reverse().find(period => state.d % period.days === 0);
-  if (!period) return [];
-  const item = capturePeriod(state, period, state.d);
-  reports.pending.push(item);
+  // Update comparison baselines for every completed period, even when its
+  // smaller dialog is superseded. "vs previous week/month" then stays exact.
+  const completed = PERIODS.filter(period => state.d % period.days === 0)
+    .map(period => capturePeriod(state, period, state.d));
+  if (!completed.length) return [];
+  const highest = completed.at(-1); // year > month > week
+  reports.pending.push(highest);
   reports.lastCapturedDay = state.d;
-  reports.lastTotals[item.kind] = item.total;
-  return [item];
+  for (const item of completed) reports.lastTotals[item.kind] = item.total;
+  return [highest];
 }
 function rememberSalesReportSpeed(state, speed) {
   const reports = migrateSalesReports(state);
