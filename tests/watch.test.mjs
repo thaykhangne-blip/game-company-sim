@@ -8,7 +8,7 @@ import {validWatchState,videoForPlan,planWatchLivestream,watchPlanningNeeded,
   premiereWindow,advanceWatch,nextWatchPremiere,acknowledgePremiere,videoMetrics,
   premiereScenes,createShowcase} from '../src/watch-model.js';
 import {socialScreen} from '../src/social-ui.js';
-import {LIVESTREAM_HYPE,livestreamQuote,hostReleaseLivestream,grantLivestreamHype} from '../src/release-livestream.js';
+import {LIVESTREAM_HYPE,SHOWCASE_HYPE,livestreamQuote,hostReleaseLivestream,grantLivestreamHype,grantShowcaseHype} from '../src/release-livestream.js';
 import {marketingHype} from '../src/marketing-activities.js';
 import {load,save} from '../src/storage.js';
 
@@ -384,4 +384,47 @@ test('unfunded premiere earns hype once when Watch marks the video premiered',t=
   assert.equal(state.socialPublicity.lastDecayDay,state.d);
   assert.equal(validWatchState(state),true);
   assert.equal(save({force:true}),true);
+});
+
+
+test('Watch character and weapon showcases build smaller premiere hype without repeat gains',t=>{
+  const {state}=gameFixture(t,3);
+  state.socialPublicity={hype:10,lastPostDay:null,lastDecayDay:null,totalPosts:0,
+    lastGain:0,lastReach:0};
+  state.items.push({id:82,t:'5c',n:'Ember',r:5,done:1});
+  state.items.push({id:83,t:'5w',n:'Ember Sword',r:5,done:1});
+  const character=createShowcase(state,82,'Ember Showcase',state.d+2);
+  const weapon=createShowcase(state,83,'Ember Sword Showcase',state.d+3);
+  assert.equal(character.ok,true,character.error);
+  assert.equal(weapon.ok,true,weapon.error);
+  assert.equal(marketingHype(state),10,'scheduling does not grant hype');
+  state.d+=2;
+  const first=advanceWatch(state);
+  assert.deepEqual(first.map(v=>v.id),[character.video.id]);
+  assert.equal(grantShowcaseHype(state,videoMetrics(state,first[0]).views),SHOWCASE_HYPE);
+  assert.equal(marketingHype(state),10+SHOWCASE_HYPE);
+  assert.deepEqual(advanceWatch(state),[],'revisiting video does not create another premiere');
+  state.d++;
+  const second=advanceWatch(state);
+  assert.deepEqual(second.map(v=>v.id),[weapon.video.id]);
+  grantShowcaseHype(state,videoMetrics(state,second[0]).views);
+  assert.equal(marketingHype(state),10+2*SHOWCASE_HYPE);
+  assert.equal(state.socialPublicity.lastDecayDay,state.d);
+  assert.equal(validWatchState(state),true);
+  assert.equal(save({force:true}),true);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(marketingHype(runtime.S),10+2*SHOWCASE_HYPE);
+});
+
+test('Watch showcase hype is capped at 100 and does not use paid marketing',t=>{
+  const {state}=gameFixture(t,3);
+  state.socialPublicity={hype:97,lastPostDay:null,lastDecayDay:null,totalPosts:0,
+    lastGain:0,lastReach:0};
+  const cash=state.cash;
+  assert.equal(grantShowcaseHype(state,2400),3);
+  assert.equal(marketingHype(state),100);
+  assert.equal(state.cash,cash);
+  assert.equal(state.socialPublicity.lastReach,2400);
+  assert.equal(state.socialPublicity.lastGain,3);
+  assert.equal(SHOWCASE_HYPE<LIVESTREAM_HYPE,true);
 });
