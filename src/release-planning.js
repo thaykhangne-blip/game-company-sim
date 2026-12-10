@@ -380,6 +380,8 @@ function saveReleasePlan(state, input, editId) {
   if (!Array.isArray(requestedIds) || !requestedIds.every(positive) || !unique(requestedIds))
     return fail('Select valid, unique banners.');
   const requestedWeek = input.targetWeek === undefined ? plan?.targetWeek ?? null : input.targetWeek;
+  if (positive(plan?.delayCount) && requestedWeek !== plan.targetWeek)
+    return fail('This delayed update is locked to its extended release week.');
   const requestedStream = input.livestream === undefined ? plan?.livestream === true : input.livestream;
   // Legacy release plans opt out unless the player explicitly reschedules them.
   const requestedAuto = input.autoPublish === undefined ? plan?.autoPublish === true : input.autoPublish;
