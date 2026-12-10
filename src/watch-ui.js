@@ -45,7 +45,7 @@ function watchPlanner(state,plan){
     (contents.length?contents.map((entry,i)=>'<label><input type="checkbox" class="watch-highlight" value="'+
       esc(entry.key)+'"'+(i===0?' checked':'')+'><span>'+esc(entry.name)+'</span></label>').join(''):
       '<p class="mu">No packaged content yet. Add release content in Edit package to select highlights.</p>')+
-    '</div><div class="watch-planner-foot"><small>Scheduled within 7 days of release · Optional highlights</small>'+
+    '</div><div class="watch-planner-foot">'+
     '<button class="bt on" onclick="saveWatchLivestream('+plan.id+')">Schedule premiere</button></div>'+
     '<p id="watch-form-error" class="bad" role="alert"></p></section>';
 }
