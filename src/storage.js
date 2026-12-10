@@ -34,6 +34,7 @@ import { validateEventCalendarState } from './live-event-calendar.js';
 import { validatePromotionState, migratePromotions } from './live-promotions.js';
 import { validEndgameState, migrateEndgame } from './live-endgame.js';
 import { validLiveAnalyticsState, migrateLiveAnalytics } from './live-analytics.js';
+import { validWatchState } from './watch-model.js';
 
 // Keep the existing storage key: version upgrades must never rename player saves.
 const SAVE_KEY = 'gachaTycoon080';
@@ -188,7 +189,8 @@ function validCoreState(state) {
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
     validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) &&
-    validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) && validLiveAnalyticsState(state);
+    validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) &&
+    validLiveAnalyticsState(state) && validWatchState(state);
 }
 
 function normalizeLegacyFields(state) {
