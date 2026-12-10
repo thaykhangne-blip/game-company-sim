@@ -2,14 +2,15 @@ import { C, ASP, RO } from './config.js';
 import { recordFinance } from './finance-model.js';
 import { pendingReleasePlan, releaseReadiness } from './release-planning.js';
 import { rerunForecast } from './banner-reruns.js';
+import { characterBannerTier } from './character-banner-tier.js';
 
 const BANNER_TYPES = [
   { id: 'standard', name: 'Standard banner', persistent: true, multiMember: true, itemKind: 'any',
     defaultWeeks: null, minWeeks: null, maxWeeks: null,
     description: 'A persistent pool of finished characters and weapons that can run alongside other banner types.' },
-  { id: 'limited', name: 'Limited banner', persistent: false, multiMember: false, itemKind: 'character',
+  { id: 'limited', name: 'Limited banner', persistent: false, multiMember: true, itemKind: 'character',
     defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
-    description: 'Feature one finished character for a limited number of weeks.' },
+    description: 'Feature one Limited or Special 5-star and three 4-star characters.' },
   { id: 'weapon', name: 'Weapon banner', persistent: false, multiMember: false, itemKind: 'weapon',
     defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
     description: 'Feature one finished weapon for a limited number of weeks.' },
@@ -35,6 +36,16 @@ function poolIds(banner) {
   return Array.isArray(banner?.pool) ? banner.pool : positiveInteger(banner?.item) ? [banner.item] : [];
 }
 
+// The first member is the headline 5-star. The three remaining members are
+// featured 4-stars. Old one-character banners are still supported in saves,
+// but every new limited banner must use the complete four-member lineup.
+function limitedLineupValid(state,pool,{legacy=false}={}){
+  if(!Array.isArray(pool)||(!legacy && pool.length!==4)||(legacy && ![1,4].includes(pool.length)))return false;
+  const items=pool.map(id=>itemsOf(state).find(item=>item?.id===id));
+  if(items.some(item=>!isFinished(item)||item.t[1]!=='c'))return false;
+  if(items[0].r!==5 || characterBannerTier(items[0])==='standard')return false;
+  return pool.length===1 && legacy || items.slice(1).every(item=>item.r===4);
+}
 function kindOf(state, banner) {
   if (typeOf(banner?.kind)) return banner.kind;
   if (!isRecord(banner) || (banner.kind !== undefined && banner.kind !== null)) return null;
@@ -186,6 +197,8 @@ function saveBanner(state, input, editId) {
   if (!Array.isArray(pool) || !pool.length || pool.some(id => !positiveInteger(id)) || new Set(pool).size !== pool.length) {
     return saveError('Choose at least one finished roster member without duplicate selections.');
   }
+  if (kind==='limited' && !limitedLineupValid(state,pool,{legacy:!!existing && pool.length===1 && poolIds(existing).length===1}))
+    return saveError('Choose one Limited or Special 5-star character and exactly three distinct 4-star characters. Standard 5-stars cannot headline a limited banner.');
   if (!type.multiMember && pool.length !== 1) {
     return saveError('This banner features exactly one finished ' + type.itemKind + '.');
   }
@@ -311,7 +324,7 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
   return changed;
 }
 
-export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
+export { BANNER_TYPES, limitedLineupValid, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
   launchStandardBannerStatus, launchStandardBannerNeedsAttention, launchStandardBannerSummary,
   saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners,
   bannerScheduleConflicts };
