@@ -855,8 +855,59 @@ function saveRecoveryNotice() {
       'Existing browser save data could not be loaded. It has been preserved; automatic saving is paused to prevent overwriting it.') +
     '</p><button class="bt on" onclick="selectTab(\'settings\')">Open Save recovery</button></section>';
 }
+// Keep scrolling stable during same-view rerenders (buttons, selects and
+// simulation ticks). Navigation to a different workspace still starts at top.
+function scrollAnchor(element, root) {
+  if (element.id) return '[id="' + element.id.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"]';
+  for (const attr of ['data-detail-key', 'data-live-work-key', 'data-marketing-progress',
+    'data-home-department', 'data-release-plan-qa', 'data-live-category']) {
+    const value = element.getAttribute?.(attr);
+    if (value) return '[' + attr + '="' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"]';
+  }
+  const indices = [];
+  let node = element;
+  while (node && node !== root) {
+    const parent = node.parentElement;
+    if (!parent) return null;
+    indices.push(Array.prototype.indexOf.call(parent.children, node));
+    node = parent;
+  }
+  return indices.reverse();
+}
+function captureWorkspaceScroll(root) {
+  if (!root) return null;
+  const nested = [];
+  for (const element of root.querySelectorAll?.('*') || []) {
+    if (!element.scrollTop && !element.scrollLeft) continue;
+    const anchor = scrollAnchor(element, root);
+    if (anchor != null) nested.push({ anchor, top: element.scrollTop, left: element.scrollLeft });
+  }
+  return { top:root.scrollTop, left:root.scrollLeft, nested };
+}
+function restoreWorkspaceScroll(root, snapshot) {
+  if (!root || !snapshot) return;
+  // Scroll nested elements first, then restore the outer pane last so the
+  // browser does not scroll the main area while adjusting children.
+  for (const entry of snapshot.nested) {
+    let target;
+    if (typeof entry.anchor === 'string') {
+      try { target = root.querySelector?.(entry.anchor); } catch { /* stale key */ }
+    } else {
+      target = root;
+      for (const index of entry.anchor) {
+        target = target?.children?.[index];
+        if (!target) break;
+      }
+    }
+    if (target) { target.scrollTop = entry.top; target.scrollLeft = entry.left; }
+  }
+  root.scrollTop = snapshot.top;
+  root.scrollLeft = snapshot.left;
+}
 let lastMotionView = null;
 function R() {
+  const scrollSnapshot = captureWorkspaceScroll($('#main'));
+  const previousScrollView = lastMotionView;
   const socialScroll = runtime.tab === 'social' ? {
     main: $('#main')?.scrollTop, panel: $('#social-panel')?.scrollTop,
     body: document.querySelector?.('#social-panel .x-main')?.scrollTop
@@ -955,6 +1006,7 @@ function R() {
     }
   }
   renderAdvisorChat();
+  if (previousScrollView === motionView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
