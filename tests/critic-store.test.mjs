@@ -25,6 +25,17 @@ function populate(state) {
     { id: 4, version: '1.1.0', rating: 4, day: 72, week: 11, author: 'Vale', text: 'Much better' }
   ];
 }
+test('low release polish reduces critic scores at identical satisfaction', t => {
+  const {state}=gameFixture(t,3);
+  const release={version:'1.4.0',type:'feature',satisfaction:75,reviewPenalty:0};
+  const outlet=CRITIC_OUTLETS[0];
+  const low=criticReview({...release,polishScore:30},outlet);
+  const medium=criticReview({...release,polishScore:70},outlet);
+  const high=criticReview({...release,polishScore:95},outlet);
+  assert.ok(low.score<medium.score);
+  assert.ok(medium.score<high.score);
+});
+
 test('critics are fictional, deterministic and saved-version specific', t => {
   const { state } = gameFixture(t, 3);
   populate(state);
