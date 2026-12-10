@@ -31,6 +31,18 @@ function workspace(t, { game = true, reducedMotion = false } = {}) {
   return { elements, attributes, main: () => elements.get('#main').innerHTML };
 }
 
+test('grouped Development and Live navigation menus are mutually exclusive', t => {
+  const view = workspace(t);
+  runtime.S.ph = 1;
+  selectTab('dev');
+  const developmentMenus = view.main().match(/<details class="subnav-dropdown" name="workspace-nav-menu">/g) || [];
+  assert.ok(developmentMenus.length >= 2, 'Development dropdowns share one native accordion name');
+  runtime.S.ph = 3;
+  selectTab('live');
+  const liveMenus = view.main().match(/<details class="subnav-dropdown" name="workspace-nav-menu">/g) || [];
+  assert.ok(liveMenus.length >= 2, 'Live Operations dropdowns share the same exclusive group');
+});
+
 test('old saved navigation destinations migrate into the new workspace', () => {
   for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'social', 'overview']]) {
     const state = { ui: { tab: old } }, target = { tab: 'dev' };
