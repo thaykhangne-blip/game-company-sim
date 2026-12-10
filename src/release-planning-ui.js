@@ -259,26 +259,14 @@ function planCard(plan) {
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
       '<h4>Release setup ' + '' + ' <span class="ok">· QA passed</span></h4>' +
-      (plan.updateKind === 'hotfix' ? '<p class="mu">Bugfix-only update</p>' :
-      '<fieldset class="config-frame release-banner-choice"><legend>Include banners with this release?</legend>' +
-      '<label class="release-choice-option" for="release-banners-yes-' + plan.id + '">' +
-      '<input id="release-banners-yes-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
-      '" ' + (readiness.bannerChoice === true ? 'checked ' : '') +
-      'onchange="chooseReleaseBanners(' + plan.id + ',true)"><span>Yes, include banners</span></label>' +
-      '<label class="release-choice-option" for="release-banners-no-' + plan.id + '">' +
-      '<input id="release-banners-no-' + plan.id + '" type="radio" name="release-banners-' + plan.id +
-      '" ' + (readiness.bannerChoice === false ? 'checked ' : '') +
-      'onchange="chooseReleaseBanners(' + plan.id + ',false)"><span>No banners</span></label>' +
-      (readiness.bannerChoice === null ? '<p class="bad">Choose whether this update includes banners.</p>' : '') +
-      (readiness.bannerChoice === true ?
-        '<div class="release-banner-task"><p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
-        (readiness.bannersReady ? '✓ Banner setup complete' : '! Banner setup pending') +
-        '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
-        '. Add at least one banner to continue.</p>' +
-        '<button type="button" class="bt ' + (readiness.bannersReady ? '' : 'on') +
-        '" onclick="selectLiveTab(\'banners\')">Open Banners to ' +
-        (readiness.bannersReady ? 'edit lineup' : 'complete setup') + '</button></div>' : '') +
-      '</fieldset>') +
+      (plan.updateKind === 'hotfix' ? '<p class="mu">Bugfix-only update · no banner required.</p>' :
+      '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
+      '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
+      (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
+      '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
+      '. Create and schedule at least one banner in Banners to resume time.</p>' +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'banners\')">' +
+      (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button></div>') +
       (readiness.eventSchedule?.count ?
         '<section class="release-event-setup" data-release-event-setup="' + plan.id + '">' +
         '<div class="release-plan-item-heading"><b>Schedule packaged events' +
