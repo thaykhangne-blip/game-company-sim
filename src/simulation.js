@@ -409,7 +409,10 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    if (runningAtStart && runtime.S.ph===3 && !runtime.S.over) {
      const reports = queueCompletedSalesReports(runtime.S);
      if (reports.length) {
-       rememberSalesReportSpeed(runtime.S, runningAtStart);
+       // A launch or automatic release may already have intentionally paused
+       // the clock for its own results dialog. Never undo that pause after OK.
+       if (runtime.speed > 0 && !newlyPublished.length)
+         rememberSalesReportSpeed(runtime.S, runtime.speed);
        setSpeed(0);
        save(); // Preserve the acknowledgement across reloads.
      }
