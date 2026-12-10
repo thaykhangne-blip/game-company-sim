@@ -10,7 +10,7 @@ import { pendingDecision } from '../src/pending-decision.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   validReleasePlanningState, releaseDeadlineDecision, acknowledgeReleaseDelay,
   toggleReleaseBugFix, completeReleaseContent, startReleaseQA, completeReleaseQA,
-  setReleaseBannerChoice } from '../src/release-planning.js';
+  setReleaseBannerChoice, publishReleasePlan } from '../src/release-planning.js';
 import { gameWeek, recommendedUpdateWeeks, assessUpdateDeadline, releasePolish, polishSalesEffect } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { load } from '../src/storage.js';
@@ -180,7 +180,7 @@ test('low-polish versions lower actual daily sales while high polish improves sa
   assert.ok(highRevenue > lowRevenue, 'polish affects real game sales');
 });
 
-test('an acknowledged delay publishes automatically as soon as final Release QA passes', t => {
+test('an acknowledged delay publishes automatically only on the extended release week', t => {
   const {state}=gameFixture(t,3), now=gameWeek(state);
   const plan=createUpdatePlan(state,'Crash maintenance','hotfix','minor',now+6).plan;
   state.liveHealth={version:1,lastDay:state.d,nextId:1,issues:[
@@ -198,9 +198,21 @@ test('an acknowledged delay publishes automatically as soon as final Release QA 
   assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
   assert.equal(completeReleaseQA(state,plan.id).ok,true);
   assert.ok(gameWeek(state)<revised,'release date has not yet arrived');
-  assert.equal(processScheduledReleases(state).length,1,'ship immediately after QA');
+  assert.equal(processScheduledReleases(state).length,0,'passing QA early cannot pull the release forward');
+  assert.equal(plan.status,'ready');
+  assert.equal(publishReleasePlan(state,plan.id).ok,false,'manual release is always blocked after a delay');
+  const before=JSON.stringify(state.releases);
+  assert.equal(JSON.stringify(state.releases),before);
+  assert.equal(saveReleasePlan(state,{name:plan.name,notes:plan.notes,
+    contentKeys:[...plan.contentKeys],targetWeek:revised-1},plan.id).ok,false,
+    'revised release date cannot be shortened through package edits');
+  const html=releasePlannerScreen();
+  assert.match(html,new RegExp('Auto-release · Week '+revised));
+  assert.doesNotMatch(html,new RegExp('onclick="publishReleasePlanNow\\('+plan.id+'\\)"'));
+  jumpTo(state,revised);
+  assert.equal(processScheduledReleases(state).length,1,'automatically publish on revised week');
   assert.equal(plan.status,'published');
-  assert.equal(plan.publishedWeek,gameWeek(state));
+  assert.equal(plan.publishedWeek,revised);
   assert.deepEqual(processScheduledReleases(state),[],'no duplicate publication');
 });
 
