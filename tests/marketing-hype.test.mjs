@@ -8,11 +8,65 @@ import { liveScreen } from '../src/live-ui.js';
 import { marketingActivityScreen, startMarketingCampaign } from '../src/marketing-activity-ui.js';
 import { MARKETING_ACTIVITIES, initialMarketingActivities, marketingActivitiesStatus,
   quoteMarketingActivity, startMarketingActivity, advanceMarketingActivities,
-  validMarketingActivities, hypeDemandMultiplier, marketingHype } from '../src/marketing-activities.js';
+  validMarketingActivities, hypeDemandMultiplier, marketingHype, releaseMarketingStatus } from '../src/marketing-activities.js';
+import { createUpdatePlan, releaseReadiness, startReleaseQA } from '../src/release-planning.js';
+import { pendingDecision } from '../src/pending-decision.js';
+import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
 import { load } from '../src/storage.js';
 import { live } from '../src/simulation.js';
+
+test('new releases require one completed linked campaign while legacy plans remain compatible', t => {
+  const { state } = gameFixture(t, 3);
+  const plan = createUpdatePlan(state, 'Community update', 'major', 'minor',
+    Math.floor(state.d / 7) + 9).plan;
+  assert.equal(plan.marketingRequired, true);
+  assert.equal(releaseMarketingStatus(state, plan).ready, false);
+  assert.match(releasePlannerScreen(), /data-release-marketing="1"/);
+  assert.equal(liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing').percent, 0);
+  const legacy = { id: 999, status: 'draft' };
+  assert.equal(releaseMarketingStatus(state, legacy).ready, true);
+
+  const campaign = startMarketingActivity(state, 'dev-diary');
+  assert.equal(campaign.ok, true);
+  assert.equal(campaign.entry.planId, plan.id);
+  assert.equal(releaseMarketingStatus(state, plan).ready, false);
+  state.d += 5;
+  advanceMarketingActivities(state);
+  assert.ok(releaseMarketingStatus(state, plan).percent > 0);
+  assert.ok(releaseMarketingStatus(state, plan).percent < 100);
+  assert.equal(validMarketingActivities(state), true);
+  state.d = campaign.entry.endDay;
+  advanceMarketingActivities(state);
+  assert.equal(releaseMarketingStatus(state, plan).percent, 100);
+  assert.equal(releaseMarketingStatus(state, plan).ready, true);
+  assert.equal(releaseReadiness(state, plan).marketingReady, true);
+  assert.equal(load(JSON.stringify(state)), true);
+  assert.equal(releaseMarketingStatus(runtime.S, runtime.S.releasePlans[0]).ready, true);
+});
+
+test('Release QA is denied without the release marketing milestone', t => {
+  const { state } = gameFixture(t, 3);
+  const plan = createUpdatePlan(state, 'Repair season', 'hotfix').plan;
+  state.liveHealth.issues = [{id:1,type:'crashes',severity:1,introducedDay:0,observedDay:0}];
+  const issue = state.liveHealth.issues[0];
+  plan.bugFixIds = [issue.id];
+  state.jobs['bugfix:1'] = {need:24,prog:24,roles:['eng'],lb:'Fix',releaseManaged:true};
+  assert.equal(releaseReadiness(state,plan).contentReady,true);
+  assert.equal(releaseReadiness(state,plan).marketingReady,false);
+  assert.equal(pendingDecision(state)?.kind,'release-marketing');
+  assert.equal(startReleaseQA(state,plan.id).ok,false);
+  const campaign = startMarketingActivity(state,'dev-diary');
+  assert.equal(campaign.ok,true);
+  assert.notEqual(pendingDecision(state)?.kind,'release-marketing',
+    'time may advance during marketing production');
+  state.d = campaign.entry.endDay;
+  advanceMarketingActivities(state);
+  assert.equal(pendingDecision(state)?.kind,'release-qa');
+  assert.equal(startReleaseQA(state,plan.id).ok,true);
+});
 
 test('marketing is accessible in Development throughout prelaunch and Live Operations after launch', t => {
   const { state } = gameFixture(t, 0);
