@@ -24,6 +24,45 @@ function injectStorageFailure(method, predicate, message = 'QuotaExceededError')
   return () => { localStorage[method] = original; };
 }
 
+test('save recovery exposes technical details for quota and security failures',t=>{
+  const {state,stored}=fixture(t);
+  const good=JSON.stringify(state);
+  stored.set(PRIMARY,good);
+  init();
+  const denyRead=injectStorageFailure('getItem',key=>key===PRIMARY,'SecurityError: denied');
+  try {
+    assert.equal(startupLoad(),false);
+    assert.equal(runtime.saveProtection.kind,'storage');
+    assert.match(runtime.saveProtection.detail.message,/SecurityError: denied/);
+    assert.match(settingsScreen(),/Technical save error details/);
+    assert.match(settingsScreen(),/Read startup localStorage save/);
+    assert.match(settingsScreen(),/Stack trace/);
+    assert.equal(stored.get(PRIMARY),good,'recovery does not alter saved bytes');
+  } finally {denyRead();}
+  assert.equal(startupLoad(),true);
+  const denyWrite=injectStorageFailure('setItem',key=>key===PRIMARY,'QuotaExceededError: storage full');
+  runtime.S.d++;
+  try {
+    assert.equal(save(),false);
+    assert.equal(recoveryStatus(),'storage');
+    assert.match(runtime.saveProtection.detail.message,/QuotaExceededError/);
+    assert.match(runtime.saveProtection.detail.operation,/Write or verify localStorage save/);
+    assert.equal(stored.get(PRIMARY),good);
+  } finally {denyWrite();}
+});
+
+test('malformed startup saves preserve their bytes and identify validation failure',t=>{
+  const {stored}=fixture(t);
+  const broken='{"ph":3,"jobs":';
+  stored.set(PRIMARY,broken);
+  init();
+  assert.equal(startupLoad(),false);
+  assert.equal(recoveryStatus(),'unreadable');
+  assert.match(runtime.saveProtection.detail.message,/JSON|Unexpected|parse|position|end/i);
+  assert.match(settingsScreen(),/Technical save error details/);
+  assert.equal(stored.get(PRIMARY),broken);
+});
+
 test('read access denied at startup is NOT a missing game; no autosave can overwrite it',t=>{
   const {state,stored}=fixture(t);
   const primary=JSON.stringify(state);
