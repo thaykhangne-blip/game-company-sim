@@ -102,6 +102,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .banner-pool-chips>span{padding:7px 9px;border:1px solid #ffffff15;border-radius:9px;background:#ffffff04;font-size:13px;overflow-wrap:anywhere}
 .banner-pool-chips small{display:block;color:var(--mu);font-size:11px;margin-top:3px}
 .banner-lock-note{margin-bottom:0;line-height:1.5}
+.banner-limited-featured{display:grid;gap:13px;min-width:0}
+.banner-limited-featured>.config-field{max-width:680px}
+.banner-featured-four-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.banner-featured-four-heading strong{font-size:13px;color:var(--tx)}
+.banner-featured-four-heading .bt{min-height:35px;padding:7px 13px;margin:0}
+.banner-four-options{max-height:240px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));padding:4px;overflow-y:auto;overscroll-behavior:contain}
+.banner-four-options .banner-pool-option{min-height:52px;padding:9px 11px}
+.banner-timeline-lane.banner-kind-limited[data-banner-slot="1"]{background:color-mix(in srgb,var(--g) 4%,var(--pn))}
+.banner-timeline-lane.banner-kind-limited[data-banner-slot="1"] .banner-timeline-label{border-left:3px solid var(--g)}
 .banner-pool-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;max-height:330px;overflow:auto;padding:3px;scrollbar-width:thin}
 .banner-pool-option{display:flex;gap:11px;align-items:center;padding:12px;min-width:0;min-height:58px;border:1px solid var(--pn2);border-radius:11px;background:var(--pn);cursor:pointer}
 .banner-pool-option:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--pn))}
