@@ -129,11 +129,32 @@ function intervalEnd(state, banner) {
   return typeOf(kindOf(state, banner))?.persistent ? Infinity : banner.s + banner.w;
 }
 
-function overlapping(state, candidate, existingId) {
-  return bannersOf(state).some(banner => isRecord(banner) && banner.id !== existingId &&
-    kindOf(state, banner) === candidate.kind && positiveInteger(banner.s) &&
-    (typeOf(candidate.kind).persistent || positiveInteger(banner.w)) &&
-    candidate.s < intervalEnd(state, banner) && banner.s < intervalEnd(state, candidate));
+// Each live update may feature two simultaneous LIMITED CHARACTER banners;
+// the second is optional. Pre-launch and unrelated updates still permit one.
+function limitedBannerOwner(banner) {
+  return banner?.releasePlanId || banner?.planningPlanId || null;
+}
+function bannerScheduleConflicts(state, candidate, existingId, proposed = bannersOf(state)) {
+  const kind = kindOf(state, candidate);
+  const type = typeOf(kind);
+  if (!type || !positiveInteger(candidate.s)) return true;
+  const end = intervalEnd(state, candidate);
+  const overlaps = proposed.filter(banner => isRecord(banner) &&
+    banner.id !== existingId && kindOf(state, banner) === kind &&
+    positiveInteger(banner.s) && (type.persistent || positiveInteger(banner.w)) &&
+    candidate.s < intervalEnd(state, banner) && banner.s < end);
+  if (!overlaps.length) return false;
+  if (kind !== 'limited' || state?.ph !== 3 ||
+      !limitedBannerOwner(candidate)) return true;
+  if (overlaps.some(banner => limitedBannerOwner(banner) !== limitedBannerOwner(candidate) ||
+      poolIds(banner)[0] === poolIds(candidate)[0])) return true;
+  // Check actual concurrent weeks, not simply the count of partially
+  // overlapping intervals; sequential overlaps may still be valid.
+  for (let week = candidate.s; week < end; week++) {
+    if (overlaps.filter(banner => banner.s <= week &&
+      week < intervalEnd(state, banner)).length >= 2) return true;
+  }
+  return false;
 }
 
 function highestBannerId(state) {
@@ -200,8 +221,12 @@ function saveBanner(state, input, editId) {
   const candidate = { kind, name, pool: pool.slice(), ...proposal, rate,
     ...(['limited', 'weapon'].includes(kind) && state.ph === 3 ?
       { rerun: !!rerun, ...(rerun ? { rerunOf: rerun.previous.id } : {}) } : {}) };
-  if (overlapping(state, candidate, existing?.id)) {
-    return saveError('This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
+  const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
+  if (planningPlan) candidate.planningPlanId = planningPlan.id;
+  if (bannerScheduleConflicts(state, candidate, existing?.id)) {
+    return saveError(kind === 'limited' && state.ph === 3 ?
+      'A release supports up to two concurrent Limited character banners, each featuring a different character. Other updates cannot overlap.' :
+      'This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
   }
   const cost = existing ? 0 : C.bannerCost;
   if (!Number.isFinite(state.cash) || (cost > 0 && state.cash < cost)) return saveError('The studio cannot afford this banner.');
@@ -212,8 +237,7 @@ function saveBanner(state, input, editId) {
   }
   const id = highestBannerId(state) + 1;
   if (!positiveInteger(id)) return saveError('A new banner identifier could not be allocated.');
-  const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
-  const banner = { id, ...candidate, setupCost: cost, ...(planningPlan ? { planningPlanId: planningPlan.id } : {}) };
+  const banner = { id, ...candidate, setupCost: cost };
   state.bans ??= [];
   if (!Array.isArray(state.bans)) return saveError('The banner schedule is invalid.');
   state.cash -= cost;
@@ -280,4 +304,5 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
 
 export { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
   launchStandardBannerStatus, launchStandardBannerNeedsAttention, launchStandardBannerSummary,
-  saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners };
+  saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners,
+  bannerScheduleConflicts };
