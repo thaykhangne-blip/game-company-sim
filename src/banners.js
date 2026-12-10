@@ -43,7 +43,7 @@ function limitedLineupValid(state,pool,{legacy=false}={}){
   if(!Array.isArray(pool)||(!legacy && pool.length!==4)||(legacy && ![1,4].includes(pool.length)))return false;
   const items=pool.map(id=>itemsOf(state).find(item=>item?.id===id));
   if(items.some(item=>!isFinished(item)||item.t[1]!=='c'))return false;
-  if(items[0].r!==5 || characterBannerTier(items[0])==='standard')return false;
+  if(items[0].r!==5 || !legacy && characterBannerTier(items[0])==='standard')return false;
   return pool.length===1 && legacy || items.slice(1).every(item=>item.r===4);
 }
 function kindOf(state, banner) {
