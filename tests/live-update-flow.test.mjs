@@ -216,13 +216,14 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   assert.equal(runtime.S.releasePlans[0].versionBump, 'major');
 });
 
-test('the Overview creation modal chooses update type and navigates to Release Planner', t => {
+test('the Overview creation modal only offers feature and major version series', t => {
   const { state, fields } = gameFixture(t, 3);
-  assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.0.1','1.1.0']);
+  assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.1.0']);
   assert.match(liveOverview(state), /openNewLiveUpdate\(\)/);
   assert.equal(openNewLiveUpdate(), true);
-  assert.match(fields.get('#md').innerHTML, /Minor bugfix/);
-  assert.match(fields.get('#md').innerHTML, /Content update/);
+  assert.doesNotMatch(fields.get('#md').innerHTML, /Minor bugfix|Small hotfix|v1\.0\.1/);
+  assert.match(fields.get('#md').innerHTML, /Feature-series update/);
+  assert.match(fields.get('#md').innerHTML, /Major version/);
   assert.match(fields.get('#md').innerHTML, /v1\.1\.0/);
   assert.match(fields.get('#md').innerHTML, /Planned release week/);
   assert.match(fields.get('#md').innerHTML, /At least 6 weeks/);
@@ -350,4 +351,18 @@ test('live commissions are blocked without a named update plan and unlock after 
   assert.equal(bannerPlanningStatus(state).editable, false, 'commissioning does not bypass Release QA');
   assert.equal(cancelReleasePlan(state, plan.plan.id).ok, true);
   assert.equal(commissionUpdate('patch'), false, 'cancelling the plan locks new commissions again');
+});
+
+
+test('minor hotfix no longer appears in the player update creation choices, preserving legacy hotfix plans',t=>{
+  const {state,fields}=gameFixture(t,3);
+  assert.deepEqual(newLiveUpdateOptions(state).map(option=>option.id),['major']);
+  assert.equal(openNewLiveUpdate(),true);
+  const html=fields.get('#md').innerHTML;
+  assert.doesNotMatch(html,/Minor bugfix|name="new-live-update-kind" value="hotfix"/);
+  assert.match(html,/name="new-live-version-bump" value="minor"/);
+  assert.match(html,/name="new-live-version-bump" value="major"/);
+  const legacy=createUpdatePlan(state,'Existing saved hotfix','hotfix');
+  assert.equal(legacy.ok,true,'historical hotfixes remain valid for save compatibility');
+  assert.equal(validReleasePlanningState(state),true);
 });
