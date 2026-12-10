@@ -70,13 +70,14 @@ function releaseSatisfaction(state, plan, entries) {
     qa: round((plan?.qa?.status === 'passed' ? .3 : 0) +
       (testCount ? clamp(testTotal / testCount * .14, -.16, .16) : 0)),
     variety: round(Math.min(3, Math.max(0, types.size - 1)) * .16),
-    ...(polish ? { polish: polish.satisfaction } : {}),
+    ...(polish ? { polish: round(clamp((polish.score - 75) *
+      (polish.score < 75 ? .20 : .10), -12, 2.2)) } : {}),
     ...(major.required ? {scope:Number((-major.featureDeficit*.48+
       Math.min(1.3,Math.max(0,major.counts.features-8)*.18)).toFixed(2))} : {}),
     ...(plannedBugIds(plan).length ? {bugs:Number(Math.min(2.4,plannedBugIds(plan).length*.65).toFixed(2))} : {})
   };
   const potential = types.size || plannedBugIds(plan).length ?
-    round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), -7, 8)) : 0;
+    round(clamp(Object.values(factors).reduce((sum, value) => sum + value, 0), -12, 8)) : 0;
   const current = clamp(finite(state?.sat) ? state.sat : 0, 0, 100);
   return { potential, gain: round(clamp(potential, -current, 100 - current)), factors };
 }
