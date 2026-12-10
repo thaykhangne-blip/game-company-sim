@@ -31,6 +31,36 @@ function workspace(t, { game = true, reducedMotion = false } = {}) {
   return { elements, attributes, main: () => elements.get('#main').innerHTML };
 }
 
+test('Home studio hub displays real data and routes to the correct workspace', t => {
+  const view = workspace(t);
+  runtime.S.cash = 912345;
+  runtime.S.studio = {name:'Orbit Workshop',ceo:'Morgan'};
+  selectTab('home');
+  assert.equal(runtime.S.ui.tab,'home');
+  assert.match(view.main(),/data-studio-home="true"/);
+  assert.match(view.main(),/Orbit Workshop/);
+  assert.match(view.main(),/912\.3K|912,345|\$912/);
+  assert.match(view.main(),/Continue development/);
+  assert.match(view.main(),/Needs your attention/);
+  assert.match(view.main(),/selectDevelopmentTab\('overview'\)/);
+  assert.match(view.main(),/selectTab\('finance'\)/);
+  assert.match(view.elements.get('#nav').innerHTML,/🏠 Home/);
+
+  runtime.S.ph = 3;
+  runtime.S.mau = 12345;
+  runtime.S.sat = 81;
+  selectTab('home');
+  assert.match(view.main(),/Live Operations/);
+  assert.match(view.main(),/12\.3K|12,345/);
+  assert.match(view.main(),/81%/);
+  assert.match(view.main(),/Plan your next update/);
+  assert.match(view.main(),/openNewLiveUpdate\(\)/);
+  assert.match(view.main(),/selectLiveTab\('releases'\)/);
+  selectTab('finance');
+  selectTab('home');
+  assert.equal(runtime.S.ui.tab,'home');
+});
+
 test('grouped Development and Live navigation menus are mutually exclusive', t => {
   const view = workspace(t);
   runtime.S.ph = 1;
