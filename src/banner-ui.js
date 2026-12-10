@@ -525,7 +525,7 @@ function poolMarkup(session, type, draft) {
       '<div class="banner-pool-options banner-four-options">'+four.map(item=>
         '<label class="banner-pool-option" for="banner-pool-'+item.id+'"><input type="checkbox" class="banner-featured-four" id="banner-pool-'+item.id+'"'+
         (draft.pool.includes(item.id)?' checked':'')+
-        ' onchange="refreshBannerEditor(\''+session.token+'\')"><span><b>'+
+        ' onchange="toggleLimitedFourStar(this,\''+session.token+'\')"><span><b>'+
         esc(item.e||'✦')+' '+esc(item.n)+'</b><small>4★ · '+esc(item.role||item.type||'Character')+
         '</small></span></label>').join('')+'</div>';
     return '<div class="banner-limited-featured" data-limited-featured="true">'+choose+
@@ -662,6 +662,17 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   return true;
 }
 
+function toggleLimitedFourStar(input,token){
+  const session=activeEditor(token);
+  if(!session||!input)return false;
+  const picked=session.poolItems.filter(item=>item.r===4 &&
+    editorInput(session,'banner-pool-'+item.id)?.checked);
+  if(picked.length>3){
+    input.checked=false;
+    editorError('Choose exactly three featured 4★ characters.');
+  }
+  return refreshBannerEditor(token);
+}
 function autoChooseLimitedFourStars(){
   const session=activeEditor();
   if(!session||editorInput(session,'banner-kind')?.value!=='limited')return false;
@@ -714,7 +725,7 @@ function deleteBanner(id) {
 }
 
 export { bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
-  autoChooseLimitedFourStars,
+  autoChooseLimitedFourStars, toggleLimitedFourStar,
   jumpToNextBanner, focusBannerCalendar, releaseBannerChecklist, linkReleaseBanner,
   openBannerEditor, openBannerDraftEditor, refreshBannerEditor, saveBannerEditor, deleteBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop,
