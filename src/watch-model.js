@@ -1,0 +1,142 @@
+// Fictional Watch channel. Video countdowns, chat and engagement are simulated
+// from in-game days, never connected to any real streaming/video service.
+const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const integer=x=>Number.isSafeInteger(x)&&x>=0;
+const MAX_VIDEOS=100, MAX_HIGHLIGHTS=4;
+const CHAT=[
+  ['@asterfan','The update looks amazing! ✨'],['@moonpulls','Saving every pull for that banner!'],
+  ['@devwatch','Great seeing the development process.'],['@launchday','This reveal is so good!'],
+  ['@fable','The new content looks promising.'],['@starforge','That animation is beautiful.'],
+  ['@dayone','Been following since the first release!'],['@lunar','The team really delivered.'],
+  ['@pixelpilot','More footage please!'],['@patchnotes','The highlights are fantastic.']
+];
+function ensureWatch(state){
+  if(!record(state.watchChannel))state.watchChannel={version:1,nextId:0,videos:[]};
+  return state.watchChannel;
+}
+function validWatchState(state){
+  const ch=state?.watchChannel;
+  if(ch==null)return true;
+  return record(ch)&&ch.version===1&&integer(ch.nextId)&&Array.isArray(ch.videos)&&
+    ch.videos.length<=MAX_VIDEOS&&new Set(ch.videos.map(v=>v.id)).size===ch.videos.length&&
+    ch.videos.every(v=>record(v)&&integer(v.id)&&v.id>0&&v.id<=ch.nextId&&
+      ['livestream','showcase'].includes(v.type)&&typeof v.title==='string'&&
+      v.title.length>0&&v.title.length<=90&&integer(v.day)&&integer(v.createdDay)&&
+      (v.planId==null||integer(v.planId)&&v.planId>0)&&
+      (v.featuredId==null||integer(v.featuredId)&&v.featuredId>0)&&
+      Array.isArray(v.highlights)&&v.highlights.length<=MAX_HIGHLIGHTS&&
+      v.highlights.every(key=>typeof key==='string'&&key.length<=90)&&
+      Array.isArray(v.others)&&v.others.length<=100&&
+      v.others.every(key=>typeof key==='string'&&key.length<=90)&&
+      (v.premiered==null||typeof v.premiered==='boolean')&&
+      (v.prompted==null||typeof v.prompted==='boolean')&&
+      (v.acknowledged==null||typeof v.acknowledged==='boolean'));
+}
+const videos=state=>state?.watchChannel?.videos||[];
+function videoForPlan(state,id){return videos(state).find(v=>v.type==='livestream'&&v.planId===id)||null;}
+function watchPlanningNeeded(state,plan){
+  return !!(state?.ph===3&&plan&&['draft','qa','ready'].includes(plan.status)&&
+    plan.livestream===true&&!videoForPlan(state,plan.id));
+}
+function packageContents(state,plan){
+  return (plan?.contentKeys||[]).map(key=>{
+    const delivered=state.releaseContent?.[key];
+    const source=key.startsWith('u:')?(state.updates||[]).find(x=>'u:'+x.id===key):
+      key.startsWith('r:')?(state.items||[]).find(x=>'r:'+x.id===key):null;
+    return {key,name:String(delivered?.name||delivered?.job?.lb||source?.n||source?.name||key).slice(0,90)};
+  });
+}
+function premiereWindow(state,plan){
+  const release=integer(plan?.targetWeek)&&plan.targetWeek>0?(plan.targetWeek-1)*7:null;
+  return {release,min:release===null?Math.max(0,state.d):Math.max(0,state.d,release-7),
+    max:release===null?null:release+7};
+}
+function planWatchLivestream(state,planId,{title,day,highlights=[]}){
+  const plan=(state?.releasePlans||[]).find(p=>p.id===planId);
+  if(state?.ph!==3||!plan||!['draft','qa','ready'].includes(plan.status)||
+      plan.livestream!==true)return {ok:false,error:'Include a livestream in Edit package first.'};
+  const window=premiereWindow(state,plan);
+  if(window.max===null)return {ok:false,error:'Choose a release week before scheduling a livestream.'};
+  if(!integer(day)||day<window.min||day>window.max)
+    return {ok:false,error:'Schedule the premiere within seven days of the release, not in the past.'};
+  if(typeof title!=='string'||!title.trim()||title.trim().length>90)
+    return {ok:false,error:'Enter a livestream title of up to 90 characters.'};
+  const keys=packageContents(state,plan).map(x=>x.key);
+  if(!Array.isArray(highlights)||highlights.length>MAX_HIGHLIGHTS||
+    new Set(highlights).size!==highlights.length||highlights.some(k=>!keys.includes(k)))
+    return {ok:false,error:'Select up to four highlights from the current package.'};
+  const channel=ensureWatch(state),old=videoForPlan(state,planId);
+  if(old&&(old.premiered||state.d>=old.day))
+    return {ok:false,error:'A premiered livestream cannot be rescheduled.'};
+  if(!old&&channel.videos.length>=MAX_VIDEOS)
+    return {ok:false,error:'Watch has reached its archive limit.'};
+  const video=old||{id:++channel.nextId,type:'livestream',planId,createdDay:state.d,
+    premiered:false,prompted:false,acknowledged:false};
+  Object.assign(video,{title:title.trim(),day,highlights:[...highlights],
+    others:keys.filter(k=>!highlights.includes(k))});
+  if(!old)channel.videos.unshift(video);
+  return {ok:true,video};
+}
+function createShowcase(state,featuredId,title,day){
+  const item=(state?.items||[]).find(item=>item.id===featuredId&&item.done);
+  if(!item||!integer(day)||day<state.d||day>state.d+70||
+    typeof title!=='string'||!title.trim()||title.trim().length>90)
+    return {ok:false,error:'Choose a finished character or weapon and a date within ten weeks.'};
+  const channel=ensureWatch(state);
+  if(channel.videos.length>=MAX_VIDEOS)return {ok:false,error:'Watch archive is full.'};
+  const video={id:++channel.nextId,type:'showcase',title:title.trim(),day,createdDay:state.d,
+    featuredId,highlights:[],others:[],premiered:false,prompted:false,acknowledged:false};
+  channel.videos.unshift(video);
+  return {ok:true,video};
+}
+function videoStatus(state,video){
+  return state.d<video.day?'scheduled':state.d===video.day?'premiere':'replay';
+}
+function videoMetrics(state,video){
+  if(state.d<video.day)return {views:0,likes:0,watching:0,comments:[]};
+  const elapsed=Math.max(0,state.d-video.day),audience=Math.max(0,Number(state.mau)||0);
+  const reach=Math.max(400,Math.round(audience*.12+1100+video.id*71));
+  const views=Math.min(2000000,Math.round(reach*(1+Math.log1p(elapsed)*.33)));
+  const likes=Math.round(views*(.09+(video.id%5)*.012));
+  const watching=elapsed===0?Math.round(views*.18):0;
+  const count=elapsed===0?8:Math.min(10,5+elapsed);
+  const comments=Array.from({length:count},(_,i)=>CHAT[(i*3+video.id)%CHAT.length])
+    .map(([author,text],i)=>({author,text,likes:Math.round((count-i)*((video.id%4)+3))}));
+  return {views,likes,watching,comments};
+}
+function premiereScenes(state,video){
+  const plan=(state.releasePlans||[]).find(p=>p.id===video.planId);
+  const content=packageContents(state,plan);
+  if(video.type==='showcase'){
+    const item=(state.items||[]).find(i=>i.id===video.featuredId);
+    return [{icon:'🎬',title:'Official character showcase',detail:item?.n||video.title},
+      {icon:'⚔️',title:'Combat showcase',detail:'Gameplay, skills and signature moves'},
+      {icon:'✨',title:'Final reveal',detail:'Coming to the game soon'}];
+  }
+  const lookup=new Map(content.map(x=>[x.key,x.name]));
+  return [{icon:'🔴',title:'Developer update livestream',detail:video.title},
+    ...video.highlights.map(key=>({icon:'🌟',title:'FEATURED HIGHLIGHT',detail:lookup.get(key)||key})),
+    ...(video.others.length?[{icon:'📋',title:'Other update additions',
+      detail:video.others.map(key=>lookup.get(key)||key).join(' · ')}]:[]),
+    {icon:'🎉',title:'See you in the next version!',detail:state.g?.n||'Thanks for watching'}];
+}
+function advanceWatch(state){
+  let newlyPremiered=[];
+  for(const video of videos(state)){
+    if(state.d>=video.day&&!video.premiered){
+      video.premiered=true;
+      newlyPremiered.push(video);
+    }
+  }
+  return newlyPremiered;
+}
+function nextWatchPremiere(state){return videos(state).find(v=>v.premiered&&!v.prompted)||null;}
+function acknowledgePremiere(state,id){
+  const video=videos(state).find(v=>v.id===id);
+  if(!video||!video.premiered)return false;
+  video.prompted=true;video.acknowledged=true;
+  return true;
+}
+export {ensureWatch,validWatchState,videos,videoForPlan,watchPlanningNeeded,packageContents,
+  premiereWindow,planWatchLivestream,createShowcase,videoStatus,videoMetrics,premiereScenes,
+  advanceWatch,nextWatchPremiere,acknowledgePremiere};
