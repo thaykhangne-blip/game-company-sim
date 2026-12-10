@@ -254,9 +254,9 @@ function releaseReadiness(state, idOrPlan) {
   const qa = { status: qaPassed ? 'passed' : running ? 'running' : 'idle', need: totalQA,
     baseNeed: qaScope.baseNeed, workMultiplier: qaScope.workMultiplier, sources: [...qaScope.sources],
     prog: qaPassed ? totalQA : running ? Math.min(totalQA, currentQA.prog) : 0 };
-  // Once a delayed release passes final QA, it may ship before the revised week.
-  const due = positive(plan.targetWeek) && (weekOf(state) >= plan.targetWeek ||
-    positive(plan.delayCount) && qaPassed);
+  // A delayed release stays locked to its revised week even if QA finishes early.
+  // Publishing ahead of schedule would shift its linked gacha banners and events.
+  const due = positive(plan.targetWeek) && weekOf(state) >= plan.targetWeek;
   const reason = !planningReady ? 'Approve every major-version checkpoint in Release Planner before starting production.' :
     plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
     catalog.find(item=>item.key===key)?.type!=='patch') ?
@@ -675,8 +675,10 @@ function completeReleaseQA(state, id) {
   return { ok: true, plan };
 }
 
-function publishReleasePlan(state, id) {
+function publishReleasePlan(state, id, options = {}) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
+  if (positive(plan?.delayCount) && options.scheduled !== true)
+    return fail('Delayed updates release automatically on their extended week. Manual publication is disabled to protect the banner and event calendars.');
   if (!readiness.ready) return fail(readiness.reason || 'This release is not ready to publish.');
   if (state.releases?.some(release => release.key === 'plan:' + id || release.planId === id)) return fail('This release has already been published.');
   const show = livestreamQuote(state, plan.livestream === true &&
@@ -812,14 +814,14 @@ function acknowledgeReleaseDelay(state, id) {
   automaticSocialPost(state, 'release', 'release-delay:' + plan.id + ':' + decision.count,
     'Official update: ' + plan.name + ' has been delayed from Week ' + previousWeek +
     ' to Week ' + nextWeek + ' for additional development and testing. ' +
-    'We apologize for the wait and will release as soon as final QA is complete.',
+    'We apologize for the wait. The update will automatically release in Week ' + nextWeek + ' after final QA and release setup are complete.',
     'release', -1);
   return {ok:true, plan, penalty:decision.satisfactionPenalty,
     previousWeek, nextWeek, count:plan.delayCount};
 }
 
 // Automatic publication never fabricates production or QA completion. Delayed
-// versions start QA when ready and publish as soon as final QA passes.
+// versions keep their new release week even if final QA passes earlier.
 function processScheduledReleases(state) {
   if (state?.ph !== 3) return [];
   const published = [];
@@ -827,7 +829,15 @@ function processScheduledReleases(state) {
     if (!activePlan(plan) || plan.autoPublish !== true ||
         !positive(plan.targetWeek)) continue;
     const delayed = positive(plan.delayCount);
-    if (!delayed && weekOf(state) < plan.targetWeek) continue;
+    if (weekOf(state) < plan.targetWeek) {
+      // Do not hold work unnecessarily: delayed QA may still start before the week.
+      if (delayed) {
+        const early = releaseReadiness(state, plan);
+        if (early.contentReady && !early.qaPassed && early.qa.status === 'idle')
+          startReleaseQA(state, plan.id);
+      }
+      continue;
+    }
     if (releaseDeadlineDecision(state)?.planId === plan.id) continue;
     let readiness = releaseReadiness(state, plan);
     if (delayed && readiness.contentReady && !readiness.qaPassed &&
@@ -851,7 +861,7 @@ function processScheduledReleases(state) {
     // proceeds without the optional promotional event.
     if (delayed && plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
       plan.livestream = false;
-    const result = publishReleasePlan(state, plan.id);
+    const result = publishReleasePlan(state, plan.id, {scheduled:true});
     if (result.ok) {
       published.push(result);
     } else {
