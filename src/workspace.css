@@ -588,7 +588,7 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transform:none}
 
 
-/* Nine release-readiness rings share one row; narrow viewports scroll horizontally. */
+/* Ten release-readiness rings share one row; narrow viewports scroll horizontally. */
 .live-release-readiness{margin:10px 0 14px;overflow-x:auto;overscroll-behavior-inline:contain}
 .live-release-readiness .readiness-circle-ring{
   background:conic-gradient(var(--readiness-ring) var(--readiness-progress,0%),var(--readiness-ring-track) 0);
@@ -596,7 +596,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .live-release-readiness .readiness-circle-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .live-release-readiness .readiness-circle-pct{font-size:11px;font-weight:700;color:var(--mu);line-height:1}
 .live-release-readiness .readiness-circle-tile:not(.has-pending):not(.is-complete):not(.is-optional){--readiness-ring:var(--brand)}
-.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(10,minmax(0,1fr))}
 .live-overview-calendar{margin:12px 0 16px}
 .live-overview-calendar .workspace-header{align-items:center}
 .live-calendar-summary{display:flex;gap:8px 18px;flex-wrap:wrap;margin:4px 0 12px;font-size:12px;color:var(--mu)}
@@ -657,15 +657,15 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .new-update-choice span{display:grid;gap:7px;min-width:0}
 .new-update-choice strong{font-size:20px}
 .new-update-choice small{font-size:11px;line-height:1.45;color:var(--mu)}
-/* Preserve all nine rings on one row on tablets and phones. */
+/* Preserve all ten rings on one row on tablets and phones. */
 @media(max-width:1050px){
   .live-release-readiness .readiness-circle-grid{
-    grid-template-columns:repeat(9,minmax(112px,1fr));min-width:1050px}
+    grid-template-columns:repeat(10,minmax(112px,1fr));min-width:1160px}
 }
 @media(max-width:800px){.live-improvement-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   .live-release-readiness .readiness-circle-grid{
-    grid-template-columns:repeat(9,minmax(112px,1fr));min-width:1050px}
+    grid-template-columns:repeat(10,minmax(112px,1fr));min-width:1160px}
 }
 @media(max-width:480px){.new-update-type-grid,.new-update-version-grid{grid-template-columns:minmax(0,1fr)}
   .live-content-workspace .workspace-header>.bt{width:100%}}
