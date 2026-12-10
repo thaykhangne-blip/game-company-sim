@@ -6,7 +6,7 @@ const DEVELOPMENT_TABS = [
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
   ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
-const SOCIAL_TABS = [['media', 'Timeline'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
+const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
