@@ -166,12 +166,36 @@ function hint(){const ms=missing();let t;
  else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Press 1x or 3x to start time.':'Your team is working on the game.';
  else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose your launch campaign in Development → Marketing.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and plan your next update.':'Choose new banners in Live Operations.'}
- const decision=pendingDecision(runtime.S);
- if (runtime.S.salesReports?.pending?.length && runtime.speed===0)
-   t='Time paused: review the completed sales report and press OK to continue.';
- else if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
  return'💡 '+t}
+function pauseActionNotice() {
+  if (!runtime.S?.g || runtime.speed!==0 || runtime.modalOpen) return '';
+  const hasReport=runtime.S.salesReports?.pending?.length>0;
+  const decision=hasReport ? {kind:'sales-report',area:'finance',
+    message:'Review your completed sales report to resume time.'} :
+    pendingDecision(runtime.S);
+  if(!decision)return '';
+  const target={
+    'chat':["openStudioChat()", 'Open CEO chat'],
+    'watch':["selectSocialTab('watch')", 'Plan livestream'],
+    'finance':["presentPendingSalesReports()", 'Review report'],
+    'marketing':["selectLiveTab('marketing')", 'Open Marketing'],
+    'banners':["selectLiveTab('banners')", 'Open Banners'],
+    'events':["selectLiveTab('events')", 'Open Events'],
+    'bugfix':["selectLiveTab('bugfix')", 'Open Bug Fixing'],
+    'roster':["selectLiveTab('roster')", 'Open Roster'],
+    'releases':["selectLiveTab('releases')", 'Open Release Planner'],
+    'qa':["selectLiveTab('releases')", 'Open Release Planner'],
+    'settings':["selectTab('settings')", 'Open Settings']
+  }[decision.area] || (runtime.S.ph===3 ?
+    ["selectTab('live')",'Open Live Operations'] :
+    ["selectTab('dev')",'Open Development']);
+  return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
+    esc(decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">⏸</span>'+
+    '<span class="time-pause-copy"><b>Time paused · Action required</b><small>'+
+    esc(decision.message)+'</small></span><button type="button" class="bt on" onclick="'+
+    target[0]+'">'+esc(target[1])+'</button></div>';
+}
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['✨','Hype',Math.round(marketingHype(runtime.S))+'/100'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
@@ -182,7 +206,7 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
  '<div style="margin-left:auto">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
- $('#hint').innerHTML=hint();const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
+ $('#hint').innerHTML=pauseActionNotice() || hint();const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
 const chk=(ok,t)=>'<div>'+(ok?'✅':'⬜')+' '+t+'</div>';
 const bars=(p,m,key='')=>'<div class="bar"'+(key?' data-progress="'+esc(key)+'"':'')+' role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(m?cl(p/m*100):0)+'"><i style="width:'+(m?cl(p/m*100):0)+'%"></i></div>';
 function rosterTotals() {
