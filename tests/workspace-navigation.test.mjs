@@ -31,55 +31,64 @@ function workspace(t, { game = true, reducedMotion = false } = {}) {
   return { elements, attributes, main: () => elements.get('#main').innerHTML };
 }
 
-test('Home studio hub displays real data and routes to the correct workspace', t => {
-  const view = workspace(t);
-  runtime.S.cash = 912345;
-  runtime.S.studio = {name:'Orbit Workshop',ceo:'Morgan'};
+test('Home is a spatial studio hub with working department links and real statistics', t => {
+  const view=workspace(t);
+  runtime.S.cash=912345;
+  runtime.S.studio={name:'Orbit Workshop',ceo:'Morgan'};
   selectTab('home');
+  const pre=view.main();
   assert.equal(runtime.S.ui.tab,'home');
-  assert.match(view.main(),/data-studio-home="true"/);
-  assert.match(view.main(),/Orbit Workshop/);
-  assert.match(view.main(),/912\.3K|912,345|\$912/);
-  assert.match(view.main(),/Continue development/);
-  assert.match(view.main(),/Needs your attention/);
-  assert.match(view.main(),/selectDevelopmentTab\('overview'\)/);
-  assert.match(view.main(),/selectTab\('finance'\)/);
+  assert.match(pre,/data-studio-home="true"/);
+  assert.match(pre,/data-home-layout="spatial"/);
+  assert.match(pre,/studio-hub-stage/);
+  assert.match(pre,/studio-hub-core/);
+  assert.match(pre,/Orbit Workshop/);
+  assert.match(pre,/912\.3K|912,345|\$912/);
+  assert.match(pre,/Continue development/);
+  assert.match(pre,/selectDevelopmentTab\('overview'\)/);
+  assert.match(pre,/data-home-department="development"/);
+  assert.match(pre,/data-home-department="finance"/);
+  assert.match(pre,/data-home-department="hr"/);
+  assert.match(pre,/data-home-department="settings"/);
+  assert.match(pre,/data-home-department="live"[^>]+disabled aria-disabled="true"/);
   assert.match(view.elements.get('#nav').innerHTML,/🏠 Home/);
+  assert.doesNotMatch(pre,/home-v2-chart|home-v2-stats/,
+    'central hub must replace the stacked dashboard layout');
 
-  runtime.S.ph = 3;
-  runtime.S.mau = 12345;
-  runtime.S.sat = 81;
+  runtime.S.ph=3;
+  runtime.S.mau=12345;
+  runtime.S.sat=81;
   selectTab('home');
-  assert.match(view.main(),/Live Operations/);
-  assert.match(view.main(),/12\.3K|12,345/);
-  assert.match(view.main(),/81%/);
-  assert.match(view.main(),/Plan your next update/);
-  assert.match(view.main(),/openNewLiveUpdate\(\)/);
-  assert.match(view.main(),/data-home-department="live"/);
+  const live=view.main();
+  assert.match(live,/Live Operations/);
+  assert.match(live,/12\.3K|12,345/);
+  assert.match(live,/81%/);
+  assert.match(live,/Plan your next update/);
+  assert.match(live,/openNewLiveUpdate\(\)/);
+  assert.match(live,/data-home-department="live" onclick="selectTab\('live'\)"/);
+  assert.match(live,/studio-hub-mini-stats/);
+  assert.match(live,/studio-hub-action-strip/);
   selectTab('finance');
   selectTab('home');
   assert.equal(runtime.S.ui.tab,'home');
 });
 
-test('visual Home uses actual readiness and never fabricates weekly history', t => {
-  const view = workspace(t);
-  runtime.S.ph = 1;
+test('Home hub displays actual readiness and urgent save recovery alerts', t => {
+  const view=workspace(t);
+  runtime.S.ph=1;
   selectTab('home');
-  assert.match(view.main(),/Mission control/);
-  assert.match(view.main(),/home-v2-stats/);
-  assert.match(view.main(),/home-v2-milestones/);
-  assert.match(view.main(),/home-v2-meter-ring/);
-  assert.match(view.main(),/Studio departments/);
-  assert.doesNotMatch(view.main(),/home-trend-fill/,
-    'prelaunch KPIs should not invent revenue history');
-  runtime.S.ph = 3;
-  runtime.S.hist = [{mau:100,rev:200,sat:50},{mau:140,rev:260,sat:55}];
+  const pre=view.main();
+  assert.match(pre,/Development readiness/);
+  assert.match(pre,/studio-hub-progress-track/);
+  assert.match(pre,/studio-hub-node-northwest/);
+  assert.match(pre,/studio-hub-node-southeast/);
+  assert.match(pre,/YOUR STUDIO/);
+  assert.doesNotMatch(pre,/home-trend-fill|home-v2-chart/,
+    'hub must not fabricate historical data or show large analytics charts');
+  runtime.saveProtection={kind:'storage'};
   selectTab('home');
-  assert.match(view.main(),/home-v2-chart/);
-  assert.match(view.main(),/home-trend-fill/,
-    'live history creates real sparklines');
-  assert.match(view.main(),/Last 2 recorded weeks/);
-  assert.match(view.main(),/Live version/);
+  assert.match(view.main(),/Save recovery required/);
+  assert.match(view.main(),/selectTab\('settings'\)/);
 });
 
 test('grouped Development and Live navigation menus are mutually exclusive', t => {
