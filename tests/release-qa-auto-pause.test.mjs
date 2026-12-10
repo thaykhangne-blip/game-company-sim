@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { tick, setSpeed } from '../src/simulation.js';
-import { R } from '../src/ui.js';
+import { R, mc } from '../src/ui.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -74,6 +74,12 @@ test('Live clock pauses at the final planned production completion and marks Rel
     R();
     assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
     assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
+    assert.equal(state.salesReports.pending[0]?.kind, 'week',
+      'the completed week first requires sales report acknowledgement');
+    assert.match(fields.get('#md').innerHTML, /Weekly sales report/);
+    mc(0);
+    assert.equal(state.salesReports.pending.length, 0);
+    R();
     assert.match(fields.get('#hint').innerHTML, /Time paused: Everything for/);
     assert.equal(setSpeed(1), false, 'QA must be started before the clock resumes');
     assert.equal(runtime.speed, 0);
@@ -174,6 +180,11 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     assert.equal(liveAttentionTabs(state).qa, undefined, 'QA indicator clears on completion');
     assert.ok(liveAttentionTabs(state).releases.some(message => /choose whether/.test(message)));
     assert.match(liveScreen(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+    R();
+    assert.equal(state.salesReports.pending[0]?.kind, 'week');
+    assert.match(fields.get('#md').innerHTML, /Weekly sales report/);
+    mc(0);
+    assert.equal(state.salesReports.pending.length, 0);
     R();
     assert.match(fields.get('#hint').innerHTML, /Time paused: QA passed for/);
     assert.equal(setSpeed(2), false, '3x cannot skip post-QA setup');

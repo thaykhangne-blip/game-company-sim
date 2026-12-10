@@ -7,7 +7,7 @@ import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
 import { gachaCard } from './gacha.js';
-import { news } from './simulation.js';
+import { news, presentPendingSalesReports } from './simulation.js';
 import { save } from './storage.js';
 import { stageCatalog } from './design.js';
 import { designImpactCard, stageDesignSummary } from './design-ui.js';
@@ -96,6 +96,8 @@ function mc(index) {
     runtime.modalOpen = true;
     $('#md').hidden = false;
   }
+  // The release/launch result may precede a sales report for the same week.
+  if (!runtime.modalOpen) presentPendingSalesReports();
 }
 function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
 function setup() {
@@ -164,7 +166,9 @@ function hint(){const ms=missing();let t;
  else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose your launch campaign in Development → Marketing.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
  else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and plan your next update.':'Choose new banners in Live Operations.'}
  const decision=pendingDecision(runtime.S);
- if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
+ if (runtime.S.salesReports?.pending?.length && runtime.speed===0)
+   t='Time paused: review the completed sales report and press OK to continue.';
+ else if(decision && runtime.speed===0)t='Time paused: '+decision.message+' '; 
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
  return'💡 '+t}
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
