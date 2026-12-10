@@ -31,11 +31,13 @@ const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 
+// Match Development's group labels and order while keeping Live-specific tabs.
 const LIVE_NAV_GROUPS = [
   ['Overview', ['overview']],
-  ['Release Planner', ['releases']],
-  ['Production', ['bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'endgame']],
-  ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
+  ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
+  ['Content', ['roster', 'cosmetics']],
+  ['Engagement', ['events', 'banners', 'promotions', 'marketing']],
+  ['Release', ['releases']]
 ];
 
 const LIVE_WORKFLOW_STEPS = Object.freeze({
@@ -616,7 +618,9 @@ function liveScreen() {
   }));
   const nav = '<nav class="subnav grouped-subnav" aria-label="Live operations sections">' +
     LIVE_NAV_GROUPS.map(([name, ids]) => {
-      if (ids.length === 1) return links.get(ids[0]).button;
+      // Keep Overview as the direct entry. Release is a consistent group menu
+      // in both Development and Live Operations, even with one Live destination.
+      if (ids.length === 1 && ids[0] === 'overview') return links.get(ids[0]).button;
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id)?.reasons.length);
       const current = active ? links.get(selected)?.name : '';

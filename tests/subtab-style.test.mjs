@@ -44,3 +44,52 @@ test('all workspace subtabs use Development button styling and active-page seman
       name + ' highlights the selected tab, not an unrelated one');
   }
 });
+
+test('Development and Live Operations use matching group labels with lifecycle-specific tabs', t => {
+  const { state } = gameFixture(t, 2);
+  state.ui.devTab = 'story';
+  const development = developmentNav();
+  state.ph = 3;
+  state.ui.liveTab = 'roster';
+  const live = liveScreen();
+  const groupNames = ['Overview', 'Production', 'Content', 'Engagement', 'Release'];
+  const expectedDevelopment = [
+    ['overview'], ['gameplay', 'story', 'art', 'audio', 'tech', 'economy'],
+    ['roster', 'events', 'banners'], ['comm', 'marketing'], ['qa', 'updates']
+  ];
+  const expectedLive = [
+    ['overview'], ['bugfix', 'features', 'improvements', 'endgame'],
+    ['roster', 'cosmetics'], ['events', 'banners', 'promotions', 'marketing'], ['releases']
+  ];
+  const getGroups = (html, handler) => {
+    const overview = html.indexOf('onclick="' + handler + '(\'overview\')"');
+    const release = html.indexOf('aria-label="Release sections"');
+    const indices = [overview, ...groupNames.slice(1,4)
+      .map(name => html.indexOf('aria-label="' + name + ' sections"')), release];
+    indices.forEach((index, position) =>
+      assert.ok(index >= 0, handler + ' includes ' + groupNames[position]));
+    for (let i = 1; i < indices.length; i++)
+      assert.ok(indices[i] > indices[i - 1], handler + ' retains shared group order');
+  };
+  getGroups(development, 'selectDevelopmentTab');
+  getGroups(live, 'selectLiveTab');
+  for (const [html, handler, expected] of [
+    [development, 'selectDevelopmentTab', expectedDevelopment],
+    [live, 'selectLiveTab', expectedLive]
+  ]) {
+    for (const [index, destinations] of expected.entries()) {
+      const start = index === 0 ? html.indexOf('class="subnav grouped-subnav') :
+        html.indexOf('aria-label="' + groupNames[index] + ' sections"');
+      assert.ok(start >= 0);
+      for (const id of destinations) {
+        assert.match(html, new RegExp('onclick="' + handler + '\\(\'' + id + '\'\\)"'),
+          handler + ' keeps ' + id + ' accessible');
+      }
+    }
+  }
+  assert.match(development, /aria-label="Engagement sections"/);
+  assert.match(live, /aria-label="Content sections"/);
+  assert.match(live, /aria-label="Release sections"/);
+  assert.doesNotMatch(development, /aria-label="Game Design sections"|aria-label="Audience sections"/);
+  assert.doesNotMatch(live, /aria-label="Release Planner sections"/);
+});

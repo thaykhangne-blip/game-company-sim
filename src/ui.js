@@ -481,11 +481,13 @@ function overviewTasks({ embedded = false } = {}) {
     '' +
     '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
+// Shared grouping language across the two lifecycle workspaces.
+// Each group contains only its own pre-launch destinations.
 const DEVELOPMENT_NAV_GROUPS = [
   ['Overview', ['overview']],
-  ['Game Design', ['gameplay', 'story', 'art', 'audio', 'tech', 'economy']],
+  ['Production', ['gameplay', 'story', 'art', 'audio', 'tech', 'economy']],
   ['Content', ['roster', 'events', 'banners']],
-  ['Audience', ['comm', 'marketing']],
+  ['Engagement', ['comm', 'marketing']],
   ['Release', ['qa', 'updates']]
 ];
 function developmentNav() {
