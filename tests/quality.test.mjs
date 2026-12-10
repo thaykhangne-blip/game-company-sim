@@ -254,3 +254,31 @@ test('quality and composition panels expose saved findings and escape authored c
   assert.match(html, /&lt;svg onload=&quot;bad\(\)&quot;&gt;/);
   assert.deepEqual(state, before);
 });
+
+
+test('fractional stage work at Day 595 cannot invalidate the save after a clean QA pass', () => {
+  const state = fixture(), job = state.jobs['a:gameplay'];
+  // Exact values from the reported Week 86 costume-modelling autosave.
+  const fractionalNeed = 9.832500000000001;
+  job.stages[0].need = fractionalNeed;
+  job.stages[0].baseNeed = fractionalNeed;
+  job.stages[1].need = 5;
+  job.need = fractionalNeed + 5;
+  job.prog = fractionalNeed;
+  state.d = 595;
+  const result = finishStageTest(state, 'a:gameplay', 0, { roll: .9 });
+  assert.equal(result.status, 'passed');
+  assert.equal(result.record.needBefore, 9.8325);
+  assert.equal(result.record.needAfter, 9.8325);
+  assert.equal(validateQualityState(state), true, 'new fractional QA records must save');
+
+  // A legacy record with the tiny floating-point discrepancy must also load.
+  job.stages[0].qualityTest.needBefore = fractionalNeed;
+  const archived = state.quality.history.find(entry => entry.jobKey === 'a:gameplay');
+  assert.ok(archived);
+  archived.needBefore = fractionalNeed;
+  assert.equal(validateQualityState(state), true, 'Day 595 legacy record must be accepted');
+  job.stages[0].qualityTest.needAfter = fractionalNeed - .01;
+  assert.equal(validateQualityState(state), false,
+    'materially smaller work requirements must still fail validation');
+});
