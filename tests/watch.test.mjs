@@ -218,3 +218,12 @@ test('livestream highlights use a searchable compact picker with a visible four-
   assert.equal((html.match(/class="watch-selected-chip"/g)||[]).length,1);
   assert.match(html,/Schedule premiere/);
 });
+
+
+test('nested Watch navigation highlights remain constrained inside sidebar', async()=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../src/social-theme.css',import.meta.url),'utf8');
+  assert.match(css,/\.watch-menu-children\{[^}]*width:calc\(100% - 8px\)/);
+  assert.match(css,/\.watch-menu-children \.watch-nav-link\{[^}]*max-width:100%/);
+  assert.match(css,/\.watch-menu-children \.watch-nav-label\{[^}]*text-overflow:ellipsis/);
+});
