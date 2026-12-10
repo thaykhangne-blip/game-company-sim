@@ -905,7 +905,7 @@ function validReleasePlanningState(state) {
         (plan.livestreamHosted !== undefined && typeof plan.livestreamHosted !== 'boolean') ||
         (plan.livestreamViewers !== undefined && !integer(plan.livestreamViewers)) ||
         (plan.satisfactionGain !== undefined && (!finite(plan.satisfactionGain) ||
-          plan.satisfactionGain < -7 || plan.satisfactionGain > 8)) ||
+          plan.satisfactionGain < -12 || plan.satisfactionGain > 8)) ||
         (plan.polishScore !== undefined && (!integer(plan.polishScore) || plan.polishScore > 100)) ||
         (plan.initialPolishScore !== undefined && (!integer(plan.initialPolishScore) ||
           plan.initialPolishScore < 8 || plan.initialPolishScore > 97)) ||
@@ -915,7 +915,7 @@ function validReleasePlanningState(state) {
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
             !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience', 'scope', 'bugs'].includes(key) ||
-            !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 10))) ||
+            !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 12))) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||
         (plan.versionBump !== undefined &&
