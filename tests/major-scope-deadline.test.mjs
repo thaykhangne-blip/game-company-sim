@@ -18,12 +18,11 @@ import { releasePlannerScreen } from '../src/release-planning-ui.js';
 
 const week = state => Math.floor(state.d / 7) + 1;
 function approveCheckpoint(state,plan) {
-  // Explicit legacy confirmed blueprints retain their contracted targets.
+  // Simulate a previously confirmed pre-migration blueprint. New releases
+  // no longer create or require a quantity-selection step.
   plan.planningRequired = true;
-  plan.majorCheckpointPlan = { confirmed:false, targets:{} };
-  for(const rule of REQUIREMENTS)
-    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
-  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,true);
+  plan.majorCheckpointPlan = { confirmed:true, confirmedDay:state.d,
+    targets:Object.fromEntries(REQUIREMENTS.map(rule=>[rule.key,rule.minimum])) };
 }
 function heldRoster(state,id,type,tier) {
   const n = (type === '5c' ? 'Limited character ' : 'Limited weapon ') + id;
