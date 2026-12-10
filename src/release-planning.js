@@ -721,6 +721,7 @@ function publishReleasePlan(state, id) {
     updateKind: plan.updateKind || undefined,
     ...(plan.updateKind === 'major' ? { versionBump: plan.versionBump || 'minor' } : {}),
     planId: id, contentKeys: [...plan.contentKeys], researchPoints: rewards,
+    ...(polish ? { polishScore: polish.score } : {}),
     fixedIssueIds, ...(majorScope.required ? {
       majorFeatureCount:majorScope.counts.features,
       reviewPenalty:majorScope.reviewPenalty
