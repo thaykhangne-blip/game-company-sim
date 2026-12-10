@@ -68,6 +68,20 @@ test('concurrent limited characters render in distinct calendar rows', t => {
   assert.match(html,/data-banner-timeline-id="7"/);
 });
 
+test('second Limited lane stays visible and accepts slot-specific placement even when empty',t=>{
+  const {state}=gameFixture(t,2);
+  makeSchedule(state);
+  const view=bannerTimeline(state);
+  const limited=view.rows.filter(row=>row.type.id==='limited');
+  assert.equal(limited.length,2);
+  assert.equal(limited[1].slot,1);
+  assert.equal(limited[1].entries.length,0);
+  const html=bannerCalendarScreen(state);
+  assert.match(html,/data-banner-lane="limited" data-banner-slot="1"/);
+  assert.match(html,/placeBannerDraft\('limited',\d+,null,1\)/);
+  assert.match(html,/dropBannerDraft\(event,'limited',\d+,1\)/);
+});
+
 test('six columns show current and future only; finished banners move to history', t => {
   const { state } = gameFixture(t, 3);
   makeSchedule(state);
@@ -78,14 +92,14 @@ test('six columns show current and future only; finished banners move to history
   assert.equal(view.currentWeek, 15);
   assert.deepEqual(view.history.map(item => item.banner.id), [1]);
   assert.deepEqual(view.current.map(item => item.banner.id), [2, 3, 4, 5, 6]);
-  assert.deepEqual(view.rows.map(row => row.type.id), ['standard', 'limited', 'weapon', 'beginner']);
+  assert.deepEqual(view.rows.map(row => row.type.id), ['standard', 'limited', 'limited', 'weapon', 'beginner']);
   assert.deepEqual(view.rows[0].entries.map(item => [item.banner.id, item.startColumn, item.span, item.continuesBefore, item.continuesAfter]),
     [[2, 2, 6, true, true]]);
   assert.deepEqual(view.rows[1].entries.map(item => [item.banner.id, item.startColumn, item.span]),
     [[3, 2, 3]]);
-  assert.deepEqual(view.rows[2].entries.map(item => [item.banner.id, item.startColumn, item.span]),
+  assert.deepEqual(view.rows[3].entries.map(item => [item.banner.id, item.startColumn, item.span]),
     [[4, 3, 3], [5, 6, 2]]);
-  assert.equal(view.rows[3].entries.length, 0, 'far future banners appear on subsequent pages');
+  assert.equal(view.rows[4].entries.length, 0, 'far future banners appear on subsequent pages');
   assert.equal(view.hasPrevious, false);
   assert.equal(view.hasNext, true);
   assert.equal(view.nextScheduledWeek, 40);
@@ -102,7 +116,7 @@ test('backward navigation stops at the current week and future weeks remain reac
   assert.equal(later.hasPrevious, true);
   assert.equal(later.nextScheduledWeek, 40);
   const future = bannerTimeline(state, 40);
-  assert.deepEqual(future.rows[3].entries.map(entry => [entry.banner.id, entry.startColumn, entry.span]),
+  assert.deepEqual(future.rows[4].entries.map(entry => [entry.banner.id, entry.startColumn, entry.span]),
     [[6, 2, 3]]);
   assert.equal(future.history.length, 1);
   state.d = 50 * 7;
