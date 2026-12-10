@@ -260,3 +260,53 @@ test('scheduled Watch player shares common box styling and responsive dimensions
   assert.match(css,/\.watch-countdown-content\{[^}]*max-width:520px/);
   assert.match(css,/\.watch-view-primary \.watch-player,\.watch-view-primary \.watch-player-countdown\{[^}]*aspect-ratio:16\/9/);
 });
+
+
+test('replay chat is in the right rail, outside the player and above Up next',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const result=planWatchLivestream(state,plan.id,{
+    title:'Program replay',day:premiereWindow(state,plan).release,highlights:[]
+  });
+  assert.equal(result.ok,true,result.error);
+  state.d=result.video.day+1;
+  state.ui.socialTab='watch';
+  state.ui.watchView='player';
+  state.ui.watchSelectedId=result.video.id;
+  const html=socialScreen();
+  const primary=html.slice(html.indexOf('<div class="watch-view-primary">'),
+    html.indexOf('<aside class="watch-recommendations">'));
+  const side=html.slice(html.indexOf('<aside class="watch-recommendations">'));
+  assert.match(primary,/data-watch-player=/);
+  assert.doesNotMatch(primary,/class="watch-live-chat"/);
+  assert.match(side,/class="watch-live-chat"/);
+  assert.match(side,/class="watch-chat-messages"/);
+  assert.ok(side.indexOf('Premiere chat replay')<side.indexOf('Up next'));
+  assert.match(side,/class="watch-chat-line"/);
+  assert.match(side,/class="watch-chat-foot"/);
+});
+
+test('upcoming video does not show chat, and premiere gets live chat on the right',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const result=planWatchLivestream(state,plan.id,{
+    title:'Next program',day:premiereWindow(state,plan).release,highlights:[]
+  });
+  assert.equal(result.ok,true,result.error);
+  state.ui.socialTab='watch';
+  state.ui.watchView='player';
+  state.ui.watchSelectedId=result.video.id;
+  assert.doesNotMatch(socialScreen(),/class="watch-live-chat"/);
+  state.d=result.video.day;
+  const html=socialScreen();
+  const side=html.slice(html.indexOf('<aside class="watch-recommendations">'));
+  assert.match(side,/aria-label="Live chat"/);
+});
+
+test('chat layout contains overflowing content and stacks below video on narrow screens',async()=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../src/social-theme.css',import.meta.url),'utf8');
+  assert.match(css,/\.watch-chat-messages\{[^}]*padding:8px 14px/);
+  assert.match(css,/\.watch-chat-line span\{[^}]*min-width:0;overflow-wrap:anywhere/);
+  assert.match(css,/@media\(max-width:900px\)\{\.watch-view-page\{grid-template-columns:minmax\(0,1fr\)/);
+});
