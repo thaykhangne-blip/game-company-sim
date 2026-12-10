@@ -31,3 +31,73 @@ html[data-reduced-motion="true"] .stat-counting{
 html[data-reduced-motion="true"] .stat-counting::after{
   content:none;
 }
+
+
+/* Shared silver light-sweep for every linear game progress indicator.
+   The sheen overlays the existing fill color without changing progress. */
+@keyframes studio-progress-silver-sweep {
+  0%   { transform:translateX(-135%); opacity:0; }
+  12%  { opacity:.8; }
+  52%  { opacity:.95; }
+  78%  { opacity:0; }
+  100% { transform:translateX(135%); opacity:0; }
+}
+:is(
+  .bar > i,
+  .live-work-bar > i,
+  .marketing-hype-track > span,
+  .finance-bar > i,
+  .market-revenue-bar > i,
+  .finance-banner-bar > i,
+  .analytics-revenue-track > i,
+  .analytics-funnel-track > i,
+  .roster-coverage-bar > i,
+  .studio-hub-progress-track > i,
+  .game-loading-progress > span
+) {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+}
+:is(
+  .bar > i,
+  .live-work-bar > i,
+  .marketing-hype-track > span,
+  .finance-bar > i,
+  .market-revenue-bar > i,
+  .finance-banner-bar > i,
+  .analytics-revenue-track > i,
+  .analytics-funnel-track > i,
+  .roster-coverage-bar > i,
+  .studio-hub-progress-track > i,
+  .game-loading-progress > span
+)::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(100deg,
+    transparent 9%,
+    rgba(198,210,229,.05) 31%,
+    rgba(229,237,248,.48) 46%,
+    rgba(255,255,255,.86) 50%,
+    rgba(218,230,246,.48) 54%,
+    rgba(188,200,219,.04) 69%,
+    transparent 88%);
+  animation:studio-progress-silver-sweep 2.5s linear infinite;
+  will-change:transform;
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(.bar > i,.live-work-bar > i,.marketing-hype-track > span,
+    .finance-bar > i,.market-revenue-bar > i,.finance-banner-bar > i,
+    .analytics-revenue-track > i,.analytics-funnel-track > i,
+    .roster-coverage-bar > i,.studio-hub-progress-track > i,
+    .game-loading-progress > span)::after {animation:none!important;opacity:0!important}
+}
+html[data-reduced-motion="true"] :is(
+  .bar > i,.live-work-bar > i,.marketing-hype-track > span,
+  .finance-bar > i,.market-revenue-bar > i,.finance-banner-bar > i,
+  .analytics-revenue-track > i,.analytics-funnel-track > i,
+  .roster-coverage-bar > i,.studio-hub-progress-track > i,
+  .game-loading-progress > span
+)::after {animation:none!important;opacity:0!important}
