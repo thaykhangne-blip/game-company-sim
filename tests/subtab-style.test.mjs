@@ -63,9 +63,7 @@ test('Development and Live Operations use matching group labels with lifecycle-s
   ];
   const getGroups = (html, handler) => {
     const overview = html.indexOf('onclick="' + handler + '(\'overview\')"');
-    const release = handler === 'selectLiveTab'
-      ? html.indexOf('onclick="selectLiveTab(\'releases\')"')
-      : html.indexOf('aria-label="Release sections"');
+    const release = html.indexOf('aria-label="Release sections"');
     const indices = [overview, ...groupNames.slice(1,4)
       .map(name => html.indexOf('aria-label="' + name + ' sections"')), release];
     indices.forEach((index, position) =>
@@ -81,9 +79,7 @@ test('Development and Live Operations use matching group labels with lifecycle-s
   ]) {
     for (const [index, destinations] of expected.entries()) {
       const start = index === 0 ? html.indexOf('class="subnav grouped-subnav') :
-        index === 4 && handler === 'selectLiveTab'
-          ? html.indexOf('onclick="selectLiveTab(\'releases\')"')
-          : html.indexOf('aria-label="' + groupNames[index] + ' sections"');
+        html.indexOf('aria-label="' + groupNames[index] + ' sections"');
       assert.ok(start >= 0);
       for (const id of destinations) {
         assert.match(html, new RegExp('onclick="' + handler + '\\(\'' + id + '\'\\)"'),
@@ -93,6 +89,7 @@ test('Development and Live Operations use matching group labels with lifecycle-s
   }
   assert.match(development, /aria-label="Engagement sections"/);
   assert.match(live, /aria-label="Content sections"/);
+  assert.match(live, /aria-label="Release sections"/);
   assert.doesNotMatch(development, /aria-label="Game Design sections"|aria-label="Audience sections"/);
   assert.doesNotMatch(live, /aria-label="Release Planner sections"/);
 });
