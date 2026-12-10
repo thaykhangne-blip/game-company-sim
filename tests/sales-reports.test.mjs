@@ -38,6 +38,32 @@ test('weekly report: exactly seven real daily sales bars and no cash side effect
   assert.match(reportTitle(results[0]), /Week 1/);
 });
 
+test('sales change direction uses progressively stronger red or green for larger percentage swings', t => {
+  const { state } = gameFixture(t, 3);
+  seedDailySales(state, 7, 10);
+  const report = queueCompletedSalesReports(state)[0];
+  const markup = (total, previousTotal) =>
+    salesReportMarkup({ ...report, total, previousTotal });
+  const strength = html => Number(html.match(/--sales-change-intensity:(\\d+)%/)?.[1]);
+
+  const minorFall = markup(99, 100);
+  const majorFall = markup(25, 100);
+  const minorRise = markup(101, 100);
+  const majorRise = markup(175, 100);
+  assert.match(minorFall, /class="sales-report-comparison is-down"/);
+  assert.match(majorFall, /▼/);
+  assert.ok(strength(majorFall) > strength(minorFall),
+    'larger percentage declines should be more intensely red');
+  assert.match(minorRise, /class="sales-report-comparison is-up"/);
+  assert.match(majorRise, /▲/);
+  assert.ok(strength(majorRise) > strength(minorRise),
+    'larger percentage increases should be more intensely green');
+  assert.equal(strength(markup(10, 0)), 100,
+    'growth from zero uses the maximum green intensity without dividing by zero');
+  assert.match(markup(100, 100), /class="sales-report-comparison">No change<\\/strong>/);
+  assert.match(markup(100, null), /class="sales-report-comparison">First recorded week<\\/strong>/);
+});
+
 test('month-end shows monthly only, not weekly, with four weekly chart bars', t => {
   const { state } = gameFixture(t, 3);
   seedDailySales(state, MONTH_DAYS, 20);

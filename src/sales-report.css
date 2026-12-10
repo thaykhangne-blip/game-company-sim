@@ -18,6 +18,10 @@
 .sales-report-metrics strong{display:block;min-width:0;font-size:18px;line-height:1.15;
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .sales-report-metrics .sales-report-comparison{font-size:13px;line-height:1.4}
+.sales-report-metrics .sales-report-comparison.is-up{
+  color:color-mix(in srgb,#24e68c var(--sales-change-intensity,100%),var(--tx))}
+.sales-report-metrics .sales-report-comparison.is-down{
+  color:color-mix(in srgb,#ff4f65 var(--sales-change-intensity,100%),var(--tx))}
 .sales-report-chart-wrap{padding:13px 14px 7px;border:1px solid var(--pn2);border-radius:14px}
 .sales-report-chart-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}
 .sales-report-chart-title b{font-size:14px}

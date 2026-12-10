@@ -49,8 +49,15 @@ function salesReportMarkup(report, remaining = 1) {
   const previous = report.previousTotal;
   const difference = previous === null ? 'First recorded ' + report.kind :
     report.total === previous ? 'No change' :
-      (report.total > previous ? '▲ ' : '▼ ') +
+      (report.total > previous ? '▲\uFE0E ' : '▼\uFE0E ') +
       $f(Math.abs(report.total - previous)) + ' vs. previous ' + report.kind;
+  const hasChange = previous !== null && report.total !== previous;
+  const comparisonClass = hasChange ? (report.total > previous ? ' is-up' : ' is-down') : '';
+  // Use relative change, not absolute dollars: a 50% swing should have
+  // stronger color than a 1% swing even for very different game sizes.
+  const changeRate = previous > 0 ? Math.abs(report.total - previous) / previous : 1;
+  const intensity = Math.round(40 + 60 * Math.min(changeRate, 1));
+  const comparisonStyle = hasChange ? ' style="--sales-change-intensity:' + intensity + '%"' : '';
   return '<section class="sales-report-screen" data-sales-period="' + esc(report.kind) +
     '" data-sales-end-day="' + report.endDay + '">' +
     '<div class="sales-report-hero"><span class="sales-report-kicker">GAME SALES · ' +
@@ -60,7 +67,8 @@ function salesReportMarkup(report, remaining = 1) {
     '<div class="sales-report-metrics">' +
     '<div><small>Gross game sales</small><strong>' + $f(report.total) + '</strong></div>' +
     '<div><small>Average per day</small><strong>' + $f(report.averageDay) + '</strong></div>' +
-    '<div><small>Change</small><strong class="sales-report-comparison">' + esc(difference) + '</strong></div>' +
+    '<div><small>Change</small><strong class="sales-report-comparison' + comparisonClass + '"' +
+    comparisonStyle + '>' + esc(difference) + '</strong></div>' +
     '</div><div class="sales-report-chart-wrap"><div class="sales-report-chart-title">' +
     '<b>Sales performance</b><small>' +
     (report.kind === 'week' ? 'Daily' : report.kind === 'month' ? 'Weekly' : 'Monthly') +
