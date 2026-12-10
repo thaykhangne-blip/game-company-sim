@@ -148,9 +148,10 @@ function marketingActivitiesStatus(state) {
 function releaseMarketingStatus(state, plan) {
   // New feature releases require a campaign, and every active x.0 major
   // release must satisfy the same gate, including plans from older saves.
-  const required = plan?.marketingRequired === true ||
+  // Historical hotfix plans may still be played, but they never require marketing.
+  const required = plan?.updateKind !== 'hotfix' && (plan?.marketingRequired === true ||
     plan?.updateKind === 'major' && plan?.versionBump === 'major' &&
-    ['draft','qa','ready'].includes(plan?.status);
+    ['draft','qa','ready'].includes(plan?.status));
   const history = (state?.marketingActivities?.history || []).filter(entry =>
     Number.isSafeInteger(plan?.id) && entry.phase === 3 && entry.planId === plan.id);
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;
