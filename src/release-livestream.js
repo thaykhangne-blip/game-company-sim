@@ -7,6 +7,7 @@ import { recordFinance } from './finance-model.js';
 // audience engagement. It is optional and costs nothing if not selected.
 const LIVESTREAM_COST = 8000;
 const LIVESTREAM_HYPE = 14;
+const SHOWCASE_HYPE = 7;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 function livestreamQuote(state, enabled) {
   if (!enabled) return { enabled: false, cost: 0, hype: 0, viewers: 0 };
@@ -16,16 +17,22 @@ function livestreamQuote(state, enabled) {
 }
 // Award the organic premiere buzz even when the studio cannot afford paid
 // livestream promotion. The caller is responsible for firing this only once.
-function grantLivestreamHype(state,viewers=0){
+function grantVideoHype(state,gain,viewers=0){
   if(!state||!Number.isSafeInteger(state.d)||state.d<0)return 0;
   const publicity=migrateSocialPublicity(state);
   const before=finite(publicity.hype)?Math.max(0,Math.min(100,publicity.hype)):0;
-  const after=Math.min(100,Math.round((before+LIVESTREAM_HYPE)*100)/100);
+  const after=Math.min(100,Math.round((before+Math.max(0,gain))*100)/100);
   publicity.hype=after;
   publicity.lastDecayDay=state.d;
   publicity.lastGain=Math.round((after-before)*100)/100;
   publicity.lastReach=Math.max(0,Math.round(finite(viewers)?viewers:0));
   return publicity.lastGain;
+}
+function grantLivestreamHype(state,viewers=0){
+  return grantVideoHype(state,LIVESTREAM_HYPE,viewers);
+}
+function grantShowcaseHype(state,viewers=0){
+  return grantVideoHype(state,SHOWCASE_HYPE,viewers);
 }
 function hostReleaseLivestream(state, release) {
   if (!state || !release?.version || !release?.name || !Array.isArray(state.posts) ||
@@ -43,4 +50,4 @@ function hostReleaseLivestream(state, release) {
   state.socialPublicity.totalPosts += 1;
   return { cost: quote.cost, hype, viewers: quote.viewers, postId: post.id };
 }
-export { LIVESTREAM_COST, LIVESTREAM_HYPE, livestreamQuote, hostReleaseLivestream, grantLivestreamHype };
+export { LIVESTREAM_COST, LIVESTREAM_HYPE, SHOWCASE_HYPE, livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowcaseHype };
