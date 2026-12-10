@@ -181,3 +181,15 @@ test('Watch planning keeps a single global pause message and highlights the corr
   html=socialScreen();
   assert.match(html,/class="watch-nav-link is-active"[^>]*onclick="watchNavigate\('studio'\)"/);
 });
+
+
+test('Watch uses matching Operations SVG chevrons for channel and planning dropdowns',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='watch';
+  state.ui.watchView='studio';
+  const html=socialScreen();
+  assert.equal((html.match(/class="watch-chevron" width="14" height="14" viewBox="0 0 16 16"/g)||[]).length,2);
+  assert.equal((html.match(/class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16"/g)||[]).length,2);
+  assert.equal((html.match(/<path d="M4 6l4 4 4-4"\/>/g)||[]).length,4);
+  assert.match(html, /<\/svg><\/summary><div class="watch-accordion-body">/);
+});
