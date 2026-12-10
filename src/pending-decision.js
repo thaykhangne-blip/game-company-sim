@@ -18,6 +18,16 @@ function emptyReleasePackageDecision(state) {
     message: label + ' needs content in Edit package. Add a project or bug fix before resuming time.' };
 }
 
+// A commissioned project is not packaged just because development began.
+function unpackagedReleaseContent(state, plan) {
+  if (state?.ph !== 3 || !plan || !['draft', 'qa', 'ready'].includes(plan.status)) return [];
+  const selected = new Set(plan.contentKeys || []);
+  return (state.updates || []).filter(item =>
+    item.commissionPlanId === plan.id && item.done !== true &&
+    !selected.has('u:' + item.id) &&
+    (state.jobs?.['u:' + item.id] || state.releaseContent?.['u:' + item.id]));
+}
+
 function pendingDecision(state) {
   if (!state?.g || state.over) return null;
   // The unavoidable deadline acknowledgement outranks every normal hand-off.
@@ -41,6 +51,17 @@ function pendingDecision(state) {
   }
   const packageChoice = emptyReleasePackageDecision(state);
   if (packageChoice) return packageChoice;
+  // Even a nonempty package cannot start the clock while new projects
+  // belonging to the same update are waiting outside Edit package.
+  if (state.ph === 3) {
+    for (const plan of state.releasePlans || []) {
+      const missing = unpackagedReleaseContent(state, plan);
+      if (missing.length) return { kind: 'release-package', area: 'releases',
+        count: missing.length, planId: plan.id,
+        message: 'Add ' + missing.length + ' commissioned project' +
+          (missing.length === 1 ? '' : 's') + ' to Edit package before resuming time.' };
+    }
+  }
   const pending = pendingDesignTabs(state);
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {
@@ -132,4 +153,4 @@ function pendingDecision(state) {
   }
   return null;
 }
-export { pendingDecision, emptyReleasePackageDecision };
+export { pendingDecision, emptyReleasePackageDecision, unpackagedReleaseContent };
