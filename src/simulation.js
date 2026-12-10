@@ -10,7 +10,7 @@ import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } fr
 import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
 import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
-import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases, acknowledgeReleaseDelay } from './release-planning.js';
+import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases, acknowledgeReleaseDelay, cosmeticTargetAvailable } from './release-planning.js';
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
 import { getEventPreset, getCosmeticPreset } from './live-content-catalog.js';
 import { activeBanners, availableBannerPool, launchStandardBannerStatus } from './banners.js';
@@ -500,8 +500,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   const preset = type === 'event' && featureId != null ? getEventPreset(featureId) :
     type === 'cosmetic' ? getCosmeticPreset(featureId) : null;
   const target = preset?.target ? runtime.S.items?.find(item =>
-    item.id === Number(targetId) && Number.isSafeInteger(item.id) && item.done &&
-    !item.releasePending && item.t?.endsWith(preset.target === 'character' ? 'c' : 'w')) : null;
+    item.id === Number(targetId) && cosmeticTargetAvailable(runtime.S,item,preset.target)) : null;
   const quote = update ? researchProductionQuote(runtime.S,type,
     developmentCost(runtime.S,preset?.cost ?? feature?.cost ?? update.cost),
     preset?.need ?? feature?.need ?? update.need) : null;
@@ -522,7 +521,7 @@ function commissionUpdate(type, featureId, targetId = null) {
     error = 'Only one flagship event can be commissioned per update version.';
   else if (type === 'cosmetic' && !preset) error = 'Choose a cosmetic type.';
   else if (type === 'cosmetic' && preset?.target && !target)
-    error = 'Choose an already released ' + preset.target + ' for this cosmetic.';
+    error = 'Choose a released or currently planned ' + preset.target + ' for this cosmetic.';
   else if (feature && !canDevelopFeature(runtime.S, feature.id)) {
     const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
     error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
