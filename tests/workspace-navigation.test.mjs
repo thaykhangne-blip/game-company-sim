@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
 import { stagedJob } from '../src/development.js';
 import { R, TABS } from '../src/ui.js';
+import { homeScreen } from '../src/home-ui.js';
+import { createUpdatePlan } from '../src/release-planning.js';
+import { pendingDecision } from '../src/pending-decision.js';
 import { DEVELOPMENT_TABS, normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
 
 function workspace(t, { game = true, reducedMotion = false } = {}) {
@@ -322,4 +325,20 @@ test('the workspace honors both the game and device reduced motion settings', t 
   Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
   R();
   assert.equal(view.attributes['data-reduced-motion'], 'true');
+});
+
+
+test('Home does not duplicate the global release-package pause banner',t=>{
+  workspace(t);
+  runtime.S.ph=3;
+  const created=createUpdatePlan(runtime.S,'New feature season','major','minor',
+    Math.floor(runtime.S.d/7)+9);
+  assert.equal(created.ok,true,created.error);
+  const decision=pendingDecision(runtime.S);
+  assert.equal(decision?.kind,'release-package');
+  const html=homeScreen();
+  assert.doesNotMatch(html,/Time paused|needs content in Edit package/,
+    'the persistent action-required banner already explains the handoff');
+  assert.doesNotMatch(html,/Studio running smoothly/,
+    'a paused game should not claim everything is running smoothly');
 });
