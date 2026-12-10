@@ -61,8 +61,9 @@ function bannerPlanningStatus(state) {
       reason: 'Create a new update in Live Operations → Overview before planning release banners.' };
     if (!releaseReadiness(state, plan).qaPassed) return { editable: false, minWeek: currentWeek(state),
       reason: 'Pass Release QA before planning banners for this update.' };
-    if (plan.bannerChoice !== true) return { editable: false, minWeek: currentWeek(state),
-      reason: 'Choose Yes to include banners in Release Planner after QA passes.' };
+    if (plan.bannerRequired !== true && plan.bannerChoice !== true)
+      return { editable: false, minWeek: currentWeek(state),
+        reason: 'Enable banners in this legacy release plan before scheduling.' };
     return { editable: true, minWeek: Math.max(currentWeek(state), plan.targetWeek || 0), reason: '' };
   }
   return { editable: false, minWeek: null, reason: 'Banner planning opens during post-production.' };
