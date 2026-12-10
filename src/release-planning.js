@@ -5,7 +5,7 @@ import { releaseSatisfaction } from './release-satisfaction.js';
 import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
-import { BANNER_TYPES, bannerPool, bannerState } from './banners.js';
+import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
@@ -320,10 +320,8 @@ function bannerSchedule(state, ids, offsets, week) {
   const proposals = selected.map(banner => ({ ...banner, s: week + offsets[banner.id] }));
   const all = [...(state.bans || []).filter(banner => !ids.includes(banner.id)), ...proposals];
   for (const banner of proposals) {
-    if (!positive(banner.s)) return null;
-    const end = banner.kind === 'standard' ? Infinity : banner.s + banner.w;
-    if (all.some(other => other.id !== banner.id && other.kind === banner.kind && positive(other.s) &&
-        banner.s < (other.kind === 'standard' ? Infinity : other.s + other.w) && other.s < end)) return null;
+    if (!positive(banner.s) || bannerScheduleConflicts(state, banner, banner.id, all))
+      return null;
   }
   return proposals;
 }
