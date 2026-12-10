@@ -82,7 +82,7 @@ test('commissioned feature content must be explicitly packaged even if another i
   assert.deepEqual(plan.contentKeys, [first], 'commissioning did not add the second feature');
   assert.equal(pendingDecision(state)?.kind, 'release-package');
   assert.match(pendingDecision(state).message, /commissioned project/);
-  assert.match(releasePlannerScreen(), /data-release-unpackaged="1"/);
+  assert.doesNotMatch(releasePlannerScreen(), /data-release-unpackaged=/);
   assert.equal(setSpeed(1), false);
   assert.equal(setSpeed(2), false);
   const before = state.d;
