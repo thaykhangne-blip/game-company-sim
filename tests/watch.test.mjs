@@ -96,3 +96,67 @@ test('character showcase remains optional and independent of release package',t=
   assert.match(socialScreen(),/Solara · Gameplay trailer/);
   assert.equal(validWatchState(state),true);
 });
+
+
+test('Watch uses a video-first browse layout with collapsible channel and Studio menus',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='watch';
+  const html=socialScreen();
+  assert.match(html,/data-watch-channel="true"/);
+  assert.match(html,/class="watch-topbar"/);
+  assert.match(html,/class="watch-search-form"/);
+  assert.match(html,/class="watch-left-nav"/);
+  assert.match(html,/watch-menu-group" open/);
+  assert.match(html,/Your channel/);
+  assert.match(html,/Creator Studio/);
+  assert.match(html,/Latest videos/);
+  assert.match(html,/onclick="watchNavigate\('studio'\)"/);
+});
+
+test('Watch browse, channel, player and Studio views preserve simulated video data',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='watch';
+  state.items.push({id:71,t:'5c',n:'Sakura',r:5,done:1});
+  const result=createShowcase(state,71,'Sakura Showcase',state.d);
+  assert.equal(result.ok,true);
+  state.ui.watchFilter='showcase';
+  let html=socialScreen();
+  assert.match(html,/watch-filter-chip is-active/);
+  assert.match(html,/Sakura Showcase/);
+  state.ui.watchView='channel';
+  html=socialScreen();
+  assert.match(html,/watch-channel-banner/);
+  assert.match(html,/Manage videos/);
+  state.ui.watchView='player';
+  state.ui.watchSelectedId=result.video.id;
+  html=socialScreen();
+  assert.match(html,/watch-view-page/);
+  assert.match(html,/watch-player/);
+  assert.match(html,/watch-comments/);
+  state.ui.watchView='studio';
+  state.ui.watchStudioPanel='showcase';
+  html=socialScreen();
+  assert.match(html,/Channel dashboard/);
+  assert.match(html,/watch-studio-accordion/);
+  assert.match(html,/watch-showcase-item/);
+  assert.equal(validWatchState(state),true);
+  assert.equal(save({force:true}),true);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(runtime.S.watchChannel.videos[0].title,'Sakura Showcase');
+});
+
+test('Watch still provides a direct route to mandatory livestream planning',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  state.ui.socialTab='watch';
+  let html=socialScreen();
+  assert.match(html,/data-watch-livestream-required="/);
+  assert.match(html,/Schedule premiere/);
+  state.ui.watchView='studio';
+  html=socialScreen();
+  assert.match(html,/watch-studio-accordion" open/);
+  assert.match(html,/id="watch-title"/);
+  assert.match(html,/id="watch-day"/);
+  assert.match(html,/watch-highlight/);
+  assert.equal(watchPlanningNeeded(state,plan),true);
+});
