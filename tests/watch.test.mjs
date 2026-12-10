@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gameFixture} from './helpers/game-fixture.mjs';
+import {runtime} from '../src/state.js';
+import {createUpdatePlan,releaseReadiness} from '../src/release-planning.js';
+import {pendingDecision} from '../src/pending-decision.js';
+import {validWatchState,videoForPlan,planWatchLivestream,watchPlanningNeeded,
+  premiereWindow,advanceWatch,nextWatchPremiere,acknowledgePremiere,videoMetrics,
+  premiereScenes,createShowcase} from '../src/watch-model.js';
+import {socialScreen} from '../src/social-ui.js';
+import {load,save} from '../src/storage.js';
+
+function createStreamPlan(state){
+  const result=createUpdatePlan(state,'A new era','major','minor',Math.floor(state.d/7)+9);
+  assert.equal(result.ok,true,result.error);
+  result.plan.livestream=true;
+  return result.plan;
+}
+
+test('a release livestream requires Watch planning before game time can advance', t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  assert.equal(watchPlanningNeeded(state,plan),true);
+  const decision=pendingDecision(state);
+  assert.equal(decision?.kind,'watch-livestream');
+  assert.equal(decision?.area,'watch');
+  state.ui.socialTab='watch';
+  const html=socialScreen();
+  assert.match(html,/data-watch-channel="true"/);
+  assert.match(html,/data-watch-livestream-required="/);
+  assert.match(html,/watch-tab-alert/);
+  const range=premiereWindow(state,plan);
+  assert.equal(range.release,(plan.targetWeek-1)*7);
+  assert.equal(planWatchLivestream(state,plan.id,{
+    title:'Too late',day:range.max+1,highlights:[]}).ok,false);
+  const scheduled=planWatchLivestream(state,plan.id,{
+    title:'A new era · Developer Program',day:range.release,highlights:[]});
+  assert.equal(scheduled.ok,true,scheduled.error);
+  assert.equal(watchPlanningNeeded(state,plan),false);
+  assert.notEqual(pendingDecision(state)?.kind,'watch-livestream');
+  assert.equal(validWatchState(state),true);
+  assert.equal(save({force:true}),true,'Watch plan is safe to autosave');
+  assert.equal(load(JSON.stringify(state)),true,'saved livestream restores without data repair');
+  assert.equal(videoForPlan(runtime.S,plan.id)?.title,'A new era · Developer Program');
+});
+
+test('package highlights appear first while remaining release content is mentioned',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  plan.contentKeys=['u:17','u:18','u:19'];
+  state.updates=[
+    {id:17,type:'feature',name:'Exploration expansion',done:false},
+    {id:18,type:'feature',name:'New soundtrack',done:false},
+    {id:19,type:'feature',name:'New combat system',done:false}
+  ];
+  const schedule=planWatchLivestream(state,plan.id,{
+    title:'Content showcase',day:premiereWindow(state,plan).release,
+    highlights:['u:17']});
+  assert.equal(schedule.ok,true,schedule.error);
+  const scenes=premiereScenes(state,schedule.video);
+  assert.ok(scenes.some(s=>s.title==='FEATURED HIGHLIGHT'&&s.detail==='Exploration expansion'));
+  assert.ok(scenes.some(s=>s.title==='Other update additions'&&
+    s.detail.includes('New soundtrack')&&s.detail.includes('New combat system')));
+  const duplicate=planWatchLivestream(state,plan.id,{
+    title:'Invalid',day:premiereWindow(state,plan).release,
+    highlights:['u:17','u:17']});
+  assert.equal(duplicate.ok,false);
+});
+
+test('a scheduled Watch premiere turns into a video with chat and a one-time invitation',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const range=premiereWindow(state,plan);
+  const {video}=planWatchLivestream(state,plan.id,{title:'Premiere',day:range.release,highlights:[]});
+  assert.equal(videoMetrics(state,video).views,0);
+  state.d=video.day-1;
+  assert.deepEqual(advanceWatch(state),[]);
+  state.d=video.day;
+  assert.deepEqual(advanceWatch(state).map(v=>v.id),[video.id]);
+  assert.deepEqual(advanceWatch(state),[],'a premiere is emitted only once');
+  const metrics=videoMetrics(state,video);
+  assert.ok(metrics.views>0 && metrics.likes>0 && metrics.comments.length>0);
+  assert.equal(nextWatchPremiere(state)?.id,video.id);
+  assert.equal(acknowledgePremiere(state,video.id),true);
+  assert.equal(nextWatchPremiere(state),null);
+  state.d+=4;
+  assert.ok(videoMetrics(state,video).views>=metrics.views);
+  assert.equal(validWatchState(state),true);
+});
+
+test('character showcase remains optional and independent of release package',t=>{
+  const {state}=gameFixture(t,3);
+  state.items.push({id:51,t:'5c',n:'Solara',r:5,done:1});
+  const result=createShowcase(state,51,'Solara · Gameplay trailer',state.d+7);
+  assert.equal(result.ok,true,result.error);
+  assert.match(socialScreen(),/Solara · Gameplay trailer/);
+  assert.equal(validWatchState(state),true);
+});
