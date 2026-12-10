@@ -2,6 +2,8 @@
 import { YEAR_DAYS, MONTH_DAYS } from './finance-model.js';
 
 const DAYS_PER_WEEK = 7;
+// On overlapping boundaries, show only the highest-order report.
+// Year end supersedes month end, and month end supersedes week end.
 const PERIODS = Object.freeze([
   { kind: 'week', days: DAYS_PER_WEEK, points: 7, bucketDays: 1, heading: 'Weekly sales report' },
   { kind: 'month', days: MONTH_DAYS, points: 4, bucketDays: DAYS_PER_WEEK, heading: 'Monthly sales report' },
@@ -30,7 +32,7 @@ function validSalesReportsState(state) {
       ![0, 1, 2].includes(reports.resumeSpeed) ||
       !record(reports.lastTotals) || !PERIODS.every(period =>
         reports.lastTotals[period.kind] === null || validAmount(reports.lastTotals[period.kind])) ||
-      !Array.isArray(reports.pending) || reports.pending.length > 3) return false;
+      !Array.isArray(reports.pending) || reports.pending.length > 1) return false;
   const ids = new Set();
   return reports.pending.every(item => {
     const period = PERIODS.find(period => period.kind === item?.kind);
@@ -88,12 +90,14 @@ function queueCompletedSalesReports(state) {
       !state.d || state.d % DAYS_PER_WEEK !== 0) return [];
   const reports = migrateSalesReports(state);
   if (reports.lastCapturedDay === state.d) return [];
-  const ready = PERIODS.filter(period => state.d % period.days === 0)
-    .map(period => capturePeriod(state, period, state.d));
-  reports.pending.push(...ready);
+  if (reports.pending.length) return [];
+  const period = [...PERIODS].reverse().find(period => state.d % period.days === 0);
+  if (!period) return [];
+  const item = capturePeriod(state, period, state.d);
+  reports.pending.push(item);
   reports.lastCapturedDay = state.d;
-  for (const item of ready) reports.lastTotals[item.kind] = item.total;
-  return ready;
+  reports.lastTotals[item.kind] = item.total;
+  return [item];
 }
 function rememberSalesReportSpeed(state, speed) {
   const reports = migrateSalesReports(state);
