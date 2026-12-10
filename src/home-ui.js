@@ -121,12 +121,10 @@ function homeScreen() {
   const hype=percentage(marketingHype(state));
   const satisfaction=percentage(state.sat);
   const attention=live?liveAttentionTabs(state):{};
-  const alerts=attentionItems(state,live,plan,readiness);
   const progress=hubProgress(state,live,plan,readiness);
   const activeJobs=Object.values(state.jobs||{}).filter(job=>finite(job?.need)&&
     job.need>0&&finite(job.prog)&&job.prog<job.need).length;
   const attentionTotal=Object.values(attention).reduce((sum,items)=>sum+items.length,0);
-  const mission=alerts[0], focusRoute=mission.route;
   const centralRoute=live?(plan?"selectLiveTab('releases')":'openNewLiveUpdate()'):
     "selectDevelopmentTab('overview')";
   const phase=live?'LIVE SERVICE':(['PRE-PRODUCTION','PRODUCTION','POST-PRODUCTION'][state.ph]||'DEVELOPMENT');
@@ -192,20 +190,6 @@ function homeScreen() {
       miniature.map(([icon,label,value])=>
         '<div class="studio-hub-mini-stat"><span>'+icon+' '+esc(label)+'</span><strong>'+
           esc(value)+'</strong></div>').join('')+'</div>'+
-      '<div class="studio-hub-action-strip">'+
-        '<span class="studio-hub-mission-icon" aria-hidden="true">'+mission.icon+'</span>'+
-        '<span class="studio-hub-mission-text"><b>'+esc(mission.label)+'</b><small>'+
-          esc(mission.detail)+'</small></span>'+
-        button('Take action ↗',focusRoute,'on')+
-        (alerts.length>1?'<span class="studio-hub-alert-count">+'+(alerts.length-1)+
-          ' more</span>':'')+
-      '</div>'+
-      '<div class="studio-hub-utility">'+
-        '<span>'+esc(live?'Live service management':'Game development')+
-          ' · '+activeJobs+' active projects</span>'+
-        button('Reports',"selectTab('finance')")+
-        button('Save & Settings',"selectTab('settings')")+
-      '</div>'+
     '</section></div>';
 }
 export { homeScreen };
