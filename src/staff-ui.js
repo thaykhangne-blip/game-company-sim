@@ -44,6 +44,8 @@ function roleCards(summary) {
       const impact = role.production ? count(summary.capacity[role.id], 2) + ' work points / week (base) · ' +
     count(liveUpdateRoleCapacity({ ...runtime.S, ph: 3 }, role.id), 2) + ' Live pts/week' : role.id === 'ops' ?
         count((1 - summary.effects.serverCostMultiplier) * 100, 2) + '% server-cost saving (25% cap)' :
+        role.id === 'tester' ?
+          'QA specialist · +test reliability and up to 9 release Polish points' :
         role.id === 'advisor' ? (employed ?
           'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
           ' / 5 · train for better judgement' : 'Hire to unlock design and strategy recommendations') :
@@ -66,6 +68,7 @@ function employeeContribution(employee) {
   const factor = employee.training ? .5 : 1;
   if (roleOf(employee.role)?.production) return count(4 * (1 + .15 * (employee.skill - 1)) * factor, 2) + ' work points / week (base) · Live sprints gain team synergy';
   if (employee.role === 'ops') return count(2 * employee.skill * factor, 2) + '% server-cost saving before team cap';
+  if (employee.role === 'tester') return 'QA skill ' + employee.skill + '/5 · improves test success and release polish';
   if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
     (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');
   return '+' + count(1.5 * employee.skill * factor, 2) + '% player acquisition before team cap';
