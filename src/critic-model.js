@@ -22,8 +22,13 @@ function criticReview(release, outlet) {
   const offset = hash(String(release.version) + ':' + outlet.id) % 21 - 10;
   const releaseBoost = ['feature', 'chapter', 'character'].includes(release.type) ? 3 :
     release.type === 'patch' ? 1 : 0;
-  const score = bound(Math.round(mood * .68 + 19 + releaseBoost + outlet.bias + offset -
-    (Number.isSafeInteger(release.reviewPenalty)?release.reviewPenalty:0)),18,98);
+  // A visibly unfinished release disappoints reviewers independently of
+  // the studio's overall satisfaction rating. Above-average polish helps a
+  // little, but low polish is penalized substantially more.
+  const polishImpact = Number.isFinite(release.polishScore) ?
+    Math.round((release.polishScore - 75) * (release.polishScore < 75 ? .32 : .10)) : 0;
+  const score = bound(Math.round(mood * .68 + 19 + releaseBoost + outlet.bias + offset +
+    polishImpact - (Number.isSafeInteger(release.reviewPenalty)?release.reviewPenalty:0)),18,98);
   const adjective = score >= 85 ? 'impressive' : score >= 70 ? 'rewarding' :
     score >= 55 ? 'promising' : 'uneven';
   const verdict = score >= 85 ? 'This release is a confident step forward.' :
