@@ -18,10 +18,7 @@ function bugFixingScreen(state = runtime.S) {
   const high = rows.filter(issue => ['Critical','High'].includes(issue.priority)).length;
   const colors = {Critical:'bad',High:'bad',Medium:'warning',Low:'mu'};
   return '<section class="c bug-fixing-screen" data-live-bug-fixing="true">' +
-    '<div class="workspace-header"><div><h3>Bug Fixing</h3>' +
-      '<p class="mu">' + (canShortlist ?
-        'Shortlist reported bugs, then include them in Edit package to begin repairs.' :
-        'Plan the next update before shortlisting reported bugs.') + '</p></div>' +
+    '<div class="workspace-header"><div><h3>Bug Fixing</h3></div>' +
       '<span class="research-status">' + rows.length + ' open reports' +
       (high ? ' · ' + high + ' high priority' : '') + '</span></div>' +
     '<div class="bug-fixing-flow"><span><b>1</b> Shortlist bugs</span>' +
