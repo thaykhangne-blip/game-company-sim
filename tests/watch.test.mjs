@@ -310,3 +310,24 @@ test('chat layout contains overflowing content and stacks below video on narrow 
   assert.match(css,/\.watch-chat-line span\{[^}]*min-width:0;overflow-wrap:anywhere/);
   assert.match(css,/@media\(max-width:900px\)\{\.watch-view-page\{grid-template-columns:minmax\(0,1fr\)/);
 });
+
+
+test('Watch video removes Up next and preserves premiere chat only when available',t=>{
+  const {state}=gameFixture(t,3);
+  const plan=createStreamPlan(state);
+  const result=planWatchLivestream(state,plan.id,{
+    title:'Next studio program',day:premiereWindow(state,plan).release,highlights:[]
+  });
+  assert.equal(result.ok,true,result.error);
+  state.ui.socialTab='watch';
+  state.ui.watchView='player';
+  state.ui.watchSelectedId=result.video.id;
+  let html=socialScreen();
+  assert.match(html,/watch-view-no-chat/);
+  assert.doesNotMatch(html,/Up next|watch-recommendations|More videos will appear/);
+  state.d=result.video.day+1;
+  html=socialScreen();
+  assert.doesNotMatch(html,/Up next|More videos will appear/);
+  assert.match(html,/watch-recommendations/);
+  assert.match(html,/Premiere chat replay/);
+});
