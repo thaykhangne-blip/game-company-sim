@@ -29,8 +29,8 @@ test('new major versions open direct content planning with no seven-dropdown che
   assert.equal(canCommissionForRelease(state,'improvement'),true);
   const html=releasePlannerScreen();
   assert.doesNotMatch(html,/data-major-checkpoint-plan|Plan your major update|Choose amount|Confirm plan · Start creating/);
-  assert.match(html,/data-major-requirements="true"/);
-  assert.match(html,/Major version requirements/);
+  assert.doesNotMatch(html,/data-major-requirements=|Major version requirements/,
+    'major requirements still apply but are not shown in duplicate planner panels');
   assert.match(html,/Edit package/);
   assert.equal(validReleasePlanningState(state),true);
 });
