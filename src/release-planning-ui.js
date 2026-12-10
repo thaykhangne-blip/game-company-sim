@@ -191,8 +191,6 @@ function planCard(plan) {
     '</b><span class="' + (readiness.qaPassed ? 'ok' : 'mu') + '">' +
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
-    (qa.status === 'running' ? '<p class="mu">' + work(qa.prog) + ' / ' + work(qa.need) + ' work points</p>' : '') +
-    '' +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
     (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
@@ -203,8 +201,7 @@ function planCard(plan) {
       '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
       '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
       (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
-      '</b> · ' + banners.length + ' linked banner' + (banners.length === 1 ? '' : 's') +
-      '. Create and schedule at least one banner in Banners to resume time.</p>' +
+      '</b> · ' + banners.length + ' linked</p>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'banners\')">' +
       (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button></div>') +
       (readiness.eventSchedule?.count ?
@@ -213,9 +210,7 @@ function planCard(plan) {
         (!readiness.eventsReady ? ' <span class="pending-design-mark" aria-label="Event scheduling required">!</span>' : '') +
         '</b><span class="' + (readiness.eventsReady ? 'ok' : 'bad') + '">' +
         readiness.eventSchedule.scheduled + ' / ' + readiness.eventSchedule.count + ' scheduled</span></div>' +
-        (readiness.eventsReady ? '<p class="ok">Event schedule complete.</p>' :
-          '<p class="bad">Schedule each event before release: ' +
-          readiness.eventSchedule.missing.map(event => esc(event.name)).join(', ') + '.</p>') +
+        '' +
         '<button type="button" class="bt ' + (readiness.eventsReady ? '' : 'on') +
         '" onclick="selectLiveTab(\'events\')">Open Events calendar</button></section>' : '') +
       '<div class="release-plan-actions">' +
@@ -230,7 +225,6 @@ function planCard(plan) {
       ' · Configure in Edit package</span></div>') + '</div>' +
       (stream.enabled && state.cash < stream.cost ?
         '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
-      (scheduled && plan.autoPublish === true ? '<p class="ok">Auto-release · Week ' + plan.targetWeek + '</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :
       // Do not ask for a date again in pre-QA for already scheduled updates.
@@ -246,7 +240,6 @@ function planCard(plan) {
     '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
     (canPublish ? '' : ' disabled') + '>Publish release</button>' +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
-    (!readiness.ready && readiness.reason ? '<p class="mu release-plan-message">' + esc(readiness.reason) + '</p>' : '') +
     '</article>';
 }
 
