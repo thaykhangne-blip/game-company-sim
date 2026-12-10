@@ -10,7 +10,7 @@ import { pendingDecision } from '../src/pending-decision.js';
 import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   validReleasePlanningState, releaseDeadlineDecision, acknowledgeReleaseDelay,
   toggleReleaseBugFix, completeReleaseContent, startReleaseQA, completeReleaseQA,
-  setReleaseBannerChoice, publishReleasePlan } from '../src/release-planning.js';
+  setReleaseBannerChoice, publishReleasePlan, releaseReadiness } from '../src/release-planning.js';
 import { gameWeek, recommendedUpdateWeeks, assessUpdateDeadline, releasePolish, polishSalesEffect } from '../src/update-timing.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { load } from '../src/storage.js';
@@ -198,6 +198,7 @@ test('an acknowledged delay publishes automatically only on the extended release
   assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
   assert.equal(completeReleaseQA(state,plan.id).ok,true);
   assert.ok(gameWeek(state)<revised,'release date has not yet arrived');
+  assert.equal(releaseReadiness(state,plan).due,false,'early QA does not change due date');
   assert.equal(processScheduledReleases(state).length,0,'passing QA early cannot pull the release forward');
   assert.equal(plan.status,'ready');
   assert.equal(publishReleasePlan(state,plan.id).ok,false,'manual release is always blocked after a delay');
@@ -210,6 +211,7 @@ test('an acknowledged delay publishes automatically only on the extended release
   assert.match(html,new RegExp('Auto-release · Week '+revised));
   assert.doesNotMatch(html,/onclick="publishReleasePlanNow\(/);
   jumpTo(state,revised);
+  assert.equal(releaseReadiness(state,plan).due,true,'due date is revised week');
   assert.equal(processScheduledReleases(state).length,1,'automatically publish on revised week');
   assert.equal(plan.status,'published');
   assert.equal(plan.publishedWeek,revised);
