@@ -208,7 +208,7 @@ test('an acknowledged delay publishes automatically only on the extended release
     'revised release date cannot be shortened through package edits');
   const html=releasePlannerScreen();
   assert.match(html,new RegExp('Auto-release · Week '+revised));
-  assert.doesNotMatch(html,new RegExp('onclick="publishReleasePlanNow\\('+plan.id+'\\)"'));
+  assert.doesNotMatch(html,/onclick="publishReleasePlanNow\(/);
   jumpTo(state,revised);
   assert.equal(processScheduledReleases(state).length,1,'automatically publish on revised week');
   assert.equal(plan.status,'published');
