@@ -250,6 +250,13 @@ function storedValidationError(text) {
     (error?.name || 'Error') + ': ' + (error?.message || String(error)); }
 }
 function validStoredText(text) { return storedValidationError(text) === null; }
+function pauseForInvalidAutosave(error) {
+  runtime.saveValidationError = error;
+  // Do not let the simulation advance weeks of unsaved progress.
+  runtime.speed = 0;
+  if (runtime.timer != null) clearInterval(runtime.timer);
+  runtime.timer = null;
+}
 function queueIndexedDBSave(options = {}, reset = false) {
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options.force !== true && !reset) ||
       (runtime.saveProtection && !options.replace && !reset)) return null;
@@ -263,9 +270,9 @@ function queueIndexedDBSave(options = {}, reset = false) {
     // The browser has not failed and no stored data was found unreadable.
     // Keep the last good snapshot and retry on the next valid update instead
     // of entering the destructive-looking Save recovery flow.
-    runtime.saveValidationError = { operation:'Validate pending IndexedDB autosave',
+    pauseForInvalidAutosave({ operation:'Validate pending IndexedDB autosave',
       name:error?.name || 'Error', message:error?.message || String(error),
-      stack:typeof error?.stack === 'string' ? error.stack.slice(0,8000) : '' };
+      stack:typeof error?.stack === 'string' ? error.stack.slice(0,8000) : '' });
     return null;
   }
   if (!reset && !options.replace && runtime.lastQueuedSave === json &&
@@ -322,8 +329,8 @@ function save(options = {}) {
     if (typeof json !== 'string') throw new TypeError('Game state did not serialize to a JSON string.');
     const invalid = storedValidationError(json);
     if (invalid) {
-      runtime.saveValidationError = { operation:'Validate pending localStorage autosave',
-        name:'SaveValidationError', message:invalid, stack:'' };
+      pauseForInvalidAutosave({ operation:'Validate pending localStorage autosave',
+        name:'SaveValidationError', message:invalid, stack:'' });
       return false;
     }
     runtime.saveValidationError = null;
