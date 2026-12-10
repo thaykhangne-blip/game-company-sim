@@ -44,6 +44,7 @@ const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
 const bannerChoiceOf = plan => plan?.updateKind === 'hotfix' ? false :
+  plan?.bannerRequired === true ? true :
   plan?.bannerChoice === null ? null :
   typeof plan?.bannerChoice === 'boolean' ? plan.bannerChoice :
   plan ? (plan.bannerIds || []).length > 0 : null;
@@ -381,7 +382,10 @@ function saveReleasePlan(state, input, editId) {
   const requestedStream = input.livestream === undefined ? plan?.livestream === true : input.livestream;
   // Legacy release plans opt out unless the player explicitly reschedules them.
   const requestedAuto = input.autoPublish === undefined ? plan?.autoPublish === true : input.autoPublish;
-  const requestedChoice = input.bannerChoice === undefined ? bannerChoiceOf(plan) : input.bannerChoice;
+  const requestedChoice = plan?.bannerRequired === true ? true :
+    input.bannerChoice === undefined ? bannerChoiceOf(plan) : input.bannerChoice;
+  if (plan?.bannerRequired === true && input.bannerChoice === false)
+    return fail('A banner is required for this release. Complete the lineup in Banners.');
   if(updateKind==='hotfix'&&(requestedChoice===true||requestedStream))
     return fail('Minor updates can only contain fixes.');
   if (!(requestedWeek === null || positive(requestedWeek)) ||
@@ -414,7 +418,7 @@ function saveReleasePlan(state, input, editId) {
   // A livestream is part of the package and survives content edits.
   const livestream = requestedStream;
   const autoPublish = changedScope && !plan?.minimumReleaseWeek ? false : requestedAuto;
-  const bannerChoice = changedScope ? null : requestedChoice;
+  const bannerChoice = plan?.bannerRequired === true ? true : changedScope ? null : requestedChoice;
   if (bannerChoice !== true && ids.length)
     return fail('Choose Yes for release banners before attaching a lineup.');
 
@@ -501,7 +505,11 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
     updateKind, ...(updateKind === 'major' ? { versionBump } : {}),
     targetWeek, ...(targetWeek !== null ? { autoPublish: true } : {}) });
   // New releases require a campaign, but existing saves are grandfathered.
-  if (result.ok) result.plan.marketingRequired = true;
+  if (result.ok) {
+    result.plan.marketingRequired = true;
+    result.plan.bannerRequired = updateKind !== 'hotfix';
+    if (result.plan.bannerRequired) result.plan.bannerChoice = true;
+  }
   if (result.ok && isMajorSeries(result.plan)) {
     result.plan.planningRequired = true;
     result.plan.majorCheckpointPlan = { confirmed: false, targets: {} };
@@ -547,7 +555,8 @@ function confirmMajorCheckpointPlan(state,id) {
 function setReleaseBannerChoice(state, id, includeBanners) {
   const plan = planOf(state, id);
   if (!plan || !activePlan(plan) || typeof includeBanners !== 'boolean' ||
-      plan.updateKind==='hotfix'&&includeBanners)
+      plan.updateKind==='hotfix'&&includeBanners ||
+      plan.bannerRequired === true && !includeBanners)
     return fail('Choose an active release and Yes or No for banners.');
   if (!releaseReadiness(state, plan).qaPassed) return fail('Pass release QA before choosing banners.');
   return saveReleasePlan(state, { name: plan.name, notes: plan.notes,
@@ -935,6 +944,7 @@ function validReleasePlanningState(state) {
           !qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality })) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
     if (plan.marketingRequired !== undefined && typeof plan.marketingRequired !== 'boolean') return false;
+    if (plan.bannerRequired !== undefined && typeof plan.bannerRequired !== 'boolean') return false;
     if (plan.createdWeek !== undefined && (!positive(plan.createdWeek) ||
         plan.createdWeek !== Math.floor(plan.createdDay / 7) + 1)) return false;
     if (plan.minimumReleaseWeek !== undefined && (!positive(plan.minimumReleaseWeek) ||
