@@ -151,7 +151,7 @@ test('Watch still provides a direct route to mandatory livestream planning',t=>{
   state.ui.socialTab='watch';
   let html=socialScreen();
   assert.match(html,/data-watch-livestream-required="/);
-  assert.match(html,/Schedule premiere/);
+  assert.doesNotMatch(html,/Game paused ·|Action required · Game paused/);
   state.ui.watchView='studio';
   html=socialScreen();
   assert.match(html,/watch-studio-accordion" open/);
@@ -159,4 +159,37 @@ test('Watch still provides a direct route to mandatory livestream planning',t=>{
   assert.match(html,/id="watch-day"/);
   assert.match(html,/watch-highlight/);
   assert.equal(watchPlanningNeeded(state,plan),true);
+});
+
+
+test('Watch planning keeps a single global pause message and highlights the correct sidebar item', t=>{
+  const {state}=gameFixture(t,3);
+  createStreamPlan(state);
+  state.ui.socialTab='watch';
+  state.ui.watchView='studio';
+  state.ui.watchStudioPanel='livestream';
+  let html=socialScreen();
+  assert.doesNotMatch(html,/watch-studio-alert|TIME PAUSED|ACTION REQUIRED|Required to resume time/);
+  assert.match(html,/class="watch-nav-link is-active" aria-current="page" onclick="openWatchPlanner\('livestream'\)"/);
+  assert.doesNotMatch(html,/class="watch-nav-link is-active"[^>]*onclick="watchNavigate\('studio'\)"/);
+  assert.equal((html.match(/data-watch-livestream-required=/g)||[]).length,1);
+  state.ui.watchStudioPanel='showcase';
+  html=socialScreen();
+  assert.match(html,/class="watch-nav-link is-active" aria-current="page" onclick="openWatchPlanner\('showcase'\)"/);
+  assert.doesNotMatch(html,/class="watch-nav-link is-active"[^>]*onclick="openWatchPlanner\('livestream'\)"/);
+  state.ui.watchStudioPanel=null;
+  html=socialScreen();
+  assert.match(html,/class="watch-nav-link is-active"[^>]*onclick="watchNavigate\('studio'\)"/);
+});
+
+
+test('Watch uses matching Operations SVG chevrons for channel and planning dropdowns',t=>{
+  const {state}=gameFixture(t,3);
+  state.ui.socialTab='watch';
+  state.ui.watchView='studio';
+  const html=socialScreen();
+  assert.equal((html.match(/class="watch-chevron" width="14" height="14" viewBox="0 0 16 16"/g)||[]).length,2);
+  assert.equal((html.match(/class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16"/g)||[]).length,2);
+  assert.equal((html.match(/<path d="M4 6l4 4 4-4"\/>/g)||[]).length,4);
+  assert.match(html, /<\/svg><\/summary><div class="watch-accordion-body">/);
 });

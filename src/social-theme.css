@@ -565,8 +565,8 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-rail-divider{height:1px;background:#303030;margin:11px 0}
 .watch-menu-group>summary{list-style:none;font-weight:730;gap:16px}
 .watch-menu-group>summary::-webkit-details-marker{display:none}
-.watch-chevron{margin-left:auto;font-size:18px;color:#aaa;transition:transform .2s}
-.watch-menu-group:not([open]) .watch-chevron{transform:rotate(-90deg)}
+.watch-chevron{display:block;width:14px;height:14px;flex:0 0 14px;margin-left:auto;color:#aaa;pointer-events:none;transform-origin:center;transition:transform .18s ease}
+.watch-menu-group[open]>summary .watch-chevron{transform:rotate(180deg)}
 .watch-menu-children{margin:3px 0 0 8px;display:grid;gap:2px}
 .watch-menu-children .watch-nav-link{padding-left:16px;font-size:12px}
 .watch-menu-foot{font-size:10px;line-height:1.8;color:#777;padding:2px 9px}
@@ -629,8 +629,8 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-studio-accordion>summary::-webkit-details-marker{display:none}
 .watch-studio-accordion>summary>span{font-size:25px;width:28px;text-align:center}
 .watch-studio-accordion>summary>div{flex:1;min-width:0}.watch-studio-accordion>summary b{font-size:14px}.watch-studio-accordion>summary small{display:block;font-size:11px;color:#aaa;margin-top:4px}
-.watch-studio-accordion>summary i{font-size:20px;color:#aaa;font-style:normal;transition:transform .2s}
-.watch-studio-accordion:not([open])>summary i{transform:rotate(-90deg)}
+.watch-accordion-chevron{display:block;width:14px;height:14px;flex:0 0 14px;color:#aaa;pointer-events:none;transform-origin:center;transition:transform .18s ease}
+.watch-studio-accordion[open]>summary .watch-accordion-chevron{transform:rotate(180deg)}
 .watch-accordion-body{border-top:1px solid #343434;padding:16px}
 .watch-accordion-body .watch-planner,.watch-accordion-body .watch-showcase-planner{display:grid;gap:12px;padding:0;background:transparent;border:0}
 .watch-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.watch-header h3{margin:5px 0;font-size:15px;color:#eee}.watch-header p{font-size:12px;margin:4px 0;color:#bbb}

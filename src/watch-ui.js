@@ -34,9 +34,8 @@ function watchPlanner(state,plan){
   const range=premiereWindow(state,plan),contents=packageContents(state,plan);
   const choices=Array.from({length:Math.min(15,range.max-range.min+1)},(_,i)=>range.min+i);
   return '<section class="watch-planner" data-watch-livestream-required="'+plan.id+'">'+
-    '<div class="watch-header"><div><span class="home-kicker">ACTION REQUIRED</span><h3>📡 Plan your developer livestream</h3>'+
-    '<p class="mu">Release '+esc(plan.name)+' · Highlight up to four packaged additions; all others will be mentioned.</p></div>'+
-    '<span class="watch-required">! TIME PAUSED</span></div>'+
+    '<div class="watch-header"><div><p class="mu">Release '+esc(plan.name)+
+    ' · Choose up to four highlights; other additions will still be mentioned.</p></div></div>'+
     '<div class="watch-fields"><label>Video title<input id="watch-title" maxlength="90" value="'+
     esc((state.g?.n||'Game')+' | '+plan.name+' Developer Program')+'"></label>'+
     '<label>Premiere date<select id="watch-day">'+
@@ -46,7 +45,7 @@ function watchPlanner(state,plan){
     (contents.length?contents.map((entry,i)=>'<label><input type="checkbox" class="watch-highlight" value="'+
       esc(entry.key)+'"'+(i===0?' checked':'')+'><span>'+esc(entry.name)+'</span></label>').join(''):
       '<p class="mu">No packaged content yet. Add release content in Edit package to select highlights.</p>')+
-    '</div><div class="watch-planner-foot"><small>Scheduled within 7 days of release · Optional highlights</small>'+
+    '</div><div class="watch-planner-foot">'+
     '<button class="bt on" onclick="saveWatchLivestream('+plan.id+')">Schedule premiere</button></div>'+
     '<p id="watch-form-error" class="bad" role="alert"></p></section>';
 }
@@ -101,7 +100,8 @@ const WATCH_FILTERS=[['all','All'],['showcase','Showcases'],['livestream','Lives
 function watchUi(state){return state.ui&&typeof state.ui==='object'?state.ui:{};}
 function watchNavigate(view){
   if(!WATCH_VIEWS.includes(view))return false;
-  runtime.S.ui={...watchUi(runtime.S),watchView:view};
+  runtime.S.ui={...watchUi(runtime.S),watchView:view,
+    ...(view==='studio'?{watchStudioPanel:null}:{})};
   R();return true;
 }
 function toggleWatchSidebar(){
@@ -137,14 +137,14 @@ function watchNavLink(view,symbol,label,active){
     '</span><span class="watch-nav-label">'+esc(label)+'</span></button>';
 }
 function watchRail(view,attention){
-  const isChannel=['channel','videos','live','upcoming'].includes(view);
   const ui=watchUi(runtime.S);
+  const planner=view==='studio'&&['livestream','showcase'].includes(ui.watchStudioPanel)?ui.watchStudioPanel:null;
   return '<aside class="watch-left-nav" aria-label="Watch menu">'+
     watchNavLink('home','⌂','Home',view==='home')+
     watchNavLink('history','◷','History',view==='history')+
     '<div class="watch-rail-divider"></div>'+
     '<details class="watch-menu-group"'+(ui.watchChannelOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'channel\')"><span class="watch-nav-symbol">▣</span>'+
-    '<span class="watch-nav-label">Your channel</span><span class="watch-chevron">⌄</span></summary>'+
+    '<span class="watch-nav-label">Your channel</span><svg class="watch-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>'+
     '<div class="watch-menu-children">'+
     watchNavLink('channel','⌂','Channel home',view==='channel')+
     watchNavLink('videos','▤','Videos',view==='videos')+
@@ -154,15 +154,19 @@ function watchRail(view,attention){
     '<details class="watch-menu-group"'+(ui.watchStudioOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'studio\')"><span class="watch-nav-symbol">✎</span>'+
     '<span class="watch-nav-label">Creator Studio</span>'+
     (attention?'<span class="watch-tab-alert" aria-label="Livestream planning required">!</span>':'')+
-    '<span class="watch-chevron">⌄</span></summary><div class="watch-menu-children">'+
-    watchNavLink('studio','▦','Dashboard',view==='studio')+
-    '<button type="button" class="watch-nav-link" onclick="openWatchPlanner(\'livestream\')">'+
+    '<svg class="watch-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary><div class="watch-menu-children">'+
+    watchNavLink('studio','▦','Dashboard',view==='studio'&&!planner)+
+    '<button type="button" class="watch-nav-link'+(planner==='livestream'?' is-active':'')+
+    '"'+(planner==='livestream'?' aria-current="page"':'')+
+    ' onclick="openWatchPlanner(\'livestream\')">'+
     '<span class="watch-nav-symbol">◉</span><span class="watch-nav-label">Plan livestream</span>'+
     (attention?'<span class="watch-menu-alert">!</span>':'')+'</button>'+
-    '<button type="button" class="watch-nav-link" onclick="openWatchPlanner(\'showcase\')">'+
+    '<button type="button" class="watch-nav-link'+(planner==='showcase'?' is-active':'')+
+    '"'+(planner==='showcase'?' aria-current="page"':'')+
+    ' onclick="openWatchPlanner(\'showcase\')">'+
     '<span class="watch-nav-symbol">＋</span><span class="watch-nav-label">Create showcase</span></button>'+
     '</div></details><div class="watch-rail-divider"></div>'+
-    '<p class="watch-menu-foot">Watch · fictional platform<br>All content and chat are simulated.</p></aside>';
+    '<p class="watch-menu-foot">Simulated video platform</p></aside>';
 }
 function watchTopbar(state){
   const query=String(watchUi(state).watchSearch||'').slice(0,70);
@@ -220,10 +224,7 @@ function watchGrid(state,view){
 function watchHome(state,plan){
   const needs=plan&&watchPlanningNeeded(state,plan),filter=watchUi(state).watchFilter||'all';
   return '<div class="watch-feed">'+
-    (needs?'<div class="watch-attention" data-watch-livestream-required="'+plan.id+'"><div>'+
-      '<b>Action required · Game paused</b><p>Schedule the developer livestream for '+
-      esc(plan.name)+' to resume time.</p></div>'+
-      '<button type="button" class="watch-primary" onclick="openWatchPlanner(\'livestream\')">Schedule premiere</button></div>':'')+
+    (needs?'<span class="watch-sr" data-watch-livestream-required="'+plan.id+'">Livestream planning available in Creator Studio</span>':'')+
     '<div class="watch-filter-chips" role="group" aria-label="Filter channel videos">'+
     WATCH_FILTERS.map(([key,label])=>'<button type="button" class="watch-filter-chip'+
       (filter===key?' is-active':'')+'" aria-pressed="'+(filter===key)+
@@ -255,7 +256,7 @@ function watchStudio(state,plan){
   const likes=list.reduce((sum,v)=>sum+videoMetrics(state,v).likes,0);
   return '<div class="watch-studio-page">'+
     '<div class="watch-studio-heading"><div><span class="watch-eyebrow">CREATOR STUDIO</span>'+
-    '<h1>Channel dashboard</h1><p>Plan premieres, manage content and follow your channel.</p></div>'+
+    '<h1>Channel dashboard</h1></div>'+
     '<button type="button" class="watch-secondary" onclick="watchNavigate(\'channel\')">View channel ↗</button></div>'+
     '<div class="watch-studio-stats">'+
     '<div><small>Total views</small><strong>'+n(plays)+'</strong></div>'+
@@ -264,19 +265,16 @@ function watchStudio(state,plan){
     list.filter(v=>videoStatus(state,v)!=='scheduled').length+'</strong></div>'+
     '<div><small>Scheduled premieres</small><strong>'+
     list.filter(v=>videoStatus(state,v)==='scheduled').length+'</strong></div></div>'+
-    (required?'<p class="watch-studio-alert">! Game paused · Livestream scheduling is required.</p>':'')+
     '<section class="watch-studio-section"><h2>Create & plan</h2>'+
-    '<details class="watch-studio-accordion"'+(required||watchUi(state).watchStudioPanel==='livestream'?' open':'')+'>'+
-    '<summary><span>◉</span><div><b>Developer livestream</b><small>'+
-    (required?'Required to resume time':'Plan your next developer program')+
-    '</small></div><i>⌄</i></summary><div class="watch-accordion-body">'+
+    '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='livestream'||required&&!watchUi(state).watchStudioPanel?' open':'')+'>'+
+    '<summary><span>◉</span><div><b>Developer livestream</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary><div class="watch-accordion-body">'+
     (watchPlanner(state,plan)||(scheduled?'<div class="watch-studio-scheduled"><b>Premiere scheduled</b><p class="watch-note">'+
       esc(scheduled.title)+' · '+esc(fmtDay(scheduled.day))+'</p>'+
       '<button type="button" class="watch-secondary" onclick="selectWatchVideo('+scheduled.id+')">View premiere</button></div>':
       '<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>'))+
     '</div></details>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='showcase'?' open':'')+'>'+
-    '<summary><span>✦</span><div><b>Character & weapon showcase</b><small>Create a gameplay video</small></div><i>⌄</i></summary>'+
+    '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>'+
     '<div class="watch-accordion-body">'+
     (showcasePlanner(state)||'<p class="watch-note">Finish a character or weapon in Development or Live Operations to unlock showcases.</p>')+
     '</div></details></section>'+
