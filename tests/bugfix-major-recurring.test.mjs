@@ -38,7 +38,8 @@ test('bug reports are automatically ranked and remain hidden until discovered', 
   state.ui.liveTab='bugfix';
   assert.match(liveScreen(),/data-live-bug-fixing="true"/);
   assert.match(liveScreen(),/Shortlist/);
-  assert.match(liveScreen(),/Plan the next update before shortlisting/);
+  assert.doesNotMatch(liveScreen(),/Plan the next update before shortlisting/,
+    'disabled Shortlist control communicates the prerequisite without duplicate copy');
   assert.match(liveScreen(),/disabled title="Plan the next update first"/);
   assert.doesNotMatch(liveScreen(),/Connection failures/,'unconfirmed reports are hidden');
   assert.ok(listed.find(issue=>issue.id===3).observed===false,
