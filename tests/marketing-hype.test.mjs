@@ -16,7 +16,7 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
-import { load, save } from '../src/storage.js';
+import { load, save, describeInvalidGameState } from '../src/storage.js';
 import { live, week } from '../src/simulation.js';
 
 test('starting a live release marketing campaign is save-safe at advanced game days', t => {
@@ -50,10 +50,13 @@ test('bad transient memory cannot overwrite a valid browser save or trigger reco
   state.marketingActivities={version:1,nextId:1,lastDay:state.d,history:[
     {id:1,type:'dev-diary',day:state.d,endDay:state.d+999,
       phase:3,cost:5000,gain:8,delivered:0}]};
+  runtime.speed=1;
   assert.equal(save({force:true}),false);
+  assert.equal(runtime.speed,0,'prevent further unsaved simulation time');
   assert.equal(stored.get('gachaTycoon080'),previous);
   assert.equal(runtime.saveProtection,null,'only persisted storage failures start Save recovery');
-  assert.match(runtime.saveValidationError?.message||'',/validation/);
+  assert.match(runtime.saveValidationError?.message||'',/Marketing Campaigns/);
+  assert.match(describeInvalidGameState(state),/Marketing Campaigns/);
   state.marketingActivities=initialMarketingActivities();
   assert.equal(save({force:true}),true,'a corrected state can retry autosave');
   assert.equal(runtime.saveValidationError,null);
