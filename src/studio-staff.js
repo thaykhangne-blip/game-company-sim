@@ -3,7 +3,9 @@ import { recordFinance } from './finance-model.js';
 const STAFF_ROLES = [
   { id: 'des', name: 'Designer', production: true, description: 'Develops gameplay, stories and roster concepts.' },
   { id: 'art', name: 'Artist', production: true, description: 'Produces visual assets, animation, audio and roster presentation.' },
-  { id: 'eng', name: 'Engineer', production: true, description: 'Implements systems and completes production and release testing.' },
+  { id: 'eng', name: 'Engineer', production: true, description: 'Implements game systems and production pipelines.' },
+  { id: 'tester', name: 'Tester', production: false,
+    description: 'Dedicated QA specialist. Higher tester skill improves release polish and test reliability.' },
   { id: 'cm', name: 'Community manager', production: true, description: 'Develops community support, communications and issue triage.' },
   { id: 'ops', name: 'Operations engineer', production: false,
     description: 'Reduces live server costs by 2% per skill point, up to a 25% total saving.' },
@@ -344,7 +346,7 @@ function effectsFor(staff) {
     sum + employee.skill * (activeTraining(employee) ? .5 : 1), 0);
   return { serverCostMultiplier: rounded(1 - Math.min(.25, .02 * skills('ops'))),
     marketingMultiplier: rounded(1 + Math.min(.3, .015 * skills('marketing'))),
-    qualityBonus: 3 * staff.facilities.qa,
+    qualityBonus: 3 * staff.facilities.qa + Math.min(6, skills('tester') * .65),
     facilityUpkeep: FACILITIES.reduce((sum, facility) => sum + facility.upkeepPerLevel * staff.facilities[facility.id], 0) };
 }
 
