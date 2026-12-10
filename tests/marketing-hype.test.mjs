@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { migrateStaffState } from '../src/studio-staff.js';
 import { runtime } from '../src/state.js';
 import { DEVELOPMENT_TABS, selectDevelopmentTab, selectLiveTab } from '../src/navigation.js';
 import { developmentScreen } from '../src/ui.js';
@@ -61,6 +62,9 @@ test('bad transient memory cannot overwrite a valid browser save or trigger reco
 test('week 86 marketing progression does not invalidate an autosave', t => {
   const {state}=gameFixture(t,3);
   state.d=595; // User-reported failure point: Year 2, Week 86.
+  state.lastProcessedWeek=85;
+  migrateStaffState(state);
+  state.staff.lastWeek=85; // Only the current week should be processed.
   const planned=createUpdatePlan(state,'Midgame content','major','minor',95);
   assert.equal(planned.ok,true,planned.error);
   const started=startMarketingActivity(state,'dev-diary');
