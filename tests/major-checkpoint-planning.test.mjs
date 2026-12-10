@@ -2,172 +2,95 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { setSpeed, commissionUpdate } from '../src/simulation.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
-import { liveScreen } from '../src/live-ui.js';
-import { featureCards } from '../src/updates-ui.js';
+import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { load } from '../src/storage.js';
-import { beginEndgameRotation } from '../src/live-endgame.js';
-import { quoteLiveShopPack } from '../src/live-shop-packs.js';
-import { quotePromotion } from '../src/live-promotions.js';
-import { releasePolish } from '../src/update-timing.js';
-import { REQUIREMENTS,checkpointReady,checkpointPlanningStatus,
-  checkpointPlanValid,majorScopeStatus } from '../src/release-scope.js';
-import { createUpdatePlan,canCommissionForRelease,releaseReadiness,
-  saveReleasePlan,validReleasePlanningState,setMajorCheckpointTarget,
-  confirmMajorCheckpointPlan } from '../src/release-planning.js';
-import { setMajorCheckpointChoice,approveMajorCheckpointPlan,
-  releasePlannerScreen,openReleasePlanEditor } from '../src/release-planning-ui.js';
+import { REQUIREMENTS, checkpointReady, checkpointPlanValid,
+  majorScopeStatus } from '../src/release-scope.js';
+import { createUpdatePlan, canCommissionForRelease, releaseReadiness,
+  saveReleasePlan, startReleaseQA, validReleasePlanningState } from '../src/release-planning.js';
 
-const major = state => {
-  const result=createUpdatePlan(state,'Next era','major','major',Math.floor(state.d/7)+8);
+function major(state) {
+  const result = createUpdatePlan(state,'New expansion','major','major',Math.floor(state.d/7)+9);
   assert.equal(result.ok,true,result.error);
   return result.plan;
-};
-const approveMinimums=(state,plan)=>{
-  for(const rule of REQUIREMENTS)
-    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
-  const result=confirmMajorCheckpointPlan(state,plan.id);
-  assert.equal(result.ok,true,result.error);
-};
+}
 
-test('new x.0 versions pause the clock at planning, flag Release Planner, and lock commission and package APIs', t => {
-  const {state}=gameFixture(t,3);
-  state.research.unlocked['feature-lab']=true;
-  const plan=major(state);
-  assert.equal(plan.planningRequired,true);
-  assert.equal(checkpointReady(plan),false);
-  assert.equal(checkpointPlanningStatus(plan).progress,0);
-  assert.equal(pendingDecision(state)?.kind,'major-planning');
-  assert.equal(pendingDecision(state)?.area,'releases');
-  assert.match(pendingDecision(state).message,/in Release Planner to start work/);
-  assert.equal(setSpeed(1),false);
-  assert.equal(setSpeed(2),false);
-  assert.equal(canCommissionForRelease(state,'feature'),false);
-  assert.equal(canCommissionForRelease(state,'roster'),false);
-  assert.equal(canCommissionForRelease(state,'improvement'),false);
-  assert.equal(commissionUpdate('feature','map-expansion'),false);
-  assert.equal(state.updates?.length||0,0);
-  assert.equal(openReleasePlanEditor(plan.id),false);
-  assert.match(featureCards(),/Approve checkpoints in Release Planner/);
-  assert.match(liveAttentionTabs(state).releases.join(' '),/seven major-version checkpoints/);
-  assert.match(liveScreen(),/Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
-  const card=releasePlannerScreen();
-  assert.match(card,/data-major-checkpoint-plan="1"/);
-  assert.match(card,/data-checkpoint-phase="planning"/);
-  assert.match(card,/0\/7 chosen/);
-  assert.match(card,/Confirm plan · Start creating<\/button>/);
-  assert.match(card,/disabled>Confirm plan/);
-  assert.match(card,/onclick="openReleasePlanEditor\(1\)" disabled/);
-  state.updates=[{id:1,type:'feature',name:'Unauthorized scope',done:false}];
-  state.jobs['u:1']={need:12,prog:0,roles:['eng'],releaseManaged:true};
-  const snapshot=JSON.stringify(plan);
-  const bypass=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:['u:1']},plan.id);
-  assert.equal(bypass.ok,false);
-  assert.match(bypass.error,/checkpoint/i);
-  assert.equal(JSON.stringify(plan),snapshot,'invalid actions must not mutate the plan');
-  assert.match(quotePromotion(state,{planId:plan.id,presetId:'community',level:0}).error,/checkpoint/i);
-  assert.match(quoteLiveShopPack(state,{name:'Fake bundle'}).error,/checkpoint/i);
-  state.research.unlocked['endgame-operations']=true;
-  assert.match(beginEndgameRotation(state).error,/checkpoint/i);
-  assert.equal(validReleasePlanningState(state),true);
-});
-
-test('all seven quantities must be deliberately planned; approved goals become immutable required release targets',t=>{
-  const {state}=gameFixture(t,3);
-  const plan=major(state);
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'features',4).ok,false,'below minimum');
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'flagshipEvents',2).ok,false,'only one flagship is allowed');
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'unknown',3).ok,false);
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'limitedCharacters',2.5).ok,false);
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'features',7).ok,true);
-  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,false,'other six categories still missing');
-  assert.equal(checkpointPlanningStatus(plan).progress,1);
-  for(const rule of REQUIREMENTS.filter(rule=>rule.key!=='features'))
-    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
-  assert.equal(checkpointPlanningStatus(plan).progress,7);
-  const draft=releasePlannerScreen();
-  assert.match(draft,/7\/7 chosen/);
-  assert.doesNotMatch(draft,/disabled>Confirm plan/);
-  assert.equal(approveMajorCheckpointPlan(plan.id),true);
-  assert.equal(plan.majorCheckpointPlan.confirmed,true);
-  assert.equal(plan.majorCheckpointPlan.targets.features,7);
-  assert.equal(plan.majorCheckpointPlan.confirmedDay,state.d);
+test('new major versions open direct content planning with no seven-dropdown checkpoint panel', t => {
+  const {state} = gameFixture(t,3);
+  const plan = major(state);
+  assert.equal(plan.planningRequired,undefined);
+  assert.equal(plan.majorCheckpointPlan,undefined);
   assert.equal(checkpointReady(plan),true);
-  assert.equal(checkpointPlanValid(plan,state.d),true);
-  assert.notEqual(pendingDecision(state)?.kind,'major-planning');
+  assert.equal(pendingDecision(state)?.kind,'release-package');
   assert.equal(canCommissionForRelease(state,'feature'),true);
-  assert.equal(setMajorCheckpointTarget(state,plan.id,'features',6).ok,false,'confirmed scope locks');
-  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,false,'no repeat approval');
-  const started=releasePlannerScreen();
-  assert.match(started,/data-checkpoint-phase="production"/);
-  assert.match(started,/7 chosen/);
-  assert.match(started,/Ready to create/);
-  assert.doesNotMatch(started,/disabled>Confirm plan/);
-  state.updates=Array.from({length:6},(_,i)=>({id:i+1,type:'feature',name:'Feature '+(i+1)}));
-  const scoped=majorScopeStatus(state,plan,state.updates.map(update=>'u:'+update.id));
-  assert.equal(scoped.requirements.find(rule=>rule.key==='features').minimum,7);
-  assert.equal(scoped.requirements.find(rule=>rule.key==='features').count,6);
-  assert.equal(scoped.requirements.find(rule=>rule.key==='features').remaining,1);
+  assert.equal(canCommissionForRelease(state,'roster'),true);
+  assert.equal(canCommissionForRelease(state,'improvement'),true);
+  const html=releasePlannerScreen();
+  assert.doesNotMatch(html,/data-major-checkpoint-plan|Plan your major update|Choose amount|Confirm plan · Start creating/);
+  assert.match(html,/data-major-requirements="true"/);
+  assert.match(html,/Major version requirements/);
+  assert.match(html,/Edit package/);
+  assert.equal(validReleasePlanningState(state),true);
+});
+
+test('major release production can proceed with a partial package; QA still checks every minimum', t => {
+  const {state} = gameFixture(t,3);
+  const plan=major(state);
+  state.updates=[{id:1,type:'feature',name:'First expansion feature',done:false}];
+  state.jobs['u:1']={need:100,prog:5,roles:['eng'],lb:'First expansion feature',releaseManaged:true};
+  const selected=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:['u:1']},plan.id);
+  assert.equal(selected.ok,true,selected.error);
   assert.equal(releaseReadiness(state,plan).planningReady,true);
-  assert.equal(validReleasePlanningState(state),true);
-  assert.equal(load(JSON.stringify(state)),true,'approved checkpoint blueprint persists through save/load');
-  assert.deepEqual(runtime.S.releasePlans[0].majorCheckpointPlan,plan.majorCheckpointPlan);
+  assert.equal(releaseReadiness(state,plan).scopeReady,false);
+  assert.notEqual(pendingDecision(state)?.kind,'major-package',
+    'missing uncommissioned category minimums must not freeze active production');
+  assert.notEqual(pendingDecision(state)?.kind,'major-planning');
+  state.jobs['u:1'].prog=100;
+  assert.equal(startReleaseQA(state,plan.id).ok,false,
+    'the major version cannot pass to QA with insufficient release content');
+  assert.deepEqual(majorScopeStatus(state,plan).requirements.map(r=>r.minimum),
+    REQUIREMENTS.map(r=>r.minimum));
 });
 
-test('planning a feature-heavy 3.0 warns about reduced Polish even before commissioning',t=>{
-  const {state}=gameFixture(t,3);
+test('legacy unconfirmed major blueprints are safe to load but no longer block creation', t => {
+  const {state} = gameFixture(t,3);
   const plan=major(state);
-  const baseline=plan.initialPolishScore;
-  assert.equal(setMajorCheckpointChoice(plan.id,'features','12'),true);
-  for(const rule of REQUIREMENTS.filter(rule=>rule.key!=='features'))
-    assert.equal(setMajorCheckpointChoice(plan.id,rule.key,String(rule.minimum)),true);
-  const predicted=releasePolish(state,plan);
-  assert.equal(predicted.featureCount,12);
-  assert.equal(predicted.excessFeatures,4);
-  assert.equal(predicted.overloadPenalty,28);
-  assert.ok(predicted.score<baseline);
-  assert.match(releasePlannerScreen(),/data-feature-polish-warning="12"/);
-  assert.equal(approveMajorCheckpointPlan(plan.id),true);
-  assert.equal(releasePolish(state,plan).overloadPenalty,28);
-  assert.equal(plan.targetWeek,Math.floor(plan.createdDay/7)+8,'planning does not extend the release date');
-  assert.equal(validReleasePlanningState(state),true);
-});
-
-test('legacy active x.0 saves, ordinary feature releases and hotfixes retain their existing behavior',t=>{
-  const {state}=gameFixture(t,3);
-  const legacy=major(state);
-  delete legacy.planningRequired;
-  delete legacy.majorCheckpointPlan;
-  assert.equal(checkpointReady(legacy),true);
-  assert.equal(pendingDecision(state)?.kind,'major-package',
-    'legacy unfinished plans also require an explicit release package before time runs');
+  plan.planningRequired=true;
+  plan.majorCheckpointPlan={confirmed:false,targets:{features:7}};
+  assert.equal(checkpointPlanValid(plan,state.d),true);
+  assert.equal(checkpointReady(plan),true);
   assert.equal(canCommissionForRelease(state,'feature'),true);
+  assert.equal(majorScopeStatus(state,plan).requirements.find(x=>x.key==='features').minimum,5);
+  assert.doesNotMatch(releasePlannerScreen(),/data-major-checkpoint-plan|Choose amount/);
   assert.equal(validReleasePlanningState(state),true);
-  assert.equal(load(JSON.stringify(state)),true,'existing active saves are accepted unchanged');
-  runtime.S.releasePlans[0].status='cancelled';
-  const next=createUpdatePlan(runtime.S,'Standard feature update','major','minor').plan;
-  assert.equal(next.planningRequired,undefined);
-  assert.equal(canCommissionForRelease(runtime.S,'feature'),true);
-  assert.equal(checkpointReady(next),true);
-  next.status='cancelled';
-  const hotfix=createUpdatePlan(runtime.S,'Bugfix','hotfix').plan;
-  assert.equal(hotfix.planningRequired,undefined);
-  assert.equal(canCommissionForRelease(runtime.S,'patch'),true);
-  assert.equal(canCommissionForRelease(runtime.S,'feature'),false);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(checkpointReady(runtime.S.releasePlans[0]),true);
 });
 
-test('malformed checkpoint records and partial production before approval fail save validation',t=>{
+test('legacy confirmed blueprints still enforce their higher promised quantities', t => {
   const {state}=gameFixture(t,3);
   const plan=major(state);
+  plan.planningRequired=true;
+  plan.majorCheckpointPlan={confirmed:true,confirmedDay:state.d,targets:Object.fromEntries(
+    REQUIREMENTS.map(rule=>[rule.key,rule.key==='features'?7:rule.minimum]))};
+  assert.equal(checkpointPlanValid(plan,state.d),true);
+  assert.equal(checkpointReady(plan),true);
+  const scoped=majorScopeStatus(state,plan);
+  assert.equal(scoped.requirements.find(rule=>rule.key==='features').minimum,7);
+  assert.equal(pendingDecision(state)?.kind,'major-package',
+    'existing confirmed commitments still protect active saves');
+  assert.doesNotMatch(releasePlannerScreen(),/data-major-checkpoint-plan|Plan your major update/);
   assert.equal(validReleasePlanningState(state),true);
-  plan.majorCheckpointPlan.targets.features=50;
+});
+
+test('invalid legacy checkpoint quotas still fail save validation', t => {
+  const {state}=gameFixture(t,3);
+  const plan=major(state);
+  plan.planningRequired=true;
+  plan.majorCheckpointPlan={confirmed:false,targets:{features:500}};
   assert.equal(validReleasePlanningState(state),false);
-  delete plan.majorCheckpointPlan.targets.features;
-  plan.contentKeys=['u:1'];
+  plan.majorCheckpointPlan={confirmed:true,confirmedDay:state.d,targets:{features:7}};
   assert.equal(validReleasePlanningState(state),false);
-  plan.contentKeys=[];
-  plan.majorCheckpointPlan.confirmed=true;
-  assert.equal(validReleasePlanningState(state),false,'cannot forge a completed plan without seven targets');
 });
