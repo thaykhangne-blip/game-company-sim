@@ -678,7 +678,7 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-video-list .watch-video-info{display:flex;align-items:center}.watch-video-list .watch-video-meta strong{font-size:13px}
 .watch-view-page{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(235px,.85fr);gap:23px;align-items:start}
 .watch-view-primary{min-width:0}.watch-view-primary>h1{font-size:19px;line-height:1.3;margin:15px 0}
-.watch-view-primary .watch-player,.watch-view-primary .watch-player-countdown{min-height:350px;aspect-ratio:16/9;width:100%}
+.watch-view-primary .watch-player,.watch-view-primary .watch-player-countdown{min-height:350px;aspect-ratio:16/9;width:100%;max-width:100%}
 .watch-view-primary .watch-player-wrap{display:block}
 .watch-view-primary .watch-player{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:11px;min-height:300px;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#594072,#1b1527 72%);padding:28px;text-align:center;overflow:hidden}
 .watch-view-primary .watch-player-status{position:absolute;top:14px;left:15px;right:15px;display:flex;justify-content:space-between;gap:9px;color:#ddd;font-size:11px;font-weight:800}
@@ -689,9 +689,15 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-player-progress{height:5px;border-radius:4px;background:#ffffff40;overflow:hidden;flex:1}
 .watch-player-progress i{display:block;height:100%;background:#ff0033;transition:width .2s}
 .watch-player-controls .bt{margin:0;border-radius:18px;background:#ffffff25}
-.watch-view-primary .watch-player-countdown{gap:12px}.watch-countdown-icon{font-size:48px}
-.watch-player-countdown>strong{font-size:20px}.watch-countdown-clock{font-size:44px;font-weight:850;color:#fff}
-.watch-countdown-clock span{display:block;font-size:12px;font-weight:600;letter-spacing:.1em}
+.watch-view-primary .watch-player-countdown{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;overflow:hidden;padding:clamp(18px,3vw,34px);border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#594072,#1b1527 72%)}
+.watch-countdown-content{width:100%;max-width:520px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:auto}
+.watch-countdown-icon{font-size:clamp(32px,4vw,50px);line-height:1}
+.watch-countdown-eyebrow{color:#ddc6f1;font-size:11px;font-weight:800;letter-spacing:.14em}
+.watch-countdown-clock{font-size:clamp(42px,7vw,72px);line-height:1;font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+.watch-countdown-clock span{display:block;margin-top:9px;font-size:11px;font-weight:700;letter-spacing:.13em}
+.watch-countdown-content p{margin:4px 0 0;color:#d3c7de;font-size:12px}
+.watch-view-primary .watch-player-countdown .watch-countdown-content{flex:0 1 auto}
+
 .watch-playing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px}
 .watch-channel-mini{display:flex;align-items:center;gap:9px;background:transparent;border:0;text-align:left;padding:3px 0;margin-right:auto}
 .watch-channel-mini>span:last-child{display:flex;flex-direction:column;gap:5px}.watch-channel-mini b{font-size:13px}.watch-channel-mini small{color:#aaa;font-size:11px}
