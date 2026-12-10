@@ -172,11 +172,6 @@ function planCard(plan) {
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
-    (readiness.marketing?.required ?
-      '<div class="release-marketing-status" data-release-marketing-required="'+plan.id+'">'+
-      '<b>Marketing campaign · <span class="'+(readiness.marketingReady?'ok':'bad')+'">'+
-      (readiness.marketingReady?'Completed':readiness.marketing.status)+'</span></b>'+
-      '<button type="button" class="bt" onclick="selectLiveTab(\'marketing\')">Open Marketing</button></div>' : '') +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '. Choose other content to continue.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
