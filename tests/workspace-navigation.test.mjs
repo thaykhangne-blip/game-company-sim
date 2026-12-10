@@ -31,6 +31,35 @@ function workspace(t, { game = true, reducedMotion = false } = {}) {
   return { elements, attributes, main: () => elements.get('#main').innerHTML };
 }
 
+test('same-view actions preserve main and nested scroll positions after DOM replacement', t => {
+  const view=workspace(t);
+  const main=view.elements.get('#main');
+  let html=main.innerHTML;
+  const first={id:'test-scroll-panel',scrollTop:145,scrollLeft:25};
+  let child=first;
+  main.scrollLeft=0;
+  main.querySelectorAll=()=>[child];
+  main.querySelector=selector=>selector==='[id="test-scroll-panel"]'?child:null;
+  Object.defineProperty(main,'innerHTML',{configurable:true,get(){return html},set(value){
+    html=value;
+    this.scrollTop=0;
+    this.scrollLeft=0;
+    child={id:'test-scroll-panel',scrollTop:0,scrollLeft:0};
+  }});
+  selectTab('dev');
+  main.scrollTop=320;
+  main.scrollLeft=12;
+  child.scrollTop=145;
+  child.scrollLeft=25;
+  R();
+  assert.equal(main.scrollTop,320,'a same-tab button rerender preserves the main scroll');
+  assert.equal(main.scrollLeft,12,'horizontal workspace scroll also survives');
+  assert.equal(child.scrollTop,145,'nested scrollable content preserves its offset');
+  assert.equal(child.scrollLeft,25);
+  selectTab('finance');
+  assert.equal(main.scrollTop,0,'intentional tab navigation starts at the top');
+});
+
 test('Home is a spatial studio hub with working department links and real statistics', t => {
   const view=workspace(t);
   runtime.S.cash=912345;
