@@ -3,6 +3,7 @@ import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
+import { releaseMarketingStatus } from './marketing-activities.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
@@ -22,6 +23,8 @@ const CATEGORY = [
     detail: 'Limited-time player activities and their calendar dates' },
   { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
     detail: 'Player-reported bugs selected in Edit package' },
+  { id: 'marketing', label: 'Marketing', icon: '📣',
+    detail: 'Complete a release-specific campaign before QA' },
   { id: 'banners', label: 'Banners', icon: '🎟️',
     detail: 'Post-QA banner decision and linked limited or standard lineup' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
@@ -151,6 +154,15 @@ function liveProjectReadiness(state) {
   }
   const items = Object.values(groups).flat();
   const bannerSetup = bannerSetupTile(state, focusedPlan, focusedReadiness);
+  const marketing = releaseMarketingStatus(state, focusedPlan);
+  if (focusedPlan && marketing.required) {
+    for (const entry of [...marketing.active, ...marketing.completed]) {
+      groups.marketing.push({key:'marketing:' + entry.id, id:entry.id,
+        name:entry.type, category:'marketing', percent:state.d >= entry.endDay ? 100 :
+        Math.max(0,Math.min(99,Math.round(100*(state.d-entry.day)/(entry.endDay-entry.day)))),
+        status:state.d >= entry.endDay ? 'Completed' : 'Campaign running',pending:false});
+    }
+  }
   const unscheduledEvents = focusedReadiness?.qaPassed && !focusedReadiness.eventsReady ?
     focusedReadiness.eventSchedule?.missing.length || 0 : 0;
   const tiles = CATEGORY.map(category => {
@@ -159,7 +171,11 @@ function liveProjectReadiness(state) {
     let percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
     let status = count ? count + (count === 1 ? ' item' : ' items') +
       (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
-    if (category.id === 'bugfix') {
+    if (category.id === 'marketing') {
+      percent = marketing.percent;
+      status = focusedPlan ? marketing.status : 'No planned release';
+      pending = marketing.required && !marketing.ready && !marketing.active.length ? 1 : 0;
+    } else if (category.id === 'bugfix') {
       status = focusedPlan ? count ?
         count + ' packaged bug' + (count === 1 ? '' : 's') +
           ' · ' + entries.filter(item => item.percent === 100).length + ' fixed' :
@@ -179,9 +195,11 @@ function liveProjectReadiness(state) {
     }
     return { ...category, count, pending, scopeMissing: scopeGaps[category.id],
       percent, status,
-      complete: category.id === 'banners' ? bannerSetup.complete === true :
+      complete: category.id === 'marketing' ? marketing.required && marketing.ready :
+        category.id === 'banners' ? bannerSetup.complete === true :
         count > 0 && percent === 100 && pending === 0,
-      optional: category.id === 'banners' ? bannerSetup.optional === true : count === 0 };
+      optional: category.id === 'marketing' ? !marketing.required :
+        category.id === 'banners' ? bannerSetup.optional === true : count === 0 };
   });
   return { tiles, groups, active: items.length,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length) : 0,
@@ -200,7 +218,8 @@ function liveAttentionTabs(state) {
   };
   for (const tile of liveProjectReadiness(state).tiles) {
     if (!tile.pending) continue;
-    if (tile.id === 'banners') add('banners', tile.status);
+    if (tile.id === 'marketing') add('marketing', tile.status);
+    else if (tile.id === 'banners') add('banners', tile.status);
     else if (tile.id === 'qa') add('releases', 'Release QA is ready to start');
     else if (tile.id === 'events' && tile.status.includes('calendar dates'))
       add('events', tile.status);
@@ -226,6 +245,8 @@ function liveAttentionTabs(state) {
       add('releases', name + ': Edit package ! — add content before time can resume');
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
+    if (readiness.contentReady && !readiness.marketingReady)
+      add('releases', name + ': complete a Marketing campaign before Release QA');
     if(readiness.bugIds?.length&&!readiness.bugsReady)
       add('releases',name+': complete packaged bug fixes before Release QA');
     if(readiness.majorScope?.required&&!readiness.scopeReady)
@@ -233,7 +254,7 @@ function liveAttentionTabs(state) {
     for(const requirement of majorScopeDecision(state,plan,readiness) || [])
       add(requirement.tab,name+': '+requirement.label+' '+requirement.count+'/'+
         requirement.minimum+' ('+requirement.remaining+' remaining)');
-    if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
+    if (readiness.contentReady && readiness.marketingReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
       if (readiness.bannerChoice === null) {
