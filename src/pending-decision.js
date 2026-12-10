@@ -3,6 +3,7 @@ import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './rel
 import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision, majorPackageDecision } from './release-scope.js';
 import { pendingCEOEvent } from './ceo-events.js';
+import { watchPlanningNeeded } from './watch-model.js';
 
 // All update types require a deliberate release-package handoff.
 // Commissioning work by itself must never make the clock start.
@@ -36,6 +37,11 @@ function pendingDecision(state) {
   const ceo = pendingCEOEvent(state);
   if (ceo) return { kind: 'ceo-event', area: 'chat', count: 1,
     message: ceo.sender + ' is waiting for a CEO decision in Chat. Choose a response to continue.' };
+  if (state.ph === 3) {
+    const streamPlan = (state.releasePlans || []).find(plan=>watchPlanningNeeded(state,plan));
+    if (streamPlan) return {kind:'watch-livestream',area:'watch',planId:streamPlan.id,
+      message:'Schedule the developer livestream in Social → Watch before continuing time.'};
+  }
   // Treat the major-version package as one commitment. Do not let time start
   // until every selected target is included in Edit package, even when those
   // projects are still in production.
