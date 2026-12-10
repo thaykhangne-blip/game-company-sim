@@ -55,7 +55,7 @@ function watchPlanner(state,plan){
       '<div class="watch-highlight-options" role="group" aria-label="Available package additions">'+
       contents.map((entry,i)=>'<label class="watch-highlight-option">'+
         '<input type="checkbox" class="watch-highlight" value="'+esc(entry.key)+'"'+
-        (i===0?' checked':'')+' onchange="updateWatchHighlights()">'+
+        (i===0?' checked':'')+' onchange="updateWatchHighlights(this)">'+
         '<span class="watch-highlight-option-name">'+esc(entry.name)+'</span>'+
         '</label>').join('')+'</div>'+
       '<p class="watch-highlight-no-results" id="watch-highlight-empty" hidden>No matching additions.</p>'+
@@ -349,13 +349,12 @@ function watchScreen(state=runtime.S){
     '<div class="watch-content" role="region" aria-label="Watch '+esc(view)+'">'+content+
     '</div></div></div>';
 }
-function updateWatchHighlights(){
+function updateWatchHighlights(changed=null){
   const inputs=[...document.querySelectorAll('.watch-highlight')];
   const selected=inputs.filter(input=>input.checked);
   // If the fourth item is already selected, additional items cannot be picked.
   if(selected.length>4){
-    const latest=inputs.find(input=>input.checked&&!input.dataset.watchPrior);
-    (latest||selected[selected.length-1]).checked=false;
+    (changed?.checked?changed:selected[selected.length-1]).checked=false;
   }
   const chosen=inputs.filter(input=>input.checked);
   for(const input of inputs){
