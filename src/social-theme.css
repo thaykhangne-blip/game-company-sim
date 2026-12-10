@@ -567,8 +567,10 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-menu-group>summary::-webkit-details-marker{display:none}
 .watch-chevron{display:block;width:14px;height:14px;flex:0 0 14px;margin-left:auto;color:#aaa;pointer-events:none;transform-origin:center;transition:transform .18s ease}
 .watch-menu-group[open]>summary .watch-chevron{transform:rotate(180deg)}
-.watch-menu-children{margin:3px 0 0 8px;display:grid;gap:2px}
-.watch-menu-children .watch-nav-link{padding-left:16px;font-size:12px}
+.watch-menu-children{margin:3px 0 0 8px;width:calc(100% - 8px);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.watch-menu-children .watch-nav-link{min-width:0;max-width:100%;width:100%;gap:10px;padding:11px 8px 11px 12px;font-size:12px}
+.watch-menu-children .watch-nav-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch-menu-children .watch-menu-alert{flex:0 0 19px;margin-left:0}
 .watch-menu-foot{font-size:10px;line-height:1.8;color:#777;padding:2px 9px}
 .watch-menu-alert,.watch-tab-alert{display:inline-grid;place-items:center;flex-shrink:0;background:#f85b67;color:#240709;font-weight:900;width:19px;height:19px;font-size:12px;border-radius:50%;margin-left:auto}
 .watch-shell.is-compact .watch-body{grid-template-columns:77px minmax(0,1fr)}
