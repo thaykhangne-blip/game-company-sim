@@ -82,7 +82,8 @@ function validMarketingActivities(state) {
         !finite(entry.gain) || entry.gain < 0 || entry.gain > MAX_HYPE ||
         (entry.delivered !== undefined && (!finite(entry.delivered) ||
           entry.delivered < 0 || entry.delivered > entry.gain + .01)) ||
-        entry.cost !== activity.cost || entry.id > data.nextId) return false;
+        entry.cost !== activity.cost || entry.id > data.nextId ||
+        (entry.planId !== undefined && (!Number.isSafeInteger(entry.planId) || entry.planId < 1))) return false;
     seen.add(entry.id);
     return true;
   });
@@ -142,6 +143,25 @@ function marketingActivitiesStatus(state) {
     upcomingEndDay: active.length ? Math.min(...active.map(entry => entry.endDay)) : null,
     noCampaigns: !active.length };
 }
+// A new release has its own marketing work; older saved release plans keep
+// their original workflow and unrelated global hype does not satisfy this.
+function releaseMarketingStatus(state, plan) {
+  const required = plan?.marketingRequired === true;
+  const history = (state?.marketingActivities?.history || []).filter(entry =>
+    Number.isSafeInteger(plan?.id) && entry.phase === 3 && entry.planId === plan.id);
+  const day = Number.isSafeInteger(state?.d) ? state.d : 0;
+  const active = history.filter(entry => day < entry.endDay);
+  const completed = history.filter(entry => day >= entry.endDay);
+  const percent = completed.length ? 100 : active.length ?
+    Math.max(0, Math.min(99, Math.round(Math.max(...active.map(entry =>
+      100 * (day - entry.day) / Math.max(1, entry.endDay - entry.day)))))) : 0;
+  return { required, ready: !required || completed.length > 0, percent,
+    count: history.length, active, completed,
+    status: !required ? 'No marketing requirement' :
+      completed.length ? completed.length + ' campaign' + (completed.length === 1 ? '' : 's') + ' completed' :
+      active.length ? 'Campaign in progress · ' + percent + '%' :
+      'Start a campaign for this update' };
+}
 function quoteMarketingActivity(state, id) {
   const activity = activityFor(id);
   if (!activity) return { ok: false, error: 'Choose a marketing activity.' };
@@ -175,8 +195,10 @@ function startMarketingActivity(state, id) {
   recordFinance(state, -quote.cost, 'expense', state.ph === 3 ? 'Live marketing' : 'Launch marketing', quote.activity.name);
   // Charging for the production slot does not create instant publicity.
   // Hype arrives gradually over the campaign's actual duration.
+  const plan = state.ph === 3 ? (state.releasePlans || []).find(plan =>
+    ['draft', 'qa', 'ready'].includes(plan?.status)) : null;
   const entry = { id: ++data.nextId, type: id, day: state.d,
-    endDay: quote.endDay, phase: state.ph, cost: quote.cost,
+    endDay: quote.endDay, phase: state.ph, ...(plan ? { planId: plan.id } : {}), cost: quote.cost,
     gain: quote.gain, delivered: 0 };
   data.history.unshift(entry);
   data.history = data.history.slice(0, HISTORY_LIMIT);
@@ -210,4 +232,4 @@ function advanceMarketingActivities(state) {
 export { MARKETING_TYPES, MARKETING_ACTIVITIES, initialMarketingActivities,
   validMarketingActivities, migrateMarketingActivities, marketingHype, hypeDemandMultiplier,
   marketingActivitiesStatus, marketingFatigue, marketingExpectationRisk,
-  quoteMarketingActivity, startMarketingActivity, advanceMarketingActivities };
+  quoteMarketingActivity, startMarketingActivity, advanceMarketingActivities, releaseMarketingStatus };
