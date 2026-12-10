@@ -41,6 +41,9 @@ import { recordLiveAnalyticsDay } from './live-analytics.js';
 import { advanceCEOEvents, ceoSalesMultiplier } from './ceo-events.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { showReleaseResults } from './release-results-ui.js';
+import { queueCompletedSalesReports, hasPendingSalesReports, currentSalesReport,
+  rememberSalesReportSpeed, acknowledgeSalesReport } from './sales-reports.js';
+import { showSalesReport } from './sales-report-ui.js';
 
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
@@ -352,7 +355,28 @@ function showMandatoryReleaseDelay(requestedSpeed = 0) {
   }]], 'release-extension-dialog');
   return true;
 }
+function presentPendingSalesReports() {
+  const state = runtime.S;
+  if (!state || !hasPendingSalesReports(state) || state.over || runtime.modalOpen) return false;
+  if (runtime.speed) {
+    rememberSalesReportSpeed(state, runtime.speed);
+    setSpeed(0);
+  }
+  return showSalesReport(state, () => {
+    if (runtime.S !== state || !currentSalesReport(state)) return false;
+    const acknowledged = acknowledgeSalesReport(state);
+    save();
+    if (acknowledged.more) presentPendingSalesReports();
+    else if (acknowledged.resumeSpeed) setSpeed(acknowledged.resumeSpeed);
+    return true;
+  });
+}
 function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
+ if (hasPendingSalesReports(runtime.S)) {
+   presentPendingSalesReports();
+   return;
+ }
+ const runningAtStart = runtime.speed;
  if (runtime.speed && pendingDecision(runtime.S)) {
    const wasRunning = runtime.speed;
    setSpeed(0);
@@ -380,6 +404,16 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runtime.S.d%7==0){week();
    // Publish in the same tick as the final QA check.
    if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
+   // The report uses real recorded sales; it has no impact on revenue or cash.
+   // A completed month replaces that week's report; year-end replaces both.
+   if (runningAtStart && runtime.S.ph===3 && !runtime.S.over) {
+     const reports = queueCompletedSalesReports(runtime.S);
+     if (reports.length) {
+       rememberSalesReportSpeed(runtime.S, runningAtStart);
+       setSpeed(0);
+       save(); // Preserve the acknowledgement across reloads.
+     }
+   }
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||
@@ -395,8 +429,16 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    setSpeed(0);
    showReleaseResults(runtime.S, newlyPublished.at(-1));
  }
+ presentPendingSalesReports();
 }
 function setSpeed(s){if(![0,1,2].includes(s))return false;
+ if (s>0 && hasPendingSalesReports(runtime.S)) {
+   runtime.speed=0;
+   clearInterval(runtime.timer);runtime.timer=null;
+   presentPendingSalesReports();
+   hud();
+   return false;
+ }
  const blocked=s>0?pendingDecision(runtime.S):null;
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;
@@ -475,4 +517,5 @@ function commissionUpdate(type, featureId, targetId = null) {
   return true;
 }
 
-export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate };
+export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate,
+  presentPendingSalesReports };
