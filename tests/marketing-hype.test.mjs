@@ -16,7 +16,7 @@ import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
 import { load, save } from '../src/storage.js';
-import { live } from '../src/simulation.js';
+import { live, week } from '../src/simulation.js';
 
 test('starting a live release marketing campaign is save-safe at advanced game days', t => {
   const {state,stored}=gameFixture(t,3);
@@ -56,6 +56,23 @@ test('bad transient memory cannot overwrite a valid browser save or trigger reco
   state.marketingActivities=initialMarketingActivities();
   assert.equal(save({force:true}),true,'a corrected state can retry autosave');
   assert.equal(runtime.saveValidationError,null);
+});
+
+test('week 86 marketing progression does not invalidate an autosave', t => {
+  const {state}=gameFixture(t,3);
+  state.d=595; // User-reported failure point: Year 2, Week 86.
+  const planned=createUpdatePlan(state,'Midgame content','major','minor',95);
+  assert.equal(planned.ok,true,planned.error);
+  const started=startMarketingActivity(state,'dev-diary');
+  assert.equal(started.ok,true,started.error);
+  assert.equal(validMarketingActivities(state),true);
+  assert.equal(save({force:true}),true,'a campaign linked to a midgame release saves immediately');
+  const before=runtime.saveProtection;
+  week();
+  assert.equal(validMarketingActivities(state),true,'marketing history remains valid after weekly processing');
+  assert.equal(save({force:true}),true,'weekly simulation state remains serializable and valid');
+  assert.equal(runtime.saveProtection,before,'no save recovery triggered by weekly marketing');
+  assert.equal(load(JSON.stringify(state)),true,'weekly marketing save can be reloaded');
 });
 
 test('new releases require one completed linked campaign while legacy plans remain compatible', t => {
