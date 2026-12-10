@@ -174,12 +174,6 @@ function planCard(plan) {
       '"><b>! ' + unpackaged.length + ' commissioned project' +
       (unpackaged.length === 1 ? '' : 's') +
       ' not in Edit package.</b> Add every newly commissioned project to the release package before time can resume.</p>' : '') +
-    (readiness.planningReady && packageEmpty && !readiness.majorScope?.required ?
-      '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
-      '"><b>! ' + (plan.updateKind === 'hotfix' ? 'Minor update' : 'Feature update') +
-      ' needs content in Edit package.</b> ' +
-      (plan.updateKind === 'hotfix' ? 'Add a bug fix or Quality patch' :
-        'Choose content and add it to the package') + ' to resume time.</p>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
