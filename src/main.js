@@ -37,7 +37,8 @@ import { reactToPost, socialFeedSelection, toggleSocialReplies, respondToSocialP
   reactToSocialReply, voteSocialPoll as voteSocialPollModel, socialTopicSelection, socialPostTypeSelection } from './social-model.js';
 import { setReviewSort, showMoreReviews, showLessReviews } from './app-store-ui.js';
 import { setCriticVersion } from './critic-model.js';
-import { saveWatchLivestream, publishWatchShowcase, selectWatchVideo,
+import { watchNavigate, toggleWatchSidebar, setWatchFilter, searchWatchVideos, clearWatchSearch,
+  openWatchPlanner, saveWatchLivestream, publishWatchShowcase, selectWatchVideo,
   advanceWatchScene, visitPremiere, dismissPremiere } from './watch-ui.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -61,7 +62,8 @@ Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEco
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft});
 Object.assign(window,{openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
-Object.assign(window,{saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
+Object.assign(window,{watchNavigate,toggleWatchSidebar,setWatchFilter,searchWatchVideos,clearWatchSearch,
+  openWatchPlanner,saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
   advanceWatchScene,visitPremiere,dismissPremiere});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility});
