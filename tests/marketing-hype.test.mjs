@@ -15,8 +15,48 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { publishStudioPost, decaySocialPublicity, launchSocialReach,
   liveSocialAcquisition } from '../src/social-publicity.js';
-import { load } from '../src/storage.js';
+import { load, save } from '../src/storage.js';
 import { live } from '../src/simulation.js';
+
+test('starting a live release marketing campaign is save-safe at advanced game days', t => {
+  const {state,stored}=gameFixture(t,3);
+  state.d=136;
+  const result=createUpdatePlan(state,'Marketing save safety','major','minor',
+    Math.floor(state.d/7)+9);
+  assert.equal(result.ok,true,result.error);
+  const before=JSON.stringify(state);
+  assert.equal(load(before),true,'pre-campaign release draft is structurally valid');
+  assert.equal(save({force:true}),true,'baseline persisted');
+  const previous=stored.get('gachaTycoon080');
+  const campaign=startMarketingActivity(runtime.S,'dev-diary');
+  assert.equal(campaign.ok,true,campaign.error);
+  assert.equal(campaign.entry.planId,result.plan.id);
+  assert.equal(load(JSON.stringify(runtime.S)),true,
+    'a just-started linked marketing activity must remain a valid save');
+  assert.equal(save({force:true}),true,'campaign state saves without recovery protection');
+  assert.equal(runtime.saveProtection,null);
+  assert.notEqual(stored.get('gachaTycoon080'),previous);
+  runtime.S.d=campaign.entry.endDay;
+  advanceMarketingActivities(runtime.S);
+  assert.equal(load(JSON.stringify(runtime.S)),true,'finished campaign stays valid');
+  assert.equal(save({force:true}),true);
+});
+
+test('bad transient memory cannot overwrite a valid browser save or trigger recovery', t => {
+  const {state,stored}=gameFixture(t,3);
+  assert.equal(save({force:true}),true);
+  const previous=stored.get('gachaTycoon080');
+  state.marketingActivities={version:1,nextId:1,lastDay:state.d,history:[
+    {id:1,type:'dev-diary',day:state.d,endDay:state.d+999,
+      phase:3,cost:5000,gain:8,delivered:0}]};
+  assert.equal(save({force:true}),false);
+  assert.equal(stored.get('gachaTycoon080'),previous);
+  assert.equal(runtime.saveProtection,null,'only persisted storage failures start Save recovery');
+  assert.match(runtime.saveValidationError?.message||'',/validation/);
+  state.marketingActivities=initialMarketingActivities();
+  assert.equal(save({force:true}),true,'a corrected state can retry autosave');
+  assert.equal(runtime.saveValidationError,null);
+});
 
 test('new releases require one completed linked campaign while legacy plans remain compatible', t => {
   const { state } = gameFixture(t, 3);
