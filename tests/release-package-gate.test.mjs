@@ -41,7 +41,7 @@ test('a newly created 1.x release halts 1x/3x until content is actually packaged
   runtime.speed=1;tick();
   assert.equal(state.d,before,'an already-running timer cannot cross the empty-package gate');
   assert.equal(runtime.speed,0);
-  assert.match(releasePlannerScreen(),/data-release-package-empty="1"/);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-package-empty=/);
   assert.match(releasePlannerScreen(),/Edit package <span class="pending-design-mark" aria-label="Release package needs content">!<\/span>/);
   assert.match(releasePlannerScreen(),/Choose package content/);
   assert.match(liveAttentionTabs(state).releases.join(' '),/Edit package !/);
@@ -82,7 +82,7 @@ test('commissioned feature content must be explicitly packaged even if another i
   assert.deepEqual(plan.contentKeys, [first], 'commissioning did not add the second feature');
   assert.equal(pendingDecision(state)?.kind, 'release-package');
   assert.match(pendingDecision(state).message, /commissioned project/);
-  assert.match(releasePlannerScreen(), /data-release-unpackaged="1"/);
+  assert.doesNotMatch(releasePlannerScreen(), /data-release-unpackaged=/);
   assert.equal(setSpeed(1), false);
   assert.equal(setSpeed(2), false);
   const before = state.d;
@@ -192,7 +192,7 @@ test('minor, feature and major plans prevent 1x/3x without a valid Edit package'
     if (bump!=='major') {
       assert.equal(decision.kind,'release-package');
       assert.match(decision.message,new RegExp(expected));
-      assert.match(releasePlannerScreen(),new RegExp(expected+' needs content in Edit package'));
+      assert.doesNotMatch(releasePlannerScreen(),/needs content in Edit package/);
     } else {
       assert.equal(decision.kind,'release-package',
         'major versions no longer require upfront checkpoint quantities');

@@ -305,3 +305,19 @@ test('major 2.0 and 3.0 updates require their own completed marketing campaign',
   assert.equal(releaseMarketingStatus(runtime.S,restored).ready,true);
   assert.equal(releaseReadiness(runtime.S,restored).marketingReady,true);
 });
+
+
+test('historical minor hotfix updates never require marketing, even if flagged by an older save',t=>{
+  const {state}=gameFixture(t,3);
+  const minor=createUpdatePlan(state,'Old maintenance patch','hotfix','minor',
+    Math.floor(state.d/7)+8);
+  assert.equal(minor.ok,true,minor.error);
+  assert.equal(minor.plan.marketingRequired,true,'older save shape may still carry this flag');
+  assert.equal(releaseMarketingStatus(state,minor.plan).required,false);
+  assert.equal(releaseMarketingStatus(state,minor.plan).ready,true);
+  assert.equal(releaseReadiness(state,minor.plan).marketingReady,true);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-marketing-required="/,
+    'a legacy hotfix must not show an unnecessary Marketing task');
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(releaseMarketingStatus(runtime.S,runtime.S.releasePlans[0]).required,false);
+});

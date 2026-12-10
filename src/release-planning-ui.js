@@ -169,17 +169,6 @@ function planCard(plan) {
     '</div>' + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
-    (readiness.planningReady && unpackaged.length && !packageEmpty ?
-      '<p class="bad release-package-gate-note" role="alert" data-release-unpackaged="' + plan.id +
-      '"><b>! ' + unpackaged.length + ' commissioned project' +
-      (unpackaged.length === 1 ? '' : 's') +
-      ' not in Edit package.</b> Add every newly commissioned project to the release package before time can resume.</p>' : '') +
-    (readiness.planningReady && packageEmpty && !readiness.majorScope?.required ?
-      '<p class="bad release-package-gate-note" role="alert" data-release-package-empty="'+plan.id+
-      '"><b>! ' + (plan.updateKind === 'hotfix' ? 'Minor update' : 'Feature update') +
-      ' needs content in Edit package.</b> ' +
-      (plan.updateKind === 'hotfix' ? 'Add a bug fix or Quality patch' :
-        'Choose content and add it to the package') + ' to resume time.</p>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
@@ -414,10 +403,9 @@ function refreshReleasePlanEditor(token) {
     (polish.atFeatureThreshold ? ' One more will lower Polish.' : '') + '</p>' +
     packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     (majorPackage.required && majorPackage.missing.length ?
-      '<p class="bad" role="status" data-major-package-preview="true"><b>! Add all planned content before resuming time.</b> Missing: ' +
+      '<p class="mu" data-major-package-preview="true">Package gaps: ' +
         majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
-        '</p>' : majorPackage.required ?
-      '<p class="ok" data-major-package-preview="true">All planned content added. Time can resume.</p>' : '') +
+        '</p>' : '') +
     (qaReset ? '<p class="bad">Changes mean repeating QA and release setup.</p>' : '');
   modalError('');
   return true;

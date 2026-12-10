@@ -51,20 +51,22 @@ function attentionItems(state,live,plan,readiness) {
   const decision=pendingDecision(state);
   if(runtime.saveProtection) add(0,'🛡️','Save recovery required',
     'Protect your progress and review the error.',"selectTab('settings')");
-  if(state.salesReports?.pending?.length) add(0,'📊','Sales report ready',
-    'Review the latest sales results and acknowledge the report.',"selectTab('finance')");
-  if(decision) add(0,'⚠️','Time paused',decision.message,routeFor(decision.area,live));
+  // The top-level pause notification already reports pending decisions and
+  // weekly sales reports. Home should offer navigation, not repeat the alert.
   if(live) {
     if(!plan) add(1,'🗂️','Plan your next update',
       'Start a new release cycle to keep your game growing.','openNewLiveUpdate()');
     else {
-      if(readiness?.qaPassed&&!readiness?.bannersReady)
+      if(readiness?.qaPassed&&!readiness?.bannersReady &&
+          !(decision?.kind==='release-setup'&&decision.area==='banners'))
         add(1,'🎟️','Banner setup needed','Finish the release banner lineup.',
           "selectLiveTab('banners')");
-      else if(readiness?.contentReady&&!readiness?.marketingReady)
+      else if(readiness?.contentReady&&!readiness?.marketingReady &&
+          decision?.kind!=='release-marketing')
         add(1,'📣','Marketing milestone','Complete an update-linked marketing campaign.',
           "selectLiveTab('marketing')");
-      else if(readiness?.contentReady&&!readiness?.qaPassed&&readiness?.marketingReady)
+      else if(readiness?.contentReady&&!readiness?.qaPassed&&readiness?.marketingReady &&
+          decision?.kind!=='release-qa')
         add(1,'🧪','Release QA available','Open the release planner to begin QA.',
           "selectLiveTab('releases')");
     }
@@ -77,8 +79,10 @@ function attentionItems(state,live,plan,readiness) {
   else if(state.ph===0) add(1,'🧭','Studio planning',
     'Set your game concept and development investments.',
     "selectDevelopmentTab('overview')");
-  if(!found.length) add(2,'✅','Studio running smoothly',
-    'Your next milestone is ready whenever you are.',
+  if(!found.length) add(2,'🧭',decision||state.salesReports?.pending?.length?
+    'Explore your studio':'Studio running smoothly',
+    decision||state.salesReports?.pending?.length?
+      'Use the navigation to review your projects.':'Your next milestone is ready whenever you are.',
     live?"selectLiveTab('overview')":"selectDevelopmentTab('overview')");
   return found.sort((a,b)=>a.level-b.level);
 }

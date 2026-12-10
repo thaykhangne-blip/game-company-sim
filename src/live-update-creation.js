@@ -12,9 +12,7 @@ import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadlin
 // are commissioned separately and assigned to its package before QA.
 function newLiveUpdateOptions(state) {
   return [
-    { id: 'hotfix', name: 'Minor bugfix', description: 'Bug fixing and quality patches only.',
-      version: nextVersion(state, 'patch') },
-    { id: 'major', name: 'Content update', description: 'New features, roster, story and events.',
+    { id: 'major', name: 'Content update', description: 'Choose a feature-series or major-version release.',
       version: nextVersion(state, 'event') }
   ];
 }
@@ -42,10 +40,9 @@ function openNewLiveUpdate() {
   const session = { state, token: String((creationSession?.sequence || 0) + 1) };
   session.sequence = Number(session.token);
   creationSession = session;
-  const choices = newLiveUpdateOptions(state);
   const versions = newLiveVersionOptions(state);
   const earliest = minimumUpdateWeek(state);
-  const suggestion = assessUpdateDeadline(state, 'hotfix');
+  const suggestion = assessUpdateDeadline(state, 'major');
   const recommended = suggestion.weeks;
   session.lastSuggestedWeek = suggestion.releaseWeek;
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
@@ -53,16 +50,8 @@ function openNewLiveUpdate() {
     '<label class="config-field" for="new-live-update-name"><span>Update name</span>' +
     '<input id="new-live-update-name" maxlength="80" value="' + esc(name) +
     '"></label>' +
-    '<fieldset class="config-frame"><legend>Update type ' + '' + '</legend>' +
-    '<div class="new-update-type-grid">' + choices.map((choice, index) =>
-      '<label class="new-update-choice"><input type="radio" name="new-live-update-kind" value="' +
-      choice.id + '"' + (index === 0 ? ' checked' : '') +
-      ' onchange="refreshNewLiveVersionChoices()"><span><b>' +
-      choice.name + '</b><strong' + (choice.id === 'major' ? ' id="new-live-major-version-preview"' : '') +
-      '>v' + esc(choice.version) + '</strong>' +
-      '<small>' + choice.description + '</small></span></label>').join('') +
-    '</div></fieldset>' +
-    '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice" hidden>' +
+    '<input type="hidden" name="new-live-update-kind" value="major">' +
+    '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice">' +
     '<legend>Version series ' + '' + '</legend>' +
     '<div class="new-update-version-grid">' + versions.map((option, index) =>
       '<label class="new-update-choice new-update-version-choice"><input type="radio" name="new-live-version-bump" value="' +
@@ -96,18 +85,17 @@ function openNewLiveUpdate() {
 
 function refreshNewLiveVersionChoices() {
   if (!creationSession || creationSession.state !== runtime.S) return false;
-  const kind = $('input[name="new-live-update-kind"]:checked')?.value;
   const selected = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
   const versions = $('#new-live-version-choice');
-  if (versions) versions.hidden = kind !== 'major';
+  if (versions) versions.hidden = false;
   const preview = $('#new-live-major-version-preview');
   if (preview) preview.textContent = 'v' + nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
-  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, kind);
+  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, 'major');
   const date = $('#new-live-release-week');
   if (date && (Number(date.value) === creationSession.lastSuggestedWeek || !date.value)) date.value = String(suggested);
   creationSession.lastSuggestedWeek = suggested;
   refreshNewLiveReleaseTiming();
-  return kind === 'major';
+  return true;
 }
 
 function refreshNewLiveReleaseTiming() {
@@ -117,7 +105,7 @@ function refreshNewLiveReleaseTiming() {
   const week = Number(field.value), min = minimumUpdateWeek(runtime.S);
   const valid = Number.isSafeInteger(week) && week >= min &&
     week <= gameWeek(runtime.S) + MAX_UPDATE_LEAD_WEEKS;
-  const kind = $('input[name="new-live-update-kind"]:checked')?.value || 'hotfix';
+  const kind = 'major';
   const assessment = assessUpdateDeadline(runtime.S, kind);
   const recommended = assessment.weeks;
   const summary = $('#new-live-recommendation');
@@ -146,8 +134,8 @@ function submitNewLiveUpdate(session = creationSession) {
     return false;
   }
   const name = $('#new-live-update-name')?.value;
-  const kind = $('input[name="new-live-update-kind"]:checked')?.value;
-  const versionBump = kind === 'major' ? $('input[name="new-live-version-bump"]:checked')?.value || 'minor' : 'minor';
+  const kind = 'major';
+  const versionBump = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
   const dateField = $('#new-live-release-week');
   const targetWeek = typeof dateField?.value === 'string' && dateField.value.trim() ?
     Number(dateField.value) : null;
@@ -169,9 +157,9 @@ function submitNewLiveUpdate(session = creationSession) {
   if(runtime.speed) setSpeed(0);
   runtime.S.ui.activeReleasePlanId = result.plan.id;
   runtime.S.ui.releasePlanError = '';
-  runtime.S.ui.releasePlanMessage = checkpointRequired(result.plan) ?
-    'Major update created. Choose your content in Release Planner.' :
-    'Update created. Create content, then add it in Edit package to resume time.';
+  // The persistent action-required banner already explains the package handoff.
+  // Avoid another copy of that instruction inside Release Planner.
+  runtime.S.ui.releasePlanMessage = '';
   selectLiveTab('releases');
   R(); hud();
   return true;
