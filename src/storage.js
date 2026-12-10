@@ -541,6 +541,7 @@ function load(json) {
     // Validate both ends of migration. An old-but-valid envelope must not
     // become a malformed current save because of partial optional fields.
     if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
+    runtime.saveValidationError = null;
     return true;
   } catch (error) {
     runtime.lastLoadError = error;
