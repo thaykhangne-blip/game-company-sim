@@ -7,6 +7,7 @@ import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   validReleasePlanningState, completeReleaseContent, startReleaseQA, completeReleaseQA,
   setReleaseBannerChoice } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
+import { hireBaselineEmployee } from '../src/studio-staff.js';
 import { gameWeek, releasePolish, featurePolishPressure,
   FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
 
@@ -57,6 +58,28 @@ test('eight new features are included in the base Polish budget, nine trigger a 
   assert.equal(load(JSON.stringify(state)),true,'scope and initial baseline survive saved games');
   assert.equal(runtime.S.releasePlans[0].initialPolishScore,original);
   assert.equal(releasePolish(runtime.S,runtime.S.releasePlans[0]).score,nine.score);
+});
+
+test('hiring and training Testers improves QA polish without removing scope penalties', t => {
+  const {state}=gameFixture(t,3);
+  const plan=createUpdatePlan(state,'QA skill update','major','minor',gameWeek(state)+10).plan;
+  const base=releasePolish(state,plan);
+  const hired=hireBaselineEmployee(state,'tester',()=>.5);
+  assert.equal(hired.ok,true,hired.error);
+  const novice=releasePolish(state,plan);
+  assert.ok(novice.qaBonus>0);
+  assert.ok(novice.score>base.score);
+  state.staff.employees.find(e=>e.role==='tester').skill=5;
+  const expert=releasePolish(state,plan);
+  assert.ok(expert.score>=novice.score);
+  assert.ok(expert.qaBonus>novice.qaBonus);
+  plan.qa.status='passed';
+  const passed=releasePolish(state,plan);
+  assert.ok(passed.qaBonus>=expert.qaBonus);
+  plan.contentKeys=['u:1'];
+  const one=releasePolish(state,plan);
+  assert.ok(one.underfillPenalty>0);
+  assert.ok(one.score<passed.score,'QA cannot fully erase an underfilled package penalty');
 });
 
 test('non-feature content, duplicate keys and bugfix-only updates do not consume the feature budget',t=>{
