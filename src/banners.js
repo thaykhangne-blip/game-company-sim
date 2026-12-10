@@ -223,6 +223,12 @@ function saveBanner(state, input, editId) {
       { rerun: !!rerun, ...(rerun ? { rerunOf: rerun.previous.id } : {}) } : {}) };
   const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
   if (planningPlan) candidate.planningPlanId = planningPlan.id;
+  if (kind === 'limited' && planningPlan &&
+      bannersOf(state).filter(banner => banner.id !== existing?.id &&
+        kindOf(state, banner) === 'limited' &&
+        limitedBannerOwner(banner) === planningPlan.id).length >= 2) {
+    return saveError('Each update supports at most two Limited character banners. The second is optional.');
+  }
   if (bannerScheduleConflicts(state, candidate, existing?.id)) {
     return saveError(kind === 'limited' && state.ph === 3 ?
       'A release supports up to two concurrent Limited character banners, each featuring a different character. Other updates cannot overlap.' :
