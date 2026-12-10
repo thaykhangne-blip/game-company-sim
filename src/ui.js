@@ -177,7 +177,7 @@ function pauseActionNotice() {
   if(!decision)return '';
   const target={
     'chat':["openStudioChat()", 'Open CEO chat'],
-    'watch':["selectSocialTab('watch')", 'Plan livestream'],
+    'watch':["selectSocialTab('watch');openWatchPlanner('livestream')", 'Plan livestream'],
     'finance':["presentPendingSalesReports()", 'Review report'],
     'marketing':["selectLiveTab('marketing')", 'Open Marketing'],
     'banners':["selectLiveTab('banners')", 'Open Banners'],
