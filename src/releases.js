@@ -301,9 +301,14 @@ function recordReleaseReviews(state, release) {
   const middle = clamp(Math.round(1 + mood / 25), 1, 5);
   const reviewPenalty=Number.isSafeInteger(release.reviewPenalty)?
     clamp(Math.ceil(release.reviewPenalty/8),0,2):0;
-  const scores = [clamp(middle-reviewPenalty,1,5),
-    clamp(middle + (release.id % 2 ? 1 : -1)-reviewPenalty,1,5),
-    clamp(middle + (release.id % 3 === 0 ? -1 : 0)-reviewPenalty,1,5)];
+  // Low release polish has an immediate effect on App Store reactions, while
+  // good polish helps preserve high ratings without guaranteeing five stars.
+  const polishPenalty=Number.isFinite(release.polishScore) ?
+    release.polishScore<40 ? 2 : release.polishScore<70 ? 1 : 0 : 0;
+  const penalty=reviewPenalty+polishPenalty;
+  const scores = [clamp(middle-penalty,1,5),
+    clamp(middle + (release.id % 2 ? 1 : -1)-penalty,1,5),
+    clamp(middle + (release.id % 3 === 0 ? -1 : 0)-penalty,1,5)];
   // Generate sequentially so each newly recorded reaction can influence
   // the next selection and the three launch/update reviews do not repeat.
   return scores.map((rating, index) => recordPlayerReview(state, {
@@ -333,6 +338,8 @@ function recordRelease(state, options = {}) {
       {majorFeatureCount:options.majorFeatureCount}:{}),
     ...(bundled&&Number.isSafeInteger(options.reviewPenalty)?
       {reviewPenalty:options.reviewPenalty}:{}),
+    ...(bundled && Number.isSafeInteger(options.polishScore) ?
+      { polishScore: options.polishScore } : {}),
     ...(bundled && ['hotfix', 'major'].includes(options.updateKind) ? { updateKind: options.updateKind } : {}),
     ...(bundled && options.updateKind === 'major' ? { versionBump: options.versionBump === 'major' ? 'major' : 'minor' } : {}),
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
