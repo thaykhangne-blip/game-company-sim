@@ -5,13 +5,13 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen, openLiveProject } from '../src/live-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 
-const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','bugfix','banners','qa'];
+const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','bugfix','marketing','banners','qa'];
 
-test('nine release readiness circles are in Release Planner, not Overview', t => {
+test('ten release readiness circles are in Release Planner, not Overview', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(liveProjectReadiness(state).tiles.map(tile => tile.id), CATEGORIES);
   const empty = liveProjectDashboard(state);
-  assert.equal((empty.match(/class="readiness-circle-tile/g) || []).length, 9,
+  assert.equal((empty.match(/class="readiness-circle-tile/g) || []).length, 10,
     'readiness remains visible without a release plan');
   assert.deepEqual([...empty.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
   assert.doesNotMatch(empty, /readiness-circle-inner"><b>\d+%/);
@@ -19,7 +19,7 @@ test('nine release readiness circles are in Release Planner, not Overview', t =>
   assert.equal(plan.ok, true, plan.error);
   state.ui.liveTab = 'releases';
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 9);
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 10);
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
   assert.match(html, /New Features/);
   assert.match(html, /New Characters &amp; Weapons/);
@@ -30,6 +30,7 @@ test('nine release readiness circles are in Release Planner, not Overview', t =>
   assert.doesNotMatch(html, /readiness-circle-inner"><b>\d+%/);
   assert.match(html, /--readiness-progress:0%/);
   assert.match(html, /data-live-readiness="banners"/);
+  assert.match(html, /data-live-readiness="marketing"/);
   assert.match(html, /readiness-circle-pct/);
   state.ui.liveTab = 'overview';
   assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
@@ -54,7 +55,7 @@ test('feature and event pipelines get independent readiness percentages', t => {
   assert.deepEqual(board.groups.events.map(item => item.percent), [40]);
   assert.equal(board.tiles[0].percent, 63);
   assert.equal(board.tiles[5].percent, 40);
-  assert.deepEqual(board.tiles.map(tile => tile.count), [2,0,0,0,0,1,0,0,0]);
+  assert.deepEqual(board.tiles.map(tile => tile.count), [2,0,0,0,0,1,0,0,0,0]);
   const html = liveProjectDashboard(state);
   assert.match(html, /data-live-readiness="features"/);
   assert.match(html, /readiness-circle-inner"><b>2<\/b>/);
