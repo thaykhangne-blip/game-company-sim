@@ -208,17 +208,56 @@ function normalizeLegacyFields(state) {
 // Browser writes are queued in order. The UI's existing synchronous render
 // loop can request an autosave without blocking, while manual Save/Import/Reset
 // await the IndexedDB transaction before reporting success.
-function validStoredText(text) {
-  try { return validCoreState(JSON.parse(decodeJson(text))); }
-  catch { return false; }
+// Diagnose validation failures by subsystem instead of blaming the browser.
+// This is read-only: no migration, mutation or removal of stored snapshots.
+function describeInvalidGameState(state) {
+  const checks = [
+    ['Release Planning', validReleasePlanningState],
+    ['Marketing Campaigns', validMarketingActivities],
+    ['Social Hype', validSocialPublicity],
+    ['Finance', validFinanceState],
+    ['Staff', validStaffState],
+    ['Sales Reports', validSalesReportsState],
+    ['Live Health', validLiveHealth],
+    ['Live Analytics', validLiveAnalyticsState],
+    ['Watch Videos', validWatchState],
+    ['Quality', validateQualityState],
+    ['Marketing', validateMarketingState],
+    ['Events', validateEventCalendarState],
+    ['Promotions', validatePromotionState],
+    ['CEO Events', validCEOEvents],
+    ['Social', validSocialState],
+    ['Social Publicity', validSocialPublicity],
+    ['Market', validMarketState],
+    ['Player Economy', validatePlayerEconomyState],
+    ['Economy Packs', validEconomyPacksState],
+    ['Gacha Pulls', validateGachaPullsState],
+    ['Endgame', validEndgameState],
+    ['Advisor Chat', validAdvisorChat]
+  ];
+  for (const [name, validate] of checks) {
+    try { if (!validate(state)) return name + ' data failed validation.'; }
+    catch (error) { return name + ' validation threw ' +
+      (error?.name || 'Error') + ': ' + (error?.message || String(error)); }
+  }
+  return 'Core game-state structure failed validation (game identity, jobs, roster or counters).';
 }
+function storedValidationError(text) {
+  try {
+    const state=JSON.parse(decodeJson(text));
+    return validCoreState(state) ? null : describeInvalidGameState(state);
+  } catch (error) { return 'Save decoding or validation threw ' +
+    (error?.name || 'Error') + ': ' + (error?.message || String(error)); }
+}
+function validStoredText(text) { return storedValidationError(text) === null; }
 function queueIndexedDBSave(options = {}, reset = false) {
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options.force !== true && !reset) ||
       (runtime.saveProtection && !options.replace && !reset)) return null;
   let json;
   try {
     json = JSON.stringify(runtime.S);
-    if (!validStoredText(json)) throw new Error('Current in-memory game state failed save validation.');
+    const invalid = storedValidationError(json);
+    if (invalid) throw new Error(invalid);
     runtime.saveValidationError = null;
   } catch (error) {
     // The browser has not failed and no stored data was found unreadable.
@@ -281,11 +320,10 @@ function save(options = {}) {
   try {
     json = JSON.stringify(runtime.S);
     if (typeof json !== 'string') throw new TypeError('Game state did not serialize to a JSON string.');
-    if (!validStoredText(json)) {
+    const invalid = storedValidationError(json);
+    if (invalid) {
       runtime.saveValidationError = { operation:'Validate pending localStorage autosave',
-        name:'SaveValidationError',
-        message:'Current in-memory game state failed save validation; previous snapshot preserved.',
-        stack:'' };
+        name:'SaveValidationError', message:invalid, stack:'' };
       return false;
     }
     runtime.saveValidationError = null;
@@ -509,4 +547,4 @@ function load(json) {
 function dataModal(){selectTab('settings')}
 
 export { save, savePersisted, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
-  hasStoredBackup, recoveryStatus, dataModal };
+  hasStoredBackup, recoveryStatus, dataModal, describeInvalidGameState };
