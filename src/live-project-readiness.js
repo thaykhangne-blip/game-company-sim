@@ -1,7 +1,7 @@
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
-import { reportedBugList, shortlistedBugIds } from './live-bugfixes.js';
+import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 
@@ -20,6 +20,8 @@ const CATEGORY = [
     detail: 'Optional challenge rotation and balance adjustments' },
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities and their calendar dates' },
+  { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
+    detail: 'Player-reported bugs selected in Edit package' },
   { id: 'banners', label: 'Banners', icon: '🎟️',
     detail: 'Post-QA banner decision and linked limited or standard lineup' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
@@ -111,6 +113,18 @@ function liveProjectReadiness(state) {
       percent: invalid ? 0 : 100, status: invalid ? 'Lineup needs repair' : 'Linked to release',
       pending: invalid && focusedReadiness.qaPassed });
   }
+  // Only packaged bugs contribute to readiness. Shortlisting is a planning
+  // action, not Engineering production, and must not inflate the ring.
+  if (focusedPlan) for (const id of focusedPlan.bugFixIds || []) {
+    const issue = reportedBugList(state).find(issue => issue.id === id);
+    const job = state.jobs?.[bugKey(id)];
+    const percent = job?.need > 0 ? fraction(safe(job.prog), job.need) : 0;
+    groups.bugfix.push({ key: bugKey(id), id,
+      name: issue?.title || 'Bug #' + id, type: 'bugfix', category: 'bugfix',
+      percent, status: percent === 100 ? 'Ready for Release QA' :
+        job ? 'Engineering repair in progress' : 'Awaiting Engineering assignment',
+      pending: !job || !issue });
+  }
   for (const plan of activePlans) {
     const readiness = readinessById.get(plan.id);
     groups.qa.push({ key: 'qa:' + plan.id, id: plan.id,
@@ -145,7 +159,12 @@ function liveProjectReadiness(state) {
     let percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
     let status = count ? count + (count === 1 ? ' item' : ' items') +
       (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
-    if (category.id === 'banners') {
+    if (category.id === 'bugfix') {
+      status = focusedPlan ? count ?
+        count + ' packaged bug' + (count === 1 ? '' : 's') +
+          ' · ' + entries.filter(item => item.percent === 100).length + ' fixed' :
+        'No bugs in release package' : 'No planned release';
+    } else if (category.id === 'banners') {
       pending = bannerSetup.pending;
       percent = bannerSetup.percent;
       status = bannerSetup.status;
