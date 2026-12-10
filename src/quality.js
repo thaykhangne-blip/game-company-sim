@@ -99,7 +99,10 @@ function validTest(test, withHistory = true) {
     (test.passedDay === null || integer(test.passedDay)) &&
     integer(test.defects) && test.defects <= 3 && finite(test.reworkWork) && test.reworkWork >= 0 && test.reworkWork <= 6 &&
     finite(test.totalReworkWork) && test.totalReworkWork >= test.reworkWork &&
-    positive(test.needBefore) && positive(test.needAfter) && test.needAfter >= test.needBefore &&
+    positive(test.needBefore) && positive(test.needAfter) &&
+    // JS floating-point work values can differ by < 1e-8 after rounding.
+    // Treat only material decreases as corruption, not 9.832500000000001 -> 9.8325.
+    test.needAfter + EPSILON >= test.needBefore &&
     Math.abs(test.needAfter - test.needBefore - test.reworkWork) < EPSILON &&
     (test.status !== 'rework' || test.defects > 0 && test.reworkWork > 0 && test.passedDay === null) &&
     (test.status !== 'passed' || integer(test.passedDay)) &&
@@ -177,7 +180,9 @@ function finishContext(state, jobKey, context, options = {}) {
     status: failed ? 'rework' : 'passed', testedDay: dayOf(state), passedDay: failed ? null : dayOf(state),
     defects: failed ? Math.max(1, Math.min(3, Math.ceil((quote.risk - roll) / quote.risk * 3))) : 0,
     reworkWork, totalReworkWork: round((previous?.totalReworkWork || 0) + reworkWork),
-    needBefore: target.need, needAfter: round(target.need + reworkWork), history: priorHistory };
+    // Store both sides at the same precision; a no-defect QA pass should
+    // never make its own saved work requirement look smaller.
+    needBefore: round(target.need), needAfter: round(target.need + reworkWork), history: priorHistory };
   if (failed) {
     if (target !== job) target.need = test.needAfter;
     job.need = round(job.need + reworkWork);
