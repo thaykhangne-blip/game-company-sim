@@ -419,6 +419,18 @@ test('banner selectors show character collection tags beside names, not on weapo
   assert.equal(load(JSON.stringify(state)), true, 'existing banner pools retain character classifications');
 });
 
+test('calendar explicitly names limited characters and weapons but not Standard pool members', t => {
+  const { state } = fixture(t);
+  plan(state, 'limited', [1], 4, 3);
+  plan(state, 'weapon', [2], 4, 3);
+  plan(state, 'standard', [1, 2], 4);
+  const html = bannerScreen();
+  assert.match(html, /class="banner-timeline-featured" title="Aster &lt;Sun&gt; &amp; &quot;Dawn&quot;">Aster &lt;Sun&gt; &amp; &quot;Dawn&quot;<\/span>/);
+  assert.match(html, /class="banner-timeline-featured" title="Star &amp; &quot;Vigil&quot;">Star &amp; &quot;Vigil&quot;<\/span>/);
+  assert.equal((html.match(/class="banner-timeline-featured"/g) || []).length, 2,
+    'only limited character and weapon calendar cards receive a featured-name line');
+});
+
 test('Create-first banner workflow uses a draggable unscheduled queue before launch', t => {
   const {state,fields} = fixture(t);
   const cash = state.cash;
