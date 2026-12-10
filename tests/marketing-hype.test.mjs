@@ -50,7 +50,8 @@ test('new releases require one completed linked campaign while legacy plans rema
 test('Release QA is denied without the release marketing milestone', t => {
   const { state } = gameFixture(t, 3);
   const plan = createUpdatePlan(state, 'Repair season', 'hotfix').plan;
-  state.liveHealth.issues = [{id:1,type:'crashes',severity:1,introducedDay:0,observedDay:0}];
+  state.liveHealth = {version:1,lastDay:state.d,nextId:2,issues:
+    [{id:1,type:'crashes',severity:1,introducedDay:0,observedDay:0}]};
   const issue = state.liveHealth.issues[0];
   plan.bugFixIds = [issue.id];
   state.jobs['bugfix:1'] = {need:24,prog:24,roles:['eng'],lb:'Fix',releaseManaged:true};
