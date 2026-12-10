@@ -222,7 +222,10 @@ function saveBanner(state, input, editId) {
     ...(['limited', 'weapon'].includes(kind) && state.ph === 3 ?
       { rerun: !!rerun, ...(rerun ? { rerunOf: rerun.previous.id } : {}) } : {}) };
   const planningPlan = state.ph === 3 ? pendingReleasePlan(state) : null;
-  if (planningPlan) candidate.planningPlanId = planningPlan.id;
+  // Do not transfer ownership of an existing banner from an earlier release
+  // merely because a new release is currently being planned.
+  if (planningPlan && (!existing || limitedBannerOwner(existing) === planningPlan.id))
+    candidate.planningPlanId = planningPlan.id;
   if (kind === 'limited' && planningPlan &&
       bannersOf(state).filter(banner => banner.id !== existing?.id &&
         kindOf(state, banner) === 'limited' &&
