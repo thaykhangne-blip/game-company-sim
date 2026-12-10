@@ -35,6 +35,8 @@ import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
+import { advanceWatch, nextWatchPremiere } from './watch-model.js';
+import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { recordLiveAnalyticsDay } from './live-analytics.js';
@@ -385,6 +387,26 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  }
  const newlyPublished = [];
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);advanceMarketingActivities(runtime.S);
+ if (runtime.S.ph===3) {
+   for (const video of advanceWatch(runtime.S)) {
+     if (video.type==='livestream') {
+       const plan=runtime.S.releasePlans?.find(p=>p.id===video.planId);
+       if(plan) {
+         const quoted=livestreamQuote(runtime.S,true);
+         const result=hostReleaseLivestream(runtime.S,{name:plan.name,version:plan.version ||
+           ('Update '+plan.id)});
+         if(result) {
+           plan.livestreamHosted=true;
+           plan.livestreamViewers=result.viewers;
+         } else {
+           // A planned stream still premieres even if funds have become low.
+           plan.livestreamViewers=quoted.viewers;
+         }
+       }
+     }
+     news('📺 Watch premiere now available: '+esc(video.title));
+   }
+ }
  if (runtime.speed > 0) advanceCEOEvents(runtime.S);
  if(runtime.S.ph===3) {
    const discovered=advanceLiveHealth(runtime.S);
@@ -433,6 +455,21 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    showReleaseResults(runtime.S, newlyPublished.at(-1));
  }
  presentPendingSalesReports();
+ if (!runtime.modalOpen && runtime.S.ph===3) {
+   const premiere=nextWatchPremiere(runtime.S);
+   if(premiere) {
+     // Mark the invitation as shown before opening the dialog. Watching is
+     // optional; the premiere and engagement are already recorded.
+     premiere.prompted=true;
+     save();
+     modal('📺 Watch premiere is live',
+       '<p><b>'+esc(premiere.title)+'</b> is premiering now on your official Watch channel.</p>'+
+       '<p>Watch the countdown finale, reveals and simulated live chat, or continue managing your studio.</p>',
+       [['Watch premiere',()=>{window.visitPremiere?.(premiere.id);return true}],
+        ['Maybe later',()=>{window.dismissPremiere?.(premiere.id);return true}]],
+       'watch-premiere-dialog');
+   }
+ }
 }
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  if (s>0 && hasPendingSalesReports(runtime.S)) {
