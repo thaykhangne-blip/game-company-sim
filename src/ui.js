@@ -846,7 +846,19 @@ settings:settingsScreen
 const TABS={home:'🏠 Home',dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
-  if (!runtime.saveProtection) return '';
+  if (!runtime.saveProtection) {
+    const error=runtime.saveValidationError;
+    if (!error) return '';
+    return '<section class="c workspace-panel save-validation-notice" role="alert">' +
+      '<strong>⚠ Autosave paused · previous save protected</strong>' +
+      '<p class="mu">The current game state cannot be saved: ' +
+      esc(error.message || 'Validation failed') +
+      '. Your previous stored snapshot has not been replaced. ' +
+      'Avoid refreshing before exporting or resolving the issue.</p>' +
+      '<details><summary>Technical details</summary><pre>' +
+      esc([error.operation,error.name,error.message,error.stack].filter(Boolean).join('\\n')) +
+      '</pre></details></section>';
+  }
   const fromBackup = runtime.saveProtection.kind === 'backup';
   return '<section class="c workspace-panel save-recovery-notice" role="alert">' +
     '<strong>Saved game recovery needed</strong>' +
