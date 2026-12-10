@@ -55,10 +55,31 @@ test('Home studio hub displays real data and routes to the correct workspace', t
   assert.match(view.main(),/81%/);
   assert.match(view.main(),/Plan your next update/);
   assert.match(view.main(),/openNewLiveUpdate\(\)/);
-  assert.match(view.main(),/selectLiveTab\('releases'\)/);
+  assert.match(view.main(),/data-home-department="live"/);
   selectTab('finance');
   selectTab('home');
   assert.equal(runtime.S.ui.tab,'home');
+});
+
+test('visual Home uses actual readiness and never fabricates weekly history', t => {
+  const view = workspace(t);
+  runtime.S.ph = 1;
+  selectTab('home');
+  assert.match(view.main(),/Mission control/);
+  assert.match(view.main(),/home-v2-stats/);
+  assert.match(view.main(),/home-v2-milestones/);
+  assert.match(view.main(),/home-v2-meter-ring/);
+  assert.match(view.main(),/Studio departments/);
+  assert.doesNotMatch(view.main(),/home-trend-fill/,
+    'prelaunch KPIs should not invent revenue history');
+  runtime.S.ph = 3;
+  runtime.S.hist = [{mau:100,rev:200,sat:50},{mau:140,rev:260,sat:55}];
+  selectTab('home');
+  assert.match(view.main(),/home-v2-chart/);
+  assert.match(view.main(),/home-trend-fill/,
+    'live history creates real sparklines');
+  assert.match(view.main(),/Last 2 recorded weeks/);
+  assert.match(view.main(),/Live version/);
 });
 
 test('grouped Development and Live navigation menus are mutually exclusive', t => {
@@ -167,7 +188,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Create roster/);
   assert.match(view.main(), /development-roster-columns/);
-  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['home', 'dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);
