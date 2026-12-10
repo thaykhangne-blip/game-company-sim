@@ -64,43 +64,6 @@ function polishBudgetNotice(polish) {
 let releaseModalSession = null;
 let releaseModalSequence = 0;
 
-// New major series get a genuine pre-production step. These are planned
-// quotas, not prematurely created characters/events or completed work.
-function majorCheckpointSection(plan,polish) {
-  const status=checkpointPlanningStatus(plan);
-  if(!status.required)return '';
-  const rows=status.requirements.map(rule=>{
-    const values=Array.from({length:rule.maximum-rule.minimum+1},(_,index)=>{
-      const count=rule.minimum+index;
-      return '<option value="'+count+'"'+(rule.target===count?' selected':'')+
-        '>'+count+(count===rule.minimum?' · required minimum':'')+'</option>';
-    }).join('');
-    return '<label class="major-checkpoint-target" for="major-checkpoint-'+rule.key+'"><span>'+
-      esc(rule.label)+'<small>Minimum '+rule.minimum+
-      (rule.maximum===rule.minimum?' required':'')+'</small></span>'+
-      (status.ready?'<strong>'+rule.target+' chosen</strong>':
-      '<select id="major-checkpoint-'+rule.key+'" data-checkpoint-target="'+rule.key+'"'+
-      ' onchange="setMajorCheckpointChoice('+plan.id+',\''+rule.key+'\',this.value)">'+
-      '<option value="">Choose amount</option>'+values+'</select>')+'</label>';
-  }).join('');
-  const full=status.progress===status.total;
-  return '<section class="release-major-planning" data-major-checkpoint-plan="'+plan.id+
-    '" data-checkpoint-phase="'+(status.ready?'production':'planning')+'">'+
-    '<div class="workspace-header"><div><h4>Plan your major update</h4>'+
-    '<p class="mu">Choose what to make before starting. Everything you pick must be ready for release.</p></div>'+
-    '<span class="research-status">'+(status.ready?'✓ Ready to create':
-      status.progress+'/'+status.total+' chosen')+'</span></div>'+
-    '<div class="major-checkpoint-grid">'+rows+'</div>'+
-    (status.ready?'<p class="ok">Plan confirmed. Create your content, then add it to this update.</p>':
-      '<div class="release-checkpoint-actions">'+
-      '<p class="mu">'+(full?'Review your choices, then confirm.':
-        'Choose an amount for every category to continue.')+'</p>'+
-      '<button type="button" class="bt on" onclick="approveMajorCheckpointPlan('+plan.id+')"'+
-        (full?'':' disabled')+'>Confirm plan · Start creating</button></div>')+
-    (status.requirements.find(rule=>rule.key==='features')?.target>8?
-      '<p class="mu">More than 8 features lowers Polish.</p>':'')+
-    '</section>';
-}
 function contentRoute(content) {
   return content.type === 'bugfix' ? 'bugfix' :
     content.itemId ? 'roster' : content.aspect ? 'improvements' :
@@ -202,7 +165,7 @@ function planCard(plan) {
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
       '<small>QA team bonus: +' + (polish.qaBonus || 0) +
         ' Polish · Recruit and train Testers in HR to improve release quality.</small>' +
-    '</div>' + majorCheckpointSection(plan,polish) + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
+    '</div>' + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     (readiness.planningReady && unpackaged.length && !packageEmpty ?
@@ -218,7 +181,7 @@ function planCard(plan) {
         'Choose content and add it to the package') + ' to resume time.</p>' : '') +
     (readiness.planningReady && readiness.majorScope?.required && !readiness.scopeReady ?
       '<p class="bad release-package-gate-note" role="alert" data-major-package-gate="'+plan.id+
-      '"><b>! Add all planned content to Edit package to resume time.</b> Missing: ' +
+      '"><b>! Major-version requirements remain.</b> Missing: ' +
       readiness.majorScope.missing.map(rule => esc(rule.label) + ' ' + rule.count + '/' + rule.minimum).join(' · ') +
       '. Create missing content first.' +
       (readiness.majorScope.missing.some(rule => rule.key === 'promotions') ?
