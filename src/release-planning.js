@@ -510,10 +510,8 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
     result.plan.bannerRequired = updateKind !== 'hotfix';
     if (result.plan.bannerRequired) result.plan.bannerChoice = true;
   }
-  if (result.ok && isMajorSeries(result.plan)) {
-    result.plan.planningRequired = true;
-    result.plan.majorCheckpointPlan = { confirmed: false, targets: {} };
-  }
+  // Major-version requirements are checked from the release package. Players
+  // can commission content directly rather than committing preset quantities.
   if (result.ok && targetWeek !== null) {
     result.plan.createdWeek = weekOf(state);
     result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
