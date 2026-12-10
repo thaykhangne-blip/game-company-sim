@@ -109,6 +109,13 @@ function toggleWatchSidebar(){
   runtime.S.ui={...ui,watchSidebarCollapsed:ui.watchSidebarCollapsed!==true};
   R();return true;
 }
+function toggleWatchGroup(group){
+  const key=group==='studio'?'watchStudioOpen':group==='channel'?'watchChannelOpen':null;
+  if(!key)return false;
+  const ui=watchUi(runtime.S);
+  runtime.S.ui={...ui,[key]:ui[key]===false};
+  R();return false;
+}
 function setWatchFilter(filter){
   if(!WATCH_FILTERS.some(([key])=>key===filter))return false;
   runtime.S.ui={...watchUi(runtime.S),watchFilter:filter,watchView:'home'};
@@ -131,11 +138,12 @@ function watchNavLink(view,symbol,label,active){
 }
 function watchRail(view,attention){
   const isChannel=['channel','videos','live','upcoming'].includes(view);
+  const ui=watchUi(runtime.S);
   return '<aside class="watch-left-nav" aria-label="Watch menu">'+
     watchNavLink('home','⌂','Home',view==='home')+
     watchNavLink('history','◷','History',view==='history')+
     '<div class="watch-rail-divider"></div>'+
-    '<details class="watch-menu-group" open><summary><span class="watch-nav-symbol">▣</span>'+
+    '<details class="watch-menu-group"'+(ui.watchChannelOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'channel\')"><span class="watch-nav-symbol">▣</span>'+
     '<span class="watch-nav-label">Your channel</span><span class="watch-chevron">⌄</span></summary>'+
     '<div class="watch-menu-children">'+
     watchNavLink('channel','⌂','Channel home',view==='channel')+
@@ -143,7 +151,7 @@ function watchRail(view,attention){
     watchNavLink('live','◉','Live',view==='live')+
     watchNavLink('upcoming','▦','Upcoming',view==='upcoming')+
     '</div></details><div class="watch-rail-divider"></div>'+
-    '<details class="watch-menu-group" open><summary><span class="watch-nav-symbol">✎</span>'+
+    '<details class="watch-menu-group"'+(ui.watchStudioOpen!==false?' open':'')+'><summary onclick="return toggleWatchGroup(\'studio\')"><span class="watch-nav-symbol">✎</span>'+
     '<span class="watch-nav-label">Creator Studio</span>'+
     (attention?'<span class="watch-tab-alert" aria-label="Livestream planning required">!</span>':'')+
     '<span class="watch-chevron">⌄</span></summary><div class="watch-menu-children">'+
@@ -364,6 +372,6 @@ function dismissPremiere(id){
   if(!acknowledgePremiere(runtime.S,id))return false;
   save();hud();return true;
 }
-export {watchScreen,watchNavigate,toggleWatchSidebar,setWatchFilter,searchWatchVideos,clearWatchSearch,
+export {watchScreen,watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
   openWatchPlanner,saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
   advanceWatchScene,visitPremiere,dismissPremiere};
