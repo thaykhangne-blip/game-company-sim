@@ -11,13 +11,17 @@ import {
 function fixture(overrides = {}) {
   return { ph: 2, d: 14, lw: 6, cash: 100000, gacha: { rate: .8 }, jobs: {}, bans: [], bid: 0,
     items: [
-      { id: 1, t: '5c', n: 'Aster', done: 1 }, { id: 2, t: '4c', n: 'Mira', done: true },
+      { id: 1, t: '5c', r:5, n: 'Aster', done: 1, bannerTier:'limited' }, { id: 2, t: '4c', r:4, n: 'Mira', done: true },
       { id: 3, t: '5w', n: 'Dawn Oath', done: 1 }, { id: 4, t: '4w', n: 'Mooncrest', done: 1 },
-      { id: 5, t: '5c', n: 'Unfinished', done: 0 }
+      { id: 5, t: '5c', r:5, n: 'Unfinished', done: 0 },
+      {id:6,t:'4c',r:4,n:'Four 2',done:1},
+      {id:7,t:'4c',r:4,n:'Four 3',done:1},
+      {id:9,t:'5c',r:5,n:'Nova',done:1,bannerTier:'special'},
+      {id:10,t:'5c',r:5,n:'Standard Hero',done:1,bannerTier:'standard'}
     ], ...overrides };
 }
 const plan = (kind = 'limited', overrides = {}) => ({ name: kind + ' plan', kind,
-  pool: kind === 'weapon' ? [3] : kind === 'standard' || kind === 'beginner' ? [1, 2, 3] : [1],
+  pool: kind === 'weapon' ? [3] : kind === 'standard' || kind === 'beginner' ? [1, 2, 3] : [1,2,6,7],
   s: 6, w: kind === 'standard' ? null : 3, ...overrides });
 const activeJob = { need: 20, prog: 2, roles: ['eng'] };
 
@@ -87,7 +91,7 @@ test('same-type overlap is rejected while adjacent finite banners and different 
   const before = structuredClone(state);
   assert.equal(saveBanner(state, plan('limited', { s: 8, w: 2 })).ok, false);
   assert.deepEqual(state, before);
-  assert.equal(saveBanner(state, plan('limited', { s: 9, w: 1, pool: [2] })).ok, true);
+  assert.equal(saveBanner(state, plan('limited', { s: 9, w: 1, pool: [9,2,6,7] })).ok, true);
   assert.equal(saveBanner(state, plan('weapon', { s: 7, w: 12 })).ok, true);
   assert.equal(saveBanner(state, plan('standard')).ok, true);
   const persistent = structuredClone(state);
@@ -98,17 +102,17 @@ test('same-type overlap is rejected while adjacent finite banners and different 
 test('scheduled edits replace settings without another charge and still check conflicts', () => {
   const state = fixture();
   const first = saveBanner(state, plan()).banner;
-  saveBanner(state, plan('limited', { s: 10, pool: [2] }));
+  saveBanner(state, plan('limited', { s: 10, pool: [9,2,6,7] }));
   const cash = state.cash;
-  const edited = saveBanner(state, plan('limited', { name: 'Aster "returns" <&>', s: 7, w: 3, pool: [2] }), first.id);
+  const edited = saveBanner(state, plan('limited', { name: 'Aster "returns" <&>', s: 7, w: 3, pool: [9,2,6,7] }), first.id);
   assert.equal(edited.ok, true);
   assert.equal(edited.cost, 0);
   assert.equal(edited.banner, first);
   assert.equal(first.name, 'Aster "returns" <&>');
-  assert.equal(first.item, 2);
+  assert.equal(first.item, 9);
   assert.equal(state.cash, cash);
   const before = structuredClone(state);
-  assert.equal(saveBanner(state, plan('limited', { s: 8, w: 3 }), first.id).ok, false);
+  assert.equal(saveBanner(state, plan('limited', { s: 8, w: 3, pool:[9,2,6,7] }), first.id).ok, false);
   assert.deepEqual(state, before);
   assert.equal(saveBanner(state, plan(), String(first.id)).ok, false);
   assert.equal(saveBanner(state, plan(), 999).ok, false);
@@ -119,7 +123,7 @@ test('free edits remain available during a temporary deficit while new purchases
   const scheduled = saveBanner(state, plan()).banner;
   const standard = saveBanner(state, plan('standard')).banner;
   state.cash = -5000;
-  assert.equal(saveBanner(state, plan('limited', { name: 'Revised without spending', pool: [2] }), scheduled.id).ok, true);
+  assert.equal(saveBanner(state, plan('limited', { name: 'Revised without spending', pool: [9,2,6,7] }), scheduled.id).ok, true);
   assert.equal(state.cash, -5000);
   Object.assign(state, { ph: 3, d: 35, jobs: { 'u:1': { ...activeJob } } });
   enablePostQABanners(state);
@@ -273,7 +277,7 @@ test('launch changes shift every plan together while keeping duration, offsets a
 
 test('banner edits, migration and refunds remain stable after serialization', () => {
   const state = fixture();
-  const original = saveBanner(state, { name: 'Featured hero', kind: 'limited', item: 1, s: 6, w: 12 }).banner;
+  const original = saveBanner(state, { name: 'Featured hero', kind: 'limited', item: 1, pool:[1,2,6,7], s: 6, w: 12 }).banner;
   const restored = JSON.parse(JSON.stringify(state));
   migrateBannerState(restored);
   assert.equal(saveBanner(restored, plan('limited', { name: 'Edited after reload', w: 12 }), original.id).ok, true);
@@ -283,6 +287,19 @@ test('banner edits, migration and refunds remain stable after serialization', ()
   migrateBannerState(again);
   assert.equal(removeBanner(again, original.id).ok, false);
   assert.equal(again.cash, 100000);
+});
+
+test('new Limited banners reject Standard headliners and incomplete featured pools',()=>{
+  const state=fixture();
+  for(const pool of [[10,2,6,7],[1,2,6],[1,2,6,3],[1,2,2,7]]){
+    const before=structuredClone(state);
+    const result=saveBanner(state,plan('limited',{pool}));
+    assert.equal(result.ok,false);
+    assert.deepEqual(state,before);
+  }
+  const good=saveBanner(state,plan('limited'));
+  assert.equal(good.ok,true,good.error);
+  assert.deepEqual(good.banner.pool,[1,2,6,7]);
 });
 
 test('an empty schedule is a valid optional choice throughout launch and live operation', () => {

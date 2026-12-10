@@ -52,19 +52,21 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
         span: shownStop - shownStart, continuesBefore: banner.s < startWeek,
         continuesAfter: stop > endWeek + 1 }];
     });
-    if (type.id !== 'limited' || entries.length < 2) return [{ type, entries, slot: 0 }];
+    if (type.id !== 'limited') return [{ type, entries, slot: 0 }];
     // Split overlapping limited characters into two visible lanes instead of
     // stacking their cards in the same CSS grid cell.
     const slots = [[], []], ends = [-Infinity, -Infinity];
     for (const entry of entries) {
       const first = ends.findIndex(end => end <= entry.banner.s);
-      const slot = first < 0 ? 1 : first;
+      const preferred = entry.banner.slot;
+      const slot = (preferred===0||preferred===1) && ends[preferred] <= entry.banner.s ?
+        preferred : first < 0 ? 1 : first;
       slots[slot].push(entry);
       ends[slot] = entry.banner.s + entry.banner.w;
     }
-    return slots[1].length ?
-      slots.map((items, slot) => ({ type, entries: items, slot })) :
-      [{ type, entries, slot: 0 }];
+    // Keep the optional second lane visible while planning, even if it is
+    // still empty. The player can drop either a rerun or a new Limited 5★.
+    return slots.map((items, slot) => ({ type, entries: items, slot }));
   });
   const nextScheduledWeek = current.filter(item => item.banner.s > endWeek)
     .reduce((minimum, item) => Math.min(minimum, item.banner.s), Infinity);

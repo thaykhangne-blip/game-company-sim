@@ -12,7 +12,7 @@ import { pendingDecision } from './pending-decision.js';
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
 import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
-import { characterBannerTierBadge, characterBannerTierLabel } from './character-banner-tier.js';
+import { characterBannerTierBadge, characterBannerTierLabel, characterBannerTier } from './character-banner-tier.js';
 import { financeBannerSales } from './finance-live-report.js';
 import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
 import { rerunDemandSignals } from './banner-demand.js';
@@ -33,7 +33,8 @@ function eligibleItems(state, kind, { rerun = false, start = 0, excludeId } = {}
   const type = typeFor(kind);
   return type ? state.items.filter(item => item.done && item.r >= 4 && Object.hasOwn(RO, item.t) &&
     (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c')) &&
-    (state.ph !== 3 || !['limited', 'weapon'].includes(kind) ||
+    (kind!=='limited' || item.r===4 || item.r===5 && characterBannerTier(item)!=='standard') &&
+    (state.ph !== 3 || !['limited', 'weapon'].includes(kind) || kind==='limited' && item.r===4 ||
       (rerun ? !!previousFeaturedBanner(state, kind, item.id, start, excludeId) :
         !featuredBefore(state, kind, item.id, excludeId)))) : [];
 }
@@ -111,22 +112,23 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
       '</strong><small>' + (type.id === 'limited' && slot === 1 ? 'Optional second banner' :
         entries.length + ' in view') + '</small></div>' +
       view.weekNumbers.map((week, index) => {
-        const writable = slot === 0 && scheduling.editable && week >= scheduling.minWeek &&
+        const writable = scheduling.editable && week >= scheduling.minWeek &&
           drafts.some(draft => draft.kind === type.id);
         return '<button type="button" class="banner-timeline-cell banner-timeline-drop' +
           (week === view.currentWeek ? ' is-current' : '') +
           '" style="grid-column:' + (index + 2) +
           '" data-banner-drop-kind="' + type.id + '" data-banner-drop-week="' + week +
           '" aria-label="Place ' + esc(type.name) + ' in week ' + week +
-          '" onclick="placeBannerDraft(\'' + type.id + '\',' + week +
+          '" onclick="placeBannerDraft(\'' + type.id + '\',' + week + ',null,' + slot +
           ')" ondragover="allowBannerDraftDrop(event,\'' + type.id + '\',' + week +
-          ')" ondrop="dropBannerDraft(event,\'' + type.id + '\',' + week +
+          ')" ondrop="dropBannerDraft(event,\'' + type.id + '\',' + week + ',' + slot +
           ')"' + (writable ? '' : ' disabled') + '>+ Place</button>';
       }).join('') +
       entries.map(entry => {
         const { banner, status } = entry;
         const pool = bannerPool(state, banner);
-        const itemIcons = pool.slice(0, 3).map(item =>
+        const portraitCount = type.id === 'limited' ? 4 : 3;
+        const itemIcons = pool.slice(0, portraitCount).map(item =>
           '<span title="' + esc((item.n || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
           esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
         const typeName = banner.name || type.name;
@@ -159,7 +161,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
             '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
           '</span>' +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
-            (pool.length > 3 ? '<em>+' + (pool.length - 3) + '</em>' : '') + '</span>' : '') +
+            (pool.length > portraitCount ? '<em>+' + (pool.length - portraitCount) + '</em>' : '') + '</span>' : '') +
           '<span class="banner-timeline-card-actions">' +
           '<button type="button" class="banner-timeline-card-action" onclick="event.stopPropagation();openBannerEditor(' + banner.id + ')"' +
           (canChange ? '' : ' disabled title="Banner editing is locked"') + '>Edit</button>' +
@@ -318,13 +320,13 @@ function pickedDraft(kind) {
   }
   return bannerDrafts(runtime.S).find(draft => draft.kind === kind) || null;
 }
-function placeBannerDraft(kind,week,id=null) {
+function placeBannerDraft(kind,week,id=null,slot=0) {
   const draft = id == null ? pickedDraft(kind) : activeDraft(id);
   if (!draft || draft.kind !== kind) {
     runtime.S.ui ||= {}; runtime.S.ui.bannerError = 'Select an unscheduled ' + kind + ' banner first.';
     R(); return false;
   }
-  const result = scheduleBannerDraft(runtime.S,draft.id,week);
+  const result = scheduleBannerDraft(runtime.S,draft.id,week,slot);
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = result.ok ? '' : result.error;
   if (result.ok) {
@@ -356,11 +358,11 @@ function allowBannerDraftDrop(event,kind,week) {
   if (event?.dataTransfer) event.dataTransfer.dropEffect = 'move';
   return true;
 }
-function dropBannerDraft(event,kind,week) {
+function dropBannerDraft(event,kind,week,slot=0) {
   event?.preventDefault?.();
   const raw = event?.dataTransfer?.getData('application/x-gacha-banner-draft');
   const id = raw ? Number(raw) : pickedDraft(kind)?.id;
-  return placeBannerDraft(kind,week,id);
+  return placeBannerDraft(kind,week,id,slot);
 }
 function removeBannerDraft(id) {
   const result = discardBannerDraft(runtime.S,id);
@@ -499,7 +501,11 @@ function readDraft(session) {
   const start = editorInput(session, 'bs'), weeks = editorInput(session, 'bw');
   if (typeof kind !== 'string' || typeof name !== 'string' || (!session.stageDraft && !start) || !weeks) return null;
   const rendered = typeFor(session.renderedKind);
-  const pool = rendered.multiMember ? session.poolItems.filter(item => editorInput(session, 'banner-pool-' + item.id)?.checked).map(item => item.id) :
+  const pool = rendered.id==='limited' ?
+    [Number(editorInput(session,'bi')?.value),...session.poolItems.filter(item=>item.r===4 &&
+      editorInput(session,'banner-pool-'+item.id)?.checked).map(item=>item.id)]
+      .filter(id=>Number.isSafeInteger(id)&&id>0) :
+    rendered.multiMember ? session.poolItems.filter(item => editorInput(session, 'banner-pool-' + item.id)?.checked).map(item => item.id) :
     [Number(editorInput(session, 'bi')?.value)].filter(id => Number.isSafeInteger(id) && id > 0);
   return { kind, name, pool, s: session.stageDraft ? session.draft.s : Number(start.value), w: Number(weeks.value),
     rerun: session.state.ph === 3 && ['limited', 'weapon'].includes(kind) &&
@@ -509,6 +515,25 @@ function readDraft(session) {
 function poolMarkup(session, type, draft) {
   session.poolItems = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: session.stageDraft && draft.rerun ? draft.s + 52 : draft.s,
     excludeId: session.banner?.id });
+  if(type.id==='limited'){
+    const five=session.poolItems.filter(item=>item.r===5),four=session.poolItems.filter(item=>item.r===4);
+    const choose='<label class="config-field" for="bi"><span>Featured 5★ · Limited / Special</span><select id="bi" onchange="refreshBannerEditor(\''+session.token+'\')">'+
+      '<option value="">Select the headline 5★</option>'+
+      five.map(item=>'<option value="'+item.id+'"'+(draft.pool[0]===item.id?' selected':'')+'>'+
+      esc(item.n)+' · '+esc(characterBannerTierLabel(item))+'</option>').join('')+'</select></label>';
+    const fours='<div class="banner-featured-four-heading"><strong>Featured 4★ characters · Choose three</strong>'+
+      '<button type="button" class="bt" onclick="autoChooseLimitedFourStars()">Auto-choose 3</button></div>'+
+      '<div class="banner-pool-options banner-four-options">'+four.map(item=>
+        '<label class="banner-pool-option" for="banner-pool-'+item.id+'"><input type="checkbox" class="banner-featured-four" id="banner-pool-'+item.id+'"'+
+        (draft.pool.includes(item.id)?' checked':'')+
+        ' onchange="toggleLimitedFourStar(this,\''+session.token+'\')"><span><b>'+
+        esc(item.e||'✦')+' '+esc(item.n)+'</b><small>4★ · '+esc(item.role||item.type||'Character')+
+        '</small></span></label>').join('')+'</div>';
+    return '<div class="banner-limited-featured" data-limited-featured="true">'+choose+
+      (!five.length?'<p class="bad">No eligible Limited or Special 5★ characters available.</p>':'')+
+      fours+(four.length<3?'<p class="bad">Complete at least three 4★ characters first.</p>':'')+
+      '</div>';
+  }
   if (!session.poolItems.length) return '<p class="mu">' +
     (draft.rerun ? 'No previous featured ' + type.itemKind + ' is ready for this week. Choose a later start week or another type.' :
       'No new finished ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') + ' available for this banner.') +
@@ -556,7 +581,7 @@ function refreshBannerEditor(token) {
   session.draft = draft;
   const cost = session.banner || session.draftBeingEdited ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
   const quote = editorInput(session, 'banner-editor-quote');
-  const rerun = draft.rerun && draft.pool.length === 1 ?
+  const rerun = draft.rerun && draft.pool.length > 0 ?
     rerunForecast(session.state, { ...draft, s: session.stageDraft ? draft.s + 52 : draft.s, item: draft.pool[0] }, session.banner?.id) : null;
   if (quote) quote.innerHTML = '<h3>Banner summary</h3><div class="design-quote-metrics"><div><span>' + (session.stageDraft ? 'Pay when scheduled' : 'Pay on save') + '</span><strong>' + $f(cost) +
     '</strong></div><div><span>Pool members</span><strong>' + draft.pool.length + '</strong></div><div><span>5★ rate</span><strong>' +
@@ -564,6 +589,7 @@ function refreshBannerEditor(token) {
     (session.stageDraft ? 'No start week yet · Select one when scheduling this banner.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to save this banner.') +
     '</p>' +
+    (type.id==='limited' ? '<p class="mu">Featured lineup · '+(draft.pool[0] ? '1' : '0')+'/1 five-star · '+Math.max(0,draft.pool.length-(draft.pool[0]?1:0))+'/3 four-stars</p>' : '') +
     (draft.rerun && session.stageDraft ? '<p class="mu">Rerun timing and sales will be checked for the week you select on the calendar.</p>' :
     draft.rerun ? (rerun ?
       '<p class="banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
@@ -572,7 +598,8 @@ function refreshBannerEditor(token) {
       '<p class="bad">Choose a character or weapon from an earlier banner.</p>') : '') +
     '<p class="mu">Uses your gacha rates. Rerun timing changes real sales and satisfaction.</p>';
   const caption = editorInput(session, 'banner-pool-caption');
-  if (caption) caption.textContent = type.multiMember ? 'Select one or more completed characters or weapons for this pool.' : 'Select exactly one completed ' + type.itemKind + ' to feature.';
+  if (caption) caption.textContent = type.id==='limited' ? 'Select one Limited/Special 5★ and three distinct 4★ characters.' :
+    type.multiMember ? 'Select one or more completed characters or weapons for this pool.' : 'Select exactly one completed ' + type.itemKind + ' to feature.';
   editorError('');
   return true;
 }
@@ -605,7 +632,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   const refresh = 'refreshBannerEditor(\'' + session.token + '\')';
   const body = '<div id="banner-editor" class="config-form" data-banner-session="' + session.token + '"><p class="design-brief">' +
     (session.lockedSchedule ? 'Edit the name and pool of this active permanent banner. Its start week and approved rate remain fixed.' :
-      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. Different types may run together; the same type cannot overlap.')) + '</p>' +
+      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. You may schedule up to two Limited character banners concurrently in separate rows. Other same-type banners cannot overlap.')) + '</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Banner identity</legend><div class="config-fields">' +
     '<label class="config-field" for="banner-kind"><span>Banner type</span><select id="banner-kind" onchange="' + refresh + '"' + (session.lockedSchedule ? ' disabled' : '') + '>' +
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +
@@ -620,7 +647,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
     '<option value="rerun"' + (rerunMode ? ' selected' : '') + '>Rerun a past banner</option>' +
     '</select><small>Only previously featured characters or weapons can rerun.</small></label>' +
     '<p id="banner-pool-caption" class="config-caption"></p>' +
-    '<p class="config-caption">Standard characters suit permanent pools. Limited and Special characters make stronger featured-banner choices. Tags guide you; they do not lock banner options.</p>' +
+    (type.id==='limited' ? '<p class="config-caption">Standard 5★ characters are excluded. Featured 4★ characters can come from your completed roster.</p>' : '') +
     '<div id="banner-editor-pool">' + poolMarkup(session, type, draft) + '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' + (stageDraft ? 'Duration' : 'Schedule') + '</legend><div class="config-fields">' +
     (stageDraft ? '' : '<label class="config-field" for="bs"><span>Start week</span>' +
@@ -636,6 +663,33 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   return true;
 }
 
+function toggleLimitedFourStar(input,token){
+  const session=activeEditor(token);
+  if(!session||!input)return false;
+  const picked=session.poolItems.filter(item=>item.r===4 &&
+    editorInput(session,'banner-pool-'+item.id)?.checked);
+  if(picked.length>3){
+    input.checked=false;
+    editorError('Choose exactly three featured 4★ characters.');
+  }
+  return refreshBannerEditor(token);
+}
+function autoChooseLimitedFourStars(){
+  const session=activeEditor();
+  if(!session||editorInput(session,'banner-kind')?.value!=='limited')return false;
+  const inputs=session.poolItems.filter(item=>item.r===4)
+    .map(item=>editorInput(session,'banner-pool-'+item.id)).filter(Boolean);
+  if(inputs.length<3)return editorError('At least three finished 4★ characters are needed.');
+  const shuffled=[...inputs];
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  const chosen=new Set(shuffled.slice(0,3));
+  for(const input of inputs)input.checked=chosen.has(input);
+  refreshBannerEditor(session.token);
+  return true;
+}
 function saveBannerEditor() {
   const session = activeEditor(undefined, true);
   if (!session) return false;
@@ -672,6 +726,7 @@ function deleteBanner(id) {
 }
 
 export { bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
+  autoChooseLimitedFourStars, toggleLimitedFourStar,
   jumpToNextBanner, focusBannerCalendar, releaseBannerChecklist, linkReleaseBanner,
   openBannerEditor, openBannerDraftEditor, refreshBannerEditor, saveBannerEditor, deleteBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop,

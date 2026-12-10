@@ -2,11 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../src/config.js';
 import { bannerDrafts, createBannerDraft, scheduleBannerDraft, removeBannerDraft } from '../src/banner-drafts.js';
-import { launchStandardBannerStatus } from '../src/banners.js';
+import { launchStandardBannerStatus,limitedLineupValid } from '../src/banners.js';
+import {bannerTimeline} from '../src/banner-calendar.js';
 
 const fixture = () => ({
   ph:2,d:14,lw:6,cash:100000,bid:0,bans:[],ui:{},
-  items:[{id:1,t:'5c',done:1,n:'Aster'},{id:2,t:'5w',done:1,n:'Sword'}],
+  items:[{id:1,t:'5c',r:5,done:1,n:'Aster',bannerTier:'limited'},
+    {id:2,t:'5w',r:5,done:1,n:'Sword'},
+    {id:3,t:'4c',r:4,done:1,n:'One'},
+    {id:4,t:'4c',r:4,done:1,n:'Two'},
+    {id:5,t:'4c',r:4,done:1,n:'Three'},
+    {id:6,t:'5c',r:5,done:1,n:'Celestial',bannerTier:'special'},
+    {id:7,t:'5c',r:5,done:1,n:'Standard',bannerTier:'standard'}],
   gacha:{rate:.8},releasePlans:[]
 });
 
@@ -29,8 +36,8 @@ test('A new banner is a free unscheduled draft until dropped onto its week',()=>
 
 test('Failed overlap or illegal date keeps the draft and never charges',()=>{
   const state=fixture();
-  const first=createBannerDraft(state,{kind:'limited',name:'Aster 1',pool:[1],w:3});
-  const second=createBannerDraft(state,{kind:'limited',name:'Aster 2',pool:[1],w:3});
+  const first=createBannerDraft(state,{kind:'limited',name:'Aster 1',pool:[1,3,4,5],w:3});
+  const second=createBannerDraft(state,{kind:'limited',name:'Aster 2',pool:[1,3,4,5],w:3});
   assert.equal(first.ok,true);assert.equal(second.ok,true);
   assert.equal(scheduleBannerDraft(state,first.draft.id,6).ok,true);
   const balance=state.cash;
@@ -43,6 +50,33 @@ test('Failed overlap or illegal date keeps the draft and never charges',()=>{
   assert.equal(state.cash,balance);
   assert.equal(scheduleBannerDraft(state,second.draft.id,9).ok,true);
   assert.equal(state.cash,balance-C.bannerCost);
+});
+
+test('limited drafts require a nonstandard featured 5-star and exactly three 4-stars',()=>{
+  const state=fixture(),cash=state.cash;
+  for(const pool of [[1],[7,3,4,5],[1,3,4,7],[1,3,3,4],[1,3,4,5,6]]){
+    assert.equal(createBannerDraft(state,{kind:'limited',name:'Invalid',pool,w:3}).ok,false);
+    assert.equal(state.cash,cash);
+  }
+  assert.equal(limitedLineupValid(state,[1,3,4,5]),true);
+  const valid=createBannerDraft(state,{kind:'limited',name:'Valid',pool:[1,3,4,5],w:3});
+  assert.equal(valid.ok,true,valid.error);
+  assert.deepEqual(valid.draft.pool,[1,3,4,5]);
+});
+
+test('two distinct limited characters can occupy both calendar lanes concurrently',()=>{
+  const state=fixture();
+  const first=createBannerDraft(state,{kind:'limited',name:'Aster',pool:[1,3,4,5],w:3});
+  const second=createBannerDraft(state,{kind:'limited',name:'Celestial',pool:[6,3,4,5],w:3});
+  assert.equal(first.ok,true,first.error);
+  assert.equal(second.ok,true,second.error);
+  assert.equal(scheduleBannerDraft(state,first.draft.id,6,0).ok,true);
+  assert.equal(scheduleBannerDraft(state,second.draft.id,6,1).ok,true);
+  assert.deepEqual(state.bans.map(b=>b.slot),[0,1]);
+  const rows=bannerTimeline(state,6).rows.filter(row=>row.type.id==='limited');
+  assert.equal(rows.length,2);
+  assert.deepEqual(rows.map(row=>row.entries.map(e=>e.banner.id)),[[1],[2]]);
+  assert.equal(JSON.parse(JSON.stringify(state)).bans[1].slot,1);
 });
 
 test('Drafts survive serialization, are scoped to post-production, and can be discarded',()=>{

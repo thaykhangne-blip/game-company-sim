@@ -2,7 +2,7 @@
  * calendar. This preserves the legacy save validator, launch requirement,
  * overlap rules, and actual banner revenue simulation. */
 import { RO, C } from './config.js';
-import { BANNER_TYPES, bannerPlanningStatus, saveBanner } from './banners.js';
+import { BANNER_TYPES, bannerPlanningStatus, saveBanner, limitedLineupValid } from './banners.js';
 import { pendingReleasePlan } from './release-planning.js';
 
 const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -30,6 +30,8 @@ function validatedDraft(state, input) {
   if (!Array.isArray(pool) || !pool.length || pool.length > 100 ||
       pool.some(id => !positive(id)) || new Set(pool).size !== pool.length ||
       (!type.multiMember && pool.length !== 1)) return draftError('Choose an eligible roster pool without duplicates.');
+  if(type.id==='limited'&&!limitedLineupValid(state,pool))
+    return draftError('A limited banner needs one Limited/Special 5-star and exactly three distinct 4-star characters.');
   if (pool.some(id => {
     const item = (state.items || []).find(item => item.id === id);
     return !item || !item.done || !Object.hasOwn(RO,item.t) ||
@@ -76,7 +78,7 @@ export function removeBannerDraft(state, id) {
   return {ok:true,draft};
 }
 
-export function scheduleBannerDraft(state, id, week) {
+export function scheduleBannerDraft(state, id, week, slot=0) {
   const planning = bannerPlanningStatus(state);
   if (!planning.editable) return draftError(planning.reason);
   const draft = bannerDrafts(state).find(entry => entry.id === id);
@@ -86,7 +88,7 @@ export function scheduleBannerDraft(state, id, week) {
   // saveBanner owns costs, rerun eligibility, same-type overlaps and release
   // plan associations. A failed placement must leave the draft untouched.
   const result = saveBanner(state,{kind:draft.kind,name:draft.name,pool:draft.pool,
-    w:draft.w,s:week,rerun:draft.rerun});
+    w:draft.w,s:week,rerun:draft.rerun,...(draft.kind==='limited'?{slot}: {})});
   if (!result.ok) return result;
   state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
   return { ...result, draft };
