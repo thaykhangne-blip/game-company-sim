@@ -63,6 +63,10 @@ test('year-end shows yearly only, not monthly or weekly, with 12 monthly bars', 
   assert.match(reportTitle(results[0]), /Year 1/);
   assert.equal(state.salesReports.pending.length, 1,
     'only the highest-priority report requires acknowledgement');
+  assert.equal(state.salesReports.lastTotals.week, 7 * 8,
+    'the suppressed week still updates comparisons');
+  assert.equal(state.salesReports.lastTotals.month, MONTH_DAYS * 8,
+    'the suppressed month still updates comparisons');
   const acknowledged = acknowledgeSalesReport(state);
   assert.equal(acknowledged.more, false);
   assert.equal(hasPendingSalesReports(state), false);
@@ -147,4 +151,25 @@ test('old saves can omit reports, while invalid report queues are rejected safel
   broken.salesReports.pending = [{ kind: 'year', endDay: 14 }];
   assert.equal(validSalesReportsState(broken), false);
   assert.equal(load(JSON.stringify(broken)), false);
+});
+
+test('weekly changes compare with the actual preceding week after a suppressed month-end report', t => {
+  const { state } = gameFixture(t, 3);
+  seedDailySales(state, 21, 10);
+  const beforeMonth = queueCompletedSalesReports(state)[0];
+  assert.equal(beforeMonth.kind, 'week');
+  assert.equal(beforeMonth.total, 70);
+  acknowledgeSalesReport(state);
+  seedDailySales(state, 28, 10);
+  for(let day=22;day<=28;day++) state.finance.revenueDays[String(day)] = 20;
+  const month = queueCompletedSalesReports(state)[0];
+  assert.equal(month.kind, 'month');
+  assert.equal(state.salesReports.lastTotals.week, 140);
+  acknowledgeSalesReport(state);
+  seedDailySales(state, 35, 10);
+  for(let day=29;day<=35;day++) state.finance.revenueDays[String(day)] = 30;
+  const weekAfterMonth = queueCompletedSalesReports(state)[0];
+  assert.equal(weekAfterMonth.kind, 'week');
+  assert.equal(weekAfterMonth.total, 210);
+  assert.equal(weekAfterMonth.previousTotal, 140);
 });
