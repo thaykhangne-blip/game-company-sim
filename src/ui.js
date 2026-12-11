@@ -1034,8 +1034,8 @@ function R() {
         '</span>' : '') + pendingMark(devAlert || liveAlert) +
       '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
       '<div class="rnd-nav-list" role="group" aria-label="R&D Lab workspaces">' +
-      rndEntry('dev','🚀 Launch-a-Game',devAlert,devTitle) +
-      rndEntry('live','🎮 Live Operations',liveAlert,liveTitle) +
+      rndEntry('dev','🚀 Launch-a-Game',devAlert,devTitle ? 'Launch-a-Game: ' + devTitle : '') +
+      rndEntry('live','🎮 Live Operations',liveAlert,liveTitle ? 'Live Operations: ' + liveTitle : '') +
       rndEntry('research','🔬 Research') + '</div></details>';
     const alert = key === 'social' ? watchAttention : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
