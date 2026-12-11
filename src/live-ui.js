@@ -167,7 +167,7 @@ function liveOverviewCalendar(state) {
   };
   return '<section class="c live-overview-calendar" aria-label="Combined live events and banners calendar">' +
     '<div class="workspace-header"><div><h3>Live calendar</h3>' +
-    '<p class="mu">Current and upcoming events and banners across published versions · ' +
+    '<p class="mu">Current events and banners · ' +
     'Week ' + now + '–' + (now+7) + '</p></div>' +
     '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\'events\')">' +
     'Plan Events</button><button class="bt" onclick="selectLiveTab(\'banners\')">' +
@@ -183,8 +183,7 @@ function liveOverviewCalendar(state) {
       (week === now ? '<small>Current</small>' : '') + '</div>' +
       chips(events,week,'events') + chips(banners,week,'banners') + '</div>').join('') +
     '</div></div>' +
-    '<p class="mu live-calendar-footnote">Only released events and live or scheduled banners appear here. ' +
-    'Use the Events or Banners tab to plan the current update.</p></section>';
+    '</section>';
 }
 
 
@@ -192,7 +191,7 @@ function operatingPulseScreen(state) {
   const pulse = operatingPulse(state);
   return '<section class="c live-operations-health" data-simulation-pulse="true">' +
     '<div class="workspace-header"><div><h3>Studio check-in</h3>' +
-    '<p class="mu">Money, players and what needs attention.</p></div>' +
+    '<p class="mu">Performance and priorities.</p></div>' +
     '<span class="research-status">' +
       (pulse.days >= 7 ? pulse.days + ' recorded days' : 'Gathering data') +
     '</span></div>' +
@@ -224,7 +223,7 @@ function liveOverview(state) {
     liveOverviewMetrics(state, pressure) +
     '</section>' +
     '<section class="c live-viz-performance"><div class="workspace-header"><div><h3>Live performance</h3>' +
-    '<p class="mu">The last 12 completed weeks · modeled weekly snapshots.</p></div>' +
+    '<p class="mu">Last 12 completed weeks.</p></div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
     '<div class="live-dashboard-charts">' +
       liveTrendChart(state, 'mau', 'Active players', value => n(Math.round(value))) +
@@ -233,7 +232,7 @@ function liveOverview(state) {
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
-      '<p class="mu">Long-term revenue depends on retained players, release variety and manageable overhead.</p></div>' +
+      '<p class="mu">Revenue, retention and operating costs.</p></div>' +
       '<span class="research-status">' + esc(lifecycle.signal) + '</span></div>' +
       liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
       '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
@@ -278,7 +277,7 @@ function playerHealth(state) {
     '</div>' +
     (pressure.controversies.length ? '<h4>Character controversies</h4>' +
       pressure.controversies.map(item => '<p class="mu"><b>' + esc(item.name) + '</b>: ' + esc(item.reason) + '</p>').join('') : '') +
-    (pressure.bugsReported ? '<p class="mu">Unfixed bugs can hurt player satisfaction and sales.</p>' : '') +
+    '' +
     '<h4>Recent player population</h4>' +
     (history.length ? '<div class="live-players-chart" role="img" aria-label="Simulated player population in the last ' +
       history.length + ' saved weeks">' + history.map((row, index) =>
