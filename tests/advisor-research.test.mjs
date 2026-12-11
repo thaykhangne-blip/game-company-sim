@@ -132,33 +132,77 @@ test('Missing analytics never fabricates update sales, and completed research re
   assert.doesNotMatch(done.steps.join(' '),/Unlock /);
 });
 
-test('Research Ask advisor and follow-ups store an actionable, navigable suggestion',t=>{
+test('Research advisor gives exactly three distinct, clearly separated picks without RP instructions',t=>{
   const {state,fields}=studio(t,28);
   state.research.points=state.research.earned=55;
   assert.equal(advisorStatus(state).hired,true);
   assert.match(inlineAdvisor('research'),/Recommend next research/);
+  const advice=recommendResearch(state);
+  assert.deepEqual(advice.picks.map(pick=>pick.name),
+    ['Live event development','Production tooling','Roster expansion']);
+  assert.equal(new Set(advice.picks.map(pick=>pick.id)).size,3);
+  for(const pick of advice.picks) {
+    const topic=RESEARCH.find(item=>item.id===pick.id);
+    assert.ok(topic);
+    assert.equal(topic.requires.every(id=>state.research.unlocked[id]===true),true,
+      'all displayed research must have satisfied prerequisites');
+  }
   assert.equal(askStudioAdvisor('research'),true);
   const original=advisorMessages(state).at(-1);
-  assert.match(original.title,/^Research next: Live event development$/);
-  assert.match(original.text,/Fresh limited-time events/);
-  assert.match(original.details,/Balance: 55 RP/);
-  assert.equal(original.actionTab,'research');
-  assert.ok(original.steps.some(step=>/Unlock Live event development/.test(step)));
-  assert.match(fields.get('#advisor-chat-root').innerHTML,/Open Research/);
+  assert.equal(original.title,'Research picks');
+  assert.equal(original.text,'Based on the current market, research next:');
+  assert.deepEqual(original.steps,advice.picks.map(pick=>pick.name));
+  assert.equal(original.details,undefined);
+  assert.equal(original.actionTab,undefined);
+  const html=fields.get('#advisor-chat-root').innerHTML;
+  assert.match(html,/advisor-research-picks/);
+  assert.match(html,/Live event development/);
+  assert.match(html,/Production tooling/);
+  assert.match(html,/Roster expansion/);
+  assert.doesNotMatch(html,/What to do next|Open Research|Remaining path|Next unlock:|more RP/);
   assert.equal(validAdvisorChat(state),true);
   assert.equal(sendAdvisorChatMessage('What should I research next based on the market and last update?'),false);
   const reply=advisorMessages(state).at(-1);
-  assert.equal(reply.actionTab,'research');
-  assert.match(reply.title,/Research next: Live event development/);
+  assert.equal(reply.title,'Research picks');
+  assert.deepEqual(reply.steps,advice.picks.map(pick=>pick.name));
+  assert.equal(reply.actionTab,undefined);
   assert.equal(validAdvisorChat(state),true);
-  let opened=null;
-  const prev=Object.getOwnPropertyDescriptor(globalThis,'window');
-  globalThis.window={selectTab:tab=>{opened=tab}};
-  t.after(()=>{if(prev)Object.defineProperty(globalThis,'window',prev);else delete globalThis.window;});
-  assert.equal(advisorChatJump('research'),true);
-  assert.equal(opened,'research');
-  assert.equal(load(JSON.stringify(state)),true,'saved advisor Research instructions remain recoverable');
-  assert.equal(advisorMessages(runtime.S).at(-1).actionTab,'research');
+  assert.equal(load(JSON.stringify(state)),true,'saved concise research picks remain recoverable');
+  assert.deepEqual(advisorMessages(runtime.S).at(-1).steps,reply.steps);
+});
+
+test('Research advisor shows latest-update context and changes three picks when quality falls',t=>{
+  const {state}=studio(t,28);
+  state.releases=[{id:5,key:'plan:5',day:21,version:'1.2.0',
+    planId:5,type:'feature',name:'Update',polishScore:40,satisfactionGain:-5}];
+  const advice=recommendResearch(state);
+  assert.equal(advice.picks.length,3);
+  assert.equal(advice.picks[0].id,'production-tooling');
+  assert.equal(new Set(advice.picks.map(pick=>pick.id)).size,3);
+  assert.equal(askStudioAdvisor('research'),true);
+  const answer=advisorMessages(state).at(-1);
+  assert.equal(answer.text,'Based on your latest update and market, research next:');
+  assert.equal(answer.steps.length,3);
+  assert.doesNotMatch(answer.text,/polish|revenue|retention|RP/i,
+    'last-update analysis must remain internal rather than cluttering the message');
+});
+
+test('Research advisor handles fewer than three remaining technologies without repeats',t=>{
+  const {state}=studio(t,28);
+  state.research.unlocked=Object.fromEntries(RESEARCH.map(topic=>[topic.id,true]));
+  delete state.research.unlocked['branching-narratives'];
+  const advice=recommendResearch(state);
+  assert.equal(advice.complete,false);
+  assert.deepEqual(advice.picks.map(pick=>pick.id),['branching-narratives']);
+  state.research.unlocked['branching-narratives']=true;
+  const done=recommendResearch(state);
+  assert.equal(done.complete,true);
+  assert.deepEqual(done.picks,[]);
+  assert.equal(askStudioAdvisor('research'),true);
+  const reply=advisorMessages(state).at(-1);
+  assert.equal(reply.title,'Research complete');
+  assert.equal(reply.text,'All technologies are unlocked.');
+  assert.equal(reply.steps,undefined);
 });
 
 test('Research advisor requires a hired Game advisor',t=>{
