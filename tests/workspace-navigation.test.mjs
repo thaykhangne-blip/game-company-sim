@@ -73,6 +73,12 @@ test('Home is a spatial studio hub with working department links and real statis
   assert.match(pre,/data-studio-home="true"/);
   assert.match(pre,/data-home-layout="spatial"/);
   assert.match(pre,/studio-hub-stage/);
+  const stageStart=pre.indexOf('<section class="studio-hub-stage"');
+  const statsStart=pre.indexOf('<section class="studio-hub-overview"');
+  const departmentStart=pre.indexOf('data-home-department="development"');
+  const insightStart=pre.indexOf('<section class="studio-hub-insight-grid"');
+  assert.ok(stageStart>=0 && statsStart>stageStart && departmentStart>statsStart &&
+    insightStart>departmentStart,'KPIs, compact navigation and insights share one hub surface');
   assert.match(pre,/aria-label="Studio statistics at a glance"/);
   for(const metric of ['cash','staff','jobs','hype','readiness','roster'])
     assert.match(pre,new RegExp('data-home-stat="'+metric+'"'));
@@ -115,6 +121,18 @@ test('Home is a spatial studio hub with working department links and real statis
   selectTab('finance');
   selectTab('home');
   assert.equal(runtime.S.ui.tab,'home');
+});
+
+test('Home viewport layout uses compact overlay controls instead of stacked full-size cards',async()=>{
+  const fs=await import('node:fs');
+  const css=fs.readFileSync(new URL('../src/workspace.css',import.meta.url),'utf8');
+  assert.match(css,/\.studio-hub-stage\{height:clamp\(/);
+  assert.match(css,/\.studio-hub-stage \.studio-hub-overview\{position:absolute/);
+  assert.match(css,/\.studio-hub-stage \.studio-hub-insight-grid\{position:absolute/);
+  assert.match(css,/\.studio-hub-kpi\{min-height:0;height:62px/);
+  assert.match(css,/\.studio-hub-node\{min-height:0;height:50px/);
+  assert.match(css,/@media\(max-width:720px\)[^{]*\{[\s\S]*?\.studio-hub-stage \.studio-hub-insight-grid\{position:relative/,
+    'mobile view flows cards under the center instead of overlaying them');
 });
 
 test('Home revenue sparkline reflects only recorded finance history', t=>{

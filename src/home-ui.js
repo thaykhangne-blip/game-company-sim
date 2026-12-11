@@ -214,10 +214,10 @@ function homeScreen() {
     '<div class="studio-hub-heading"><div><span class="home-kicker">STUDIO HQ · YEAR '+year+
     ' / WEEK '+week+'</span><h2>Studio Hub</h2><p class="mu">Choose a department or continue your current objective.</p></div>'+
     '<span class="studio-hub-live-tag">'+esc(phase)+'</span></div>'+
-    '<section class="studio-hub-overview" aria-label="Studio statistics at a glance">'+
-    '<div class="studio-hub-section-title"><span>STUDIO PULSE</span><small>Live values from your simulation</small></div>'+
-    '<div class="studio-hub-kpi-grid">'+kpis.join('')+'</div></section>'+
     '<section class="studio-hub-stage" aria-label="Interactive studio hub">' +
+    '<section class="studio-hub-overview" aria-label="Studio statistics at a glance">'+
+    '<div class="studio-hub-section-title"><span>STUDIO PULSE</span><small>Live studio metrics</small></div>'+
+    '<div class="studio-hub-kpi-grid">'+kpis.join('')+'</div></section>'+
     '<div class="studio-hub-orbit studio-hub-orbit-one" aria-hidden="true"></div>'+
     '<div class="studio-hub-orbit studio-hub-orbit-two" aria-hidden="true"></div>'+
     '<div class="studio-hub-spokes" aria-hidden="true">'+
@@ -243,7 +243,6 @@ function homeScreen() {
       button(live?plan?'Open Release Planner':'Plan your next update':'Continue development',
         centralRoute,'on studio-hub-core-action')+
     '</section>'+
-    '</section>'+
     '<section class="studio-hub-insight-grid" aria-label="Studio operations summary">'+
       milestonePanel+revenuePanel+
       '<div class="studio-hub-insight studio-hub-command" data-home-insight="next-step">'+
@@ -252,6 +251,7 @@ function homeScreen() {
         '<p>'+(live?(plan?'Review production and release checkpoints.':'Plan fresh content for your players.'):'Review the milestones needed for launch.')+'</p>'+
         button(live?(plan?'Release Planner':'Create update'):'Development',centralRoute,'on')+
       '</div></section>'+
+    '</section>'+
     '</div>';
 }
 export { homeScreen };
