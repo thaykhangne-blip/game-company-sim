@@ -11,6 +11,7 @@ import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePl
 import { resetRosterForFramework } from '../src/roster-framework.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { dailySalesDemand, releaseSalesMomentum } from '../src/sales-variation.js';
 
 const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
 const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
@@ -119,6 +120,15 @@ test('a bundle publishes an improvement and developed hero once while linked ban
   assert.equal(state.research.points, 22);
   assert.equal(state.releases.length, 1, 'one bundle makes one version');
   assert.equal(state.releases[0].contentKeys.length, 2);
+  const delivered=state.releases[0];
+  assert.equal(delivered.updateKind,'major','a bundled feature release retains its type');
+  assert.match(delivered.version,/^\d+\.\d+\.0$/);
+  assert.ok(releaseSalesMomentum({d:delivered.day,releases:[delivered]})>=.56,
+    'a feature-series release led by a roster item still has a real update-day sales boost');
+  const bare={d:delivered.day+1,g:state.g,releases:[]};
+  const boosted={...bare,releases:[delivered]};
+  assert.ok(dailySalesDemand(boosted)>dailySalesDemand(bare)*1.5,
+    'the first full day of real Finance demand must reflect the published version');
   assert.equal(activeBanners(state).length, 1);
   assert.equal(banner.banner.s, week(state), 'delayed publication preserves the banner run');
   assert.equal(banner.banner.w, 3);
