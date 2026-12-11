@@ -111,8 +111,8 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
   const lanes = view.rows.map(({ type, entries, slot = 0 }) =>
     '<div class="banner-timeline-lane banner-kind-' + type.id + '" data-banner-lane="' +
       type.id + '" data-banner-slot="' + slot + '"><div class="banner-timeline-label"><strong>' +
-      esc(type.id === 'limited' && slot === 1 ? 'Limited banner · 2' : type.name) +
-      '</strong><small>' + (type.id === 'limited' && slot === 1 ? 'Optional second banner' :
+      esc(slot === 1 && ['limited', 'weapon'].includes(type.id) ? type.name + ' · 2' : type.name) +
+      '</strong><small>' + (['limited', 'weapon'].includes(type.id) && slot === 1 ? 'Optional second banner' :
         entries.length + ' in view') + '</small></div>' +
       view.weekNumbers.map((week, index) => {
         const writable = scheduling.editable && week >= scheduling.minWeek &&
@@ -169,7 +169,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '<button type="button" class="banner-timeline-card-action" onclick="event.stopPropagation();openBannerEditor(' + banner.id + ')"' +
           (canChange ? '' : ' disabled title="Banner editing is locked"') + '>Edit</button>' +
           (canRemove ? '<button type="button" class="banner-timeline-card-action is-remove" onclick="event.stopPropagation();deleteBanner(' +
-            banner.id + ')" title="Remove planned banner and refund its setup cost">Remove</button>' : '') +
+            banner.id + ')" title="Return banner to unscheduled queue and refund its setup cost">Remove</button>' : '') +
           '</span></div>';
       }).join('') + '</div>').join('');
   return '<div class="banner-timeline-controls">' +
@@ -334,11 +334,7 @@ function placeBannerDraft(kind,week,id=null,slot=0) {
   runtime.S.ui.bannerError = result.ok ? '' : result.error;
   if (result.ok) {
     draftSelection = null;
-    const planId = result.banner.planningPlanId;
-    if (planId) {
-      const linked = setReleaseBannerLinked(runtime.S,planId,result.banner.id,true);
-      if (!linked.ok) runtime.S.ui.bannerError = linked.error + ' Link this banner in Release Planner.';
-    }
+    // scheduleBannerDraft performs release-link validation atomically.
     news('🗓 Banner scheduled: ' + esc(result.banner.name) + ' · Week ' + week + '.');
   }
   R(); hud(); return result.ok;
@@ -380,7 +376,7 @@ function bannerDraftShelf(state, planning) {
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
     '<div class="workspace-header"><div><h3>Unscheduled banners</h3>' +
     '<p class="mu">Drag onto the calendar or use + Place. Setup cost ' +
-    $f(C.bannerCost) + ' is charged only when scheduled.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
+    $f(C.bannerCost) + ' is charged only when scheduled; removing a placement returns it here and refunds the fee.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
@@ -636,7 +632,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   const refresh = 'refreshBannerEditor(\'' + session.token + '\')';
   const body = '<div id="banner-editor" class="config-form" data-banner-session="' + session.token + '"><p class="design-brief">' +
     (session.lockedSchedule ? 'Edit the name and pool of this active permanent banner. Its start week and approved rate remain fixed.' :
-      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. You may schedule up to two Limited character banners concurrently in separate rows. Other same-type banners cannot overlap.')) + '</p>' +
+      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. A release may run two Limited character banners and two Weapon banners, using their separate calendar rows.')) + '</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Banner identity</legend><div class="config-fields">' +
     '<label class="config-field" for="banner-kind"><span>Banner type</span><select id="banner-kind" onchange="' + refresh + '"' + (session.lockedSchedule ? ' disabled' : '') + '>' +
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +
@@ -706,9 +702,8 @@ function saveBannerEditor() {
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = '';
   news('🗓 Banner ' + (session.stageDraft ? (session.draftBeingEdited ? 'draft updated: ' : 'created for scheduling: ') : session.banner ? 'updated: ' : 'scheduled: ') + esc((result.banner || result.draft).name) + '.');
-  // A new banner created from the Release Planner's Yes flow is linked right
-  // away when eligible. A failed link leaves the paid banner intact and shows
-  // a clear action in the banner checklist for fixing the configuration.
+  // Legacy direct-placement path. Drafts placed by calendar are linked
+  // atomically by scheduleBannerDraft instead.
   const pendingPlanId = runtime.S.ui?.releaseBannerPlanId;
   if (!session.banner && !session.stageDraft && pendingPlanId) {
     const linked = setReleaseBannerLinked(runtime.S, pendingPlanId, result.banner.id, true);
@@ -724,7 +719,7 @@ function deleteBanner(id) {
   const result = removeBanner(runtime.S, id);
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = result.ok ? '' : result.error || 'This banner could not be removed.';
-  if (result.ok) news('🗑 Banner removed: ' + esc(result.banner.name) + '. ' + $f(result.refund) + ' refunded.');
+  if (result.ok) news('🗓 Banner unscheduled: ' + esc(result.banner.name) + '. Returned to the unscheduled queue · ' + $f(result.refund) + ' refunded.');
   R(); hud();
   return result.ok;
 }
