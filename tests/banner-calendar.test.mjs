@@ -266,3 +266,16 @@ test('two simultaneous weapon banners render in independent optional rows',t=>{
   assert.match(html,/data-banner-lane="weapon" data-banner-slot="1"/);
   assert.match(html,/dropBannerDraft\(event,'weapon',\d+,1\)/);
 });
+
+test('weapon banner overlaps permit a second distinct headline in the same version, not a third',t=>{
+  const {state}=gameFixture(t,3);
+  const one={id:1,kind:'weapon',pool:[41],item:41,s:20,w:3,slot:0,planningPlanId:9};
+  const two={id:2,kind:'weapon',pool:[42],item:42,s:20,w:3,slot:1,planningPlanId:9};
+  state.bans=[one];
+  assert.equal(bannerScheduleConflicts(state,two),false);
+  state.bans.push(two);
+  assert.equal(bannerScheduleConflicts(state,{...two,id:3,pool:[43],item:43}),true);
+  assert.equal(bannerScheduleConflicts(state,{...two,id:3,pool:[41],item:41}),true);
+  assert.equal(bannerScheduleConflicts(state,{...two,id:3,planningPlanId:10}),true);
+  assert.equal(bannerScheduleConflicts(state,{...two,id:3,s:23}),false);
+});
