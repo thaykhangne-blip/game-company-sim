@@ -73,6 +73,12 @@ test('Home is a spatial studio hub with working department links and real statis
   assert.match(pre,/data-studio-home="true"/);
   assert.match(pre,/data-home-layout="spatial"/);
   assert.match(pre,/studio-hub-stage/);
+  assert.match(pre,/aria-label="Studio statistics at a glance"/);
+  for(const metric of ['cash','staff','jobs','hype','readiness','roster'])
+    assert.match(pre,new RegExp('data-home-stat="'+metric+'"'));
+  assert.match(pre,/data-home-insight="milestones"/);
+  assert.match(pre,/data-home-insight="next-step"/);
+  assert.doesNotMatch(pre,/data-home-stat="players"/,'players are unavailable before launch');
   assert.match(pre,/studio-hub-core/);
   assert.match(pre,/Orbit Workshop/);
   assert.match(pre,/912\.3K|912,345|\$912/);
@@ -95,6 +101,10 @@ test('Home is a spatial studio hub with working department links and real statis
   assert.match(live,/Live Operations/);
   assert.match(live,/12\.3K|12,345/);
   assert.match(live,/81%/);
+  for(const metric of ['cash','staff','jobs','hype','players','satisfaction'])
+    assert.match(live,new RegExp('data-home-stat="'+metric+'"'));
+  assert.match(live,/data-home-insight="revenue"/);
+  assert.doesNotMatch(live,/data-home-stat="readiness"/);
   assert.match(live,/Plan your next update/);
   assert.match(live,/openNewLiveUpdate\(\)/);
   assert.match(live,/data-home-department="live" onclick="selectTab\('live'\)"/);
@@ -105,6 +115,23 @@ test('Home is a spatial studio hub with working department links and real statis
   selectTab('finance');
   selectTab('home');
   assert.equal(runtime.S.ui.tab,'home');
+});
+
+test('Home revenue sparkline reflects only recorded finance history', t=>{
+  workspace(t);
+  runtime.S.ph=3;
+  runtime.S.d=70;
+  runtime.S.finance.revenueHistorySinceDay=64;
+  runtime.S.finance.revenueDays={'64':100,'66':220,'69':90,'70':300};
+  let html=homeScreen();
+  assert.match(html,/studio-hub-revenue-spark/);
+  assert.match(html,/Recorded daily revenue, last seven in-game days/);
+  assert.match(html,/data-home-insight="revenue"/);
+  assert.match(html,/710/);
+  runtime.S.finance.revenueHistorySinceDay=70;
+  html=homeScreen();
+  assert.doesNotMatch(html,/studio-hub-revenue-spark/,
+    'truncated finance histories should not imply a full seven-day trend');
 });
 
 test('Home hub displays actual readiness and urgent save recovery alerts', t => {
