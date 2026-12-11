@@ -20,6 +20,7 @@ import { pendingDecision } from './pending-decision.js';
 import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
+import { homeScreen as pixelHomeScreen, mountPixelHome, unmountPixelHome } from './pixel-hq-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
@@ -834,6 +835,7 @@ function developmentScreen() {
   return '<header class="workspace-header"><div><h2>Launch-a-Game</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
+home:pixelHomeScreen,
 dev:developmentScreen,
 live:liveScreen,
 research:researchScreen,
@@ -866,7 +868,7 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+const TABS={home:'🏠 Home',rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
@@ -985,6 +987,7 @@ function R() {
   if (!runtime.S.g) {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
+    unmountPixelHome();
     $('#main').innerHTML = recoveryNotice +
       (['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
@@ -1043,7 +1046,9 @@ function R() {
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] +
       pendingMark(alert) + '</button>';
   }).join('');
+  unmountPixelHome();
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
+  if(runtime.tab==='home') mountPixelHome();
   if (socialScroll) {
     if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;
     const panel = $('#social-panel'), body = document.querySelector?.('#social-panel .x-main');

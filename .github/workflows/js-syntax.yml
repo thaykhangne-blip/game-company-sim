@@ -26,6 +26,10 @@ jobs:
             node --check "$file"
           done < <(find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
+      # Ensure new interactive UI has a fast, isolated smoke test even while
+      # unrelated baseline regressions still fail the full suite.
+      - name: Verify walkable Pixel Home
+        run: node --test tests/pixel-hq.test.mjs
       - name: Run regression tests
         run: npm test
       - name: Run Chromium browser smoke tests

@@ -26,6 +26,10 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 
 ## Features
 
+- **Pixel studio HQ:** A new Home workspace shows an isometric pixel-art office lobby fully drawn in Canvas 2D. Click a floor tile to move the CEO, or click a room/room button to walk along the grid and enter its existing management workspace. Rooms are connected through real corridor doors; the character avoids walls and furniture. Keyboard arrows move one grid step. Eight destinations: Launch-a-Game, Research, HR, Market, Finance, Live Operations, Social, Settings.
+- **Retro UI:** Pixel-style typography, rectangular pixel borders, and crisp 2D panel treatments apply across existing workspaces. The hub art is generated in JavaScript, not external images or sprite sheets; the simulation and save format remain unchanged.
+
+
 - **R&D Lab:** One dropdown groups **Launch-a-Game** (formerly Development), **Live Operations**, and **Research**. HR now focuses on Recruitment, Staff and Facilities. Saved HR → Research links automatically migrate to the new Research workspace.
 - **Expanded technology tree:** Research includes four specializations and 21 technologies with prerequisite tiers, RP pathway budgets, branch progress, next-up recommendations and projected production/QA savings. Eight new advanced technologies reduce the cost or production workload of future content; ongoing work is never retroactively changed.
 

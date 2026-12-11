@@ -60,36 +60,30 @@ test('same-view actions preserve main and nested scroll positions after DOM repl
   assert.equal(main.scrollTop,0,'intentional tab navigation starts at the top');
 });
 
-test('Home is retired from navigation and legacy links open the active gameplay tab', t => {
-  const view = workspace(t);
-  selectTab('dev');
-  assert.deepEqual(Object.keys(TABS), ['rnd','finance','market','social','training','settings']);
-  assert.doesNotMatch(view.elements.get('#nav').innerHTML, /🏠 Home/);
+test('Home is a restored pixel HQ workspace with a real canvas and eight departments', t => {
+  const view=workspace(t);
   selectTab('home');
-  assert.equal(runtime.tab, 'dev');
-  assert.equal(runtime.S.ui.tab, 'dev');
-  assert.match(view.main(), /Launch-a-Game/);
-  runtime.S.ph = 3;
+  assert.equal(runtime.tab,'home');
+  assert.equal(runtime.S.ui.tab,'home');
+  assert.deepEqual(Object.keys(TABS),['home','rnd','finance','market','social','training','settings']);
+  assert.match(view.elements.get('#nav').innerHTML,/🏠 Home/);
+  assert.match(view.main(),/data-pixel-hq="true"/);
+  assert.match(view.main(),/<canvas id="pixel-hq-canvas"/);
+  assert.equal((view.main().match(/data-pixel-door=/g)||[]).length,8);
+  runtime.S.ph=3;
   selectTab('home');
-  assert.equal(runtime.tab, 'live');
-  assert.equal(runtime.S.ui.tab, 'live');
-  assert.match(view.main(), /Live Operations/);
+  assert.equal(runtime.tab,'home');
+  assert.match(view.main(),/SẢNH CÔNG TY/);
 });
 
-test('old saves opening Home migrate to the correct phase without losing tab settings', () => {
-  const pre = { ph:1, ui:{tab:'home',devTab:'story'} };
-  const preRuntime = { tab:'home' };
-  const preUI = normalizeNavigation(pre, preRuntime);
-  assert.equal(preUI.tab, 'dev');
-  assert.equal(preRuntime.tab, 'dev');
-  assert.equal(preUI.devTab, 'story');
-  const live = { ph:3, ui:{tab:'home',liveTab:'roster',devTab:'gameplay'} };
-  const liveRuntime = { tab:'home' };
-  const liveUI = normalizeNavigation(live, liveRuntime);
-  assert.equal(liveUI.tab, 'live');
-  assert.equal(liveRuntime.tab, 'live');
-  assert.equal(liveUI.liveTab, 'roster');
-  assert.equal(liveUI.devTab, 'gameplay');
+test('old Home saves reopen the physical studio without changing other tab settings',()=>{
+  const before={ph:1,ui:{tab:'home',devTab:'story',liveTab:'roster'}};
+  const current={tab:'home'};
+  const ui=normalizeNavigation(before,current);
+  assert.equal(ui.tab,'home');
+  assert.equal(current.tab,'home');
+  assert.equal(ui.devTab,'story');
+  assert.equal(ui.liveTab,'roster');
 });
 
 test('grouped Development and Live navigation menus are mutually exclusive', t => {
@@ -206,7 +200,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Create roster/);
   assert.match(view.main(), /development-roster-columns/);
-  assert.deepEqual(Object.keys(TABS), ['rnd', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['home', 'rnd', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);
