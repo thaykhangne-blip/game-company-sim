@@ -8,7 +8,8 @@ import { tick } from '../src/simulation.js';
 import { R, mc } from '../src/ui.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { socialScreen } from '../src/social-ui.js';
-import { trainingScreen, researchTopic } from '../src/training-ui.js';
+import { trainingScreen, researchScreen, researchTopic } from '../src/training-ui.js';
+import { selectTab } from '../src/navigation.js';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, manualSave,
   exportSave, importSave, confirmResetGame, setSaveDraft } from '../src/settings.js';
 
@@ -78,7 +79,7 @@ test('panel renderers do not create feedback, award research or mutate saved rec
     assert.deepEqual(state, before, 'Social ' + tab + ' is read-only');
   }
   const before = structuredClone(state);
-  assert.match(trainingScreen(), /40 RP/);
+  assert.match(researchScreen(), /40 RP/);
   settingsScreen();
   assert.deepEqual(state, before);
 });
@@ -242,8 +243,9 @@ test('reset requires confirmation, clears game history and research, and keeps p
 test('Training gates prelaunch research and reports purchases and insufficient points', t => {
   const { fields } = surfaces(t);
   const state = fresh();
-  state.ui.tab = 'training';
+  state.ui.tab = 'research';
   state.research = { points: 40, earned: 40, unlocked: {} };
+  selectTab('research');
   assert.match(trainingScreen(), /Available after launch/);
   assert.equal(researchTopic('events'), false);
   assert.equal(state.research.points, 40);
