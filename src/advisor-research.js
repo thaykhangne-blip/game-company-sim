@@ -20,6 +20,14 @@ const marketPaths = {
   chapter: ['world-expansion', 'narrative-toolchain', 'branching-narratives'],
   feature: ['feature-lab', 'feature-prototyping', 'endless-content', 'cooperative-operations']
 };
+// When the last release lost engagement, prioritize unlocks that enable new
+// content rather than only reducing production costs.
+const engagementPaths = {
+  patch: ['qa-automation', 'qa-observability'],
+  event: ['events', 'cooperative-operations', 'endgame-operations', 'event-operations'],
+  chapter: ['world-expansion', 'branching-narratives', 'character-bonds', 'narrative-toolchain'],
+  feature: ['feature-lab', 'endless-content', 'cooperative-operations', 'feature-prototyping']
+};
 const responseAim = {
   patch: 'Speed up release verification so you can address reliability requests in future updates.',
   event: 'Unlock or streamline the live events that players currently want.',
@@ -44,7 +52,7 @@ function researchEvidence(state, release) {
     row.key === release.key || row.version === release.version &&
       row.releaseDay === release.day) : null;
   const observations = [];
-  let weak = false;
+  let weak = false, engagementPressure = false;
   if (release) {
     const released = ['Last published update: v' + release.version];
     if (finite(release.polishScore)) {
@@ -74,13 +82,17 @@ function researchEvidence(state, release) {
         const difference = era.change.revenuePerDay;
         tracked.push('revenue/day ' + (difference >= 0 ? '+' : '−') + money(difference) +
           ' vs previous tracked version');
+        const former = era.perDay - difference;
+        if (former > 0 && difference / former <= -.15) engagementPressure = true;
       }
+      if (era.lostPlayers > era.acquiredPlayers ||
+          finite(era.retention) && era.retention < 94) engagementPressure = true;
       if (finite(era.avgSatisfaction) && era.avgSatisfaction < 50) weak = true;
     } else tracked.push('early results; fewer than 7 days tracked');
     observations.push(tracked.join(' · '));
   } else if (release) observations.push('Post-release revenue and retention are not yet tracked');
   // Recorded observations remain distinct from the current market forecast.
-  return { observations, weak };
+  return { observations, weak, engagementPressure };
 }
 
 function researchMarketSignal(state, trend) {
@@ -101,7 +113,7 @@ function recommendResearchNext(state) {
   const market = researchMarketSignal(state, trend);
   const candidates = [
     ...(evidence.weak ? qualityTargets : []),
-    ...(marketPaths[trend.content] || marketPaths.feature),
+    ...((evidence.engagementPressure ? engagementPaths : marketPaths)[trend.content] || marketPaths.feature),
     ...(evidence.weak ? [] : qualityTargets),
     'roster-expansion', 'asset-library', 'endgame-operations'
   ];
@@ -128,7 +140,8 @@ function recommendResearchNext(state) {
     (goal.id === 'adaptive-toolchains' ?
       'The last update shows quality pressure. Reduce future production costs to make more room for QA and polish; research alone does not improve quality.' :
       'The last update shows quality or satisfaction pressure. Reduce future Release QA workload before expanding scope; research alone does not improve quality.') :
-    responseAim[trend.content] || responseAim.feature;
+    (evidence.engagementPressure ? 'Latest tracked sales or player retention weakened. Prioritize fresh content that can bring players back, guided by current market demand; research itself does not create engagement.' :
+      responseAim[trend.content] || responseAim.feature);
   const explanation = context + ' ' + direction + ' ' +
     (next.id === goal.id ? 'Research ' + next.name + ' next.' :
       'Research ' + next.name + ' first to work toward ' + goal.name + '.');
