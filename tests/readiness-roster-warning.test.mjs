@@ -48,9 +48,9 @@ test('Post-production Roster warning remains until launch counts are complete, t
   assert.match(button, /5★ characters 3\/3 · 4★ characters 0\/5/);
   state.ph = 3;
   const archive = developmentScreen();
-  assert.match(archive, /Development archive/);
+  assert.match(archive, /Launch-a-Game archive/);
   assert.doesNotMatch(archive, /data-readiness-tab="roster"|readiness-circle-alert/,
-    'original launch warnings are not rendered in the post-launch Development archive');
+    'original launch warnings are not rendered in the post-launch Launch-a-Game archive');
 });
 
 const rosterSubtab = html => {
@@ -71,7 +71,7 @@ test('Development Roster subtab and parent both warn about launch quota without 
   assert.doesNotMatch(missing, /design approval/i);
   assert.deepEqual(pendingDesignTabs(state), {}, 'no stage designs are waiting');
   R();
-  assert.match(fields.get('#nav').innerHTML, /Development: Launch roster incomplete/);
+  assert.match(fields.get('#nav').innerHTML, /Launch-a-Game: Launch roster incomplete/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.match(rosterSubtab(fields.get('#main').innerHTML), /pending-design-mark/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /active design approvals required/);
@@ -116,7 +116,7 @@ test('Launch-shortage subtab warning exists in post-production but not preproduc
   R();
   assert.match(fields.get('#nav').innerHTML, /Launch roster incomplete/);
   state.ph = 3;
-  assert.match(developmentScreen(), /Development archive/);
+  assert.match(developmentScreen(), /Launch-a-Game archive/);
   R();
   assert.doesNotMatch(fields.get('#nav').innerHTML, /Launch roster incomplete/);
 });
