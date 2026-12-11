@@ -1027,9 +1027,11 @@ function R() {
     label + pendingMark(alert) + '</button>';
   navigation.innerHTML = Object.keys(TABS).map(key => {
     if (key === 'rnd') return '<details class="rnd-nav-dropdown' + (rndActive ? ' is-current' : '') +
-      '" data-rnd-nav' + (rndActive ? ' open' : '') + '><summary class="bt rnd-nav-toggle' +
+      '" data-rnd-nav><summary class="bt rnd-nav-toggle' +
       (rndActive ? ' on' : '') + '" aria-label="R&D Lab, expand workspaces">' +
-      TABS.rnd + pendingMark(devAlert || liveAlert) +
+      TABS.rnd + (rndActive ? '<span class="rnd-nav-current">· ' +
+        (runtime.tab === 'dev' ? 'Launch-a-Game' : runtime.tab === 'live' ? 'Live Operations' : 'Research') +
+        '</span>' : '') + pendingMark(devAlert || liveAlert) +
       '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
       '<div class="rnd-nav-list" role="group" aria-label="R&D Lab workspaces">' +
       rndEntry('dev','🚀 Launch-a-Game',devAlert,devTitle) +
