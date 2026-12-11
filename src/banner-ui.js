@@ -34,6 +34,7 @@ function eligibleItems(state, kind, { rerun = false, start = 0, excludeId } = {}
   return type ? state.items.filter(item => item.done && item.r >= 4 && Object.hasOwn(RO, item.t) &&
     (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c')) &&
     (kind!=='limited' || item.r===4 || item.r===5 && characterBannerTier(item)!=='standard') &&
+    (kind!=='weapon' || item.r===5 && item.weaponTier==='limited') &&
     (state.ph !== 3 || !['limited', 'weapon'].includes(kind) || kind==='limited' && item.r===4 ||
       (rerun ? !!previousFeaturedBanner(state, kind, item.id, start, excludeId) :
         !featuredBefore(state, kind, item.id, excludeId)))) : [];
@@ -539,7 +540,7 @@ function poolMarkup(session, type, draft) {
       'No new finished ' + (type.itemKind === 'any' ? 'characters or weapons' : type.itemKind + 's') + ' available for this banner.') +
     '</p>' + (type.multiMember ? '' : '<select id="bi" aria-label="Featured roster member" disabled><option value="">No eligible member</option></select>');
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
-  if (!type.multiMember) return '<label class="config-field" for="bi"><span>Featured ' + type.itemKind + '</span><select id="bi" onchange="' + onchange + '">' +
+  if (!type.multiMember) return '<label class="config-field" for="bi"><span>' + (type.id==='weapon' ? 'Featured 5★ · Limited weapon' : 'Featured ' + type.itemKind) + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
       (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★' +
       (item.t?.[1] === 'c' ? ' · ' + esc(characterBannerTierLabel(item)) : '') +
@@ -599,6 +600,7 @@ function refreshBannerEditor(token) {
     '<p class="mu">Uses your gacha rates. Rerun timing changes real sales and satisfaction.</p>';
   const caption = editorInput(session, 'banner-pool-caption');
   if (caption) caption.textContent = type.id==='limited' ? 'Select one Limited/Special 5★ and three distinct 4★ characters.' :
+    type.id==='weapon' ? 'Select one finished Limited 5★ weapon; Standard and 4★ weapons are excluded.' :
     type.multiMember ? 'Select one or more completed characters or weapons for this pool.' : 'Select exactly one completed ' + type.itemKind + ' to feature.';
   editorError('');
   return true;
