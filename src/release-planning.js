@@ -480,12 +480,17 @@ function saveReleasePlan(state, input, editId) {
       return fail('Include every unreleased roster member from the linked banner in this release.');
     banners.push(banner);
   }
-  if (banners.filter(banner => banner.kind === 'limited').length > 2)
-    return fail('A release can include at most two Limited character banners; the second is optional.');
+  if (banners.filter(banner => banner.kind === 'limited').length > 2 ||
+      banners.filter(banner => banner.kind === 'weapon').length > 2)
+    return fail('A release supports at most two Limited character banners and two Weapon banners.');
   const sameBanners = !!plan && sameSet(ids, initialIds);
   const earliest = banners.length ? Math.min(...banners.map(banner => banner.s)) : 0;
   const offsets = Object.fromEntries(banners.map(banner => [banner.id,
-    sameBanners && integer(plan.bannerOffsets?.[banner.id]) ? plan.bannerOffsets[banner.id] : banner.s - earliest]));
+    sameBanners && integer(plan.bannerOffsets?.[banner.id]) ? plan.bannerOffsets[banner.id] :
+      // Calendar placement determines the actual week when linking to an
+      // already scheduled release; it must not snap every new banner to the
+      // earliest selected banner or to the release week unexpectedly.
+      banner.s - (positive(plan?.targetWeek) ? plan.targetWeek : earliest)]));
   const scheduled = targetWeek !== null ? bannerSchedule(state, ids, offsets, targetWeek) : [];
   if (scheduled === null)
     return fail('That release week would overlap another banner of the same type. Choose another week or edit the lineup.');

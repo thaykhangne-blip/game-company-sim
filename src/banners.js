@@ -13,7 +13,7 @@ const BANNER_TYPES = [
     description: 'Feature one Limited or Special 5-star and three 4-star characters.' },
   { id: 'weapon', name: 'Weapon banner', persistent: false, multiMember: false, itemKind: 'weapon',
     defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
-    description: 'Feature one finished weapon for a limited number of weeks.' },
+    description: 'Feature a Limited 5-star weapon. A second new or rerun weapon banner is optional per update.' },
   { id: 'beginner', name: 'Beginner banner', persistent: false, multiMember: true, itemKind: 'any',
     defaultWeeks: 3, minWeeks: 1, maxWeeks: 12,
     description: 'Choose a pool of finished characters and weapons for a timed beginner banner.' }
@@ -84,7 +84,11 @@ function bannerState(state, banner) {
   const type = typeOf(kindOf(state, banner));
   if (!type || !positiveInteger(banner?.s) || (!type.persistent && !positiveInteger(banner.w)) ||
       ![2, 3].includes(state?.ph)) return 'invalid';
-  if (banner.releasePlanId && !state.releasePlans?.some(plan => plan.id === banner.releasePlanId && plan.status === 'published')) return 'scheduled';
+  // A banner staged for an unpublished release has not started, even when its
+  // chosen week is the current week. This must cover planningPlanId before
+  // release linking, not only releasePlanId after linking.
+  if ([banner.releasePlanId, banner.planningPlanId].some(id => positiveInteger(id) &&
+      !state.releasePlans?.some(plan => plan.id === id && plan.status === 'published'))) return 'scheduled';
   // A delayed launch has not started any banner yet. Launch scheduling shifts
   // these dates together before the game enters its live phase.
   if (state.ph === 2 || currentWeek(state) < banner.s) return 'scheduled';
@@ -140,8 +144,9 @@ function intervalEnd(state, banner) {
   return typeOf(kindOf(state, banner))?.persistent ? Infinity : banner.s + banner.w;
 }
 
-// Each live update may feature two simultaneous LIMITED CHARACTER banners;
-// the second is optional. Pre-launch and unrelated updates still permit one.
+// A version can run two concurrent Limited character banners AND two Weapon
+// banners, with distinct headliners in separate slots. Different versions
+// cannot overlap the same banner type.
 function limitedBannerOwner(banner) {
   return banner?.releasePlanId || banner?.planningPlanId || null;
 }
@@ -169,7 +174,7 @@ function bannerScheduleConflicts(state, candidate, existingId, proposed = banner
     positiveInteger(banner.s) && (type.persistent || positiveInteger(banner.w)) &&
     candidate.s < intervalEnd(state, banner) && banner.s < end);
   if (!overlaps.length) return false;
-  if (kind !== 'limited' || ![2,3].includes(state?.ph)) return true;
+  if (!['limited', 'weapon'].includes(kind) || ![2,3].includes(state?.ph)) return true;
   if (overlaps.some(banner => limitedBannerOwner(banner) !== limitedBannerOwner(candidate) ||
       poolIds(banner)[0] === poolIds(candidate)[0] ||
       (candidate.slot===0||candidate.slot===1) && candidate.slot===banner.slot)) return true;
@@ -252,9 +257,10 @@ function saveBanner(state, input, editId, excludeDraftId = null) {
     return saveError('Choose a previously featured character or weapon and start after its last banner ends.');
   // Classify every repeated featured item automatically: omitting the rerun
   // option cannot avoid the real sales and satisfaction consequences.
-  const slot=kind==='limited' ? (input.slot===0||input.slot===1 ? input.slot : existing?.slot) : undefined;
-  if(kind==='limited'&&input.slot!==undefined&&input.slot!==0&&input.slot!==1)
-    return saveError('Select the first or second Limited banner row.');
+  const twoLaneKind = kind === 'limited' || kind === 'weapon';
+  const slot = twoLaneKind ? (input.slot===0||input.slot===1 ? input.slot : existing?.slot) : undefined;
+  if (twoLaneKind && input.slot!==undefined && input.slot!==0 && input.slot!==1)
+    return saveError('Select the first or second banner row.');
   const candidate = { kind, name, pool: pool.slice(), ...proposal, rate,
     ...(slot===0||slot===1?{slot}:{}),
     ...(['limited', 'weapon'].includes(kind) && state.ph === 3 ?
@@ -264,15 +270,17 @@ function saveBanner(state, input, editId, excludeDraftId = null) {
   // merely because a new release is currently being planned.
   if (planningPlan && (!existing || limitedBannerOwner(existing) === planningPlan.id))
     candidate.planningPlanId = planningPlan.id;
-  if (kind === 'limited' &&
+  if (twoLaneKind &&
       bannersOf(state).filter(banner => banner.id !== existing?.id &&
-        kindOf(state, banner) === 'limited' &&
+        kindOf(state, banner) === kind &&
         limitedBannerOwner(banner) === (planningPlan?.id||null)).length >= 2) {
-    return saveError('Each update supports at most two Limited character banners. The second is optional.');
+    return saveError('Each update supports at most two ' +
+      (kind === 'weapon' ? 'Weapon' : 'Limited character') + ' banners. The second is optional.');
   }
   if (bannerScheduleConflicts(state, candidate, existing?.id)) {
-    return saveError(kind === 'limited' && state.ph === 3 ?
-      'A release supports up to two concurrent Limited character banners, each featuring a different character. Other updates cannot overlap.' :
+    return saveError(twoLaneKind && state.ph === 3 ?
+      'A release supports up to two concurrent ' + (kind === 'weapon' ? 'Weapon' : 'Limited character') +
+      ' banners, each featuring a different item. Other updates cannot overlap.' :
       'This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
   }
   const cost = existing ? 0 : C.bannerCost;
@@ -294,22 +302,55 @@ function saveBanner(state, input, editId, excludeDraftId = null) {
   return { ok: true, banner, cost };
 }
 
+// Removing a calendar placement unschedules it: preserve the authored pool in
+// the draft shelf, unlink the release and refund the placement cost. Discarding
+// that restored draft remains a separate action in Banner Studio.
 function removeBanner(state, id) {
   const planning = bannerPlanningStatus(state);
   const error = message => ({ ok: false, error: message, refund: 0 });
   if (!planning.editable) return error(planning.reason);
   if (!positiveInteger(id)) return error('Choose an existing banner to remove.');
-  const banner = bannersOf(state).find(banner => banner?.id === id);
+  const banner = bannersOf(state).find(entry => entry?.id === id);
   if (!banner) return error('This banner no longer exists.');
-  if (bannerState(state, banner) !== 'scheduled') return error('Only an unstarted banner can be removed.');
+  if (bannerState(state, banner) !== 'scheduled') return error('Only an unstarted banner can be unscheduled.');
+  const plan = state.ph === 3 ? pendingReleasePlan(state) : null;
+  if (state.ph === 3 && !(plan &&
+      (banner.releasePlanId === plan.id || banner.planningPlanId === plan.id ||
+        plan.bannerIds?.includes(id)))) {
+    return error('Only banners for the current planned update can be unscheduled.');
+  }
   if (!Number.isFinite(state.cash)) return error('The studio balance is invalid.');
-  // Keep IDs monotonic after deletion so stale actions cannot remove a new plan
-  // that happens to reuse the old identifier and refund it a second time.
+  const kind = kindOf(state, banner), type = typeOf(kind), pool = poolIds(banner);
+  if (!type || typeof banner.name !== 'string' || !banner.name.trim() ||
+      banner.name.length > 60 || !pool.length || pool.length > 100 ||
+      pool.some(value => !positiveInteger(value)) ||
+      (type.persistent ? banner.w !== null : !positiveInteger(banner.w) || banner.w > 12)) {
+    return error('This banner has invalid settings and cannot be returned to the unscheduled queue.');
+  }
+  const drafts = Array.isArray(state.ui?.bannerDrafts) ? state.ui.bannerDrafts : [];
+  const nextDraftId = Math.max(Number.isSafeInteger(state.ui?.bannerDraftSequence) ?
+    state.ui.bannerDraftSequence : 0,
+    ...drafts.map(draft => positiveInteger(draft.id) ? draft.id : 0)) + 1;
+  if (!positiveInteger(nextDraftId)) return error('No unscheduled banner identifiers remain.');
+  const draft = { id: nextDraftId, planId: state.ph === 2 ? 0 : plan.id,
+    kind, name: banner.name, pool: pool.slice(), w: banner.w, rerun: banner.rerun === true };
+
+  // Keep the release planner's IDs and offsets in sync with the calendar.
+  // Otherwise a removed banner becomes a dangling requirement on save.
+  if (plan?.bannerIds?.includes(id)) {
+    plan.bannerIds = plan.bannerIds.filter(bannerId => bannerId !== id);
+    if (plan.bannerOffsets) delete plan.bannerOffsets[id];
+  }
+  // Preserve monotonic scheduled-banner IDs so a stale click cannot refer to
+  // an unrelated new banner and trigger a second refund.
   state.bid = highestBannerId(state);
   state.bans = state.bans.filter(entry => entry !== banner);
+  state.ui ||= {};
+  state.ui.bannerDraftSequence = nextDraftId;
+  state.ui.bannerDrafts = [...drafts, draft];
   state.cash += C.bannerCost;
-  recordFinance(state,C.bannerCost,'refund','Refunds','Refunded unstarted banner');
-  return { ok: true, banner, refund: C.bannerCost };
+  recordFinance(state, C.bannerCost, 'refund', 'Refunds', 'Unscheduled banner placement');
+  return { ok: true, banner, draft, refund: C.bannerCost };
 }
 
 function migrateBannerState(state) {

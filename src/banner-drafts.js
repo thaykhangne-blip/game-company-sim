@@ -3,7 +3,7 @@
  * overlap rules, and actual banner revenue simulation. */
 import { RO, C } from './config.js';
 import { BANNER_TYPES, bannerPlanningStatus, saveBanner, limitedLineupValid, featuredReservedInVersion } from './banners.js';
-import { pendingReleasePlan } from './release-planning.js';
+import { pendingReleasePlan, setReleaseBannerLinked } from './release-planning.js';
 
 const positive = value => Number.isSafeInteger(value) && value > 0;
 const planScope = state => state?.ph === 2 ? 0 : pendingReleasePlan(state)?.id ?? null;
@@ -90,11 +90,28 @@ export function scheduleBannerDraft(state, id, week, slot=0) {
   if (!draft) return draftError('Choose a banner from the unscheduled list.');
   if (!positive(week) || week < planning.minWeek)
     return draftError('Choose a week on or after week ' + planning.minWeek + '.');
-  // saveBanner owns costs, rerun eligibility, same-type overlaps and release
-  // plan associations. A failed placement must leave the draft untouched.
-  const result = saveBanner(state,{kind:draft.kind,name:draft.name,pool:draft.pool,
-    w:draft.w,s:week,rerun:draft.rerun,...(draft.kind==='limited'?{slot}: {})},undefined,draft.id);
+  const input = {kind:draft.kind,name:draft.name,pool:draft.pool,
+    w:draft.w,s:week,rerun:draft.rerun,
+    ...(['limited','weapon'].includes(draft.kind)?{slot}: {})};
+  // Validate the entire placement + release association on a disposable copy.
+  // The original draft, funds and calendar must remain untouched on a failed
+  // release-link check (e.g. a headliner excluded from the update package).
+  const pending = state.ph === 3 ? pendingReleasePlan(state) : null;
+  if (pending) {
+    const preview = structuredClone(state);
+    const staged = saveBanner(preview,input,undefined,draft.id);
+    if (!staged.ok) return staged;
+    const linked = setReleaseBannerLinked(preview,pending.id,staged.banner.id,true);
+    if (!linked.ok) return draftError(linked.error);
+  }
+  const result = saveBanner(state,input,undefined,draft.id);
   if (!result.ok) return result;
+  if (pending) {
+    const linked = setReleaseBannerLinked(state,pending.id,result.banner.id,true);
+    // All validation was checked before charging and consuming the draft.
+    // Fail closed if a future model change makes the real commit diverge.
+    if (!linked.ok) return draftError(linked.error);
+  }
   state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
   return { ...result, draft };
 }

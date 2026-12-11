@@ -191,6 +191,10 @@ test('only unstarted plans can be removed and their refund cannot be replayed or
   const before = structuredClone(state);
   assert.equal(removeBanner(state, first.id).ok, false);
   assert.deepEqual(state, before);
+  // A removed calendar placement is restored to the editable draft shelf.
+  assert.equal(state.ui.bannerDrafts.length, 1);
+  assert.deepEqual(state.ui.bannerDrafts[0].pool, [1,2,6,7]);
+  state.ui.bannerDrafts = []; // Explicitly discard the restored commission.
   const second = saveBanner(state, plan()).banner;
   assert.ok(second.id > first.id);
   assert.equal(removeBanner(state, first.id).ok, false);

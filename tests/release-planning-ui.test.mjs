@@ -10,6 +10,9 @@ import { releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, 
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft } from '../src/release-planning-ui.js';
 import { releaseBannerChecklist, linkReleaseBanner } from '../src/banner-ui.js';
+import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
+import { bannerState, removeBanner } from '../src/banners.js';
+import { C } from '../src/config.js';
 import { bugKey, shortlistBugFix } from '../src/live-bugfixes.js';
 
 const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
@@ -657,4 +660,54 @@ test('production groups show completion without a redundant Open production butt
   assert.doesNotMatch(group,/Open production/);
   assert.match(group,/Production complete/);
   assert.deepEqual(release.contentKeys,[key]);
+});
+
+test('post-QA scheduling links automatically; unscheduling restores the draft and clears the release',t=>{
+  const {state}=fixture(t);
+  const key=content(state,1,true);
+  state.items=[{id:41,t:'5w',r:5,n:'Skyward weapon',done:1,weaponTier:'limited'}];
+  const release=plan(state,[key]);
+  passQA(state,release);
+  assert.equal(chooseReleaseBanners(release.id,true),true);
+  const draft=createBannerDraft(state,{kind:'weapon',name:'Skyward debut',pool:[41],w:3});
+  assert.equal(draft.ok,true,draft.error);
+  const cash=state.cash;
+  const currentWeek=Math.floor(state.d/7)+1;
+  const placed=scheduleBannerDraft(state,draft.draft.id,currentWeek+2,0);
+  assert.equal(placed.ok,true,placed.error);
+  assert.equal(state.cash,cash-C.bannerCost);
+  assert.deepEqual(release.bannerIds,[placed.banner.id]);
+  assert.equal(placed.banner.releasePlanId,release.id);
+  assert.equal(placed.banner.planningPlanId,release.id);
+  assert.equal(bannerState(state,placed.banner),'scheduled');
+  assert.equal(releaseReadiness(state,release).bannersReady,true);
+  const removed=removeBanner(state,placed.banner.id);
+  assert.equal(removed.ok,true,removed.error);
+  assert.equal(removed.refund,C.bannerCost);
+  assert.equal(state.cash,cash);
+  assert.deepEqual(state.bans,[]);
+  assert.deepEqual(release.bannerIds,[]);
+  assert.deepEqual(release.bannerOffsets,{});
+  assert.equal(bannerDrafts(state).length,1);
+  assert.deepEqual(bannerDrafts(state)[0].pool,[41]);
+  assert.equal(removeBanner(state,placed.banner.id).ok,false,'refund is not repeatable');
+  const replaced=scheduleBannerDraft(state,bannerDrafts(state)[0].id,currentWeek+3,0);
+  assert.equal(replaced.ok,true,replaced.error);
+  assert.equal(releaseReadiness(state,release).bannersReady,true);
+  assert.deepEqual(release.bannerIds,[replaced.banner.id]);
+});
+
+test('invalid release association keeps the unscheduled banner free and intact',t=>{
+  const {state}=fixture(t),key=content(state,1,true);
+  const release=plan(state,[key]);
+  passQA(state,release);
+  assert.equal(chooseReleaseBanners(release.id,true),true);
+  state.items=[{id:51,t:'5w',r:5,n:'Pending weapon',done:1,weaponTier:'limited',releasePending:true}];
+  const draft=createBannerDraft(state,{kind:'weapon',name:'Pending sword',pool:[51],w:3});
+  assert.equal(draft.ok,true,draft.error);
+  const before=structuredClone(state);
+  const rejected=scheduleBannerDraft(state,draft.draft.id,Math.floor(state.d/7)+3);
+  assert.equal(rejected.ok,false);
+  assert.match(rejected.error,/Include every unreleased roster member/);
+  assert.deepEqual(state,before,'failed automatic link must not charge or remove the draft');
 });
