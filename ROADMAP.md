@@ -12,7 +12,6 @@ This document tracks the **current state and future work**, not a user’s indiv
 | System | State | What is available now |
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
-| Pixel Home hub | Shipped | Code-drawn isometric Home lobby with eight walkable department rooms, dialog-first department workspaces over the unchanged lobby, English pixel UI, mouse/keyboard pathfinding and no new saved state | 
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
 | Launch-a-Game | Shipped | Original game development: six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |

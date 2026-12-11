@@ -75,8 +75,8 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   assert.equal(elements.get('#nav').hidden, false);
   assert.match(elements.get('#nav').innerHTML, /Launch-a-Game/);
   assert.match(elements.get('#nav').innerHTML, /Live Operations/);
-  assert.match(elements.get('#nav').innerHTML, /🏠 Home/,
-    'Pixel Home is available after a studio has been created');
+  assert.doesNotMatch(elements.get('#nav').innerHTML, /🏠 Home|selectTab\('home'\)/,
+    'Home no longer appears when entering a new studio');
   assert.match(elements.get('#main').innerHTML, /Production readiness/);
   assert.doesNotMatch(elements.get('#main').innerHTML, /MAKE A GAME/);
 });
