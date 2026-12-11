@@ -302,7 +302,6 @@ function releaseReadiness(state, idOrPlan) {
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
     unfinished.length ? 'Finish all selected content before release QA.' :
     cosmeticDependencies.length ? 'Include and finish the base character or weapon in this release before its cosmetic can pass Release QA: '+cosmeticDependencies.map(row=>row.name).join(', ')+'.' :
-    !marketing.ready ? 'Complete a marketing campaign for this update in Live Operations → Marketing before Release QA.' :
     !livestreamReady ? 'Schedule the developer livestream in Social → Watch.' :
       !qaPassed ? running ? 'Engineers are completing release QA.' : 'Pass release QA before configuring banners or the release week.' :
         bannerChoice === null ? 'Choose Yes or No for release banners before publishing.' :
@@ -313,7 +312,7 @@ function releaseReadiness(state, idOrPlan) {
               !due ? 'The release week has not arrived yet.' : '';
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);
-  return {ready:contentReady&&marketing.ready&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
+  return {ready:contentReady&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
     cosmeticDependencies,marketing,marketingReady:marketing.ready,livestreamReady,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
     majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
@@ -541,9 +540,8 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   const result = saveReleasePlan(state, { name, notes: '', contentKeys: [],
     updateKind, ...(updateKind === 'major' ? { versionBump } : {}),
     targetWeek, ...(targetWeek !== null ? { autoPublish: true } : {}) });
-  // New releases require a campaign, but existing saves are grandfathered.
+  // Marketing is optional; only banner requirements are part of the release gate.
   if (result.ok) {
-    result.plan.marketingRequired = true;
     result.plan.bannerRequired = updateKind !== 'hotfix';
     if (result.plan.bannerRequired) result.plan.bannerChoice = true;
   }
@@ -684,8 +682,6 @@ function startReleaseQA(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
   if (!plan || !activePlan(plan) || !readiness.contentReady)
     return fail(readiness.reason || 'Finish the selected content before starting QA.');
-  if (!readiness.marketingReady)
-    return fail('Complete at least one marketing campaign for this update before starting Release QA.');
   if (readiness.qaPassed) return fail('This release has already passed QA.');
   if (readiness.qa.status === 'running') return fail('Release QA is already in progress.');
   const snapshot = researchProductionQuote(state, 'release-qa', 0, qaNeed(plan));
