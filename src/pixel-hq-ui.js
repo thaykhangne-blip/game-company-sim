@@ -292,15 +292,15 @@ function pointerTile(canvas,event){
   if(!rect.width||!rect.height)return null;
   const x=(event.clientX-rect.left)*CW/rect.width;
   const y=(event.clientY-rect.top)*CH/rect.height;
-  const tile=tileAtPixel(x,y);
-  if(tile)return tile;
-  // Room labels are also mouse targets, not just invisible floor diamonds.
+  // Check label rectangles first so their clickable area can float above
+  // an adjacent floor diamond without selecting the wrong department.
   const room=ROOMS.find(room=>{
     const p=iso(...room.center);
     return Math.abs(x-p.x)<Math.max(25,room.sign.length*3.5)&&
       y>=p.y-47&&y<=p.y-27;
   });
-  return room?{x:room.door[0],y:room.door[1]}:null;
+  if(room)return {x:room.door[0],y:room.door[1]};
+  return tileAtPixel(x,y);
 }
 function mountPixelHome(){
   if(typeof document==='undefined')return false;
