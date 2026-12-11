@@ -66,6 +66,16 @@
 .advisor-chat-steps{border-top:1px solid #ffffff13;margin-top:9px;padding-top:8px}
 .advisor-chat-steps strong{font-size:11px;color:#e7e1ff}
 .advisor-chat-steps ol{padding-left:18px;margin:6px 0 0;display:grid;gap:5px}
+/* Distinct, concise Research advisor picks; no extra explanatory panels. */
+.advisor-research-picks{border:0;padding-top:0;margin-top:7px}
+.advisor-research-picks ol{list-style:none;counter-reset:research-pick;display:grid;gap:7px;padding:0;margin:0}
+.advisor-research-picks li{counter-increment:research-pick;display:flex;align-items:center;gap:10px;
+  min-width:0;padding:10px 11px;border:1px solid #9382dc54;border-radius:11px;
+  background:#7664ad1a;font-size:12px;font-weight:700;color:#f3efff;line-height:1.38}
+.advisor-research-picks li::before{content:counter(research-pick);display:grid;place-items:center;
+  flex:0 0 25px;width:25px;height:25px;border-radius:8px;
+  background:#7759dd;color:#fff;font-size:12px;font-weight:800}
+
 .advisor-chat-apply{margin-top:10px!important;font-size:11px!important;padding:8px 11px!important}
 .advisor-chat-message.is-player{justify-content:flex-end}
 .advisor-chat-message.is-player .advisor-chat-message-body{align-items:flex-end}
