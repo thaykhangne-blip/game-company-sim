@@ -1,13 +1,13 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
   ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
-const TRAINING_TABS = [['research', 'Research'], ['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
+const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
@@ -54,6 +54,7 @@ function route(key, state = runtime.S) {
   // active gameplay workspace without changing the rest of the saved UI state.
   if (key === 'home') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'live') return { tab: 'live' };
+  if (key === 'rnd') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'ros') return runtime.S?.ph === 3 ?
     { tab: 'live', liveTab: 'roster' } : { tab: 'dev', devTab: 'roster' };
   if (key === 'gacha') return { tab: 'dev', devTab: 'economy' };
@@ -70,19 +71,22 @@ function route(key, state = runtime.S) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research',
+  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
-  const destination = route(runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab, state);
+  const selected = runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab;
+  // Legacy saves and deep links that opened HR → Research now reach R&D Lab.
+  const destination = route(selected === 'training' && state.ui.trainingTab === 'research' ?
+    'research' : selected, state);
   state.ui.tab = destination.tab;
   const legacyDevTab = state.ui.devTab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
-  if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'research';
+  if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'recruitment';
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
@@ -162,8 +166,9 @@ function selectMarketTab(key) {
   selectTab('market');
 }
 function selectTrainingTab(key) {
+  if (key === 'research') return selectTab('research'); // Legacy links remain useful.
   const ui = normalizeNavigation();
-  ui.trainingTab = TRAINING_TABS.some(([id]) => id === key) ? key : 'research';
+  ui.trainingTab = TRAINING_TABS.some(([id]) => id === key) ? key : 'recruitment';
   selectTab('training');
 }
 
