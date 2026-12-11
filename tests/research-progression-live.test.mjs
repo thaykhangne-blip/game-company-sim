@@ -14,7 +14,7 @@ import { commission as rawCommission, rosterSpec, rosterQuote } from '../src/ros
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, completeReleaseQA, releaseReadiness, publishReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { updatesScreen } from '../src/updates-ui.js';
-import { trainingScreen } from '../src/training-ui.js';
+import { researchScreen } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
@@ -221,9 +221,9 @@ test('an advanced feature goes through real stages, QA and publication before it
 
 test('Training displays branch budgets and concrete benefits without changing research or game state', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
-  const before = JSON.stringify(state), html = trainingScreen();
+  const before = JSON.stringify(state), html = researchScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 205 RP', 'Coming up']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 205 RP', 'Technology roadmap']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);
