@@ -34,7 +34,8 @@ function advisorChatBubble(message, showDate) {
     (message.actionTab ? '<button class="bt on advisor-chat-jump" type="button" ' +
       'onclick="advisorChatJump(\'' + message.actionTab + '\')">Open ' +
       (message.actionTab === 'overview' ? 'Overview' :
-        message.actionTab === 'events' ? 'Events' : 'Features') + '</button>' : '') +
+        message.actionTab === 'events' ? 'Events' :
+        message.actionTab === 'research' ? 'Research' : 'Features') + '</button>' : '') +
     (applyId === message.id ? '<button class="bt on advisor-chat-apply" type="button" ' +
       'onclick="applyStudioAdvisor()">Apply to editor</button>' : '') +
     '</div></div></article>';
@@ -232,6 +233,11 @@ function advisorChatKeyDown(event) {
   return true;
 }
 function advisorChatJump(tab) {
+  if (tab === 'research') {
+    closeAdvisorChat();
+    window.selectTab?.('research');
+    return true;
+  }
   if (!['overview', 'features', 'events'].includes(tab)) return false;
   closeAdvisorChat();
   window.selectLiveTab?.(tab);

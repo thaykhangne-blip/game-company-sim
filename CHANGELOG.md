@@ -4,6 +4,13 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.13.0 — Research advisor recommendations
+
+- **Ask advisor** in R&D Lab → Research now names one specific, achievable next research unlock and the longer-term target when prerequisite technology is needed.
+- Compare actual metrics from the latest published update (polish, satisfaction change, and tracked revenue, retention and satisfaction when available) against current simulated market demand and scheduled competitor releases.
+- Prioritize QA efficiency after weak releases, and fresh content technology when revenue or engagement declines. Show exact RP cost, available balance, shortfall and follow-up steps without inventing legacy analytics.
+- Research chat and free-form follow-ups link directly to R&D Lab → Research; advisor consultations do not spend RP, create jobs or silently unlock technology.
+
 ## v0.13.0 — R&D Lab and advanced research
 
 - Group Launch-a-Game, Live Operations and Research under a single expandable R&D Lab destination. Rename Development on screen and remove Research from HR while retaining compatible legacy routes and saves.
