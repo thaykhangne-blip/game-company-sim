@@ -41,7 +41,7 @@ function projectedEfficiency(state) {
     ['release-qa','Release QA']
   ];
   return '<section class="c research-lab-impact"><div class="workspace-header"><div><h3>Studio technology impact</h3>' +
-    '<p class="mu">Projected cost and work for a new commission; existing projects keep their original quotes.</p></div>' +
+    '<p class="mu">New commissions only.</p></div>' +
     '<span class="research-status">Live effects</span></div><div class="research-lab-impact-grid">' +
     fields.map(([kind,label]) => {
       const quote = researchProductionQuote(state,kind,1000,100);
@@ -130,10 +130,10 @@ function researchScreen() {
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
-    '<p class="mu">Shape your studio capabilities, specialize and plan the next generation of game content.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>' +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
-    '<div><h3>Technology portfolio</h3><p class="mu">All RP spending and completed upgrades are permanent.</p></div>' +
+    '<div><h3>Technology portfolio</h3><p class="mu">Permanent unlocks.</p></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + completedTotal + '/' + RESEARCH.length +
       '</b> technologies unlocked</span>' +
@@ -142,7 +142,7 @@ function researchScreen() {
       '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
     (!live ? '<p class="research-compact-note">Available after launch · Your initial release grants ' +
       RELEASE_REWARDS.launch + ' RP. Use this roadmap to plan ahead.</p>' :
-      '<p class="research-compact-note">Earn RP by publishing releases. Prerequisites unlock advanced tiers; upgrades affect future work, never work already underway.</p>') +
+      '<p class="research-compact-note">Earn RP from releases; unlock advanced research through prerequisites.</p>') +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +
@@ -157,7 +157,7 @@ function trainingScreen() {
   const tab = TRAINING_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
   const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() : recruitmentScreen();
   return '<header class="workspace-header"><div><h2>👥 HR</h2>' +
-    '<p class="mu">Recruit, develop and manage the people behind your studio.</p></div></header>' +
+    '<p class="mu"></p></div></header>' +
     '<nav class="subnav training-subnav" aria-label="HR areas">' + TRAINING_TABS.map(([key, label]) =>
       '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
       'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
