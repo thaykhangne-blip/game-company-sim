@@ -12,8 +12,8 @@ import { load } from '../src/storage.js';
 test('Live Operations remains a separate top-level workspace and launched Development is read-only', t => {
   const { state } = gameFixture(t, 3);
   state.ui.tab = 'live'; state.ui.liveTab = 'overview';
-  assert.deepEqual(TOP_TABS, ['dev','live','research','finance','market','social','training','settings']);
-  assert.deepEqual(Object.keys(TABS), ['rnd','finance','market','social','training','settings']);
+  assert.deepEqual(TOP_TABS, ['home','dev','live','research','finance','market','social','training','settings']);
+  assert.deepEqual(Object.keys(TABS), ['home','rnd','finance','market','social','training','settings']);
   assert.equal(normalizeNavigation().tab, 'live');
   assert.match(V.live(), /Overview/);
   assert.match(V.live(), /Release Planner/);
