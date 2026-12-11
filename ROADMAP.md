@@ -2,7 +2,7 @@
 
 **Project state:** Playable alpha · active development  
 **Application version:** **v0.13.0**  
-**Latest update:** IndexedDB save migration, gradual marketing, Live workflow guides and package pauses  
+**Latest update:** R&D Lab navigation and 21-technology Research specialization tree  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
