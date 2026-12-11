@@ -133,7 +133,7 @@ function recommendResearchNext(state) {
     if (picks.length === 3) break;
   }
   const goal = [...candidates, ...RESEARCH.map(topic => topic.id)]
-    .map(id => RESEARCH.find(topic => topic.id))
+    .map(id => RESEARCH.find(topic => topic.id === id))
     .find(topic => topic && !unlocked(state, topic.id));
   const context = evidence.observations.join('. ') + '. ' + market.text + '.';
   if (!goal) return {
