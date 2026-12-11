@@ -227,7 +227,8 @@ function live() {
   // Daily reports/cash follow the resulting transactions, not a fake chart.
   const salesDemand=dailySalesDemand(runtime.S);
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) *
-    pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier * incidentDemand *
+    pressure.polishRevenueMultiplier * pressure.marketRevenueMultiplier *
+    lifecycle.baseRevenueMultiplier * incidentDemand *
     (1 + .16 * publicHype / 100) * salesDemand;
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
