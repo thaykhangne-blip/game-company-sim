@@ -209,7 +209,11 @@ function snapshotBanners(state) {
     const standardDecay = 1 - .55 * Math.min(1, daysLive / 42);
     const kindWeight = kind === 'standard' ? (featuredAvailable ? .14 : .85) * standardDecay :
       kind === 'limited' ? 2.6 : kind === 'weapon' ? 1.8 : .55;
-    const novelty = ['limited','weapon'].includes(kind) && daysLive < 14 ? 1.18 : 1;
+    // Paid pull interest is strongest at banner launch, then fades smoothly
+    // instead of staying flat for 14 days and dropping on a single boundary.
+    // A rerun still has an opening weekend, tempered by rerunForecast.
+    const novelty = kind === 'limited' ? 1 + .62 * Math.exp(-daysLive / 5.5) :
+      kind === 'weapon' ? 1 + .42 * Math.exp(-daysLive / 6.5) : 1;
     const rerun = rerunForecast(state, banner);
     return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
       rerunMultiplier: rerun?.salesMultiplier ?? 1,
