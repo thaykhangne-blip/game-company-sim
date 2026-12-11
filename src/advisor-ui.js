@@ -164,8 +164,12 @@ function summarize(context, data) {
       'There are no published roster members eligible for this banner.',
     steps: r.steps
   };
-  if (context === 'research') return { title: r.complete ? 'Technology tree completed' : 'Research next: ' + r.name,
-    reason: r.reason, details: r.details, steps: r.steps, nextTab: r.nextTab };
+  if (context === 'research') return r.complete ?
+    { title: 'Research complete', reason: 'All technologies are unlocked.' } :
+    { title: 'Research picks',
+      reason: r.version ? 'Based on your latest update and market, research next:' :
+        'Based on the current market, research next:',
+      steps: r.picks.map(topic => topic.name) };
   if (context === 'release') return { title: 'Target week ' + r.week,
     reason: r.reason, details: 'This is an editable draft, not a promised release date.' };
   return { title: r.name, reason: r.reason, details: '' };
