@@ -22,12 +22,12 @@ const CATEGORY = [
     detail: 'Limited-time player activities and their calendar dates' },
   { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
     detail: 'Player-reported bugs selected in Edit package' },
-  { id: 'marketing', label: 'Marketing', icon: '📣',
-    detail: 'Optional campaigns · tracks ongoing campaign activity' },
-  { id: 'banners', label: 'Banners', icon: '🎟️',
-    detail: 'Post-QA banner decision and linked limited or standard lineup' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
     detail: 'Test the combined package before release' },
+  { id: 'banners', label: 'Banners', icon: '🎟️',
+    detail: 'Post-QA banner decision and linked limited or standard lineup' },
+  { id: 'marketing', label: 'Marketing', icon: '📣',
+    detail: 'Optional campaigns · tracks ongoing campaign activity' },
 ];
 
 const safe = value => Number.isFinite(value) ? value : 0;
