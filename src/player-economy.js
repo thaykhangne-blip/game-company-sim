@@ -38,6 +38,12 @@ const amount = (value, maximum = MAX_WALLET_VALUE) => nonnegative(value) ? Math.
 const whole = (value, maximum = MAX_WALLET_VALUE) => Math.floor(amount(value, maximum));
 const rounded = value => Math.round(value * 100) / 100;
 const dayOf = state => integer(state?.d) ? state.d : 0;
+// Feature-specific opening demand; smoothly settles to regular banner appeal.
+function bannerOpeningDemand(kind, daysLive) {
+  const age=Math.max(0,finite(daysLive)?daysLive:0);
+  return kind==='limited' ? 1+.62*Math.exp(-age/5.5) :
+    kind==='weapon' ? 1+.42*Math.exp(-age/6.5) : 1;
+}
 const populationOf = state => amount(state?.mau, 1e9);
 const profileById = id => SPENDING_PROFILES.find(profile => profile.id === id);
 const policyById = id => PLAYER_ECONOMY_POLICIES.find(policy => policy.id === id);
@@ -212,8 +218,7 @@ function snapshotBanners(state) {
     // Paid pull interest is strongest at banner launch, then fades smoothly
     // instead of staying flat for 14 days and dropping on a single boundary.
     // A rerun still has an opening weekend, tempered by rerunForecast.
-    const novelty = kind === 'limited' ? 1 + .62 * Math.exp(-daysLive / 5.5) :
-      kind === 'weapon' ? 1 + .42 * Math.exp(-daysLive / 6.5) : 1;
+    const novelty = bannerOpeningDemand(kind, daysLive);
     const rerun = rerunForecast(state, banner);
     return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
       rerunMultiplier: rerun?.salesMultiplier ?? 1,
@@ -440,4 +445,4 @@ function playerEconomySummary(state) {
 
 export { DEFAULT_PLAYER_ECONOMY, PLAYER_ECONOMY_POLICIES, SPENDING_PROFILES, MAX_DAILY_PULLS,
   migratePlayerEconomy, validatePlayerEconomyState, setPlayerEconomyPolicy,
-  runPlayerEconomyDay, playerEconomySummary };
+  runPlayerEconomyDay, playerEconomySummary, bannerOpeningDemand };
