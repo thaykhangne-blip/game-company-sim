@@ -234,3 +234,27 @@ test('seeded wallet spending sessions do not lockstep into strict alternating-da
     Math.round(days.reduce((sum,value)=>sum+value,0)*100)/100);
   assert.equal(validatePlayerEconomyState(state),true);
 });
+
+test('update-day excitement creates more funded pulls without inventing income',()=>{
+  const normal=fixture(),featured=fixture();
+  for(const state of [normal,featured]){
+    state.d=120;
+    state.bans[0].s=18;
+    state.bans[0].w=12;
+  }
+  featured.releases=[{day:120,type:'patch',planId:11,
+    updateKind:'major',versionBump:'minor',version:'1.2.0'}];
+  const snapshot={cash:featured.cash,wr:featured.wr,drev:featured.drev};
+  const neutral=runPlayerEconomyDay(normal,{interest:1,random:()=>0});
+  const uplift=runPlayerEconomyDay(featured,{interest:1,random:()=>0});
+  assert.equal(neutral.processed,true);
+  assert.equal(uplift.processed,true);
+  assert.ok(uplift.samplePulls>neutral.samplePulls,
+    'an actual released version increases funded pull attempts even with baseline interest held constant');
+  assert.ok(uplift.revenue>=neutral.revenue,
+    'more pull attempts must not reduce seeded purchase revenue');
+  close(uplift.revenue,uplift.byBanner.reduce((sum,banner)=>sum+banner.revenue,0));
+  assert.deepEqual({cash:featured.cash,wr:featured.wr,drev:featured.drev},snapshot,
+    'the economy reports funded purchases without crediting studio cash directly');
+  assert.equal(validatePlayerEconomyState(featured),true);
+});
