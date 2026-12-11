@@ -199,7 +199,7 @@ function financeBannerSalesSection(state) {
           'Show all ' + banners.rows.length + ' banners · ' + (banners.rows.length - 10) + ' more') +
         '</button>' : '') :
       '<p class="mu">No banners yet. Banner sales will appear here after players make paid pulls.</p>') +
-    '<p class="finance-chart-note">Banner earnings are already included in total game revenue above. ' +
+    '<p class="finance-chart-note">Banner earnings are already included in Finance revenue. ' +
     'These figures are population-weighted simulated purchases, not additional income.' +
     (banners.recordedSince != null ? ' Recorded from in-game day ' + (banners.recordedSince + 1) + '.' : '') +
     '</p></section>';
