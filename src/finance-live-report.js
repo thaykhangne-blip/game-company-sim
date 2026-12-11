@@ -3,6 +3,22 @@ import { bannerState } from './banners.js';
 import { esc, $f } from './utils.js';
 
 const VIEWS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
+let bannerListExpanded = false;
+
+// Toggle in place: no duplicated table header, no full-page render or scroll jump.
+function toggleFinanceBannerList() {
+  const section = document.getElementById('finance-banner-sales');
+  if (!section) return false;
+  bannerListExpanded = !bannerListExpanded;
+  for (const row of section.querySelectorAll('.finance-banner-extra')) row.hidden = !bannerListExpanded;
+  const control = section.querySelector('.finance-banner-list-toggle');
+  if (control) {
+    control.setAttribute('aria-expanded', String(bannerListExpanded));
+    control.textContent = bannerListExpanded ? 'Show top 10 only' : control.dataset.collapsedLabel;
+  }
+  return true;
+}
+
 const round = value => Math.round(value * 100) / 100;
 const pct = value => Number(value.toFixed(2));
 const fmt = value => $f(Number.isFinite(value) ? value : 0);
@@ -119,9 +135,10 @@ function revenueLineChart(series) {
     '</svg></div>';
 }
 function bannerSalesTable(rows, maxBanner, status) {
-  return '<div class="finance-table-scroll"><table class="finance-table finance-banner-table">' +
+  return '<div class="finance-table-scroll finance-banner-table-scroll"><table id="finance-banner-sales-table" class="finance-table finance-banner-table">' +
     '<thead><tr><th>Banner</th><th>Status</th><th>Today</th><th>Total sales</th></tr></thead><tbody>' +
-    rows.map(row => '<tr data-finance-banner-id="' + row.id +
+    rows.map((row, index) => '<tr data-finance-banner-id="' + row.id +
+      (index >= 10 ? ' class="finance-banner-extra"' + (bannerListExpanded ? '' : ' hidden') : '') +
       '"><td><strong>' + esc(row.name) + '</strong><small>' +
       esc(row.kind) + (row.rerun ? ' · Rerun' : '') + ' · Banner #' + row.id +
       '</small><div class="finance-banner-bar">' +
@@ -167,15 +184,17 @@ function financeLiveReport(state) {
     '<div class="finance-live-kpis finance-banner-kpis"><div><small>All banners</small><strong>' +
     fmt(banners.total) + '</strong></div><div><small>Today</small><strong>' +
     fmt(banners.today) + '</strong></div></div>' +
-    (banners.rows.length ? bannerSalesTable(banners.rows.slice(0, 10), maxBanner, status) +
-      (banners.rows.length > 10 ? '<details class="finance-banner-more" data-detail-key="finance:banner-more">' +
-        '<summary>Show all banners (' + banners.rows.length + ') · ' + (banners.rows.length - 10) +
-        ' more</summary>' + bannerSalesTable(banners.rows.slice(10), maxBanner, status) +
-        '</details>' : '') :
+    (banners.rows.length ? bannerSalesTable(banners.rows, maxBanner, status) +
+      (banners.rows.length > 10 ? '<button type="button" class="finance-banner-list-toggle" ' +
+        'data-collapsed-label="Show all ' + banners.rows.length + ' banners · ' + (banners.rows.length - 10) +
+        ' more" aria-expanded="' + bannerListExpanded + '" aria-controls="finance-banner-sales-table" ' +
+        'onclick="toggleFinanceBannerList()">' + (bannerListExpanded ? 'Show top 10 only' :
+          'Show all ' + banners.rows.length + ' banners · ' + (banners.rows.length - 10) + ' more') +
+        '</button>' : '') :
       '<p class="mu">No banners yet. Banner sales will appear here after players make paid pulls.</p>') +
     '<p class="finance-chart-note">Banner earnings are already included in total game revenue above. ' +
     'These figures are population-weighted simulated purchases, not additional income.' +
     (banners.recordedSince != null ? ' Recorded from in-game day ' + (banners.recordedSince + 1) + '.' : '') +
     '</p></section>';
 }
-export { VIEWS, financeBannerSales, revenueLineChart, financeLiveReport };
+export { VIEWS, financeBannerSales, revenueLineChart, financeLiveReport, toggleFinanceBannerList };
