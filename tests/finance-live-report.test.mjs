@@ -5,7 +5,8 @@ import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { tick } from '../src/simulation.js';
 import { financeScreen } from '../src/finance-ui.js';
-import { financeLiveReport, financeBannerSales, revenueLineChart } from '../src/finance-live-report.js';
+import { financeAnalytics } from '../src/finance-analytics-ui.js';
+import { financeLiveReport, financeBannerSalesSection, financeBannerSales, revenueLineChart } from '../src/finance-live-report.js';
 import { YEAR_DAYS, MONTH_DAYS, REVENUE_HISTORY_DAYS, initialFinance,
   recordFinance, financeRevenueSeries, financeYear, validFinanceState } from '../src/finance-model.js';
 
@@ -113,7 +114,7 @@ test('banner lifetime sales include active, ended and archived banners, not oper
   assert.equal(sales.rows[2].status, 'archived');
   assert.equal(sales.rows[3].status, 'scheduled');
   assert.equal(sales.rows[3].revenue, 0);
-  const html = financeLiveReport(state);
+  const html = financeAnalytics(state);
   assert.match(html, /Sales by banner/);
   assert.match(html, /data-finance-banner-id="1"/);
   assert.match(html, /Past &amp; Proud/);
@@ -136,7 +137,7 @@ test('Finance Live Report exposes Day, Month and Year controls and separate bann
   assert.match(html, /setFinanceRevenueView\('month'\)/);
   assert.match(html, /setFinanceRevenueView\('year'\)/);
   assert.match(html, /id="finance-live-report"/);
-  assert.match(html, /id="finance-banner-sales"/);
+  assert.doesNotMatch(html, /id="finance-banner-sales"/);
   assert.match(html, /class="finance-revenue-svg"/);
   assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1);
 });
@@ -195,7 +196,7 @@ test('limited and weapon banner names include the featured roster member in Live
   assert.equal(byId(1).revenue, 1500);
   assert.equal(byId(2).revenue, 900);
   assert.equal(report.total, 3000, 'display-only changes cannot double-count banner revenue');
-  const html = financeLiveReport(state);
+  const html = financeBannerSalesSection(state);
   assert.match(html, /Limited Showcase · Virin/);
   assert.match(html, /Arms of Glory · Azure Blade/);
   assert.match(html, /Night Sky · Lady &quot;Aurora&quot; &amp; Dawn/);
@@ -214,7 +215,8 @@ test('expanded banner sales share one continuous table and retain ranking', t =>
   state.gachaPulls = {byBanner:Object.fromEntries(state.bans.map(banner => [
     banner.id,{id:banner.id,kind:'limited',revenue:25000-banner.id*200}
   ]))};
-  const html = financeLiveReport(state);
+  const html = financeAnalytics(state);
+  assert.doesNotMatch(html, /Banner economics/);
   assert.equal((html.match(/class="finance-banner-table"/g)||[]).length,1,
     'expanding must not create a second table with repeated headings');
   assert.equal((html.match(/<thead>/g)||[]).length,1);
@@ -226,4 +228,16 @@ test('expanded banner sales share one continuous table and retain ranking', t =>
   assert.ok(html.indexOf('data-finance-banner-id="10"') <
     html.indexOf('data-finance-banner-id="11"'), 'remaining rows continue the sorted ranking');
   assert.doesNotMatch(html,/finance-banner-more/);
+});
+
+test('Sales by banner exists only in Analytics and replaces Banner economics', t => {
+  const { state } = gameFixture(t);
+  state.ui.financeTab = 'live';
+  const live = financeScreen();
+  assert.doesNotMatch(live, /id="finance-banner-sales"/);
+  state.ui.financeTab = 'analytics';
+  const analytics = financeScreen();
+  assert.match(analytics, /id="finance-banner-sales"/);
+  assert.match(analytics, /Sales by banner/);
+  assert.doesNotMatch(analytics, /Banner economics/);
 });
