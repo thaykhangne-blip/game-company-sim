@@ -112,6 +112,31 @@ function hubProgress(state,live,plan,readiness) {
   return {label:'No active release',count:0,total:0,steps:[]};
 }
 
+
+const moneyLabel = amount => finite(amount) ? $f(amount) : '—';
+const countLabel = amount => n(Math.max(0,finite(amount)?amount:0));
+function hubKpi(id,icon,label,value,detail,route,tone='violet',fill=null){
+  return '<button type="button" class="studio-hub-kpi is-'+tone+'" data-home-stat="'+id+
+    '" onclick="'+route+'" aria-label="'+esc(label+': '+value)+'">'+
+    '<span class="studio-hub-kpi-top"><span class="studio-hub-kpi-icon">'+icon+
+    '</span><span class="studio-hub-kpi-link" aria-hidden="true">↗</span></span>'+
+    '<span class="studio-hub-kpi-label">'+esc(label)+'</span>'+
+    '<strong class="studio-hub-kpi-value">'+esc(value)+'</strong>'+
+    '<span class="studio-hub-kpi-foot">'+esc(detail)+'</span>'+
+    (fill===null?'':'<span class="studio-hub-kpi-track"><i style="width:'+percentage(fill)+'%"></i></span>')+
+    '</button>';
+}
+function revenueSparkline(state){
+  const days=state.finance?.revenueDays,day=Math.max(0,state.d||0);
+  const since=state.finance?.revenueHistorySinceDay;
+  if(!days||!Number.isSafeInteger(since)||since>day-6)return '';
+  const values=Array.from({length:7},(_,index)=>Math.max(0,Number(days[String(day-6+index)])||0));
+  const maximum=Math.max(1,...values);
+  return '<span class="studio-hub-revenue-spark" role="img" aria-label="Recorded daily revenue, last seven in-game days">'+
+    values.map((value,index)=>'<i title="Day '+(day-6+index)+': '+esc(moneyLabel(value))+
+      '" style="height:'+Math.max(5,Math.round(value/maximum*100))+'%"></i>').join('')+'</span>';
+}
+
 function homeScreen() {
   const state=runtime.S;
   if(!state?.g)return '';
@@ -129,6 +154,38 @@ function homeScreen() {
   const activeJobs=Object.values(state.jobs||{}).filter(job=>finite(job?.need)&&
     job.need>0&&finite(job.prog)&&job.prog<job.need).length;
   const attentionTotal=Object.values(attention).reduce((sum,items)=>sum+items.length,0);
+
+  const financeRoute="selectTab('finance')";
+  const kpis=[
+    hubKpi('cash','💎','Studio balance',moneyLabel(state.cash),'Available company funds',financeRoute,'gold'),
+    hubKpi('staff','👥','Team size',countLabel(staff.headcount),'People on your payroll',"selectTab('training')",'blue'),
+    hubKpi('jobs','⚒️','Active production',countLabel(activeJobs),'Jobs in progress',live?"selectLiveTab('overview')":"selectDevelopmentTab('overview')",'violet'),
+    hubKpi('hype','📣','Community hype',hype+' / 100','Public interest',live?"selectLiveTab('marketing')":"selectDevelopmentTab('marketing')",'pink',hype)
+  ];
+  if(live){
+    kpis.push(hubKpi('players','🎮','Monthly players',countLabel(state.mau),'Monthly active players',financeRoute,'blue'),
+      hubKpi('satisfaction','💗','Satisfaction',satisfaction+'%','Player sentiment',"selectTab('social')",'green',satisfaction));
+  }else{
+    const ready=percentage(progress.percent??(progress.total?progress.count/progress.total*100:0));
+    kpis.push(hubKpi('readiness','🚀','Launch readiness',ready+'%','Development milestones',"selectDevelopmentTab('overview')",'green',ready),
+      hubKpi('roster','🌟','Roster planned',countLabel((state.items||[]).length),'Characters and weapons',"selectDevelopmentTab('roster')",'gold'));
+  }
+  const recentRevenue=live?Object.entries(state.finance?.revenueDays||{}).reduce((sum,[day,value])=>
+    Number(day)>=(state.d||0)-6&&Number(day)<=state.d&&finite(value)?sum+value:sum,0):0;
+  const revenuePanel=live?
+    '<div class="studio-hub-insight studio-hub-revenue" data-home-insight="revenue">'+
+    '<div class="studio-hub-insight-head"><span>REVENUE · LAST 7 DAYS</span><span>↗</span></div>'+
+    '<div class="studio-hub-insight-body"><strong>'+esc(moneyLabel(recentRevenue))+'</strong>'+
+    (revenueSparkline(state)||'<small>Revenue history appears after your game starts earning.</small>')+'</div>'+
+    button('View finances',financeRoute)+'</div>':'';
+  const milestonePanel='<div class="studio-hub-insight studio-hub-milestones" data-home-insight="milestones">'+
+    '<div class="studio-hub-insight-head"><span>'+(live?'RELEASE CHECKPOINTS':'DEVELOPMENT CHECKPOINTS')+
+    '</span><span>'+progress.count+' / '+progress.total+'</span></div>'+
+    '<div class="studio-hub-milestone-list">'+(progress.steps.length?progress.steps.map(([icon,label,done])=>
+      '<span class="studio-hub-milestone'+(done?' is-complete':'')+'"><span aria-hidden="true">'+icon+
+      '</span>'+esc(label)+(done?' ✓':'')+'</span>').join(''):'<span class="mu">Plan your next update to begin.</span>')+
+    '</div></div>';
+
   const centralRoute=live?(plan?"selectLiveTab('releases')":'openNewLiveUpdate()'):
     "selectDevelopmentTab('overview')";
   const phase=live?'LIVE SERVICE':(['PRE-PRODUCTION','PRODUCTION','POST-PRODUCTION'][state.ph]||'DEVELOPMENT');
@@ -157,6 +214,9 @@ function homeScreen() {
     '<div class="studio-hub-heading"><div><span class="home-kicker">STUDIO HQ · YEAR '+year+
     ' / WEEK '+week+'</span><h2>Studio Hub</h2><p class="mu">Choose a department or continue your current objective.</p></div>'+
     '<span class="studio-hub-live-tag">'+esc(phase)+'</span></div>'+
+    '<section class="studio-hub-overview" aria-label="Studio statistics at a glance">'+
+    '<div class="studio-hub-section-title"><span>STUDIO PULSE</span><small>Live values from your simulation</small></div>'+
+    '<div class="studio-hub-kpi-grid">'+kpis.join('')+'</div></section>'+
     '<section class="studio-hub-stage" aria-label="Interactive studio hub">' +
     '<div class="studio-hub-orbit studio-hub-orbit-one" aria-hidden="true"></div>'+
     '<div class="studio-hub-orbit studio-hub-orbit-two" aria-hidden="true"></div>'+
@@ -184,6 +244,14 @@ function homeScreen() {
         centralRoute,'on studio-hub-core-action')+
     '</section>'+
     '</section>'+
+    '<section class="studio-hub-insight-grid" aria-label="Studio operations summary">'+
+      milestonePanel+revenuePanel+
+      '<div class="studio-hub-insight studio-hub-command" data-home-insight="next-step">'+
+        '<div class="studio-hub-insight-head"><span>YOUR NEXT MOVE</span><span>✦</span></div>'+
+        '<strong>'+(live?(plan?'Keep your next release moving':'Start your next release'):'Keep your studio progressing')+'</strong>'+
+        '<p>'+(live?(plan?'Review production and release checkpoints.':'Plan fresh content for your players.'):'Review the milestones needed for launch.')+'</p>'+
+        button(live?(plan?'Release Planner':'Create update'):'Development',centralRoute,'on')+
+      '</div></section>'+
     '</div>';
 }
 export { homeScreen };
