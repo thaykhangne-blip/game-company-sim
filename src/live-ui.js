@@ -15,6 +15,7 @@ import { marketingActivityScreen } from './marketing-activity-ui.js';
 import { livePressure, SATISFACTION_GRACE_DAYS } from './live-pressure.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
 import { operatingPulse } from './operating-pulse.js';
+import { liveOverviewMetrics, liveTrendChart, liveSustainabilityVisuals, livePulseVisuals } from './live-overview-visuals.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { eventCalendarScreen } from './live-events-ui.js';
@@ -129,24 +130,6 @@ function liveAlerts(state) {
   });
   return signals;
 }
-function historyChart(state, field, label, format) {
-  const history = (state.hist || []).slice(-12);
-  if (!history.length) return '<div class="live-dashboard-chart"><h4>' + esc(label) +
-    '</h4><p class="mu">Your weekly trends will appear here.</p></div>';
-  const values = history.map(row => Math.max(0, finite(row[field])));
-  const maximum = Math.max(1, ...values);
-  const bars = values.map((value, index) =>
-    '<div class="live-chart-column"><div class="live-chart-bar">' +
-    '<i data-motion-chart="live:' + field + ':week:' +
-    (Math.floor(state.d / 7) - history.length + index + 1) +
-    '" data-motion-axis="height" style="height:' + Math.max(2, Math.round(value / maximum * 100)) +
-    '%" title="' + esc(format(value)) + '"></i></div><small>W' +
-    (Math.max(1, Math.floor(state.d / 7) - history.length + index + 1)) + '</small></div>').join('');
-  return '<div class="live-dashboard-chart"><h4>' + esc(label) + '</h4>' +
-    '<div class="live-players-chart" role="img" aria-label="' + esc(label) +
-    ' for the previous ' + history.length + ' weeks">' + bars + '</div></div>';
-}
-
 // The Overview is the live-service calendar, combining current/published
 // activity across versions. The dedicated tabs remain scoped to the update
 // currently being planned; unfinished future commissions never appear here.
@@ -207,24 +190,14 @@ function liveOverviewCalendar(state) {
 
 function operatingPulseScreen(state) {
   const pulse = operatingPulse(state);
-  const movement = pulse.players?.net;
   return '<section class="c live-operations-health" data-simulation-pulse="true">' +
     '<div class="workspace-header"><div><h3>Studio check-in</h3>' +
     '<p class="mu">Money, players and what needs attention.</p></div>' +
     '<span class="research-status">' +
       (pulse.days >= 7 ? pulse.days + ' recorded days' : 'Gathering data') +
     '</span></div>' +
-    '<div class="live-stat-grid">' +
-      metric('Net income', pulse.money ? $f(pulse.money.profit) : '—',
-        'Income minus recorded costs; last ' + pulse.days + ' tracked days') +
-      metric('Player movement', movement == null ? '—' :
-        (movement > 0 ? '+' : '') + n(Math.round(movement)),
-        pulse.players ? 'New minus lost since version ' + pulse.players.since : 'Available after live tracking') +
-      metric('Public hype', Math.round(pulse.marketing.score) + '/100',
-        'Fades without Social posts or campaigns') +
-      metric('Cash reserve', pulse.reserveWeeks == null ? '—' : pulse.reserveWeeks + ' weeks',
-        'How long cash covers recent costs if sales stop') +
-    '</div><div class="live-priority-list">' +
+    livePulseVisuals(pulse) +
+    '<div class="live-priority-list">' +
       pulse.signals.map(signal => '<div class="live-alert" data-simulation-signal="' +
         esc(signal.area) + '"><div><b>' + esc(signal.title) + '</b><p class="mu">' +
         esc(signal.detail) + '</p></div>' +
@@ -248,36 +221,24 @@ function liveOverview(state) {
       '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
       '<button type="button" class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button>') +
     '</div></div>' +
-    '<div class="live-stat-grid">' +
-    metric('Active players', n(state.mau), 'Current simulated audience') +
-    metric('Satisfaction', Math.round(finite(state.sat)) + '%', 'Controls retention and spending') +
-    metric('Weekly sales', $f(finite(state.lr)), 'Revenue before costs') +
-    metric('Last substantial update', pressure.daysSinceSubstantial + ' days', pressure.overdueDays ? 'Fresh content is overdue' : 'Time since a meaningful release') +
+    liveOverviewMetrics(state, pressure) +
+    '</section>' +
+    '<section class="c live-viz-performance"><div class="workspace-header"><div><h3>Live performance</h3>' +
+    '<p class="mu">The last 12 completed weeks · modeled weekly snapshots.</p></div>' +
+    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
+    '<div class="live-dashboard-charts">' +
+      liveTrendChart(state, 'mau', 'Active players', value => n(Math.round(value))) +
+      liveTrendChart(state, 'rev', 'Weekly revenue', value => $f(value)) +
+      liveTrendChart(state, 'sat', 'Player satisfaction', value => Math.round(value) + '%') +
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
       '<p class="mu">Long-term revenue depends on retained players, release variety and manageable overhead.</p></div>' +
       '<span class="research-status">' + esc(lifecycle.signal) + '</span></div>' +
-      '<div class="live-stat-grid">' +
-        metric('Market reach',Math.round(lifecycle.saturation*100) + '%','Of estimated reachable audience') +
-        metric('Content fatigue',Math.round(lifecycle.releaseFatigue*100) + '%',
-          lifecycle.recentReleaseCycles + ' in the last 24 weeks · ' + lifecycle.releaseCycles + ' total') +
-        metric('Shop value',Math.round(lifecycle.shopValueIndex*100) + '%','Compared with accessible standard pack value') +
-        metric('Promotion fatigue',Math.round(lifecycle.promotionFatigue*100) + '%',
-          lifecycle.recentOffers + ' offers in the last 24 weeks') +
-        metric('Base spending',Math.round(lifecycle.baseRevenueMultiplier*100) + '%','Of initial per-player demand') +
-        metric('Weekly service cost',$f(lifecycle.weeklyOperationsCost),'Support and maintenance, before facilities') +
-        metric('Distribution fees',$f(weeklyPlatformFees(state)),'22% blended fee on recorded game sales this week') +
-      '</div><p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
+      liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
+      '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     operatingPulseScreen(state) +
     liveOverviewCalendar(state) +
-    '<section class="c"><div class="workspace-header"><div><h3>Live performance</h3>' +
-    '<p class="mu">Your last 12 weeks.</p></div>' +
-    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
-    '<div class="live-dashboard-charts">' +
-    historyChart(state, 'mau', 'Active players', value => Math.round(value).toLocaleString()) +
-    historyChart(state, 'rev', 'Weekly revenue', value => $f(value)) +
-    '</div></section>' +
     '<section class="c"><div class="workspace-header"><h3>Next actions</h3>' +
     '<span class="research-status">' + pressure.bugsReported + ' known bugs</span></div>' +
     (alerts.length ? '<div class="live-priority-list">' + alerts.map(alert =>
