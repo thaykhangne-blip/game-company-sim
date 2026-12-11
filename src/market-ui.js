@@ -20,7 +20,7 @@ function marketSharePanel(state) {
       Math.round(98 - 83 * point.share / peak)]);
   const line = coordinates.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
   return '<section class="c workspace-panel market-share-panel"><div class="workspace-header"><div>' +
-    '<h3>Your market position</h3><p class="mu">Estimated share of active players across your game and seven fictional rivals.</p></div>' +
+    '<h3>Your market position</h3><p class="mu">Against seven rivals.</p></div>' +
     '<button type="button" class="bt" onclick="selectMarketTab(\'banners\')">View rival banners</button></div>' +
     '<div class="market-share-stats"><div><small>Audience share</small><strong>' +
       model.sharePercent.toFixed(2) + '%</strong></div>' +
@@ -29,7 +29,7 @@ function marketSharePanel(state) {
     '<p class="market-footnote">Market maturity: ' + model.yearsLive.toFixed(1) + ' years live. ' +
     (model.releaseQuality?.impressive ? 'Your recent polished, substantial release is helping defend sales.' :
       'Rivals get tougher over time; small or rushed updates provide little sales protection.') +
-    ' Base-game spending and paid pulls now respond to this pressure.</p>' +
+    '</p>' +
     (coordinates.length > 1 ? '<div class="market-share-chart"><svg role="img" viewBox="0 0 480 120" ' +
       'aria-label="Market audience share over the last ' + history.length + ' recorded game days">' +
       '<path class="market-share-guide" d="M12 98 H468"/>' +
@@ -53,7 +53,7 @@ function marketBanners(state) {
   const list = all.slice(0, limit);
   return '<section class="c workspace-panel market-calendar market-rival-banners"><div class="workspace-header">' +
     '<div><h3>Competing banner schedules</h3>' +
-    '<p class="mu">Track fictional rivals’ limited characters, signature weapons and reruns. Active banners compete for players.</p></div>' +
+    '<p class="mu">Rival banners and reruns.</p></div>' +
     '<button type="button" class="bt" onclick="resetMarketPeriod()">Jump to today</button></div>' +
     '<div class="market-calendar-toolbar"><div class="market-view-switch" role="group" aria-label="Rival banner calendar view">' +
     VIEW_OPTIONS.map(([id,label]) => '<button type="button" class="bt ' + (id === view ? 'on' : '') +
@@ -92,7 +92,7 @@ function marketCompetitionDetails(state) {
   const info = marketCompetition(state);
   const percentage = fraction => Math.round((1 - fraction) * 100);
   return '<section class="c workspace-panel market-competition-panel"><div class="workspace-header">' +
-    '<div><h3>Competitive pressure</h3><p class="mu">Understand how rival launches and banners affect your players.</p></div>' +
+    '<div><h3>Competitive pressure</h3><p class="mu"></p></div>' +
     '<span class="research-status">' + info.level.toFixed(1) + ' / 8 pressure</span></div>' +
     '<div class="market-share-stats"><div><small>Rival updates (14 days)</small><strong>' + info.launches.length + '</strong></div>' +
     '<div><small>Active rival banners</small><strong>' + info.banners.length + '</strong></div>' +
@@ -225,7 +225,7 @@ function marketScreen() {
   const state = runtime.S, selected = MARKET_TABS.some(([id]) => id === state.ui?.marketTab) ?
     state.ui.marketTab : 'ranking';
   return '<header class="workspace-header"><div><h2>🌐 Market</h2>' +
-    '<p class="mu">Track fictional competitors, upcoming releases and changing player interests.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>' +
     '<nav class="subnav" aria-label="Market sections">' +
     MARKET_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
