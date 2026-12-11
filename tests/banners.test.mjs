@@ -1,5 +1,6 @@
 import { enablePostQABanners } from './helpers/planned-live-work.mjs';
 import { cancelReleasePlan } from '../src/release-planning.js';
+import { removeBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../src/config.js';
@@ -195,6 +196,8 @@ test('only unstarted plans can be removed and their refund cannot be replayed or
   assert.equal(state.ui.bannerDrafts.length, 1);
   assert.deepEqual(state.ui.bannerDrafts[0].pool, [1,2,6,7]);
   state.ui.bannerDrafts = []; // Explicitly discard the restored commission.
+  assert.equal(bannerDrafts(state).length, 1, 'unscheduling restores the original banner to the draft queue');
+  assert.equal(removeBannerDraft(state, bannerDrafts(state)[0].id).ok, true);
   const second = saveBanner(state, plan()).banner;
   assert.ok(second.id > first.id);
   assert.equal(removeBanner(state, first.id).ok, false);
