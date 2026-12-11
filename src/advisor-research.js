@@ -1,0 +1,153 @@
+// Read-only, deterministic research advisor. Uses only published release metrics,
+// recorded per-version analytics and the current simulated market; never invents
+// missing history or spends RP on behalf of the player.
+import { marketTrend, competitorCalendar } from './market-model.js';
+import { liveVersionAnalytics } from './live-analytics.js';
+import { RESEARCH, researchStatus } from './research.js';
+import { researchBranch, researchUnlockBudget } from './research-progression.js';
+
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const number = value => finite(value) ? value : 0;
+const signed = value => (value > 0 ? '+' : value < 0 ? '−' : '') +
+  Math.abs(value).toFixed(1);
+const money = value => '$' + Math.abs(value).toLocaleString('en-US', {
+  maximumFractionDigits: 0
+});
+const unlocked = (state, id) => state?.research?.unlocked?.[id] === true;
+const marketPaths = {
+  patch: ['qa-automation', 'qa-observability', 'adaptive-toolchains'],
+  event: ['events', 'event-operations', 'event-orchestration', 'event-forecasting'],
+  chapter: ['world-expansion', 'narrative-toolchain', 'branching-narratives'],
+  feature: ['feature-lab', 'feature-prototyping', 'endless-content', 'cooperative-operations']
+};
+const responseAim = {
+  patch: 'Speed up release verification so you can address reliability requests in future updates.',
+  event: 'Unlock or streamline the live events that players currently want.',
+  chapter: 'Unlock or streamline production of additional story content.',
+  feature: 'Unlock or streamline new playable features requested by the audience.'
+};
+const qualityTargets = ['qa-automation', 'qa-observability', 'adaptive-toolchains'];
+
+function latestPublishedVersion(state) {
+  const day = Number.isSafeInteger(state?.d) ? state.d : 0;
+  const releases = Array.isArray(state?.releases) ? state.releases : [];
+  return releases.filter(row => row && Number.isSafeInteger(row.day) && row.day <= day &&
+    typeof row.version === 'string' && /^\d+\.\d+\.\d+$/.test(row.version) &&
+    (row.type === 'launch' || Number.isSafeInteger(row.planId) && row.planId > 0 ||
+      ['patch', 'feature', 'chapter', 'event', 'improvement'].includes(row.type)))
+    .sort((a, b) => a.day - b.day || (a.id || 0) - (b.id || 0)).at(-1) || null;
+}
+
+function researchEvidence(state, release) {
+  const versions = liveVersionAnalytics(state);
+  const era = release ? versions.findLast(row =>
+    row.key === release.key || row.version === release.version &&
+      row.releaseDay === release.day) : null;
+  const observations = [];
+  let weak = false;
+  if (release) {
+    const released = ['Last published update: v' + release.version];
+    if (finite(release.polishScore)) {
+      released.push('polish ' + Math.round(release.polishScore) + '/100');
+      if (release.polishScore < 65) weak = true;
+    }
+    if (finite(release.satisfactionGain)) {
+      released.push('release satisfaction ' + signed(release.satisfactionGain) + ' pts');
+      if (release.satisfactionGain <= -3) weak = true;
+    }
+    observations.push(released.join(' · '));
+  } else observations.push('No published update metrics are available yet');
+  if (era && era.days > 0) {
+    const tracked = [era.days + ' tracked day' + (era.days === 1 ? '' : 's')];
+    if (finite(era.avgSatisfaction)) tracked.push('average satisfaction ' +
+      era.avgSatisfaction.toFixed(1) + '/100');
+    if (finite(era.perDay)) tracked.push('gross revenue/day ' + money(era.perDay));
+    if (finite(era.retention)) tracked.push('daily player survival ' +
+      era.retention.toFixed(1) + '%');
+    if (era.days >= 7) {
+      if (finite(era.change?.satisfaction)) {
+        tracked.push('satisfaction ' + signed(era.change.satisfaction) +
+          ' pts vs previous tracked version');
+        if (era.change.satisfaction <= -6) weak = true;
+      }
+      if (finite(era.change?.revenuePerDay)) {
+        const difference = era.change.revenuePerDay;
+        tracked.push('revenue/day ' + (difference >= 0 ? '+' : '−') + money(difference) +
+          ' vs previous tracked version');
+      }
+      if (finite(era.avgSatisfaction) && era.avgSatisfaction < 50) weak = true;
+    } else tracked.push('early results; fewer than 7 days tracked');
+    observations.push(tracked.join(' · '));
+  } else if (release) observations.push('Post-release revenue and retention are not yet tracked');
+  // Recorded observations remain distinct from the current market forecast.
+  return { observations, weak };
+}
+
+function researchMarketSignal(state, trend) {
+  const day = Number.isSafeInteger(state?.d) ? state.d : 0;
+  const kind = { patch: 'patch', event: 'event', chapter: 'story', feature: 'feature' }[trend.content];
+  const count = competitorCalendar(day + 1, day + 28, day)
+    .filter(row => row.kind === kind).length;
+  return { count, text: 'Simulated market preference: ' + trend.contentLabel +
+    (count ? ' · ' + count + ' rival ' + (kind === 'story' ? 'story' : kind) +
+      ' release' + (count === 1 ? '' : 's') + ' scheduled in the next 4 weeks' : '') };
+}
+
+function recommendResearchNext(state) {
+  if (!state?.g) return null;
+  const trend = marketTrend(state.d);
+  const release = latestPublishedVersion(state);
+  const evidence = researchEvidence(state, release);
+  const market = researchMarketSignal(state, trend);
+  const candidates = [
+    ...(evidence.weak ? qualityTargets : []),
+    ...(marketPaths[trend.content] || marketPaths.feature),
+    ...(evidence.weak ? [] : qualityTargets),
+    'roster-expansion', 'asset-library', 'endgame-operations'
+  ];
+  const goal = candidates.map(id => RESEARCH.find(topic => topic.id === id))
+    .find(topic => topic && !unlocked(state, topic.id));
+  const context = evidence.observations.join('. ') + '. ' + market.text + '.';
+  if (!goal) return {
+    complete: true, name: null,
+    reason: context + ' All ' + RESEARCH.length + ' technologies have already been researched.',
+    details: 'No research purchase is available. Invest in content, release polish and operational improvements instead.',
+    steps: ['Review the existing upgrades in R&D Lab → Research.', 'Plan content around the current market demand.'],
+    nextTab: 'research'
+  };
+  const path = researchUnlockBudget(state, goal.id, RESEARCH);
+  if (!path.ok || !path.path.length) return null;
+  const next = RESEARCH.find(topic => topic.id === path.path[0]);
+  if (!next) return null;
+  const status = researchStatus(state, next.id);
+  const available = Math.max(0, number(state.research?.points));
+  const shortfall = Math.max(0, next.cost - available);
+  const branch = researchBranch(next.id);
+  const direction = evidence.weak ?
+    'The latest update shows quality or satisfaction pressure. Prioritize faster QA workflows before expanding scope; research itself does not raise polish.' :
+    responseAim[trend.content] || responseAim.feature;
+  const explanation = context + ' ' + direction + ' ' +
+    (next.id === goal.id ? 'Research ' + next.name + ' next.' :
+      'Research ' + next.name + ' first to work toward ' + goal.name + '.');
+  const steps = ['Open R&D Lab → Research → ' + (branch?.name || 'All disciplines') + '.'];
+  if (state.ph !== 3) steps.push('Launch your first game before purchasing research.');
+  else if (shortfall) steps.push('Earn ' + shortfall + ' more RP from published releases; then unlock ' +
+    next.name + ' (' + next.cost + ' RP).');
+  else steps.push('Unlock ' + next.name + ' (' + next.cost + ' RP) now.');
+  if (next.id !== goal.id)
+    steps.push('Then follow the prerequisite path toward ' + goal.name +
+      ' (' + path.totalCost + ' RP total remaining for the full path).');
+  steps.push('Use the unlocked capability when planning the next release; no content is commissioned automatically.');
+  return {
+    complete: false, id: next.id, name: next.name, cost: next.cost, goalId: goal.id,
+    goalName: goal.name, market: trend.content, version: release?.version ?? null,
+    reason: explanation,
+    details: 'Next unlock: ' + next.name + ' · ' + next.cost + ' RP · Balance: ' +
+      available + ' RP' + (shortfall ? ' · Need ' + shortfall + ' more RP' : ' · Ready to research') +
+      (next.id !== goal.id ? ' · Strategic goal: ' + goal.name : ''),
+    steps, nextTab: 'research',
+    available: status.available
+  };
+}
+
+export { latestPublishedVersion, researchEvidence, recommendResearchNext };
