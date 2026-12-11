@@ -92,7 +92,7 @@ function marketCompetitionDetails(state) {
   const info = marketCompetition(state);
   const percentage = fraction => Math.round((1 - fraction) * 100);
   return '<section class="c workspace-panel market-competition-panel"><div class="workspace-header">' +
-    '<div><h3>Competitive pressure</h3><p class="mu"></p></div>' +
+    '<div><h3>Competitive pressure</h3></div>' +
     '<span class="research-status">' + info.level.toFixed(1) + ' / 8 pressure</span></div>' +
     '<div class="market-share-stats"><div><small>Rival updates (14 days)</small><strong>' + info.launches.length + '</strong></div>' +
     '<div><small>Active rival banners</small><strong>' + info.banners.length + '</strong></div>' +
@@ -225,7 +225,7 @@ function marketScreen() {
   const state = runtime.S, selected = MARKET_TABS.some(([id]) => id === state.ui?.marketTab) ?
     state.ui.marketTab : 'ranking';
   return '<header class="workspace-header"><div><h2>🌐 Market</h2>' +
-    '<p class="mu"></p></div>' +
+    '</div>' +
     '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>' +
     '<nav class="subnav" aria-label="Market sections">' +
     MARKET_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
