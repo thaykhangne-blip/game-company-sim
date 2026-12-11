@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['home', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
@@ -50,9 +50,9 @@ function hasPendingDesign(state = runtime.S) {
 }
 
 function route(key, state = runtime.S) {
-  // Home is temporarily retired. Redirect legacy Home destinations to the
-  // active gameplay workspace without changing the rest of the saved UI state.
-  if (key === 'home') return { tab: state?.ph === 3 ? 'live' : 'dev' };
+  // Home is a physical studio hub; older saves that last visited Home now
+  // resume the room map without changing unrelated workspace tabs.
+  if (key === 'home') return { tab: 'home' };
   if (key === 'live') return { tab: 'live' };
   if (key === 'rnd') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'ros') return runtime.S?.ph === 3 ?
