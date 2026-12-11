@@ -4,17 +4,47 @@ import { esc, $f } from './utils.js';
 
 const VIEWS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
 let bannerListExpanded = false;
+let bannerListAnimation = null;
 
-// Toggle in place: no duplicated table header, no full-page render or scroll jump.
+// Animate the existing table's height so its rows remain one continuous ranking.
 function toggleFinanceBannerList() {
   const section = document.getElementById('finance-banner-sales');
   if (!section) return false;
+  const wrapper = section.querySelector('.finance-banner-table-scroll');
+  if (bannerListAnimation) {
+    bannerListAnimation.cancel();
+    bannerListAnimation = null;
+  }
+  if (wrapper) {
+    wrapper.style.height = '';
+    wrapper.style.overflow = '';
+  }
+  const before = wrapper?.getBoundingClientRect().height || 0;
   bannerListExpanded = !bannerListExpanded;
   for (const row of section.querySelectorAll('.finance-banner-extra')) row.hidden = !bannerListExpanded;
   const control = section.querySelector('.finance-banner-list-toggle');
   if (control) {
     control.setAttribute('aria-expanded', String(bannerListExpanded));
     control.textContent = bannerListExpanded ? 'Show top 10 only' : control.dataset.collapsedLabel;
+  }
+  const after = wrapper?.getBoundingClientRect().height || 0;
+  const reducedMotion = document.documentElement?.getAttribute('data-reduced-motion') === 'true' ||
+    (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (wrapper && !reducedMotion && before !== after && typeof wrapper.animate === 'function') {
+    wrapper.style.overflow = 'hidden';
+    const animation = wrapper.animate(
+      [{ height: before + 'px' }, { height: after + 'px' }],
+      { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+    );
+    bannerListAnimation = animation;
+    const cleanup = () => {
+      if (bannerListAnimation !== animation) return;
+      bannerListAnimation = null;
+      wrapper.style.height = '';
+      wrapper.style.overflow = '';
+    };
+    animation.onfinish = cleanup;
+    animation.oncancel = cleanup;
   }
   return true;
 }
