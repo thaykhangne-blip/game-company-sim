@@ -3,9 +3,6 @@ import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
 import { stagedJob } from '../src/development.js';
 import { R, TABS } from '../src/ui.js';
-import { homeScreen } from '../src/home-ui.js';
-import { createUpdatePlan } from '../src/release-planning.js';
-import { pendingDecision } from '../src/pending-decision.js';
 import { DEVELOPMENT_TABS, normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
 
 function workspace(t, { game = true, reducedMotion = false } = {}) {
@@ -63,111 +60,36 @@ test('same-view actions preserve main and nested scroll positions after DOM repl
   assert.equal(main.scrollTop,0,'intentional tab navigation starts at the top');
 });
 
-test('Home is a spatial studio hub with working department links and real statistics', t => {
-  const view=workspace(t);
-  runtime.S.cash=912345;
-  runtime.S.studio={name:'Orbit Workshop',ceo:'Morgan'};
+test('Home is retired from navigation and legacy links open the active gameplay tab', t => {
+  const view = workspace(t);
+  selectTab('dev');
+  assert.deepEqual(Object.keys(TABS), ['dev','live','finance','market','social','training','settings']);
+  assert.doesNotMatch(view.elements.get('#nav').innerHTML, /🏠 Home/);
   selectTab('home');
-  const pre=view.main();
-  assert.equal(runtime.S.ui.tab,'home');
-  assert.match(pre,/data-studio-home="true"/);
-  assert.match(pre,/data-home-layout="spatial"/);
-  assert.match(pre,/studio-hub-stage/);
-  const stageStart=pre.indexOf('<section class="studio-hub-stage"');
-  const statsStart=pre.indexOf('<section class="studio-hub-overview"');
-  const departmentStart=pre.indexOf('data-home-department="development"');
-  const insightStart=pre.indexOf('<section class="studio-hub-insight-grid"');
-  assert.ok(stageStart>=0 && statsStart>stageStart && departmentStart>statsStart &&
-    insightStart>departmentStart,'KPIs, compact navigation and insights share one hub surface');
-  assert.match(pre,/aria-label="Studio statistics at a glance"/);
-  for(const metric of ['cash','staff','jobs','hype','readiness','roster'])
-    assert.match(pre,new RegExp('data-home-stat="'+metric+'"'));
-  assert.match(pre,/data-home-insight="milestones"/);
-  assert.match(pre,/data-home-insight="next-step"/);
-  assert.doesNotMatch(pre,/data-home-stat="players"/,'players are unavailable before launch');
-  assert.match(pre,/studio-hub-core/);
-  assert.match(pre,/Orbit Workshop/);
-  assert.match(pre,/912\.3K|912,345|\$912/);
-  assert.match(pre,/Continue development/);
-  assert.match(pre,/selectDevelopmentTab\('overview'\)/);
-  assert.match(pre,/data-home-department="development"/);
-  assert.match(pre,/data-home-department="finance"/);
-  assert.match(pre,/data-home-department="hr"/);
-  assert.match(pre,/data-home-department="settings"/);
-  assert.match(pre,/data-home-department="live"[^>]+disabled aria-disabled="true"/);
-  assert.match(view.elements.get('#nav').innerHTML,/🏠 Home/);
-  assert.doesNotMatch(pre,/home-v2-chart|home-v2-stats/,
-    'central hub must replace the stacked dashboard layout');
-
-  runtime.S.ph=3;
-  runtime.S.mau=12345;
-  runtime.S.sat=81;
+  assert.equal(runtime.tab, 'dev');
+  assert.equal(runtime.S.ui.tab, 'dev');
+  assert.match(view.main(), /Development/);
+  runtime.S.ph = 3;
   selectTab('home');
-  const live=view.main();
-  assert.match(live,/Live Operations/);
-  assert.match(live,/12\.3K|12,345/);
-  assert.match(live,/81%/);
-  for(const metric of ['cash','staff','jobs','hype','players','satisfaction'])
-    assert.match(live,new RegExp('data-home-stat="'+metric+'"'));
-  assert.match(live,/data-home-insight="revenue"/);
-  assert.doesNotMatch(live,/data-home-stat="readiness"/);
-  assert.match(live,/Plan your next update/);
-  assert.match(live,/openNewLiveUpdate\(\)/);
-  assert.match(live,/data-home-department="live" onclick="selectTab\('live'\)"/);
-  assert.doesNotMatch(live,/studio-hub-mini-stats|studio-hub-bottom/,
-    'no duplicate statistics strip underneath the spatial hub');
-  assert.doesNotMatch(live,/studio-hub-action-strip|studio-hub-utility/,
-    'Home has no action or utility footer below the hub');
-  selectTab('finance');
-  selectTab('home');
-  assert.equal(runtime.S.ui.tab,'home');
+  assert.equal(runtime.tab, 'live');
+  assert.equal(runtime.S.ui.tab, 'live');
+  assert.match(view.main(), /Live Operations/);
 });
 
-test('Home viewport layout uses compact overlay controls instead of stacked full-size cards',async()=>{
-  const fs=await import('node:fs');
-  const css=fs.readFileSync(new URL('../src/workspace.css',import.meta.url),'utf8');
-  assert.match(css,/\.studio-hub-stage\{height:clamp\(/);
-  assert.match(css,/\.studio-hub-stage \.studio-hub-overview\{position:absolute/);
-  assert.match(css,/\.studio-hub-stage \.studio-hub-insight-grid\{position:absolute/);
-  assert.match(css,/\.studio-hub-kpi\{min-height:0;height:62px/);
-  assert.match(css,/\.studio-hub-node\{min-height:0;height:50px/);
-  assert.match(css,/@media\(max-width:720px\)[^{]*\{[\s\S]*?\.studio-hub-stage \.studio-hub-insight-grid\{position:relative/,
-    'mobile view flows cards under the center instead of overlaying them');
-});
-
-test('Home revenue sparkline reflects only recorded finance history', t=>{
-  workspace(t);
-  runtime.S.ph=3;
-  runtime.S.d=70;
-  runtime.S.finance.revenueHistorySinceDay=64;
-  runtime.S.finance.revenueDays={'64':100,'66':220,'69':90,'70':300};
-  let html=homeScreen();
-  assert.match(html,/studio-hub-revenue-spark/);
-  assert.match(html,/Recorded daily revenue, last seven in-game days/);
-  assert.match(html,/data-home-insight="revenue"/);
-  assert.match(html,/710/);
-  runtime.S.finance.revenueHistorySinceDay=70;
-  html=homeScreen();
-  assert.doesNotMatch(html,/studio-hub-revenue-spark/,
-    'truncated finance histories should not imply a full seven-day trend');
-});
-
-test('Home hub displays actual readiness and urgent save recovery alerts', t => {
-  const view=workspace(t);
-  runtime.S.ph=1;
-  selectTab('home');
-  const pre=view.main();
-  assert.match(pre,/Development readiness/);
-  assert.match(pre,/studio-hub-progress-track/);
-  assert.match(pre,/studio-hub-node-northwest/);
-  assert.match(pre,/studio-hub-node-southeast/);
-  assert.match(pre,/YOUR STUDIO/);
-  assert.doesNotMatch(pre,/home-trend-fill|home-v2-chart/,
-    'hub must not fabricate historical data or show large analytics charts');
-  runtime.saveProtection={kind:'storage'};
-  selectTab('home');
-  assert.match(view.main(),/Save recovery required/);
-  assert.match(view.main(),/selectTab\('settings'\)/);
+test('old saves opening Home migrate to the correct phase without losing tab settings', () => {
+  const pre = { ph:1, ui:{tab:'home',devTab:'story'} };
+  const preRuntime = { tab:'home' };
+  const preUI = normalizeNavigation(pre, preRuntime);
+  assert.equal(preUI.tab, 'dev');
+  assert.equal(preRuntime.tab, 'dev');
+  assert.equal(preUI.devTab, 'story');
+  const live = { ph:3, ui:{tab:'home',liveTab:'roster',devTab:'gameplay'} };
+  const liveRuntime = { tab:'home' };
+  const liveUI = normalizeNavigation(live, liveRuntime);
+  assert.equal(liveUI.tab, 'live');
+  assert.equal(liveRuntime.tab, 'live');
+  assert.equal(liveUI.liveTab, 'roster');
+  assert.equal(liveUI.devTab, 'gameplay');
 });
 
 test('grouped Development and Live navigation menus are mutually exclusive', t => {
@@ -284,7 +206,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Create roster/);
   assert.match(view.main(), /development-roster-columns/);
-  assert.deepEqual(Object.keys(TABS), ['home', 'dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);
@@ -373,17 +295,3 @@ test('the workspace honors both the game and device reduced motion settings', t 
 });
 
 
-test('Home does not duplicate the global release-package pause banner',t=>{
-  workspace(t);
-  runtime.S.ph=3;
-  const created=createUpdatePlan(runtime.S,'New feature season','major','minor',
-    Math.floor(runtime.S.d/7)+9);
-  assert.equal(created.ok,true,created.error);
-  const decision=pendingDecision(runtime.S);
-  assert.equal(decision?.kind,'release-package');
-  const html=homeScreen();
-  assert.doesNotMatch(html,/Time paused|needs content in Edit package/,
-    'the persistent action-required banner already explains the handoff');
-  assert.doesNotMatch(html,/Studio running smoothly/,
-    'a paused game should not claim everything is running smoothly');
-});
