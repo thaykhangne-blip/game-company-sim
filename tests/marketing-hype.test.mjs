@@ -82,54 +82,48 @@ test('week 86 marketing progression does not invalidate an autosave', t => {
   assert.equal(load(JSON.stringify(state)),true,'weekly marketing save can be reloaded');
 });
 
-test('new releases require one completed linked campaign while legacy plans remain compatible', t => {
+test('campaigns are optional but the ring tracks ongoing campaign progress', t => {
   const { state } = gameFixture(t, 3);
   const plan = createUpdatePlan(state, 'Community update', 'major', 'minor',
     Math.floor(state.d / 7) + 9).plan;
-  assert.equal(plan.marketingRequired, true);
-  assert.equal(releaseMarketingStatus(state, plan).ready, false);
-  assert.doesNotMatch(releasePlannerScreen(), /data-release-marketing=|<b>Release Marketing<\/b>/,
-    'Marketing requirement remains in the Marketing ring, not a duplicate planner panel');
-  assert.equal(liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing').percent, 0);
-  const legacy = { id: 999, status: 'draft' };
-  assert.equal(releaseMarketingStatus(state, legacy).ready, true);
-
+  assert.equal(plan.marketingRequired, undefined);
+  assert.equal(releaseMarketingStatus(state, plan).required, false);
+  assert.equal(releaseMarketingStatus(state, plan).ready, true);
+  assert.equal(releaseReadiness(state, plan).marketingReady, true);
+  const initialRing = liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing');
+  assert.equal(initialRing.percent, 0);
+  assert.equal(initialRing.pending, 0);
+  assert.equal(initialRing.optional, true);
+  assert.match(initialRing.status, /Optional/);
   const campaign = startMarketingActivity(state, 'dev-diary');
   assert.equal(campaign.ok, true);
   assert.equal(campaign.entry.planId, plan.id);
-  assert.equal(releaseMarketingStatus(state, plan).ready, false);
+  assert.equal(liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing').count, 1);
   state.d += 5;
   advanceMarketingActivities(state);
-  assert.ok(releaseMarketingStatus(state, plan).percent > 0);
-  assert.ok(releaseMarketingStatus(state, plan).percent < 100);
-  assert.equal(validMarketingActivities(state), true);
+  const running = liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing');
+  assert.ok(running.percent > 0 && running.percent < 100);
+  assert.equal(running.pending, 0);
+  assert.equal(releaseMarketingStatus(state, plan).ready, true);
   state.d = campaign.entry.endDay;
   advanceMarketingActivities(state);
-  assert.equal(releaseMarketingStatus(state, plan).percent, 100);
-  assert.equal(releaseMarketingStatus(state, plan).ready, true);
-  assert.equal(releaseReadiness(state, plan).marketingReady, true);
+  const finished = liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing');
+  assert.equal(finished.count, 0);
+  assert.equal(finished.percent, 0);
+  assert.equal(finished.pending, 0);
   assert.equal(load(JSON.stringify(state)), true);
-  assert.equal(releaseMarketingStatus(runtime.S, runtime.S.releasePlans[0]).ready, true);
 });
 
-test('Release QA is denied without the release marketing milestone', t => {
+test('Release QA does not require marketing and older marketingRequired flags do not block it', t => {
   const { state } = gameFixture(t, 3);
   const plan = createUpdatePlan(state, 'Repair season', 'hotfix').plan;
   state.liveHealth = {version:1,lastDay:state.d,nextId:2,issues:
     [{id:1,type:'crashes',severity:1,introducedDay:0,observedDay:0}]};
-  const issue = state.liveHealth.issues[0];
-  plan.bugFixIds = [issue.id];
+  plan.bugFixIds = [1];
   state.jobs['bugfix:1'] = {need:24,prog:24,roles:['eng'],lb:'Fix',releaseManaged:true};
+  plan.marketingRequired = true;
   assert.equal(releaseReadiness(state,plan).contentReady,true);
-  assert.equal(releaseReadiness(state,plan).marketingReady,false);
-  assert.equal(pendingDecision(state)?.kind,'release-marketing');
-  assert.equal(startReleaseQA(state,plan.id).ok,false);
-  const campaign = startMarketingActivity(state,'dev-diary');
-  assert.equal(campaign.ok,true);
-  assert.notEqual(pendingDecision(state)?.kind,'release-marketing',
-    'time may advance during marketing production');
-  state.d = campaign.entry.endDay;
-  advanceMarketingActivities(state);
+  assert.equal(releaseReadiness(state,plan).marketingReady,true);
   assert.equal(pendingDecision(state)?.kind,'release-qa');
   assert.equal(startReleaseQA(state,plan.id).ok,true);
 });
@@ -277,43 +271,28 @@ test('hype affects genuine live revenue and player acquisition without creating 
 });
 
 
-test('major 2.0 and 3.0 updates require their own completed marketing campaign',t=>{
+test('major versions and legacy plans keep marketing optional, with no pause gate',t=>{
   const {state}=gameFixture(t,3);
   const major=createUpdatePlan(state,'Major expansion 2.0','major','major',
     Math.floor(state.d/7)+12);
   assert.equal(major.ok,true,major.error);
   const plan=major.plan;
-  assert.equal(plan.marketingRequired,true);
-  assert.equal(releaseMarketingStatus(state,plan).required,true);
-  assert.equal(releaseReadiness(state,plan).marketingReady,false);
-  assert.doesNotMatch(releasePlannerScreen(),/data-release-marketing-required="/,
-    "marketing requirement remains enforced without a redundant planner prompt");
-  // Saves created before the marketing flag existed still require an x.0
-  // campaign; already-published versions remain untouched.
-  delete plan.marketingRequired;
-  assert.equal(releaseMarketingStatus(state,plan).required,true);
-  assert.equal(releaseMarketingStatus(state,plan).ready,false);
-  assert.equal(load(JSON.stringify(state)),true,'legacy major planning saves remain valid');
+  plan.marketingRequired=true; // Legacy saves may still have this field.
+  assert.equal(releaseMarketingStatus(state,plan).required,false);
+  assert.equal(releaseMarketingStatus(state,plan).ready,true);
+  assert.equal(releaseReadiness(state,plan).marketingReady,true);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-marketing-required="/);
+  assert.equal(load(JSON.stringify(state)),true,'legacy major saves remain valid');
   const restored=runtime.S.releasePlans.find(row=>row.id===plan.id);
-  assert.equal(releaseMarketingStatus(runtime.S,restored).ready,false);
-  const campaign=startMarketingActivity(runtime.S,'dev-diary');
-  assert.equal(campaign.ok,true);
-  assert.equal(campaign.entry.planId,restored.id);
-  assert.equal(releaseMarketingStatus(runtime.S,restored).ready,false,
-    'starting a campaign is not completing it');
-  runtime.S.d=campaign.entry.endDay;
-  advanceMarketingActivities(runtime.S);
   assert.equal(releaseMarketingStatus(runtime.S,restored).ready,true);
-  assert.equal(releaseReadiness(runtime.S,restored).marketingReady,true);
 });
-
 
 test('historical minor hotfix updates never require marketing, even if flagged by an older save',t=>{
   const {state}=gameFixture(t,3);
   const minor=createUpdatePlan(state,'Old maintenance patch','hotfix','minor',
     Math.floor(state.d/7)+8);
   assert.equal(minor.ok,true,minor.error);
-  assert.equal(minor.plan.marketingRequired,true,'older save shape may still carry this flag');
+  minor.plan.marketingRequired = true; // Emulate an old save.
   assert.equal(releaseMarketingStatus(state,minor.plan).required,false);
   assert.equal(releaseMarketingStatus(state,minor.plan).ready,true);
   assert.equal(releaseReadiness(state,minor.plan).marketingReady,true);
