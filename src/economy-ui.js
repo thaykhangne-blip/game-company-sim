@@ -16,7 +16,7 @@ const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span
 function packCards(state) {
   const currency = state.gacha?.currency || 'currency', cost = state.gacha?.cost;
   const packs = availablePacks(state, cost, state.gacha?.access);
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>1. Microtransaction packs ' + '' + '</h3>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Microtransaction packs ' + '' + '</h3>' +
     '</div>' +
     (state.ph === 3 ?
       '<button class="bt on" onclick="selectLiveTab(\'promotions\')">Open Live Shop</button>' :
@@ -40,7 +40,7 @@ function packCards(state) {
 
 function gachaPricingCard(state) {
   return '<section class="c workspace-panel economy-gacha"><div class="workspace-header"><div>' +
-    '<h3>2. Gacha pull cost, rates and development ' + '' + '</h3></div></div>' +
+    '<h3>Gacha pull cost, rates and development ' + '' + '</h3></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
     (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
@@ -117,8 +117,8 @@ function renderEconomyPacksEditor() {
   if (!packEditorSession) return false;
   const packs = packEditorSession.packs, currency = runtime.S.gacha?.currency || 'currency';
   const body = '<div class="config-form economy-pack-form">' +
-    '<p class="design-brief">Customize the name, price, amount and availability of each microtransaction pack. ' +
-    'Shop changes apply to future player purchases only.</p>' +
+    '<p class="design-brief">' +
+    '</p>' +
     '<fieldset class="config-frame economy-packs-fieldset">' +
     '<legend><span class="config-step">1</span> Shop packs (' +
     '<span id="economy-pack-count">' + packs.length + '</span> / ' + MAX_PACKS + ')</legend>' +
@@ -229,7 +229,7 @@ function saveEconomyPacks() {
 
 
 function profileCards(summary, currency) {
-  return '<section class="c"><h3>Spending profiles</h3><p class="mu">These fixed shares, activity assumptions and spending allowances are simulation presets. Each profile uses ' + count(summary.sampleSize / summary.profiles.length) + ' representative wallets. '
+  return '<section class="c"><h3>Spending profiles</h3><p class="mu">Each profile represents ' + count(summary.sampleSize / summary.profiles.length) + ' representative wallets. '
     + 'Purchase allowance accrues daily, carries forward when unused and stops at seven days of that profile’s daily allowance.</p><div class="economy-profile-grid">' +
     summary.profiles.map(profile => '<article class="config-frame economy-profile"><h4>' + esc(profile.name) + '</h4><p class="mu">' + count(profile.share * 100, 1) +
       '% of the simulated population · ' + count(profile.sampleWallets) + ' sample wallets · ' + count(profile.representedPlayers, 1) + ' estimated players</p>' +
@@ -253,7 +253,7 @@ function bannerReport(summary) {
       rows.map(row => '<tr><th scope="row">' + esc(row.name || 'Banner #' + row.id) + '</th><td>' + esc(row.kind || 'Banner') + '</td><td>' + count(row.pulls, 1) + '</td><td>' +
         count(row.samplePulls) + '</td><td>' + dollars(row.revenue) + '</td><td>' + count(row.purchasedCurrency, 1) + '</td><td>' + count(row.purchasedTickets, 1) + '</td></tr>').join('') +
       '</tbody></table></div>' : '<p class="mu">No banner spending was recorded for this day.</p>') +
-    '<p class="mu">Pulls and purchases are estimates based on sample players.</p></section>';
+    '<p class="mu">Simulated player activity.</p></section>';
 }
 
 function shopSalesReport(summary) {
