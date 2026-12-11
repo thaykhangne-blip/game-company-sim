@@ -53,9 +53,17 @@
   font-size:12px;font-weight:700;cursor:pointer;transition:background .2s ease,color .2s ease}
 .finance-banner-list-toggle:hover,.finance-banner-list-toggle:focus-visible{background:var(--pn2);color:var(--tx)}
 .finance-banner-table-scroll:has(+ .finance-banner-list-toggle){border-radius:12px 12px 0 0}
-.finance-banner-extra:not([hidden]){animation:finance-banner-reveal .18s ease-out both}
-@keyframes finance-banner-reveal{from{opacity:.55}to{opacity:1}}
+/* Fixed column tracks prevent a longer hidden banner name or new scrollbar
+   from changing widths when the full ranking is expanded. */
+.finance-banner-table{table-layout:fixed;width:100%;min-width:680px}
+.finance-banner-table .banner-col-name{width:54%}
+.finance-banner-table .banner-col-status{width:16%}
+.finance-banner-table .banner-col-today{width:15%}
+.finance-banner-table .banner-col-total{width:15%}
+.finance-banner-table th,.finance-banner-table td{box-sizing:border-box}
+.finance-banner-table td:first-child{min-width:0;overflow-wrap:anywhere}
+.finance-banner-table td:first-child strong{overflow-wrap:anywhere}
+.finance-banner-table-scroll{scrollbar-gutter:stable}
 @media(prefers-reduced-motion:reduce){
-  .finance-banner-extra:not([hidden]){animation:none}
   .finance-banner-list-toggle{transition:none}
 }
