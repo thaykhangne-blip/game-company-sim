@@ -35,7 +35,7 @@ function deadlinePolishNotice(polish) {
     shortage + '"><strong>⚠ Your team needs about ' + shortage +
     ' more week' + (shortage === 1 ? '' : 's') + '.</strong>' +
     '<p>Planned: ' + polish.leadWeeks + ' weeks · Estimated: ' + polish.productionWeeks +
-    '. Running late means a two-week delay and lower satisfaction. QA must still pass.</p></div>';
+    '. Delays reduce satisfaction.</p></div>';
 }
 function packagePolishNotice(polish) {
   if (!polish.scopeRangeApplies) return '';
