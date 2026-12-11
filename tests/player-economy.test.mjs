@@ -245,8 +245,9 @@ test('update-day excitement creates more funded pulls without inventing income',
   featured.releases=[{day:120,type:'patch',planId:11,
     updateKind:'major',versionBump:'minor',version:'1.2.0'}];
   const snapshot={cash:featured.cash,wr:featured.wr,drev:featured.drev};
-  const neutral=runPlayerEconomyDay(normal,{interest:1,random:()=>0});
-  const uplift=runPlayerEconomyDay(featured,{interest:1,random:()=>0});
+  // Both studios are already above the ordinary interest cap of 2.
+  const neutral=runPlayerEconomyDay(normal,{interest:3,random:()=>0});
+  const uplift=runPlayerEconomyDay(featured,{interest:3,random:()=>0});
   assert.equal(neutral.processed,true);
   assert.equal(uplift.processed,true);
   assert.ok(uplift.samplePulls>neutral.samplePulls,
