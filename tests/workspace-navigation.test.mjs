@@ -90,6 +90,7 @@ test('department dialog renders existing tabs without replacing Canvas, and clos
   const close=view.elements.get('#pixel-hq-dialog-close');
   close.focus=()=>{close.focused=true};
   assert.equal(openPixelHqRoom('research'),true);
+  R(); // The isolated test fixture has no global window.R binding.
   assert.equal(runtime.tab,'home');
   assert.equal(runtime.S.ui.tab,'home');
   assert.equal(view.main(),main,'Canvas home markup must not be replaced by dialog content');
