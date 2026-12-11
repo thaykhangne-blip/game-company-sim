@@ -2,7 +2,13 @@
 
 Completed milestones for **Gacha Tycoon Reborn**. These entries describe what shipped at the time; older tab names and flows may have since been replaced.
 
-For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.12.1) are separate from in-game release versions.
+For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
+
+## v0.13.0 — Live Operations dashboard and workflow polish
+
+- Visualize Live Operations → Overview with performance trends, player health gauges, cash-flow and player-movement comparisons.
+- Make release marketing optional without blocking QA or publication; retain the Marketing ring to track ongoing campaigns.
+- Reorder release readiness rings: Bug Fixing → Release QA → Banners → Marketing.
 
 ## Latest maintenance
 
