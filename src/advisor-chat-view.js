@@ -16,6 +16,7 @@ function advisorChatApplyMessage(id) {
 }
 function advisorChatBubble(message, showDate) {
   const person = message.role === 'player', system = message.role === 'system';
+  const researchPicks = message.title === 'Research picks';
   return (showDate ? '<div class="advisor-chat-date" role="separator">' +
     esc(advisorDate(message.day)) + '</div>' : '') +
     '<article class="advisor-chat-message ' + (person ? 'is-player' : system ? 'is-system' : 'is-advisor') +
@@ -29,7 +30,9 @@ function advisorChatBubble(message, showDate) {
     (message.title ? '<b>' + esc(message.title) + '</b>' : '') +
     '<p>' + esc(message.text) + '</p>' +
     (message.details ? '<p class="advisor-chat-detail">' + esc(message.details) + '</p>' : '') +
-    (message.steps?.length ? '<div class="advisor-chat-steps"><strong>What to do next</strong><ol>' +
+    (message.steps?.length ? '<div class="advisor-chat-steps' +
+      (researchPicks ? ' advisor-research-picks' : '') + '">' +
+      (researchPicks ? '' : '<strong>What to do next</strong>') + '<ol>' +
       message.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div>' : '') +
     (message.actionTab ? '<button class="bt on advisor-chat-jump" type="button" ' +
       'onclick="advisorChatJump(\'' + message.actionTab + '\')">Open ' +
