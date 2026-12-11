@@ -38,6 +38,7 @@ function financeBannerSales(state) {
       return {
         id: banner.id, name: displayBannerName(state, banner, total?.name),
         kind: banner.kind || total?.kind || 'limited',
+        rerun: banner.rerun === true || Number.isSafeInteger(banner.rerunOf) && banner.rerunOf > 0,
         status: bannerState(state, banner),
         revenue: round(Math.max(0, total?.revenue || 0)),
         today: round(Math.max(0, today.get(banner.id) || 0))
@@ -47,7 +48,8 @@ function financeBannerSales(state) {
     if (ids.has(row.id) || !Number.isSafeInteger(row.id) || row.id <= 0 ||
         !Number.isFinite(row.revenue) || row.revenue <= 0) continue;
     rows.push({ id: row.id, name: row.name || 'Banner #' + row.id,
-      kind: row.kind || 'limited', status: 'archived', revenue: round(row.revenue), today: 0 });
+      kind: row.kind || 'limited', rerun: row.rerun === true || Number.isSafeInteger(row.rerunOf) && row.rerunOf > 0,
+      status: 'archived', revenue: round(row.revenue), today: 0 });
   }
   rows.sort((a, b) => b.revenue - a.revenue || a.id - b.id);
   const sum = round(rows.reduce((value, row) => value + row.revenue, 0));
@@ -116,6 +118,20 @@ function revenueLineChart(series) {
       esc(point.label) + '</text>').join('') +
     '</svg></div>';
 }
+function bannerSalesTable(rows, maxBanner, status) {
+  return '<div class="finance-table-scroll"><table class="finance-table finance-banner-table">' +
+    '<thead><tr><th>Banner</th><th>Status</th><th>Today</th><th>Total sales</th></tr></thead><tbody>' +
+    rows.map(row => '<tr data-finance-banner-id="' + row.id +
+      '"><td><strong>' + esc(row.name) + '</strong><small>' +
+      esc(row.kind) + (row.rerun ? ' · Rerun' : '') + ' · Banner #' + row.id +
+      '</small><div class="finance-banner-bar">' +
+      '<i data-motion-chart="finance:banner:' + row.id + '" data-motion-axis="width" style="width:' +
+      Math.round(100 * row.revenue / maxBanner) + '%"></i></div></td>' +
+      '<td><span class="finance-banner-status is-' + esc(row.status) + '">' +
+      esc(status[row.status] || 'Unavailable') + '</span></td>' +
+      '<td>' + fmt(row.today) + '</td><td class="finance-banner-total">' +
+      fmt(row.revenue) + '</td></tr>').join('') + '</tbody></table></div>';
+}
 function financeLiveReport(state) {
   const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
     state.ui.financeRevenueView : 'day';
@@ -151,18 +167,12 @@ function financeLiveReport(state) {
     '<div class="finance-live-kpis finance-banner-kpis"><div><small>All banners</small><strong>' +
     fmt(banners.total) + '</strong></div><div><small>Today</small><strong>' +
     fmt(banners.today) + '</strong></div></div>' +
-    (banners.rows.length ? '<div class="finance-table-scroll"><table class="finance-table finance-banner-table">' +
-    '<thead><tr><th>Banner</th><th>Status</th><th>Today</th><th>Total sales</th></tr></thead><tbody>' +
-    banners.rows.map(row => '<tr data-finance-banner-id="' + row.id +
-      '"><td><strong>' + esc(row.name) + '</strong><small>' +
-      esc(row.kind) + ' · Banner #' + row.id + '</small><div class="finance-banner-bar">' +
-      '<i data-motion-chart="finance:banner:' + row.id + '" data-motion-axis="width" style="width:' +
-      Math.round(100 * row.revenue / maxBanner) + '%"></i></div></td>' +
-      '<td><span class="finance-banner-status is-' + esc(row.status) + '">' +
-      esc(status[row.status] || 'Unavailable') + '</span></td>' +
-      '<td>' + fmt(row.today) + '</td><td class="finance-banner-total">' +
-      fmt(row.revenue) + '</td></tr>').join('') +
-    '</tbody></table></div>' : '<p class="mu">No banners yet. Banner sales will appear here after players make paid pulls.</p>') +
+    (banners.rows.length ? bannerSalesTable(banners.rows.slice(0, 10), maxBanner, status) +
+      (banners.rows.length > 10 ? '<details class="finance-banner-more" data-detail-key="finance:banner-more">' +
+        '<summary>Show all banners (' + banners.rows.length + ') · ' + (banners.rows.length - 10) +
+        ' more</summary>' + bannerSalesTable(banners.rows.slice(10), maxBanner, status) +
+        '</details>' : '') :
+      '<p class="mu">No banners yet. Banner sales will appear here after players make paid pulls.</p>') +
     '<p class="finance-chart-note">Banner earnings are already included in total game revenue above. ' +
     'These figures are population-weighted simulated purchases, not additional income.' +
     (banners.recordedSince != null ? ' Recorded from in-game day ' + (banners.recordedSince + 1) + '.' : '') +
