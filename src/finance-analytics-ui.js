@@ -23,7 +23,7 @@ function versionComparison(state) {
   const max=Math.max(1,...latest.map(row=>row.perDay||0));
   return '<section class="c workspace-panel finance-analytics-section" id="analytics-versions">'+
     '<div class="workspace-header"><div><h3>Release-to-release performance</h3>'+
-    '<p class="mu"></p></div>'+
+    '</div>'+
     '<span class="research-status">'+list.length+' release periods tracked</span></div>'+
     (latest.length?'<div class="finance-table-scroll"><table class="finance-table analytics-version-table">'+
       '<thead><tr><th>Version / period</th><th>Audience</th><th>Daily survival</th>'+
@@ -130,7 +130,7 @@ function performanceSignals(state) {
     description:drivers.advice+' Compare more published versions as tracked days accumulate.'});
   return '<section class="c workspace-panel finance-analytics-section" id="analytics-drivers">'+
     '<div class="workspace-header"><div><h3>What is driving the trend?</h3>'+
-    '<p class="mu"></p></div></div>'+
+    '</div></div>'+
     '<div class="analytics-signal-list">'+signals.slice(0,5).map(signal=>
       '<article><b>'+esc(signal.heading)+'</b><p>'+esc(signal.description)+'</p></article>').join('')+'</div></section>';
 }
