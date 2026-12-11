@@ -348,6 +348,18 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
     increment(report, rewards);
     increment(row, rewards);
     if (!banners.length) continue;
+    // Previously every active sample wallet immediately pulled as soon as
+    // it received the same fixed login reward. That synchronized purchases
+    // around the 160-currency / 80-per-day threshold and caused an artificial
+    // high/low/high/low sales chart. Players now have independent spending
+    // sessions: many save their currency for later and some spend immediately.
+    // Earned rewards, real pack purchases, profile budgets and gacha outcomes
+    // remain fully accounted for; no synthetic purchase revenue is added.
+    const intent={free:.68,light:.76,regular:.86,collector:.94}[profile.id];
+    const weekend=day%7===5||day%7===6?.045:0;
+    const featuredDemand=featured.length?.035:0;
+    const pullChance=clamp(intent+(demand-1)*.075+weekend+featuredDemand,.35,.98);
+    if(draw()>=pullChance)continue;
     const target = clamp(Math.round(profile.dailyPulls * demand * (.75 + draw() * .5)), 1, MAX_DAILY_PULLS);
     for (let pull = 0; pull < target; pull++) {
       const banner = selectBanner(banners, draw), funding = fundPull(state, wallet, banner.rules, profile.id);
