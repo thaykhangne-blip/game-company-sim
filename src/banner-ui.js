@@ -454,7 +454,7 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p></p></div>' +
+  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step"><span>Create</span></a>' +
     '<a href="#banner-schedule" class="banner-studio-step"><span>Calendar</span></a>' +
