@@ -95,7 +95,7 @@ test('Economy remains a persisted prelaunch Development destination, then become
   assert.equal(runtime.S.ui.devTab, 'economy');
   runtime.S.ph = 3;
   selectDevelopmentTab('economy');
-  assert.match(fields.get('#main').innerHTML, /Development archive/);
+  assert.match(fields.get('#main').innerHTML, /Launch-a-Game archive/);
   assert.match(fields.get('#main').innerHTML, /Original gacha and roster framework/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /openEconomyPacks/);
 });
