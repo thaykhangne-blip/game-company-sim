@@ -93,7 +93,6 @@ function openLiveShopPackEditor(id = null) {
     '" step="1" value="' + (current[key] || 0) + '"></label>').join('');
   const weapons=availablePackRoster(state,'weapon'), heroes=availablePackRoster(state,'character');
   const body='<div class="live-shop-editor">' +
-    '<p class="mu"></p>' +
     '<div class="live-shop-editor-fields">' +
       '<label><span>Pack name</span><input id="live-shop-pack-name" maxlength="40" value="' +
         esc(pack?.name || 'New Live bundle') + '"></label>' +
