@@ -30,16 +30,6 @@
 .research-lab-branch small{font-size:11px;color:var(--mu)}
 .research-lab-branch-track{height:6px;background:var(--pn2);border-radius:99px;overflow:hidden;width:100%}
 .research-lab-branch-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),#8be3da)}
-.research-lab-recommendation{display:flex;align-items:center;justify-content:space-between;gap:20px;
-  border:1px solid color-mix(in srgb,var(--g) 29%,var(--pn2));
-  background:linear-gradient(118deg,color-mix(in srgb,var(--brand) 11%,var(--pn)),var(--pn));padding:18px}
-.research-lab-recommendation>div:first-child{max-width:750px;min-width:0}
-.research-lab-recommendation h3{margin:5px 0 7px;font-size:18px}
-.research-lab-recommendation p{margin:0}
-.research-lab-eyebrow{font-size:10px;letter-spacing:.08em;font-weight:800;color:var(--g)}
-.research-lab-recommendation-budget{min-width:135px;display:grid;gap:4px;justify-items:end;text-align:right}
-.research-lab-recommendation-budget b{font-size:23px;color:var(--g);font-variant-numeric:tabular-nums}
-.research-lab-recommendation-budget small{font-size:10px;color:var(--mu)}
 .research-lab-impact{border:1px solid var(--pn2)}
 .research-lab-impact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .research-lab-impact-card{border:1px solid var(--pn2);background:#ffffff05;border-radius:12px;padding:13px;min-width:0}
@@ -60,8 +50,6 @@
 @media(max-width:700px){
   #nav .rnd-nav-current{display:none}
   .research-lab-branch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .research-lab-recommendation{align-items:start;flex-direction:column}
-  .research-lab-recommendation-budget{justify-items:start;text-align:left}
   #nav .rnd-nav-list{max-width:calc(100vw - 36px)}
 }
 @media(max-width:390px){

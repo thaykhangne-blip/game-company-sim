@@ -11,6 +11,7 @@ test('research screen presents a simple actionable list without mutating saved s
   const html = researchScreen();
   assert.match(html, /Available research points/);
   assert.match(html, /Ready to research/);
+  assert.doesNotMatch(html, /research-lab-recommendation|NEXT RESEARCH PATH|AVAILABLE NOW|Remaining path total/);
   assert.match(html, /Technology roadmap/);
   assert.doesNotMatch(html, /research-budget|research-branch/);
   assert.match(html, /onclick="researchTopic\('roster-expansion'\)"/);

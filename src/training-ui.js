@@ -129,8 +129,6 @@ function researchScreen() {
   const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
-  const recommended = ready[0] || next[0] || null;
-  const recommendation = recommended ? researchUnlockBudget(state,recommended.id,RESEARCH) : null;
   return '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
     '<p class="mu">Shape your studio capabilities, specialize and plan the next generation of game content.</p></div>' +
     '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>' +
@@ -148,13 +146,6 @@ function researchScreen() {
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +
-    (recommended ? '<section class="c research-lab-recommendation"><div><span class="research-lab-eyebrow">' +
-      (ready.length ? 'AVAILABLE NOW' : 'NEXT RESEARCH PATH') + '</span>' +
-      '<h3>' + esc(recommended.name) + '</h3><p class="mu">' + esc(recommended.effectDescription || recommended.description) + '</p></div>' +
-      '<div class="research-lab-recommendation-budget"><b>' + n(recommendation?.totalCost ?? recommended.cost) +
-      ' RP</b><small>Remaining path total</small>' +
-      (recommendation?.shortfall ? '<small>' + n(recommendation.shortfall) + ' RP still needed</small>' : '') +
-      '</div></section>' : '') +
     projectedEfficiency(state) + inlineAdvisor('research') +
     researchSection('research-ready', 'Ready to research', 'Available technology upgrades you can purchase right now.', ready, state) +
     researchSection('research-upcoming', live ? 'Technology roadmap' : 'Available after launch',
