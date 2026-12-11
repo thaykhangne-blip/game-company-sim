@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.13.0 — Pixel studio Home and code-drawn office
+
+- Add **Home** to the navigation as a walkable pixel-art studio headquarters with eight department rooms and isometric pixel characters, signage, walls, furniture and reception desk built using the Canvas 2D API, without images or downloaded sprites.
+- Click map tiles to move the CEO; selecting a room walks through valid corridors and its doorway before entering the existing workspace. Arrow-key movement, room buttons, destination status, wall avoidance and a pre-launch Live Operations lock are supported.
+- Apply global pixel typography and angular pixel-card styling to R&D Lab, Live Operations, Finance, Market, Social, HR, Settings, and game controls. Prior game saves remain compatible; walking state exists only in the local view.
+
 ## v0.13.0 — Simplified Research advisor replies
 
 - Research advisor chat now shows **three distinct ranked technologies** based on the latest release data and current simulated market, without verbose analysis, RP totals, steps, or extra navigation buttons.
