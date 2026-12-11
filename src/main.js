@@ -43,6 +43,7 @@ import { watchNavigate, toggleWatchSidebar, toggleWatchGroup, setWatchFilter, se
   advanceWatchScene, visitPremiere, dismissPremiere } from './watch-ui.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
+import { toggleFinanceBannerList } from './finance-live-report.js';
 import { marketPeriod } from './market-model.js';
 import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
@@ -172,7 +173,7 @@ function moveMarketPeriod(direction) {
 function resetMarketPeriod() {
   delete runtime.S.ui.marketFocusDay; R(); return true;
 }
-Object.assign(window, { transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
+Object.assign(window, { toggleFinanceBannerList, transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
 const loadedAtStartup = await startupLoad();
 if (!loadedAtStartup) init();
