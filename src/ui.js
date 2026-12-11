@@ -1,4 +1,5 @@
 import { developmentCost, developmentYear } from './development-costs.js';
+import { developmentCommand } from './studio-command-ui.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
@@ -750,7 +751,7 @@ function developmentQA() {
 }
 function developmentOverview() {
   const phase = runtime.S.ph;
-  return readinessBoard() +
+  return developmentCommand(runtime.S) + readinessBoard() +
     (phase === 0 ? readinessPreproduction() : phase === 1 ? readinessProduction() :
       phase === 2 ? readinessLaunch() : readinessLive()) +
     readinessPeople();
