@@ -73,7 +73,7 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   assert.equal(runtime.tab, 'dev');
   assert.equal(runtime.S.ui.tab, 'dev');
   assert.equal(elements.get('#nav').hidden, false);
-  assert.match(elements.get('#nav').innerHTML, /Development/);
+  assert.match(elements.get('#nav').innerHTML, /Launch-a-Game/);
   assert.match(elements.get('#nav').innerHTML, /Live Operations/);
   assert.doesNotMatch(elements.get('#nav').innerHTML, /🏠 Home|selectTab\('home'\)/,
     'Home no longer appears when entering a new studio');
