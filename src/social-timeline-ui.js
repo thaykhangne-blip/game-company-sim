@@ -226,7 +226,7 @@ function socialTimeline(state) {
     '<div class="social-post-list x-post-list" aria-live="polite">' +
       (posts.length ? posts.map(post => postCard(post,state)).join('') :
         '<div class="empty-state"><h3>No posts in this category</h3>' +
-          '<p>New community messages and announcements appear as the game progresses.</p></div>') +
+          '<p></p></div>') +
     '</div></main>' +
     '<aside class="x-right-rail" aria-label="Community information">' +
       '<section class="x-side-card"><h3>Studio pulse</h3>' +
