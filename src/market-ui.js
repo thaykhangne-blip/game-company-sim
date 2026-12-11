@@ -38,8 +38,8 @@ function marketSharePanel(state) {
       '<div class="market-share-chart-labels"><small>Day ' + (history[0].day + 1) +
       '</small><small>Day ' + (history.at(-1).day + 1) + '</small></div></div>' :
       '<p class="mu">The daily market share trend appears after your game has been live for two days.</p>') +
-    '<p class="market-footnote">Audience estimates use the fictional rivals’ simulated sales as a scale. ' +
-      'Competitor launches and campaigns affect your acquisition and retention; this is not a real-world market share measurement.</p></section>';
+    '<p class="market-footnote">Audience share uses simulated rival sales. ' +
+      '</p></section>';
 }
 function marketBanners(state) {
   const view = VIEW_OPTIONS.some(([id]) => state.ui?.marketView === id) ? state.ui.marketView : 'month';
@@ -85,8 +85,8 @@ function marketBanners(state) {
       '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
       ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
       '\')">Open Live Operations</button></div>' +
-    '<p class="market-footnote">These fictional schedules are deterministic and use the game’s own time scale. ' +
-      'Competing banners lower new-player acquisition and increase churn while active; recent studio updates and banners offset some of that pressure.</p></section>';
+    '<p class="market-footnote">' +
+      'Active rival banners increase competition.</p></section>';
 }
 function marketCompetitionDetails(state) {
   const info = marketCompetition(state);
