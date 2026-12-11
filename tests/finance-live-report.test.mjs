@@ -201,3 +201,29 @@ test('limited and weapon banner names include the featured roster member in Live
   assert.match(html, /Night Sky · Lady &quot;Aurora&quot; &amp; Dawn/);
   assert.equal(JSON.stringify(state), before, 'showing featured names never renames a saved banner');
 });
+
+
+test('expanded banner sales share one continuous table and retain ranking', t => {
+  const { state } = gameFixture(t);
+  state.d = 70;
+  state.bans = Array.from({length: 24}, (_, index) => ({
+    id:index + 1, kind:'limited', name:'Banner '+(index + 1),
+    s:1, w:3, item:1, pool:[1], rate:.8,
+    ...(index===15 ? {rerun:true,rerunOf:2} : {})
+  }));
+  state.gachaPulls = {byBanner:Object.fromEntries(state.bans.map(banner => [
+    banner.id,{id:banner.id,kind:'limited',revenue:25000-banner.id*200}
+  ]))};
+  const html = financeLiveReport(state);
+  assert.equal((html.match(/class="finance-banner-table"/g)||[]).length,1,
+    'expanding must not create a second table with repeated headings');
+  assert.equal((html.match(/<thead>/g)||[]).length,1);
+  assert.equal((html.match(/data-finance-banner-id="/g)||[]).length,24);
+  assert.equal((html.match(/class="finance-banner-extra" hidden/g)||[]).length,14);
+  assert.match(html,/aria-controls="finance-banner-sales-table"/);
+  assert.match(html,/Show all 24 banners · 14 more/);
+  assert.match(html,/Rerun · Banner #16/);
+  assert.ok(html.indexOf('data-finance-banner-id="10"') <
+    html.indexOf('data-finance-banner-id="11"'), 'remaining rows continue the sorted ranking');
+  assert.doesNotMatch(html,/finance-banner-more/);
+});
