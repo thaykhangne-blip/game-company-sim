@@ -132,10 +132,10 @@ button.pixel-home-room:active{transform:translate(2px,2px);box-shadow:1px 1px 0 
 #pixel-hq-overlay{position:fixed;inset:0;z-index:8;display:flex;
   align-items:center;justify-content:center;padding:clamp(10px,3vw,24px)}
 #pixel-hq-overlay .pixel-hq-overlay-backdrop{position:absolute;inset:0;
-  background:rgba(10,17,37,.68);cursor:pointer}
+  background:rgba(10,17,37,.45);cursor:pointer}
 #pixel-hq-overlay .pixel-hq-dialog{position:relative;z-index:1;display:flex;
-  flex-direction:column;min-height:0;max-height:min(89dvh,960px);
-  width:min(1260px,96vw);border:3px solid #c4d7fa;
+  flex-direction:column;min-height:0;max-height:min(82dvh,860px);
+  width:min(1100px,86vw);border:3px solid #c4d7fa;
   border-radius:4px;background:#1b2844;box-shadow:9px 10px 0 #0b142a,
   0 0 0 2px #536b9a;color:#f3f5ff;overflow:hidden}
 #pixel-hq-overlay .pixel-hq-dialog-bar{display:flex;flex:0 0 auto;
