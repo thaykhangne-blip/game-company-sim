@@ -174,7 +174,7 @@ test('Development drops Updates ring and Live Operations owns version packaging'
   state.ui.liveTab = 'releases';
   assert.match(liveScreen(), /NEXT VERSION/);
   assert.match(liveScreen(), /Production readiness/);
-  assert.match(html, /Development archive/);
+  assert.match(html, /Launch-a-Game archive/);
   assert.match(html, /Open Live Operations/);
   state.ui.liveTab = 'overview';
   assert.match(liveScreen(), /Live performance/);
