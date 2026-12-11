@@ -7,7 +7,8 @@ import { stageCatalog } from '../src/design.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { initialFinance } from '../src/finance-model.js';
 import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
-import { activeBanners, bannerPlanningStatus } from '../src/banners.js';
+import { activeBanners, bannerPlanningStatus, removeBanner, bannerState } from '../src/banners.js';
+import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
@@ -562,4 +563,57 @@ test('update reception depends on aspects, content choices and publication quali
   state.sat = 99.5;
   assert.equal(releaseSatisfaction(state, plan, [entry]).gain, .5);
   assert.equal(releaseSatisfaction(state, plan, []).gain, 0);
+});
+
+
+test('post-QA banner placement auto-links at the release week and unscheduling restores the queue', () => {
+  const state = fixture();
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: 5 });
+  passQA(state, plan);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  state.items.push({ id: 61, t: '5w', r: 5, done: 1, n: 'First Blade', weaponTier: 'limited' });
+  const created = createBannerDraft(state, { kind: 'weapon', name: 'First Blade', pool: [61], w: 3 });
+  assert.equal(created.ok, true, created.error);
+  const funds = state.cash;
+  const placed = scheduleBannerDraft(state, created.draft.id, 5, 0);
+  assert.equal(placed.ok, true, placed.error);
+  assert.equal(placed.banner.s, 5);
+  assert.equal(placed.banner.releasePlanId, plan.id);
+  assert.deepEqual(plan.bannerIds, [placed.banner.id]);
+  assert.equal(bannerState(state, placed.banner), 'scheduled');
+  assert.equal(bannerDrafts(state).length, 0);
+  const removed = removeBanner(state, placed.banner.id);
+  assert.equal(removed.ok, true, removed.error);
+  assert.equal(state.cash, funds);
+  assert.deepEqual(plan.bannerIds, []);
+  assert.equal(plan.bannerOffsets[placed.banner.id], undefined);
+  assert.equal(state.bans.length, 0);
+  assert.deepEqual(bannerDrafts(state)[0].pool, [61]);
+  assert.equal(bannerDrafts(state)[0].name, 'First Blade');
+  const placedAgain = scheduleBannerDraft(state, bannerDrafts(state)[0].id, 6, 1);
+  assert.equal(placedAgain.ok, true, placedAgain.error);
+  assert.equal(placedAgain.banner.s, 6);
+  assert.equal(placedAgain.banner.slot, 1);
+  assert.deepEqual(plan.bannerIds, [placedAgain.banner.id]);
+  assert.equal(releaseReadiness(state,plan).bannersReady,true);
+});
+
+test('a failed release association never consumes a draft or charges the studio', () => {
+  const state = fixture();
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: 5 });
+  passQA(state,plan);
+  assert.equal(setReleaseBannerChoice(state,plan.id,true).ok,true);
+  state.items.push({ id: 62, t: '5w', r: 5, done: 1, n: 'Unpackaged Blade',
+    weaponTier: 'limited', releasePending: true });
+  const created = createBannerDraft(state, { kind: 'weapon', name: 'Unpackaged Blade', pool: [62], w: 3 });
+  assert.equal(created.ok,true,created.error);
+  const before = structuredClone(state);
+  const placed = scheduleBannerDraft(state,created.draft.id,5);
+  assert.equal(placed.ok,false);
+  assert.match(placed.error,/unreleased roster member/i);
+  assert.deepEqual(state,before);
 });
