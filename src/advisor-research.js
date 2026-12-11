@@ -159,7 +159,8 @@ function recommendResearchNext(state) {
     goalName: goal.name, market: trend.content, version: release?.version ?? null,
     reason: explanation,
     details: 'Next unlock: ' + next.name + ' · ' + next.cost + ' RP · Balance: ' +
-      available + ' RP' + (shortfall ? ' · Need ' + shortfall + ' more RP' : ' · Ready to research') +
+      available + ' RP' + (state.ph !== 3 ? ' · Unlocks after launch' :
+        shortfall ? ' · Need ' + shortfall + ' more RP' : ' · Ready to research') +
       (next.id !== goal.id ? ' · Strategic goal: ' + goal.name : ''),
     steps, nextTab: 'research',
     available: status.available
