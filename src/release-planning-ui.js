@@ -51,7 +51,7 @@ function packagePolishNotice(polish) {
       range + '.</strong><p>Polish -' + polish.scopeOverloadPenalty +
       ' · Expected: <b>' + polish.score + '/100</b>.</p></div>';
   return '<p class="mu release-package-scope-summary" data-polish-package-count="' + count +
-    '">Content: ' + count + ' items · aim for ' + range + '.</p>';
+    '">Content: ' + count + ' · target ' + range + '.</p>';
 }
 function polishBudgetNotice(polish) {
   if (!polish.excessFeatures) return '';
@@ -173,7 +173,7 @@ function planCard(plan) {
     productionGroups(packageContent,plan.id) +
     '</div>' +
     (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
-      '. Choose other content to continue.</p>' : '') +
+      '. Choose other content.</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
       '.</p>' : '') +
     '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
@@ -187,7 +187,7 @@ function planCard(plan) {
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
       '<h4>Release setup ' + '' + ' <span class="ok">· QA passed</span></h4>' +
-      (plan.updateKind === 'hotfix' ? '<p class="mu">Bugfix-only update · no banner required.</p>' :
+      (plan.updateKind === 'hotfix' ? '<p class="mu">No banner required.</p>' :
       '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
       '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
       (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
@@ -214,7 +214,7 @@ function planCard(plan) {
         'Not included') +
       ' · Configure in Edit package</span></div>') + '</div>' +
       (stream.enabled && state.cash < stream.cost ?
-        '<p class="bad">Insufficient funds for the livestream. Add funds or switch it off.</p>' : '') +
+        '<p class="bad">Insufficient livestream funds.</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :
       // Do not ask for a date again in pre-QA for already scheduled updates.
@@ -401,7 +401,7 @@ function refreshReleasePlanEditor(token) {
       '<p class="mu" data-major-package-preview="true">Package gaps: ' +
         majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
         '</p>' : '') +
-    (qaReset ? '<p class="bad">Changes mean repeating QA and release setup.</p>' : '');
+    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '');
   modalError('');
   return true;
 }
