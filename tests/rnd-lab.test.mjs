@@ -7,6 +7,7 @@ import { RESEARCH, unlockResearch, researchStatus } from '../src/research.js';
 import { researchProductionQuote, validResearchProductionSnapshot, RESEARCH_BRANCHES,
   researchUnlockBudget } from '../src/research-progression.js';
 import { researchScreen, setResearchFocus } from '../src/training-ui.js';
+import { load } from '../src/storage.js';
 
 test('R&D Lab dropdown owns Launch-a-Game, Live Operations and Research; HR no longer shows Research', t=>{
   const {state,fields}=gameFixture(t,2);
@@ -108,4 +109,23 @@ test('all R&D research technologies belong to a branch and form acyclic prerequi
     assert.equal(researchUnlockBudget(state,topic.id,RESEARCH).ok,true,
       topic.id+' prerequisite chain must be acyclic');
   }
+});
+
+test('research focus and newly researched production modifiers survive a real save reload',t=>{
+  const {state}=gameFixture(t,3);
+  state.research.points=state.research.earned=250;
+  assert.equal(unlockResearch(state,'production-tooling').ok,true);
+  assert.equal(unlockResearch(state,'qa-automation').ok,true);
+  assert.equal(unlockResearch(state,'adaptive-toolchains').ok,true);
+  state.ui.tab='research';
+  state.ui.researchFocus='production';
+  const old=researchProductionQuote(state,'feature',100,100);
+  const beforePoints=state.research.points;
+  assert.equal(load(JSON.stringify(state)),true,'enhanced research saves must validate');
+  assert.equal(runtime.S.research.points,beforePoints);
+  assert.equal(runtime.S.ui.tab,'research');
+  assert.equal(runtime.S.ui.researchFocus,'production');
+  assert.deepEqual(researchProductionQuote(runtime.S,'feature',100,100),old);
+  assert.equal(unlockResearch(runtime.S,'adaptive-toolchains').ok,false);
+  assert.equal(runtime.S.research.points,beforePoints);
 });
