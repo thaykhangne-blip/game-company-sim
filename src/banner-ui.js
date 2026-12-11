@@ -189,7 +189,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
     header + lanes + '</div></div>' +
     '<p class="mu banner-timeline-footnote">' +
-    'Manage scheduled banners directly on the calendar.' +
+    '' +
     (!view.current.length ? ' No banners are currently running or scheduled.' :
       view.rows.every(row => row.entries.length === 0) ? ' Scheduled banners are outside this six-week view.' : '') +
     '</p>';
@@ -200,7 +200,7 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
-    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag an unscheduled banner from the queue below onto its matching week, or select it and choose + Place.</p>' +
+    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner onto a week, or select + Place.</p>' +
     '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' + queue +
     '<details class="c banner-history" data-detail-key="banner:history">' +
     '<summary><b>Past banner history</b><span class="mu">' +
@@ -379,7 +379,7 @@ function bannerDraftShelf(state, planning) {
   const chosen = draftSelection?.state === state ? draftSelection.id : null;
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
     '<div class="workspace-header"><div><h3>Unscheduled banners</h3>' +
-    '<p class="mu">Drag a banner up onto the matching calendar row and week, or select one and use + Place above. Setup cost ' +
+    '<p class="mu">Drag onto the calendar or use + Place. Setup cost ' +
     $f(C.bannerCost) + ' is charged only when scheduled.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
@@ -454,7 +454,7 @@ function bannerScreen() {
       '' +
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')"' +
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
-  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p>Create banners, schedule them on the calendar, and review the results.</p></div>' +
+  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2><p></p></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step"><span>Create</span></a>' +
     '<a href="#banner-schedule" class="banner-studio-step"><span>Calendar</span></a>' +
@@ -593,7 +593,7 @@ function refreshBannerEditor(token) {
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to save this banner.') +
     '</p>' +
     (type.id==='limited' ? '<p class="mu">Featured lineup · '+(draft.pool[0] ? '1' : '0')+'/1 five-star · '+Math.max(0,draft.pool.length-(draft.pool[0]?1:0))+'/3 four-stars</p>' : '') +
-    (draft.rerun && session.stageDraft ? '<p class="mu">Rerun timing and sales will be checked for the week you select on the calendar.</p>' :
+    (draft.rerun && session.stageDraft ? '<p class="mu">Rerun impact is checked when scheduled.</p>' :
     draft.rerun ? (rerun ?
       '<p class="banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
       rerun.gapWeeks + ' weeks since last run · Expected sales ' + signed(rerunSalesPercent(rerun)) +
