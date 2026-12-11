@@ -92,7 +92,11 @@ test('Overview includes the new update creation button and live charts', t => {
   assert.match(html, /Active players/);
   assert.match(html, /Weekly revenue/);
   assert.match(html, /openNewLiveUpdate\(\)/);
-  assert.equal((html.match(/class="live-dashboard-chart"/g) || []).length, 2);
+  assert.equal((html.match(/class="live-dashboard-chart live-viz-chart"/g) || []).length, 3);
+  assert.match(html, /data-live-trend="sat"/);
+  assert.match(html, /data-live-gauge="reach"/);
+  assert.match(html, /data-live-pulse="finance"/);
+  assert.match(html, /data-live-pulse="players"/);
   assert.match(html, /selectLiveTab\('releases'\)/);
   assert.doesNotMatch(html, /data-live-readiness=|Launch campaign history/);
   assert.match(html, /aria-label="Combined live events and banners calendar"/);
