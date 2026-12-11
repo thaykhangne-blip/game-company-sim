@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
 import { stagedJob } from '../src/development.js';
 import { R, TABS } from '../src/ui.js';
+import { openPixelHqRoom, closePixelHqRoom, activePixelHqRoom } from '../src/pixel-hq-ui.js';
 import { DEVELOPMENT_TABS, normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab } from '../src/navigation.js';
 
 function workspace(t, { game = true, reducedMotion = false } = {}) {
   const originalRuntime = { ...runtime };
   const originals = new Map(['document', 'matchMedia'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-  const elements = new Map(['#side', '#wrap', '#nav', '#feed', '#main', '#top', '#hint', '#md'].map(key =>
+  const elements = new Map(['#side', '#wrap', '#nav', '#feed', '#main', '#top', '#hint', '#md',
+    '#pixel-hq-overlay', '#pixel-hq-panel', '#pixel-hq-dialog-title', '#pixel-hq-dialog-close', '#pixel-hq-canvas'].map(key =>
     [key, { innerHTML: '', hidden: false, style: {}, scrollTop: 0 }]));
   const attributes = {};
   Object.defineProperty(globalThis, 'document', { configurable: true, value: {
@@ -73,7 +75,38 @@ test('Home is a restored pixel HQ workspace with a real canvas and eight departm
   runtime.S.ph=3;
   selectTab('home');
   assert.equal(runtime.tab,'home');
-  assert.match(view.main(),/SẢNH CÔNG TY/);
+  assert.match(view.main(),/STUDIO LOBBY/);
+});
+
+test('department dialog renders existing tabs without replacing Canvas, and closes back to Home', t => {
+  const view=workspace(t);
+  t.after(()=>closePixelHqRoom(false));
+  selectTab('home');
+  const main=view.main();
+  const canvas=view.elements.get('#pixel-hq-canvas');
+  const modal=view.elements.get('#pixel-hq-overlay');
+  modal.hidden=true;
+  canvas.focus=()=>{canvas.refocused=true};
+  const close=view.elements.get('#pixel-hq-dialog-close');
+  close.focus=()=>{close.focused=true};
+  assert.equal(openPixelHqRoom('research'),true);
+  assert.equal(runtime.tab,'home');
+  assert.equal(runtime.S.ui.tab,'home');
+  assert.equal(view.main(),main,'Canvas home markup must not be replaced by dialog content');
+  assert.equal(modal.hidden,false);
+  assert.match(view.elements.get('#pixel-hq-panel').innerHTML,/Research/);
+  assert.equal(close.focused,true);
+  selectTab('finance');
+  assert.equal(runtime.tab,'home');
+  assert.equal(runtime.S.ui.tab,'home');
+  assert.match(view.elements.get('#pixel-hq-panel').innerHTML,/Finance/);
+  assert.equal(view.main(),main,'changing departments in the window preserves the isometric backdrop');
+  assert.equal(activePixelHqRoom().id,'research');
+  closePixelHqRoom();
+  assert.equal(modal.hidden,true);
+  assert.equal(view.main(),main);
+  assert.equal(canvas.refocused,true);
+  assert.equal(runtime.S.ui.tab,'home');
 });
 
 test('old Home saves reopen the physical studio without changing other tab settings',()=>{
