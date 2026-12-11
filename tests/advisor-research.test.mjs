@@ -134,7 +134,7 @@ test('Missing analytics never fabricates update sales, and completed research re
 
 test('Research Ask advisor and follow-ups store an actionable, navigable suggestion',t=>{
   const {state,fields}=studio(t,28);
-  state.research.points=55;
+  state.research.points=state.research.earned=55;
   assert.equal(advisorStatus(state).hired,true);
   assert.match(inlineAdvisor('research'),/Recommend next research/);
   assert.equal(askStudioAdvisor('research'),true);
