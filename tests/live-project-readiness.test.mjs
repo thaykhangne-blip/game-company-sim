@@ -5,7 +5,7 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen, openLiveProject } from '../src/live-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 
-const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','bugfix','marketing','banners','qa'];
+const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','bugfix','qa','banners','marketing'];
 
 test('ten release readiness circles are in Release Planner, not Overview', t => {
   const { state } = gameFixture(t, 3);
