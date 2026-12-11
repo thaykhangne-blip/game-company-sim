@@ -125,7 +125,7 @@ function liveAlerts(state) {
     route: 'releases', priority: 'info'
   });
   if ((state.research?.points || 0) >= 20) signals.push({
-    label: 'Research points are available', detail: 'Unlock new content options in HR → Research.',
+    label: 'Research points are available', detail: 'Unlock new content options in R&D Lab → Research.',
     route: 'research', priority: 'info'
   });
   return signals;
@@ -244,7 +244,7 @@ function liveOverview(state) {
     (alerts.length ? '<div class="live-priority-list">' + alerts.map(alert =>
       '<div class="live-alert"><div><b>' + esc(alert.label) + '</b>' +
       '<p class="mu">' + esc(alert.detail) + '</p></div>' +
-      '<button class="bt" onclick="' + (alert.route === 'research' ? "selectTrainingTab('research')" :
+      '<button class="bt" onclick="' + (alert.route === 'research' ? "selectTab('research')" :
         "selectLiveTab('" + alert.route + "')") + '">Open</button></div>').join('') + '</div>' :
       '<p class="ok">All clear for now.</p>') +
     '<div class="workspace-actions">' +

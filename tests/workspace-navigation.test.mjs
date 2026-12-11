@@ -63,12 +63,12 @@ test('same-view actions preserve main and nested scroll positions after DOM repl
 test('Home is retired from navigation and legacy links open the active gameplay tab', t => {
   const view = workspace(t);
   selectTab('dev');
-  assert.deepEqual(Object.keys(TABS), ['dev','live','finance','market','social','training','settings']);
+  assert.deepEqual(Object.keys(TABS), ['rnd','finance','market','social','training','settings']);
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /🏠 Home/);
   selectTab('home');
   assert.equal(runtime.tab, 'dev');
   assert.equal(runtime.S.ui.tab, 'dev');
-  assert.match(view.main(), /Development/);
+  assert.match(view.main(), /Launch-a-Game/);
   runtime.S.ph = 3;
   selectTab('home');
   assert.equal(runtime.tab, 'live');
@@ -122,7 +122,7 @@ test('old saved navigation destinations migrate into the new workspace', () => {
     assert.equal(ui.socialTab, 'media');
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
-    { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'research',
+    { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
       liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
       marketView: 'month', marketRankingYear: 1 });
 });
@@ -206,7 +206,7 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.match(view.main(), /Combat framework/);
   assert.match(view.main(), /Create roster/);
   assert.match(view.main(), /development-roster-columns/);
-  assert.deepEqual(Object.keys(TABS), ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['rnd', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
   assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
   assert.equal(view.elements.get('#side').hidden, true);

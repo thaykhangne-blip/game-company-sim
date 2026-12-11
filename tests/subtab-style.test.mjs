@@ -23,7 +23,7 @@ test('all workspace subtabs use Development button styling and active-page seman
     ['Finance', financeScreen(), 'Annual reports', 5],
     ['Market', marketScreen(), 'Consumer trends', 4],
     ['Social', socialScreen(), 'App Store', 3],
-    ['Training', trainingScreen(), 'Staff', 4]
+    ['Training', trainingScreen(), 'Staff', 3]
   ];
   for (const [name, html, selectedLabel, count] of workspaces) {
     const nav = html.match(/<nav class="subnav[^"]*" aria-label="[^"]+">([\s\S]*?)<\/nav>/);

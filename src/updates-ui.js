@@ -23,7 +23,7 @@ const UPDATE_DESCRIPTIONS = {
 function researchRequirement(type) {
   const topic = RESEARCH.find(item => item.id === requiredResearch(type));
   return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + topic.cost +
-    ' RP. <button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></p>' : '';
+    ' RP. <button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></p>' : '';
 }
 
 function updateCard(type) {
@@ -77,7 +77,7 @@ function featureCards() {
         (enabled ? '' : ' disabled') + '>' +
         (recurring && repeated.length ? type==='feature'?'Commissioned':'Develop another' : 'Develop') + '</button>' +
         (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
-          'onclick="selectTrainingTab(\'research\')">Research</button>' : '');
+          'onclick="selectTab(\'research\')">Research</button>' : '');
       return '<tr data-live-feature="' + esc(feature.id) + '"' +
         (recurring ? ' data-recurring-feature="' + esc(type) + '"' : '') +
         '><td><strong>' + esc(feature.name) + '</strong><small>' +
@@ -192,7 +192,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Launching gives you ' + RELEASE_REWARDS.launch + ' research points to unlock new content in Research.</p>' +
     '<p>You can start quality improvements right after launch.</p>' +
-    '<button class="bt" onclick="selectTrainingTab(\'research\')">Preview research</button></section>';
+    '<button class="bt" onclick="selectTab(\'research\')">Preview research</button></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterResearchAllowed = canDevelopLive(state, 'roster');
@@ -212,7 +212,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '' +
-    '<div class="workspace-actions"><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button>' +
+    '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button>' +
     '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
     '<p class="mu">Banners unlock after Release QA.</p>' +

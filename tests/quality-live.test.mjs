@@ -297,7 +297,7 @@ test('the committed campaign is charged once and its quoted reach is used by the
   runtime.S.ui.devTab = 'overview';
   runtime.S.ui.liveTab = 'overview';
   assert.match(liveScreen(), /Live performance/);
-  assert.match(developmentScreen(), /Development archive/);
+  assert.match(developmentScreen(), /Launch-a-Game archive/);
 });
 
 test('a modest live studio sustains three gated releases while salaries, retention and purchases keep running', t => {

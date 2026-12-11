@@ -11,7 +11,7 @@ test('research screen presents a simple actionable list without mutating saved s
   const html = researchScreen();
   assert.match(html, /Available research points/);
   assert.match(html, /Ready to research/);
-  assert.match(html, /Coming up/);
+  assert.match(html, /Technology roadmap/);
   assert.doesNotMatch(html, /research-budget|research-branch/);
   assert.match(html, /onclick="researchTopic\('roster-expansion'\)"/);
   assert.match(html, /onclick="researchTopic\('events'\)"/);
@@ -30,7 +30,7 @@ test('research rows move from ready to completed and preserve prerequisite gates
   html = researchScreen();
   assert.match(html, /Completed/);
   assert.match(html, /✓ Unlocked/);
-  assert.match(html, /20\/13|1\/13/);
+  assert.match(html, new RegExp('1/' + RESEARCH.length));
   assert.match(html, /Need 15 more RP/);
   assert.doesNotMatch(html, /onclick="researchTopic\('events'\)" /);
 });

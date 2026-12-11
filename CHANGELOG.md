@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.13.0 — R&D Lab and advanced research
+
+- Group Launch-a-Game, Live Operations and Research under a single expandable R&D Lab destination. Rename Development on screen and remove Research from HR while retaining compatible legacy routes and saves.
+- Expand Research into four branch-filtered specializations with 21 technologies, visible tiers and prerequisites, planned RP paths, branch completion, projected costs/work savings, and unlock recommendations.
+- Add eight purchasable late-game technologies for global production budgets, QA instrumentation, roster asset costs/work, event pipelines and budgeting, story tools, and feature prototypes. Modifiers apply only to newly commissioned content and are captured in the existing validated work snapshots.
+
 ## v0.13.0 — Live Operations dashboard and workflow polish
 
 - Visualize Live Operations → Overview with performance trends, player health gauges, cash-flow and player-movement comparisons.

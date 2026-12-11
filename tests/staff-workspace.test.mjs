@@ -34,18 +34,21 @@ function hireButton(html, role) {
   return button;
 }
 
-test('HR navigation defaults legacy saves and preserves valid independent destinations', () => {
+test('HR navigation defaults unknown tabs while legacy HR Research saves redirect to R&D Lab', () => {
   for (const trainingTab of [undefined, 'unknown', ['staff']]) {
     const state = { ui: { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab } };
     assert.deepEqual(normalizeNavigation(state, { tab: 'dev' }),
-      { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab: 'research',
+      { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab: 'recruitment',
         liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
         marketView: 'month', marketRankingYear: 1 });
   }
-  for (const trainingTab of ['research', 'recruitment', 'staff', 'facilities']) {
+  for (const trainingTab of ['recruitment', 'staff', 'facilities']) {
     const state = { ui: { tab: 'training', trainingTab } };
     assert.equal(normalizeNavigation(state, { tab: 'dev' }).trainingTab, trainingTab);
   }
+  const legacy={ ui:{tab:'training',trainingTab:'research',devTab:'story'} };
+  assert.equal(normalizeNavigation(legacy,{tab:'training'}).tab,'research');
+  assert.equal(legacy.ui.trainingTab,'recruitment');
 });
 
 test('HR remembers its sub-tab across workspaces and save reloads', t => {
@@ -75,8 +78,8 @@ test('HR remembers its sub-tab across workspaces and save reloads', t => {
   assert.equal(runtime.S.ui.trainingTab, 'facilities');
   assert.match(trainingScreen(), /Studio facilities/);
   selectTrainingTab('not-a-subtab');
-  assert.equal(runtime.S.ui.trainingTab, 'research');
-  assert.match(fields.get('#main').innerHTML, /Available research/);
+  assert.equal(runtime.S.ui.trainingTab, 'recruitment');
+  assert.match(fields.get('#main').innerHTML, /Weekly recruitment/);
 });
 
 test('HR renders only its selected panel without generating staff, candidates or purchases', t => {
@@ -84,8 +87,7 @@ test('HR renders only its selected panel without generating staff, candidates or
   for (const migrated of [false, true]) {
     if (migrated) migrateStaffState(state);
     for (const [tab, expected, absent] of [
-      ['research', /Available research/, /Weekly recruitment/],
-      ['recruitment', /Weekly recruitment/, /Available research/],
+      ['recruitment', /Weekly recruitment/, /Technology portfolio/],
       ['staff', /Studio staff/, /Weekly recruitment/],
       ['facilities', /Studio facilities/, /Weekly recruitment/]
     ]) {
@@ -101,7 +103,7 @@ test('HR renders only its selected panel without generating staff, candidates or
   }
   delete state.ui.trainingTab;
   const before = JSON.stringify(state);
-  assert.match(trainingScreen(), /id="training-research"/);
+  assert.match(trainingScreen(), /id="training-recruitment"/);
   assert.equal(JSON.stringify(state), before);
 });
 
@@ -195,13 +197,13 @@ test('Overview named dismissal confirms the selected employee and leaves other s
 test('Research shortcuts explicitly select Research while generic Training keeps its remembered tab', t => {
   const { state, fields } = gameFixture(t);
   selectTrainingTab('staff');
-  assert.match(liveScreen(), /onclick="selectTrainingTab\('research'\)"/);
+  assert.match(liveScreen(), /onclick="selectTab\('research'\)"/);
   assert.match(rosterCtl(), /Open Overview/, 'a release plan is required before roster commissions');
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
   assert.match(fields.get('#nav').innerHTML, /onclick="selectTab\('training'\)"/);
   assert.equal(state.ui.trainingTab, 'staff');
   selectTrainingTab('research');
-  assert.match(fields.get('#main').innerHTML, /Available research/);
+  assert.match(fields.get('#main').innerHTML, /Technology portfolio/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /Weekly recruitment/);
 });
 
@@ -220,5 +222,5 @@ test('The application entry point exposes Training navigation and every staff UI
     assert.equal(window[name], action, name + ' is bound to the actual UI action');
   }
   assert.equal(typeof events.get('pagehide'), 'function');
-  assert.equal(runtime.S.ui.trainingTab, 'research');
+  assert.equal(runtime.S.ui.trainingTab, 'recruitment');
 });

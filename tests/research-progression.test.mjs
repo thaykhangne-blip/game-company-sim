@@ -10,14 +10,15 @@ const catalog = [...RESEARCH.filter(topic => !advancedIds.has(topic.id)), ...ADV
 const stateOf = (ids = [], points = 0, ph = 3) => ({ ph, research: {
   points, earned: points, unlocked: Object.fromEntries(ids.map(id => [id, true])) } });
 const allIds = () => catalog.map(topic => topic.id);
+const firstGenerationEffects = ['production-tooling', 'roster-tooling', 'event-operations', 'qa-automation'];
 
 function freezeDeep(value) {
   if (value && typeof value === 'object') { Object.freeze(value); Object.values(value).forEach(freezeDeep); }
   return value;
 }
 
-test('eight topics form prerequisite branches with four distinct advanced production pipelines', () => {
-  assert.equal(ADVANCED_RESEARCH.length, 8);
+test('sixteen advanced technologies form prerequisite branches with four distinct feature pipelines', () => {
+  assert.equal(ADVANCED_RESEARCH.length, 16);
   assert.equal(ADVANCED_FEATURES.length, 4);
   assert.equal(RESEARCH_BRANCHES.length, 4);
   assert.equal(new Set(allIds()).size, catalog.length);
@@ -26,7 +27,7 @@ test('eight topics form prerequisite branches with four distinct advanced produc
     assert.ok(branch, topic.id + ' has a displayed branch');
     if (advancedIds.has(topic.id)) {
       assert.equal(topic.branch, branch.id);
-      assert.ok(topic.cost >= 35 && topic.cost <= 75);
+      assert.ok(topic.cost >= 35 && topic.cost <= 100);
       assert.ok(topic.effectDescription.length > 20);
     }
     const budget = researchUnlockBudget(stateOf(), topic.id, catalog);
@@ -52,7 +53,7 @@ test('eight topics form prerequisite branches with four distinct advanced produc
 });
 
 test('production benefits are bounded, scoped and compositional without modifying saved jobs', () => {
-  const state = stateOf(allIds(), 12);
+  const state = stateOf(firstGenerationEffects, 12);
   state.jobs = { 'r:1': { need: 40, prog: 20 }, 'releaseqa:1': { need: 12, prog: 4 } };
   state.cash = 12000;
   const before = JSON.stringify(state);
@@ -85,7 +86,7 @@ test('unresearched, invalid and prelaunch kinds remain neutral and queries work 
     { ph: 3, research: { unlocked: { 'production-tooling': 1, 'event-operations': 'true' } } }]) {
     assert.deepEqual(researchProductionModifiers(state, 'event'), neutral);
   }
-  const state = freezeDeep(stateOf(allIds(), 100));
+  const state = freezeDeep(stateOf([...firstGenerationEffects,'endless-content'], 100));
   assert.equal(researchProductionModifiers(state, 'event').costMultiplier, .9);
   assert.equal(researchUnlockBudget(state, 'endless-content', catalog).totalCost, 0);
 });
