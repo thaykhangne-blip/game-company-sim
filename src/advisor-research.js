@@ -123,8 +123,11 @@ function recommendResearchNext(state) {
   const available = Math.max(0, number(state.research?.points));
   const shortfall = Math.max(0, next.cost - available);
   const branch = researchBranch(next.id);
-  const direction = evidence.weak ?
-    'The latest update shows quality or satisfaction pressure. Prioritize faster QA workflows before expanding scope; research itself does not raise polish.' :
+  const qualityPriority = evidence.weak && qualityTargets.includes(goal.id);
+  const direction = qualityPriority ?
+    (goal.id === 'adaptive-toolchains' ?
+      'The last update shows quality pressure. Reduce future production costs to make more room for QA and polish; research alone does not improve quality.' :
+      'The last update shows quality or satisfaction pressure. Reduce future Release QA workload before expanding scope; research alone does not improve quality.') :
     responseAim[trend.content] || responseAim.feature;
   const explanation = context + ' ' + direction + ' ' +
     (next.id === goal.id ? 'Research ' + next.name + ' next.' :
