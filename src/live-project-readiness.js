@@ -3,7 +3,6 @@ import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
-import { releaseMarketingStatus } from './marketing-activities.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
@@ -24,7 +23,7 @@ const CATEGORY = [
   { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
     detail: 'Player-reported bugs selected in Edit package' },
   { id: 'marketing', label: 'Marketing', icon: '📣',
-    detail: 'Complete a release-specific campaign before QA' },
+    detail: 'Optional campaigns · tracks ongoing campaign activity' },
   { id: 'banners', label: 'Banners', icon: '🎟️',
     detail: 'Post-QA banner decision and linked limited or standard lineup' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
@@ -154,9 +153,10 @@ function liveProjectReadiness(state) {
   }
   const items = Object.values(groups).flat();
   const bannerSetup = bannerSetupTile(state, focusedPlan, focusedReadiness);
-  const marketing = releaseMarketingStatus(state, focusedPlan);
-  if (focusedPlan && marketing.required) {
-    for (const entry of [...marketing.active, ...marketing.completed]) {
+  const ongoingCampaigns = (state.marketingActivities?.history || []).filter(entry =>
+    entry.phase === 3 && Number.isSafeInteger(entry.endDay) && entry.endDay > state.d);
+  if (ongoingCampaigns.length) {
+    for (const entry of ongoingCampaigns) {
       groups.marketing.push({key:'marketing:' + entry.id, id:entry.id,
         name:entry.type, category:'marketing', percent:state.d >= entry.endDay ? 100 :
         Math.max(0,Math.min(99,Math.round(100*(state.d-entry.day)/(entry.endDay-entry.day)))),
@@ -172,9 +172,10 @@ function liveProjectReadiness(state) {
     let status = count ? count + (count === 1 ? ' item' : ' items') +
       (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
     if (category.id === 'marketing') {
-      percent = marketing.percent;
-      status = focusedPlan ? marketing.status : 'No planned release';
-      pending = marketing.required && !marketing.ready && !marketing.active.length ? 1 : 0;
+      percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
+      status = count ? count + ' ongoing campaign' + (count === 1 ? '' : 's') +
+        ' · ' + percent + '%' : 'Optional · no ongoing campaigns';
+      pending = 0;
     } else if (category.id === 'bugfix') {
       status = focusedPlan ? count ?
         count + ' packaged bug' + (count === 1 ? '' : 's') +
@@ -195,10 +196,10 @@ function liveProjectReadiness(state) {
     }
     return { ...category, count, pending, scopeMissing: scopeGaps[category.id],
       percent, status,
-      complete: category.id === 'marketing' ? marketing.required && marketing.ready :
+      complete: category.id === 'marketing' ? false :
         category.id === 'banners' ? bannerSetup.complete === true :
         count > 0 && percent === 100 && pending === 0,
-      optional: category.id === 'marketing' ? !marketing.required :
+      optional: category.id === 'marketing' ? true :
         category.id === 'banners' ? bannerSetup.optional === true : count === 0 };
   });
   return { tiles, groups, active: items.length,
@@ -245,8 +246,6 @@ function liveAttentionTabs(state) {
       add('releases', name + ': Edit package ! — add content before time can resume');
     else if (readiness.missing.length)
       add('releases', name + ': repair unavailable release content');
-    if (readiness.contentReady && !readiness.marketingReady)
-      add('releases', name + ': complete a Marketing campaign before Release QA');
     if(readiness.bugIds?.length&&!readiness.bugsReady)
       add('releases',name+': complete packaged bug fixes before Release QA');
     if(readiness.majorScope?.required&&!readiness.scopeReady)
@@ -254,7 +253,7 @@ function liveAttentionTabs(state) {
     for(const requirement of majorScopeDecision(state,plan,readiness) || [])
       add(requirement.tab,name+': '+requirement.label+' '+requirement.count+'/'+
         requirement.minimum+' ('+requirement.remaining+' remaining)');
-    if (readiness.contentReady && readiness.marketingReady && !readiness.qaPassed && readiness.qa.status === 'idle')
+    if (readiness.contentReady && !readiness.qaPassed && readiness.qa.status === 'idle')
       add('releases', name + ': start Release QA');
     if (readiness.qaPassed) {
       if (readiness.bannerChoice === null && plan.bannerRequired !== true) {

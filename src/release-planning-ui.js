@@ -130,7 +130,7 @@ function planCard(plan) {
       ready:!!job && job.need > 0 && job.prog >= job.need };
   });
   const packageContent = [...content,...bugContent];
-  const canQA = readiness.contentReady && readiness.marketingReady &&
+  const canQA = readiness.contentReady &&
     !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
   const unpackaged = unpackagedReleaseContent(state, plan);

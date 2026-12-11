@@ -155,3 +155,25 @@ test('only launch-ready Live games can access version readiness', t => {
   assert.equal(liveProjectReadiness(state).active, 0);
   assert.doesNotMatch(liveScreen(), /data-live-readiness=/);
 });
+
+test('Marketing ring keeps tracking live campaigns without a release and never adds pending actions', t => {
+  const { state } = gameFixture(t, 3);
+  const history = state.marketingActivities.history;
+  history.push({id:1,type:'dev-diary',phase:3,day:65,endDay:75,cost:100,gain:5,delivered:1});
+  history.push({id:2,type:'studio-reveal',phase:3,day:35,endDay:60,cost:100,gain:5,delivered:5});
+  const before = JSON.stringify(state);
+  const board = liveProjectReadiness(state);
+  const ring = board.tiles.find(tile => tile.id === 'marketing');
+  assert.equal(ring.count,1,'only ongoing campaigns appear');
+  assert.equal(ring.percent,50);
+  assert.equal(ring.pending,0);
+  assert.equal(ring.optional,true);
+  assert.match(ring.status,/ongoing campaign/);
+  assert.equal(board.actions,0);
+  state.d=76;
+  const idle=liveProjectReadiness(state).tiles.find(tile => tile.id === 'marketing');
+  assert.equal(idle.count,0);
+  assert.equal(idle.percent,0);
+  assert.match(idle.status,/Optional/);
+  assert.notEqual(JSON.stringify(state),before,'only the test clock changed');
+});

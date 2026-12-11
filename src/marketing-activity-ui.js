@@ -17,11 +17,11 @@ function marketingActivityScreen(state = runtime.S) {
     state.ui.marketingType : 'all';
   const campaignRows = MARKETING_ACTIVITIES.filter(activity =>
     activity.phases.includes(state.ph) && (selected === 'all' || activity.type === selected));
-  return (plan?.marketingRequired ?
+  return (plan ?
     '<section class="c marketing-release-requirement" data-release-marketing-plan="' + plan.id +
     '"><div class="workspace-header"><div><h3>Release marketing · ' + esc(plan.name) +
     '</h3></div><span class="' +
-    (releaseMarketing.ready ? 'ok' : 'mu') + '">' + esc(releaseMarketing.status) +
+    'mu' + '">' + esc(releaseMarketing.status) +
     '</span></div></section>' : '') +
     '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
     '<div class="workspace-header"><div><h3>Public hype</h3>' +

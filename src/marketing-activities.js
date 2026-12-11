@@ -143,29 +143,22 @@ function marketingActivitiesStatus(state) {
     upcomingEndDay: active.length ? Math.min(...active.map(entry => entry.endDay)) : null,
     noCampaigns: !active.length };
 }
-// A new release has its own marketing work; older saved release plans keep
-// their original workflow and unrelated global hype does not satisfy this.
+// Marketing is optional for every release, including older saved plans that
+// still carry marketingRequired. Keep campaign association for the progress ring.
 function releaseMarketingStatus(state, plan) {
-  // New feature releases require a campaign, and every active x.0 major
-  // release must satisfy the same gate, including plans from older saves.
-  // Historical hotfix plans may still be played, but they never require marketing.
-  const required = plan?.updateKind !== 'hotfix' && (plan?.marketingRequired === true ||
-    plan?.updateKind === 'major' && plan?.versionBump === 'major' &&
-    ['draft','qa','ready'].includes(plan?.status));
   const history = (state?.marketingActivities?.history || []).filter(entry =>
     Number.isSafeInteger(plan?.id) && entry.phase === 3 && entry.planId === plan.id);
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;
   const active = history.filter(entry => day < entry.endDay);
   const completed = history.filter(entry => day >= entry.endDay);
-  const percent = completed.length ? 100 : active.length ?
-    Math.max(0, Math.min(99, Math.round(Math.max(...active.map(entry =>
-      100 * (day - entry.day) / Math.max(1, entry.endDay - entry.day)))))) : 0;
-  return { required, ready: !required || completed.length > 0, percent,
+  const percent = active.length ? Math.max(0, Math.min(99, Math.round(
+    active.reduce((sum, entry) => sum + 100 * (day - entry.day) /
+      Math.max(1, entry.endDay - entry.day), 0) / active.length))) : 0;
+  return { required: false, ready: true, percent,
     count: history.length, active, completed,
-    status: !required ? 'No marketing requirement' :
-      completed.length ? completed.length + ' campaign' + (completed.length === 1 ? '' : 's') + ' completed' :
-      active.length ? 'Campaign in progress · ' + percent + '%' :
-      'Start a campaign for this update' };
+    status: active.length ? active.length + ' ongoing campaign' +
+      (active.length === 1 ? '' : 's') + ' · ' + percent + '%' :
+      'Optional · no ongoing campaign' };
 }
 function quoteMarketingActivity(state, id) {
   const activity = activityFor(id);
