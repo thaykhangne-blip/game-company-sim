@@ -4,6 +4,7 @@
 #nav .rnd-nav-toggle{list-style:none;display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;
   white-space:nowrap;min-height:36px}
 #nav .rnd-nav-toggle::-webkit-details-marker{display:none}
+#nav .rnd-nav-current{font-size:11px;font-weight:650;opacity:.78;white-space:nowrap}
 #nav .rnd-nav-chevron{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
   transform:translateY(-2px) rotate(45deg);margin:0 3px 0 2px;transition:transform .18s ease;opacity:.8}
 #nav .rnd-nav-dropdown[open] .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
@@ -56,6 +57,7 @@
   .research-lab-impact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:700px){
+  #nav .rnd-nav-current{display:none}
   .research-lab-branch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .research-lab-recommendation{align-items:start;flex-direction:column}
   .research-lab-recommendation-budget{justify-items:start;text-align:left}
