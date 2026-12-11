@@ -13,6 +13,7 @@ import { researchProductionQuote } from './research-progression.js';
 import { BANNER_TYPES } from './banners.js';
 import { characterBannerTier, characterBannerTierLabel } from './character-banner-tier.js';
 import { assessInvestment } from './advisor-investment.js';
+import { recommendResearchNext } from './advisor-research.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -197,6 +198,9 @@ function recommendGacha(state) {
     reason: rough ? 'A revenue-first proposal. High pity and a low featured share may frustrate players; reconsider the trade-offs.' :
       'Moderate pull pricing with transparent guarantees balances accessibility and paid banner interest. No rate or price is changed until you approve the gacha system.' };
 }
+function recommendResearch(state) {
+  return advisorStatus(state).hired ? recommendResearchNext(state) : null;
+}
 function recommendUpdate(state) {
   if (!advisorStatus(state).hired || !state?.g) return null;
   const trend = marketTrend(state.d);
@@ -317,5 +321,5 @@ function recommendSavings(state) {
 }
 export { advisorStatus, judgement, financialPressure, marketMatch, advisorChoice,
   recommendStage, recommendRosterStage, recommendRosterPlan, recommendConcept,
-  recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate,
+  recommendInvestment, recommendCampaign, recommendGacha, recommendUpdate, recommendResearch,
   recommendFramework, recommendSavings, recommendPacks, recommendBannerLineup };
