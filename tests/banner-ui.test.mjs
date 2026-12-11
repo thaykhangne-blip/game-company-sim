@@ -98,7 +98,7 @@ function fixture(t, phase = 2) {
     gacha: { currency: 'Crystals', access: 'Earned and purchased', cost: 160, rate: 1.4, mid: 5, pity: 90, featured: 50, carry: true },
     items: [
       { id: 1, t: '5c', r: 5, n: 'Aster <Sun> & "Dawn"', e: '🔥', done: 1, role: 'Damage', type: 'Sword', pw: 90, bannerTier:'limited' },
-      { id: 2, t: '5w', r: 5, n: 'Star & "Vigil"', e: '⚔️', done: 1, role: 'Energy', type: 'Sword', pw: 70 },
+      { id: 2, t: '5w', r: 5, n: 'Star & "Vigil"', e: '⚔️', done: 1, role: 'Energy', type: 'Sword', pw: 70, weaponTier:'limited' },
       { id: 3, t: '4c', r: 4, n: 'Unfinished hero', e: '✦', done: 0, role: 'Support', type: 'Sword', pw: 0 },
       {id:10,t:'4c',r:4,n:'Four A',done:1,role:'Support',type:'Sword'},
       {id:11,t:'4c',r:4,n:'Four B',done:1,role:'Damage',type:'Bow'},
@@ -554,4 +554,19 @@ test('an unscheduled banner can be edited without choosing a week or paying a se
   assert.equal(placeBannerDraft('weapon',10,1),true);
   assert.equal(state.bans[0].name,'Updated Sword');
   assert.equal(state.bans[0].s,10);
+});
+
+test('Weapon banner selector excludes 4-star and Standard 5-star weapons',t=>{
+  const {state,fields}=fixture(t,3);
+  state.items.push(
+    {id:31,t:'4w',r:4,n:'Four-star Sword',done:1,weaponTier:'limited'},
+    {id:32,t:'5w',r:5,n:'Standard Sword',done:1,weaponTier:'standard'},
+    {id:33,t:'5w',r:5,n:'Limited Sword',done:1,weaponTier:'limited'}
+  );
+  assert.equal(openBannerDraftEditor('weapon'),true);
+  const html=fields.get('#md').innerHTML;
+  assert.match(html,/Limited Sword/);
+  assert.doesNotMatch(html,/Four-star Sword/);
+  assert.doesNotMatch(html,/Standard Sword/);
+  assert.match(html,/Featured 5★ · Limited weapon/);
 });
