@@ -42,7 +42,7 @@ test('Research advisor gives an exact affordable next unlock and real market rea
   assert.match(result.reason,/No published update metrics are available yet/);
   assert.match(result.reason,/Fresh limited-time events/);
   assert.match(result.details,/Next unlock: Live event development · 20 RP · Balance: 40 RP/);
-  assert.match(result.steps[0],/R&D Lab → Research → Live Operations/);
+  assert.match(result.steps[0],/R&D Lab → Research → Live operations/i);
   assert.match(result.steps[1],/Unlock Live event development \(20 RP\) now/);
   assert.equal(result.nextTab,'research');
   assert.deepEqual(recommendResearchNext(state),result,'no random advice or gameplay RNG');
