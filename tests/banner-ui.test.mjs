@@ -557,7 +557,7 @@ test('an unscheduled banner can be edited without choosing a week or paying a se
 });
 
 test('Weapon banner selector excludes 4-star and Standard 5-star weapons',t=>{
-  const {state,fields}=fixture(t,3);
+  const {state,fields}=fixture(t,2);
   state.items.push(
     {id:31,t:'4w',r:4,n:'Four-star Sword',done:1,weaponTier:'limited'},
     {id:32,t:'5w',r:5,n:'Standard Sword',done:1,weaponTier:'standard'},
