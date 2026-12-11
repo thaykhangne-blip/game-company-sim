@@ -188,6 +188,7 @@ function marketCompetition(state) {
   return {
     ...position, day, level: rounded(pressure), rawLevel: rounded(raw),
     response: rounded(response), yearsLive: rounded(yearsLive),
+    maturityPressure: rounded(structural),
     releaseQuality: bestRelease?.quality || null,
     recentPlayerRelease: newestPlayerRelease?.name || null,
     ownBanners, launches: launchRows, banners: bannerRows, strongest, recommendation,
