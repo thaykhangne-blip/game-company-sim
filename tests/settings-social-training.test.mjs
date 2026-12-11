@@ -246,7 +246,7 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   state.ui.tab = 'research';
   state.research = { points: 40, earned: 40, unlocked: {} };
   selectTab('research');
-  assert.match(trainingScreen(), /Available after launch/);
+  assert.match(researchScreen(), /Available after launch/);
   assert.equal(researchTopic('events'), false);
   assert.equal(state.research.points, 40);
   assert.match(state.ui.researchError, /after the game goes live/);
@@ -260,7 +260,7 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   assert.equal(state.research.points, 20);
   assert.match(state.ui.researchError, /More research points/);
   state.ui.researchError = '<img src=x onerror=alert(1)>';
-  assert.doesNotMatch(trainingScreen(), /<img/);
+  assert.doesNotMatch(researchScreen(), /<img/);
 });
 
 test('partial saves and malformed pipelines cannot replace the game or change its running navigation', t => {
