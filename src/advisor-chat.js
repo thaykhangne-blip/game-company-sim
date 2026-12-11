@@ -31,7 +31,7 @@ function validAdvisorChat(state) {
         !validLine(message.text, ADVISOR_TEXT_LIMIT) ||
         !optionalLine(message.name, 80) || !optionalLine(message.title, 160) ||
         !optionalLine(message.details, 700) || !optionalLine(message.context, 32) ||
-        (message.actionTab != null && !['overview', 'features', 'events'].includes(message.actionTab)) ||
+        (message.actionTab != null && !['overview', 'features', 'events', 'research'].includes(message.actionTab)) ||
         (message.skill != null && (!Number.isInteger(message.skill) ||
           message.skill < 1 || message.skill > 5)) ||
         (message.steps != null && (!Array.isArray(message.steps) ||
@@ -55,7 +55,7 @@ function appendAdvisorChat(state, draft) {
   if (draft.title) entry.title = String(draft.title).slice(0, 160);
   if (draft.details) entry.details = String(draft.details).slice(0, 700);
   if (draft.context) entry.context = String(draft.context).slice(0, 32);
-  if (['overview', 'features', 'events'].includes(draft.actionTab)) entry.actionTab = draft.actionTab;
+  if (['overview', 'features', 'events', 'research'].includes(draft.actionTab)) entry.actionTab = draft.actionTab;
   if (Number.isInteger(draft.skill)) entry.skill = draft.skill;
   if (Array.isArray(draft.steps) && draft.steps.length)
     entry.steps = draft.steps.slice(0, 10).map(step => String(step).slice(0, 280));
