@@ -137,9 +137,9 @@ function revenueLineChart(series) {
 function bannerSalesTable(rows, maxBanner, status) {
   return '<div class="finance-table-scroll finance-banner-table-scroll"><table id="finance-banner-sales-table" class="finance-table finance-banner-table">' +
     '<thead><tr><th>Banner</th><th>Status</th><th>Today</th><th>Total sales</th></tr></thead><tbody>' +
-    rows.map((row, index) => '<tr data-finance-banner-id="' + row.id +
+    rows.map((row, index) => '<tr data-finance-banner-id="' + row.id + '"' +
       (index >= 10 ? ' class="finance-banner-extra"' + (bannerListExpanded ? '' : ' hidden') : '') +
-      '"><td><strong>' + esc(row.name) + '</strong><small>' +
+      '><td><strong>' + esc(row.name) + '</strong><small>' +
       esc(row.kind) + (row.rerun ? ' · Rerun' : '') + ' · Banner #' + row.id +
       '</small><div class="finance-banner-bar">' +
       '<i data-motion-chart="finance:banner:' + row.id + '" data-motion-axis="width" style="width:' +
