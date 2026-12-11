@@ -9,7 +9,8 @@ import { saveBanner } from '../src/banners.js';
 import { C } from '../src/config.js';
 import { financeScreen } from '../src/finance-ui.js';
 import { financeAnalytics, versionComparison, playerFunnel,
-  bannerEconomics, performanceSignals } from '../src/finance-analytics-ui.js';
+  performanceSignals } from '../src/finance-analytics-ui.js';
+import { financeBannerSalesSection, financeBannerSales } from '../src/finance-live-report.js';
 import { beginVersionAnalytics, dayPlayerFunnel, liveVersionAnalytics,
   recordLiveAnalyticsDay, validLiveAnalyticsState, migrateLiveAnalytics, MAX_ERAS } from '../src/live-analytics.js';
 
@@ -100,7 +101,7 @@ test('new published version starts an independent analytics period with real per
   assert.match(html,/The Great Expansion/);
   assert.match(html,/Release-to-release performance/);
   assert.match(html,/Player participation &amp; pull funnel/);
-  assert.match(html,/Banner economics/);
+  assert.match(html,/Sales by banner/);
   assert.match(html,/What is driving the trend/);
   assert.match(html,/v1\.1\.0/);
   assert.match(html,/\+\$280(?:\.00)?/);
@@ -151,7 +152,7 @@ test('invalid analytics snapshots are rejected by save validation atomically',t=
   assert.equal(load(valid),true,'the original analytics remains recoverable');
 });
 
-test('banner ROI reports only directly recorded setup costs, preserving older unknowns',t=>{
+test('Analytics banner sales shows lifetime revenue without changing historical setup costs',t=>{
   const {state}=gameFixture(t,3);
   state.items=[{id:1,n:'Skyblade',t:'5c',r:5,done:true}];
   state.bans=[
@@ -162,18 +163,20 @@ test('banner ROI reports only directly recorded setup costs, preserving older un
     1:{id:1,name:'Skyblade Spotlight',kind:'limited',revenue:1000},
     2:{id:2,name:'Legacy Banner',kind:'limited',revenue:500}
   }};
-  const html=bannerEconomics(state);
+  const before=JSON.stringify(state);
+  const html=financeBannerSalesSection(state);
+  assert.match(html,/Sales by banner/);
   assert.match(html,/Skyblade Spotlight/);
-  assert.match(html,/\$800(?:\.00)?/);
-  assert.match(html,/400\.0%/);
-  const legacy=html.slice(html.indexOf('data-analytics-banner="2"'));
-  assert.match(legacy,/>—<\/td>/,'missing old setup costs must never be guessed');
-  assert.match(html,/not full banner profit/);
-  assert.match(html,/already included in Finance revenue/);
+  assert.match(html,/Legacy Banner/);
+  assert.match(html, /\$1,000/);
+  assert.match(html, /\$500/);
+  assert.doesNotMatch(html,/Return on setup/);
+  assert.equal(financeBannerSales(state).total,1500);
+  assert.equal(state.bans[0].setupCost,200);
+  assert.equal(Object.hasOwn(state.bans[1],'setupCost'),false);
   assert.equal(validLiveAnalyticsState(state),true);
-  const original=JSON.stringify(state);
-  assert.equal(bannerEconomics(state),html);
-  assert.equal(JSON.stringify(state),original);
+  assert.equal(financeBannerSalesSection(state),html);
+  assert.equal(JSON.stringify(state),before);
 });
 
 test('new banner commissions store their actual setup fee while old banners stay compatible',t=>{
@@ -214,7 +217,7 @@ test('dashboard empty states, trend explanations, and 64-version retention stay 
   const {state}=gameFixture(t,2);
   assert.match(financeAnalytics(state),/Release an update to start tracking its performance/);
   assert.match(playerFunnel(state),/No player spending recorded for this update yet/);
-  assert.match(bannerEconomics(state),/No banners yet/);
+  assert.match(financeBannerSalesSection(state),/No banners yet/);
   state.ph=3;
   for(let i=0;i<MAX_ERAS+4;i++){
     state.d=70+i;
