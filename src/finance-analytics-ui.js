@@ -1,7 +1,7 @@
 // Read-only, modeled Live Operations analytics. No wallet rolls, cash changes
 // or release publication can happen when visiting Finance → Analytics.
 import { liveVersionAnalytics } from './live-analytics.js';
-import { financeBannerSales } from './finance-live-report.js';
+import { financeBannerSalesSection } from './finance-live-report.js';
 import { liveOperationsPressure } from './live-operations-balance.js';
 import { esc, $f } from './utils.js';
 
@@ -90,35 +90,6 @@ function playerFunnel(state) {
       '<p class="mu">No player spending recorded for this update yet.</p>')+
     '</section>';
 }
-function bannerEconomics(state) {
-  const sales=financeBannerSales(state);
-  const rows=sales.rows.slice(0,20);
-  return '<section class="c workspace-panel finance-analytics-section" id="analytics-banner-roi">'+
-    '<div class="workspace-header"><div><h3>Banner economics</h3>'+
-    '<p class="mu">Paid banner sales less identifiable banner setup fees. Review completed and active banners together.</p></div>'+
-    '<span class="research-status">'+sales.rows.length+' banners</span></div>'+
-    (rows.length?'<div class="finance-table-scroll"><table class="finance-table analytics-banner-table">'+
-      '<thead><tr><th>Banner</th><th>Status</th><th>Paid sales</th>'+
-      '<th>Setup cost</th><th>After setup</th><th>Return on setup</th></tr></thead><tbody>'+
-      rows.map(row=>{
-        const banner=state.bans?.find(item=>item.id===row.id);
-        const known=Number.isFinite(banner?.setupCost)&&banner.setupCost>=0;
-        const cost=known?banner.setupCost:null;
-        const difference=known?row.revenue-cost:null;
-        const roi=cost>0?100*difference/cost:null;
-        return '<tr data-analytics-banner="'+row.id+'"><td><strong>'+esc(row.name)+
-          '</strong><small>'+esc(row.kind)+' · #'+row.id+'</small></td><td>'+
-          esc(row.status)+'</td><td>'+fmt(row.revenue)+'</td><td>'+
-          (known?fmt(cost):'—')+'</td><td class="'+signedClass(difference)+'">'+
-          (difference===null?'—':(difference<0?'−':'')+fmt(Math.abs(difference)))+
-          '</td><td>'+rate(roi)+'</td></tr>';
-      }).join('')+'</tbody></table></div>':
-      '<p class="mu">No banners yet. Run banners to compare attributed paid sales and setup costs.</p>')+
-    '<p class="finance-chart-note">This is <b>contribution after the banner setup fee</b>, not full banner profit: character/weapon development, payroll, events, and marketing are not attributable per banner. '+
-    'Older/archived banners without recorded setup fees show “—” instead of invented ROI. '+
-    'Paid sales are already included in Finance revenue. '+
-    (sales.rows.length>20?'Showing the top 20 by gross sales. ':'')+'</p></section>';
-}
 function performanceSignals(state) {
   const list=liveVersionAnalytics(state),newest=list.at(-1);
   const drivers=liveOperationsPressure(state),signals=[];
@@ -167,6 +138,6 @@ function financeAnalytics(state) {
   return '<div class="finance-analytics" id="finance-analytics">'+
     '<div class="finance-analytics-intro"><h3>Advanced Live Analytics</h3>'+
     '<p>Understand version performance, audience survival, monetization, and banner contribution — with transparent model-based estimates.</p></div>'+
-    versionComparison(state)+playerFunnel(state)+bannerEconomics(state)+performanceSignals(state)+'</div>';
+    versionComparison(state)+playerFunnel(state)+financeBannerSalesSection(state)+performanceSignals(state)+'</div>';
 }
-export {financeAnalytics,versionComparison,playerFunnel,bannerEconomics,performanceSignals};
+export {financeAnalytics,versionComparison,playerFunnel,performanceSignals};
