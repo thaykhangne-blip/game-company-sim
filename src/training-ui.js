@@ -1,5 +1,4 @@
 import { runtime } from './state.js';
-import { researchCommand } from './studio-command-ui.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
@@ -130,7 +129,7 @@ function researchScreen() {
   const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
-  return researchCommand(state) + '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
+  return '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
     '<p class="mu">Shape your studio capabilities, specialize and plan the next generation of game content.</p></div>' +
     '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>' +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
