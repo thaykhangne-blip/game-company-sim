@@ -41,9 +41,9 @@ function versionComparison(state) {
         '<td>'+fmt(row.grossRevenue)+'</td></tr>').join('')+
       '</tbody></table></div>':
       '<p class="mu">Release an update to start tracking its performance.</p>')+
-    '<p class="finance-chart-note">Daily survival estimates how many players stayed that day. '+
-    'It does not count returning players. '+
-    'Results reflect the days recorded for each update. '+
+    '<p class="finance-chart-note">Daily survival excludes returning players. '+
+    ''+
+    ''+
     (list.some(row=>row.partial)?'Older days may be missing. ':'')+
     (list.length>12?'Showing the latest 12 tracked periods. ':'')+
     '</p></section>';
@@ -81,10 +81,10 @@ function playerFunnel(state) {
       '</strong><small>'+rate(total?100*earned/total:null)+' of funded pulls</small></div>'+
       '<div><b>Purchased resources</b><strong>'+count(paid)+
       '</strong><small>'+rate(total?100*paid/total:null)+' of funded pulls</small></div></div>'+
-      '<p class="finance-chart-note">Pulls are estimated from '+samples+
-      ' simulated wallets. A pull funded with both earned and purchased currency is split into '+
-      'fractional pull-equivalents; ticket pulls are included. Purchases are counted at the time of payment, '+
-      'while resource-funded pulls are counted at redemption. '+
+      '<p class="finance-chart-note">Estimated from '+samples+
+      ' wallets. Mixed-funded pulls count proportionally; '+
+      'ticket pulls included. '+
+      ''+
       (remaining>Math.max(1,total*.01)?'Older or incomplete funding reports may leave '+count(remaining)+' unclassified pulls. ':'')+
       'Not additional revenue.</p></div></div>':
       '<p class="mu">No player spending recorded for this update yet.</p>')+
