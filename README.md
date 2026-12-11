@@ -26,6 +26,10 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 
 ## Features
 
+- **R&D Lab:** One dropdown groups **Launch-a-Game** (formerly Development), **Live Operations**, and **Research**. HR now focuses on Recruitment, Staff and Facilities. Saved HR → Research links automatically migrate to the new Research workspace.
+- **Expanded technology tree:** Research includes four specializations and 21 technologies with prerequisite tiers, RP pathway budgets, branch progress, next-up recommendations and projected production/QA savings. Eight new advanced technologies reduce the cost or production workload of future content; ongoing work is never retroactively changed.
+
+
 - **Build your studio:** recruit and train specialists, upgrade facilities, research systems, and consult an in-game Game advisor.
 - **Develop a gacha RPG:** configure gameplay, story, art, audio, technology, economy, and sequential production stages.
 - **Create a roster:** commission 4★/5★ characters and weapons, variants, and signature weapons; manage quality testing. Pre-launch auto-create fills missing categories; Live Operations charts released and upcoming roster counts in circles.
