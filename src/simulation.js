@@ -28,6 +28,7 @@ import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.
 import { advanceMarketingActivities, hypeDemandMultiplier, marketingHype,
   marketingExpectationRisk } from './marketing-activities.js';
 import { recordFinance, accrueFinanceInterest, reconcileFinance } from './finance-model.js';
+import { dailySalesDemand } from './sales-variation.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { advanceMarket } from './market-model.js';
 import { recordMarketShare } from './market-competition.js';
@@ -222,9 +223,12 @@ function live() {
   const publicHype = marketingHype(runtime.S);
   const marketingDemand = hypeDemandMultiplier(runtime.S);
   const expectations = marketingExpectationRisk(runtime.S);
+  // Use real, seeded player-market variation in both spending channels.
+  // Daily reports/cash follow the resulting transactions, not a fake chart.
+  const salesDemand=dailySalesDemand(runtime.S);
   const baseRevenue = runtime.S.mau * .15 * monetization[1] * (.6 + runtime.S.sat / 125) *
     pressure.polishRevenueMultiplier * lifecycle.baseRevenueMultiplier * incidentDemand *
-    (1 + .16 * publicHype / 100);
+    (1 + .16 * publicHype / 100) * salesDemand;
   let reception = 0, hype = 0, poolAppeal = 0;
   for (const banner of runtime.S.bans) banner.dailyRevenue = 0;
   for (const banner of banners) {
@@ -260,7 +264,7 @@ function live() {
   runtime.S.hype = hype;
   const economy = runPlayerEconomyDay(runtime.S, { interest: impact.multiplier * monetization[1] * playerResponse.demandMultiplier * pressure.demandMultiplier * pressure.polishRevenueMultiplier *
     (banners.length ? poolAppeal / banners.length : 1) * composition.demandMultiplier * lifecycle.gachaDemandMultiplier * incidentDemand * marketingDemand *
-    expectations.paidDemandMultiplier });
+    expectations.paidDemandMultiplier * salesDemand });
   resolvePlayerPulls(runtime.S, economy);
   for (const row of economy.byBanner) {
     const banner = runtime.S.bans.find(banner => banner.id === row.id);

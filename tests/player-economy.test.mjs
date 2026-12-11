@@ -213,3 +213,24 @@ test('save validation rejects malformed wallets and excessive work while older s
     assert.equal(validatePlayerEconomyState(saved), false);
   }
 });
+
+
+test('seeded wallet spending sessions do not lockstep into strict alternating-day sales',()=>{
+  const state=fixture();
+  // A long-running banner and a mature player base reproduce the previous
+  // pattern: everyone gets the same login currency and buys in sync.
+  state.bans[0].w=16;
+  const days=[];
+  for(let day=0;day<70;day++) days.push(daily(state,day,{}).revenue);
+  const stable=days.slice(20);
+  const changes=stable.slice(1).map((value,index)=>Math.sign(value-stable[index]));
+  const flips=changes.slice(1).filter((sign,index)=>sign!==0&&
+    changes[index]!==0&&sign!==changes[index]).length;
+  assert.ok(flips<changes.length*.85,
+    'revenue should contain multi-day runs, not a mechanical up/down/up/down cadence');
+  assert.ok(new Set(stable.map(value=>Math.round(value))).size>12,
+    'player purchase totals should vary instead of repeating two fixed values');
+  assert.equal(state.playerEconomy.totals.revenue,
+    Math.round(days.reduce((sum,value)=>sum+value,0)*100)/100);
+  assert.equal(validatePlayerEconomyState(state),true);
+});
