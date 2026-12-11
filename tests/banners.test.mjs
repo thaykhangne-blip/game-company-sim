@@ -12,7 +12,7 @@ function fixture(overrides = {}) {
   return { ph: 2, d: 14, lw: 6, cash: 100000, gacha: { rate: .8 }, jobs: {}, bans: [], bid: 0,
     items: [
       { id: 1, t: '5c', r:5, n: 'Aster', done: 1, bannerTier:'limited' }, { id: 2, t: '4c', r:4, n: 'Mira', done: true },
-      { id: 3, t: '5w', n: 'Dawn Oath', done: 1, weaponTier:'limited' }, { id: 4, t: '4w', n: 'Mooncrest', done: 1 },
+      { id: 3, t: '5w', r: 5, n: 'Dawn Oath', done: 1, weaponTier:'limited' }, { id: 4, t: '4w', n: 'Mooncrest', done: 1 },
       { id: 5, t: '5c', r:5, n: 'Unfinished', done: 0 },
       {id:6,t:'4c',r:4,n:'Four 2',done:1},
       {id:7,t:'4c',r:4,n:'Four 3',done:1},
