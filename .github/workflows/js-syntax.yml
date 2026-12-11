@@ -26,6 +26,10 @@ jobs:
             node --check "$file"
           done < <(find src tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
+      - name: Run banner scheduling regressions
+        run: |
+          node --test tests/banner-calendar.test.mjs tests/banner-drafts.test.mjs
+          node --test --test-name-pattern='post-QA banner placement|a failed release association|an older removed banner|old missing banner links|calendar displays banner placement' tests/release-planning.test.mjs
       - name: Run regression tests
         run: npm test
       - name: Run Chromium browser smoke tests

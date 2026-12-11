@@ -7,7 +7,7 @@ import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBann
 import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
-import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
+import { releaseReadiness, setReleaseBannerLinked, pendingReleasePlan } from './release-planning.js';
 import { pendingDecision } from './pending-decision.js';
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
@@ -101,11 +101,16 @@ function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
 function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
   const view = bannerTimelineView(state, mode), visible = view.current.length;
   const scheduling = bannerPlanningStatus(state), drafts = bannerDrafts(state);
+  const releaseWeek = state.ph === 3 && mode === 'version' ?
+    pendingReleasePlan(state)?.targetWeek : null;
   const header = '<div class="banner-timeline-head">' +
     '<div class="banner-timeline-corner">BANNERS<span>In-game schedule</span></div>' +
     view.weekNumbers.map(week => '<div class="banner-timeline-week' +
-      (week === view.currentWeek ? ' is-current' : '') + '"><b>WEEK ' + week +
-      '</b><small>' + (week === view.currentWeek ? 'Current week' :
+      (week === view.currentWeek ? ' is-current' : '') +
+      (week === releaseWeek ? ' is-release' : '') +
+      '"><b>WEEK ' + week +
+      '</b><small>' + (week === releaseWeek ? 'Release week' :
+        week === view.currentWeek ? 'Current week' :
         week < view.currentWeek + 6 ? 'Upcoming' : 'Future') +
       '</small></div>').join('') + '</div>';
   const lanes = view.rows.map(({ type, entries, slot = 0 }) =>
@@ -200,8 +205,13 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
   const history = view.history.map(item => item.banner);
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
-    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner onto a week, or select + Place.</p>' +
-    '</div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div></section>' + queue +
+    '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner onto a week, or select + Place.' +
+    (mode === 'version' && Number.isSafeInteger(pendingReleasePlan(state)?.targetWeek) ?
+      ' Release week: ' + pendingReleasePlan(state).targetWeek + '.' : '') +
+    '</p></div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div>' +
+    (mode === 'version' && state.ui?.bannerError ?
+      '<p class="bad banner-calendar-feedback" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
+    '</section>' + queue +
     '<details class="c banner-history" data-detail-key="banner:history">' +
     '<summary><b>Past banner history</b><span class="mu">' +
     history.length + ' finished' + (unavailable.length ? ' · ' + unavailable.length + ' unavailable' : '') +
@@ -458,7 +468,7 @@ function bannerScreen() {
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
-    (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
+    (state.ui?.bannerError && state.ph !== 3 ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '<h3>Create a banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :

@@ -9,6 +9,7 @@ import { initialFinance } from '../src/finance-model.js';
 import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus, removeBanner, bannerState } from '../src/banners.js';
 import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
+import { bannerCalendarScreen } from '../src/banner-ui.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
@@ -568,6 +569,7 @@ test('update reception depends on aspects, content choices and publication quali
 
 test('post-QA banner placement auto-links at the release week and unscheduling restores the queue', () => {
   const state = fixture();
+  state.gacha = { rate: .8 };
   addUpdate(state);
   hold(state, 'u:1');
   const plan = draft(state, ['u:1'], { targetWeek: 5 });
@@ -602,6 +604,7 @@ test('post-QA banner placement auto-links at the release week and unscheduling r
 
 test('a failed release association never consumes a draft or charges the studio', () => {
   const state = fixture();
+  state.gacha = { rate: .8 };
   addUpdate(state);
   hold(state, 'u:1');
   const plan = draft(state, ['u:1'], { targetWeek: 5 });
@@ -616,4 +619,81 @@ test('a failed release association never consumes a draft or charges the studio'
   assert.equal(placed.ok,false);
   assert.match(placed.error,/unreleased roster member/i);
   assert.deepEqual(state,before);
+});
+
+
+test('an older removed banner cannot block placing a new Limited lineup in release Week 129', () => {
+  const state = fixture();
+  state.d = 123 * 7; // Current Week 124.
+  state.gacha = { rate: .8 };
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: 129 });
+  passQA(state, plan);
+  assert.equal(plan.targetWeek, 129);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  const roster = [
+    { id: 70, t: '5c', r: 5, done: 1, n: 'Limited Star', bannerTier: 'limited' },
+    { id: 71, t: '4c', r: 4, done: 1, n: 'Four One' },
+    { id: 72, t: '4c', r: 4, done: 1, n: 'Four Two' },
+    { id: 73, t: '4c', r: 4, done: 1, n: 'Four Three' }
+  ];
+  state.items.push(...roster);
+  const created = createBannerDraft(state, { kind: 'limited', name: 'Release-week heroes',
+    pool: [70, 71, 72, 73], w: 12 });
+  assert.equal(created.ok, true, created.error);
+  // Reproduce the old Remove bug: calendar record deleted, planner IDs kept.
+  plan.bannerIds = [800];
+  plan.bannerOffsets = { 800: 0 };
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  const page = bannerCalendarScreen(state, undefined, 'version');
+  assert.match(page, /banner-timeline-week is-release"><b>WEEK 129<\/b><small>Release week/);
+  assert.match(page, /Release week: 129/);
+  const funds = state.cash;
+  const placed = scheduleBannerDraft(state, created.draft.id, 129, 0);
+  assert.equal(placed.ok, true, placed.error);
+  assert.equal(placed.banner.s, 129, 'calendar placement must keep the selected release week');
+  assert.equal(placed.banner.releasePlanId, plan.id);
+  assert.deepEqual(plan.bannerIds, [placed.banner.id], 'the missing old banner is pruned');
+  assert.deepEqual(plan.bannerOffsets, { [placed.banner.id]: 0 });
+  assert.equal(bannerDrafts(state).length, 0);
+  assert.equal(state.cash, funds - 3000);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, true);
+  assert.equal(validReleasePlanningState(state), true);
+});
+
+test('old missing banner links are migrated without resetting QA or banner choice', () => {
+  const state = fixture();
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: 5 });
+  passQA(state, plan);
+  assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
+  plan.bannerIds = [401, 402];
+  plan.bannerOffsets = { 401: 0, 402: 3 };
+  const oldQA = structuredClone(plan.qa);
+  migrateReleasePlanning(state);
+  assert.deepEqual(plan.bannerIds, []);
+  assert.deepEqual(plan.bannerOffsets, {});
+  assert.equal(plan.bannerChoice, true, 'a required banner selection must remain required');
+  assert.deepEqual(plan.qa, oldQA);
+  assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(releaseReadiness(state, plan).bannersReady, false);
+  migrateReleasePlanning(state);
+  assert.deepEqual(plan.bannerIds, [], 'repair is idempotent');
+});
+
+test('calendar displays banner placement failures beside the active timeline', () => {
+  const state = fixture();
+  state.d = 123 * 7;
+  addUpdate(state);
+  hold(state, 'u:1');
+  const plan = draft(state, ['u:1'], { targetWeek: 129 });
+  passQA(state, plan);
+  state.ui = { bannerError: 'Include the unreleased character <Alpha> in the release.' };
+  const html = bannerCalendarScreen(state, undefined, 'version');
+  assert.match(html, /class="bad banner-calendar-feedback" role="alert"/);
+  assert.match(html, /Include the unreleased character &lt;Alpha&gt; in the release/);
+  assert.match(html, /banner-timeline-week is-release"><b>WEEK 129<\/b>/);
 });
