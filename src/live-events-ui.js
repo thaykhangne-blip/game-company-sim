@@ -71,7 +71,7 @@ function eventCalendarScreen(state, mode = 'version') {
       '<p class="mu">Create an update in Overview to add events.</p>') +
     (!readOnly && !canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
        esc(gate.error) + '</p>' : '') +
-     (!readOnly && !advisor.hired ? '<p class="mu">Hire an advisor to arrange events for you.</p>' : '') +
+     (!readOnly && !advisor.hired ? '<p class="mu">Advisor scheduling available.</p>' : '') +
     (readOnly ? '' : '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
     (activeRows.length ? activeRows.map(row => '<option value="' + row.update.id + '"' +
       (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
@@ -105,7 +105,7 @@ function eventCalendarScreen(state, mode = 'version') {
         '<small class="mu">' + (info.start ? 'Scheduled week ' + info.start :
           (eventSchedulingPermission(state,row.plan).ok ? 'Unscheduled · drag into calendar' :
              'Unscheduled · release date required')) + (row.plan.status === 'published' ? ' · Published' : '') + '</small></div>';
-    }).join('') + '</div>' : '<p class="mu">Create an event to add it to the calendar.</p>') +
+    }).join('') + '</div>' : '<p class="mu">No events yet.</p>') +
     '</div>') + '</section>';
 }
 function report(result, success) {
