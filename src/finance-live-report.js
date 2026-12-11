@@ -179,35 +179,12 @@ function bannerSalesTable(rows, maxBanner, status) {
       '<td>' + fmt(row.today) + '</td><td class="finance-banner-total">' +
       fmt(row.revenue) + '</td></tr>').join('') + '</tbody></table></div>';
 }
-function financeLiveReport(state) {
-  const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
-    state.ui.financeRevenueView : 'day';
-  const series = financeRevenueSeries(state, period), banners = financeBannerSales(state);
-  const latest = series.latest?.value, peak = series.peak;
+function financeBannerSalesSection(state) {
+  const banners = financeBannerSales(state);
   const status = { active: 'Active', scheduled: 'Scheduled', ended: 'Ended',
     invalid: 'Unavailable', archived: 'Archived' };
   const maxBanner = Math.max(1, ...banners.rows.map(row => row.revenue));
-  return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
-    '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
-    '<p class="mu">Track recorded game sales over time. Updates as the game progresses.</p></div>' +
-    '<div class="finance-period-controls" role="group" aria-label="Revenue chart period">' +
-    VIEWS.map(([id, name]) => '<button type="button" class="bt ' +
-      (period === id ? 'on' : '') + '" aria-pressed="' + (period === id) +
-      '" onclick="setFinanceRevenueView(\'' + id + '\')">' + name + '</button>').join('') +
-    '</div></div>' +
-    '<div class="finance-live-kpis">' +
-    '<div><small>Latest ' + esc(period) + '</small><strong>' +
-    (latest == null ? '—' : fmt(latest)) + '</strong></div>' +
-    '<div><small>Visible-period revenue</small><strong>' + fmt(series.total) + '</strong></div>' +
-    '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
-    '</strong></div></div>' +
-    revenueLineChart(series) +
-    '<p class="finance-chart-note">Gross game revenue from sales and paid banner purchases. ' +
-    'Savings interest, refunds and operating costs are excluded. ' +
-    'Manual updates published after daily sales affect the next simulated day, not earlier transactions.' +
-    (series.hasPartial ? ' Earlier daily details are not available for every period; partial history is marked in point tooltips.' : '') +
-    '</p></section>' +
-    '<section class="c workspace-panel finance-banner-sales" id="finance-banner-sales">' +
+  return '<section class="c workspace-panel finance-banner-sales" id="finance-banner-sales">' +
     '<div class="workspace-header"><div><h3>Sales by banner</h3>' +
     '<p class="mu">Lifetime paid pull purchases attributed to each banner, including ended banners.</p></div>' +
     '<span class="research-status">' + banners.rows.length + ' banners tracked</span></div>' +
@@ -227,4 +204,31 @@ function financeLiveReport(state) {
     (banners.recordedSince != null ? ' Recorded from in-game day ' + (banners.recordedSince + 1) + '.' : '') +
     '</p></section>';
 }
-export { VIEWS, financeBannerSales, revenueLineChart, financeLiveReport, toggleFinanceBannerList };
+function financeLiveReport(state) {
+  const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
+    state.ui.financeRevenueView : 'day';
+  const series = financeRevenueSeries(state, period);
+  const latest = series.latest?.value, peak = series.peak;
+  return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
+    '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
+    '<p class="mu">Track recorded game sales over time. Updates as the game progresses.</p></div>' +
+    '<div class="finance-period-controls" role="group" aria-label="Revenue chart period">' +
+    VIEWS.map(([id, name]) => '<button type="button" class="bt ' +
+      (period === id ? 'on' : '') + '" aria-pressed="' + (period === id) +
+      '" onclick="setFinanceRevenueView(\'' + id + '\')">' + name + '</button>').join('') +
+    '</div></div>' +
+    '<div class="finance-live-kpis">' +
+    '<div><small>Latest ' + esc(period) + '</small><strong>' +
+    (latest == null ? '—' : fmt(latest)) + '</strong></div>' +
+    '<div><small>Visible-period revenue</small><strong>' + fmt(series.total) + '</strong></div>' +
+    '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
+    '</strong></div></div>' +
+    revenueLineChart(series) +
+    '<p class="finance-chart-note">Gross game revenue from sales and paid banner purchases. ' +
+    'Savings interest, refunds and operating costs are excluded. ' +
+    'Manual updates published after daily sales affect the next simulated day, not earlier transactions.' +
+    (series.hasPartial ? ' Earlier daily details are not available for every period; partial history is marked in point tooltips.' : '') +
+    '</p></section>';
+
+}
+export { VIEWS, financeBannerSales, financeBannerSalesSection, revenueLineChart, financeLiveReport, toggleFinanceBannerList };
