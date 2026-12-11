@@ -4,6 +4,7 @@ import { runtime } from '../src/state.js';
 import { MON } from '../src/config.js';
 import { live } from '../src/simulation.js';
 import { liveOperationsPressure } from '../src/live-operations-balance.js';
+import { dailySalesDemand } from '../src/sales-variation.js';
 import { load } from '../src/storage.js';
 import { setPlayerEconomyPolicy } from '../src/player-economy.js';
 import { selectDevelopmentTab } from '../src/navigation.js';
@@ -19,7 +20,7 @@ test('actual currency purchases enter studio cash once alongside one baseline pa
   const { state } = gameFixture(t); lineup(state);
   const before = state.cash;
   const base = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125) *
-    liveOperationsPressure(state).baseRevenueMultiplier;
+    liveOperationsPressure(state).baseRevenueMultiplier * dailySalesDemand(state);
   live();
   const report = state.playerEconomy.lastReport;
   assert.ok(report.revenue > 0);
