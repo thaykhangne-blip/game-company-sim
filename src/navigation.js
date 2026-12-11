@@ -1,7 +1,6 @@
 import { runtime } from './state.js';
-import { activePixelHqRoom, isPixelHqRoomPreview, setPixelHqRoomTab, closePixelHqRoom } from './pixel-hq-ui.js';
 
-const TOP_TABS = ['home', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
@@ -51,9 +50,9 @@ function hasPendingDesign(state = runtime.S) {
 }
 
 function route(key, state = runtime.S) {
-  // Home is a physical studio hub; older saves that last visited Home now
-  // resume the room map without changing unrelated workspace tabs.
-  if (key === 'home') return { tab: 'home' };
+  // Home is temporarily retired. Redirect legacy Home destinations to the
+  // active gameplay workspace without changing the rest of the saved UI state.
+  if (key === 'home') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'live') return { tab: 'live' };
   if (key === 'rnd') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'ros') return runtime.S?.ph === 3 ?
@@ -72,9 +71,6 @@ function route(key, state = runtime.S) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  // A department is being rendered inside Home's dialog. Return existing
-  // subtab choices without replacing the saved Home destination.
-  if (targetRuntime === runtime && isPixelHqRoomPreview()) return state?.ui || {};
   if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
@@ -123,16 +119,6 @@ function setNavigationRenderer(renderer) {
 function selectTab(key) {
   const ui = normalizeNavigation();
   const destination = route(key);
-  // Department links and subtabs operate within the HQ dialog; they never
-  // navigate away from Home or overwrite the saved top-level destination.
-  if (runtime.tab === 'home' && activePixelHqRoom() && destination.tab !== 'home' &&
-      setPixelHqRoomTab(destination.tab)) {
-    if (destination.devTab) ui.devTab = destination.devTab;
-    if (destination.liveTab) ui.liveTab = destination.liveTab;
-    renderNavigation();
-    return;
-  }
-  if (activePixelHqRoom()) closePixelHqRoom(false);
   ui.tab = destination.tab;
   if (destination.devTab) ui.devTab = destination.devTab;
   if (destination.liveTab) ui.liveTab = destination.liveTab;
