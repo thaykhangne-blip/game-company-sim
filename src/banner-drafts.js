@@ -30,6 +30,9 @@ function validatedDraft(state, input) {
   if (!Array.isArray(pool) || !pool.length || pool.length > 100 ||
       pool.some(id => !positive(id)) || new Set(pool).size !== pool.length ||
       (!type.multiMember && pool.length !== 1)) return draftError('Choose an eligible roster pool without duplicates.');
+  if(type.id==='weapon' && (pool.length!==1 || !(state.items||[]).some(item=>
+    item.id===pool[0] && item.done && item.t==='5w' && item.weaponTier==='limited')))
+    return draftError('A Weapon banner requires one finished Limited 5-star weapon.');
   if(type.id==='limited'&&!limitedLineupValid(state,pool))
     return draftError('A limited banner needs one Limited/Special 5-star and exactly three distinct 4-star characters.');
   if (pool.some(id => {

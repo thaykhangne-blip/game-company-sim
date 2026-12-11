@@ -197,6 +197,10 @@ function saveBanner(state, input, editId) {
   if (!Array.isArray(pool) || !pool.length || pool.some(id => !positiveInteger(id)) || new Set(pool).size !== pool.length) {
     return saveError('Choose at least one finished roster member without duplicate selections.');
   }
+  if (kind==='weapon' && !existing && (pool.length!==1 || !itemsOf(state).some(item=>
+    item.id===pool[0] && isFinished(item) && item.t[1]==='w' &&
+    item.r===5 && item.weaponTier==='limited')))
+    return saveError('Feature one finished Limited 5-star weapon. Standard and 4-star weapons cannot headline a Weapon banner.');
   if (kind==='limited' && !limitedLineupValid(state,pool,{legacy:!!existing && pool.length===1 && poolIds(existing).length===1}))
     return saveError('Choose one Limited or Special 5-star character and exactly three distinct 4-star characters. Standard 5-stars cannot headline a limited banner.');
   if (!type.multiMember && pool.length !== 1) {

@@ -8,7 +8,7 @@ import {bannerTimeline} from '../src/banner-calendar.js';
 const fixture = () => ({
   ph:2,d:14,lw:6,cash:100000,bid:0,bans:[],ui:{},
   items:[{id:1,t:'5c',r:5,done:1,n:'Aster',bannerTier:'limited'},
-    {id:2,t:'5w',r:5,done:1,n:'Sword'},
+    {id:2,t:'5w',r:5,done:1,n:'Sword',weaponTier:'limited'},
     {id:3,t:'4c',r:4,done:1,n:'One'},
     {id:4,t:'4c',r:4,done:1,n:'Two'},
     {id:5,t:'4c',r:4,done:1,n:'Three'},
@@ -92,4 +92,13 @@ test('Drafts survive serialization, are scoped to post-production, and can be di
   assert.equal(removeBannerDraft(loaded,created.draft.id).ok,true);
   assert.equal(bannerDrafts(loaded).length,0);
   assert.equal(loaded.cash,100000);
+});
+
+test('Weapon drafts cannot feature Standard 5-star or any 4-star weapon',()=>{
+  const state=fixture();
+  state.items.push({id:20,t:'5w',r:5,done:1,n:'Standard Weapon',weaponTier:'standard'},
+    {id:21,t:'4w',r:4,done:1,n:'Four Star',weaponTier:'limited'});
+  assert.equal(createBannerDraft(state,{kind:'weapon',name:'Wrong',pool:[20],w:3}).ok,false);
+  assert.equal(createBannerDraft(state,{kind:'weapon',name:'Wrong',pool:[21],w:3}).ok,false);
+  assert.equal(createBannerDraft(state,{kind:'weapon',name:'Correct',pool:[2],w:3}).ok,true);
 });
