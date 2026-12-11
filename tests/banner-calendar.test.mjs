@@ -78,6 +78,8 @@ test('second Limited lane stays visible and accepts slot-specific placement even
   assert.equal(limited[1].entries.length,0);
   const html=bannerCalendarScreen(state);
   assert.match(html,/data-banner-lane="limited" data-banner-slot="1"/);
+  assert.match(html,/data-banner-lane="weapon" data-banner-slot="1"/);
+  assert.match(html,/placeBannerDraft\('weapon',\d+,null,1\)/);
   assert.match(html,/placeBannerDraft\('limited',\d+,null,1\)/);
   assert.match(html,/dropBannerDraft\(event,'limited',\d+,1\)/);
 });
@@ -92,14 +94,15 @@ test('six columns show current and future only; finished banners move to history
   assert.equal(view.currentWeek, 15);
   assert.deepEqual(view.history.map(item => item.banner.id), [1]);
   assert.deepEqual(view.current.map(item => item.banner.id), [2, 3, 4, 5, 6]);
-  assert.deepEqual(view.rows.map(row => row.type.id), ['standard', 'limited', 'limited', 'weapon', 'beginner']);
+  assert.deepEqual(view.rows.map(row => row.type.id), ['standard', 'limited', 'limited', 'weapon', 'weapon', 'beginner']);
   assert.deepEqual(view.rows[0].entries.map(item => [item.banner.id, item.startColumn, item.span, item.continuesBefore, item.continuesAfter]),
     [[2, 2, 6, true, true]]);
   assert.deepEqual(view.rows[1].entries.map(item => [item.banner.id, item.startColumn, item.span]),
     [[3, 2, 3]]);
   assert.deepEqual(view.rows[3].entries.map(item => [item.banner.id, item.startColumn, item.span]),
     [[4, 3, 3], [5, 6, 2]]);
-  assert.equal(view.rows[4].entries.length, 0, 'far future banners appear on subsequent pages');
+  assert.equal(view.rows[4].entries.length,0,'second weapon row remains available');
+  assert.equal(view.rows[5].entries.length, 0, 'far future banners appear on subsequent pages');
   assert.equal(view.hasPrevious, false);
   assert.equal(view.hasNext, true);
   assert.equal(view.nextScheduledWeek, 40);
@@ -116,7 +119,7 @@ test('backward navigation stops at the current week and future weeks remain reac
   assert.equal(later.hasPrevious, true);
   assert.equal(later.nextScheduledWeek, 40);
   const future = bannerTimeline(state, 40);
-  assert.deepEqual(future.rows[4].entries.map(entry => [entry.banner.id, entry.startColumn, entry.span]),
+  assert.deepEqual(future.rows[5].entries.map(entry => [entry.banner.id, entry.startColumn, entry.span]),
     [[6, 2, 3]]);
   assert.equal(future.history.length, 1);
   state.d = 50 * 7;
@@ -135,7 +138,7 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   const timeline = html.slice(0, html.indexOf('<details class="c banner-history"'));
   assert.match(timeline, /WEEK 15/);
   assert.match(timeline, /WEEK 20/);
-  assert.equal((timeline.match(/class="banner-timeline-lane /g) || []).length, 4);
+  assert.equal((timeline.match(/class="banner-timeline-lane /g) || []).length, 6);
   assert.match(timeline, /data-banner-timeline-id="2"/);
   assert.match(timeline, /data-banner-timeline-id="4"/);
   assert.match(timeline, /style="grid-column:3 \/ span 3"/);
@@ -198,7 +201,7 @@ test('an empty live schedule keeps four labeled lanes and expandable history', t
   const { state } = gameFixture(t, 3);
   state.bans = [];
   const html = bannerCalendarScreen(state);
-  assert.equal((html.match(/class="banner-timeline-lane /g) || []).length, 4);
+  assert.equal((html.match(/class="banner-timeline-lane /g) || []).length, 6);
   assert.match(html, /No banners are currently running or scheduled/);
   assert.match(html, /No banners have ended yet/);
   assert.match(html, /Past banner history/);
@@ -243,4 +246,23 @@ test('future banner calendar cards expose direct Edit and Remove when planning i
   assert.match(card, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
   assert.match(card, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
   assert.doesNotMatch(card, /id="banner-current-details"/);
+});
+
+test('two simultaneous weapon banners render in independent optional rows',t=>{
+  const {state}=gameFixture(t,2);
+  state.lw=16;
+  state.items=[
+    {id:21,t:'5w',r:5,done:1,n:'First blade'},
+    {id:22,t:'5w',r:5,done:1,n:'Second blade'}
+  ];
+  state.bans=[
+    {id:41,kind:'weapon',name:'First weapon',pool:[21],item:21,s:16,w:3,rate:.8,slot:0},
+    {id:42,kind:'weapon',name:'Second weapon',pool:[22],item:22,s:16,w:3,rate:.8,slot:1}
+  ];
+  const rows=bannerTimeline(state,16).rows.filter(row=>row.type.id==='weapon');
+  assert.deepEqual(rows.map(row=>row.entries.map(entry=>entry.banner.id)),[[41],[42]]);
+  const html=bannerCalendarScreen(state);
+  assert.match(html,/data-banner-lane="weapon" data-banner-slot="0"/);
+  assert.match(html,/data-banner-lane="weapon" data-banner-slot="1"/);
+  assert.match(html,/dropBannerDraft\(event,'weapon',\d+,1\)/);
 });
