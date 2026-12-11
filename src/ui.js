@@ -19,7 +19,7 @@ import { DEVELOPMENT_TABS, normalizeNavigation, setNavigationRenderer, selectTab
 import { pendingDecision } from './pending-decision.js';
 import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
-import { trainingScreen } from './training-ui.js';
+import { trainingScreen, researchScreen } from './training-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
@@ -319,7 +319,7 @@ function rosterCtl(kind = null) {
     '<div class="workspace-notice"><b>Plan an update first</b><p>Create an update in Overview first.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
     ' required</b><p>Unlock roster expansion in Research for ' + (research?.cost || 20) +
-    ' research points.</p><button class="bt" onclick="selectTrainingTab(\'research\')">Open HR Research</button></div>' : '';
+    ' research points.</p><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></div>' : '';
   return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&
       (kind == null || kind === (type.endsWith('w') ? 'weapon' : 'character')));
@@ -813,7 +813,7 @@ function liveRosterScreen() {
 }
 
 function developmentScreen() {
-  if (runtime.S.ph === 3) return '<header class="workspace-header"><div><h2>Development archive</h2>' +
+  if (runtime.S.ph === 3) return '<header class="workspace-header"><div><h2>Launch-a-Game archive</h2>' +
     '<p class="mu">View the original game design. All live production now takes place in Live Operations.</p></div>' +
     '<span class="workspace-phase">Read-only</span></header>' + developmentArchive();
   const { devTab } = normalizeNavigation();
@@ -831,11 +831,12 @@ function developmentScreen() {
   else if (devTab === 'qa') content = developmentQA();
   else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
-  return '<header class="workspace-header"><div><h2>Development ' + '' + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
+  return '<header class="workspace-header"><div><h2>Launch-a-Game</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
 dev:developmentScreen,
 live:liveScreen,
+research:researchScreen,
   ros() {
     if (runtime.S.ph < 1) return frameworkCard() +
       '<section class="c"><h3>🔒 Roster is locked</h3>' +
@@ -865,7 +866,7 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+const TABS={rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
@@ -1007,24 +1008,38 @@ function R() {
       video.type==='livestream' && video.planId===plan.id));
   const liveActionSummary = Object.entries(liveAttention)
     .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
+  const devAlert = devPending || launchWarning || bannerWarning ||
+    Object.values(launchAttention).some(Boolean);
+  const liveAlert = livePending || !!liveActionSummary;
+  const devTitle = [
+    devPending ? devPending + ' design approval(s) required' : '',
+    launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
+    bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+    launchAttention.overview, launchAttention.qa, launchAttention.events
+  ].filter(Boolean).join(' · ');
+  const liveTitle = liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '');
+  const rndActive = ['dev', 'live', 'research'].includes(runtime.tab);
+  const rndEntry = (key, label, alert = 0, title = '') =>
+    '<button type="button" class="rnd-nav-item' + (runtime.tab === key ? ' is-active' : '') +
+    '" onclick="selectTab(\\'' + key + '\\')" ' +
+    (runtime.tab === key ? 'aria-current="page" ' : '') +
+    (title ? 'title="' + esc(title) + '" ' : '') + '>' +
+    label + pendingMark(alert) + '</button>';
   navigation.innerHTML = Object.keys(TABS).map(key => {
-    const alert = key === 'dev' ? devPending || launchWarning || bannerWarning || Object.values(launchAttention).some(Boolean) :
-      key === 'live' ? livePending || !!liveActionSummary :
-      key === 'social' ? watchAttention : 0;
-    const title = key === 'dev' ? [
-      devPending ? devPending + ' design approval(s) required' : '',
-      launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-      bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
-      launchAttention.overview,
-      launchAttention.qa,
-      launchAttention.events
-    ].filter(Boolean).join(' · ') : key === 'live' ?
-      liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '') : '';
+    if (key === 'rnd') return '<details class="rnd-nav-dropdown' + (rndActive ? ' is-current' : '') +
+      '" data-rnd-nav' + (rndActive ? ' open' : '') + '><summary class="bt rnd-nav-toggle' +
+      (rndActive ? ' on' : '') + '" aria-label="R&D Lab, expand workspaces">' +
+      TABS.rnd + pendingMark(devAlert || liveAlert) +
+      '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
+      '<div class="rnd-nav-list" role="group" aria-label="R&D Lab workspaces">' +
+      rndEntry('dev','🚀 Launch-a-Game',devAlert,devTitle) +
+      rndEntry('live','🎮 Live Operations',liveAlert,liveTitle) +
+      rndEntry('research','🔬 Research') + '</div></details>';
+    const alert = key === 'social' ? watchAttention : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
-      (title ? 'aria-label="' + esc((key === 'live' ? 'Live Operations' : 'Development') +
-        ': ' + title) + '" title="' + esc(title) + '" ' : '') +
-      'onclick="selectTab(\'' + key + '\')">' + TABS[key] + pendingMark(alert) + '</button>';
+      'onclick="selectTab(\\'' + key + '\\')">' + TABS[key] +
+      pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if (socialScroll) {
