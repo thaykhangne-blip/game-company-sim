@@ -54,6 +54,7 @@ test('research portfolio exposes branch choices, future effects and a read-only 
     assert.match(html,new RegExp(name));
   }
   assert.equal((html.match(/data-research-topic=/g)||[]).length,RESEARCH.length);
+  assert.doesNotMatch(html, /research-lab-recommendation|NEXT RESEARCH PATH|AVAILABLE NOW|Remaining path total/);
   assert.deepEqual(state,before,'research preview must not touch save state');
   selectTab('research');
   assert.equal(setResearchFocus('roster'),true);
