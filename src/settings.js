@@ -42,7 +42,7 @@ function settingsScreen() {
     ['pauseOnHidden', 'Pause when the page is hidden', 'Pause the simulation when you switch away from the game. It resumes at your selected speed when you return.'],
     ['reducedMotion', 'Reduce motion', 'Limit progress animations and interface transitions. Your device’s reduced motion preference is also respected.']
   ];
-  return '<header class="workspace-header"><div><h2>⚙ Settings</h2><p class="mu">Game preferences, saves and backups.</p></div></header>' +
+  return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<div class="workspace-grid"><section class="c workspace-panel"><h3>Preferences</h3><div class="settings-options">' +
     controls.map(([key, label, description]) => '<div class="settings-row"><label class="settings-toggle" for="setting-' + key + '">' +
@@ -68,7 +68,7 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<p class="mu">Progress is saved in IndexedDB on supported browsers, with a recovery backup. Export JSON backups for safekeeping. Existing browser saves migrate automatically.</p>' +
+    '<p class="mu">Autosaves stay in your browser. Export a backup for safekeeping.</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
@@ -80,13 +80,13 @@ function settingsScreen() {
       (hasStoredBackup() ? '<button class="bt" onclick="restoreStoredBackup()">Restore previous autosave</button>' : '') +
       (recoveryStatus() === 'backup' ?
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
-      '</div><p class="mu">Keep a copy of the original saved data before restoring or resetting. Recovery actions never erase the original without an explicit choice.</p>' : '') +
+      '</div><p class="mu">Keep a backup before restoring or resetting.</p>' : '') +
     '<label for="settings-save">Backup text</label><textarea id="settings-save" rows="8" spellcheck="false" autocomplete="off" ' +
     'placeholder="Export a backup, or paste save data here to import." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
     '<div class="settings-actions workspace-actions"><button class="bt" onclick="importSave()">Import backup</button></div>' +
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
-    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset removes your game, roster, production progress, research, reviews and release history. Your preferences are kept. Export a backup first if you want to keep this game.</p>' +
+    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset removes game progress, but keeps preferences. Export a backup first.</p>' +
     '<button class="bt" onclick="confirmResetGame()">Reset game…</button></section>';
 }
 
@@ -262,7 +262,7 @@ function importSave() {
 }
 
 function confirmResetGame() {
-  modal('Reset this game?', '<p>This will remove the current game and all planned and completed roster members, production progress, banners, research points, unlocked research, social posts, reviews and release history.</p>' +
+  modal('Reset this game?', '<p>This permanently removes the game and all progress.</p>' +
     '<p>Your preferences will be kept. This cannot be undone without an exported backup.</p>', [
     ['Cancel', () => {}],
     ['Reset game', () => {
