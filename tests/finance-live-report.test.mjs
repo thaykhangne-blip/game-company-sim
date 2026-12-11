@@ -119,8 +119,8 @@ test('banner lifetime sales include active, ended and archived banners, not oper
   assert.match(html, /data-finance-banner-id="1"/);
   assert.match(html, /Past &amp; Proud/);
   assert.match(html, /data-finance-banner-id="4"/);
-  assert.match(html, /Lifetime paid pull purchases/);
-  assert.match(html, /already included in total game revenue/);
+  assert.match(html, /Lifetime banner sales/);
+  assert.match(html, /Included in total revenue/);
   assert.equal(JSON.stringify(state), before, 'rendering banners cannot change funds or earnings');
   state.d++;
   assert.equal(financeBannerSales(state).today, 0, 'yesterday’s sales do not count as today’s');
