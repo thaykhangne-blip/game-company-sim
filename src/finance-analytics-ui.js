@@ -23,7 +23,7 @@ function versionComparison(state) {
   const max=Math.max(1,...latest.map(row=>row.perDay||0));
   return '<section class="c workspace-panel finance-analytics-section" id="analytics-versions">'+
     '<div class="workspace-header"><div><h3>Release-to-release performance</h3>'+
-    '<p class="mu">Compare players, satisfaction, and sales across updates. Sales are before costs.</p></div>'+
+    '<p class="mu"></p></div>'+
     '<span class="research-status">'+list.length+' release periods tracked</span></div>'+
     (latest.length?'<div class="finance-table-scroll"><table class="finance-table analytics-version-table">'+
       '<thead><tr><th>Version / period</th><th>Audience</th><th>Daily survival</th>'+
@@ -46,7 +46,7 @@ function versionComparison(state) {
     'Results reflect the days recorded for each update. '+
     (list.some(row=>row.partial)?'Older days may be missing. ':'')+
     (list.length>12?'Showing the latest 12 tracked periods. ':'')+
-    'Character-only releases are included in the current period.</p></section>';
+    '</p></section>';
 }
 function funnelRow(label,value,total,hint) {
   return '<div class="analytics-funnel-row"><div class="analytics-funnel-head"><b>'+esc(label)+
@@ -86,7 +86,7 @@ function playerFunnel(state) {
       'fractional pull-equivalents; ticket pulls are included. Purchases are counted at the time of payment, '+
       'while resource-funded pulls are counted at redemption. '+
       (remaining>Math.max(1,total*.01)?'Older or incomplete funding reports may leave '+count(remaining)+' unclassified pulls. ':'')+
-      'These figures are not separate revenue entries.</p></div></div>':
+      'Not additional revenue.</p></div></div>':
       '<p class="mu">No player spending recorded for this update yet.</p>')+
     '</section>';
 }
@@ -130,14 +130,14 @@ function performanceSignals(state) {
     description:drivers.advice+' Compare more published versions as tracked days accumulate.'});
   return '<section class="c workspace-panel finance-analytics-section" id="analytics-drivers">'+
     '<div class="workspace-header"><div><h3>What is driving the trend?</h3>'+
-    '<p class="mu">These are game estimates, not real player data.</p></div></div>'+
+    '<p class="mu"></p></div></div>'+
     '<div class="analytics-signal-list">'+signals.slice(0,5).map(signal=>
       '<article><b>'+esc(signal.heading)+'</b><p>'+esc(signal.description)+'</p></article>').join('')+'</div></section>';
 }
 function financeAnalytics(state) {
   return '<div class="finance-analytics" id="finance-analytics">'+
     '<div class="finance-analytics-intro"><h3>Advanced Live Analytics</h3>'+
-    '<p>Understand version performance, audience survival, monetization, and banner contribution — with transparent model-based estimates.</p></div>'+
+    '<p>Versions, players, and sales.</p></div>'+
     versionComparison(state)+playerFunnel(state)+financeBannerSalesSection(state)+performanceSignals(state)+'</div>';
 }
 export {financeAnalytics,versionComparison,playerFunnel,performanceSignals};
