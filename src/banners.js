@@ -145,6 +145,20 @@ function intervalEnd(state, banner) {
 function limitedBannerOwner(banner) {
   return banner?.releasePlanId || banner?.planningPlanId || null;
 }
+// One new featured 5-star (character or weapon) per version. Unscheduled
+// drafts reserve the same slot as scheduled banners, regardless of start week.
+// An existing banner or the draft being edited may retain its own selection.
+function featuredReservedInVersion(state, kind, itemId, { bannerId = null, draftId = null } = {}) {
+  if (!['limited','weapon'].includes(kind) || !positiveInteger(itemId)) return false;
+  const planId = state?.ph === 2 ? 0 :
+    state?.ph === 3 ? pendingReleasePlan(state)?.id : null;
+  if (planId == null) return false;
+  return bannersOf(state).some(banner => banner?.id !== bannerId &&
+    kindOf(state,banner) === kind && limitedBannerOwner(banner) === (planId || null) &&
+    poolIds(banner)[0] === itemId) ||
+    (state.ui?.bannerDrafts || []).some(draft => draft?.id !== draftId &&
+      draft?.planId === planId && draft.kind === kind && draft.pool?.[0] === itemId);
+}
 function bannerScheduleConflicts(state, candidate, existingId, proposed = bannersOf(state)) {
   const kind = kindOf(state, candidate);
   const type = typeOf(kind);
@@ -176,7 +190,7 @@ function highestBannerId(state) {
 
 const saveError = error => ({ ok: false, error, cost: 0 });
 
-function saveBanner(state, input, editId) {
+function saveBanner(state, input, editId, excludeDraftId = null) {
   const planning = bannerPlanningStatus(state);
   if (!planning.editable) return saveError(planning.reason);
   if (!isRecord(input)) return saveError('Choose valid banner settings.');
@@ -213,6 +227,9 @@ function saveBanner(state, input, editId) {
     const item = itemsOf(state).find(item => item?.id === id);
     return !isFinished(item) || !matchesKind(item, type);
   })) return saveError('Every selected member must be finished and match this banner type.');
+  if (featuredReservedInVersion(state, kind, pool[0],
+    { bannerId: existing?.id, draftId: excludeDraftId }))
+    return saveError('This featured 5-star is already assigned to another banner in this version. Choose a different character or weapon.');
   const start = activeStandard && input.s === undefined ? existing.s : input.s;
   if (!positiveInteger(start)) return saveError('Choose a whole-number starting week.');
   if (!activeStandard && start < planning.minWeek) {
@@ -332,7 +349,7 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
   return changed;
 }
 
-export { BANNER_TYPES, limitedLineupValid, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
+export { BANNER_TYPES, limitedLineupValid, featuredReservedInVersion, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
   launchStandardBannerStatus, launchStandardBannerNeedsAttention, launchStandardBannerSummary,
   saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners,
   bannerScheduleConflicts };
