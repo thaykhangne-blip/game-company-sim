@@ -539,7 +539,7 @@ function developmentNav() {
       pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
     return [key, { button, label, reason }];
   }));
-  return '<nav class="subnav grouped-subnav development-subnav" aria-label="Development areas">' +
+  return '<nav class="subnav grouped-subnav development-subnav" aria-label="Launch-a-Game areas">' +
     DEVELOPMENT_NAV_GROUPS.map(([name, ids]) => {
       if (ids.length === 1) return links.get(ids[0]).button;
       const active = ids.includes(ui.devTab);
@@ -767,7 +767,7 @@ function developmentArchive() {
       '</span><b>' + esc(quality) + '</b><small>Original investment: ' + esc(investment) + '</small></div>';
   }).join('');
   return '<section class="c development-archive-banner" role="note"><div>' +
-    '<h3>Development is read-only after launch</h3><p>The original game concept and production decisions are now archived. ' +
+    '<h3>Launch-a-Game is read-only after launch</h3><p>The original game concept and production decisions are now archived. ' +
     'Manage live projects, characters, weapons, improvements, QA, releases and banners from Live Operations.</p></div>' +
     '<button type="button" class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button></section>' +
     '<section class="c"><h3>Original game design</h3><div class="workspace-stats">' +
