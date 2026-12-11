@@ -71,7 +71,7 @@ test('pixel Home contains the code-rendered map, keyboard help, room controls an
   selectTab('home');
   assert.equal(runtime.tab,'home');
   assert.equal(state.ui.tab,'home');
-  assert.match(fields.get('#main').innerHTML,/SẢNH CÔNG TY/);
+  assert.match(homeScreen(),/SẢNH CÔNG TY/);
   assert.equal(mountPixelHome(),false,'mock DOM without Canvas is harmless');
   assert.equal(pixelHqGo('nonexistent'),false);
   unmountPixelHome();
