@@ -26,6 +26,10 @@ function marketSharePanel(state) {
       model.sharePercent.toFixed(2) + '%</strong></div>' +
       '<div><small>Audience rank</small><strong>#' + model.rank + ' of ' + model.rankTotal + '</strong></div>' +
       '<div><small>Competitive pressure</small><strong>' + model.level.toFixed(1) + ' / 8</strong></div></div>' +
+    '<p class="market-footnote">Market maturity: ' + model.yearsLive.toFixed(1) + ' years live. ' +
+    (model.releaseQuality?.impressive ? 'Your recent polished, substantial release is helping defend sales.' :
+      'Rivals get tougher over time; small or rushed updates provide little sales protection.') +
+    ' Base-game spending and paid pulls now respond to this pressure.</p>' +
     (coordinates.length > 1 ? '<div class="market-share-chart"><svg role="img" viewBox="0 0 480 120" ' +
       'aria-label="Market audience share over the last ' + history.length + ' recorded game days">' +
       '<path class="market-share-guide" d="M12 98 H468"/>' +
