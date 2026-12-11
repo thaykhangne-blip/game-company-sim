@@ -54,6 +54,7 @@ test('research portfolio exposes branch choices, future effects and a read-only 
   }
   assert.equal((html.match(/data-research-topic=/g)||[]).length,RESEARCH.length);
   assert.deepEqual(state,before,'research preview must not touch save state');
+  selectTab('research');
   assert.equal(setResearchFocus('roster'),true);
   assert.equal(runtime.S.ui.researchFocus,'roster');
   assert.match(fields.get('#main').innerHTML,/Combat simulation suite/);
