@@ -117,11 +117,26 @@ function recommendResearchNext(state) {
     ...(evidence.weak ? [] : qualityTargets),
     'roster-expansion', 'asset-library', 'endgame-operations'
   ];
+  // Rank three *distinct, immediately eligible* research choices. For a
+  // long-term goal with prerequisites, nominate its first uncompleted step,
+  // never an unreachable technology. No save writes or extra model randomness.
+  const picks = [], seen = new Set();
+  for (const id of [...candidates, ...RESEARCH.map(topic => topic.id)]) {
+    const goal = RESEARCH.find(topic => topic.id === id);
+    if (!goal || unlocked(state, goal.id)) continue;
+    const budget = researchUnlockBudget(state, goal.id, RESEARCH);
+    const nextId = budget.ok ? budget.path[0] : null;
+    const nextTopic = RESEARCH.find(topic => topic.id === nextId);
+    if (!nextTopic || seen.has(nextTopic.id) || unlocked(state, nextTopic.id)) continue;
+    seen.add(nextTopic.id);
+    picks.push({ id: nextTopic.id, name: nextTopic.name });
+    if (picks.length === 3) break;
+  }
   const goal = candidates.map(id => RESEARCH.find(topic => topic.id === id))
     .find(topic => topic && !unlocked(state, topic.id));
   const context = evidence.observations.join('. ') + '. ' + market.text + '.';
   if (!goal) return {
-    complete: true, name: null,
+    complete: true, name: null, picks: [],
     reason: context + ' All ' + RESEARCH.length + ' technologies have already been researched.',
     details: 'No research purchase is available. Invest in content, release polish and operational improvements instead.',
     steps: ['Review the existing upgrades in R&D Lab → Research.', 'Plan content around the current market demand.'],
@@ -155,7 +170,7 @@ function recommendResearchNext(state) {
       ' (' + path.totalCost + ' RP total remaining for the full path).');
   steps.push('Use the unlocked capability when planning the next release; no content is commissioned automatically.');
   return {
-    complete: false, id: next.id, name: next.name, cost: next.cost, goalId: goal.id,
+    complete: false, picks, id: next.id, name: next.name, cost: next.cost, goalId: goal.id,
     goalName: goal.name, market: trend.content, version: release?.version ?? null,
     reason: explanation,
     details: 'Next unlock: ' + next.name + ' · ' + next.cost + ' RP · Balance: ' +
