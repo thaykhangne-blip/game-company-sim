@@ -130,7 +130,7 @@ function researchScreen() {
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
-    '<p class="mu"></p></div>' +
+    '</div>' +
     '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>' +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
     '<div><h3>Technology portfolio</h3><p class="mu">Permanent unlocks.</p></div>' +
@@ -157,7 +157,7 @@ function trainingScreen() {
   const tab = TRAINING_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
   const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() : recruitmentScreen();
   return '<header class="workspace-header"><div><h2>👥 HR</h2>' +
-    '<p class="mu"></p></div></header>' +
+    '</div></header>' +
     '<nav class="subnav training-subnav" aria-label="HR areas">' + TRAINING_TABS.map(([key, label]) =>
       '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
       'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
