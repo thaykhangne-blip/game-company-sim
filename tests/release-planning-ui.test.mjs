@@ -711,3 +711,33 @@ test('invalid release association keeps the unscheduled banner free and intact',
   assert.match(rejected.error,/Include every unreleased roster member/);
   assert.deepEqual(state,before,'failed automatic link must not charge or remove the draft');
 });
+
+test('a finished weapon rerun can run alongside a new limited weapon in the same release',t=>{
+  const {state}=fixture(t);
+  const key=content(state,1,true);
+  state.items=[
+    {id:71,t:'5w',r:5,n:'Returning sword',done:1,weaponTier:'limited'},
+    {id:72,t:'5w',r:5,n:'New spear',done:1,weaponTier:'limited'}
+  ];
+  const release=plan(state,[key]);
+  passQA(state,release);
+  assert.equal(chooseReleaseBanners(release.id,true),true);
+  state.releasePlans.push({id:71,status:'published',bannerIds:[]});
+  state.bans.push({id:81,kind:'weapon',name:'Original sword debut',
+    pool:[71],item:71,s:1,w:2,rate:.8,releasePlanId:71});
+  state.bid=81;
+  const rerun=createBannerDraft(state,{kind:'weapon',name:'Returning sword rerun',pool:[71],w:3,rerun:true});
+  const debut=createBannerDraft(state,{kind:'weapon',name:'New spear debut',pool:[72],w:3,rerun:false});
+  assert.equal(rerun.ok,true,rerun.error);
+  assert.equal(debut.ok,true,debut.error);
+  const week=Math.floor(state.d/7)+3;
+  const first=scheduleBannerDraft(state,rerun.draft.id,week,0);
+  const second=scheduleBannerDraft(state,debut.draft.id,week,1);
+  assert.equal(first.ok,true,first.error);
+  assert.equal(second.ok,true,second.error);
+  assert.equal(first.banner.rerun,true);
+  assert.equal(second.banner.rerun,false);
+  assert.deepEqual([first.banner.slot,second.banner.slot],[0,1]);
+  assert.deepEqual(release.bannerIds,[first.banner.id,second.banner.id]);
+  assert.equal(releaseReadiness(state,release).bannersReady,true);
+});
