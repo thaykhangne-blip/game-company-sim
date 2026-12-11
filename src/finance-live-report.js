@@ -6,46 +6,75 @@ const VIEWS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
 let bannerListExpanded = false;
 let bannerListAnimation = null;
 
-// Animate the existing table's height so its rows remain one continuous ranking.
+// Keep rows visible while collapsing; only hide them after the height animation
+// finishes. Pin the wrapper height before expanding to avoid a one-frame jump.
 function toggleFinanceBannerList() {
   const section = document.getElementById('finance-banner-sales');
-  if (!section) return false;
-  const wrapper = section.querySelector('.finance-banner-table-scroll');
+  const wrapper = section?.querySelector('.finance-banner-table-scroll');
+  const table = section?.querySelector('#finance-banner-sales-table');
+  const control = section?.querySelector('.finance-banner-list-toggle');
+  if (!wrapper || !table || !control) return false;
   if (bannerListAnimation) {
-    bannerListAnimation.cancel();
+    bannerListAnimation.finish();
     bannerListAnimation = null;
   }
-  if (wrapper) {
-    wrapper.style.height = '';
-    wrapper.style.overflow = '';
-  }
-  const before = wrapper?.getBoundingClientRect().height || 0;
-  bannerListExpanded = !bannerListExpanded;
-  for (const row of section.querySelectorAll('.finance-banner-extra')) row.hidden = !bannerListExpanded;
-  const control = section.querySelector('.finance-banner-list-toggle');
-  if (control) {
-    control.setAttribute('aria-expanded', String(bannerListExpanded));
-    control.textContent = bannerListExpanded ? 'Show top 10 only' : control.dataset.collapsedLabel;
-  }
-  const after = wrapper?.getBoundingClientRect().height || 0;
+  const extra = [...section.querySelectorAll('.finance-banner-extra')];
+  const expanding = !bannerListExpanded;
+  const before = wrapper.getBoundingClientRect().height;
+  bannerListExpanded = expanding;
+  control.setAttribute('aria-expanded', String(expanding));
+  control.textContent = expanding ? 'Show top 10 only' : control.dataset.collapsedLabel;
   const reducedMotion = document.documentElement?.getAttribute('data-reduced-motion') === 'true' ||
     (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (wrapper && !reducedMotion && before !== after && typeof wrapper.animate === 'function') {
-    wrapper.style.overflow = 'hidden';
-    const animation = wrapper.animate(
-      [{ height: before + 'px' }, { height: after + 'px' }],
-      { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' }
-    );
-    bannerListAnimation = animation;
-    const cleanup = () => {
-      if (bannerListAnimation !== animation) return;
-      bannerListAnimation = null;
-      wrapper.style.height = '';
-      wrapper.style.overflow = '';
-    };
-    animation.onfinish = cleanup;
-    animation.oncancel = cleanup;
+  // Collapse must keep the extra rows rendered until the wrapper has finished
+  // shrinking; expanding first reveals rows inside a height-pinned wrapper.
+  if (!expanding && !reducedMotion && typeof wrapper.animate === 'function') {
+    const expandedHeight = wrapper.getBoundingClientRect().height;
+    for (const row of extra) row.hidden = true;
+    const collapsedHeight = table.getBoundingClientRect().height + 2;
+    for (const row of extra) row.hidden = false;
+    if (Math.abs(expandedHeight - collapsedHeight) > 1) {
+      wrapper.style.height = expandedHeight + 'px';
+      wrapper.style.overflow = 'hidden';
+      const animation = wrapper.animate(
+        [{height:expandedHeight + 'px'}, {height:collapsedHeight + 'px'}],
+        {duration:320, easing:'cubic-bezier(.22, 1, .36, 1)', fill:'forwards'}
+      );
+      bannerListAnimation = animation;
+      const finish = () => {
+        if (bannerListAnimation !== animation) return;
+        for (const row of extra) row.hidden = true;
+        animation.cancel();
+        bannerListAnimation = null;
+        wrapper.style.height = '';
+        wrapper.style.overflow = '';
+      };
+      animation.onfinish = finish;
+      return true;
+    }
   }
+  // Expansion and reduced-motion use the same state without forcing a rerender.
+  wrapper.style.height = before + 'px';
+  wrapper.style.overflow = 'hidden';
+  for (const row of extra) row.hidden = !expanding;
+  const after = table.getBoundingClientRect().height + 2;
+  if (reducedMotion || typeof wrapper.animate !== 'function' || Math.abs(before - after) <= 1) {
+    wrapper.style.height = '';
+    wrapper.style.overflow = '';
+    return true;
+  }
+  const animation = wrapper.animate(
+    [{height:before + 'px'}, {height:after + 'px'}],
+    {duration:320, easing:'cubic-bezier(.22, 1, .36, 1)', fill:'forwards'}
+  );
+  bannerListAnimation = animation;
+  animation.onfinish = () => {
+    if (bannerListAnimation !== animation) return;
+    animation.cancel();
+    bannerListAnimation = null;
+    wrapper.style.height = '';
+    wrapper.style.overflow = '';
+  };
   return true;
 }
 
@@ -166,6 +195,7 @@ function revenueLineChart(series) {
 }
 function bannerSalesTable(rows, maxBanner, status) {
   return '<div class="finance-table-scroll finance-banner-table-scroll"><table id="finance-banner-sales-table" class="finance-table finance-banner-table">' +
+    '<colgroup><col class="banner-col-name"><col class="banner-col-status"><col class="banner-col-today"><col class="banner-col-total"></colgroup>' +
     '<thead><tr><th>Banner</th><th>Status</th><th>Today</th><th>Total sales</th></tr></thead><tbody>' +
     rows.map((row, index) => '<tr data-finance-banner-id="' + row.id + '"' +
       (index >= 10 ? ' class="finance-banner-extra"' + (bannerListExpanded ? '' : ' hidden') : '') +
