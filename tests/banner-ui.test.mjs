@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
 import { bannerScreen, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
-import { saveBanner } from '../src/banners.js';
+import { saveBanner, bannerPlanningStatus, featuredReservedInVersion } from '../src/banners.js';
+import { createBannerDraft, scheduleBannerDraft } from '../src/banner-drafts.js';
 import { normalizeNavigation, selectTab } from '../src/navigation.js';
 import { R, V, TABS, mc, mclose } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
@@ -569,4 +570,42 @@ test('Weapon banner selector excludes 4-star and Standard 5-star weapons',t=>{
   assert.doesNotMatch(html,/Four-star Sword/);
   assert.doesNotMatch(html,/Standard Sword/);
   assert.match(html,/Featured 5★ · Limited weapon/);
+});
+
+test('a live version reserves its featured 5-star across scheduled banners and unscheduled drafts', t => {
+  const { state, fields } = fixture(t,3);
+  state.items.push({id:40,t:'5c',r:5,done:1,n:'New Limited Hero',bannerTier:'limited'},
+    {id:41,t:'5w',r:5,done:1,n:'New Limited Weapon',weaponTier:'limited'});
+  const plan=enablePostQABanners(state);
+  const week=bannerPlanningStatus(state).minWeek;
+  const character=createBannerDraft(state,{kind:'limited',name:'Hero first',pool:[40,10,11,12],w:3});
+  const weapon=createBannerDraft(state,{kind:'weapon',name:'Weapon first',pool:[41],w:3});
+  assert.equal(character.ok,true,character.error);
+  assert.equal(weapon.ok,true,weapon.error);
+  assert.equal(featuredReservedInVersion(state,'limited',40),true);
+  assert.equal(featuredReservedInVersion(state,'weapon',41),true);
+  assert.equal(openBannerDraftEditor('limited'),true);
+  assert.doesNotMatch(fields.get('#md').innerHTML,/New Limited Hero/,'second draft selector must exclude reserved character');
+  assert.equal(openBannerDraftEditor('weapon'),true);
+  assert.doesNotMatch(fields.get('#md').innerHTML,/New Limited Weapon/,'second draft selector must exclude reserved weapon');
+  assert.equal(scheduleBannerDraft(state,character.draft.id,week,0).ok,true);
+  assert.equal(scheduleBannerDraft(state,weapon.draft.id,week).ok,true);
+  assert.equal(createBannerDraft(state,{kind:'limited',name:'Hero second row',pool:[40,10,11,12],w:3}).ok,false);
+  assert.equal(createBannerDraft(state,{kind:'weapon',name:'Weapon next week',pool:[41],w:3}).ok,false);
+  assert.equal(saveBanner(state,{kind:'limited',name:'Direct duplicate',pool:[40,10,11,12],s:week+6,w:3,slot:1}).ok,false);
+  assert.equal(saveBanner(state,{kind:'weapon',name:'Direct weapon duplicate',pool:[41],s:week+6,w:3}).ok,false);
+  assert.equal(state.bans.length,2);
+  assert.equal(state.bans[0].planningPlanId,plan.id);
+  assert.equal(state.bans[1].planningPlanId,plan.id);
+});
+
+test('a new version can select a previously featured character or weapon for a legitimate rerun', t => {
+  const {state}=fixture(t,3);
+  const plan=enablePostQABanners(state);
+  state.bans.push({id:50,kind:'limited',item:1,pool:[1,10,11,12],s:4,w:3,
+    releasePlanId:plan.id+100});
+  state.bans.push({id:51,kind:'weapon',item:2,pool:[2],s:4,w:3,
+    releasePlanId:plan.id+100});
+  assert.equal(featuredReservedInVersion(state,'limited',1),false);
+  assert.equal(featuredReservedInVersion(state,'weapon',2),false);
 });

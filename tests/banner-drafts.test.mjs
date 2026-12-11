@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C } from '../src/config.js';
-import { bannerDrafts, createBannerDraft, scheduleBannerDraft, removeBannerDraft } from '../src/banner-drafts.js';
+import { bannerDrafts, createBannerDraft, updateBannerDraft, scheduleBannerDraft, removeBannerDraft } from '../src/banner-drafts.js';
 import { launchStandardBannerStatus,limitedLineupValid } from '../src/banners.js';
 import {bannerTimeline} from '../src/banner-calendar.js';
 
@@ -34,18 +34,20 @@ test('A new banner is a free unscheduled draft until dropped onto its week',()=>
   assert.equal(launchStandardBannerStatus(state).ready,true);
 });
 
-test('Failed overlap or illegal date keeps the draft and never charges',()=>{
+test('duplicate featured five-stars are rejected in drafts and after scheduling, even at another week',()=>{
   const state=fixture();
   const first=createBannerDraft(state,{kind:'limited',name:'Aster 1',pool:[1,3,4,5],w:3});
-  const second=createBannerDraft(state,{kind:'limited',name:'Aster 2',pool:[1,3,4,5],w:3});
-  assert.equal(first.ok,true);assert.equal(second.ok,true);
+  assert.equal(first.ok,true,first.error);
+  const before=structuredClone(state);
+  const duplicate=createBannerDraft(state,{kind:'limited',name:'Aster 2',pool:[1,3,4,5],w:3});
+  assert.equal(duplicate.ok,false);
+  assert.match(duplicate.error,/already assigned/);
+  assert.deepEqual(state,before,'a rejected draft must not modify save data');
+  const second=createBannerDraft(state,{kind:'limited',name:'Celestial',pool:[6,3,4,5],w:3});
+  assert.equal(second.ok,true,second.error);
   assert.equal(scheduleBannerDraft(state,first.draft.id,6).ok,true);
   const balance=state.cash;
-  const bad=scheduleBannerDraft(state,second.draft.id,7);
-  assert.equal(bad.ok,false);
-  assert.match(bad.error,/overlap/);
-  assert.equal(state.cash,balance);
-  assert.equal(bannerDrafts(state).length,1);
+  assert.equal(createBannerDraft(state,{kind:'limited',name:'Aster again',pool:[1,3,4,5],w:3}).ok,false);
   assert.equal(scheduleBannerDraft(state,second.draft.id,5).ok,false);
   assert.equal(state.cash,balance);
   assert.equal(scheduleBannerDraft(state,second.draft.id,9).ok,true);
@@ -101,4 +103,26 @@ test('Weapon drafts cannot feature Standard 5-star or any 4-star weapon',()=>{
   assert.equal(createBannerDraft(state,{kind:'weapon',name:'Wrong',pool:[20],w:3}).ok,false);
   assert.equal(createBannerDraft(state,{kind:'weapon',name:'Wrong',pool:[21],w:3}).ok,false);
   assert.equal(createBannerDraft(state,{kind:'weapon',name:'Correct',pool:[2],w:3}).ok,true);
+});
+
+test('Weapon Limited banner can be featured only once per version',()=>{
+  const state=fixture();
+  const first=createBannerDraft(state,{kind:'weapon',name:'Sword',pool:[2],w:3});
+  assert.equal(first.ok,true,first.error);
+  const duplicate=createBannerDraft(state,{kind:'weapon',name:'Sword duplicate',pool:[2],w:3});
+  assert.equal(duplicate.ok,false);
+  assert.match(duplicate.error,/already assigned/);
+  assert.equal(scheduleBannerDraft(state,first.draft.id,6).ok,true);
+  assert.equal(createBannerDraft(state,{kind:'weapon',name:'Sword later',pool:[2],w:3}).ok,false);
+  assert.equal(state.bans.length,1);
+});
+
+test('Editing and deleting an unscheduled banner only reserves its own featured item',()=>{
+  const state=fixture();
+  const first=createBannerDraft(state,{kind:'limited',name:'Aster',pool:[1,3,4,5],w:3});
+  assert.equal(first.ok,true,first.error);
+  const edited=updateBannerDraft(state,first.draft.id,{kind:'limited',name:'Aster revised',pool:[1,3,4,5],w:3});
+  assert.equal(edited.ok,true,edited.error);
+  assert.equal(removeBannerDraft(state,first.draft.id).ok,true);
+  assert.equal(createBannerDraft(state,{kind:'limited',name:'Aster available',pool:[1,3,4,5],w:3}).ok,true);
 });

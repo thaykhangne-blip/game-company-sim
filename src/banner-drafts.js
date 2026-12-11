@@ -2,7 +2,7 @@
  * calendar. This preserves the legacy save validator, launch requirement,
  * overlap rules, and actual banner revenue simulation. */
 import { RO, C } from './config.js';
-import { BANNER_TYPES, bannerPlanningStatus, saveBanner, limitedLineupValid } from './banners.js';
+import { BANNER_TYPES, bannerPlanningStatus, saveBanner, limitedLineupValid, featuredReservedInVersion } from './banners.js';
 import { pendingReleasePlan } from './release-planning.js';
 
 const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -20,7 +20,7 @@ export function bannerDrafts(state) {
     (kindOf(draft.kind).persistent ? draft.w === null : positive(draft.w) && draft.w <= 12));
 }
 
-function validatedDraft(state, input) {
+function validatedDraft(state, input, editDraftId = null) {
   const planning = bannerPlanningStatus(state);
   if (!planning.editable) return draftError(planning.reason);
   if (!input || typeof input !== 'object') return draftError('Choose banner settings.');
@@ -30,6 +30,8 @@ function validatedDraft(state, input) {
   if (!Array.isArray(pool) || !pool.length || pool.length > 100 ||
       pool.some(id => !positive(id)) || new Set(pool).size !== pool.length ||
       (!type.multiMember && pool.length !== 1)) return draftError('Choose an eligible roster pool without duplicates.');
+  if (featuredReservedInVersion(state, type.id, pool[0], { draftId: editDraftId }))
+    return draftError('This featured 5-star is already assigned to another banner in this version. Choose a different character or weapon.');
   if(type.id==='weapon' && (pool.length!==1 || !(state.items||[]).some(item=>
     item.id===pool[0] && item.done && item.t==='5w' && item.weaponTier==='limited')))
     return draftError('A Weapon banner requires one finished Limited 5-star weapon.');
@@ -66,7 +68,7 @@ export function createBannerDraft(state, input) {
 export function updateBannerDraft(state, id, input) {
   const existing = bannerDrafts(state).find(draft => draft.id === id);
   if (!existing) return draftError('This unscheduled banner is no longer available.');
-  const checked = validatedDraft(state,input);
+  const checked = validatedDraft(state,input,id);
   if (!checked.ok) return checked;
   Object.assign(existing,checked.fields);
   return {ok:true,draft:existing,cost:0};
@@ -91,7 +93,7 @@ export function scheduleBannerDraft(state, id, week, slot=0) {
   // saveBanner owns costs, rerun eligibility, same-type overlaps and release
   // plan associations. A failed placement must leave the draft untouched.
   const result = saveBanner(state,{kind:draft.kind,name:draft.name,pool:draft.pool,
-    w:draft.w,s:week,rerun:draft.rerun,...(draft.kind==='limited'?{slot}: {})});
+    w:draft.w,s:week,rerun:draft.rerun,...(draft.kind==='limited'?{slot}: {})},undefined,draft.id);
   if (!result.ok) return result;
   state.ui.bannerDrafts = allDrafts(state).filter(entry => entry !== draft);
   return { ...result, draft };

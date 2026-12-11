@@ -3,7 +3,7 @@ import { bannerDrafts, createBannerDraft, updateBannerDraft, removeBannerDraft a
 import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners, saveBanner, removeBanner,
-  launchStandardBannerStatus, launchStandardBannerSummary } from './banners.js';
+  launchStandardBannerStatus, launchStandardBannerSummary, featuredReservedInVersion } from './banners.js';
 import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
@@ -29,12 +29,14 @@ function bannerType(state, banner) {
   return typeFor(banner.kind) || typeFor(state.items.find(item => item.id === banner.item)?.t?.[1] === 'w' ? 'weapon' : 'limited');
 }
 
-function eligibleItems(state, kind, { rerun = false, start = 0, excludeId } = {}) {
+function eligibleItems(state, kind, { rerun = false, start = 0, excludeId, excludeDraftId } = {}) {
   const type = typeFor(kind);
   return type ? state.items.filter(item => item.done && item.r >= 4 && Object.hasOwn(RO, item.t) &&
     (type.itemKind === 'any' || item.t[1] === (type.itemKind === 'weapon' ? 'w' : 'c')) &&
     (kind!=='limited' || item.r===4 || item.r===5 && characterBannerTier(item)!=='standard') &&
     (kind!=='weapon' || item.r===5 && item.weaponTier==='limited') &&
+    (item.r!==5 || !featuredReservedInVersion(state,kind,item.id,
+      {bannerId:excludeId,draftId:excludeDraftId})) &&
     (state.ph !== 3 || !['limited', 'weapon'].includes(kind) || kind==='limited' && item.r===4 ||
       (rerun ? !!previousFeaturedBanner(state, kind, item.id, start, excludeId) :
         !featuredBefore(state, kind, item.id, excludeId)))) : [];
@@ -515,7 +517,7 @@ function readDraft(session) {
 
 function poolMarkup(session, type, draft) {
   session.poolItems = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: session.stageDraft && draft.rerun ? draft.s + 52 : draft.s,
-    excludeId: session.banner?.id });
+    excludeId: session.banner?.id, excludeDraftId: session.draftBeingEdited?.id });
   if(type.id==='limited'){
     const five=session.poolItems.filter(item=>item.r===5),four=session.poolItems.filter(item=>item.r===4);
     const choose='<label class="config-field" for="bi"><span>Featured 5★ · Limited / Special</span><select id="bi" onchange="refreshBannerEditor(\''+session.token+'\')">'+
@@ -567,7 +569,7 @@ function refreshBannerEditor(token) {
   if (type.id !== session.renderedKind || draft.rerun !== session.renderedRerun ||
       draft.s !== session.renderedStart) {
     const eligible = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: session.stageDraft && draft.rerun ? draft.s + 52 : draft.s,
-      excludeId: session.banner?.id }).map(item => item.id);
+      excludeId: session.banner?.id, excludeDraftId: session.draftBeingEdited?.id }).map(item => item.id);
     draft.pool = draft.pool.filter(id => eligible.includes(id));
     if (!type.multiMember) draft.pool = draft.pool.slice(0, 1);
     editorInput(session, 'banner-editor-pool').innerHTML = poolMarkup(session, type, draft);
