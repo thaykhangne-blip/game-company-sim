@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { activePixelHqRoom, isPixelHqRoomPreview, setPixelHqRoomTab, closePixelHqRoom } from './pixel-hq-ui.js';
 
 const TOP_TABS = ['home', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
@@ -71,6 +72,9 @@ function route(key, state = runtime.S) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
+  // A department is being rendered inside Home's dialog. Return existing
+  // subtab choices without replacing the saved Home destination.
+  if (targetRuntime === runtime && isPixelHqRoomPreview()) return state?.ui || {};
   if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
@@ -119,6 +123,16 @@ function setNavigationRenderer(renderer) {
 function selectTab(key) {
   const ui = normalizeNavigation();
   const destination = route(key);
+  // Department links and subtabs operate within the HQ dialog; they never
+  // navigate away from Home or overwrite the saved top-level destination.
+  if (runtime.tab === 'home' && activePixelHqRoom() && destination.tab !== 'home' &&
+      setPixelHqRoomTab(destination.tab)) {
+    if (destination.devTab) ui.devTab = destination.devTab;
+    if (destination.liveTab) ui.liveTab = destination.liveTab;
+    renderNavigation();
+    return;
+  }
+  if (activePixelHqRoom()) closePixelHqRoom(false);
   ui.tab = destination.tab;
   if (destination.devTab) ui.devTab = destination.devTab;
   if (destination.liveTab) ui.liveTab = destination.liveTab;

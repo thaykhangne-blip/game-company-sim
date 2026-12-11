@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { selectTab } from '../src/navigation.js';
-import { homeScreen, mountPixelHome, unmountPixelHome, pixelHqGo } from '../src/pixel-hq-ui.js';
+import { homeScreen, mountPixelHome, unmountPixelHome, pixelHqGo,
+  activePixelHqRoom, openPixelHqRoom, closePixelHqRoom, renderPixelHqDialog } from '../src/pixel-hq-ui.js';
 import { ROOMS, WIDTH, HEIGHT, BLOCKED, LOBBY_START, roomFor, roomById,
   projectTile, tileAtPixel, allowedStep, pathTo, destinationForTile } from '../src/pixel-hq-map.js';
 
@@ -63,7 +64,8 @@ test('pixel Home contains the code-rendered map, keyboard help, room controls an
   const original=JSON.stringify(state);
   const html=homeScreen();
   assert.match(html,/<canvas id="pixel-hq-canvas" width="480" height="300" tabindex="0"/);
-  assert.match(html,/phòng ban/);
+  assert.match(html,/department door/);
+  assert.match(html,/DEPARTMENT WORKSPACE/);
   assert.match(html,/data-pixel-hq="true"/);
   assert.equal((html.match(/data-pixel-door=/g)||[]).length,8);
   assert.doesNotMatch(html,/<img\b|background-image:|sprite\.png|\.webp/i);
@@ -71,7 +73,8 @@ test('pixel Home contains the code-rendered map, keyboard help, room controls an
   selectTab('home');
   assert.equal(runtime.tab,'home');
   assert.equal(state.ui.tab,'home');
-  assert.match(homeScreen(),/SẢNH CÔNG TY/);
+  assert.match(homeScreen(),/STUDIO LOBBY/);
+  assert.doesNotMatch(homeScreen(),/SẢNH|phòng ban|Ngân sách|Nhân sự|Trạng thái/);
   assert.equal(mountPixelHome(),false,'mock DOM without Canvas is harmless');
   assert.equal(pixelHqGo('nonexistent'),false);
   unmountPixelHome();
@@ -126,4 +129,60 @@ test('Canvas draws a full code-only office and registers pointer/keyboard input'
   const keyEvent={key:'ArrowRight',preventDefault(){this.prevented=true;}};
   events.get('keydown')(keyEvent);
   assert.equal(keyEvent.prevented,true,'keyboard tile navigation is accessible');
+});
+
+test('arriving at a department opens a dialog without changing Home or the save',t=>{
+  const {state}=gameFixture(t,3);
+  runtime.tab='home';state.ui.tab='home';
+  const before=JSON.stringify(state);
+  const panel={innerHTML:'',scrollTop:0};
+  const shade={hidden:true};
+  const label={textContent:''};
+  const closeButton={focus(){this.focused=true}};
+  const canvas={focus(){this.focused=true}};
+  const lookup=new Map([
+    ['#pixel-hq-overlay',shade],['#pixel-hq-panel',panel],
+    ['#pixel-hq-dialog-title',label],['#pixel-hq-dialog-close',closeButton],
+    ['#pixel-hq-canvas',canvas]
+  ]);
+  const doc=globalThis.document,original=doc.querySelector;
+  doc.querySelector=s=>lookup.get(s)||original(s);
+  t.after(()=>{closePixelHqRoom(false);doc.querySelector=original;});
+  assert.equal(openPixelHqRoom('research'),true);
+  assert.equal(activePixelHqRoom().id,'research');
+  assert.equal(runtime.tab,'home');
+  assert.equal(state.ui.tab,'home');
+  let seenTab;
+  assert.equal(renderPixelHqDialog(tab=>{
+    seenTab={tab,runtimeTab:runtime.tab,homeTab:state.ui.tab};
+    return '<section>Live Research controls</section>';
+  }),true);
+  assert.deepEqual(seenTab,{tab:'research',runtimeTab:'research',homeTab:'home'});
+  assert.equal(runtime.tab,'home');
+  assert.equal(state.ui.tab,'home');
+  assert.equal(shade.hidden,false);
+  assert.equal(label.textContent,'Research');
+  assert.match(panel.innerHTML,/Live Research controls/);
+  assert.equal(closeButton.focused,true);
+  assert.equal(JSON.stringify(state),before,'opening a dialog does not affect saves');
+  assert.equal(closePixelHqRoom(),true);
+  assert.equal(shade.hidden,true);
+  assert.equal(panel.innerHTML,'');
+  assert.equal(canvas.focused,true);
+  assert.equal(runtime.tab,'home');
+  assert.equal(state.ui.tab,'home');
+});
+
+test('department overlay navigation preserves Home and lets the next room open',t=>{
+  const {state}=gameFixture(t,3);
+  runtime.tab='home';state.ui.tab='home';
+  t.after(()=>closePixelHqRoom(false));
+  assert.equal(openPixelHqRoom('finance'),true);
+  assert.equal(pixelHqGo('research'),false,'cannot walk with an active department window');
+  selectTab('research');
+  assert.equal(runtime.tab,'home');
+  assert.equal(state.ui.tab,'home');
+  assert.equal(closePixelHqRoom(false),true);
+  assert.equal(openPixelHqRoom('research'),true);
+  assert.equal(activePixelHqRoom().id,'research');
 });

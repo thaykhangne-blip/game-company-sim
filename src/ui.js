@@ -20,7 +20,7 @@ import { pendingDecision } from './pending-decision.js';
 import { settingsScreen } from './settings.js';
 import { socialScreen } from './social-ui.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
-import { homeScreen as pixelHomeScreen, mountPixelHome, unmountPixelHome } from './pixel-hq-ui.js';
+import { homeScreen as pixelHomeScreen, mountPixelHome, unmountPixelHome, activePixelHqRoom, renderPixelHqDialog } from './pixel-hq-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
@@ -1046,6 +1046,13 @@ function R() {
       'onclick="selectTab(\'' + key + '\')">' + TABS[key] +
       pendingMark(alert) + '</button>';
   }).join('');
+  if(runtime.tab==='home' && activePixelHqRoom()) {
+    // Keep the exact Canvas element and CEO position visible behind the dialog.
+    // Only its scrollable department content is replaced on gameplay refreshes.
+    renderPixelHqDialog(tab => V[tab]());
+    renderAdvisorChat();
+    return;
+  }
   unmountPixelHome();
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if(runtime.tab==='home') mountPixelHome();

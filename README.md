@@ -26,7 +26,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 
 ## Features
 
-- **Pixel studio HQ:** A new Home workspace shows an isometric pixel-art office lobby fully drawn in Canvas 2D. Click a floor tile to move the CEO, or click a room/room button to walk along the grid and enter its existing management workspace. Rooms are connected through real corridor doors; the character avoids walls and furniture. Keyboard arrows move one grid step. Eight destinations: Launch-a-Game, Research, HR, Market, Finance, Live Operations, Social, Settings.
+- **Pixel studio HQ:** A new Home workspace shows an isometric pixel-art office lobby fully drawn in Canvas 2D. Click a floor tile to move the CEO, or click a room/room button to walk to its door and **open the full department workspace in a scrollable dialog over the same isometric lobby**. Close the dialog to return to the same map and CEO location (the top-level Home tab never changes). Rooms are connected through real corridor doors; the character avoids walls and furniture. Keyboard arrows move one grid step. Eight destinations: Launch-a-Game, Research, HR, Market, Finance, Live Operations, Social, Settings.
 - **Retro UI:** Pixel-style typography, rectangular pixel borders, and crisp 2D panel treatments apply across existing workspaces. The hub art is generated in JavaScript, not external images or sprite sheets; the simulation and save format remain unchanged.
 
 

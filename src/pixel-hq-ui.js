@@ -11,6 +11,67 @@ const CW=480, CH=300, origin={...LOBBY_START};
 const avatar={x:origin.x,y:origin.y,fx:origin.x,fy:origin.y,route:[],
   goal:null,step:0,bob:0,facing:1};
 let mounted=null, frame=0, lastTime=0, highlighted=null;
+// UI-only room dialog state. The game tab and save destination remain Home.
+let activeRoom=null, activeRoomTab=null, previewingRoom=false, previousRenderedRoom=null;
+const activePixelHqRoom=()=>activeRoom;
+const isPixelHqRoomPreview=()=>previewingRoom;
+function setPixelHqRoomTab(tab) {
+  if(!activeRoom||!ROOMS.some(room=>room.tab===tab))return false;
+  activeRoomTab=tab;
+  return true;
+}
+function renderPixelHqDialog(renderView) {
+  if(!activeRoom||!activeRoomTab||typeof document==='undefined')return false;
+  const overlay=document.querySelector?.('#pixel-hq-overlay');
+  const panel=document.querySelector?.('#pixel-hq-panel');
+  if(!overlay||!panel||typeof renderView!=='function')return false;
+  const changed=previousRenderedRoom!==activeRoomTab;
+  const previousScroll=changed?0:(panel.scrollTop||0);
+  const previous=runtime.tab;
+  let markup;
+  previewingRoom=true;
+  runtime.tab=activeRoomTab;
+  try {
+    // Render real department controls, but never change the saved Home tab.
+    markup=renderView(activeRoomTab);
+  } finally {
+    runtime.tab=previous;
+    previewingRoom=false;
+  }
+  panel.innerHTML=markup;
+  panel.scrollTop=previousScroll;
+  previousRenderedRoom=activeRoomTab;
+  const label=document.querySelector?.('#pixel-hq-dialog-title');
+  if(label)label.textContent=(ROOMS.find(room=>room.tab===activeRoomTab)?.name||activeRoom.name);
+  const firstOpen=overlay.hidden;
+  overlay.hidden=false;
+  if(firstOpen)document.querySelector?.('#pixel-hq-dialog-close')?.focus?.({preventScroll:true});
+  return true;
+}
+function closePixelHqRoom(restoreFocus=true) {
+  if(!activeRoom)return false;
+  activeRoom=null;activeRoomTab=null;previousRenderedRoom=null;
+  const overlay=typeof document!=='undefined'?document.querySelector?.('#pixel-hq-overlay'):null;
+  const panel=typeof document!=='undefined'?document.querySelector?.('#pixel-hq-panel'):null;
+  if(overlay)overlay.hidden=true;
+  if(panel)panel.innerHTML='';
+  if(restoreFocus){
+    status('Back in the lobby. Select another department or floor tile.');
+    if(runtime.tab==='home')document.querySelector?.('#pixel-hq-canvas')?.focus?.({preventScroll:true});
+  }
+  return true;
+}
+function openPixelHqRoom(id) {
+  const room=roomById(id);
+  if(!room||runtime.tab!=='home'||!runtime.S?.g)return false;
+  if(room.unlock==='live'&&runtime.S.ph!==3){
+    status('Live Operations unlocks after your game launches.');
+    return false;
+  }
+  activeRoom=room;activeRoomTab=room.tab;previousRenderedRoom=null;
+  if(typeof window!=='undefined'&&typeof window.R==='function')window.R();
+  return true;
+}
 const roomPalette={
   launch:['#efc57d','#f8dcb0'],research:['#acacf2','#d4d2ff'],
   hr:['#9bdbbd','#c9f4d9'],market:['#b3cf85','#e1f3b2'],
@@ -242,7 +303,7 @@ function update(dt){
     const roomId=avatar.goal;avatar.goal=null;
     const room=roomById(roomId);
     if(room&&typeof window!=='undefined'){
-      const go=()=>{if(runtime.tab==='home'&&runtime.S?.g)window.selectTab?.(room.tab);};
+      const go=()=>{if(runtime.tab==='home'&&runtime.S?.g)openPixelHqRoom(roomId);};
       // One animation frame to show arrival at the physical door.
       if(typeof requestAnimationFrame==='function')requestAnimationFrame(go);
       else go();
@@ -268,21 +329,21 @@ function status(value){
 }
 function travelTo(tile,room=null){
   const start={x:avatar.x,y:avatar.y},route=pathTo(start,tile);
-  if(!route){status('Không có lối đi tới ô này.');return false;}
+  if(!route){status('No walkable path to that tile.');return false;}
   avatar.route=route;avatar.goal=room?.id||null;
-  if(room)status('Đang đi tới '+room.name+'…');
-  else status('Đang di chuyển trong sảnh…');
+  if(room)status('Walking to '+room.name+'…');
+  else status('Walking through the lobby…');
   if(!route.length&&room){
-    if(typeof window!=='undefined')window.selectTab?.(room.tab);
     avatar.goal=null;
+    openPixelHqRoom(room.id);
   }
   return true;
 }
 function pixelHqGo(id){
   const room=roomById(id);
-  if(!room||!runtime.S?.g)return false;
+  if(!room||!runtime.S?.g||activeRoom)return false;
   if(room.unlock==='live'&&runtime.S.ph!==3){
-    status('Live Operations sẽ mở khi trò chơi của bạn ra mắt.');
+    status('Live Operations unlocks after your game launches.');
     return false;
   }
   return travelTo({x:room.door[0],y:room.door[1]},room);
@@ -343,6 +404,7 @@ function mountPixelHome(){
 function unmountPixelHome(){
   if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);
   frame=0;mounted=null;lastTime=0;highlighted=null;
+  closePixelHqRoom(false);
 }
 function homeScreen(){
   const state=runtime.S;
@@ -351,28 +413,39 @@ function homeScreen(){
   const year=Math.floor((state.d||0)/336)+1,week=Math.floor((state.d||0)/7)+1;
   return '<section class="pixel-home" data-pixel-hq="true">'+
     '<header class="pixel-home-header"><div><span class="pixel-eyebrow">GACHA TYCOON / STUDIO HQ</span>'+
-    '<h2>🏢 SẢNH CÔNG TY</h2><p>Nhấp vào ô hoặc cửa phòng để CEO tự đi tới bộ phận.</p></div>'+
+    '<h2>🏢 STUDIO LOBBY</h2><p>Click a floor tile or department door to walk there.</p></div>'+
     '<div class="pixel-home-meta"><span>YEAR '+year+' · WEEK '+week+'</span>'+
     '<strong>'+esc(state.g.n)+'</strong></div></header>'+
     '<div class="pixel-home-topline">'+
-    '<div>💰 <strong>'+esc($f(state.cash))+'</strong><span>Ngân sách</span></div>'+
-    '<div>👥 <strong>'+staff.headcount+'</strong><span>Nhân sự</span></div>'+
-    '<div>🎮 <strong>'+(state.ph===3?'LIVE':'IN DEVELOPMENT')+'</strong><span>Trạng thái</span></div>'+
+    '<div>💰 <strong>'+esc($f(state.cash))+'</strong><span>Budget</span></div>'+
+    '<div>👥 <strong>'+staff.headcount+'</strong><span>Staff</span></div>'+
+    '<div>🎮 <strong>'+(state.ph===3?'LIVE':'IN DEVELOPMENT')+'</strong><span>Status</span></div>'+
     '</div>'+
     '<div class="pixel-hq-frame"><div class="pixel-hq-caption"><span>◈ STUDIO CAMPUS · GROUND FLOOR</span>'+
       '<span>CLICK TO MOVE / CLICK A ROOM TO ENTER</span></div>'+
     '<canvas id="pixel-hq-canvas" width="'+CW+'" height="'+CH+'" tabindex="0" '+
-      'aria-label="Bản đồ sảnh và tám phòng ban, nhấp để di chuyển nhân vật. Dùng phím mũi tên để đi từng ô.">'+
+      'aria-label="Isometric studio with eight departments. Click a floor tile to walk or use the arrow keys.">'+
       'Your browser needs Canvas 2D to display the studio.</canvas>'+
     '<div class="pixel-hq-statusbar"><span class="pixel-hq-status-dot" aria-hidden="true"></span>'+
-      '<span id="pixel-hq-status" role="status" aria-live="polite">Chọn một phòng hoặc một ô trong sảnh để đi tới.</span>'+
+      '<span id="pixel-hq-status" role="status" aria-live="polite">Select a department or floor tile to move.</span>'+
       '<span>WALK MODE · 4 DIRECTIONS</span></div></div>'+
-    '<nav class="pixel-home-rooms" aria-label="Đi tới phòng ban">'+ROOMS.map(room=>
+    '<nav class="pixel-home-rooms" aria-label="Walk to a department">'+ROOMS.map(room=>
       '<button type="button" class="pixel-home-room" data-pixel-door="'+room.id+
       '" onclick="pixelHqGo(\''+room.id+'\')"><span class="pixel-home-room-swatch" style="background:'+room.color+
       '"></span><strong>'+esc(room.name)+'</strong><span>'+ (room.unlock==='live'&&state.ph!==3?'LOCKED':'GO →')+
       '</span></button>').join('')+'</nav>'+
-    '<p class="pixel-home-note">Đồ họa isometric và nhân vật được tạo bằng Canvas/JavaScript; không sử dụng hình ảnh hoặc sprite tải về.</p>'+
+    '<p class="pixel-home-note">All isometric characters and scenery are drawn in JavaScript Canvas, without image assets or sprite sheets.</p>'+
+    '<div id="pixel-hq-overlay" class="pixel-hq-overlay" hidden>'+
+      '<div class="pixel-hq-overlay-backdrop" onclick="closePixelHqRoom()" aria-hidden="true"></div>'+
+      '<section class="pixel-hq-dialog" role="dialog" aria-modal="true" aria-labelledby="pixel-hq-dialog-title" tabindex="-1">'+
+        '<header class="pixel-hq-dialog-bar"><div><span class="pixel-eyebrow">DEPARTMENT WORKSPACE</span>'+
+        '<h2 id="pixel-hq-dialog-title">Department</h2></div>'+
+        '<button type="button" class="bt pixel-hq-dialog-close" id="pixel-hq-dialog-close" '+
+          'onclick="closePixelHqRoom()" aria-label="Close department and return to lobby">✕ Close</button></header>'+
+        '<div id="pixel-hq-panel" class="pixel-hq-dialog-content" tabindex="0"></div>'+
+      '</section></div>'+
     '</section>';
 }
-export { homeScreen, mountPixelHome, unmountPixelHome, pixelHqGo };
+export { homeScreen, mountPixelHome, unmountPixelHome, pixelHqGo,
+  activePixelHqRoom, isPixelHqRoomPreview, setPixelHqRoomTab,
+  openPixelHqRoom, closePixelHqRoom, renderPixelHqDialog };
