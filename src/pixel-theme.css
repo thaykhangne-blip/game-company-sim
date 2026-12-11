@@ -126,3 +126,45 @@ button.pixel-home-room:active{transform:translate(2px,2px);box-shadow:1px 1px 0 
 @media(prefers-reduced-motion:reduce){
   .pixel-home *{animation:none!important;transition:none!important}
 }
+
+/* Walk-to-enter department dialog; the Canvas remains mounted beneath it. */
+#pixel-hq-overlay[hidden]{display:none!important}
+#pixel-hq-overlay{position:fixed;inset:0;z-index:8;display:flex;
+  align-items:center;justify-content:center;padding:clamp(10px,3vw,24px)}
+#pixel-hq-overlay .pixel-hq-overlay-backdrop{position:absolute;inset:0;
+  background:rgba(10,17,37,.68);cursor:pointer}
+#pixel-hq-overlay .pixel-hq-dialog{position:relative;z-index:1;display:flex;
+  flex-direction:column;min-height:0;max-height:min(89dvh,960px);
+  width:min(1260px,96vw);border:3px solid #c4d7fa;
+  border-radius:4px;background:#1b2844;box-shadow:9px 10px 0 #0b142a,
+  0 0 0 2px #536b9a;color:#f3f5ff;overflow:hidden}
+#pixel-hq-overlay .pixel-hq-dialog-bar{display:flex;flex:0 0 auto;
+  justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;
+  background:#293a60;border-bottom:3px solid #4e638d}
+#pixel-hq-overlay .pixel-hq-dialog-bar h2{font-size:21px;color:#ffe2a6;
+  margin:2px 0 0;line-height:1.25}
+#pixel-hq-overlay .pixel-hq-dialog-close{flex:0 0 auto;white-space:nowrap;
+  border-color:#839ac6;background:#394d79;color:#fff}
+#pixel-hq-panel{flex:1 1 auto;min-height:0;overflow:auto;
+  padding:clamp(10px,1.8vw,20px);overscroll-behavior:contain;
+  scrollbar-gutter:stable;scrollbar-width:thin}
+#pixel-hq-panel>.workspace-header{margin-top:0}
+#pixel-hq-panel .c,#pixel-hq-panel .card,#pixel-hq-panel .workspace-panel,
+#pixel-hq-panel .workspace-notice,#pixel-hq-panel .config-frame,
+#pixel-hq-panel .research-compact-card,#pixel-hq-panel .research-lab-impact-card{
+  border:2px solid #45577e;border-radius:3px;background:#222d4d;
+  box-shadow:3px 3px 0 #11182c}
+#pixel-hq-panel .subnav,#pixel-hq-panel .grouped-subnav{
+  position:sticky;top:0;z-index:6;background:#1e2946;
+  border:2px solid #485a83;border-radius:3px}
+#pixel-hq-panel .subnav .subnav-button{border-radius:2px}
+#main:has(#pixel-hq-overlay:not([hidden])){overflow:hidden}
+@media(max-width:700px){
+  #pixel-hq-overlay{padding:7px}
+  #pixel-hq-overlay .pixel-hq-dialog{width:100%;max-height:94dvh;
+    box-shadow:3px 4px 0 #10182f}
+  #pixel-hq-overlay .pixel-hq-dialog-bar{padding:9px 10px}
+  #pixel-hq-overlay .pixel-hq-dialog-bar h2{font-size:17px}
+  #pixel-hq-overlay .pixel-hq-dialog-close{font-size:13px;padding:6px 8px}
+  #pixel-hq-panel{padding:8px}
+}
