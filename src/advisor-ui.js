@@ -12,7 +12,7 @@ import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { advisorStatus, recommendStage, recommendRosterStage, recommendRosterPlan,
   recommendConcept, recommendInvestment, recommendCampaign, recommendGacha,
   recommendUpdate, recommendFramework, recommendSavings, recommendPacks,
-  recommendBannerLineup } from './advisor-engine.js';
+  recommendBannerLineup, recommendResearch } from './advisor-engine.js';
 
 let lastAdvice = null;
 const tabName = key => ({
@@ -41,7 +41,7 @@ function advisorButton(context, target = '') {
   const id = String(context || ''), arg = String(target || '');
   if (!/^[a-z-]+$/.test(id) || !/^[a-zA-Z0-9:_-]*$/.test(arg)) return '';
   return '<div class="advisor-mini"><button type="button" class="bt advisor-call" onclick="askStudioAdvisor(\'' +
-    id + '\',\'' + arg + '\')">✦ Ask advisor</button></div>';
+    id + '\',\'' + arg + '\')">' + (id === 'research' ? '✦ Recommend next research' : '✦ Ask advisor') + '</button></div>';
 }
 function advisorToolbar(context, target = '') {
   const available = advisorStatus(runtime.S);
@@ -121,11 +121,7 @@ function dataFromDraft(state, context, target = '') {
     return { recommendation: { week: Math.floor(state.d / 7) + 3,
       reason: 'Give the team at least two weeks for integration and QA. Adjust the release date to the actual content readiness before publication.' } };
   }
-  if (context === 'research') {
-    return { recommendation: { name: 'Research player-requested content',
-      reason: 'Market trends currently favor ' + marketTrend(state.d).contentLabel.toLowerCase() +
-      '. Unlock its related research prerequisite before committing an update.' } };
-  }
+  if (context === 'research') return { recommendation: recommendResearch(state) };
   return null;
 }
 function summarize(context, data) {
@@ -168,6 +164,8 @@ function summarize(context, data) {
       'There are no published roster members eligible for this banner.',
     steps: r.steps
   };
+  if (context === 'research') return { title: r.complete ? 'Technology tree completed' : 'Research next: ' + r.name,
+    reason: r.reason, details: r.details, steps: r.steps, nextTab: r.nextTab };
   if (context === 'release') return { title: 'Target week ' + r.week,
     reason: r.reason, details: 'This is an editable draft, not a promised release date.' };
   return { title: r.name, reason: r.reason, details: '' };
@@ -223,6 +221,9 @@ function chatReply(state, question) {
     const data = dataFromDraft(state, context, target);
     return data?.recommendation ? summarize(context, data) : null;
   };
+  // Research questions may also mention the market or latest update; handle
+  // their direct unlock recommendation before generic market/update answers.
+  if (/research|unlock|technology|tech tree/.test(query)) return pick('research');
   if (/market|trend|competitor|audience|demand|popular/.test(query))
     return { title: 'Market outlook',
       reason: 'Current simulated audience trends favor ' + trend.contentLabel.toLowerCase() +
@@ -258,7 +259,7 @@ function chatReply(state, question) {
     { title: 'Roster planning',
       reason: 'Balance your team around combat roles and your planned release schedule. ' +
         'Open a character or weapon commission and use Ask advisor to compare stage choices.' };
-  if (/research|unlock|technology/.test(query)) return pick('research');
+
   if (/update|release|next|priorit|feature|focus|content/.test(query))
     return state.ph === 3 ? pick('updates') :
       state.ph === 0 ? pick('theme') :
