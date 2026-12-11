@@ -3,16 +3,16 @@
 const RESEARCH_BRANCHES = [
   { id: 'production', name: 'Production methods',
     description: 'Improve the workload of future production and release testing.',
-    topics: ['production-tooling', 'qa-automation'] },
+    topics: ['production-tooling', 'qa-automation', 'adaptive-toolchains', 'qa-observability'] },
   { id: 'roster', name: 'Roster development',
     description: 'Expand the roster, streamline individual production and develop character relationships.',
-    topics: ['roster-expansion', 'roster-tooling', 'character-bonds'] },
+    topics: ['roster-expansion', 'roster-tooling', 'asset-library', 'roster-simulation', 'character-bonds'] },
   { id: 'live-operations', name: 'Live operations',
     description: 'Build repeatable events and progress toward cooperative content.',
-    topics: ['events', 'endgame-operations', 'event-operations', 'cooperative-operations'] },
+    topics: ['events', 'endgame-operations', 'event-operations', 'event-orchestration', 'event-forecasting', 'cooperative-operations'] },
   { id: 'game-systems', name: 'Game systems and stories',
     description: 'Expand the world, add features and unlock more involved quest and encounter systems.',
-    topics: ['world-expansion', 'feature-lab', 'branching-narratives', 'endless-content'] }
+    topics: ['world-expansion', 'feature-lab', 'narrative-toolchain', 'feature-prototyping', 'branching-narratives', 'endless-content'] }
 ];
 
 const ADVANCED_RESEARCH = [
@@ -50,6 +50,46 @@ const ADVANCED_RESEARCH = [
     description: 'Unlock Cooperative raids: a feature pipeline for shared encounters, team objectives and cooperative rewards.',
     effectDescription: 'Unlocks the Cooperative raids feature pipeline.',
     unlocks: ['cooperative-raids'], featureId: 'cooperative-raids' },
+  { id: 'adaptive-toolchains', name: 'Adaptive build pipeline', branch: 'production', cost: 80,
+    requires: ['production-tooling', 'qa-automation'], tier: 3,
+    description: 'Standardize reusable release builds, asset imports and integration jobs. New live content costs 7% less to commission.',
+    effectDescription: 'New live content commission costs: 7% less. Existing jobs and costs stay locked.',
+    unlocks: ['production-budget-efficiency'], effects: { costMultiplier: .93 } },
+  { id: 'qa-observability', name: 'Continuous QA telemetry', branch: 'production', cost: 75,
+    requires: ['qa-automation'], tier: 3,
+    description: 'Instrument automated regression suites and QA dashboards to reduce the engineer effort of future release verification by another 8%.',
+    effectDescription: 'New Release QA: another 8% less engineer work (stacks multiplicatively).',
+    unlocks: ['qa-telemetry'], effects: { qaWorkMultiplier: .92 } },
+  { id: 'asset-library', name: 'Reusable asset library', branch: 'roster', cost: 70,
+    requires: ['roster-tooling'], tier: 3,
+    description: 'Build reusable weapon and character assets to lower the cash cost of new roster commissions.',
+    effectDescription: 'New characters and weapons: 10% lower base commission cost.',
+    unlocks: ['roster-budget-efficiency'], effects: { rosterCostMultiplier: .9 } },
+  { id: 'roster-simulation', name: 'Combat simulation suite', branch: 'roster', cost: 90,
+    requires: ['asset-library'], tier: 4,
+    description: 'Prototype character kits and weapon behavior against automated combat encounters before building final assets.',
+    effectDescription: 'New characters and weapons: another 6% less production work.',
+    unlocks: ['roster-simulation-efficiency'], effects: { rosterWorkMultiplier: .94 } },
+  { id: 'event-orchestration', name: 'Event orchestration', branch: 'live-operations', cost: 70,
+    requires: ['event-operations'], tier: 3,
+    description: 'Reuse event staging pipelines, QA schedules and reward logic across future general and flagship events.',
+    effectDescription: 'New event production: 10% less work.',
+    unlocks: ['event-work-efficiency'], effects: { eventWorkMultiplier: .9 } },
+  { id: 'event-forecasting', name: 'Live event forecasting', branch: 'live-operations', cost: 90,
+    requires: ['event-orchestration'], tier: 4,
+    description: 'Plan event budgets from previous event formats and projected audience response.',
+    effectDescription: 'New event commissions: another 7% lower base cost.',
+    unlocks: ['event-budget-forecasting'], effects: { eventCostMultiplier: .93 } },
+  { id: 'narrative-toolchain', name: 'Narrative authoring suite', branch: 'game-systems', cost: 65,
+    requires: ['world-expansion', 'production-tooling'], tier: 3,
+    description: 'Use reusable dialogue tools and story versioning for post-launch story chapters.',
+    effectDescription: 'New story chapters: 10% less production work.',
+    unlocks: ['chapter-work-efficiency'], effects: { chapterWorkMultiplier: .9 } },
+  { id: 'feature-prototyping', name: 'Rapid feature prototyping', branch: 'game-systems', cost: 80,
+    requires: ['feature-lab', 'production-tooling'], tier: 3,
+    description: 'Build reusable feature prototypes, test harnesses and implementation templates.',
+    effectDescription: 'New game features: 10% less production work.',
+    unlocks: ['feature-work-efficiency'], effects: { featureWorkMultiplier: .9 } },
   { id: 'endless-content', name: 'Repeatable encounter systems', branch: 'game-systems', cost: 75,
     requires: ['production-tooling', 'feature-lab'],
     description: 'Unlock Endless expeditions: a feature pipeline for repeatable encounter routes, modifiers and escalating challenges.',
@@ -96,10 +136,26 @@ function researchProductionModifiers(state, kind) {
     result.sources.push(id);
     result.descriptions.push(topic.effectDescription);
   };
-  if (productionKinds.includes(kind)) apply('production-tooling', 'workMultiplier', 'workMultiplier');
-  if (['character', 'weapon', 'roster'].includes(kind)) apply('roster-tooling', 'rosterWorkMultiplier', 'workMultiplier');
-  if (kind === 'event') apply('event-operations', 'eventCostMultiplier', 'costMultiplier');
-  if (kind === 'release-qa') apply('qa-automation', 'qaWorkMultiplier', 'workMultiplier');
+  if (productionKinds.includes(kind)) {
+    apply('production-tooling', 'workMultiplier', 'workMultiplier');
+    apply('adaptive-toolchains', 'costMultiplier', 'costMultiplier');
+  }
+  if (['character', 'weapon', 'roster'].includes(kind)) {
+    apply('roster-tooling', 'rosterWorkMultiplier', 'workMultiplier');
+    apply('asset-library', 'rosterCostMultiplier', 'costMultiplier');
+    apply('roster-simulation', 'rosterWorkMultiplier', 'workMultiplier');
+  }
+  if (kind === 'event') {
+    apply('event-operations', 'eventCostMultiplier', 'costMultiplier');
+    apply('event-orchestration', 'eventWorkMultiplier', 'workMultiplier');
+    apply('event-forecasting', 'eventCostMultiplier', 'costMultiplier');
+  }
+  if (kind === 'chapter') apply('narrative-toolchain', 'chapterWorkMultiplier', 'workMultiplier');
+  if (kind === 'feature') apply('feature-prototyping', 'featureWorkMultiplier', 'workMultiplier');
+  if (kind === 'release-qa') {
+    apply('qa-automation', 'qaWorkMultiplier', 'workMultiplier');
+    apply('qa-observability', 'qaWorkMultiplier', 'workMultiplier');
+  }
   return result;
 }
 
