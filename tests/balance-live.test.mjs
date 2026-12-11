@@ -16,6 +16,7 @@ import { SPENDING_PROFILES } from '../src/player-economy.js';
 import { save, load } from '../src/storage.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
 import { liveOperationsPressure } from '../src/live-operations-balance.js';
+import { dailySalesDemand } from '../src/sales-variation.js';
 
 const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
 const saveReleasePlan = (...args) => savePlannedRelease(...args);
@@ -123,7 +124,7 @@ test('four planned releases sustain a constrained live studio through real payro
     close(pulls.revenue, economy.revenue, 'pull reporting does not manufacture extra revenue');
     assert.ok(economy.revenue <= before.players * purchaseCapPerPlayer + 1e-6, 'purchases stay within saved seven-day profile allowances');
     const baseRevenue = before.players * .15 * MON[state.g.mon][1] * (.6 + before.satisfaction / 125) *
-      before.spendingFactor;
+      before.spendingFactor * dailySalesDemand({...state,d:before.day+1});
     close(state.drev, baseRevenue + economy.revenue, 'baseline and paid purchase revenue are each counted once');
     const weekly = state.d % 7 === 0, cost = weekly ? state.lc : 0;
     close(state.cash, before.cash + state.drev - cost, 'daily cash reconciles with sales and the weekly invoice');
