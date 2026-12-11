@@ -168,7 +168,7 @@ test('Analytics banner sales shows lifetime revenue without changing historical 
   assert.match(html,/Sales by banner/);
   assert.match(html,/Skyblade Spotlight/);
   assert.match(html,/Legacy Banner/);
-  assert.match(html, /\$1,000/);
+  assert.match(html, /\$1\.0K/);
   assert.match(html, /\$500/);
   assert.doesNotMatch(html,/Return on setup/);
   assert.equal(financeBannerSales(state).total,1500);
