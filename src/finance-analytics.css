@@ -44,3 +44,18 @@
 @media(prefers-reduced-motion:reduce){
   .analytics-funnel-track i,.analytics-revenue-track i,.analytics-pull-mix span,.analytics-pull-mix i{transition:none!important}
 }
+
+/* One uninterrupted banner ranking, with a compact in-place expansion control. */
+.finance-banner-extra[hidden]{display:none}
+.finance-banner-list-toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;
+  padding:13px 12px;border:1px solid var(--pn2);border-top:0;border-radius:0 0 12px 12px;
+  background:color-mix(in srgb,var(--pn2) 45%,var(--pn));color:var(--g);font:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;transition:background .2s ease,color .2s ease}
+.finance-banner-list-toggle:hover,.finance-banner-list-toggle:focus-visible{background:var(--pn2);color:var(--tx)}
+.finance-banner-table-scroll:has(+ .finance-banner-list-toggle){border-radius:12px 12px 0 0}
+.finance-banner-extra:not([hidden]){animation:finance-banner-reveal .18s ease-out both}
+@keyframes finance-banner-reveal{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .finance-banner-extra:not([hidden]){animation:none}
+  .finance-banner-list-toggle{transition:none}
+}
