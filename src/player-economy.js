@@ -1,4 +1,5 @@
 import { activeBanners, availableBannerPool } from './banners.js';
+import { releaseSalesMomentum } from './sales-variation.js';
 import { rerunForecast } from './banner-reruns.js';
 import { rosterImpact } from './roster-production.js';
 import { PACK_TIERS, MAX_PACKS, validId, economyPacksOf, migrateEconomyPacks, chooseEconomyPack } from './economy-packs.js';
@@ -319,6 +320,11 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
   const rerunDemand = featured.length ?
     featured.reduce((sum, banner) => sum + banner.rerunMultiplier, 0) / featured.length : 1;
   const demand = clamp((finite(interest) ? interest : 1) * rerunDemand, .25, 2);
+  // Release excitement drives extra *funded* pull sessions. The general
+  // interest multiplier is capped at 2, so its old launch boost often vanished
+  // entirely for healthy studios. This separate, bounded urgency survives
+  // that cap; it never credits phantom revenue or bypasses wallet budgets.
+  const releaseUrgency = Math.min(.85, releaseSalesMomentum(state));
   const satisfaction = finite(state.sat) ? clamp(state.sat, 0, 100) : 60;
   const report = { processed: true, day, population, sampleSize, policy: policy.id, satisfactionDelta: policy.satisfaction,
     ...emptyCounters(), orders: [], banners, byBanner: banners.map(banner => ({ id: banner.id, name: banner.name, kind: banner.kind,
@@ -367,9 +373,11 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
     const intent={free:.68,light:.76,regular:.86,collector:.94}[profile.id];
     const weekend=(day%7===5 || day%7===6) ? .045 : 0;
     const featuredDemand=featured.length>0 ? .035 : 0;
-    const pullChance=clamp(intent+(demand-1)*.075+weekend+featuredDemand,.35,.98);
+    const pullChance=clamp(intent+(demand-1)*.075+weekend+featuredDemand+
+      releaseUrgency*.15,.35,.99);
     if(draw()>=pullChance)continue;
-    const target = clamp(Math.round(profile.dailyPulls * demand * (.75 + draw() * .5)), 1, MAX_DAILY_PULLS);
+    const target = clamp(Math.round(profile.dailyPulls * demand *
+      (1+releaseUrgency*.32) * (.75 + draw() * .5)), 1, MAX_DAILY_PULLS);
     for (let pull = 0; pull < target; pull++) {
       const banner = selectBanner(banners, draw), funding = fundPull(state, wallet, banner.rules, profile.id);
       if (!funding) break;
