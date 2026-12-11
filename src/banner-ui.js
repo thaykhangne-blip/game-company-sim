@@ -569,7 +569,7 @@ function refreshBannerEditor(token) {
   if (type.id !== session.renderedKind || draft.rerun !== session.renderedRerun ||
       draft.s !== session.renderedStart) {
     const eligible = eligibleItems(session.state, type.id, { rerun: draft.rerun, start: session.stageDraft && draft.rerun ? draft.s + 52 : draft.s,
-      excludeId: session.banner?.id }).map(item => item.id);
+      excludeId: session.banner?.id, excludeDraftId: session.draftBeingEdited?.id }).map(item => item.id);
     draft.pool = draft.pool.filter(id => eligible.includes(id));
     if (!type.multiMember) draft.pool = draft.pool.slice(0, 1);
     editorInput(session, 'banner-editor-pool').innerHTML = poolMarkup(session, type, draft);
