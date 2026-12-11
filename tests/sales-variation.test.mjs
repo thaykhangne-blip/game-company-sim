@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySalesDemand, releaseSalesMomentum } from '../src/sales-variation.js';
+import { dailySalesDemand, releaseSalesMomentum, releaseSalesLift } from '../src/sales-variation.js';
 
 test('daily market conditions are irregular, bounded and preserve multi-day trends',()=>{
   const name='ASTRA';
@@ -57,4 +57,50 @@ test('recent major versions have stronger openings than hotfixes, without stacki
   }))});
   assert.equal(crowded,minor,'rapid small patches cannot stack sales surges');
   assert.ok(Number.isFinite(dailySalesDemand({...base,releases:[major]})));
+});
+
+test('published feature-series versions receive full update lift despite a patch or roster item being the first content',()=>{
+  const day=280;
+  const examples=[
+    {day,planId:14,updateKind:'major',versionBump:'minor',version:'1.5.0',type:'patch',contentKeys:['u:2']},
+    {day,planId:15,updateKind:'major',versionBump:'minor',version:'1.6.0',type:'character',contentKeys:['r:30','i:gameplay']},
+    {day,planId:16,updateKind:'major',versionBump:'minor',version:'1.7.0',type:'weapon',contentKeys:['r:31','u:12']}
+  ];
+  for(const release of examples){
+    assert.equal(releaseSalesLift(release),.56);
+    assert.equal(releaseSalesMomentum({d:day,releases:[release]}),.56);
+    assert.equal(releaseSalesMomentum({d:day+1,releases:[release]}),.56,
+      'the full first selling day is boosted even for after-sales manual publication');
+    const neutral=dailySalesDemand({d:day+1,g:{n:'Starlit Studio'},releases:[]});
+    const boosted=dailySalesDemand({d:day+1,g:{n:'Starlit Studio'},releases:[release]});
+    assert.ok(boosted>neutral*1.5,'a feature update must noticeably lift actual sales demand');
+    assert.ok(releaseSalesMomentum({d:day+7,releases:[release]})<.56);
+  }
+});
+
+test('generational updates have a larger lift and true hotfixes do not masquerade as feature updates',()=>{
+  const day=300;
+  const feature={day,type:'patch',planId:6,version:'1.8.0',updateKind:'major',versionBump:'minor'};
+  const generation={...feature,version:'2.0.0',versionBump:'major'};
+  const hotfix={...feature,version:'1.8.1',updateKind:'hotfix'};
+  assert.ok(releaseSalesLift(generation)>releaseSalesLift(feature));
+  assert.ok(releaseSalesLift(feature)>releaseSalesLift(hotfix));
+  assert.equal(releaseSalesLift(generation),.72);
+  assert.equal(releaseSalesLift(hotfix),.07);
+  assert.equal(releaseSalesMomentum({d:day,releases:[hotfix]}),.07);
+  assert.ok(releaseSalesMomentum({d:day+16,releases:[feature]})<
+    releaseSalesMomentum({d:day+3,releases:[feature]}));
+});
+
+test('opening release excitement never backfills past days or mutates save state',()=>{
+  const state={d:99,g:{n:'Anomaly Studio'},releases:[{day:100,type:'patch',version:'1.2.0',planId:5,updateKind:'major'}]};
+  const snapshot=structuredClone(state);
+  assert.equal(releaseSalesMomentum(state),0);
+  const oldDay=dailySalesDemand(state);
+  state.d=100;
+  assert.ok(dailySalesDemand(state)>oldDay);
+  const updated=structuredClone(state);
+  assert.equal(dailySalesDemand(state),dailySalesDemand(structuredClone(state)));
+  assert.deepEqual(state,updated,'sales calculation must be deterministic and read-only');
+  assert.equal(snapshot.releases[0].day,100);
 });

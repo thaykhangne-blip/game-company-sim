@@ -140,7 +140,8 @@ function financeLiveReport(state) {
     '</strong></div></div>' +
     revenueLineChart(series) +
     '<p class="finance-chart-note">Gross game revenue from sales and paid banner purchases. ' +
-    'Savings interest, refunds and operating costs are excluded.' +
+    'Savings interest, refunds and operating costs are excluded. ' +
+    'Manual updates published after daily sales affect the next simulated day, not earlier transactions.' +
     (series.hasPartial ? ' Earlier daily details are not available for every period; partial history is marked in point tooltips.' : '') +
     '</p></section>' +
     '<section class="c workspace-panel finance-banner-sales" id="finance-banner-sales">' +

@@ -10,6 +10,13 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Make release marketing optional without blocking QA or publication; retain the Marketing ring to track ongoing campaigns.
 - Reorder release readiness rings: Bug Fixing → Release QA → Banners → Marketing.
 
+## v0.13.0 release-day revenue fix
+
+- Feature-series releases now trigger a full update-level sales boost regardless of whether their first packaged content was a patch, character, weapon, or improvement. Generational updates receive a stronger opening than feature updates; genuine hotfixes remain modest.
+- The opening peak spans the first full simulated selling day after publication, including manual/post-QA releases made after the day's sales were recorded, then decays across subsequent weeks.
+- Update excitement now raises actual funded banner-pull activity independently of the capped general spending interest. All recorded revenue remains subject to player wallet budgets, real purchases and existing Finance accounting.
+- Clarify Finance → Live Report timing: previously recorded daily transactions are never rewritten when a release is published manually.
+
 ## v0.13.0 balancing and banner-selection maintenance
 
 - Actual recorded daily sales now respond to launches and shipped version updates with an opening surge and gradual decay; reduce artificial daily oscillation while preserving seeded multi-day market variation.

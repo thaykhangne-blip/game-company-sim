@@ -16,9 +16,25 @@ function sample(seed,index,salt) {
   x=Math.imul(x^(x>>>15),0x846ca68b);
   return ((x^(x>>>16))>>>0)/4294967296;
 }
-// Players rush in at launch and on substantive update day; demand gradually
-// settles toward baseline across subsequent weeks. Small fixes get small lifts.
-// Use the published release ledger, not a guessed update schedule or a UI flag.
+// Publication is sometimes after the day's sales tick (manual publish and
+// post-QA auto-release). The first *full* selling day must still receive the
+// opening peak. No earlier Finance entries are rewritten or synthetic sales made.
+function releaseSalesLift(release) {
+  const version=typeof release?.version==='string'?release.version:'';
+  const generational=release?.versionBump==='major' || /^[2-9]\d*\.0\.0$/.test(version);
+  if(release?.type==='launch') return .8;
+  // Packaged 1.x updates are genuine version releases even when the first
+  // selected content is a character, improvement or Quality patch. Previously
+  // that content's type assigned only a 9-10% boost to the whole update.
+  if(release?.updateKind==='hotfix') return .07;
+  if(release?.updateKind==='major') return generational ? .72 : .56;
+  if(generational && release?.planId) return .72;
+  if(release?.type==='feature'||release?.type==='chapter') return .36;
+  if(release?.type==='event') return .22;
+  if(['character','weapon','cosmetic'].includes(release?.type)) return .1;
+  if(['patch','improvement'].includes(release?.type)) return .07;
+  return .12;
+}
 function releaseSalesMomentum(state) {
   const day=Number.isSafeInteger(state?.d)&&state.d>=0?state.d:0;
   const releases=Array.isArray(state?.releases)?state.releases:[];
@@ -27,16 +43,13 @@ function releaseSalesMomentum(state) {
     if(!Number.isSafeInteger(release?.day)||release.day<0||release.day>day)continue;
     const age=day-release.day;
     if(age>42)continue;
-    const kind=release.type;
-    const big=release.versionBump==='major'||release.version?.match(/^[2-9][0-9]*\.0\.0$/);
-    const lift=kind==='launch'?.65:
-      big?.53:
-      kind==='feature'||kind==='chapter'?.37:
-      kind==='event'?.22:
-      kind==='character'||kind==='weapon'||kind==='cosmetic'?.10:
-      kind==='improvement'||kind==='patch'?.09:.14;
-    const size=lift*Math.exp(-age/(kind==='launch'?10:7.5));
-    // Do not stack many small releases into an artificial revenue explosion.
+    const lift=releaseSalesLift(release);
+    // Hold the opening effect through the first full selling day. Automatic
+    // week-start publications benefit immediately; manual releases, which
+    // occur after daily sales, get their complete surge on the next tick.
+    const fullDays=Math.max(0,age-1);
+    const size=lift*Math.exp(-fullDays/(release.type==='launch'?10:7.5));
+    // At most the strongest recent release affects the same selling day.
     pulse=Math.max(pulse,size);
   }
   return Math.round(pulse*10000)/10000;
@@ -56,4 +69,4 @@ function dailySalesDemand(state) {
   // Multiplying after the bounded market noise preserves release-day peaks.
   return Math.round(baseline*(1+releaseSalesMomentum(state))*10000)/10000;
 }
-export { dailySalesDemand, releaseSalesMomentum };
+export { dailySalesDemand, releaseSalesMomentum, releaseSalesLift };
