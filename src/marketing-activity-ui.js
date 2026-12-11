@@ -50,12 +50,12 @@ function marketingActivityScreen(state = runtime.S) {
             entry.progress + '"><span style="width:' + entry.progress + '%"></span></div>' +
           '<span>Hype built: +' + entry.delivered.toFixed(1) + ' / +' +
             entry.gain.toFixed(1) + '</span></div>';
-      }).join('') + '</div>' : '<p class="mu">No campaign is running. Post on Social or choose an activity below.</p>') +
+      }).join('') + '</div>' : '<p class="mu">No active campaign.</p>') +
     (state.ui?.marketingActivityMessage ? '<p class="' + (state.ui.marketingActivityError ? 'bad' : 'ok') +
       '" role="status">' + esc(state.ui.marketingActivityMessage) + '</p>' : '') + '</section>' +
     '<section class="c marketing-activity-section"><div class="workspace-header"><div><h3>Marketing activities</h3>' +
-    '<p class="mu">Choose an activity for your current game stage: ' + esc(phaseName[state.ph]) +
-    '. Each campaign builds hype over time.</p></div></div>' +
+    '<p class="mu">Available during ' + esc(phaseName[state.ph]) +
+    ' · builds hype over time.</p></div></div>' +
     '<div class="marketing-type-filters" role="group" aria-label="Marketing types">' +
     MARKETING_TYPES.map(type => '<button type="button" class="bt' +
       (selected === type.id ? ' on' : '') + '" onclick="chooseMarketingType(\'' +
@@ -76,7 +76,7 @@ function marketingActivityScreen(state = runtime.S) {
         (quote.ok ? '' : ' disabled') + '>Run campaign</button>' +
         (!quote.ok ? '<small class="marketing-activity-lock">' + esc(quote.error) + '</small>' : '') +
       '</article>';
-    }).join('') : '<p class="mu">No activities in this category right now. Choose another type.</p>') + '</div>' +
+    }).join('') : '<p class="mu">No activities available.</p>') + '</div>' +
     (summary.history.length ? '<details class="marketing-campaign-history"><summary>Previous campaigns (' +
       summary.history.length + ')</summary><div class="marketing-history-list">' +
       summary.history.slice(0, 12).map(entry => {
