@@ -164,6 +164,7 @@ function competitorThreat(state) {
   return { level: market.level, name: market.strongest?.studio || 'Rival studios',
     recentReleases: market.launches.length, activeBanners: market.banners.length,
     marketShare: market.sharePercent, response: market.response,
+    yearsLive: market.yearsLive, releaseQuality: market.releaseQuality,
     acquisitionMultiplier: market.acquisitionMultiplier,
     churnMultiplier: market.churnMultiplier, demandMultiplier: market.demandMultiplier,
     satisfactionPenalty: market.satisfactionPenalty };
