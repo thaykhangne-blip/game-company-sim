@@ -109,16 +109,6 @@ function pendingDecision(state) {
             first.tab === 'events' ? 'Events' : 'Promotion') +
           ' to continue to QA.' };
     }
-    // The campaign must run before QA, but do not freeze time while a
-    // campaign is progressing: the gradual hype delivery needs live ticks.
-    for (const plan of plans) {
-      if (!['draft','qa','ready'].includes(plan?.status)) continue;
-      const readiness = releaseReadiness(state, plan);
-      if (readiness.contentReady && !readiness.marketingReady &&
-          !readiness.marketing?.active.length) return {kind:'release-marketing',
-        area:'marketing', planId:plan.id,
-        message:'Start and complete a campaign in Live Operations → Marketing before Release QA.'};
-    }
     // A prepared package is an actionable hand-off: pause when its final
     // selected production item is done, so players can explicitly start QA.
     // No QA prompt for empty drafts, running tests or already-tested plans.
@@ -126,7 +116,7 @@ function pendingDecision(state) {
       if (!['draft', 'qa', 'ready'].includes(plan?.status) || !hasPackagedScope(plan) ||
           plan.delayCount > 0) return false;
       const readiness = releaseReadiness(state, plan);
-      return readiness.contentReady && readiness.marketingReady &&
+      return readiness.contentReady &&
         !readiness.qaPassed && readiness.qa.status === 'idle';
     });
     if (readyForQA) return { kind: 'release-qa', area: 'releases',
