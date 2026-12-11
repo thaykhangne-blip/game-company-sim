@@ -22,12 +22,9 @@ function rosterCommissionSection(kind = 'character', key = kind, editing = null)
   return '<fieldset id="' + plan.marker + '" class="config-frame roster-commission-plan">' +
     '<legend><span class="config-step">' + (key === 'character' ? '5' : key === 'weapon' ? '6' : '•') +
       '</span> ' + title + '</legend>' +
-    (editing ? '<p class="config-caption">Completed stages are locked. Only the current unfinished stage can be changed. ' +
-      'Previously commissioned identity, scope and costs stay intact.</p>' :
-      '<p class="config-caption">Choose the approaches for all ' + count + ' stages now. All are approved ' +
-      'when you commission; you will not need to open Configure Stage at every step.</p>' +
-      '<p class="config-caption">Upgrades cost extra today, but production still moves through each stage ' +
-      'in order and must pass quality checks. You may revise the active unfinished stage later.</p>') +
+    (editing ? '<p class="config-caption">Only the active unfinished stage can be changed.</p>' :
+      '<p class="config-caption">Choose all ' + count + ' stages before commissioning.</p>' +
+      '<p class="config-caption">Upgrades increase cost; stages still require QA.</p>') +
     (editing ? '' : '<div class="roster-commission-presets">' + advisorButton('roster-plan', key) +
     '<label for="' + plan.prefix + '-plan-preset">' +
     '<b>Quick setup — apply to all ' + count + ' stages</b>' +
