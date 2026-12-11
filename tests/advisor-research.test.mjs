@@ -173,8 +173,12 @@ test('Research advisor gives exactly three distinct, clearly separated picks wit
 
 test('Research advisor shows latest-update context and changes three picks when quality falls',t=>{
   const {state}=studio(t,28);
-  state.releases=[{id:5,key:'plan:5',day:21,version:'1.2.0',
-    planId:5,type:'feature',name:'Update',polishScore:40,satisfactionGain:-5}];
+  state.d=21;
+  const release=recordRelease(state,{key:'plan:5',type:'feature',name:'Update'});
+  assert.ok(release);
+  release.polishScore=40;
+  release.satisfactionGain=-5;
+  state.d=28;
   const advice=recommendResearch(state);
   assert.equal(advice.picks.length,3);
   assert.equal(advice.picks[0].id,'production-tooling');
