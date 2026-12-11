@@ -1162,11 +1162,11 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .banner-new-planner .banner-type-card:hover{background:color-mix(in srgb,var(--brand) 6%,var(--pn));border-color:var(--lane-accent,var(--brand))}
 
 /* Calendar banner cards now own their editing controls. */
-.banner-timeline-lane{min-height:94px}
-.banner-timeline-block{flex-direction:column;align-items:stretch;justify-content:center;gap:3px;margin:4px 3px;padding:5px 7px;cursor:default;overflow:visible}
-.banner-timeline-block .banner-timeline-copy{width:100%;flex:0 1 auto}
-.banner-timeline-block .banner-timeline-portraits{justify-content:flex-start;padding-left:5px}
-.banner-timeline-card-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:1px}
+.banner-timeline-lane{min-height:84px}
+.banner-timeline-block{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:6px;row-gap:3px;margin:3px;padding:5px 7px;cursor:default;overflow:visible}
+.banner-timeline-block .banner-timeline-copy{grid-column:1;width:100%;min-width:0;flex:0 1 auto}
+.banner-timeline-block .banner-timeline-portraits{grid-column:2;grid-row:1;justify-content:flex-start;padding-left:5px}
+.banner-timeline-card-actions{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:1px}
 .banner-timeline-card-action{border:1px solid color-mix(in srgb,var(--lane-accent) 65%,var(--pn2));
   border-radius:6px;min-height:20px;padding:2px 6px;font:inherit;font-size:10px;line-height:1.1;
   color:var(--tx);background:var(--pn2);cursor:pointer}
