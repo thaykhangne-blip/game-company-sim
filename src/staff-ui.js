@@ -18,7 +18,7 @@ function notices(state) {
 }
 
 function unavailableScreen(state, kind) {
-  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to manage your studio</h3><p>Recruit staff, train their skills and improve studio facilities after creating a game.</p>' +
+  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to manage your studio</h3><p>Create a game to manage staff.</p>' +
     notices(state || {}) + '<button type="button" class="bt" onclick="setup()">Create game</button></section>';
   if (!validStaffState(state)) return '<section class="c empty-state"><h3>' + kind + ' records need attention</h3><p class="bad" role="alert">The saved staff records are invalid. Load a valid backup in Settings to continue.</p></section>';
   return '';
@@ -30,7 +30,7 @@ function staffOverview(state, summary) {
     metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu staff-training-note">Training temporarily reduces an employee’s availability.</p>' + notices(state) + '</section>';
+    '<p class="mu staff-training-note">Training reduces availability.</p>' + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
@@ -159,7 +159,7 @@ function recruitment(state, summary) {
     ' Recruitment lists are stable within each week. Each list contains one candidate at skills 1, 2 and 3 for every role.</p></div>' +
     '<button type="button" class="bt" onclick="refreshRecruitment()"' + disabled(summary.canRefreshCandidates) + '>' +
     (summary.canRefreshCandidates ? (summary.candidateWeek ? 'Refresh for week ' + weekOf(state) : 'Find candidates') : 'Candidates refreshed this week') + '</button></div>' +
-    '<p class="mu">Finding candidates is free. Hiring costs money and adds weekly salary.</p>' +
+    '<p class="mu">Hiring adds a weekly salary.</p>' +
     (summary.candidates.length ? STAFF_ROLES.map(role => {
       const candidates = summary.candidates.filter(candidate => candidate.role === role.id);
       if (!candidates.length) return '';
@@ -228,8 +228,8 @@ function facilitiesScreen() {
         (!quote.available && !maximum ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
         '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + facility.id + '\')" aria-label="Upgrade ' + esc(facility.name) + '"' +
         disabled(quote.available) + '>' + (maximum ? 'Maximum level' : 'Upgrade for ' + money(quote.cost)) + '</button></article>';
-    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades work right away and increase weekly costs.</p>' +
-    '<p class="mu">Upgrades help your team with future work.</p></section>';
+    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades take effect immediately and increase upkeep.</p>' +
+    '</section>';
 }
 
 function resultNotice(result, message) {
