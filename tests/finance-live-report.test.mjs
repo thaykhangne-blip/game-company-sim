@@ -220,6 +220,9 @@ test('expanded banner sales share one continuous table and retain ranking', t =>
   assert.equal((html.match(/class="finance-banner-table"/g)||[]).length,1,
     'expanding must not create a second table with repeated headings');
   assert.equal((html.match(/<thead>/g)||[]).length,1);
+  assert.match(html, /<colgroup><col class="banner-col-name"><col class="banner-col-status"><col class="banner-col-today"><col class="banner-col-total"><\/colgroup>/,
+    'both display modes share fixed-width column tracks');
+
   assert.equal((html.match(/data-finance-banner-id="/g)||[]).length,24);
   assert.equal((html.match(/class="finance-banner-extra" hidden/g)||[]).length,14);
   assert.match(html,/aria-controls="finance-banner-sales-table"/);
