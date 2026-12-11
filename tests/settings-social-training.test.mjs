@@ -242,7 +242,8 @@ test('reset requires confirmation, clears game history and research, and keeps p
 
 test('Training gates prelaunch research and reports purchases and insufficient points', t => {
   const { fields } = surfaces(t);
-  const state = fresh();
+  // A laboratory requires a created game; phase 2 exercises its prelaunch gate.
+  const state = fresh(2);
   state.ui.tab = 'research';
   state.research = { points: 40, earned: 40, unlocked: {} };
   selectTab('research');
