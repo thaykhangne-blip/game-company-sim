@@ -468,7 +468,7 @@ function bannerScreen() {
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
-    (state.ui?.bannerError ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
+    (state.ui?.bannerError && state.ph !== 3 ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '<h3>Create a banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
