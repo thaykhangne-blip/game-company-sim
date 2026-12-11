@@ -70,7 +70,7 @@ function endgameScreen(state=runtime.S) {
     '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty and rewards to keep players engaged.</p></section>';
   const message = state.ui?.endgameMessage ? '<p class="mu" role="status">' + esc(state.ui.endgameMessage) + '</p>' : '';
   const planning = '<section class="c endgame-planning"><div class="workspace-header"><div><h3>Version rotation</h3>' +
-    '<p class="mu">Updating challenges is optional. Your current challenges stay live until replaced.</p>' +
+    '<p class="mu">Current challenges stay live until replaced.</p>' +
     '</div><span class="research-status">' + (plan ? 'Update #' + plan.id : 'No active update') + '</span></div>' +
     (!plan ? '<p>Create an update to add new challenges.</p>' +
       '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' :
@@ -80,7 +80,7 @@ function endgameScreen(state=runtime.S) {
         '% developed</span>' +
         (editable ? '<button class="bt" onclick="skipEndgameRotationUI()">Skip this version</button>' :
           '<span class="mu">Locked for Release QA</span>') + '</div>' +
-        (editable ? '<p class="mu">Changes cost $6,000 and extra work. Finish them before QA.</p>' : '') :
+        (editable ? '<p class="mu">Changes cost $6,000 and must finish before QA.</p>' : '') :
         '<p>No end-game changes planned for this version.</p>' +
         (plan.status==='draft' && plan.qa?.status==='idle' ?
           '<button class="bt on" onclick="beginEndgameRotationUI()">Commission rotation · $40,000</button>' : '')) +
@@ -92,7 +92,7 @@ function endgameScreen(state=runtime.S) {
   const rotationUi = current ? '<section class="endgame-config">' +
     '<div class="workspace-header"><div><h3>' + esc(rotation ? 'Draft challenge lineup' : 'Live challenge lineup') +
     '</h3><p class="mu">' + current.modes.length + ' challenges · customize difficulty and rewards</p></div></div>' +
-    '<section class="c"><div class="workspace-header"><div><h4>Reward track</h4><p class="mu">More generous rewards help accessibility. Prestige-only rewards favor dedicated players.</p></div>' +
+    '<section class="c"><div class="workspace-header"><div><h4>Reward track</h4><p class="mu">Rewards affect accessibility and prestige.</p></div>' +
     '<select onchange="changeEndgameRewards(this.value)"' + (editable ? '' : ' disabled') +
     '>' + choice(REWARD_TIERS,current.rewardTier) + '</select></div></section>' +
     '<div class="endgame-mode-grid">' + current.modes.map(mode=>modeCard(state,mode,editable,rotation?.id)).join('') +
