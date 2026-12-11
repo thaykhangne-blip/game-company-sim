@@ -335,6 +335,21 @@ function migrateReleasePlanning(state) {
       'announcedDelayWeeks','extensionCount','timingImpact']) delete plan[key];
     if (!Array.isArray(plan.bugFixIds)) plan.bugFixIds = [];
     if (plan.bannerChoice === undefined) plan.bannerChoice = (plan.bannerIds || []).length > 0;
+    // Older builds deleted a scheduled banner without unlinking its ID from
+    // the release plan. Recover those saves without dropping real banners,
+    // changing the player's Yes/No choice or invalidating passed QA.
+    if (activePlan(plan) && Array.isArray(plan.bannerIds) && Array.isArray(state.bans)) {
+      const availableIds = new Set(state.bans.map(banner => banner.id));
+      const linkedIds = plan.bannerIds.filter(id => availableIds.has(id));
+      if (linkedIds.length !== plan.bannerIds.length) {
+        plan.bannerIds = linkedIds;
+        if (record(plan.bannerOffsets)) {
+          for (const id of Object.keys(plan.bannerOffsets)) {
+            if (!linkedIds.includes(Number(id))) delete plan.bannerOffsets[id];
+          }
+        }
+      }
+    }
     if (typeof plan.qa?.signature === 'string' && matchingQASignature(state, plan))
       plan.qa.signature = qaSignature(state, plan);
   }
@@ -406,8 +421,16 @@ function saveReleasePlan(state, input, editId) {
     return fail('Minor updates only allow bug fixes or Quality patches.');
   const sameContent = !!plan && sameSet(keys, plan.contentKeys);
   const scopeChanged = !!plan && !sameContent;
-  const initialIds = plan?.bannerIds || [];
-  const requestedIds = input.bannerIds === undefined ? initialIds : input.bannerIds;
+  // Guard the edit path too: an in-memory save may still reference banners
+  // that an older Remove action deleted. Prune *only* already-linked missing
+  // IDs; an unknown newly submitted banner ID remains a validation error.
+  const originalIds = plan?.bannerIds || [];
+  const missingPriorIds = new Set(originalIds.filter(id =>
+    !(state.bans || []).some(banner => banner.id === id)));
+  const initialIds = originalIds.filter(id => !missingPriorIds.has(id));
+  const rawRequestedIds = input.bannerIds === undefined ? initialIds : input.bannerIds;
+  const requestedIds = Array.isArray(rawRequestedIds) ?
+    rawRequestedIds.filter(id => !missingPriorIds.has(id)) : rawRequestedIds;
   if (!Array.isArray(requestedIds) || !requestedIds.every(positive) || !unique(requestedIds))
     return fail('Select valid, unique banners.');
   const requestedWeek = input.targetWeek === undefined ? plan?.targetWeek ?? null : input.targetWeek;
