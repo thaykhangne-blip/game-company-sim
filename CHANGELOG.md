@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.13.0 — Simplified Research advisor replies
+
+- Research advisor chat now shows **three distinct ranked technologies** based on the latest release data and current simulated market, without verbose analysis, RP totals, steps, or extra navigation buttons.
+- Picks resolve missing prerequisites first, exclude already unlocked technologies, avoid duplicates and show fewer options when fewer technologies remain.
+- Render recommendations as readable numbered cards in Studio Chat, including for follow-up questions, without altering existing saved conversations or research behavior.
+
 ## v0.13.0 — Research advisor recommendations
 
 - **Ask advisor** in R&D Lab → Research now names one specific, achievable next research unlock and the longer-term target when prerequisite technology is needed.
