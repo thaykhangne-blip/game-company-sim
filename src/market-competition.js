@@ -76,6 +76,42 @@ function marketPosition(state) {
     sharePercent: rounded(share * 100), rank: ranking.findIndex(row => row.player) + 1,
     rankTotal: ranking.length, rivals: rivals.sort((a, b) => b.audience - a.audience) };
 }
+// Competitive resilience is earned by an actually published package, not by
+// opening a plan or scheduling unlimited discounts. All inputs are read-only.
+function releaseCompetitiveQuality(state, release, day) {
+  if (!release || release.legacy || release.type === 'launch' ||
+      !Number.isSafeInteger(release.day) || release.day > day) return null;
+  const age = Math.max(0, day - release.day);
+  if (age > 84) return null;
+  const keys = [...new Set(Array.isArray(release.contentKeys) ? release.contentKeys.filter(key => typeof key === 'string') : [])];
+  const features = Math.max(Number.isSafeInteger(release.majorFeatureCount) ?
+    release.majorFeatureCount : 0, keys.filter(key => key.startsWith('u:')).length);
+  const polish = Number.isFinite(release.polishScore) ? clamp(release.polishScore, 0, 100) : 0;
+  const discounts = Number.isSafeInteger(release.planId) ? (state?.livePromotions || [])
+    .filter(promo => promo?.planId === release.planId &&
+      ['discount', 'combo', 'bonus'].includes(promo.presetId)).length : 0;
+  const breadth = new Set(keys.map(key => key.split(':')[0])).size;
+  const impressive = polish >= 78 && (features >= 3 || keys.length >= 6) ||
+    polish >= 88 && features >= 2 && discounts >= 1;
+  // An enormous but poorly polished package is not impressive. A discount
+  // by itself cannot mask a weak update; promotions have diminishing returns.
+  const quality = clamp((polish - 55) / 40, 0, 1);
+  const strength = impressive ?
+    clamp(.27 + quality * .26 + clamp(features / 5, 0, 1) * .25 +
+      clamp(keys.length / 9, 0, 1) * .12 +
+      clamp(discounts / 2, 0, 1) * .08 + clamp((breadth - 1) / 3, 0, 1) * .02, 0, .95) :
+    clamp(.035 + quality * .065 + clamp(features / 5, 0, 1) * .035 +
+      clamp(discounts / 2, 0, 1) * .02, 0, .15);
+  return { age, features, polish, discounts, scope:keys.length, impressive,
+    strength:rounded(strength), protection: strength * Math.exp(-age / 37) };
+}
+function competitionAge(state, day) {
+  const launch = (state?.releases || []).find(release =>
+    release?.type === 'launch' && Number.isSafeInteger(release.day) && release.day <= day);
+  const start = launch?.day ?? (Number.isSafeInteger(state?.launchPublishedWeek) &&
+    state.launchPublishedWeek > 0 ? (state.launchPublishedWeek - 1) * 7 : day);
+  return Math.max(0, day - start);
+}
 function marketCompetition(state) {
   const day = safeDay(state?.d), position = marketPosition(state);
   const trend = marketTrend(day);
@@ -113,23 +149,35 @@ function marketCompetition(state) {
       (1 - Math.min(age, 20) / 48) * affinity(studio) * momentum,
       themeMatch: !!theme && studio.theme === theme };
   });
+  const releaseChoices = (state?.releases || [])
+    .map(release => ({ release, quality:releaseCompetitiveQuality(state, release, day) }))
+    .filter(entry => entry.quality);
+  const bestRelease = releaseChoices.sort((a, b) =>
+    b.quality.protection - a.quality.protection)[0] || null;
   const newestPlayerRelease = (state?.releases || []).filter(release =>
     Number.isSafeInteger(release?.day) && release.day <= day &&
     !release.legacy && release.day >= day - 21 &&
     release.type !== 'launch').sort((a, b) => b.day - a.day)[0];
   const ownBanners = state?.ph === 3 ? activeBanners(state).length : 0;
-  const recentResponse = newestPlayerRelease ? .24 + (newestPlayerRelease.day >= day - 7 ? .11 : 0) : 0;
-  const bannerResponse = Math.min(.25, ownBanners * .13);
-  const response = clamp(recentResponse + bannerResponse, 0, .55);
+  const response = clamp((bestRelease?.quality.protection || 0) * .67 +
+    (newestPlayerRelease && !bestRelease ? .025 : 0) +
+    Math.min(.16, ownBanners * .085), 0, .70);
   const raw = launchRows.reduce((sum, item) => sum + item.weight, 0) +
     bannerRows.reduce((sum, item) => sum + item.weight, 0);
+  const yearsLive = competitionAge(state, day) / 336;
+  // A persistent rising baseline models a maturing market. New studios still
+  // face campaign pressure; several years later the same update must do more.
+  const structural = clamp(yearsLive * .64, 0, 4);
   const pressure = state?.ph === 3 ?
-    clamp(raw * (1 - response) * (1 - Math.min(.12, position.share * .15)), 0, 8) : 0;
+    clamp((raw + structural) * (1 - response) *
+      (1 - Math.min(.12, position.share * .15)), 0, 8) : 0;
   const strongest = [...launchRows, ...bannerRows].sort((a, b) => b.weight - a.weight)[0] || null;
   const recommendation = state?.ph !== 3 ?
     'Launch your game before planning a competitive response.' :
     pressure < .7 ? 'Competitors are relatively quiet. Prepare your next update while demand is available.' :
-    newestPlayerRelease ? 'Your recent update is helping defend your audience. Watch retention, and keep the next release on schedule.' :
+    bestRelease?.quality.impressive && bestRelease.quality.age < 35 ?
+      'Your polished, substantial update is defending sales. Keep delivering varied high-quality content as the market matures.' :
+    newestPlayerRelease ? 'A small update offers limited protection. Rivals increasingly require new features, strong polish and worthwhile shop offers.' :
     ownBanners ? 'Your banner is helping retain collectors. Create your next update and add fresh features or events.' :
     strongest?.startDay == null && strongest?.momentum >= 1.12 ?
       'A rival release is outperforming its usual sales. Create a new update, prioritize the current player demand and test it before launch.' :
@@ -139,11 +187,13 @@ function marketCompetition(state) {
       'A rival update is attracting players. Create a new update with an event, feature or quality improvement.';
   return {
     ...position, day, level: rounded(pressure), rawLevel: rounded(raw),
-    response: rounded(response), recentPlayerRelease: newestPlayerRelease?.name || null,
+    response: rounded(response), yearsLive: rounded(yearsLive),
+    releaseQuality: bestRelease?.quality || null,
+    recentPlayerRelease: newestPlayerRelease?.name || null,
     ownBanners, launches: launchRows, banners: bannerRows, strongest, recommendation,
-    acquisitionMultiplier: clamp(1 - pressure * .045, .68, 1),
-    churnMultiplier: clamp(1 + pressure * .065, 1, 1.55),
-    demandMultiplier: clamp(1 - pressure * .024, .77, 1),
+    acquisitionMultiplier: clamp(1 - pressure * .055, .55, 1),
+    churnMultiplier: clamp(1 + pressure * .09, 1, 1.75),
+    demandMultiplier: clamp(1 - pressure * .041, .64, 1),
     satisfactionPenalty: clamp(pressure * .55, 0, 4.4)
   };
 }
@@ -163,4 +213,4 @@ function recordMarketShare(state) {
   return true;
 }
 export { CAMPAIGN_NAMES, MARKET_SHARE_HISTORY_LIMIT, rivalBanners, rivalAudience,
-  marketPosition, marketCompetition, recordMarketShare };
+  marketPosition, marketCompetition, releaseCompetitiveQuality, recordMarketShare };
