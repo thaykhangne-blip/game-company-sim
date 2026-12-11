@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['home', 'dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
@@ -49,7 +49,10 @@ function hasPendingDesign(state = runtime.S) {
   return Object.values(pendingDesignTabs(state)).some(value => value > 0);
 }
 
-function route(key) {
+function route(key, state = runtime.S) {
+  // Home is temporarily retired. Redirect legacy Home destinations to the
+  // active gameplay workspace without changing the rest of the saved UI state.
+  if (key === 'home') return { tab: state?.ph === 3 ? 'live' : 'dev' };
   if (key === 'live') return { tab: 'live' };
   if (key === 'ros') return runtime.S?.ph === 3 ?
     { tab: 'live', liveTab: 'roster' } : { tab: 'dev', devTab: 'roster' };
@@ -72,7 +75,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
-  const destination = route(runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab);
+  const destination = route(runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab, state);
   state.ui.tab = destination.tab;
   const legacyDevTab = state.ui.devTab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);

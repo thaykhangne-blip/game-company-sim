@@ -3,7 +3,6 @@ import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { marketingHype } from './marketing-activities.js';
-import { homeScreen } from './home-ui.js';
 import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
@@ -150,8 +149,8 @@ function setup() {
       n: gameName, logo: $('input[name=lg]:checked').value,
       col: $('input[name=cl]:checked').value, theme: null, mechanics: null, mon: 1
     };
-    runtime.tab = 'home';
-    runtime.S.ui = { ...runtime.S.ui, tab: 'home', devTab: 'overview' };
+    runtime.tab = 'dev';
+    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'overview' };
     news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
       gameName + '. Choose a theme and RPG mechanics before production.');
     R(); hud();
@@ -835,7 +834,6 @@ function developmentScreen() {
   return '<header class="workspace-header"><div><h2>Development ' + '' + '</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
-home:homeScreen,
 dev:developmentScreen,
 live:liveScreen,
   ros() {
@@ -867,7 +865,7 @@ training:trainingScreen,
 settings:settingsScreen
 };
 
-const TABS={home:'🏠 Home',dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
+const TABS={dev:'🛠 Development',live:'🎮 Live Operations',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
 function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
