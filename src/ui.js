@@ -1021,7 +1021,7 @@ function R() {
   const rndActive = ['dev', 'live', 'research'].includes(runtime.tab);
   const rndEntry = (key, label, alert = 0, title = '') =>
     '<button type="button" class="rnd-nav-item' + (runtime.tab === key ? ' is-active' : '') +
-    '" onclick="selectTab(\\'' + key + '\\')" ' +
+    '" onclick="selectTab(\'' + key + '\')" ' +
     (runtime.tab === key ? 'aria-current="page" ' : '') +
     (title ? 'title="' + esc(title) + '" ' : '') + '>' +
     label + pendingMark(alert) + '</button>';
@@ -1038,7 +1038,7 @@ function R() {
     const alert = key === 'social' ? watchAttention : 0;
     return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
       (runtime.tab === key ? 'aria-current="page" ' : '') +
-      'onclick="selectTab(\\'' + key + '\\')">' + TABS[key] +
+      'onclick="selectTab(\'' + key + '\')">' + TABS[key] +
       pendingMark(alert) + '</button>';
   }).join('');
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
