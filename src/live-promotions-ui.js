@@ -64,7 +64,7 @@ function liveShopFront(state,plan) {
             '<span class="mu promotion-shop-lock">🔒 Contents locked</span>') +
         '</div></article>';
     }).join('') + '</div>' +
-    '<p class="mu promotion-shop-hint">Pack edits affect future sales. Discounts start when your next update goes live.</p>' +
+    '<p class="mu promotion-shop-hint">Changes affect future sales.</p>' +
     '</section>';
 }
 function shopModalError(message) {
@@ -93,7 +93,7 @@ function openLiveShopPackEditor(id = null) {
     '" step="1" value="' + (current[key] || 0) + '"></label>').join('');
   const weapons=availablePackRoster(state,'weapon'), heroes=availablePackRoster(state,'character');
   const body='<div class="live-shop-editor">' +
-    '<p class="mu">Choose what players get when they buy this pack.</p>' +
+    '<p class="mu"></p>' +
     '<div class="live-shop-editor-fields">' +
       '<label><span>Pack name</span><input id="live-shop-pack-name" maxlength="40" value="' +
         esc(pack?.name || 'New Live bundle') + '"></label>' +
@@ -190,7 +190,7 @@ function livePromotionsScreen(state) {
       (!advisor.hired || !plan ? ' disabled' : '') + '>✦ Ask advisor to add</button></div>' +
     (plan ? '<p class="mu">Planning offers for <strong>' + esc(plan.name) + '</strong>' +
       (plan.targetWeek ? ' · release week ' + plan.targetWeek : '') + '</p>' :
-      '<p class="workspace-notice">Create an update in Overview before adding a promotion. Existing offers remain active according to their schedules.</p>') +
+      '<p class="workspace-notice">Create an update before planning promotions.</p>') +
     '' +
     (notice ? '<p class="' + (state.ui.promotionError ? 'bad' : 'ok') + '" role="status">' +
       esc(notice) + '</p>' : '') +
