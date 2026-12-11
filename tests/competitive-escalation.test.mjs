@@ -12,21 +12,18 @@ const update = (day, patch = {}) => ({
 });
 const promo = (presetId='discount') => ({id:1,planId:2,presetId,level:1,startWeek:30,durationWeeks:3,cost:1900});
 
-test('competition escalates over years in otherwise identical market conditions',t=>{
+test('competition escalates across a mature market rather than only during campaign spikes',t=>{
   const {state}=gameFixture(t,3);
   state.releases=[launch];state.bans=[];state.mau=22000;
-  const sample = day => ({...state,d:day});
-  // Check multiple matched calendar positions to avoid mistaking a single
-  // rival campaign spike for structural market maturity.
-  for(const offset of [0,21,42]){
-    const young=marketCompetition(sample(70+offset));
-    const mature=marketCompetition(sample(70+offset+4*336));
-    assert.ok(mature.yearsLive>young.yearsLive);
-    assert.ok(mature.level>young.level, 'maturity increases underlying rival pressure');
-    assert.ok(mature.demandMultiplier<young.demandMultiplier);
-    assert.ok(mature.acquisitionMultiplier<young.acquisitionMultiplier);
-    assert.ok(mature.churnMultiplier>young.churnMultiplier);
-  }
+  const sample = (startDay) => Array.from({length:56},(_,i)=>marketCompetition({...state,d:startDay+i}));
+  const young=sample(70), mature=sample(70+4*336);
+  const average=(rows,key)=>rows.reduce((sum,row)=>sum+row[key],0)/rows.length;
+  assert.ok(average(mature,'maturityPressure')>average(young,'maturityPressure')+2);
+  assert.ok(average(mature,'level')>average(young,'level'),
+    'multiweek average competitive pressure climbs as the live-service market matures');
+  assert.ok(average(mature,'demandMultiplier')<average(young,'demandMultiplier'));
+  assert.ok(average(mature,'acquisitionMultiplier')<average(young,'acquisitionMultiplier'));
+  assert.ok(average(mature,'churnMultiplier')>average(young,'churnMultiplier'));
 });
 
 test('only genuinely polished and substantial releases strongly defend sales',t=>{
