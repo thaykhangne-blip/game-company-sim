@@ -356,8 +356,8 @@ function runPlayerEconomyDay(state, { random, interest = 1 } = {}) {
     // Earned rewards, real pack purchases, profile budgets and gacha outcomes
     // remain fully accounted for; no synthetic purchase revenue is added.
     const intent={free:.68,light:.76,regular:.86,collector:.94}[profile.id];
-    const weekend=day%7===5||day%7===6?.045:0;
-    const featuredDemand=featured.length?.035:0;
+    const weekend=(day%7===5 || day%7===6) ? .045 : 0;
+    const featuredDemand=featured.length>0 ? .035 : 0;
     const pullChance=clamp(intent+(demand-1)*.075+weekend+featuredDemand,.35,.98);
     if(draw()>=pullChance)continue;
     const target = clamp(Math.round(profile.dailyPulls * demand * (.75 + draw() * .5)), 1, MAX_DAILY_PULLS);
