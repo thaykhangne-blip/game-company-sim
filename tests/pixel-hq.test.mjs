@@ -82,3 +82,48 @@ test('locked Live Operations cannot be entered before release',t=>{
   assert.equal(pixelHqGo('live'),false);
   assert.equal(pixelHqGo('__proto__'),false);
 });
+
+test('Canvas draws a full code-only office and registers pointer/keyboard input',t=>{
+  const {state}=gameFixture(t,3);
+  runtime.tab='home';state.ui.tab='home';
+  const draws=[],events=new Map();
+  const context=new Proxy({},{
+    get(_target,key){
+      if(key==='measureText')return value=>({width:String(value).length*5});
+      if(['beginPath','moveTo','lineTo','closePath','ellipse','fill','stroke','fillRect','fillText','save','restore'].includes(key))
+        return (...args)=>{draws.push([key,...args]);};
+      return undefined;
+    },
+    set(){return true;}
+  });
+  const canvas={
+    isConnected:true,style:{},getContext:()=>context,
+    addEventListener:(name,callback)=>events.set(name,callback),
+    getBoundingClientRect:()=>({left:0,top:0,width:480,height:300})
+  };
+  const doc=globalThis.document,original=doc.querySelector;
+  doc.querySelector=selector=>selector==='#pixel-hq-canvas'?canvas:original(selector);
+  const previousRAF=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame');
+  const previousCancel=Object.getOwnPropertyDescriptor(globalThis,'cancelAnimationFrame');
+  globalThis.requestAnimationFrame=()=>19;
+  globalThis.cancelAnimationFrame=()=>{};
+  t.after(()=>{
+    unmountPixelHome();
+    doc.querySelector=original;
+    for(const [key,descriptor] of [['requestAnimationFrame',previousRAF],['cancelAnimationFrame',previousCancel]])
+      if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
+  });
+  assert.equal(mountPixelHome(),true);
+  assert.ok(draws.filter(row=>row[0]==='fillRect').length>50,'room props and pixel sprites drawn');
+  assert.ok(draws.filter(row=>row[0]==='lineTo').length>300,'isometric polygons generated in code');
+  assert.equal(draws.some(row=>row[0]==='drawImage'),false,'no raster images loaded');
+  assert.equal(events.has('click'),true);
+  assert.equal(events.has('pointermove'),true);
+  assert.equal(events.has('keydown'),true);
+  const p=projectTile(7,7);
+  events.get('pointermove')({clientX:p.x,clientY:p.y});
+  assert.equal(canvas.style.cursor,'pointer');
+  const keyEvent={key:'ArrowRight',preventDefault(){this.prevented=true;}};
+  events.get('keydown')(keyEvent);
+  assert.equal(keyEvent.prevented,true,'keyboard tile navigation is accessible');
+});
