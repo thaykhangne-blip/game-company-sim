@@ -20,10 +20,10 @@ function financeSummary(state) {
   const since = state.finance?.sinceDay || 0;
   const savings = safe(state.finance?.savings);
   return '<section class="finance-hero c"><div class="workspace-header"><div><h3>Studio finances</h3>' +
-    '<p class="mu">Track income, spending and profit.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<span class="research-status">Year ' + year + ' · Month ' + (Math.floor(state.d % YEAR_DAYS / MONTH_DAYS) + 1) +
     '</span></div><div class="finance-metric-grid">' +
-    label('Available cash', state.cash, 'Spendable for game production') +
+    label('Available cash', state.cash, 'Available funds') +
     label('Savings reserve', savings, 'Earns weekly interest') +
     label('This year revenue', annual.revenue, 'Game income, excluding savings interest') +
     label('This year expenses', annual.expense, 'Payroll, servers and investment') +
@@ -55,7 +55,7 @@ function financeSources(annual) {
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const maximum = Math.max(1, ...categoryEntries.map(([, value]) => Math.abs(value)));
   return '<section class="c workspace-panel"><h3>Where the money goes (this year)</h3>' +
-    '<p class="mu">See how income and expenses add up over the year.</p>' +
+    '<p class="mu"></p>' +
     (categoryEntries.length ? '<div class="finance-breakdown">' +
       categoryEntries.map(([name, amount]) => '<div class="finance-breakdown-row"><div><b>' +
         esc(name) + '</b><span class="' + (amount < 0 ? 'finance-negative' : 'ok') + '">' +
@@ -72,7 +72,7 @@ function financeSources(annual) {
 function financeSavings(state) {
   const reserve = safe(state.finance?.savings);
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Savings &amp; interest</h3>' +
-    '<p class="mu">Keep spare cash in a studio savings reserve and earn interest every game week.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<span class="research-status">' + (SAVINGS_APR * 100) + '% annual rate</span></div>' +
     '<div class="finance-pair"><span>Money in reserve</span><b>' + fmt(reserve) +
     '</b></div><div class="finance-pair"><span>Estimated next weekly interest</span><b>' +
@@ -86,7 +86,7 @@ function financeSavings(state) {
       (!state.g || reserve <= 0 ? ' disabled' : '') + '>Withdraw</button></div></div>' +
     (state.ui?.financeError ? '<p class="bad" role="alert">' + esc(state.ui.financeError) + '</p>' : '') +
     (state.ui?.financeMessage ? '<p class="ok" role="status">' + esc(state.ui.financeMessage) + '</p>' : '') +
-    '<p class="mu">Savings earn weekly interest. Move funds back to cash anytime.</p></section>';
+    '</section>';
 }
 function financeLedger(state) {
   const rows = (state.finance?.entries || []).slice(0, 150);
@@ -96,7 +96,7 @@ function financeLedger(state) {
     .sort((a, b) => b - a);
   const filtered = selected === 0 ? rows : rows.filter(row => dayYear(row.day) === selected);
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Transactions</h3>' +
-    '<p class="mu">Your latest income and expenses.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<label for="finance-ledger-year">Period <select id="finance-ledger-year" onchange="setFinanceLedgerYear(Number(this.value))">' +
     '<option value="0"' + (selected === 0 ? ' selected' : '') + '>Recent (all years)</option>' +
     available.map(year => '<option value="' + year + '"' + (selected === year ? ' selected' : '') +
@@ -116,7 +116,7 @@ function financeAnnual(state) {
   const available = [...new Set(years)].sort((a, b) => b - a);
   const rows = available.map(year => ({ year, ...financeYear(state, year) }));
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Annual financial reports</h3>' +
-    '<p class="mu">Compare your studio’s yearly results.</p></div>' +
+    '<p class="mu"></p></div>' +
     '<button type="button" class="bt" onclick="selectMarketTab(\'ranking\')">Compare studio rankings</button></div>' +
     '<div class="finance-table-scroll"><table class="finance-table"><thead><tr>' +
     '<th>Year</th><th>Game revenue</th><th>Expenses</th><th>Refunds</th><th>Interest</th><th>Net profit / loss</th>' +
@@ -137,7 +137,7 @@ function financeScreen() {
       (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
       'onclick="selectFinanceTab(\'' + id + '\')">' + name + '</button>').join('') + '</nav>';
   return '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
-    '<p class="mu">Revenue, costs, profit, losses and interest — all in one place.</p></div></header>' +
+    '<p class="mu"></p></div></header>' +
     nav + '<div class="finance-screen">' +
     (selected === 'live' ? financeLiveReport(state) : selected === 'analytics' ? financeAnalytics(state) : selected === 'ledger' ? financeLedger(state) :
       selected === 'annual' ? financeAnnual(state) : financeSummary(state)) + '</div>';
