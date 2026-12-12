@@ -13,6 +13,9 @@ test('a text-first intent audit distinguishes concrete topics from broad post la
     [{ topic:'banner', t:'Please rerun Aurora; I missed the last banner.' },'rerun'],
     [{ topic:'banner', t:'How does pity work with the new banner?' },'banner'],
     [{ topic:'release', t:'The rival studios have another update; competition is fierce.' },'competition'],
+    [{ topic:'release', t:'Another week with no meaningful update. This content drought is getting old.' },'contentDrought'],
+    [{ topic:'roster', t:'This hero kit combination needs a balancing pass.' },'characterBalance'],
+    [{ topic:'roster', t:'Roster variety is poor; combat roles are underrepresented.' },'rosterDiversity'],
     [{ topic:'comm', t:'How long does the festival event last?' },'event'],
     [{ topic:'tech', t:'Controller remapping and accessibility need improvements.' },'accessibility'],
     [{ topic:'tech', t:'Frame drops and crashes are getting worse.' },'performance'],
@@ -110,6 +113,20 @@ test('event conversations retain their event category, reactions and poll eligib
     }
   }
   assert.equal(found,true);
+});
+
+test('live-pressure complaints receive reactions about the actual complaint',t=>{
+  const {state}=gameFixture(t,3);
+  const cases=[
+    ['Another week with no meaningful update and this content drought is frustrating.','release','contentDrought'],
+    ['The role and weapon pairing for this hero does not work for my team.','roster','characterBalance'],
+    ['Our roster variety is weak and team roles are underrepresented.','roster','rosterDiversity']
+  ];
+  for(const [text,topic,intent] of cases){
+    const post=generatePost(state,text,-1,topic);
+    assert.equal(socialReplyIntent(post),intent);
+    assert.ok(post.replies.every(reply=>REPLY_INTENT_DATABASE[intent].includes(reply.text)));
+  }
 });
 
 test('studio replies address accessibility and rerun feedback rather than an unrelated topic',t=>{
