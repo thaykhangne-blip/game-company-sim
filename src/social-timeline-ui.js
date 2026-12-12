@@ -31,7 +31,7 @@ function authorInfo(post, state) {
 }
 function topicLabel(topic) {
   return ({ gameplay: 'Gameplay', story: 'Story', art: 'Art', audio: 'Music', tech: 'Performance',
-    comm: 'Community', roster: 'Characters', banner: 'Gacha banners', release: 'Updates', studio: 'Official',
+    comm: 'Community', roster: 'Characters', banner: 'Gacha banners', release: 'Updates', event: 'Events', studio: 'Official',
     community: 'Community' })[topic] || 'Community';
 }
 function pollMarkup(post, id) {
