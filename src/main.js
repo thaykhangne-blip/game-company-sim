@@ -21,7 +21,7 @@ import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
-import { createLivePromotion, removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
+import { removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
 import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, copySaveDiagnostics, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
 import { researchTopic, setResearchFocus } from './training-ui.js';
