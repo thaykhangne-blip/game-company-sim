@@ -19,8 +19,9 @@ function releasePackageEditor({
         '<p class="mu">Choose bugs in Bug Fixing to add them here.</p>') + '</div></fieldset>' +
     '<fieldset class="config-frame" data-release-package-extras="true"><legend><span class="config-step">3</span> ' +
       'Promotions &amp; End-game</legend>' +
-      '<p class="mu">Include scheduled shop promotions and commissioned End-game content in this version. ' +
-      'Unchecking a promotion cancels it with a refund; removing an End-game rotation cancels its production without a refund.</p>' +
+      '<p class="mu">Scheduled discounts can be removed with a full pre-release refund. ' +
+      'New shop packs created for this update are included automatically; edit them in Promotion. ' +
+      'Removing an End-game rotation stops its production without a refund.</p>' +
       '<h4>Promotion content</h4><div class="release-selection-options">' +
       (promotionOptions || '<p class="mu">No promotions yet. Create a shop discount in Promotion, then return here.</p>') +
       '</div><h4>End-game content</h4><div class="release-selection-options">' +
