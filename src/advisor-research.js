@@ -35,6 +35,7 @@ const responseAim = {
   feature: 'Unlock or streamline new playable features requested by the audience.'
 };
 const qualityTargets = ['release-polish-methods', 'qa-automation', 'qa-observability', 'adaptive-toolchains'];
+const efficiencyTargets = ['qa-automation', 'qa-observability', 'adaptive-toolchains'];
 
 function latestPublishedVersion(state) {
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;
@@ -114,7 +115,7 @@ function recommendResearchNext(state) {
   const candidates = [
     ...(evidence.weak ? qualityTargets : []),
     ...((evidence.engagementPressure ? engagementPaths : marketPaths)[trend.content] || marketPaths.feature),
-    ...(evidence.weak ? [] : qualityTargets),
+    ...(evidence.weak ? [] : efficiencyTargets),
     'roster-expansion', 'asset-library', 'endgame-operations'
   ];
   // Rank three *distinct, immediately eligible* research choices. For a
