@@ -335,7 +335,9 @@ function liveProjectDashboard(state) {
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
       (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
-    '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
+    '</div></div><div class="readiness-circle-scroll" tabindex="0" role="region" ' +
+    'aria-label="Production readiness categories; scroll horizontally to view all">' +
+    '<div class="readiness-circle-grid">' + rings + '</div></div>' +
     '</section>';
 }
 
