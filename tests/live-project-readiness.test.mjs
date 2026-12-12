@@ -114,6 +114,7 @@ test('Promotions ring follows Events and counts only offers and shop packs for t
     name:'New launch pack',source:'live',rewards:{},createdPlanId:plan.id});
   state.economyPacks.packs.push({...standardPack,id:'custom-42',
     name:'Old launch pack',source:'live',rewards:{},createdPlanId:999});
+  state.economyPacks.nextId=43;
   const before=JSON.stringify(state);
   const board=liveProjectReadiness(state);
   assert.equal(board.tiles[5].id,'events');
