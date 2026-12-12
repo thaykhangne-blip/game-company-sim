@@ -120,8 +120,6 @@ function videoMetrics(state,video){
   return {views,likes,watching,comments};
 }
 function premiereScenes(state,video){
-  const plan=(state.releasePlans||[]).find(p=>p.id===video.planId);
-  const content=packageContents(state,plan);
   if(video.type==='showcase'){
     const item=(state.items||[]).find(i=>i.id===video.featuredId);
     const weapon=item?.t?.endsWith('w');
