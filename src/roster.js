@@ -301,10 +301,16 @@ function frameworkCard() {
     (ICON_FIELDS.includes(kind) ? iconRows(kind,f[kind]) : esc((f[kind] || []).join(' · '))) +
     (!(f[kind] || []).length ? '<span class="mu">Not defined</span>' : '')+'</div></div>').join('');
   const legacyEdit = hasFramework(state) && f.iconEditUsed === false;
+  const entries = frameworkEntryOptions(f,'character').map(entry =>
+    '<span class="framework-category-chip">👤 '+esc(entry.name)+' · '+
+      esc(entry.role)+' / '+esc(entry.element)+'</span>').concat(
+    frameworkEntryOptions(f,'weapon').map(entry =>
+      '<span class="framework-category-chip">⚔️ '+esc(entry.name)+' · '+esc(entry.type)+'</span>'));
   return '<div class="c framework-card"><h3>Combat framework</h3><p class="mu">'+
     (locked ? 'Framework categories locked after production.' :
       'Configure the elements, combat roles, weapon types and their icons.')+'</p>'+
     fields +
+    (entries.length ? '<div class="framework-summary-field"><b>Custom entries</b><div class="framework-category-list">'+entries.join('')+'</div></div>' : '') +
     (legacyEdit ? '<button class="bt on" onclick="editLegacyFrameworkIcons()">Edit category icons · one time</button>' : '') +
     (locked ? '<span class="research-status">Categories locked</span>' :
       '<button class="bt'+(legacyEdit ? '' : ' on')+'" onclick="frameworkEditor()">'+
