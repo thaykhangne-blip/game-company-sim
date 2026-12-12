@@ -477,8 +477,12 @@ function bannerScreen() {
       '>Create ' + esc(type.name.toLowerCase()) + '</button></section>').join('') +
     (state.ph === 3 ? '<section class="c banner-type-card banner-kind-rerun"><h3>Rerun banner</h3>' +
       '<p class="mu">Bring back a previously featured character or weapon. Timing changes sales and satisfaction.</p>' +
-      '<button class="bt on" onclick="openBannerDraftEditor(\'rerun\')"' +
-      (planning.editable ? '' : ' disabled') + '>Create rerun</button></section>' : '') +
+      '<div class="banner-rerun-actions">' +
+      '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'rerun-character\')"' +
+      (planning.editable ? '' : ' disabled') + '>Create character rerun</button>' +
+      '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'rerun-weapon\')"' +
+      (planning.editable ? '' : ' disabled') + '>Create weapon rerun</button>' +
+      '</div></section>' : '') +
     '</div></section>' +
     bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all', bannerDraftShelf(state,planning)) +
     designImpactCard();
