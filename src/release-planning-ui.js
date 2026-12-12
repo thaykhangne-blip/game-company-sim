@@ -356,8 +356,8 @@ function openReleasePlanEditor(id, selectedKey) {
       .map(id => ({ id, title: 'Issue #' + id, priority: 'Unavailable', severity: 0,
         reports: 0, work: 0, progress: 0, missing: true }))];
   session.promotions = (state.livePromotions || []).filter(promotion => promotion.planId === plan?.id);
-  session.shopPacks = (state.economyPacks?.packs || []).filter(pack =>
-    pack.source === 'live' && pack.createdPlanId === plan?.id && pack.enabled !== false);
+  session.shopPacks = plan ? (state.economyPacks?.packs || []).filter(pack =>
+    pack.source === 'live' && pack.createdPlanId === plan.id && pack.enabled !== false) : [];
   session.rotation = plan ? endgameForPlan(state, plan) : null;
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
   const contentOptions = session.content.map((content, index) => {
