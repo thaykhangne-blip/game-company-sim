@@ -353,6 +353,8 @@ function openReleasePlanEditor(id, selectedKey) {
       .map(id => ({ id, title: 'Issue #' + id, priority: 'Unavailable', severity: 0,
         reports: 0, work: 0, progress: 0, missing: true }))];
   session.promotions = (state.livePromotions || []).filter(promotion => promotion.planId === plan?.id);
+  session.shopPacks = (state.economyPacks?.packs || []).filter(pack =>
+    pack.source === 'live' && pack.createdPlanId === plan?.id && pack.enabled !== false);
   session.rotation = plan ? endgameForPlan(state, plan) : null;
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
   const contentOptions = session.content.map((content, index) => {
@@ -384,6 +386,11 @@ function openReleasePlanEditor(id, selectedKey) {
       '<span>' + esc(pack?.name || 'All players') + '</span><span>Week ' + promotion.startWeek +
       ' · Scheduled, budget ' + $f(promotion.cost) + '</span></span></span></label>';
   }).join('');
+  const newPackOptions = session.shopPacks.map(pack =>
+    '<div class="release-selection-option" data-release-package-shop-pack="' + esc(pack.id) +
+    '"><span class="release-package-pack-icon">🎁</span><span><b>' + esc(pack.name) +
+    '</b><span class="release-selection-meta"><span>New shop pack</span>' +
+    '<span>Included automatically · Edit in Promotion</span></span></span></div>').join('');
   const rotationEditable = plan?.status === 'draft' && plan?.qa?.status === 'idle';
   const endgameOption = session.rotation ? '<label class="release-selection-option" for="rp-endgame">' +
     '<input id="rp-endgame" type="checkbox" checked' + (rotationEditable ? '' : ' disabled') +
@@ -393,7 +400,8 @@ function openReleasePlanEditor(id, selectedKey) {
     (rotationEditable ? '' : ' · Locked after QA begins') +
     '</span></span></span></label>' : '';
   const body = releasePackageEditor({
-    plan, token: session.token, refresh, contentOptions, bugOptions, promotionOptions, endgameOption,
+    plan, token: session.token, refresh, contentOptions, bugOptions,
+    promotionOptions: promotionOptions + newPackOptions, endgameOption,
     version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump),
     livestreamCost: $f(livestreamQuote(state, true).cost)
   });
@@ -412,6 +420,7 @@ function refreshReleasePlanEditor(token) {
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
   const chosenBugs = session.bugs.filter(issue => draft.bugFixIds.includes(issue.id));
   const chosenPromotions = (session.promotions || []).filter(item => draft.promotionIds.includes(item.id));
+  const chosenPromotionCount = chosenPromotions.length + (session.shopPacks || []).length;
   const chosenEndgame = !!session.rotation && draft.includeEndgame;
   const rotationJob = chosenEndgame ? endgameProgress(runtime.S, session.plan).job : null;
   const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0) +
@@ -447,7 +456,7 @@ function refreshReleasePlanEditor(token) {
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
     '<div><span>Bug fixes</span><strong>' + chosenBugs.length + ' selected</strong></div>' +
-    '<div><span>Promotions</span><strong>' + chosenPromotions.length + ' selected</strong></div>' +
+    '<div><span>Promotions</span><strong>' + chosenPromotionCount + ' included</strong></div>' +
     '<div><span>End-game</span><strong>' + (chosenEndgame ?
       Math.round(endgameProgress(runtime.S, session.plan).percent) + '% complete' : 'Not included') +
       '</strong></div>' +
