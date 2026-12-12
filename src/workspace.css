@@ -1162,6 +1162,8 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .banner-new-planner .banner-type-card h3{font-size:14px;margin:2px 0 4px}
 .banner-new-planner .banner-type-card p{font-size:12px;line-height:1.4;margin:2px 0 7px}
 .banner-new-planner .banner-type-card>.bt{width:auto;min-height:30px;margin-top:auto;padding:6px 10px;font-size:12px;line-height:1.2;border-radius:8px}
+.banner-new-planner .banner-rerun-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:auto}
+.banner-new-planner .banner-rerun-actions>.bt{min-height:30px;padding:6px 10px;font-size:12px;line-height:1.2;border-radius:8px}
 .banner-new-planner .banner-type-card:hover{background:color-mix(in srgb,var(--brand) 6%,var(--pn));border-color:var(--lane-accent,var(--brand))}
 
 /* Calendar banner cards now own their editing controls. */
