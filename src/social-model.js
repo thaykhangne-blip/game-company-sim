@@ -27,7 +27,7 @@ const getSentiment = sentiment => sentiment > 0 ? 'positive' : sentiment < 0 ? '
 const postKey = (state, text, type) => [
   String(state.d ?? 0), String(state.socialPostId ?? 0), type, text
 ].join(':');
-const allowedAspects = new Set(['gameplay', 'story', 'art', 'audio', 'tech', 'comm', 'roster', 'banner', 'release']);
+const allowedAspects = new Set(['gameplay', 'story', 'art', 'audio', 'tech', 'comm', 'roster', 'banner', 'release', 'event']);
 const validPoll = poll => !!poll && typeof poll === 'object' && !Array.isArray(poll) &&
   typeof poll.question === 'string' && poll.question.length <= 180 &&
   Array.isArray(poll.options) && poll.options.length >= 2 && poll.options.length <= 4 &&
@@ -237,8 +237,9 @@ function advanceSocialActivity(state) {
     }
     const scene=communityScene(state,0,'daily');
     if(scene){
-      const pollTopic=['gameplay','roster','banner','story','release','tech','comm'][day%7];
-      const poll=day%5===0?communityPoll(pollTopic,state,'community:'+day):null;
+      // The poll must be about the post underneath it. A separate rotating
+      // list previously attached unrelated banner/roster polls to other topics.
+      const poll=day%5===0?communityPoll(scene.topic,state,'community:'+day):null;
       const post=generatePost(state,scene.text,scene.sentiment,scene.topic,
         {author:scene.author,...(poll?{poll}:{})});
       if(post)created.push(post);
