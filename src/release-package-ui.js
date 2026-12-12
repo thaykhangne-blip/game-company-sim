@@ -1,7 +1,8 @@
 import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, contentOptions, bugOptions, version, livestreamCost
+  plan, token, refresh, contentOptions, bugOptions, promotionOptions, endgameOption,
+  version, livestreamCost
 }) {
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
@@ -16,7 +17,16 @@ function releasePackageEditor({
       '<p class="mu">Select the bugs you want fixed in this update.</p>' +
       '<div class="release-selection-options">' + (bugOptions ||
         '<p class="mu">Choose bugs in Bug Fixing to add them here.</p>') + '</div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">3</span> ' +
+    '<fieldset class="config-frame" data-release-package-extras="true"><legend><span class="config-step">3</span> ' +
+      'Promotions &amp; End-game</legend>' +
+      '<p class="mu">Include scheduled shop promotions and commissioned End-game content in this version. ' +
+      'Unchecking a promotion cancels it with a refund; removing an End-game rotation cancels its production without a refund.</p>' +
+      '<h4>Promotion content</h4><div class="release-selection-options">' +
+      (promotionOptions || '<p class="mu">No promotions yet. Create a shop discount in Promotion, then return here.</p>') +
+      '</div><h4>End-game content</h4><div class="release-selection-options">' +
+      (endgameOption || '<p class="mu">No rotation commissioned. Create one in End-game, then return here.</p>') +
+      '</div></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
       'Update details</legend>' +
       '<div class="release-auto-version"><small>Version ' + '' + '</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
@@ -29,7 +39,7 @@ function releasePackageEditor({
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +
       '</label></div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' +
+    '<fieldset class="config-frame"><legend><span class="config-step">5</span> ' +
       'Developer livestream</legend>' +
       (plan?.updateKind === 'hotfix' ?
         '<p class="mu">Livestreams are not available for bugfixes.</p>' :
