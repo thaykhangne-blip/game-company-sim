@@ -5,6 +5,7 @@ import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
+import { validFrameworkIcons, migrateFrameworkIcons } from './roster-framework-icons.js';
 import { validSignatureWeapons } from './signature-weapons.js';
 import { validCharacterBannerTier } from './character-banner-tier.js';
 import { migrateReleaseState } from './releases.js';
@@ -167,7 +168,7 @@ function validCoreState(state) {
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
       !optional(state.mk, value => integer(value) && value < MK.length) ||
       !optional(state.qa, flag) || !optional(state.over, flag)) return false;
-  if (!optional(state.framework, framework => record(framework) &&
+  if (!optional(state.framework, framework => record(framework) && validFrameworkIcons(framework) &&
       ['elements', 'roles', 'types', 'functions'].every(key => optional(framework[key], value =>
         Array.isArray(value) && value.every(entry => typeof entry === 'string'))))) return false;
   if (!optional(state.gacha, gacha => record(gacha) &&
@@ -505,6 +506,7 @@ function load(json) {
     const state = JSON.parse(decodeJson(text));
     if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
     normalizeLegacyFields(state);
+    migrateFrameworkIcons(state);
     migrateGameConcept(state);
     migrateSocialState(state);
     migrateSocialPublicity(state);
