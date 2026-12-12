@@ -233,7 +233,7 @@ function liveOverview(state) {
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
       '<p class="mu">Revenue, retention and operating costs.</p></div>' +
-      '<span class="research-status">' + esc(lifecycle.signal) + '</span></div>' +
+      '</div>' +
       liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
       '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     operatingPulseScreen(state) +
