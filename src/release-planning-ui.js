@@ -452,6 +452,8 @@ function refreshReleasePlanEditor(token) {
       Math.round(endgameProgress(runtime.S, session.plan).percent) + '% complete' : 'Not included') +
       '</strong></div>' +
     '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
+    '<div><span>Research Polish</span><strong>+' + polish.researchBonus + ' · Level ' +
+      polish.researchLevel + '/4</strong></div>' +
     '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
     polish.featureCount + ' · Aim for ' + polish.featureThreshold + ' or fewer.' +
