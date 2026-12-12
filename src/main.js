@@ -58,7 +58,7 @@ function commissionCosmeticPreset(id) {
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
 Object.assign(window,{commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
-Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
+Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
