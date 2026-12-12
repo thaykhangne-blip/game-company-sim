@@ -67,7 +67,7 @@ function rosterStageChoices(options, selected) {
 
 function roleDescription(item, characterRole = item.role) {
   return '<p class="config-caption">' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Combat role') +
-    ': <b>' + esc(frameworkIconLabel(runtime.S.framework,'roles',characterRole || 'Unspecified')) + '</b></p>';
+    ': <b>' + esc(item.t?.[1] === 'w' ? (characterRole || 'Unspecified') : frameworkIconLabel(runtime.S.framework,'roles',characterRole || 'Unspecified')) + '</b></p>';
 }
 
 function configureRosterStage(id, index) {
