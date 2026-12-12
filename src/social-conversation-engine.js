@@ -194,7 +194,7 @@ function contextualReply(state, post, index) {
   // Even late replies stay on the same subject instead of switching to a
   // sentiment-only pool of generic comments.
   const templates = (intent && REPLY_INTENT_DATABASE[intent]) ||
-    (studioBank ? [...studioBank.general, ...studioBank[mood]] : TOPIC_COMMENT_DATABASE[topic]);
+    (post.sys ? REPLY_INTENT_DATABASE.studioGeneral : TOPIC_COMMENT_DATABASE[topic]);
   const seenHere = new Set((post.replies || []).map(reply => reply.text));
   const seenRecently = new Set((state.posts || []).slice(0, 16)
     .flatMap(entry => Array.isArray(entry?.replies) ? entry.replies : [])
