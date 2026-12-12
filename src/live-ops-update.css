@@ -172,6 +172,12 @@
 .endgame-feedback small{font-size:.74rem;opacity:.8}
 .endgame-feedback strong{font-size:1.3rem;letter-spacing:-.04em}
 .endgame-add,.endgame-planning-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.endgame-work-list{margin:12px 0}
+.endgame-production-progress-inner{display:grid;gap:8px;padding:13px 14px}
+.endgame-production-progress .live-work-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.endgame-production-progress .live-work-row-head b{min-width:0;overflow-wrap:anywhere}
+.endgame-production-progress .live-work-row-head>span{font-variant-numeric:tabular-nums;font-weight:700}
+.endgame-production-progress .mu{font-size:11px;line-height:1.4}
 @media(max-width:620px){.endgame-settings{grid-template-columns:1fr}.endgame-feedback strong{font-size:1.05rem}}
 
 
