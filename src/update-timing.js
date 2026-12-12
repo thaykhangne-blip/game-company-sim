@@ -3,6 +3,7 @@
 // finish; an unfinished update triggers compulsory two-week deadline extensions.
 import { liveUpdateRoleCapacity, staffSummary } from './studio-staff.js';
 import { marketCompetition } from './market-competition.js';
+import { polishResearchBonus, polishResearchLevel } from './polish-research.js';
 
 const MIN_UPDATE_LEAD_WEEKS = 6;
 const MAX_UPDATE_LEAD_WEEKS = 52;
@@ -160,10 +161,12 @@ function scopedPolish(state,plan,lead,reference) {
   // Take the larger, not their sum, to avoid double charging nine features.
   const overloadPenalty=Math.max(pressure.penalty,scope.overloadPenalty);
   const qaBonus=testerPolishBonus(state,plan);
-  const score=clamp(capped-overloadPenalty-scope.underfillPenalty+qaBonus,8,97);
+  const researchBonus=polishResearchBonus(state);
+  const score=clamp(capped-overloadPenalty-scope.underfillPenalty+qaBonus+researchBonus,8,97);
   return { ...result,score,satisfaction:round(clamp((score-65)*.13,-7,4)),
     salesMultiplier:releasePolishSalesMultiplier(score),baseScore:result.score,
-    initialScore,qaBonus,featureCount:pressure.count,featureThreshold:pressure.threshold,
+    initialScore,qaBonus,researchBonus,researchLevel:polishResearchLevel(state),
+    featureCount:pressure.count,featureThreshold:pressure.threshold,
     excessFeatures:pressure.excess,overloadPenalty,
     featureOverloadPenalty:pressure.penalty,
     scopeRangeApplies:scope.applies,scopeCount:scope.count,
