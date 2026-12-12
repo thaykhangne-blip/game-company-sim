@@ -411,23 +411,33 @@ function refreshReleasePlanEditor(token) {
   if (!draft) return false;
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
   const chosenBugs = session.bugs.filter(issue => draft.bugFixIds.includes(issue.id));
+  const chosenPromotions = (session.promotions || []).filter(item => draft.promotionIds.includes(item.id));
+  const chosenEndgame = !!session.rotation && draft.includeEndgame;
+  const rotationJob = chosenEndgame ? endgameProgress(runtime.S, session.plan).job : null;
   const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0) +
-    chosenBugs.reduce((sum, issue) => sum + Math.max(0, amount(issue.work) - amount(issue.progress)), 0);
+    chosenBugs.reduce((sum, issue) => sum + Math.max(0, amount(issue.work) - amount(issue.progress)), 0) +
+    (rotationJob ? Math.max(0, amount(rotationJob.need) - amount(rotationJob.prog)) : 0);
   const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0) +
     Math.min(20, chosenBugs.length * 4);
   const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) ||
     !sameSelection(draft.bugFixIds, session.plan.bugFixIds || []));
   const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * (selected.length + chosenBugs.length) +
-      (session.plan?.endgameRotationId ? 4 : 0)).need;
+      (chosenEndgame ? 4 : 0)).need;
   // Forecast the exact workload that saveReleasePlan would snapshot, without
   // mutating the existing plan or changing its original release date.
   const prospective = { ...(session.plan || { updateKind: 'major', createdWeek: gameWeek(runtime.S) }),
     contentKeys: [...draft.contentKeys], bugFixIds: [...draft.bugFixIds] };
+  if (!chosenEndgame) delete prospective.endgameRotationId;
   if (qaReset && prospective.updateKind)
     prospective.polishWorkWeeks = productionWindow(runtime.S, prospective.updateKind, prospective).weeks;
   const polish = releasePolish(runtime.S, prospective);
-  const majorPackage = majorScopeStatus(runtime.S, prospective, draft.contentKeys);
+  // Preview the package after optional commercial selections are removed.
+  // The real model is untouched until Save draft is confirmed.
+  const previewState = { ...runtime.S,
+    livePromotions: (runtime.S.livePromotions || []).filter(item =>
+      item.planId !== session.plan?.id || draft.promotionIds.includes(item.id)) };
+  const majorPackage = majorScopeStatus(previewState, prospective, draft.contentKeys);
   const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
@@ -436,6 +446,10 @@ function refreshReleasePlanEditor(token) {
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
     '<div><span>Bug fixes</span><strong>' + chosenBugs.length + ' selected</strong></div>' +
+    '<div><span>Promotions</span><strong>' + chosenPromotions.length + ' selected</strong></div>' +
+    '<div><span>End-game</span><strong>' + (chosenEndgame ?
+      Math.round(endgameProgress(runtime.S, session.plan).percent) + '% complete' : 'Not included') +
+      '</strong></div>' +
     '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
     '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
@@ -446,7 +460,11 @@ function refreshReleasePlanEditor(token) {
       '<p class="mu" data-major-package-preview="true">Package gaps: ' +
         majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
         '</p>' : '') +
-    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '');
+    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '') +
+    (session.rotation && !chosenEndgame ?
+      '<p class="bad">Saving will cancel this End-game rotation and its outstanding production. The commission cost is not refunded.</p>' : '') +
+    ((session.promotions || []).length > chosenPromotions.length ?
+      '<p class="mu">Unselected promotions will be canceled and refunded when you save.</p>' : '');
   modalError('');
   return true;
 }
@@ -456,8 +474,26 @@ function saveReleasePlanEditor() {
   if (!session) return false;
   const input = readPlanDraft(session);
   if (!input) return modalError('The release form is incomplete. Reopen this draft and try again.');
+  const removedPromotions = (session.promotions || []).filter(item => !input.promotionIds.includes(item.id));
+  const removeEndgame = !!session.rotation && !input.includeEndgame;
+  if (removeEndgame && (session.plan?.status !== 'draft' || session.plan?.qa?.status !== 'idle'))
+    return modalError('End-game cannot be removed after Release QA starts.');
+  if (removedPromotions.some(item => item.planId !== session.plan?.id ||
+    !(runtime.S.livePromotions || []).includes(item)))
+    return modalError('The promotion list changed. Reopen Edit package.');
   const result = savePlan(runtime.S, input, session.plan?.id);
   if (!result.ok) return modalError(result.error || 'This release draft could not be saved.');
+  // These are bound to a single version. Deselecting a promotion must refund
+  // the unused budget rather than leave an invisible scheduled discount;
+  // removing End-game uses its normal cancellation and job-cleanup path.
+  for (const item of removedPromotions) {
+    const removal = removePromotion(runtime.S, item.id);
+    if (!removal.ok) return modalError(removal.error);
+  }
+  if (removeEndgame) {
+    const removal = skipEndgameRotation(runtime.S);
+    if (!removal.ok) return modalError(removal.error);
+  }
   releaseModalSession = null;
   mclose();
   return planFeedback(result, 'Saved. Finish your content, then start QA.');
