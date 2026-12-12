@@ -134,9 +134,9 @@ function liveRosterCompositionCard() {
   const state = runtime.S;
   if (!state?.g) return '';
   const snapshot = liveRosterSnapshot(state);
-  const countCircle = (released, queued, label, extraClass = '') =>
+  const countCircle = (released, queued, label, extraClass = '', accessibleLabel = label) =>
     '<div class="live-roster-count-item ' + extraClass + '" aria-label="' +
-      esc(label) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
+      esc(accessibleLabel) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
       '<div class="live-roster-count-circle' + (released ? '' : ' is-missing') +
       '" data-live-roster-count="' + released + '"><strong>' + released + '</strong></div>' +
       '<b class="live-roster-count-label">' + esc(label) + '</b>' +
@@ -155,7 +155,7 @@ function liveRosterCompositionCard() {
         '<div class="live-roster-count-grid">' + dimension.counts.map(item =>
           '<div data-live-roster-category="' + esc(dimension.id) +
           '" data-live-roster-value="' + esc(item.name) + '">' +
-          countCircle(item.released,item.queued,frameworkIconLabel(state.framework,dimension.id === 'character-elements' ? 'elements' : dimension.id.endsWith('types') ? 'types' : 'roles',item.name)) + '</div>').join('') +
+          countCircle(item.released,item.queued,frameworkIconLabel(state.framework,dimension.id === 'character-elements' ? 'elements' : dimension.id.endsWith('types') ? 'types' : 'roles',item.name),'',item.name) + '</div>').join('') +
         '</div>' :
         '<p class="mu">No categories defined in the combat framework.</p>') +
       '</section>').join('');
