@@ -34,6 +34,11 @@ test('prelaunch and live use the same rarity-grouped roster creation surface', t
   assert.match(pre,/data-roster-choice="5w"/);
   assert.match(pre,/Auto-fill next gap/);
   assert.equal((pre.match(/✦ Auto-create/g)||[]).length,4);
+  assert.doesNotMatch(pre,/roster-remove-button|aria-label="Remove one|>−<\/button>/,
+    'creation cards no longer expose a minus/remove-one control');
+  for (const type of ['4c','5c','4w','5w'])
+    assert.match(pre,new RegExp('onclick="addItem\\(\\\''+type+'\\\'\\)"'),
+      'the Customize action remains available for ' + type);
   state.ph=3;
   const live = liveRosterScreen();
   assert.match(live,/class="c development-roster-create roster-creation-shared"/);
@@ -44,6 +49,9 @@ test('prelaunch and live use the same rarity-grouped roster creation surface', t
   assert.match(live,/live-roster-count-circle/);
   assert.match(live,/Roster composition/);
   assert.doesNotMatch(live,/✦ Auto-create/,'pre-launch-only auto-create does not leak into live releases');
+  assert.doesNotMatch(live,/roster-remove-button|aria-label="Remove one|>−<\/button>/,
+    'live creation cards no longer show minus/remove-one controls');
+  assert.match(live,/Customize · /,'Customize is still available on live creation cards');
   assert.match(live,/Plan an update first/);
   assert.equal(state.items.length,0,'rendering either phase must be read-only');
 });

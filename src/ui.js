@@ -339,9 +339,6 @@ function rosterCtl(kind = null) {
           (type.endsWith('w') ? '⚔️' : '👤') + '</span><div><b>' + esc(option[0]) +
           '</b><small class="mu">' + count + ' commissioned · ' + option[3] +
           ' base work points</small></div></div><div class="roster-choice-actions">' +
-          '<button class="bt roster-remove-button" onclick="delItem(\'' + type +
-          '\')" aria-label="Remove one ' + esc(option[0]) + '" ' +
-          (state.ph || !count ? 'disabled' : '') + '>−</button>' +
           '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
           (!allowed || state.cash < basePrice ? 'disabled' : '') +
           '>Customize · ' + $f(basePrice) + '+</button>' +

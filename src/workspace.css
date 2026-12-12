@@ -959,7 +959,6 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
 .roster-choice-actions>.bt{font-size:12px;padding:9px 11px;margin:0;white-space:nowrap}
 .roster-choice-actions .roster-auto-button{border-color:#8bcaef80;background:#4b83b522;color:#d1ebff}
 .rarity-5 .roster-choice-actions .roster-auto-button{border-color:#e7c26d80;background:#a7843920;color:#fff0c3}
-.roster-choice-actions .roster-remove-button{padding:8px 10px;opacity:.55}
 .roster-choice-actions .bt:disabled{opacity:.4;cursor:not-allowed}
 .roster-coverage-row{display:grid;gap:5px}
 .roster-missing-categories{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0}
