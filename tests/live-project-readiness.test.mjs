@@ -110,10 +110,10 @@ test('Promotions ring follows Events and counts only offers and shop packs for t
     {id:32,planId:999,presetId:'combo'}
   ];
   const standardPack=state.economyPacks.packs.find(pack=>pack.enabled);
-  state.economyPacks.packs.push({...standardPack,id:'release-promo-pack',
-    name:'New launch pack',source:'live',createdPlanId:plan.id});
-  state.economyPacks.packs.push({...standardPack,id:'previous-promo-pack',
-    name:'Old launch pack',source:'live',createdPlanId:999});
+  state.economyPacks.packs.push({...standardPack,id:'custom-41',
+    name:'New launch pack',source:'live',rewards:{},createdPlanId:plan.id});
+  state.economyPacks.packs.push({...standardPack,id:'custom-42',
+    name:'Old launch pack',source:'live',rewards:{},createdPlanId:999});
   const before=JSON.stringify(state);
   const board=liveProjectReadiness(state);
   assert.equal(board.tiles[5].id,'events');
@@ -124,7 +124,7 @@ test('Promotions ring follows Events and counts only offers and shop packs for t
   assert.equal(ring.pending,0);
   assert.match(ring.status,/2 packaged offers/);
   assert.deepEqual(board.groups.promotions.map(row=>row.key),
-    ['promotion:31','promotion-pack:release-promo-pack']);
+    ['promotion:31','promotion-pack:custom-41']);
   assert.equal(JSON.stringify(state),before,'readiness is view-only');
   const html=liveProjectDashboard(state);
   assert.match(html,/data-live-readiness="promotions"[^>]*onclick="selectLiveTab\('promotions'\)"/);
