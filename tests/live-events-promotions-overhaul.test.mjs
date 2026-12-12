@@ -252,10 +252,10 @@ test('Promotion tab renders offers and stored campaigns without modifying state'
   const html = liveScreen();
   assert.match(html,/data-live-category="promotions"/);
   assert.match(html,/data-live-shop="true"/);
-  assert.match(html,/openShopDiscount\\('starter'\\)/);
+  assert.match(html,/openShopDiscount\('starter'\)/);
   assert.match(html,/Promotion schedule/);
   assert.doesNotMatch(html,/Additional promotional campaigns|data-detail-key="live:campaigns"/);
-  assert.doesNotMatch(html,/data-promotion-type=|createLivePromotion\\(/);
+  assert.doesNotMatch(html,/data-promotion-type=|createLivePromotion\(/);
   assert.doesNotMatch(html,/Bonus currency package|Special value bundle|Player appreciation rewards/);
   assert.match(html,/advisorCreatePromotion/);
   assert.deepEqual(LIVE_TABS.find(([id]) => id === 'promotions'),['promotions','Promotion']);
@@ -284,6 +284,6 @@ test('Old bonus and goodwill campaigns remain visible and removable in the sched
   assert.match(html,new RegExp('data-promotion-id="'+bonus.promotion.id+'"'));
   assert.match(html,new RegExp('data-promotion-id="'+goodwill.promotion.id+'"'));
   assert.match(html,/Remove and refund/);
-  assert.doesNotMatch(html,/Additional promotional campaigns|data-promotion-type=|createLivePromotion\\(/);
+  assert.doesNotMatch(html,/Additional promotional campaigns|data-promotion-type=|createLivePromotion\(/);
   assert.equal(JSON.stringify(state),before,'displaying saved campaigns must not alter state');
 });
