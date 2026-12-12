@@ -189,6 +189,9 @@ function planCard(plan) {
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
       '<small>QA team bonus: +' + (polish.qaBonus || 0) +
         ' Polish · Recruit and train Testers in HR to improve release quality.</small>' +
+      '<small data-polish-research-bonus="' + polish.researchBonus +
+        '">Research bonus: +' + polish.researchBonus + ' Polish · Level ' +
+        polish.researchLevel + '/4</small>' +
     '</div>' + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
