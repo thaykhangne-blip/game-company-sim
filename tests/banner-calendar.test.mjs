@@ -225,7 +225,8 @@ test('Banner Studio opens directly into creation without setup or lineup overvie
     assert.match(html, /<h3>Create a banner<\/h3>/);
     assert.doesNotMatch(html, /<h3>[123]\. |<b>0[123]<\/b>/);
     assert.equal((html.slice(creation, calendar).match(/onclick="openBannerDraftEditor\(/g) || []).length,
-      state.ph === 3 ? 5 : 4);
+      state.ph === 3 ? 6 : 4,
+      'live Banner Studio shows four core banners and separate character/weapon rerun buttons');
     assert.match(html, /WEEK /);
   };
   const snapshot = JSON.stringify(state);
