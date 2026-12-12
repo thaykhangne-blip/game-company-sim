@@ -185,7 +185,7 @@ function openFrameworkEditor(state) {
   const frameworkNames = { elements: 'Elements (Fire, Ice, Lightning…)', roles: 'Hero jobs (Damage, Support, Healer…)', types: 'Weapon kinds (Sword, Bow…)', functions: 'Weapon effects (Damage, Healing, Support…)' };
   const field = (key, helper) => '<label class="config-field"><span>' + esc(frameworkNames[key]) + '</span>' +
     '<textarea id="fw-' + key + '" rows="4" maxlength="1200" ' +
-    (ICON_FIELDS.includes(key) ? 'oninput="refreshFrameworkIconRows()" ' : '') + '>' +
+    (ICON_FIELDS.includes(key) ? 'oninput="refreshFrameworkIconRows();refreshFrameworkEntries()" ' : '') + '>' +
     esc((framework[key] || []).join(', ')) + '</textarea><small>' + helper + '</small></label>';
   const body = '<div class="config-form"><p class="design-brief">Set the elements, team roles and weapons that characters can use in your game. Start with a preset or make your own.</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Choose a starting set</legend>' +
