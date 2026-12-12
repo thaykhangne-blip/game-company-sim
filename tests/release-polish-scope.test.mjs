@@ -136,7 +136,8 @@ test('future-dated polished releases cannot change real sales before publication
     polishSalesEffect(pastOnly),
     'release ordering cannot allow a future item to take effect early');
   assert.equal(polishSalesEffect({...pastOnly,d:100,releases:[past,upcoming]}),
-    releasePolishSalesMultiplier(upcoming.polishScore));
+    Number(releasePolishSalesMultiplier(upcoming.polishScore).toFixed(2)),
+    'the live sales multiplier uses the normal two-decimal rounding');
   assert.notEqual(polishSalesEffect({...pastOnly,d:101,releases:[past,upcoming]}),1);
   assert.equal(polishSalesEffect({...pastOnly,d:161,releases:[past,upcoming]}),1,
     'the published quality multiplier must decay rather than persist forever');
