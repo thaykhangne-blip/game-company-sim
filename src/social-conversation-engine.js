@@ -186,7 +186,6 @@ function contextualReply(state, post, index) {
   const topic = Object.hasOwn(TOPIC_COMMENT_DATABASE, post.topic) ? post.topic : 'comm';
   const studioBank = post.sys && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType || '')
     ? STUDIO_COMMENT_DATABASE[post.postType] : null;
-  const mood = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
   const intent = socialReplyIntent(post);
   const seed = [post.id, post.t, state.d, index, studioBank ? post.postType : topic].join(':');
   // Explicit subject beats type/category: a banner rerun request must not
