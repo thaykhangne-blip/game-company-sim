@@ -236,7 +236,9 @@ function financeBannerSalesSection(state) {
 function financeLiveReport(state) {
   const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
     state.ui.financeRevenueView : 'day';
-  const series = financeRevenueSeries(state, period);
+  // Today's sales are booked when the game clock enters the day. The chart
+  // reports only completed days so publication-day peaks never appear early.
+  const series = financeRevenueSeries(state, period, { completedOnly: true });
   const latest = series.latest?.value, peak = series.peak;
   return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
     '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
@@ -247,7 +249,7 @@ function financeLiveReport(state) {
       '" onclick="setFinanceRevenueView(\'' + id + '\')">' + name + '</button>').join('') +
     '</div></div>' +
     '<div class="finance-live-kpis">' +
-    '<div><small>Latest ' + esc(period) + '</small><strong>' +
+    '<div><small>' + (period === 'day' ? 'Latest completed day' : 'Latest ' + esc(period)) + '</small><strong>' +
     (latest == null ? '—' : fmt(latest)) + '</strong></div>' +
     '<div><small>Visible-period revenue</small><strong>' + fmt(series.total) + '</strong></div>' +
     '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
@@ -255,7 +257,7 @@ function financeLiveReport(state) {
     revenueLineChart(series) +
     '<p class="finance-chart-note">Gross sales include banner purchases. ' +
     'Excludes interest, refunds and costs. ' +
-    'New releases affect the next sales day.' +
+    'Only completed in-game days are shown. Release-day surges appear after that day ends.' +
     (series.hasPartial ? ' Earlier daily details are not available for every period; partial history is marked in point tooltips.' : '') +
     '</p></section>';
 

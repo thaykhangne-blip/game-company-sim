@@ -8,8 +8,8 @@ import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   setReleaseBannerChoice } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { hireBaselineEmployee } from '../src/studio-staff.js';
-import { gameWeek, releasePolish, featurePolishPressure,
-  FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
+import { gameWeek, releasePolish, featurePolishPressure, polishSalesEffect,
+  releasePolishSalesMultiplier, FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
 
 function featurePack(state,count,plan) {
   state.updates ||= [];
@@ -120,4 +120,25 @@ test('the published release records the same overloaded Polish forecast as the p
   assert.equal(plan.polishScore,quote.score);
   assert.equal(state.releases.at(-1).polishScore,quote.score);
   assert.equal(validReleasePlanningState(state),true);
+});
+
+test('future-dated polished releases cannot change real sales before publication', () => {
+  const past={id:1,day:90,polishScore:75};
+  const upcoming={id:2,day:100,polishScore:97};
+  const pastOnly={d:99,releases:[past]};
+  const futureOnly={d:99,releases:[upcoming]};
+  assert.equal(polishSalesEffect(futureOnly),1,
+    'the future release cannot receive a full quality multiplier at age -1');
+  assert.equal(polishSalesEffect({...pastOnly,releases:[past,upcoming]}),
+    polishSalesEffect(pastOnly),
+    'future records must not replace the actual most recent published version');
+  assert.equal(polishSalesEffect({...pastOnly,releases:[upcoming,past]}),
+    polishSalesEffect(pastOnly),
+    'release ordering cannot allow a future item to take effect early');
+  assert.equal(polishSalesEffect({...pastOnly,d:100,releases:[past,upcoming]}),
+    Number(releasePolishSalesMultiplier(upcoming.polishScore).toFixed(2)),
+    'the live sales multiplier uses the normal two-decimal rounding');
+  assert.notEqual(polishSalesEffect({...pastOnly,d:101,releases:[past,upcoming]}),1);
+  assert.equal(polishSalesEffect({...pastOnly,d:161,releases:[past,upcoming]}),1,
+    'the published quality multiplier must decay rather than persist forever');
 });
