@@ -110,8 +110,8 @@ test('readiness remains in Release Planner and Live tabs include End-game and Pr
     ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create new update/);
-  assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 8,
-    'the eight Live Operations readiness areas are always available without an update');
+  assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 11,
+    'all eleven Live Operations readiness areas are available without an update');
   const overview = tab(state, 'overview');
   assert.match(overview, /openNewLiveUpdate\(\)/);
   assert.doesNotMatch(overview, /data-live-readiness=/);
