@@ -8,6 +8,7 @@ import { contextualReply } from '../src/social-conversation-engine.js';
 import { publishStudioPost } from '../src/social-publicity.js';
 import { socialTimeline } from '../src/social-timeline-ui.js';
 import { STUDIO_COMMENT_DATABASE, TOPIC_COMMENT_DATABASE, MOOD_COMMENT_DATABASE } from '../src/social-comment-database.js';
+import { REPLY_INTENT_DATABASE, socialReplyIntent } from '../src/social-reply-intents.js';
 
 const message = 'Here is a detailed look at what our studio has been working on this week.';
 
@@ -31,7 +32,7 @@ test('every studio post type has a substantial unique contextual comment databas
   for (const lines of Object.values(MOOD_COMMENT_DATABASE)) assert.ok(lines.length >= 8);
 });
 
-test('official post categories generate replies from their own pool, not a shared generic one', t => {
+test('official replies follow the actual studio message even when its category differs', t => {
   const { state } = gameFixture(t, 3);
   state.g ||= { n: 'Social test', theme: 'fantasy', mechanics: 'action-rpg' };
   state.sat = 80;
@@ -40,9 +41,10 @@ test('official post categories generate replies from their own pool, not a share
     const result = publishStudioPost(state, type, message);
     assert.equal(result.ok, true, type);
     assert.equal(result.post.postType, type);
-    const allowed = new Set([...bank.general, ...bank.positive].map(text =>
-      text.replaceAll('{game}', state.g.n).replaceAll('{theme}', state.g.theme || state.g.genre || 'fantasy')
-        .replaceAll('{mechanics}', state.g.mechanics || 'RPG')));
+    // The message is explicitly about studio work, irrespective of the
+    // selected promotion category. Teaser footage/character pulls are off-topic.
+    assert.equal(socialReplyIntent(result.post), 'devlog');
+    const allowed = new Set(REPLY_INTENT_DATABASE.devlog);
     assert.ok(result.post.replies.length > 0);
     assert.ok(result.post.replies.every(reply => allowed.has(reply.text)), type);
     assert.equal(new Set(result.post.replies.map(reply => reply.text)).size, result.post.replies.length);
@@ -54,21 +56,21 @@ test('official post categories generate replies from their own pool, not a share
   assert.deepEqual(runtime.S.posts.map(post => post.postType), state.posts.map(post => post.postType));
 });
 
-test('critical and neutral studio reactions remain appropriate for their post category', t => {
+test('negative and neutral official posts stay on their announced subject', t => {
   const { state } = gameFixture(t, 3);
   state.sat = 20;
-  const critical = publishStudioPost(state, 'character', message);
+  const critical = publishStudioPost(state, 'character',
+    'Character spotlight: A new hero kit is being revealed for upcoming teams.');
   assert.equal(critical.ok, true);
-  const negative = STUDIO_COMMENT_DATABASE.character;
-  const allowed = new Set([...negative.general, ...negative.negative]);
-  assert.ok(critical.post.replies.every(reply => allowed.has(reply.text)));
+  assert.equal(socialReplyIntent(critical.post), 'characterPreview');
+  assert.ok(critical.post.replies.every(reply => REPLY_INTENT_DATABASE.characterPreview.includes(reply.text)));
   state.d += 3;
   state.sat = 55;
-  const neutral = publishStudioPost(state, 'announcement', message);
+  const neutral = publishStudioPost(state, 'announcement',
+    'Official update: the next version is planned for Week 35.');
   assert.equal(neutral.ok, true);
-  assert.ok(neutral.post.replies.every(reply =>
-    [...STUDIO_COMMENT_DATABASE.announcement.general,
-      ...STUDIO_COMMENT_DATABASE.announcement.neutral].includes(reply.text)));
+  assert.equal(socialReplyIntent(neutral.post), 'upcoming');
+  assert.ok(neutral.post.replies.every(reply => REPLY_INTENT_DATABASE.upcoming.includes(reply.text)));
 });
 
 test('comments avoid duplicates in a thread and recently active discussions', t => {
