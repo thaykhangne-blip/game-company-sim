@@ -116,12 +116,15 @@ test('old Watch videos without content snapshot still validate and load',t=>{
   const video=scheduled.video;
   delete video.contentNames;
   delete video.updateName;
+  const savedDay=state.d;
   state.d=video.day;
   assert.equal(validWatchState(state),true);
   const comments=videoMetrics(state,video).comments;
   assert.ok(comments.length>0);
   assert.ok(comments.every(c=>typeof c.text==='string'&&c.text.length>10));
-  assert.equal(load(JSON.stringify(state)),true);
+  state.d=savedDay;
+  assert.equal(load(JSON.stringify(state)),true,
+    'the still-scheduled legacy video remains compatible with the save validator');
 });
 
 test('unknown legacy highlight IDs are not spoken as technical record keys',()=>{
