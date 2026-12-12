@@ -1,7 +1,8 @@
 // Offline community writing engine. The scenario and author are selected from
 // actual game state; no network request, external model or gameplay RNG is used.
 import { SOCIAL_PROFILES, SOCIAL_POST_DATABASE, SOCIAL_CONTEXT_DATABASE } from './social-database.js';
-import { STUDIO_COMMENT_DATABASE, TOPIC_COMMENT_DATABASE, MOOD_COMMENT_DATABASE } from './social-comment-database.js';
+import { STUDIO_COMMENT_DATABASE, TOPIC_COMMENT_DATABASE } from './social-comment-database.js';
+import { socialReplyIntent, REPLY_INTENT_DATABASE } from './social-reply-intents.js';
 import { livePressure } from './live-pressure.js';
 
 const hashSocial = value => {
@@ -84,6 +85,9 @@ const POLLS = {
   roster: ['What hero role do you want next?', ['Damage', 'Support', 'Healer']],
   banner: ['How are you handling this rotation?', ['Pulling now', 'Saving', 'Still deciding']],
   release: ['What should the next update focus on?', ['New content', 'Quality fixes', 'Events']],
+  event: ['What would make events easier to enjoy?', ['Better rewards', 'Flexible timing', 'Clearer objectives']],
+  art: ['What visual content would you like more of?', ['Concept art', 'Outfits', 'Environment designs']],
+  audio: ['What audio feature do you want?', ['Soundtrack player', 'Audio mixing', 'More voice work']],
   comm: ['Which community activity sounds best?', ['Fan art', 'Build sharing', 'Q&A']]
 };
 const INTERESTS = {
@@ -95,6 +99,7 @@ const INTERESTS = {
   comm: ['tea_time_gamer','daily_login','starward','moonlit_fox'],
   roster: ['build_crafter','sakura_main','healerclub','combo_lab','theoryboard'],
   banner: ['f2p_andy','dailydolphin','whalewatcher','soft_pity','pulladdict'],
+  event: ['daily_login','starward','worldwanderer','tea_time_gamer','rpg_enthusiast'],
   release: ['patchnotespls','critic_kai','daily_login','rpg_enthusiast'],
   teaser: ['lore_keeper','theoryboard','worldwanderer','rainyquest','moonlit_fox'],
   devlog: ['patchnotespls','combo_lab','critic_kai','nightowl','build_crafter'],
@@ -142,7 +147,7 @@ function contextScenes(state) {
     add('roster', scoreMood(state,'roster'), REACTIONS.roster, 2);
   if ((state.updates || []).some(update => update?.type === 'event' && update.done &&
     (!Number.isFinite(update.completed) || Math.abs(Math.floor(day/7)+1-update.completed) < 5)))
-    add('comm', 'positive', REACTIONS.event, 2);
+    add('event', 'positive', REACTIONS.event, 2);
   if (pressure?.bugsReported > 0) {
     add('tech', 'negative', SOCIAL_CONTEXT_DATABASE.bugs, 4);
     add('tech', 'negative', REACTIONS.recovery, 2);
@@ -181,14 +186,14 @@ function contextualReply(state, post, index) {
   const topic = Object.hasOwn(TOPIC_COMMENT_DATABASE, post.topic) ? post.topic : 'comm';
   const studioBank = post.sys && Object.hasOwn(STUDIO_COMMENT_DATABASE, post.postType || '')
     ? STUDIO_COMMENT_DATABASE[post.postType] : null;
-  const mood = post.s > 0 ? 'positive' : post.s < 0 ? 'negative' : 'neutral';
+  const intent = socialReplyIntent(post);
   const seed = [post.id, post.t, state.d, index, studioBank ? post.postType : topic].join(':');
-  // Studio types have separate pools. Community comments stay topical while
-  // a smaller sentiment pool adds personality.
-  const templates = studioBank
-    ? [...studioBank.general, ...studioBank[mood]]
-    : index < 5 ? TOPIC_COMMENT_DATABASE[topic]
-      : [...TOPIC_COMMENT_DATABASE[topic], ...MOOD_COMMENT_DATABASE[mood]];
+  // Explicit subject beats type/category: a banner rerun request must not
+  // attract general pity advice; an unfilmed teaser cannot imply footage.
+  // Even late replies stay on the same subject instead of switching to a
+  // sentiment-only pool of generic comments.
+  const templates = (intent && REPLY_INTENT_DATABASE[intent]) ||
+    (post.sys ? REPLY_INTENT_DATABASE.studioGeneral : TOPIC_COMMENT_DATABASE[topic]);
   const seenHere = new Set((post.replies || []).map(reply => reply.text));
   const seenRecently = new Set((state.posts || []).slice(0, 16)
     .flatMap(entry => Array.isArray(entry?.replies) ? entry.replies : [])
@@ -199,7 +204,11 @@ function contextualReply(state, post, index) {
   const text = alternatives.find(line => !seenHere.has(line) && !seenRecently.has(line)) ||
     alternatives.find(line => !seenHere.has(line)) || alternatives[0];
   const excluded = [post.author, ...(post.replies || []).slice(-2).map(reply => reply.author)];
-  const author = authorForTopic(state, studioBank ? post.postType : topic, seed + ':author', excluded);
+  const subjectAuthor = ({rerun:'banner',banner:'banner',competition:'release',
+    contentDrought:'release',characterBalance:'roster',rosterDiversity:'roster',event:'event',
+    accessibility:'tech',performance:'tech',characterPreview:'roster',characterBuild:'roster',
+    weapon:'roster',released:'release',upcoming:'release',footage:'teaser'})[intent];
+  const author = authorForTopic(state, subjectAuthor || (studioBank ? post.postType : topic), seed + ':author', excluded);
   return { author, text, likes: hashSocial(seed + ':likes') % 26,
     day: Math.max(post.day || 0, state.d || 0),
     ...(index > 0 && index % 2 === 1 ? { replyTo: index - 1 } : {}) };
@@ -207,7 +216,34 @@ function contextualReply(state, post, index) {
 function studioResponse(state, post, tone) {
   const group = STUDIO_RESPONSE_TEMPLATES[tone];
   if (!group) return null;
-  return expandCommunityText(group[post.topic] || group.default, state);
+  const intent = socialReplyIntent(post);
+  const targeted = {
+    thank: {
+      rerun: 'Thanks for explaining why another banner run matters to you.',
+      event: 'Thanks for sharing your thoughts about the event schedule and rewards.',
+      accessibility: 'Thank you for suggesting accessibility improvements.',
+      competition: 'Thanks for discussing how our game compares with other releases.',
+      contentDrought: 'Thanks for explaining how the long wait for content affects your experience.',
+      characterBalance: 'Thanks for the detailed feedback about the character kit and balance.'
+    },
+    acknowledge: {
+      rerun: 'We hear the requests for reruns and understand that players need time to plan.',
+      event: 'We hear your event feedback and will review the schedule and rewards.',
+      accessibility: 'We hear the accessibility concerns and are reviewing the available options.',
+      competition: 'We understand the concern about competing games and our update cadence.',
+      contentDrought: 'We hear the frustration about long update gaps and will share dates when they are confirmed.',
+      characterBalance: 'We hear the concerns about role and weapon balance and will review the character feedback.'
+    },
+    ask: {
+      rerun: 'Which previous banner would you most like to see return?',
+      event: 'Which event tasks or rewards would you change first?',
+      accessibility: 'Which accessibility setting would make the biggest difference?',
+      competition: 'What would help our updates stand apart from similar games?',
+      contentDrought: 'What kind of content would help most during a longer update gap?',
+      characterBalance: 'Which role or weapon interaction is causing the most difficulty?'
+    }
+  };
+  return expandCommunityText(targeted[tone]?.[intent] || group[post.topic] || group.default, state);
 }
 function communityPoll(topic, state, seed) {
   const poll = POLLS[topic];

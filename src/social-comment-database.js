@@ -304,6 +304,20 @@ const TOPIC_COMMENT_DATABASE = {
     'A permanent banner is a different calculation from a limited one.',
     'I wish the pity rules were explained more clearly in-game.'
   ],
+  event: [
+    'Could someone explain the event objectives?',
+    'I want to know how much time the event takes to finish.',
+    'Are the event rewards worth prioritizing?',
+    'A clear event calendar would help a lot.',
+    'I hope the studio explains the event schedule.',
+    'Which event activity should players start with?',
+    'A few more details about the event rules would be useful.',
+    'It is easier to plan when the event dates are known.',
+    'I would like to know how the event rewards are earned.',
+    'A recap of the event tasks would help returning players.',
+    'I hope the event has options for casual players.',
+    'Does anyone have a guide to this event?',
+  ],
   release: [
     'The patch notes helped, but I want to see how the changes feel in play.',
     'I would prioritize stability before the next big content drop.',
