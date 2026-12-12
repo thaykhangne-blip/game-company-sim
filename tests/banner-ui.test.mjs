@@ -604,7 +604,7 @@ test('Rerun banner offers separate character and weapon creation actions', t => 
   enablePostQABanners(state);
   const before = JSON.stringify(state);
   const html = bannerScreen();
-  assert.match(html, /class="banner-type-card banner-kind-rerun"/);
+  assert.match(html, /class="c banner-type-card banner-kind-rerun"/);
   assert.match(html, /onclick="openBannerDraftEditor\('rerun-character'\)"[^>]*>Create character rerun<\/button>/);
   assert.match(html, /onclick="openBannerDraftEditor\('rerun-weapon'\)"[^>]*>Create weapon rerun<\/button>/);
   assert.doesNotMatch(html, />Create rerun<\/button>/, 'the ambiguous action is removed');
