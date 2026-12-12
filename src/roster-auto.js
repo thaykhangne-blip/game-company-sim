@@ -109,7 +109,7 @@ function autoCommissionRosterModel(state, request = 'auto', random = Math.random
   const id = state.iid + 1;
   const item = {
     id, t:type, r:RO[type][1],
-    e:weapon ? frameworkIcon(state.framework,'types',weaponType) : frameworkIcon(state.framework,'elements',element),
+    e:weapon ? (state.framework?.icons?.types?.[weaponType] ? frameworkIcon(state.framework,'types',weaponType) : '⚔️') : frameworkIcon(state.framework,'elements',element),
     n:draft.name, pw:0, done:0, element, role, type:weaponType,
     style:draft.style, lore:draft.lore, appeal:0, complexity:0,
     features:[], cost:quoted.spec.cost, need:quoted.spec.need,
