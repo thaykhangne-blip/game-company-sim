@@ -281,6 +281,10 @@ function socialReplyIntent(post) {
   if (topic === 'roster' || type === 'character') {
     if (/\b(?:weapons?|signature weapons?)\b/i.test(text) && !/\b(?:hero|character|team|build)\b/i.test(text))
       return 'weapon';
+    // Spotlights and reveals are announcements, even when they ask which
+    // teams a new character might belong to.
+    if (/\b(?:spotlight|reveal|introducing|meet the|new heroes|new hero)\b/i.test(text))
+      return 'characterPreview';
     if (/\b(?:teams?|builds?|rotation|combos?|pairing|synerg(?:y|ies)|kit testing|tested)\b/i.test(text))
       return 'characterBuild';
     if (/\b(?:characters?|heroes|hero|roster|units?|kits?|spotlight|reveal|new role)\b/i.test(text))
