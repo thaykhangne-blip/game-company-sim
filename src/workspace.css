@@ -1416,3 +1416,12 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .framework-category-list{display:flex;flex-wrap:wrap;gap:6px;line-height:1.5}
 .framework-category-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid #ffffff20;border-radius:8px;padding:4px 8px;background:#ffffff08}
 .framework-category-chip>span{font-size:15px}
+
+/* Original-framework character / weapon archetype builder. */
+.framework-entry-list{display:grid;gap:10px;margin:12px 0}
+.framework-entry-card{border:1px solid #ffffff24;background:#ffffff06;border-radius:12px;padding:13px;display:grid;gap:12px}
+.framework-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.framework-entry-heading strong{font-size:13px}
+.framework-entry-card>.config-field{min-width:0}
+.framework-entry-card .config-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.framework-entry-builder .workspace-actions{display:flex;gap:8px;flex-wrap:wrap}
