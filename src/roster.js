@@ -965,7 +965,7 @@ function commission(t) {
   // before ANY money, roster IDs or jobs are changed.
   const item = {
     id: nextId, t, r: RO[t][1],
-    e: weapon ? frameworkIcon(state.framework,'types',type) : frameworkIcon(state.framework,'elements',element),
+    e: weapon ? (state.framework?.icons?.types?.[type] ? frameworkIcon(state.framework,'types',type) : '⚔️') : frameworkIcon(state.framework,'elements',element),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
     ...(weapon ? { weaponTier } : {}),
@@ -974,7 +974,7 @@ function commission(t) {
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
   const companion = paired ? {
-    id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: frameworkIcon(state.framework,'types',item.type),
+    id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: state.framework?.icons?.types?.[item.type] ? frameworkIcon(state.framework,'types',item.type) : '⚔️',
     n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
     type: item.type, style: paired.style, lore: paired.lore, ...paired.quote,
     need: paired.plan.job.need, productionCost: paired.total,
