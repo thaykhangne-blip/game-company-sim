@@ -34,7 +34,7 @@ const responseAim = {
   chapter: 'Unlock or streamline production of additional story content.',
   feature: 'Unlock or streamline new playable features requested by the audience.'
 };
-const qualityTargets = ['qa-automation', 'qa-observability', 'adaptive-toolchains'];
+const qualityTargets = ['release-polish-methods', 'qa-automation', 'qa-observability', 'adaptive-toolchains'];
 
 function latestPublishedVersion(state) {
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;
@@ -149,13 +149,15 @@ function recommendResearchNext(state) {
   if (!next) return null;
   const status = researchStatus(state, next.id);
   const available = Math.max(0, number(state.research?.points));
-  const shortfall = Math.max(0, next.cost - available);
+  const shortfall = Math.max(0, status.cost - available);
   const branch = researchBranch(next.id);
   const qualityPriority = evidence.weak && qualityTargets.includes(goal.id);
   const direction = qualityPriority ?
-    (goal.id === 'adaptive-toolchains' ?
+    (goal.id === 'release-polish-methods' ?
+      'The last update shows quality pressure. Each Release polish methods level adds +2 Polish to subsequent updates, up to +8.' :
+    goal.id === 'adaptive-toolchains' ?
       'The last update shows quality pressure. Reduce future production costs to make more room for QA and polish; research alone does not improve quality.' :
-      'The last update shows quality or satisfaction pressure. Reduce future Release QA workload before expanding scope; research alone does not improve quality.') :
+      'The last update shows quality or satisfaction pressure. Reduce future Release QA workload before expanding scope.') :
     (evidence.engagementPressure ? 'Latest tracked sales or player retention weakened. Prioritize fresh content that can bring players back, guided by current market demand; research itself does not create engagement.' :
       responseAim[trend.content] || responseAim.feature);
   const explanation = context + ' ' + direction + ' ' +
@@ -164,17 +166,17 @@ function recommendResearchNext(state) {
   const steps = ['Open R&D Lab → Research → ' + (branch?.name || 'All disciplines') + '.'];
   if (state.ph !== 3) steps.push('Launch your first game before purchasing research.');
   else if (shortfall) steps.push('Earn ' + shortfall + ' more RP from published releases; then unlock ' +
-    next.name + ' (' + next.cost + ' RP).');
-  else steps.push('Unlock ' + next.name + ' (' + next.cost + ' RP) now.');
+    next.name + ' (' + status.cost + ' RP).');
+  else steps.push('Unlock ' + next.name + ' (' + status.cost + ' RP) now.');
   if (next.id !== goal.id)
     steps.push('Then follow the prerequisite path toward ' + goal.name +
       ' (' + path.totalCost + ' RP total remaining for the full path).');
   steps.push('Use the unlocked capability when planning the next release; no content is commissioned automatically.');
   return {
-    complete: false, picks, id: next.id, name: next.name, cost: next.cost, goalId: goal.id,
+    complete: false, picks, id: next.id, name: next.name, cost: status.cost, goalId: goal.id,
     goalName: goal.name, market: trend.content, version: release?.version ?? null,
     reason: explanation,
-    details: 'Next unlock: ' + next.name + ' · ' + next.cost + ' RP · Balance: ' +
+    details: 'Next unlock: ' + next.name + ' · ' + status.cost + ' RP · Balance: ' +
       available + ' RP' + (state.ph !== 3 ? ' · Unlocks after launch' :
         shortfall ? ' · Need ' + shortfall + ' more RP' : ' · Ready to research') +
       (next.id !== goal.id ? ' · Strategic goal: ' + goal.name : ''),
