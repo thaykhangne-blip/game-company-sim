@@ -329,11 +329,11 @@ test('Edit Package includes scheduled promotion offers and previews their cancel
   assert.match(modal.innerHTML,/id="rp-promotion-0" type="checkbox" checked/);
   assert.match(modal.innerHTML,/Discount packs/);
   assert.match(modal.innerHTML,/No rotation commissioned/);
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>1 selected/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>1 included/);
   assert.match(releasePlannerScreen(),/data-release-package-promotion="/);
   fields.get('#rp-promotion-0').checked=false;
   refreshReleasePlanEditor();
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>0 selected/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>0 included/);
   assert.match(fields.get('#release-plan-preview').innerHTML,/Unselected promotions will be canceled/);
   assert.equal(state.livePromotions.length,1,'preview cannot refund or remove campaign');
   mc(0);
