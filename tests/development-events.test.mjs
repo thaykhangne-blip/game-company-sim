@@ -101,7 +101,9 @@ test('Event date controls are locked during Production and until a launch date i
   assert.match(html,/event-scheduling-lock/);
   assert.match(html,/only during Post-production/);
   assert.match(html,/draggable="false"/);
-  assert.match(html,/event-calendar-place"[^>]* disabled/);
+  assert.doesNotMatch(html,/event-calendar-place|event-calendar-selection|Event to place/);
+  assert.doesNotMatch(html,/aria-label="Schedule selected event in week/,
+    'keyboard placement remains unavailable before scheduling unlocks');
   assert.equal(setEventWeek(state,id,week).ok,false);
   assert.equal(clearEventWeek(state,id).ok,false);
   assert.equal(proposeAdvisorEventSchedule(state,0,5),null);
