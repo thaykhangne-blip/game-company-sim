@@ -48,6 +48,73 @@ test('daily, monthly and yearly charts follow real recorded revenue, not balance
   assert.equal(validFinanceState(state), true);
 });
 
+test('Live Report waits until a day closes before displaying its release-day sales peak', t => {
+  const { state } = gameFixture(t, 3);
+  state.d = 1000; // Week 143, day 7: M12 D21
+  state.finance = initialFinance(state);
+  recordFinance(state, 80000, 'revenue', 'Base game sales');
+  state.d = 1001; // Week 144, day 1: M12 D22, the release date
+  recordFinance(state, 150000, 'revenue', 'Base game sales');
+
+  const original = JSON.stringify(state);
+  const booked = financeRevenueSeries(state, 'day');
+  assert.equal(booked.latest.start, 1001);
+  assert.equal(booked.latest.value, 150000,
+    'the real sales ledger still books revenue on the day of publication');
+
+  const shown = financeRevenueSeries(state, 'day', { completedOnly: true });
+  assert.equal(shown.latest.start, 1000);
+  assert.equal(shown.latest.value, 80000);
+  assert.equal(shown.peak.start, 1000);
+  assert.ok(!shown.points.some(point => point.start === 1001),
+    'opening-day receipts must not appear as completed before day 1001 has elapsed');
+  assert.equal(financeRevenueSeries(state, 'month', { completedOnly: true }).total, 80000);
+  assert.equal(financeRevenueSeries(state, 'year', { completedOnly: true }).total, 80000,
+    'yearly totals must also exclude in-progress revenue without touching the ledger');
+
+  state.ui.financeRevenueView = 'day';
+  let html = financeLiveReport(state);
+  assert.match(html, /Latest completed day/);
+  assert.match(html, /Only completed in-game days are shown/);
+  assert.doesNotMatch(html, /M12 D22/);
+  state.d = 1002; // The release day has now completed.
+  const closed = financeRevenueSeries(state, 'day', { completedOnly: true });
+  assert.equal(closed.latest.start, 1001);
+  assert.equal(closed.latest.value, 150000);
+  assert.equal(closed.peak.start, 1001);
+  html = financeLiveReport(state);
+  assert.match(html, /M12 D22/);
+  assert.match(html, /150\.0K/);
+  assert.equal(state.finance.revenueDays['1001'], 150000);
+  assert.equal(state.finance.years['3'].revenue, 230000);
+  state.d = 1001;
+  assert.equal(JSON.stringify(state), original,
+    'the display cutoff does not alter saved revenue, cash, or calendar records');
+});
+
+test('completed-only reports handle day zero and month/year transitions without future values', t => {
+  const { state } = gameFixture(t, 3);
+  state.d = 0;
+  state.finance = initialFinance(state);
+  const empty = financeRevenueSeries(state, 'day', { completedOnly: true });
+  assert.deepEqual(empty.points, []);
+  assert.equal(empty.latest, null);
+  assert.equal(empty.total, 0);
+  state.d = YEAR_DAYS - 1;
+  recordFinance(state, 100, 'revenue', 'Base game sales');
+  state.d = YEAR_DAYS;
+  recordFinance(state, 500, 'revenue', 'Base game sales');
+  const beforeYearClose = financeRevenueSeries(state, 'year', { completedOnly: true });
+  assert.deepEqual(beforeYearClose.points.map(point => point.value), [100],
+    'the next year is not a completed sales period on its first day');
+  assert.equal(financeRevenueSeries(state, 'month', { completedOnly: true }).latest.start,
+    YEAR_DAYS - MONTH_DAYS);
+  assert.equal(financeRevenueSeries(state, 'day', { completedOnly: true }).latest.value, 100);
+  state.d++;
+  assert.deepEqual(financeRevenueSeries(state, 'year', { completedOnly: true }).points.map(p => p.value),
+    [100, 500], 'after the day ends, the new-year revenue becomes visible');
+});
+
 test('daily graph history stays bounded but exact completed yearly totals remain visible', t => {
   const { state } = gameFixture(t);
   state.d = 0;
@@ -158,7 +225,7 @@ test('game clock refreshes Finance Live Report on every day, not just weekly tur
   const day = state.d;
   tick();
   assert.equal(state.d, day + 1);
-  assert.match(fields.get('#main').innerHTML, new RegExp('Latest day'));
+  assert.match(fields.get('#main').innerHTML, /Latest completed day/);
 });
 
 
