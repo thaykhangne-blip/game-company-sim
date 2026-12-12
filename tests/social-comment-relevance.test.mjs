@@ -62,10 +62,9 @@ test('custom studio text controls comments even when its publication category is
   assert.ok(banner.replies.every(reply=>REPLY_INTENT_DATABASE.banner.includes(reply.text)));
   const vague=generatePost(state,'Here is a detailed look at what our studio has been working on this week.',
     1,'roster',{system:true,engagement:true,postType:'character'});
-  assert.equal(socialReplyIntent(vague),null);
-  assert.ok(vague.replies.every(reply=>[
-    ...STUDIO_COMMENT_DATABASE.character.general,...STUDIO_COMMENT_DATABASE.character.positive
-  ].includes(reply.text)),'legacy generic official posts keep their existing category bank');
+  assert.equal(socialReplyIntent(vague),'devlog');
+  assert.ok(vague.replies.every(reply=>REPLY_INTENT_DATABASE.devlog.includes(reply.text)),
+    'a message about development work must not receive character-pull replies');
 });
 
 test('unfilmed upcoming teasers cannot attract footage-specific replies',t=>{
