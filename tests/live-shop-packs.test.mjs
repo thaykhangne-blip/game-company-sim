@@ -197,7 +197,7 @@ test('Promotion UI resembles a shop and exposes Edit only for Live-created packs
   assert.match(html,/Promotion schedule/);
   assert.doesNotMatch(html,/data-promotion-type=|promotion-campaigns|Additional promotional campaigns/,
     'the redundant four-card campaign builder has been removed');
-  assert.doesNotMatch(html,/createLivePromotion\\(/);
+  assert.doesNotMatch(html,/createLivePromotion\(/);
   assert.equal(openLiveShopPackEditor('starter'),false);
   assert.equal(openLiveShopPackEditor('custom-1'),true);
   assert.match(fields.get('#md').innerHTML,/Edit Live pack/);
