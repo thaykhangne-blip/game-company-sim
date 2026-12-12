@@ -40,10 +40,15 @@ function migrateResearchState(state) {
   research.points = nonnegative(research.points);
   research.earned = Math.max(research.points, nonnegative(research.earned));
   if (!research.unlocked || typeof research.unlocked !== 'object' || Array.isArray(research.unlocked)) research.unlocked = {};
-  if (!research.levels || typeof research.levels !== 'object' || Array.isArray(research.levels)) research.levels = {};
-  const level = polishResearchLevel(state);
-  research.levels[POLISH_RESEARCH_ID] = level;
-  if (level === MAX_POLISH_RESEARCH_LEVEL) research.unlocked[POLISH_RESEARCH_ID] = true;
+  // Old saves did not store research levels. Leave them untouched until the
+  // first level is purchased; reading or migrating a legacy save is idempotent.
+  if (research.levels !== undefined) {
+    if (!research.levels || typeof research.levels !== 'object' || Array.isArray(research.levels))
+      research.levels = {};
+    research.levels[POLISH_RESEARCH_ID] = polishResearchLevel(state);
+  }
+  if (polishResearchLevel(state) === MAX_POLISH_RESEARCH_LEVEL)
+    research.unlocked[POLISH_RESEARCH_ID] = true;
   for (const topic of RESEARCH) if (Object.hasOwn(research.unlocked, topic.id)) {
     research.unlocked[topic.id] = research.unlocked[topic.id] === true;
   }
@@ -76,6 +81,7 @@ function unlockResearch(state, id) {
   const research = migrateResearchState(state);
   research.points -= status.cost;
   if (status.topic.maxLevel) {
+    research.levels ||= {};
     research.levels[id] = status.nextLevel;
     if (status.nextLevel >= status.maxLevel) research.unlocked[id] = true;
   } else research.unlocked[id] = true;
