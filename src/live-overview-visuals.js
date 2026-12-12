@@ -41,12 +41,10 @@ function heroTile(label, value, detail, history, field, tone, suffix = '') {
     '<strong>' + esc(value) + '</strong>' +
     '<div class="live-viz-tile-trend">' +
       (field ? miniLine(history, field) : '<span class="live-viz-age-symbol" aria-hidden="true">◷</span>') +
-      '<span class="live-viz-tile-annotation">' +
-      (change ? '<b class="' + moneyTone(change.change) + '">' + esc(change.text) +
-        '</b><small> vs prior completed week</small>' :
-        '<small>' + esc(suffix || detail) + '</small>') +
-      '</span></div>' +
-    '<small class="live-viz-tile-detail">' + esc(detail) + '</small></article>';
+      (change ? '<span class="live-viz-tile-annotation"><b class="' + moneyTone(change.change) +
+        '">' + esc(change.text) + '</b><small> vs prior completed week</small></span>' : '') +
+      '</div>' +
+    '<small class="live-viz-tile-detail">' + esc(suffix || detail) + '</small></article>';
 }
 function liveOverviewMetrics(state, pressure) {
   const history = weeklyHistory(state);

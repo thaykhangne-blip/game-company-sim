@@ -38,7 +38,6 @@ function eventCalendarScreen(state, mode = 'version') {
   const gate = eventSchedulingPermission(state, active), canSchedule = !readOnly && gate.ok;
   const activeRows = rows.filter(row => row.plan.id === active?.id);
   const notice = typeof state.ui?.eventCalendarMessage === 'string' ? state.ui.eventCalendarMessage : '';
-  const activeSelection = rows.some(row => row.update.id === selection) ? selection : activeRows[0]?.update.id || null;
   const scheduled = rows.filter(row => Number.isSafeInteger(eventSchedule(state,row.update.id).start));
   const weeks = Array.from({ length: CALENDAR_WEEKS }, (_, i) => start + i);
   const tile = (row, compact) => {
@@ -46,7 +45,11 @@ function eventCalendarScreen(state, mode = 'version') {
     const movable = !readOnly && !info.locked && eventSchedulingPermission(state,row.plan).ok;
     return '<div class="event-calendar-item ' + (category === 'flagship' ? 'is-flagship' : '') +
       '" draggable="' + movable + '" data-event-calendar-id="' + update.id +
-      '" ondragstart="startLiveEventDrag(event,' + update.id + ')" role="listitem">' +
+      '" ondragstart="startLiveEventDrag(event,' + update.id + ')" role="listitem"' +
+      (movable ? ' tabindex="0" aria-label="Select event ' + esc(update.name) + ' to schedule" ' +
+        'onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();event.stopPropagation();selectLiveEvent(' +
+        update.id + ')}" onclick="selectLiveEvent(' + update.id + ')"' : '') +
+      (selection === update.id ? ' data-event-selected="true"' : '') + '>' +
       '<b>' + esc(update.name) + '</b><small>' + (category === 'flagship' ? '★ Flagship' : 'General') +
       (compact ? '' : ' · ' + row.duration + '-week run') + '</small>' +
       (!compact && info.start && movable ?
@@ -71,13 +74,6 @@ function eventCalendarScreen(state, mode = 'version') {
       '<p class="mu">Create an update in Overview to add events.</p>') +
     (!readOnly && !canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
        esc(gate.error) + '</p>' : '') +
-     (!readOnly && !advisor.hired ? '<p class="mu">Advisor scheduling available.</p>' : '') +
-    (readOnly ? '' : '<div class="event-calendar-picker"><label>Event to place <select id="event-calendar-selection" onchange="selectLiveEvent(Number(this.value))">' +
-    (activeRows.length ? activeRows.map(row => '<option value="' + row.update.id + '"' +
-      (row.update.id === activeSelection ? ' selected' : '') + '>' + esc(row.update.name) + '</option>').join('') :
-      '<option value="">' + (prelaunch ? 'No launch events yet' :
-        'No events in this update yet') + '</option>') +
-    '</select></label></div>') +
     (!readOnly && notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
     '<div class="event-calendar-toolbar"><strong>Weeks ' + start + '–' + (start + CALENDAR_WEEKS - 1) + '</strong>' +
@@ -87,7 +83,11 @@ function eventCalendarScreen(state, mode = 'version') {
     '<div class="event-calendar-scroll"><div class="event-calendar-grid" role="grid" aria-label="Drag and drop event calendar">' +
     weeks.map(week => '<div class="event-calendar-week" data-event-calendar-week="' + week +
       (readOnly ? '" role="gridcell">' :
-        '" ondragover="allowLiveEventDrop(event)" ondrop="dropLiveEvent(event,' + week + ')" role="gridcell">') +
+        '" ondragover="allowLiveEventDrop(event)" ondrop="dropLiveEvent(event,' + week +
+        ')" role="gridcell"' +
+        (canSchedule ? ' tabindex="0" aria-label="Schedule selected event in week ' + week +
+          '" onkeydown="if(event.target===event.currentTarget&&(event.keyCode===13||event.keyCode===32)){event.preventDefault();placeLiveEvent(' +
+          week + ')}"' : '') + '>') +
       '<div class="event-calendar-week-heading"><b>Week ' + week + '</b>' +
       (week === now ? '<small>Current</small>' : '') + '</div>' +
       '<div class="event-calendar-week-items" role="list">' +
@@ -95,8 +95,7 @@ function eventCalendarScreen(state, mode = 'version') {
         const startWeek = eventSchedule(state,row.update.id).start;
         return week >= startWeek && week < startWeek + row.duration;
       }).map(row => tile(row, true)).join('') +
-      '</div>' + (readOnly ? '' : '<button type="button" class="bt event-calendar-place" onclick="placeLiveEvent(' + week +
-      ')"' + (!activeRows.length || !canSchedule ? ' disabled' : '') + '>+ Place</button>') + '</div>').join('') +
+      '</div></div>').join('') +
     '</div></div>' +
     (readOnly ? '' : '<div class="event-calendar-backlog"><h4>Event commissions</h4>' +
     (rows.length ? '<div class="event-calendar-backlog-list" role="list">' + rows.map(row => {

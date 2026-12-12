@@ -599,6 +599,31 @@ test('a live version reserves its featured 5-star across scheduled banners and u
   assert.equal(state.bans[1].planningPlanId,plan.id);
 });
 
+test('Rerun banner offers separate character and weapon creation actions', t => {
+  const {state,fields,modal} = fixture(t,3);
+  enablePostQABanners(state);
+  const before = JSON.stringify(state);
+  const html = bannerScreen();
+  assert.match(html, /class="c banner-type-card banner-kind-rerun"/);
+  assert.match(html, /onclick="openBannerDraftEditor\('rerun-character'\)"[^>]*>Create character rerun<\/button>/);
+  assert.match(html, /onclick="openBannerDraftEditor\('rerun-weapon'\)"[^>]*>Create weapon rerun<\/button>/);
+  assert.doesNotMatch(html, />Create rerun<\/button>/, 'the ambiguous action is removed');
+  assert.equal(JSON.stringify(state), before, 'rendering the rerun actions does not alter saves');
+
+  assert.equal(openBannerDraftEditor('rerun-character'), true);
+  assert.equal(fields.get('#banner-kind').value, 'limited');
+  assert.equal(fields.get('#banner-run-mode').value, 'rerun');
+  assert.match(modal.innerHTML, /Featured 5★ · Limited \/ Special/);
+
+  assert.equal(openBannerDraftEditor('rerun-weapon'), true);
+  assert.equal(fields.get('#banner-kind').value, 'weapon');
+  assert.equal(fields.get('#banner-run-mode').value, 'rerun');
+  assert.match(modal.innerHTML, /Rerun a past banner/);
+  assert.doesNotMatch(modal.innerHTML, /Featured 4★ characters · Choose three/);
+  assert.equal(state.ui?.bannerDrafts?.length || 0, 0,
+    'opening either creation dialog never commissions or schedules a banner');
+});
+
 test('a new version can select a previously featured character or weapon for a legitimate rerun', t => {
   const {state}=fixture(t,3);
   const plan=enablePostQABanners(state);

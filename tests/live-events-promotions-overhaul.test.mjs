@@ -102,6 +102,8 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
   assert.match(html,/ondragstart="startLiveEventDrag/);
   assert.match(html,/ondrop="dropLiveEvent/);
   assert.match(html,/advisorArrangeLiveEvents/);
+  assert.doesNotMatch(html,/event-calendar-place|event-calendar-selection|Event to place/,
+    'duplicate selector and per-week Place buttons are removed');
 });
 
 test('live update event drag, manual placement, and advisor scheduling require a release date', t => {
@@ -116,12 +118,15 @@ test('live update event drag, manual placement, and advisor scheduling require a
   state.ui.liveTab='events';
   let html=liveScreen();
   assert.match(html,/Set the update release date in Release Planner/);
-  assert.match(html,/event-calendar-place"[^>]* disabled/);
+  assert.doesNotMatch(html,/event-calendar-place|event-calendar-selection|Event to place/);
+  assert.doesNotMatch(html,/aria-label="Schedule selected event in week/);
   assert.match(html,/draggable="false"/);
   plan.targetWeek=week+2;
   html=liveScreen();
   assert.doesNotMatch(html,/event-scheduling-lock/);
   assert.match(html,/draggable="true"/);
+  assert.match(html,/aria-label="Schedule selected event in week/);
+  assert.match(html,/onkeydown="if\(event.target===event.currentTarget/);
   assert.equal(setEventWeek(state,id,week+3).ok,true);
   assert.equal(clearEventWeek(state,id).ok,true);
   assert.ok(proposeAdvisorEventSchedule(state,plan.id,5));

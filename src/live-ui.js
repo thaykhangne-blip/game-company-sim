@@ -233,7 +233,7 @@ function liveOverview(state) {
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
       '<p class="mu">Revenue, retention and operating costs.</p></div>' +
-      '<span class="research-status">' + esc(lifecycle.signal) + '</span></div>' +
+      '</div>' +
       liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
       '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     operatingPulseScreen(state) +
@@ -335,7 +335,9 @@ function liveProjectDashboard(state) {
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
       (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
-    '</div></div><div class="readiness-circle-grid">' + rings + '</div>' +
+    '</div></div><div class="readiness-circle-scroll" tabindex="0" role="region" ' +
+    'aria-label="Production readiness categories; scroll horizontally to view all">' +
+    '<div class="readiness-circle-grid">' + rings + '</div></div>' +
     '</section>';
 }
 
