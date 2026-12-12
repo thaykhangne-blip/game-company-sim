@@ -20,7 +20,7 @@ const CATEGORY = [
     detail: 'Optional challenge rotation and balance adjustments' },
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities and their calendar dates' },
-  { id: 'promotions', label: 'Promotions', icon: '🏷️',
+  { id: 'promotions', label: 'Promotion', icon: '🏷️',
     detail: 'Shop discounts and promotional packs included in this release' },
   { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
     detail: 'Player-reported bugs selected in Edit package' },
