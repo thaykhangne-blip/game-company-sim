@@ -1,6 +1,7 @@
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { ROLE } from './config.js';
+import { frameworkIcon, frameworkIconLabel } from './roster-framework-icons.js';
 import { $, esc, $f } from './utils.js';
 import { ROSTER_QUALITIES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import {
@@ -66,7 +67,7 @@ function rosterStageChoices(options, selected) {
 
 function roleDescription(item, characterRole = item.role) {
   return '<p class="config-caption">' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Combat role') +
-    ': <b>' + esc(characterRole || 'Unspecified') + '</b></p>';
+    ': <b>' + esc(frameworkIconLabel(runtime.S.framework,'roles',characterRole || 'Unspecified')) + '</b></p>';
 }
 
 function configureRosterStage(id, index) {
@@ -234,9 +235,9 @@ function rosterCard(item) {
   const impact = rosterImpact(item);
   return '<article class="ch roster-card r' + item.r + '" style="background:linear-gradient(160deg,hsl(' +
     ((Number(item.id) || 0) * 47 % 360) + ' 55% 25%),var(--pn2))"><div class="roster-card-heading"><span class="roster-icon" aria-hidden="true">' +
-    esc(item.e) + '</span><div><h3>' + esc(item.n) + '</h3><span class="mu">' + '★'.repeat(item.r) + ' · ' +
+    esc(item.t?.[1] === 'w' ? frameworkIcon(runtime.S.framework,'types',item.type) : frameworkIcon(runtime.S.framework,'elements',item.element)) + '</span><div><h3>' + esc(item.n) + '</h3><span class="mu">' + '★'.repeat(item.r) + ' · ' +
     (item.t?.[1] === 'w' ? 'Weapon' : 'Character') + '</span></div></div>' +
-    '<p class="roster-profile">' + [item.t?.[1] === 'w' ? '' : item.element, item.type].filter(Boolean).map(esc).join(' · ') + '</p>' +
+    '<p class="roster-profile">' + [item.t?.[1] === 'w' ? '' : frameworkIconLabel(runtime.S.framework,'elements',item.element), frameworkIconLabel(runtime.S.framework,'types',item.type)].filter(Boolean).map(esc).join(' · ') + '</p>' +
     roleDescription(item) +
     (signatureWeaponTarget(runtime.S, item) ? '<p class="roster-signature-tag">✦ Signature weapon for ' +
       esc(signatureWeaponTarget(runtime.S, item).n) + '</p>' : '') +
