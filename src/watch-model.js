@@ -15,7 +15,9 @@ function validWatchState(state){
     ch.videos.length<=MAX_VIDEOS&&new Set(ch.videos.map(v=>v.id)).size===ch.videos.length&&
     ch.videos.every(v=>record(v)&&integer(v.id)&&v.id>0&&v.id<=ch.nextId&&
       ['livestream','showcase'].includes(v.type)&&typeof v.title==='string'&&
-      v.title.length>0&&v.title.length<=90&&integer(v.day)&&integer(v.createdDay)&&
+      v.title.length>0&&v.title.length<=90&&
+      (v.updateName==null||typeof v.updateName==='string'&&v.updateName.length<=90)&&
+      integer(v.day)&&integer(v.createdDay)&&
       (v.planId==null||integer(v.planId)&&v.planId>0)&&
       (v.featuredId==null||integer(v.featuredId)&&v.featuredId>0)&&
       Array.isArray(v.highlights)&&v.highlights.length<=MAX_HIGHLIGHTS&&
@@ -88,8 +90,8 @@ function planWatchLivestream(state,planId,{title,day,highlights=[]}){
   const video=old||{id:++channel.nextId,type:'livestream',planId,createdDay:state.d,
     premiered:false,prompted:false,acknowledged:false};
   const contentNames=Object.fromEntries(packageContents(state,plan).map(entry=>[entry.key,entry.name]));
-  Object.assign(video,{title:title.trim(),day,highlights:[...highlights],
-    others:keys.filter(k=>!highlights.includes(k)),contentNames});
+  Object.assign(video,{title:title.trim(),updateName:String(plan.name||title).slice(0,90),
+    day,highlights:[...highlights],others:keys.filter(k=>!highlights.includes(k)),contentNames});
   if(!old)channel.videos.unshift(video);
   return {ok:true,video};
 }
