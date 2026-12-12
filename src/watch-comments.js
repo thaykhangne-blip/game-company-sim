@@ -103,8 +103,12 @@ function pickText(pool, video, index, substitutions) {
 function watchVideoComments(state, video, count, names = {}) {
   const item = (state.items || []).find(entry => entry?.id === video.featuredId);
   const featured = trimName(item?.n);
-  const highlights = (video.highlights || []).map(key => trimName(names[key])).filter(Boolean);
-  const others = (video.others || []).map(key => trimName(names[key])).filter(Boolean);
+  const contentName = key => {
+    const name = trimName(names[key]);
+    return name && name !== key && !/^[a-z]:\d+$/i.test(name) ? name : '';
+  };
+  const highlights = (video.highlights || []).map(contentName).filter(Boolean);
+  const others = (video.others || []).map(contentName).filter(Boolean);
   const plan = (state.releasePlans || []).find(entry => entry?.id === video.planId);
   const update = trimName(plan?.name) || trimName(video.title) || 'the next update';
   const substitutions = { featured, update };
