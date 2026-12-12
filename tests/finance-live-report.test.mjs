@@ -56,6 +56,7 @@ test('Live Report waits until a day closes before displaying its release-day sal
   state.d = 1001; // Week 144, day 1: M12 D22, the release date
   recordFinance(state, 150000, 'revenue', 'Base game sales');
 
+  state.ui.financeRevenueView = 'day';
   const original = JSON.stringify(state);
   const booked = financeRevenueSeries(state, 'day');
   assert.equal(booked.latest.start, 1001);
@@ -72,7 +73,6 @@ test('Live Report waits until a day closes before displaying its release-day sal
   assert.equal(financeRevenueSeries(state, 'year', { completedOnly: true }).total, 80000,
     'yearly totals must also exclude in-progress revenue without touching the ledger');
 
-  state.ui.financeRevenueView = 'day';
   let html = financeLiveReport(state);
   assert.match(html, /Latest completed day/);
   assert.match(html, /Only completed in-game days are shown/);
