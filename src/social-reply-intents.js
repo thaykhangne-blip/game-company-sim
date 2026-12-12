@@ -2,6 +2,20 @@
 // message came from; only the actual text determines what is being discussed.
 // All pools avoid asserting details that were never announced in the post.
 const REPLY_INTENT_DATABASE = {
+  studioGeneral: [
+    "Thanks for the update. Could the studio share more context?",
+    "I would like to understand the message in more detail.",
+    "It is useful to hear from the official channel.",
+    "What should players take away from this announcement?",
+    "I am interested, but there are not enough details to judge yet.",
+    "Hopefully a follow-up will answer the remaining questions.",
+    "Can the team explain what this means for players?",
+    "I will wait for more confirmed information.",
+    "What is the next step after this update from the studio?",
+    "A more detailed explanation would help the discussion.",
+    "Good to have an official message rather than guesswork.",
+    "I am curious what other players think about this news."
+  ],
   rerun: [
     "A rerun would help everyone who missed the original run.",
     "I would like another chance at that character or weapon too.",
@@ -253,11 +267,16 @@ function socialReplyIntent(post) {
   if ((topic === 'banner' || studio) &&
       /\b(?:banners?|pity|pulls?|wishes|summon(?:ing|s)?|rate[- ]up|featured (?:hero|character|weapon)|guarantee)\b/i.test(text))
     return 'banner';
-  if (topic === 'audio' && /\b(?:audio|music|soundtrack|voice|tracks?|melody|sound effects?)\b/i.test(text))
+  if (studio && /\b(?:footage|trailer|cinematic|video clip|gameplay video|preview clip|screenshots?|final shot|scenes? shown)\b/i.test(text))
+    return 'footage';
+  if ((topic === 'audio' || studio) &&
+      /\b(?:audio|music|soundtrack|voice acting|voice lines|tracks?|melody|sound effects?)\b/i.test(text))
     return 'audio';
-  if (topic === 'art' && /\b(?:art|outfits?|textures?|designs?|visuals?|models?|animations?|illustrations?)\b/i.test(text))
+  if ((topic === 'art' || studio) &&
+      /\b(?:art direction|concept art|outfits?|textures?|visuals?|character models?|illustrations?|animations?)\b/i.test(text))
     return 'art';
-  if (topic === 'story' && /\b(?:story|chapters?|lore|quests?|dialogue|narrative|ending|plot|writing)\b/i.test(text))
+  if ((topic === 'story' || studio) &&
+      /\b(?:story|lore|quests?|dialogue|narrative|ending|plot|writing|story chapters?)\b/i.test(text))
     return 'story';
   if (topic === 'roster' || type === 'character') {
     if (/\b(?:weapons?|signature weapons?)\b/i.test(text) && !/\b(?:hero|character|team|build)\b/i.test(text))
@@ -267,10 +286,8 @@ function socialReplyIntent(post) {
     if (/\b(?:characters?|heroes|hero|roster|units?|kits?|spotlight|reveal|new role)\b/i.test(text))
       return 'characterPreview';
   }
-  if (studio && /\b(?:footage|trailer|cinematic|video clip|gameplay video|preview clip|screenshots?|final shot|scenes? shown)\b/i.test(text))
-    return 'footage';
-  if (studio && (type === 'devlog') &&
-      /\b(?:devlogs?|development|behind the scenes|developers?|refining|production|working on|workflow|prototyp(?:e|ing))\b/i.test(text))
+  if (studio &&
+      /\b(?:devlogs?|development diar(?:y|ies)|behind the scenes|developers?|refining|working on|production process|workflow|prototyp(?:e|ing))\b/i.test(text))
     return 'devlog';
   if ((topic === 'release' || studio) &&
       /\b(?:now live|is live|went live|is here|available now|has launched|released today|launches today|version \d[\d.]* is available)\b/i.test(text))
