@@ -124,9 +124,12 @@ function premiereScenes(state,video){
   const content=packageContents(state,plan);
   if(video.type==='showcase'){
     const item=(state.items||[]).find(i=>i.id===video.featuredId);
-    return [{icon:'🎬',title:'Official character showcase',detail:item?.n||video.title},
-      {icon:'⚔️',title:'Combat showcase',detail:'Gameplay, skills and signature moves'},
-      {icon:'✨',title:'Final reveal',detail:'Coming to the game soon'}];
+    const weapon=item?.t?.endsWith('w');
+    return [{icon:'🎬',title:weapon?'Official weapon showcase':'Official character showcase',
+      detail:item?.n||video.title},
+      {icon:weapon?'🗡️':'⚔️',title:weapon?'Weapon gameplay':'Combat showcase',
+        detail:weapon?'Weapon use, effects and equipment options':'Gameplay, abilities and team options'},
+      {icon:'✨',title:'Showcase complete',detail:'Thanks for watching'}];
   }
   const lookup=new Map(Object.entries(videoContentNames(state,video)));
   return [{icon:'🔴',title:'Developer update livestream',detail:video.title},
