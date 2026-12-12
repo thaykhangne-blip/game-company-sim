@@ -32,7 +32,7 @@
 .event-planner .workspace-header{align-items:center;flex-wrap:wrap}
 .event-calendar-picker{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0}
 .event-calendar-picker label{display:grid;gap:6px;min-width:200px;max-width:440px;flex:1;color:var(--mu);font-size:12px}
-.event-calendar-picker select,.promotion-config select{min-width:0;width:100%;padding:9px 10px;
+.event-calendar-picker select{min-width:0;width:100%;padding:9px 10px;
   border:1px solid #ffffff26;border-radius:8px;background:var(--pn2);color:inherit;font:inherit}
 .event-calendar-picker>small{color:var(--mu);font-size:11px}
 .event-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0 9px;flex-wrap:wrap}
@@ -63,29 +63,17 @@
 .event-backlog-row{display:grid;gap:6px}
 .event-backlog-row>.mu{font-size:11px}
 .event-unschedule{font-size:10px!important;margin-top:7px!important;padding:5px 7px!important}
-.promotion-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
-.promotion-offer{border:1px solid #ffffff1d;background:#ffffff05;border-radius:13px;padding:15px;min-width:0}
-.promotion-offer-head{display:flex;gap:12px;align-items:start;margin-bottom:15px}
-.promotion-offer-icon{font-size:25px}
-.promotion-offer-head h4{margin:0 0 4px;font-size:15px;color:var(--heading-gold,#ffda81)}
-.promotion-offer-head p{margin:0;font-size:12px;line-height:1.5}
-.promotion-config{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
-.promotion-config label{display:grid;gap:6px;font-size:12px;color:var(--mu)}
-.promotion-offer-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px}
-.promotion-offer-bottom small{color:var(--mu);font-size:11px;max-width:210px}
 .promotion-schedule{margin-top:21px}
 .promotion-table th:first-child{width:27%}
 .promotion-table th:nth-child(2){width:23%}
 .promotion-table th:nth-child(3){width:18%}
 .promotion-table th:nth-child(4){width:16%}
 .promotion-table th:nth-child(5){width:16%}
-@media(max-width:950px){.promotion-options{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){
   .feature-group-head{display:block}
   .feature-group-head .mu{margin-top:5px}
   .event-calendar-picker label{max-width:none}
   .event-calendar-grid{grid-template-columns:repeat(8,minmax(125px,1fr));min-width:1000px}
-  .promotion-offer{padding:12px}
 }
 
 
@@ -134,9 +122,6 @@
 .promotion-shop-actions>.bt:disabled{opacity:.45;cursor:not-allowed}
 .promotion-shop-lock{font-size:11px;white-space:nowrap}
 .promotion-shop-hint{font-size:11px;line-height:1.5;margin:12px 0 0}
-.promotion-campaigns{margin:20px 0 18px}
-.promotion-campaigns>.mu{font-size:12px;margin:10px 0}
-.promotion-campaigns .promotion-options{margin-top:14px}
 .live-shop-editor{max-width:900px}
 .live-shop-editor .mu{font-size:12px;line-height:1.5}
 .live-shop-editor h4{font-size:14px;margin:17px 0 9px;color:var(--heading-gold,#ffda81)}

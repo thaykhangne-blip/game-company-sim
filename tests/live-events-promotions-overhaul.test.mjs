@@ -251,12 +251,39 @@ test('Promotion tab renders offers and stored campaigns without modifying state'
   const before = JSON.stringify(state);
   const html = liveScreen();
   assert.match(html,/data-live-category="promotions"/);
-  assert.match(html,/Discount packs/);
-  assert.match(html,/Bonus currency package/);
-  assert.match(html,/Special value bundle/);
-  assert.match(html,/Player appreciation rewards/);
+  assert.match(html,/data-live-shop="true"/);
+  assert.match(html,/openShopDiscount\('starter'\)/);
+  assert.match(html,/Promotion schedule/);
+  assert.doesNotMatch(html,/Additional promotional campaigns|data-detail-key="live:campaigns"/);
+  assert.doesNotMatch(html,/data-promotion-type=|createLivePromotion\(/);
+  assert.doesNotMatch(html,/Bonus currency package|Special value bundle|Player appreciation rewards/);
   assert.match(html,/advisorCreatePromotion/);
   assert.deepEqual(LIVE_TABS.find(([id]) => id === 'promotions'),['promotions','Promotion']);
   assert.equal(JSON.stringify(state),before);
   assert.equal(plan.id,1);
+});
+
+test('Old bonus and goodwill campaigns remain visible and removable in the schedule without restoring the cards', t => {
+  const { state } = gameFixture(t);
+  const plan = createUpdatePlan(state,'Legacy campaigns','major').plan;
+  const startWeek=Math.max(Math.floor(state.d/7)+1,plan.targetWeek||0);
+  const pack=state.economyPacks.packs.find(item=>item.enabled);
+  assert.ok(pack);
+  const bonus=addPromotion(state,{planId:plan.id,presetId:'bonus',
+    packId:pack.id,level:1,startWeek});
+  const goodwill=addPromotion(state,{planId:plan.id,presetId:'community',
+    level:1,startWeek});
+  assert.equal(bonus.ok,true,bonus.error);
+  assert.equal(goodwill.ok,true,goodwill.error);
+  state.ui.liveTab='promotions';
+  const before=JSON.stringify(state);
+  const html=liveScreen();
+  assert.match(html,/Promotion schedule/);
+  assert.match(html,/Bonus currency package/);
+  assert.match(html,/Player appreciation rewards/);
+  assert.match(html,new RegExp('data-promotion-id="'+bonus.promotion.id+'"'));
+  assert.match(html,new RegExp('data-promotion-id="'+goodwill.promotion.id+'"'));
+  assert.match(html,/Remove and refund/);
+  assert.doesNotMatch(html,/Additional promotional campaigns|data-promotion-type=|createLivePromotion\(/);
+  assert.equal(JSON.stringify(state),before,'displaying saved campaigns must not alter state');
 });

@@ -10,6 +10,7 @@ import { livePromotionsScreen, openLiveShopPackEditor, saveLiveShopPackEditor,
   openShopDiscount, saveShopDiscount } from '../src/live-promotions-ui.js';
 import { addPromotion, promotionPackOffer } from '../src/live-promotions.js';
 import { createUpdatePlan } from '../src/release-planning.js';
+import { majorScopeStatus } from '../src/release-scope.js';
 import { runPlayerEconomyDay, validatePlayerEconomyState } from '../src/player-economy.js';
 import { load } from '../src/storage.js';
 import { economyScreen, openEconomyPacks } from '../src/economy-ui.js';
@@ -193,13 +194,23 @@ test('Promotion UI resembles a shop and exposes Edit only for Live-created packs
   assert.match(html,/upgrade materials/i);
   assert.match(html,/Starlight Blade/);
   assert.match(html,/Create new pack/);
-  assert.match(html,/data-promotion-type="discount"/);
-  assert.match(html,/data-promotion-type="combo"/);
   assert.match(html,/Promotion schedule/);
+  assert.doesNotMatch(html,/data-promotion-type=|promotion-campaigns|Additional promotional campaigns/,
+    'the redundant four-card campaign builder has been removed');
+  assert.doesNotMatch(html,/createLivePromotion\(/);
   assert.equal(openLiveShopPackEditor('starter'),false);
   assert.equal(openLiveShopPackEditor('custom-1'),true);
   assert.match(fields.get('#md').innerHTML,/Edit Live pack/);
   assert.match(fields.get('#md').innerHTML,/Released weapon/);
+});
+
+test('Removed extra campaign builder leaves no dead startup action', async () => {
+  const { readFileSync } = await import('node:fs');
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+  const promotionUI=readFileSync(new URL('../src/live-promotions-ui.js',import.meta.url),'utf8');
+  assert.doesNotMatch(main,/createLivePromotion/, 'unused global handler must not break startup');
+  assert.doesNotMatch(promotionUI,/createLivePromotion|promotion-campaigns/,
+    'hidden builder and its event handlers are removed instead of merely hidden');
 });
 
 test('Live pack editor and quick discount apply real model actions',t=>{
@@ -234,4 +245,10 @@ test('Live pack editor and quick discount apply real model actions',t=>{
   assert.equal(state.livePromotions[0].packId,'starter');
   assert.equal(state.livePromotions[0].planId,plan.id);
   assert.equal(state.livePromotions[0].presetId,'discount');
+  assert.equal(majorScopeStatus(state,plan).counts.promotions,1,
+    'a discount scheduled on the shop pack still satisfies the major release promotion requirement');
+  const html=livePromotionsScreen(state);
+  assert.match(html,/data-promotion-id="1"/);
+  assert.match(html,/Discount packs/);
+  assert.doesNotMatch(html,/Additional promotional campaigns|data-promotion-type=/);
 });

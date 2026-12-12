@@ -21,7 +21,7 @@ import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
-import { createLivePromotion, removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
+import { removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
 import { normalizeNavigation, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, copySaveDiagnostics, manualSave, exportSave, importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
 import { researchTopic, setResearchFocus } from './training-ui.js';
@@ -58,7 +58,7 @@ function commissionCosmeticPreset(id) {
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
 Object.assign(window,{commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
-Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,createLivePromotion,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
+Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
