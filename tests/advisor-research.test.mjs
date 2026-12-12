@@ -49,24 +49,24 @@ test('Research advisor gives an exact affordable next unlock and real market rea
   assert.equal(JSON.stringify(state),snapshot,'asking for research advice never mutates save state');
 });
 
-test('Low polish on latest update outweighs market novelty, with a direct QA prerequisite',t=>{
+test('Low polish on latest update prioritizes direct four-level Polish research',t=>{
   const {state}=studio(t,28);
   state.research.points=15;
   state.releases=[{id:5,key:'plan:5',day:21,version:'1.2.0',
     planId:5,type:'character',name:'New Dawn',polishScore:48,satisfactionGain:-5}];
   const next=recommendResearch(state);
   assert.equal(latestPublishedVersion(state).version,'1.2.0');
-  assert.equal(next.id,'production-tooling');
-  assert.equal(next.goalId,'qa-automation');
+  assert.equal(next.id,'release-polish-methods');
+  assert.equal(next.goalId,'release-polish-methods');
   assert.match(next.reason,/v1\.2\.0/);
   assert.match(next.reason,/polish 48\/100/);
   assert.match(next.reason,/release satisfaction −5\.0 pts/);
   assert.match(next.reason,/Fresh limited-time events/);
-  assert.match(next.reason,/QA workload/);
+  assert.match(next.reason,/adds \+2 Polish/);
   assert.match(next.reason,/Post-release revenue and retention are not yet tracked/);
-  assert.match(next.details,/Need 20 more RP/);
-  assert.match(next.steps[1],/Earn 20 more RP/);
-  assert.match(next.steps[2],/Release QA automation/);
+  assert.match(next.details,/Need 25 more RP/);
+  assert.match(next.steps[1],/Earn 25 more RP/);
+  assert.match(next.steps[2],/Use the unlocked capability/);
 });
 
 function recordDay(state,day,gross,satisfaction) {
@@ -128,7 +128,7 @@ test('Missing analytics never fabricates update sales, and completed research re
   const done=recommendResearch(state);
   assert.equal(done.complete,true);
   assert.equal(done.name,null);
-  assert.match(done.reason,/All 21 technologies have already been researched/);
+  assert.match(done.reason,new RegExp('All '+RESEARCH.length+' technologies have already been researched'));
   assert.doesNotMatch(done.steps.join(' '),/Unlock /);
 });
 
@@ -181,7 +181,7 @@ test('Research advisor shows latest-update context and changes three picks when 
   state.d=28;
   const advice=recommendResearch(state);
   assert.equal(advice.picks.length,3);
-  assert.equal(advice.picks[0].id,'production-tooling');
+  assert.equal(advice.picks[0].id,'release-polish-methods');
   assert.equal(new Set(advice.picks.map(pick=>pick.id)).size,3);
   assert.equal(askStudioAdvisor('research'),true);
   const answer=advisorMessages(state).at(-1);

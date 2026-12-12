@@ -3,6 +3,8 @@ import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { releasePackageEditor } from './release-package-ui.js';
+import { PROMOTION_PRESETS, removePromotion } from './live-promotions.js';
+import { endgameForPlan, endgameProgress, skipEndgameRotation } from './live-endgame.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
@@ -65,7 +67,8 @@ let releaseModalSession = null;
 let releaseModalSequence = 0;
 
 function contentRoute(content) {
-  return content.type === 'bugfix' ? 'bugfix' :
+  return content.type === 'promotion' ? 'promotions' :
+    content.type === 'endgame' ? 'endgame' : content.type === 'bugfix' ? 'bugfix' :
     content.itemId ? 'roster' : content.aspect ? 'improvements' :
     content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
 }
@@ -77,10 +80,16 @@ const PRODUCTION_GROUPS = [
   { id: 'improvements', label: 'Improvements' },
   { id: 'cosmetics', label: 'Cosmetics' },
   { id: 'events', label: 'Events' },
-  { id: 'bugfix', label: 'Bug Fixing' }
+  { id: 'bugfix', label: 'Bug Fixing' },
+  { id: 'promotions', label: 'Promotions' },
+  { id: 'endgame', label: 'End-game' }
 ];
 
 function contentSummary(content, key = '') {
+  if (content.type === 'promotion') return '<div class="release-plan-item" data-release-package-promotion="' +
+    content.id + '"><div class="release-plan-item-heading"><b>' + esc(content.name) +
+    '</b><span class="ok">Scheduled</span></div><small>' + esc(content.details) +
+    ' · Included in this version</small></div>';
   const complete = content.ready === true;
   return '<div class="release-plan-item"' +
     (content.type === 'bugfix' ? ' data-release-bug-progress="' + content.id + '"' : '') +
@@ -129,7 +138,21 @@ function planCard(plan) {
       need, prog, remaining:Math.max(0,need-prog),
       ready:!!job && job.need > 0 && job.prog >= job.need };
   });
-  const packageContent = [...content,...bugContent];
+  const promotionContent = (state.livePromotions || []).filter(promo => promo.planId === plan.id)
+    .map(promo => {
+      const preset = PROMOTION_PRESETS.find(item => item.id === promo.presetId);
+      const pack = state.economyPacks?.packs?.find(item => item.id === promo.packId);
+      return { type: 'promotion', id: promo.id, key: 'promotion:' + promo.id,
+        name: preset?.name || 'Promotion', ready: true, remaining: 0,
+        details: (pack?.name || 'All players') + ' · Week ' + promo.startWeek };
+    });
+  const rotation = readiness.endgame?.rotation;
+  const endgameJob = readiness.endgame?.job;
+  const endgameContent = rotation ? [{ type: 'endgame', key: 'endgame:' + rotation.id,
+    name: rotation.name, ready: readiness.endgameReady,
+    need: endgameJob?.need || 0, prog: endgameJob?.prog || 0,
+    remaining: Math.max(0,(endgameJob?.need || 0)-(endgameJob?.prog || 0)) }] : [];
+  const packageContent = [...content,...bugContent,...promotionContent,...endgameContent];
   const canQA = readiness.contentReady &&
     !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
@@ -166,6 +189,9 @@ function planCard(plan) {
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
       '<small>QA team bonus: +' + (polish.qaBonus || 0) +
         ' Polish · Recruit and train Testers in HR to improve release quality.</small>' +
+      '<small data-polish-research-bonus="' + polish.researchBonus +
+        '">Research bonus: +' + polish.researchBonus + ' Polish · Level ' +
+        polish.researchLevel + '/4</small>' +
     '</div>' + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
@@ -304,7 +330,10 @@ function readPlanDraft(session) {
     contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked)
       .map(content => content.key),
     bugFixIds: session.bugs.filter((_, index) => $('#rp-bug-' + index)?.checked)
-      .map(issue => issue.id) };
+      .map(issue => issue.id),
+    promotionIds: (session.promotions || []).filter((_, index) =>
+      $('#rp-promotion-' + index)?.checked === true).map(item => item.id),
+    includeEndgame: session.rotation ? $('#rp-endgame')?.checked === true : false };
 }
 
 function openReleasePlanEditor(id, selectedKey) {
@@ -326,6 +355,10 @@ function openReleasePlanEditor(id, selectedKey) {
     ...selectedBugs.filter(id => !reported.some(issue => issue.id === id && issue.observed))
       .map(id => ({ id, title: 'Issue #' + id, priority: 'Unavailable', severity: 0,
         reports: 0, work: 0, progress: 0, missing: true }))];
+  session.promotions = (state.livePromotions || []).filter(promotion => promotion.planId === plan?.id);
+  session.shopPacks = plan ? (state.economyPacks?.packs || []).filter(pack =>
+    pack.source === 'live' && pack.createdPlanId === plan.id && pack.enabled !== false) : [];
+  session.rotation = plan ? endgameForPlan(state, plan) : null;
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
   const contentOptions = session.content.map((content, index) => {
     const reserved = content.reservedBy != null && content.reservedBy !== plan?.id;
@@ -347,8 +380,31 @@ function openReleasePlanEditor(id, selectedKey) {
       '<span>' + (issue.missing ? 'Remove unavailable issue from package' :
         work(issue.progress) + ' / ' + work(issue.work) + ' Engineering work points') +
       '</span></span></span></label>').join('');
+  const promotionOptions = session.promotions.map((promotion, index) => {
+    const preset = PROMOTION_PRESETS.find(item => item.id === promotion.presetId);
+    const pack = state.economyPacks?.packs?.find(item => item.id === promotion.packId);
+    return '<label class="release-selection-option" for="rp-promotion-' + index + '">' +
+      '<input id="rp-promotion-' + index + '" type="checkbox" checked onchange="' + refresh + '">' +
+      '<span><b>' + esc(preset?.name || 'Promotion') + '</b><span class="release-selection-meta">' +
+      '<span>' + esc(pack?.name || 'All players') + '</span><span>Week ' + promotion.startWeek +
+      ' · Scheduled, budget ' + $f(promotion.cost) + '</span></span></span></label>';
+  }).join('');
+  const newPackOptions = session.shopPacks.map(pack =>
+    '<div class="release-selection-option" data-release-package-shop-pack="' + esc(pack.id) +
+    '"><span class="release-package-pack-icon">🎁</span><span><b>' + esc(pack.name) +
+    '</b><span class="release-selection-meta"><span>New shop pack</span>' +
+    '<span>Included automatically · Edit in Promotion</span></span></span></div>').join('');
+  const rotationEditable = plan?.status === 'draft' && plan?.qa?.status === 'idle';
+  const endgameOption = session.rotation ? '<label class="release-selection-option" for="rp-endgame">' +
+    '<input id="rp-endgame" type="checkbox" checked' + (rotationEditable ? '' : ' disabled') +
+    ' onchange="' + refresh + '"><span><b>' + esc(session.rotation.name) +
+    '</b><span class="release-selection-meta"><span>End-game rotation</span><span>' +
+    Math.round(endgameProgress(state, plan).percent) + '% produced' +
+    (rotationEditable ? '' : ' · Locked after QA begins') +
+    '</span></span></span></label>' : '';
   const body = releasePackageEditor({
     plan, token: session.token, refresh, contentOptions, bugOptions,
+    promotionOptions: promotionOptions + newPackOptions, endgameOption,
     version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump),
     livestreamCost: $f(livestreamQuote(state, true).cost)
   });
@@ -366,23 +422,35 @@ function refreshReleasePlanEditor(token) {
   if (!draft) return false;
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
   const chosenBugs = session.bugs.filter(issue => draft.bugFixIds.includes(issue.id));
+  const chosenPromotions = (session.promotions || []).filter(item => draft.promotionIds.includes(item.id));
+  const chosenPromotionCount = chosenPromotions.length + (session.shopPacks || []).length;
+  const chosenEndgame = !!session.rotation && draft.includeEndgame;
+  const rotationJob = chosenEndgame ? endgameProgress(runtime.S, session.plan).job : null;
   const remaining = selected.reduce((sum, content) => sum + amount(content.remaining), 0) +
-    chosenBugs.reduce((sum, issue) => sum + Math.max(0, amount(issue.work) - amount(issue.progress)), 0);
+    chosenBugs.reduce((sum, issue) => sum + Math.max(0, amount(issue.work) - amount(issue.progress)), 0) +
+    (rotationJob ? Math.max(0, amount(rotationJob.need) - amount(rotationJob.prog)) : 0);
   const rewards = selected.reduce((sum, content) => sum + (RELEASE_REWARDS[content.type] || 0), 0) +
     Math.min(20, chosenBugs.length * 4);
   const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) ||
     !sameSelection(draft.bugFixIds, session.plan.bugFixIds || []));
-  const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
+  const qaNeed = session.plan && !qaReset && !(session.rotation && !chosenEndgame) ?
+    releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * (selected.length + chosenBugs.length) +
-      (session.plan?.endgameRotationId ? 4 : 0)).need;
+      (chosenEndgame ? 4 : 0)).need;
   // Forecast the exact workload that saveReleasePlan would snapshot, without
   // mutating the existing plan or changing its original release date.
   const prospective = { ...(session.plan || { updateKind: 'major', createdWeek: gameWeek(runtime.S) }),
     contentKeys: [...draft.contentKeys], bugFixIds: [...draft.bugFixIds] };
+  if (!chosenEndgame) delete prospective.endgameRotationId;
   if (qaReset && prospective.updateKind)
     prospective.polishWorkWeeks = productionWindow(runtime.S, prospective.updateKind, prospective).weeks;
   const polish = releasePolish(runtime.S, prospective);
-  const majorPackage = majorScopeStatus(runtime.S, prospective, draft.contentKeys);
+  // Preview the package after optional commercial selections are removed.
+  // The real model is untouched until Save draft is confirmed.
+  const previewState = { ...runtime.S,
+    livePromotions: (runtime.S.livePromotions || []).filter(item =>
+      item.planId !== session.plan?.id || draft.promotionIds.includes(item.id)) };
+  const majorPackage = majorScopeStatus(previewState, prospective, draft.contentKeys);
   const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
@@ -391,7 +459,13 @@ function refreshReleasePlanEditor(token) {
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
     '<div><span>Bug fixes</span><strong>' + chosenBugs.length + ' selected</strong></div>' +
+    '<div><span>Promotions</span><strong>' + chosenPromotionCount + ' included</strong></div>' +
+    '<div><span>End-game</span><strong>' + (chosenEndgame ?
+      Math.round(endgameProgress(runtime.S, session.plan).percent) + '% complete' : 'Not included') +
+      '</strong></div>' +
     '<div><span>Projected Polish</span><strong>' + polish.score + '/100</strong></div>' +
+    '<div><span>Research Polish</span><strong>+' + polish.researchBonus + ' · Level ' +
+      polish.researchLevel + '/4</strong></div>' +
     '<div><span>Livestream</span><strong>' + (draft.livestream ? 'Yes · '+$f(livestreamQuote(runtime.S,true).cost) : 'No') + '</strong></div></div>' +
     '<p class="mu" data-feature-polish-budget="' + polish.featureCount + '">New features: ' +
     polish.featureCount + ' · Aim for ' + polish.featureThreshold + ' or fewer.' +
@@ -401,7 +475,11 @@ function refreshReleasePlanEditor(token) {
       '<p class="mu" data-major-package-preview="true">Package gaps: ' +
         majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
         '</p>' : '') +
-    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '');
+    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '') +
+    (session.rotation && !chosenEndgame ?
+      '<p class="bad">Saving will cancel this End-game rotation and its outstanding production. The commission cost is not refunded.</p>' : '') +
+    ((session.promotions || []).length > chosenPromotions.length ?
+      '<p class="mu">Unselected promotions will be canceled and refunded when you save.</p>' : '');
   modalError('');
   return true;
 }
@@ -411,8 +489,26 @@ function saveReleasePlanEditor() {
   if (!session) return false;
   const input = readPlanDraft(session);
   if (!input) return modalError('The release form is incomplete. Reopen this draft and try again.');
+  const removedPromotions = (session.promotions || []).filter(item => !input.promotionIds.includes(item.id));
+  const removeEndgame = !!session.rotation && !input.includeEndgame;
+  if (removeEndgame && (session.plan?.status !== 'draft' || session.plan?.qa?.status !== 'idle'))
+    return modalError('End-game cannot be removed after Release QA starts.');
+  if (removedPromotions.some(item => item.planId !== session.plan?.id ||
+    !(runtime.S.livePromotions || []).includes(item)))
+    return modalError('The promotion list changed. Reopen Edit package.');
   const result = savePlan(runtime.S, input, session.plan?.id);
   if (!result.ok) return modalError(result.error || 'This release draft could not be saved.');
+  // These are bound to a single version. Deselecting a promotion must refund
+  // the unused budget rather than leave an invisible scheduled discount;
+  // removing End-game uses its normal cancellation and job-cleanup path.
+  for (const item of removedPromotions) {
+    const removal = removePromotion(runtime.S, item.id);
+    if (!removal.ok) return modalError(removal.error);
+  }
+  if (removeEndgame) {
+    const removal = skipEndgameRotation(runtime.S);
+    if (!removal.ok) return modalError(removal.error);
+  }
   releaseModalSession = null;
   mclose();
   return planFeedback(result, 'Saved. Finish your content, then start QA.');

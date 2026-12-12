@@ -1,5 +1,7 @@
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
+import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
+  polishResearchLevel, polishResearchBonus } from './polish-research.js';
 
 // One-time research unlocks. The balance values belong to the simulation.
 const RESEARCH = [
@@ -15,6 +17,11 @@ const RESEARCH = [
   { id: 'feature-lab', name: 'Feature laboratory', cost: 35, requires: ['events'],
     description: 'Develop new game features through specification, prototyping, implementation and verification.',
     unlocks: ['feature'] },
+  { id: POLISH_RESEARCH_ID, name: 'Release polish methods', cost: POLISH_RESEARCH_COSTS[0],
+    levelCosts: POLISH_RESEARCH_COSTS, maxLevel: MAX_POLISH_RESEARCH_LEVEL, requires: [],
+    description: 'Improve coordination and final finishing across all live updates. Research up to four levels for a permanent cumulative Polish increase.',
+    effectDescription: 'Each level adds +2 Polish to every update (up to +8 at Level 4). Release deadlines, scope penalties and QA requirements still apply.',
+    unlocks: ['release-polish'] },
   { id: 'endgame-operations', name: 'End-game operations', cost: 55, requires: ['events'],
     description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
     unlocks: ['endgame'] },
@@ -33,6 +40,15 @@ function migrateResearchState(state) {
   research.points = nonnegative(research.points);
   research.earned = Math.max(research.points, nonnegative(research.earned));
   if (!research.unlocked || typeof research.unlocked !== 'object' || Array.isArray(research.unlocked)) research.unlocked = {};
+  // Old saves did not store research levels. Leave them untouched until the
+  // first level is purchased; reading or migrating a legacy save is idempotent.
+  if (research.levels !== undefined) {
+    if (!research.levels || typeof research.levels !== 'object' || Array.isArray(research.levels))
+      research.levels = {};
+    research.levels[POLISH_RESEARCH_ID] = polishResearchLevel(state);
+  }
+  if (polishResearchLevel(state) === MAX_POLISH_RESEARCH_LEVEL)
+    research.unlocked[POLISH_RESEARCH_ID] = true;
   for (const topic of RESEARCH) if (Object.hasOwn(research.unlocked, topic.id)) {
     research.unlocked[topic.id] = research.unlocked[topic.id] === true;
   }
@@ -47,12 +63,15 @@ function researchStatus(state, id) {
   const topic = RESEARCH.find(topic => topic.id === id);
   const points = nonnegative(state?.research?.points);
   if (!topic) return { id, topic: null, unlocked: false, available: false, cost: 0, missing: [], points, reason: 'Unknown research topic.' };
-  const unlocked = unlockedTopics(state)[id] === true;
+  const level = topic.maxLevel ? polishResearchLevel(state) : 0;
+  const unlocked = topic.maxLevel ? level >= topic.maxLevel : unlockedTopics(state)[id] === true;
+  const cost = topic.maxLevel ? (topic.levelCosts[level] || 0) : topic.cost;
   const missing = topic.requires.filter(required => unlockedTopics(state)[required] !== true);
-  const available = state?.ph === 3 && !unlocked && !missing.length && points >= topic.cost;
+  const available = state?.ph === 3 && !unlocked && !missing.length && points >= cost;
   const reason = unlocked ? 'Research completed.' : state?.ph !== 3 ? 'Research unlocks after the game goes live.' :
-    missing.length ? 'Complete prerequisite research first.' : points < topic.cost ? 'More research points are needed.' : '';
-  return { id, topic, unlocked, available, cost: topic.cost, missing, points, reason };
+    missing.length ? 'Complete prerequisite research first.' : points < cost ? 'More research points are needed.' : '';
+  return { id, topic, unlocked, available, cost, missing, points, reason,
+    level, maxLevel: topic.maxLevel || 1, nextLevel: topic.maxLevel ? Math.min(level+1,topic.maxLevel) : 1 };
 }
 
 function unlockResearch(state, id) {
@@ -61,8 +80,13 @@ function unlockResearch(state, id) {
   // Validation is complete before spending. Retrying an unlocked topic cannot charge twice.
   const research = migrateResearchState(state);
   research.points -= status.cost;
-  research.unlocked[id] = true;
-  return { ok: true, topic: status.topic };
+  if (status.topic.maxLevel) {
+    research.levels ||= {};
+    research.levels[id] = status.nextLevel;
+    if (status.nextLevel >= status.maxLevel) research.unlocked[id] = true;
+  } else research.unlocked[id] = true;
+  return { ok: true, topic: status.topic, level: status.nextLevel,
+    maxLevel: status.maxLevel, bonus: id === POLISH_RESEARCH_ID ? polishResearchBonus(state) : undefined };
 }
 
 function canDevelopLive(state, kind) {

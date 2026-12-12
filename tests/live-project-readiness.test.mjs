@@ -5,13 +5,13 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen, openLiveProject } from '../src/live-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 
-const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','bugfix','qa','banners','marketing'];
+const CATEGORIES = ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing'];
 
-test('ten release readiness circles are in Release Planner, not Overview', t => {
+test('eleven release readiness circles are in Release Planner, not Overview', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(liveProjectReadiness(state).tiles.map(tile => tile.id), CATEGORIES);
   const empty = liveProjectDashboard(state);
-  assert.equal((empty.match(/class="readiness-circle-tile/g) || []).length, 10,
+  assert.equal((empty.match(/class="readiness-circle-tile/g) || []).length, 11,
     'readiness remains visible without a release plan');
   assert.deepEqual([...empty.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
   assert.doesNotMatch(empty, /readiness-circle-inner"><b>\d+%/);
@@ -19,7 +19,7 @@ test('ten release readiness circles are in Release Planner, not Overview', t => 
   assert.equal(plan.ok, true, plan.error);
   state.ui.liveTab = 'releases';
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 10);
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 11);
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
   assert.match(html, /New Features/);
   assert.match(html, /New Characters &amp; Weapons/);
@@ -29,6 +29,7 @@ test('ten release readiness circles are in Release Planner, not Overview', t => 
   assert.match(html, /Production readiness · v1\.1\.0/);
   assert.doesNotMatch(html, /readiness-circle-inner"><b>\d+%/);
   assert.match(html, /--readiness-progress:0%/);
+  assert.match(html, /data-live-readiness="promotions"[^>]*onclick="selectLiveTab\('promotions'\)"/);
   assert.match(html, /data-live-readiness="banners"/);
   assert.match(html, /data-live-readiness="marketing"/);
   assert.match(html, /readiness-circle-pct/);
@@ -55,7 +56,7 @@ test('feature and event pipelines get independent readiness percentages', t => {
   assert.deepEqual(board.groups.events.map(item => item.percent), [40]);
   assert.equal(board.tiles[0].percent, 63);
   assert.equal(board.tiles[5].percent, 40);
-  assert.deepEqual(board.tiles.map(tile => tile.count), [2,0,0,0,0,1,0,0,0,0]);
+  assert.deepEqual(board.tiles.map(tile => tile.count), [2,0,0,0,0,1,0,0,0,0,0]);
   const html = liveProjectDashboard(state);
   assert.match(html, /data-live-readiness="features"/);
   assert.match(html, /readiness-circle-inner"><b>2<\/b>/);
@@ -97,6 +98,42 @@ test('characters and weapons share Roster readiness; Banners stay separate from 
   assert.equal(board.tiles[5].percent, 0);
   assert.equal(board.tiles[4].status, 'No active work');
   assert.equal(JSON.stringify(state), before);
+});
+
+test('Promotions ring follows Events and counts only offers and shop packs for the current release', t => {
+  const { state } = gameFixture(t,3);
+  const first=createUpdatePlan(state,'Offer version','major');
+  assert.equal(first.ok,true,first.error);
+  const plan=first.plan;
+  state.livePromotions=[
+    {id:31,planId:plan.id,presetId:'discount'},
+    {id:32,planId:999,presetId:'combo'}
+  ];
+  const standardPack=state.economyPacks.packs.find(pack=>pack.enabled);
+  state.economyPacks.packs.push({...standardPack,id:'custom-41',
+    name:'New launch pack',source:'live',rewards:{},createdPlanId:plan.id});
+  state.economyPacks.packs.push({...standardPack,id:'custom-42',
+    name:'Old launch pack',source:'live',rewards:{},createdPlanId:999});
+  state.economyPacks.nextId=43;
+  const before=JSON.stringify(state);
+  const board=liveProjectReadiness(state);
+  assert.equal(board.tiles[5].id,'events');
+  assert.equal(board.tiles[6].id,'promotions');
+  const ring=board.tiles[6];
+  assert.equal(ring.count,2);
+  assert.equal(ring.percent,100);
+  assert.equal(ring.pending,0);
+  assert.match(ring.status,/2 packaged offers/);
+  assert.deepEqual(board.groups.promotions.map(row=>row.key),
+    ['promotion:31','promotion-pack:custom-41']);
+  assert.equal(JSON.stringify(state),before,'readiness is view-only');
+  const html=liveProjectDashboard(state);
+  assert.match(html,/data-live-readiness="promotions"[^>]*onclick="selectLiveTab\('promotions'\)"/);
+  state.livePromotions=state.livePromotions.filter(row=>row.id!==31);
+  assert.equal(liveProjectReadiness(state).tiles[6].count,1);
+  state.releasePlans[0].status='published';
+  assert.equal(liveProjectReadiness(state).tiles[6].count,0,
+    'prior release offers cannot leak into the next update');
 });
 
 test('Bug Fixing ring counts only packaged bugs and reflects Engineering progress', t => {

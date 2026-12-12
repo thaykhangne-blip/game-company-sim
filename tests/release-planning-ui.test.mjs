@@ -14,6 +14,8 @@ import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/ban
 import { bannerState, removeBanner } from '../src/banners.js';
 import { C } from '../src/config.js';
 import { bugKey, shortlistBugFix } from '../src/live-bugfixes.js';
+import { addPromotion } from '../src/live-promotions.js';
+import { beginEndgameRotation, endgameProgress } from '../src/live-endgame.js';
 
 const decode = value => String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity =>
   ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[entity]);
@@ -312,6 +314,84 @@ test('selecting Yes redirects to Banners and requires a linked lineup before pub
   assert.equal(linkReleaseBanner(replacement.id, 1), true, 'cancelled banners are reusable');
 });
 
+
+test('Edit Package includes scheduled promotion offers and previews their cancellation before saving',t=>{
+  const {state,fields,modal}=fixture(t);
+  state.cash=500000;
+  const key=content(state,1,true);
+  const release=plan(state,[key]);
+  const promotion=addPromotion(state,{planId:release.id,presetId:'discount',packId:'starter',
+    level:1,startWeek:Math.floor(state.d/7)+2});
+  assert.equal(promotion.ok,true,promotion.error);
+  const charged=state.cash;
+  assert.equal(openReleasePlanEditor(release.id),true);
+  assert.match(modal.innerHTML,/Promotions &amp; End-game/);
+  assert.match(modal.innerHTML,/id="rp-promotion-0" type="checkbox" checked/);
+  assert.match(modal.innerHTML,/Discount packs/);
+  assert.match(modal.innerHTML,/No rotation commissioned/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>1 included/);
+  assert.match(releasePlannerScreen(),/data-release-package-promotion="/);
+  fields.get('#rp-promotion-0').checked=false;
+  refreshReleasePlanEditor();
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Promotions<\/span><strong>0 included/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Unselected promotions will be canceled/);
+  assert.equal(state.livePromotions.length,1,'preview cannot refund or remove campaign');
+  mc(0);
+  assert.equal(state.livePromotions.length,0);
+  assert.equal(state.cash,charged+promotion.promotion.cost);
+  assert.deepEqual(release.contentKeys,[key]);
+  assert.equal(state.releasePlans[0].id,release.id);
+  assert.doesNotMatch(releasePlannerScreen(),/data-release-package-promotion="/);
+});
+
+test('Edit Package includes commissioned End-game rotation and cancels it through normal skip flow',t=>{
+  const {state,fields,modal}=fixture(t);
+  state.cash=500000;
+  const key=content(state,1,true);
+  const release=plan(state,[key]);
+  state.research.unlocked['endgame-operations']=true;
+  const created=beginEndgameRotation(state);
+  assert.equal(created.ok,true,created.error);
+  const charged=state.cash, rotation=created.rotation;
+  state.jobs['endgame:'+rotation.id].prog=10;
+  assert.equal(openReleasePlanEditor(release.id),true);
+  assert.match(modal.innerHTML,/id="rp-endgame" type="checkbox" checked/);
+  assert.match(modal.innerHTML,/challenges/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/End-game<\/span><strong>/);
+  assert.match(releasePlannerScreen(),/data-release-production-group="endgame"/);
+  fields.get('#rp-endgame').checked=false;
+  refreshReleasePlanEditor();
+  assert.match(fields.get('#release-plan-preview').innerHTML,/not refunded/);
+  assert.equal(endgameProgress(state,release).rotation.id,rotation.id);
+  mc(0);
+  assert.equal(release.endgameRotationId,undefined);
+  assert.equal(state.jobs['endgame:'+rotation.id],undefined);
+  assert.equal(rotation.status,'cancelled');
+  assert.equal(state.cash,charged,'End-game cancellation does not refund commission');
+  assert.ok(release.contentKeys.includes(key));
+});
+
+test('Editing metadata does not remove already packaged Promotions or End-game work',t=>{
+  const {state,fields}=fixture(t);
+  state.cash=500000;
+  const key=content(state,1,true);
+  const release=plan(state,[key]);
+  state.research.unlocked['endgame-operations']=true;
+  const rotation=beginEndgameRotation(state);
+  const promo=addPromotion(state,{planId:release.id,presetId:'discount',packId:'starter',
+    level:0,startWeek:Math.floor(state.d/7)+2});
+  assert.equal(rotation.ok,true);
+  assert.equal(promo.ok,true,promo.error);
+  const before=structuredClone(state);
+  assert.equal(openReleasePlanEditor(release.id),true);
+  fields.get('#rp-notes').value='Updated package details';
+  mc(0);
+  assert.equal(release.notes,'Updated package details');
+  assert.ok(state.livePromotions.some(item=>item.id===promo.promotion.id));
+  assert.equal(release.endgameRotationId,rotation.rotation.id);
+  assert.ok(state.jobs['endgame:'+rotation.rotation.id]);
+  assert.equal(state.cash,before.cash);
+});
 
 test('closed, replaced and imported modal sessions cannot save or overwrite a current draft', t => {
   const { state, fields, token } = fixture(t);

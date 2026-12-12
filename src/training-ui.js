@@ -81,13 +81,16 @@ function researchCard(state, topic) {
   const mode = status.unlocked ? 'done' : status.available ? 'ready' : 'locked';
   const reason = status.unlocked ? 'Research complete' : state.ph !== 3 ? 'Available after launch' :
     missing.length ? 'Requires ' + missing.join(' + ') :
-      status.points < topic.cost ? 'Need ' + n(topic.cost - status.points) + ' more RP' : 'Ready to research';
+      status.points < status.cost ? 'Need ' + n(status.cost - status.points) + ' more RP' : 'Ready to research';
+  const levelDisplay = topic.maxLevel ? '<strong class="research-compact-level" data-research-level="' +
+    status.level + '">Level ' + status.level + '/' + status.maxLevel +
+    ' · Currently +' + status.level*2 + ' Polish</strong>' : '';
   return '<article class="research-compact-card research-' + mode + '" data-research-topic="' + esc(topic.id) +
     '" data-research-tier="' + topicTier(topic) + '">' +
     '<div class="research-compact-main"><div class="research-compact-title"><h4>' + esc(topic.name) +
-    '</h4><span class="research-compact-price">' + (status.unlocked ? '✓ Unlocked' : topic.cost + ' RP') +
+    '</h4><span class="research-compact-price">' + (status.unlocked ? '✓ Unlocked' : status.cost + ' RP') +
     '</span></div><span class="research-compact-branch">' + esc(branch?.name || 'Research') + '</span>' +
-    '<p class="research-compact-benefit">' + esc(benefit) + '</p>' +
+    levelDisplay + '<p class="research-compact-benefit">' + esc(benefit) + '</p>' +
     '<span class="research-lab-tier">Tier ' + topicTier(topic) + ' · ' +
       esc(missing.length ? missing.length + ' prerequisite(s) pending' : 'Prerequisites satisfied') + '</span>' +
     '<p class="research-compact-reason' + (status.unlocked ? ' ok' : '') + '">' + esc(reason) + '</p>' +
@@ -97,11 +100,12 @@ function researchCard(state, topic) {
       ' RP' + (budget.shortfall ? ' · ' + n(budget.shortfall) + ' RP short' : '') +
       '</p><ol>' + budget.path.map(id => {
         const required = RESEARCH.find(item => item.id === id);
-        return '<li>' + esc(required?.name || id) + ' · ' + (required?.cost ?? 0) + ' RP</li>';
+        return '<li>' + esc(required?.name || id) + ' · ' +
+          (id === topic.id ? status.cost : researchStatus(state,id).cost) + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
     (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
       '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
-      '>' + (status.available ? 'Research · ' + topic.cost + ' RP' : 'Locked') +
+      '>' + (status.available ? (topic.maxLevel ? 'Research Level ' + status.nextLevel + ' · ' : 'Research · ') + status.cost + ' RP' : 'Locked') +
       '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>') + '</article>';
 }
 
@@ -167,8 +171,11 @@ function researchTopic(id) {
   const result = unlockResearch(runtime.S, id);
   runtime.S.ui ||= {};
   runtime.S.ui.researchError = result.ok ? '' : result.error;
-  runtime.S.ui.researchMessage = result.ok ? result.topic.name + ' unlocked. ' +
-    (result.topic.effectDescription || 'Its production options are now available in R&D Lab.') : '';
+  runtime.S.ui.researchMessage = result.ok ?
+    (result.topic.maxLevel ? result.topic.name + ': Level ' + result.level + '/' + result.maxLevel +
+      ' complete. Future live releases gain up to +' + result.bonus + ' Polish.' :
+      result.topic.name + ' unlocked. ' +
+      (result.topic.effectDescription || 'Its production options are now available in R&D Lab.')) : '';
   R();
   hud();
   return result.ok;

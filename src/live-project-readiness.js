@@ -20,6 +20,8 @@ const CATEGORY = [
     detail: 'Optional challenge rotation and balance adjustments' },
   { id: 'events', label: 'Events', icon: '🎉',
     detail: 'Limited-time player activities and their calendar dates' },
+  { id: 'promotions', label: 'Promotion', icon: '🏷️',
+    detail: 'Shop discounts and promotional packs included in this release' },
   { id: 'bugfix', label: 'Bug Fixing', icon: '🐛',
     detail: 'Player-reported bugs selected in Edit package' },
   { id: 'qa', label: 'Release QA', icon: '🧪',
@@ -115,6 +117,24 @@ function liveProjectReadiness(state) {
       percent: invalid ? 0 : 100, status: invalid ? 'Lineup needs repair' : 'Linked to release',
       pending: invalid && focusedReadiness.qaPassed });
   }
+  // Promotions are selected commercial items, not development jobs. Only
+  // offers and packs belonging to the *focused version* count toward this ring.
+  // Historical promotions never leak into a new release.
+  if (focusedPlan) {
+    for (const promo of state.livePromotions || []) {
+      if (promo.planId !== focusedPlan.id) continue;
+      groups.promotions.push({ key:'promotion:' + promo.id, id:promo.id,
+        name:promo.presetId === 'discount' ? 'Shop discount' : 'Promotion offer',
+        type:'promotion',category:'promotions',percent:100,
+        status:'Included in current release',pending:false });
+    }
+    for (const pack of state.economyPacks?.packs || []) {
+      if (pack.source !== 'live' || pack.createdPlanId !== focusedPlan.id || pack.enabled === false) continue;
+      groups.promotions.push({ key:'promotion-pack:' + pack.id, id:pack.id,
+        name:pack.name || 'New shop pack',type:'promotion',category:'promotions',
+        percent:100,status:'Included in current release',pending:false });
+    }
+  }
   // Only packaged bugs contribute to readiness. Shortlisting is a planning
   // action, not Engineering production, and must not inflate the ring.
   if (focusedPlan) for (const id of focusedPlan.bugFixIds || []) {
@@ -176,6 +196,10 @@ function liveProjectReadiness(state) {
       status = count ? count + ' ongoing campaign' + (count === 1 ? '' : 's') +
         ' · ' + percent + '%' : 'Optional · no ongoing campaigns';
       pending = 0;
+    } else if (category.id === 'promotions') {
+      status = focusedPlan ? count ?
+        count + ' packaged offer' + (count === 1 ? '' : 's') :
+        'No promotions in release package' : 'No planned release';
     } else if (category.id === 'bugfix') {
       status = focusedPlan ? count ?
         count + ' packaged bug' + (count === 1 ? '' : 's') +
