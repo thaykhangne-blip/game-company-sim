@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { ROLE } from './config.js';
 import { staffEffects } from './studio-staff.js';
+import { frameworkIconLabel } from './roster-framework-icons.js';
 import { qualityPolicyForPriority, qualityRiskForPriority, qualitySummary, rosterComposition } from './quality.js';
 import { liveRosterSnapshot } from './live-roster-snapshot.js';
 
@@ -90,7 +91,7 @@ function rosterCompositionCard() {
       category.missing.map(name => {
         const queued = planned.filter(item => item[field] === name).length;
         return '<span class="roster-missing-tag" data-missing-category="' + esc(name) + '">' +
-          esc(name) + (queued ? ' · ' + queued + ' in production' : ' · none ready') +
+          esc(frameworkIconLabel(state.framework, category.id === 'character-elements' ? 'elements' : category.id.endsWith('types') ? 'types' : 'roles', name)) + (queued ? ' · ' + queued + ' in production' : ' · none ready') +
           '</span>';
       }).join('') + '</div>' : '';
     return '<div class="roster-coverage-row" data-coverage-group="' + esc(category.id) + '">' +
@@ -103,7 +104,7 @@ function rosterCompositionCard() {
   const breakdown = composition.categories.map(category =>
     '<div class="roster-coverage-breakdown"><b>' + esc(names[category.id] || category.name) + '</b>' +
     (category.total ? '<p class="mu">' + category.counts.map(entry =>
-      esc(entry.name) + ': ' + count(entry.count, 0)).join(' · ') + '</p>' +
+      esc(frameworkIconLabel(state.framework, category.id === 'character-elements' ? 'elements' : category.id.endsWith('types') ? 'types' : 'roles', entry.name)) + ': ' + count(entry.count, 0)).join(' · ') + '</p>' +
       (category.missing.length ? '<small class="mu">Missing: ' +
         category.missing.map(esc).join(', ') + '</small>' : '') :
       '<p class="mu">Not defined in the framework.</p>') + '</div>').join('');
@@ -133,9 +134,9 @@ function liveRosterCompositionCard() {
   const state = runtime.S;
   if (!state?.g) return '';
   const snapshot = liveRosterSnapshot(state);
-  const countCircle = (released, queued, label, extraClass = '') =>
+  const countCircle = (released, queued, label, extraClass = '', accessibleLabel = label) =>
     '<div class="live-roster-count-item ' + extraClass + '" aria-label="' +
-      esc(label) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
+      esc(accessibleLabel) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
       '<div class="live-roster-count-circle' + (released ? '' : ' is-missing') +
       '" data-live-roster-count="' + released + '"><strong>' + released + '</strong></div>' +
       '<b class="live-roster-count-label">' + esc(label) + '</b>' +
@@ -154,7 +155,7 @@ function liveRosterCompositionCard() {
         '<div class="live-roster-count-grid">' + dimension.counts.map(item =>
           '<div data-live-roster-category="' + esc(dimension.id) +
           '" data-live-roster-value="' + esc(item.name) + '">' +
-          countCircle(item.released,item.queued,item.name) + '</div>').join('') +
+          countCircle(item.released,item.queued,frameworkIconLabel(state.framework,dimension.id === 'character-elements' ? 'elements' : dimension.id.endsWith('types') ? 'types' : 'roles',item.name),'',item.name) + '</div>').join('') +
         '</div>' :
         '<p class="mu">No categories defined in the combat framework.</p>') +
       '</section>').join('');

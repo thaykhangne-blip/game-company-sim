@@ -1,7 +1,8 @@
 // One-click Standard roster commissions used during initial game production.
 // The generated member uses the same pricing, complete stage plan, financial
 // ledger, quality gates and save schema as manually commissioned roster items.
-import { RO, STYLES, ICONS, ELEMENTS } from './config.js';
+import { RO, STYLES } from './config.js';
+import { frameworkIcon } from './roster-framework-icons.js';
 import { developmentCost } from './development-costs.js';
 import { researchProductionQuote } from './research-progression.js';
 import { canDevelopLive } from './research.js';
@@ -108,7 +109,7 @@ function autoCommissionRosterModel(state, request = 'auto', random = Math.random
   const id = state.iid + 1;
   const item = {
     id, t:type, r:RO[type][1],
-    e:weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
+    e:weapon ? (state.framework?.icons?.types?.[weaponType] ? frameworkIcon(state.framework,'types',weaponType) : '⚔️') : frameworkIcon(state.framework,'elements',element),
     n:draft.name, pw:0, done:0, element, role, type:weaponType,
     style:draft.style, lore:draft.lore, appeal:0, complexity:0,
     features:[], cost:quoted.spec.cost, need:quoted.spec.need,

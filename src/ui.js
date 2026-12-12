@@ -806,7 +806,10 @@ function liveRosterScreen() {
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
       '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
     '</section>';
-  return rosterCreationPanel() + liveRosterCompositionCard() + list +
+  return rosterCreationPanel() +
+    '<details class="c dashboard-drawer" data-detail-key="live:framework-icons">' +
+    '<summary>Combat framework &amp; category icons</summary>' + frameworkCard() + '</details>' +
+    liveRosterCompositionCard() + list +
     '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
     published.length + ')</summary>' + (published.length ?
       '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :

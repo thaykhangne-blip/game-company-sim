@@ -5,6 +5,7 @@ import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
   canConfigureRoster, quoteRosterStage, approveRosterStage } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
+import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
 import { canDevelopLive } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
@@ -25,6 +26,7 @@ import { stageReconfigurationSummary } from './design-ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
 let frameworkEditSession = null;
+let iconEditSession = null;
 let rosterDraftSession = null;
 let rosterDraftSequence = 0;
 const ROSTER_DRAFT_FIELDS = { name: 'rn', style: 'rs', lore: 'rl', role: 'rr', element: 're', weaponType: 'rt', complexity: 'rc' };
@@ -63,6 +65,58 @@ function frameworkEditor() {
     }], ['Cancel', () => { frameworkEditSession = null; }]], 'design-dialog config-dialog');
 }
 
+// Keep the editor's chosen icons when category text is edited or a preset is loaded.
+function collectFrameworkIcons() {
+  const values = {};
+  for (const kind of ICON_FIELDS) values[kind] = {};
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return values;
+  for (const input of document.querySelectorAll('[data-framework-icon-kind]')) {
+    const kind = input.dataset?.frameworkIconKind;
+    const name = input.dataset?.frameworkIconName;
+    if (ICON_FIELDS.includes(kind) && typeof name === 'string')
+      Object.defineProperty(values[kind], name, { value: input.value, enumerable: true, configurable: true, writable: true });
+  }
+  return values;
+}
+function renderFrameworkIconRows(state, values, prefix = 'fw') {
+  for (const kind of ICON_FIELDS) {
+    const host = $('#'+prefix+'-icons-'+kind);
+    if (!host) continue;
+    const names = prefix === 'fw' ?
+      [...new Set(($('#fw-'+kind)?.value || '').split(/[,\n]+/).map(v => v.trim()).filter(Boolean))] :
+      (state.framework?.[kind] || []);
+    host.innerHTML = names.map(name => {
+      const saved = values?.[kind]?.[name] ?? state.framework?.icons?.[kind]?.[name];
+      const icon = typeof saved === 'string' ? saved : defaultFrameworkIcon(kind,name);
+      return '<label class="framework-icon-row"><span class="framework-icon-preview" aria-hidden="true">'+
+        esc(icon || '✦')+'</span><span class="framework-icon-name">'+esc(name)+'</span>'+
+        '<input type="text" class="framework-icon-input" maxlength="16" '+
+        'data-framework-icon-kind="'+esc(kind)+'" data-framework-icon-name="'+esc(name)+'" '+
+        'value="'+esc(icon)+'" aria-label="Icon for '+esc(name)+'" placeholder="✦" '+
+        'oninput="previewFrameworkIcon(this)"></label>';
+    }).join('') || '<small class="mu">Add categories to assign their icons.</small>';
+  }
+}
+function previewFrameworkIcon(input) {
+  if (input?.parentElement?.querySelector) {
+    const preview = input.parentElement.querySelector('.framework-icon-preview');
+    if (preview) preview.textContent = input.value || '✦';
+  }
+}
+function refreshFrameworkIconRows() {
+  const session = frameworkEditSession || iconEditSession;
+  if (!session || runtime.S !== session.state) return false;
+  const values = collectFrameworkIcons();
+  const prefix = iconEditSession === session ? 'legacy' : 'fw';
+  renderFrameworkIconRows(session.state, values, prefix);
+  return true;
+}
+function iconFieldsMarkup(prefix = 'fw') {
+  return '<div class="framework-icons" data-framework-icon-editor="'+prefix+'">'+
+    ICON_FIELDS.map(kind => '<div class="framework-icon-group"><h4>'+esc(FRAME_FIELDS[kind])+
+      ' icons</h4><div id="'+prefix+'-icons-'+kind+'" class="framework-icon-rows"></div></div>').join('')+
+    '</div>';
+}
 function openFrameworkEditor(state) {
   if (runtime.S !== state || state.ph >= 2) return false;
   const framework = state.framework || PACKAGES.custom;
@@ -71,8 +125,9 @@ function openFrameworkEditor(state) {
   frameworkEditSession = session;
   const frameworkNames = { elements: 'Elements (Fire, Ice, Lightning…)', roles: 'Hero jobs (Damage, Support, Healer…)', types: 'Weapon kinds (Sword, Bow…)', functions: 'Weapon effects (Damage, Healing, Support…)' };
   const field = (key, helper) => '<label class="config-field"><span>' + esc(frameworkNames[key]) + '</span>' +
-    '<textarea id="fw-' + key + '" rows="4" maxlength="1200">' + esc((framework[key] || []).join(', ')) +
-    '</textarea><small>' + helper + '</small></label>';
+    '<textarea id="fw-' + key + '" rows="4" maxlength="1200" ' +
+    (ICON_FIELDS.includes(key) ? 'oninput="refreshFrameworkIconRows()" ' : '') + '>' +
+    esc((framework[key] || []).join(', ')) + '</textarea><small>' + helper + '</small></label>';
   const body = '<div class="config-form"><p class="design-brief">Set the elements, team roles and weapons that characters can use in your game. Start with a preset or make your own.</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Choose a starting set</legend>' +
     '<div class="config-fields"><label class="config-field config-field-wide"><span>Package</span>' +
@@ -87,11 +142,15 @@ function openFrameworkEditor(state) {
     '<div class="config-fields">' +
     field('types', 'These types appear in both character and weapon creation.') +
     field('functions', 'Define what a weapon does, such as damage, support or healing.') + '</div></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">4</span> Give categories icons (optional)</legend>' +
+    '<p class="config-caption">Choose an emoji or symbol for each element, combat role and weapon type. These icons are cosmetic and do not affect stats.</p>' +
+    iconFieldsMarkup() + '</fieldset>' +
     '<p class="config-caption">Each list supports up to 30 categories, with 40 characters per name.</p>' +
     '<p id="framework-error" class="bad" role="alert"></p></div>';
   modal('Combat framework', body, [['Save framework', session.save], ['Cancel', () => {
     if (frameworkEditSession === session) frameworkEditSession = null;
   }]], 'design-dialog config-dialog');
+  renderFrameworkIconRows(state, framework.icons, 'fw');
 }
 function loadFrameworkPackage(key) {
   if (!Object.hasOwn(PACKAGES, key)) return;
@@ -99,6 +158,7 @@ function loadFrameworkPackage(key) {
     const input = $('#fw-' + field);
     if (input) input.value = PACKAGES[key][field].join(', ');
   }
+  renderFrameworkIconRows(runtime.S, {}, 'fw');
 }
 function saveFramework() {
   const state = runtime.S, session = frameworkEditSession;
@@ -119,11 +179,66 @@ function saveFramework() {
       return false;
     }
   }
+  framework.icons = buildFrameworkIconMap(framework, collectFrameworkIcons());
+  if (!framework.icons) {
+    const error = $('#framework-error');
+    if (error) error.textContent = 'Each icon must be at most 16 characters and cannot contain control characters.';
+    return false;
+  }
+  framework.iconEditUsed = true;
   state.framework = framework;
   frameworkEditSession = null;
   R(); hud();
 }
-function frameworkCard(){const f=runtime.S.framework||{},locked=runtime.S.ph>=2;return '<div class="c"><h3>Combat framework</h3><p class="mu">'+(locked?'Framework locked after production.':'Choose elements, battle roles and weapon types. Editing an existing framework resets the roster.')+'</p>'+Object.entries(FRAME_FIELDS).map(([k,label])=>'<p><b>'+label+'</b>: '+esc((f[k]||[]).join(' · ')||'Not defined')+'</p>').join('')+(locked?'<span class="research-status">Locked</span>':'<button class="bt on" onclick="frameworkEditor()">'+(hasFramework(runtime.S)?'Edit framework':'Configure framework')+'</button>')+'<p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';}
+function editLegacyFrameworkIcons() {
+  const state = runtime.S, framework = state?.framework;
+  if (!framework || framework.iconEditUsed !== false) return false;
+  const session = { state, framework, save: null };
+  session.save = () => saveLegacyFrameworkIcons();
+  iconEditSession = session;
+  const body = '<div class="config-form"><p class="design-brief">One-time icon update for an existing save. Only the visual icons can change; category names, roster members, banners and finances stay untouched.</p>' +
+    iconFieldsMarkup('legacy') +
+    '<p class="config-caption">Save to permanently use this one-time icon edit. Cancel without using it.</p>' +
+    '<p id="framework-error" class="bad" role="alert"></p></div>';
+  modal('Edit roster category icons · one time',body,[['Save icons',session.save],
+    ['Cancel',() => { if (iconEditSession === session) iconEditSession = null; }]],'design-dialog config-dialog');
+  renderFrameworkIconRows(state, framework.icons, 'legacy');
+  return true;
+}
+function saveLegacyFrameworkIcons() {
+  const state = runtime.S, session = iconEditSession;
+  if (!session || session.state !== state || session.framework !== state.framework ||
+      state.framework?.iconEditUsed !== false || runtime.MB[0] !== session.save) return false;
+  if (!applyLegacyFrameworkIcons(state, collectFrameworkIcons())) {
+    const error = $('#framework-error');
+    if (error) error.textContent = 'Each icon must be at most 16 characters and cannot contain control characters.';
+    return false;
+  }
+  iconEditSession = null;
+  R(); hud();
+  return true;
+}
+function frameworkCard() {
+  const state = runtime.S, f = state.framework || {}, locked = state.ph >= 2;
+  const iconRows = (kind, names) => (names || []).map(name =>
+    '<span class="framework-category-chip"><span aria-hidden="true">'+esc(frameworkIcon(f,kind,name))+
+    '</span>'+esc(name)+'</span>').join('');
+  const fields = Object.entries(FRAME_FIELDS).map(([kind,label]) =>
+    '<div class="framework-summary-field"><b>'+esc(label)+'</b><div class="framework-category-list">'+
+    (ICON_FIELDS.includes(kind) ? iconRows(kind,f[kind]) : esc((f[kind] || []).join(' · '))) +
+    (!(f[kind] || []).length ? '<span class="mu">Not defined</span>' : '')+'</div></div>').join('');
+  const legacyEdit = hasFramework(state) && f.iconEditUsed === false;
+  return '<div class="c framework-card"><h3>Combat framework</h3><p class="mu">'+
+    (locked ? 'Framework categories locked after production.' :
+      'Configure the elements, combat roles, weapon types and their icons.')+'</p>'+
+    fields +
+    (legacyEdit ? '<button class="bt on" onclick="editLegacyFrameworkIcons()">Edit category icons · one time</button>' : '') +
+    (locked ? '<span class="research-status">Categories locked</span>' :
+      '<button class="bt'+(legacyEdit ? '' : ' on')+'" onclick="frameworkEditor()">'+
+      (hasFramework(state) ? 'Reset & edit framework' : 'Configure framework')+'</button>')+
+    '<p>Characters: '+(frameworkReady(false)?'Ready':'Locked')+
+    ' · Weapons: '+(frameworkReady(true)?'Ready':'Locked')+'</p></div>';
+}
 function rosterSpecFrom(t, complexity, selectedFeatures) {
   const base = Object.hasOwn(RO, t) ? RO[t] : null;
   if (!base || ![0, 1, 2].includes(complexity) || !Array.isArray(selectedFeatures) ||
@@ -850,7 +965,7 @@ function commission(t) {
   // before ANY money, roster IDs or jobs are changed.
   const item = {
     id: nextId, t, r: RO[t][1],
-    e: weapon ? '⚔️' : (ICONS[ELEMENTS.indexOf(element)] || '✦'),
+    e: weapon ? (state.framework?.icons?.types?.[type] ? frameworkIcon(state.framework,'types',type) : '⚔️') : frameworkIcon(state.framework,'elements',element),
     n: name, pw: 0, done: 0, element, role, type, style, lore, ...quote,
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
     ...(weapon ? { weaponTier } : {}),
@@ -859,7 +974,7 @@ function commission(t) {
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
   const companion = paired ? {
-    id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: '⚔️',
+    id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: state.framework?.icons?.types?.[item.type] ? frameworkIcon(state.framework,'types',item.type) : '⚔️',
     n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
     type: item.type, style: paired.style, lore: paired.lore, ...paired.quote,
     need: paired.plan.job.need, productionCost: paired.total,
@@ -908,9 +1023,9 @@ function rosterDetails(id) {
   const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
     (item.t?.[1] === 'c' ? '<p><span>Banner classification</span>' + characterBannerTierBadge(item) + '</p>' : '') +
-    (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(item.element || 'Unspecified') + '</b></p>') +
-    '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc(item.role || 'Unspecified') + '</b></p>' +
-    '<p><span>Weapon type</span><b>' + esc(item.type || 'Unspecified') + '</b></p>' +
+    (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(frameworkIconLabel(runtime.S.framework,'elements',item.element || 'Unspecified')) + '</b></p>') +
+    '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc((item.t?.[1] === 'w' ? item.role || 'Unspecified' : frameworkIconLabel(runtime.S.framework,'roles',item.role || 'Unspecified'))) + '</b></p>' +
+    '<p><span>Weapon type</span><b>' + esc(frameworkIconLabel(runtime.S.framework,'types',item.type || 'Unspecified')) + '</b></p>' +
     '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div>' +
     (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
       esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
@@ -947,7 +1062,8 @@ function delItem(t) {
   R(); hud();
 }
 
-export { frameworkReady, frameworkEditor, loadFrameworkPackage, saveFramework, frameworkCard,
+export { frameworkReady, frameworkEditor, loadFrameworkPackage, refreshFrameworkIconRows, previewFrameworkIcon,
+  editLegacyFrameworkIcons, saveLegacyFrameworkIcons, saveFramework, frameworkCard,
   rosterSpec, rosterQuote, reconfigureRosterItem, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
   applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
   chooseRosterSignature, setCharacterOrigin, chooseCharacterBase, releasedBaseCharacters,
