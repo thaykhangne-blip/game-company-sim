@@ -110,7 +110,9 @@ function watchVideoComments(state, video, count, names = {}) {
   const highlights = (video.highlights || []).map(contentName).filter(Boolean);
   const others = (video.others || []).map(contentName).filter(Boolean);
   const plan = (state.releasePlans || []).find(entry => entry?.id === video.planId);
-  const update = trimName(plan?.name) || trimName(video.title) || 'the next update';
+  // The title of a historical release plan may no longer be available.
+  const update = trimName(video.updateName) || trimName(plan?.name) ||
+    trimName(video.title) || 'the next update';
   const substitutions = { featured, update };
   return Array.from({ length: count }, (_, i) => {
     let pool, replacements = substitutions;
