@@ -46,6 +46,48 @@ const REPLY_INTENT_DATABASE = {
     "I want more information before deciding whether to pull.",
     "I hope the costs and rates remain transparent."
   ],
+  contentDrought: [
+    "The gap between updates is making it harder to stay engaged.",
+    "I wish the team would give a realistic content timeline.",
+    "An update roadmap would help while everyone is waiting.",
+    "The wait for new activities is frustrating.",
+    "Even a smaller content drop could make the schedule feel less empty.",
+    "There needs to be a clearer plan for returning players.",
+    "I understand why people are concerned about the content drought.",
+    "I would rather get an honest timeline than another vague promise.",
+    "The live-service schedule needs more consistency.",
+    "I hope the team explains what is delaying new content.",
+    "Logging in feels less rewarding when there is nothing new to do.",
+    "A transparent plan would make the long update gap easier to accept."
+  ],
+  characterBalance: [
+    "That character's kit deserves more testing before players commit.",
+    "The role and weapon pairing sounds awkward from this description.",
+    "A combat demonstration would help address the balance concerns.",
+    "I get why the team composition is raising questions.",
+    "Players need clear information about how the kit is meant to work.",
+    "I would like an honest comparison with existing characters.",
+    "Balance feedback matters, especially before players spend.",
+    "A different role or weapon setup might help the character feel coherent.",
+    "I hope the developers review the kit interaction people are pointing out.",
+    "It is difficult to judge pull value when the role is unclear.",
+    "The character concept is interesting, but the balance needs scrutiny.",
+    "I would wait for more testing before recommending that kit."
+  ],
+  rosterDiversity: [
+    "The roster could use better coverage of different combat roles.",
+    "I would like to see more variety in future character releases.",
+    "Missing team roles can make building a balanced party difficult.",
+    "Not every new character needs to fill the same niche.",
+    "It would help to show which roles are underrepresented.",
+    "A more varied roster would open up new team combinations.",
+    "I hope the next character addresses an actual roster gap.",
+    "Support and defensive options deserve attention too.",
+    "There is room to improve character variety without just adding power.",
+    "The team-building options feel narrow when roles overlap.",
+    "I would rather have a distinct role than another duplicate kit.",
+    "Different playstyles are what make a growing roster interesting."
+  ],
   competition: [
     "The other games really are competing for the same free time.",
     "A strong new version would help this game stand out.",
@@ -257,6 +299,15 @@ function socialReplyIntent(post) {
     return 'rerun';
   if (/\b(?:rival(?:s)?|competit(?:ion|or|ors|ive)|other studios|similar rpgs|splitting my time)\b/i.test(text))
     return 'competition';
+  if ((topic === 'release' || topic === 'comm' || studio) &&
+      /\b(?:content drought|no meaningful .{0,40}update|miss .{0,30}new content|no new content|gap between|waiting forever|wait for something fresh|finished everything weeks|calendar feels empty|long time without|nothing new to do|update gap)\b/i.test(text))
+    return 'contentDrought';
+  if ((topic === 'roster' || type === 'character') &&
+      /\b(?:kit combination|role and weapon pairing|balancing pass|power creep|kit .{0,30}does not work|gameplay changed my mind|divided over|hard to recommend pulling|kit .{0,25}needs balance)\b/i.test(text))
+    return 'characterBalance';
+  if (topic === 'roster' &&
+      /\b(?:roster variety|roles? .{0,20}underrepresented|lack of role variety|missing team roles|not enough support|roster lacks variety)\b/i.test(text))
+    return 'rosterDiversity';
   if ((topic === 'event' || topic === 'comm' || studio || topic === 'release') &&
       /\b(?:events?|festival|event rewards?|event calendar|event roadmap|daily event tasks?)\b/i.test(text))
     return 'event';
