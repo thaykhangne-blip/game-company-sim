@@ -1,15 +1,9 @@
 // Fictional Watch channel. Video countdowns, chat and engagement are simulated
 // from in-game days, never connected to any real streaming/video service.
+import { watchVideoComments } from './watch-comments.js';
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
 const MAX_VIDEOS=100, MAX_HIGHLIGHTS=4;
-const CHAT=[
-  ['@asterfan','The update looks amazing! ✨'],['@moonpulls','Saving every pull for that banner!'],
-  ['@devwatch','Great seeing the development process.'],['@launchday','This reveal is so good!'],
-  ['@fable','The new content looks promising.'],['@starforge','That animation is beautiful.'],
-  ['@dayone','Been following since the first release!'],['@lunar','The team really delivered.'],
-  ['@pixelpilot','More footage please!'],['@patchnotes','The highlights are fantastic.']
-];
 function ensureWatch(state){
   if(!record(state.watchChannel))state.watchChannel={version:1,nextId:0,videos:[]};
   return state.watchChannel;
@@ -28,6 +22,9 @@ function validWatchState(state){
       v.highlights.every(key=>typeof key==='string'&&key.length<=90)&&
       Array.isArray(v.others)&&v.others.length<=100&&
       v.others.every(key=>typeof key==='string'&&key.length<=90)&&
+      (v.contentNames==null||record(v.contentNames)&&Object.entries(v.contentNames).length<=100&&
+        Object.entries(v.contentNames).every(([key,name])=>key.length<=90&&
+          typeof name==='string'&&name.length<=90))&&
       (v.premiered==null||typeof v.premiered==='boolean')&&
       (v.prompted==null||typeof v.prompted==='boolean')&&
       (v.acknowledged==null||typeof v.acknowledged==='boolean'));
@@ -45,6 +42,24 @@ function packageContents(state,plan){
       key.startsWith('r:')?(state.items||[]).find(x=>'r:'+x.id===key):null;
     return {key,name:String(delivered?.name||delivered?.job?.lb||source?.n||source?.name||key).slice(0,90)};
   });
+}
+function videoContentNames(state,video) {
+  const plan=(state.releasePlans||[]).find(p=>p?.id===video.planId);
+  const names=Object.fromEntries(packageContents(state,plan).map(entry=>[entry.key,entry.name]));
+  for (const key of [...(video.highlights||[]),...(video.others||[])]) {
+    if (Object.hasOwn(names,key)) continue;
+    const saved=state.releaseContent?.[key];
+    const source=key.startsWith('u:')?(state.updates||[]).find(item=>'u:'+item.id===key):
+      key.startsWith('r:')?(state.items||[]).find(item=>'r:'+item.id===key):null;
+    const value=saved?.name||saved?.job?.lb||source?.n||source?.name;
+    if(typeof value==='string'&&value.trim())Object.defineProperty(names,key,{
+      value:value.trim().slice(0,90),enumerable:true,configurable:true,writable:true
+    });
+  }
+  // Snapshot retains original names if old plans or content are removed.
+  if(record(video.contentNames))for(const [key,name] of Object.entries(video.contentNames))
+    Object.defineProperty(names,key,{value:name,enumerable:true,configurable:true,writable:true});
+  return names;
 }
 function premiereWindow(state,plan){
   const release=integer(plan?.targetWeek)&&plan.targetWeek>0?(plan.targetWeek-1)*7:null;
@@ -72,8 +87,9 @@ function planWatchLivestream(state,planId,{title,day,highlights=[]}){
     return {ok:false,error:'Watch has reached its archive limit.'};
   const video=old||{id:++channel.nextId,type:'livestream',planId,createdDay:state.d,
     premiered:false,prompted:false,acknowledged:false};
+  const contentNames=Object.fromEntries(packageContents(state,plan).map(entry=>[entry.key,entry.name]));
   Object.assign(video,{title:title.trim(),day,highlights:[...highlights],
-    others:keys.filter(k=>!highlights.includes(k))});
+    others:keys.filter(k=>!highlights.includes(k)),contentNames});
   if(!old)channel.videos.unshift(video);
   return {ok:true,video};
 }
@@ -100,8 +116,7 @@ function videoMetrics(state,video){
   const likes=Math.round(views*(.09+(video.id%5)*.012));
   const watching=elapsed===0?Math.round(views*.18):0;
   const count=elapsed===0?8:Math.min(10,5+elapsed);
-  const comments=Array.from({length:count},(_,i)=>CHAT[(i*3+video.id)%CHAT.length])
-    .map(([author,text],i)=>({author,text,likes:Math.round((count-i)*((video.id%4)+3))}));
+  const comments=watchVideoComments(state,video,count,videoContentNames(state,video));
   return {views,likes,watching,comments};
 }
 function premiereScenes(state,video){
@@ -113,11 +128,11 @@ function premiereScenes(state,video){
       {icon:'⚔️',title:'Combat showcase',detail:'Gameplay, skills and signature moves'},
       {icon:'✨',title:'Final reveal',detail:'Coming to the game soon'}];
   }
-  const lookup=new Map(content.map(x=>[x.key,x.name]));
+  const lookup=new Map(Object.entries(videoContentNames(state,video)));
   return [{icon:'🔴',title:'Developer update livestream',detail:video.title},
-    ...video.highlights.map(key=>({icon:'🌟',title:'FEATURED HIGHLIGHT',detail:lookup.get(key)||key})),
+    ...video.highlights.map(key=>({icon:'🌟',title:'FEATURED HIGHLIGHT',detail:lookup.get(key)||'Featured addition'})),
     ...(video.others.length?[{icon:'📋',title:'Other update additions',
-      detail:video.others.map(key=>lookup.get(key)||key).join(' · ')}]:[]),
+      detail:video.others.map(key=>lookup.get(key)||'Other addition').join(' · ')}]:[]),
     {icon:'🎉',title:'See you in the next version!',detail:state.g?.n||'Thanks for watching'}];
 }
 function advanceWatch(state){
