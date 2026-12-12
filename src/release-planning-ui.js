@@ -421,7 +421,8 @@ function refreshReleasePlanEditor(token) {
     Math.min(20, chosenBugs.length * 4);
   const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) ||
     !sameSelection(draft.bugFixIds, session.plan.bugFixIds || []));
-  const qaNeed = session.plan && !qaReset ? releaseReadiness(runtime.S, session.plan).qa.need :
+  const qaNeed = session.plan && !qaReset && !(session.rotation && !chosenEndgame) ?
+    releaseReadiness(runtime.S, session.plan).qa.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * (selected.length + chosenBugs.length) +
       (chosenEndgame ? 4 : 0)).need;
   // Forecast the exact workload that saveReleasePlan would snapshot, without
