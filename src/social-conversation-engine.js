@@ -204,7 +204,8 @@ function contextualReply(state, post, index) {
   const text = alternatives.find(line => !seenHere.has(line) && !seenRecently.has(line)) ||
     alternatives.find(line => !seenHere.has(line)) || alternatives[0];
   const excluded = [post.author, ...(post.replies || []).slice(-2).map(reply => reply.author)];
-  const subjectAuthor = ({rerun:'banner',banner:'banner',competition:'release',event:'event',
+  const subjectAuthor = ({rerun:'banner',banner:'banner',competition:'release',
+    contentDrought:'release',characterBalance:'roster',rosterDiversity:'roster',event:'event',
     accessibility:'tech',performance:'tech',characterPreview:'roster',characterBuild:'roster',
     weapon:'roster',released:'release',upcoming:'release',footage:'teaser'})[intent];
   const author = authorForTopic(state, subjectAuthor || (studioBank ? post.postType : topic), seed + ':author', excluded);
@@ -221,19 +222,25 @@ function studioResponse(state, post, tone) {
       rerun: 'Thanks for explaining why another banner run matters to you.',
       event: 'Thanks for sharing your thoughts about the event schedule and rewards.',
       accessibility: 'Thank you for suggesting accessibility improvements.',
-      competition: 'Thanks for discussing how our game compares with other releases.'
+      competition: 'Thanks for discussing how our game compares with other releases.',
+      contentDrought: 'Thanks for explaining how the long wait for content affects your experience.',
+      characterBalance: 'Thanks for the detailed feedback about the character kit and balance.'
     },
     acknowledge: {
       rerun: 'We hear the requests for reruns and understand that players need time to plan.',
       event: 'We hear your event feedback and will review the schedule and rewards.',
       accessibility: 'We hear the accessibility concerns and are reviewing the available options.',
-      competition: 'We understand the concern about competing games and our update cadence.'
+      competition: 'We understand the concern about competing games and our update cadence.',
+      contentDrought: 'We hear the frustration about long update gaps and will share dates when they are confirmed.',
+      characterBalance: 'We hear the concerns about role and weapon balance and will review the character feedback.'
     },
     ask: {
       rerun: 'Which previous banner would you most like to see return?',
       event: 'Which event tasks or rewards would you change first?',
       accessibility: 'Which accessibility setting would make the biggest difference?',
-      competition: 'What would help our updates stand apart from similar games?'
+      competition: 'What would help our updates stand apart from similar games?',
+      contentDrought: 'What kind of content would help most during a longer update gap?',
+      characterBalance: 'Which role or weapon interaction is causing the most difficulty?'
     }
   };
   return expandCommunityText(targeted[tone]?.[intent] || group[post.topic] || group.default, state);
