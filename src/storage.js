@@ -6,6 +6,7 @@ import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
 import { validFrameworkIcons, migrateFrameworkIcons } from './roster-framework-icons.js';
+import { validFrameworkEntries } from './roster-framework-entries.js';
 import { validSignatureWeapons } from './signature-weapons.js';
 import { validCharacterBannerTier } from './character-banner-tier.js';
 import { migrateReleaseState } from './releases.js';
@@ -168,7 +169,7 @@ function validCoreState(state) {
       !['hype', 'drev', 'wr', 'lr', 'lc', 'updateBoost'].every(key => optional(state[key], nonnegative)) ||
       !optional(state.mk, value => integer(value) && value < MK.length) ||
       !optional(state.qa, flag) || !optional(state.over, flag)) return false;
-  if (!optional(state.framework, framework => record(framework) && validFrameworkIcons(framework) &&
+  if (!optional(state.framework, framework => record(framework) && validFrameworkIcons(framework) && validFrameworkEntries(framework) &&
       ['elements', 'roles', 'types', 'functions'].every(key => optional(framework[key], value =>
         Array.isArray(value) && value.every(entry => typeof entry === 'string'))))) return false;
   if (!optional(state.gacha, gacha => record(gacha) &&
