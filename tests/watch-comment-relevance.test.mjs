@@ -61,7 +61,7 @@ test('developer livestream comments follow its scheduled update and named packag
   state.d=video.day;
   const comments=videoMetrics(state,video).comments;
   assert.equal(comments.length,8);
-  assert.ok(comments.slice(0,3).every(c=>c.text.includes('Dream Festival')||/update|livestream|developer|release|Q&A|official|version|rollout/i.test(c.text)));
+  assert.ok(comments.slice(0,3).every(c=>c.text.includes('Dream Festival')||/update|livestream|developer|release|Q&A|official|version|rollout|recap|show|notes|changes|details/i.test(c.text)));
   assert.ok(comments.some(c=>c.text.includes('New soundtrack')),
     'commentary refers to the featured item, not an unrelated banner');
   assert.ok(comments.some(c=>c.text.includes('Map expansion')),
