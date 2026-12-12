@@ -175,11 +175,19 @@ function financeLifetime(state) {
   }
   return { ...total, profit: money(total.revenue + total.interest + total.refunds - total.expense) };
 }
-function financeRevenueSeries(state, period = 'day') {
+function financeRevenueSeries(state, period = 'day', { completedOnly = false } = {}) {
   const scale = ['day', 'month', 'year'].includes(period) ? period : 'day';
-  const currentDay = Math.max(0, state?.d || 0);
+  const stateDay = Number.isSafeInteger(state?.d) && state.d >= 0 ? state.d : 0;
+  // Each game tick enters a new day and immediately simulates that day's
+  // transactions. The Live Report must not show those opening-day receipts as
+  // an already completed daily result. In particular, a release-day peak
+  // should first appear once the release day has elapsed, not while its
+  // publication dialog is still visible.
+  const currentDay = completedOnly ? stateDay - 1 : stateDay;
   const finance = state?.finance;
-  const oldest = Math.max(0, finance?.revenueHistorySinceDay ?? finance?.sinceDay ?? currentDay);
+  const oldest = Math.max(0, finance?.revenueHistorySinceDay ?? finance?.sinceDay ?? stateDay);
+  if (currentDay < 0) return { period: scale, points: [], total: 0,
+    latest: null, peak: null, hasPartial: false, coverageDay: oldest };
   const days = finance?.revenueDays || {};
   const slots = scale === 'day' ? Math.min(28, currentDay + 1) :
     scale === 'month' ? Math.min(12, Math.floor(currentDay / MONTH_DAYS) + 1) :
@@ -202,8 +210,19 @@ function financeRevenueSeries(state, period = 'day') {
     const known = scale === 'year' || end >= oldest;
     let revenue = null;
     if (known) {
-      if (scale === 'year') revenue = financeYear(state, dayYear(start)).revenue;
-      else {
+      if (scale === 'year') {
+        revenue = financeYear(state, dayYear(start)).revenue;
+        // Year totals are retained beyond the rolling daily history. For the
+        // in-progress year only, exclude today's booked receipts without
+        // changing the financial ledger or earlier yearly totals.
+        if (completedOnly && dayYear(stateDay) === dayYear(start)) {
+          const today = Number.isFinite(days[String(stateDay)]) ? days[String(stateDay)] :
+            (Array.isArray(finance?.entries) ? finance.entries : [])
+              .filter(entry => entry.day === stateDay && entry.kind === 'revenue')
+              .reduce((sum, entry) => sum + entry.amount, 0);
+          revenue = money(Math.max(0, revenue - today));
+        }
+      } else {
         revenue = 0;
         for (let day = Math.max(start, oldest); day <= end; day++)
           revenue = money(revenue + (days[String(day)] || 0));
