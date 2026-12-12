@@ -54,6 +54,7 @@ function endgameScreen(state=runtime.S) {
     '<button class="bt on" onclick="selectTrainingTab(\'research\')">Open Research</button></section>';
   const plan = pendingReleasePlan(state);
   const rotation = plan ? endgameForPlan(state,plan) : null;
+  const progress = rotation ? endgameProgress(state,plan) : null;
   const active = activeEndgame(state);
   const current = rotation || active;
   const editable = !!rotation && plan?.status==='draft' && plan?.qa?.status==='idle';
@@ -69,6 +70,20 @@ function endgameScreen(state=runtime.S) {
     '</strong></div></div>' +
     '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty and rewards to keep players engaged.</p></section>';
   const message = state.ui?.endgameMessage ? '<p class="mu" role="status">' + esc(state.ui.endgameMessage) + '</p>' : '';
+  const production = progress?.rotation ? '<div class="live-work-list endgame-work-list">' +
+    '<div class="live-work-progress-card endgame-production-progress" data-live-work-key="endgame:' +
+    progress.rotation.id + '" data-endgame-progress="' + progress.percent + '">' +
+    '<div class="endgame-production-progress-inner">' +
+    '<span class="live-work-row-head"><b>' + esc(rotation.name) + '</b><span>' +
+    progress.percent + '%</span></span>' +
+    '<span class="live-work-bar" role="progressbar" aria-label="' +
+    esc(rotation.name + ' production progress') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+    progress.percent + '"><i style="width:' + progress.percent + '%"></i></span>' +
+    '<small class="mu">' + (progress.ready ? 'Production complete · Ready for Release QA' :
+      progress.job ? 'In production' : 'Production not started') +
+    (progress.job?.need > 0 ? ' · ' + Math.round(Math.min(progress.job.prog,progress.job.need)) +
+      '/' + Math.round(progress.job.need) + ' work points' : '') +
+    '</small></div></div></div>' : '';
   const planning = '<section class="c endgame-planning"><div class="workspace-header"><div><h3>Version rotation</h3>' +
     '<p class="mu">Current challenges stay live until replaced.</p>' +
     '</div><span class="research-status">' + (plan ? 'Update #' + plan.id : 'No active update') + '</span></div>' +
@@ -76,10 +91,10 @@ function endgameScreen(state=runtime.S) {
       '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' :
       plan.updateKind==='hotfix' ? '<p class="mu">Bugfix updates cannot change End-game challenges.</p>' :
       rotation ? '<div class="endgame-planning-actions"><span>' +
-        esc(rotation.name) + ' · ' + Math.round(endgameProgress(state,plan).percent) +
-        '% developed</span>' +
+        esc(rotation.name) + '</span>' +
         (editable ? '<button class="bt" onclick="skipEndgameRotationUI()">Skip this version</button>' :
           '<span class="mu">Locked for Release QA</span>') + '</div>' +
+        production +
         (editable ? '<p class="mu">Changes cost $6,000 and must finish before QA.</p>' : '') :
         '<p>No end-game changes planned for this version.</p>' +
         (plan.status==='draft' && plan.qa?.status==='idle' ?
