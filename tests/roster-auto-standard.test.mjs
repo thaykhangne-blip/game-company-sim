@@ -34,6 +34,11 @@ test('prelaunch and live use the same rarity-grouped roster creation surface', t
   assert.match(pre,/data-roster-choice="5w"/);
   assert.match(pre,/Auto-fill next gap/);
   assert.equal((pre.match(/✦ Auto-create/g)||[]).length,4);
+  assert.doesNotMatch(pre,/roster-remove-button|aria-label="Remove one|>−<\/button>/,
+    'creation cards no longer expose a minus/remove-one control');
+  for (const type of ['4c','5c','4w','5w'])
+    assert.match(pre,new RegExp('onclick="addItem\\(\\\''+type+'\\\'\\)"'),
+      'the Customize action remains available for ' + type);
   state.ph=3;
   const live = liveRosterScreen();
   assert.match(live,/class="c development-roster-create roster-creation-shared"/);
