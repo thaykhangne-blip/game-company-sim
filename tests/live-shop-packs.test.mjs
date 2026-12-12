@@ -204,6 +204,15 @@ test('Promotion UI resembles a shop and exposes Edit only for Live-created packs
   assert.match(fields.get('#md').innerHTML,/Released weapon/);
 });
 
+test('Removed extra campaign builder leaves no dead startup action', async () => {
+  const { readFileSync } = await import('node:fs');
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+  const promotionUI=readFileSync(new URL('../src/live-promotions-ui.js',import.meta.url),'utf8');
+  assert.doesNotMatch(main,/createLivePromotion/, 'unused global handler must not break startup');
+  assert.doesNotMatch(promotionUI,/createLivePromotion|promotion-campaigns/,
+    'hidden builder and its event handlers are removed instead of merely hidden');
+});
+
 test('Live pack editor and quick discount apply real model actions',t=>{
   const {state,fields}=shop(t);
   assert.equal(openLiveShopPackEditor(),true);
