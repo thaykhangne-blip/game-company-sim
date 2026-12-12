@@ -47,7 +47,7 @@ function eventCalendarScreen(state, mode = 'version') {
       '" draggable="' + movable + '" data-event-calendar-id="' + update.id +
       '" ondragstart="startLiveEventDrag(event,' + update.id + ')" role="listitem"' +
       (movable ? ' tabindex="0" aria-label="Select event ' + esc(update.name) + ' to schedule" ' +
-        'onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();selectLiveEvent(' +
+        'onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();event.stopPropagation();selectLiveEvent(' +
         update.id + ')}" onclick="selectLiveEvent(' + update.id + ')"' : '') +
       (selection === update.id ? ' data-event-selected="true"' : '') + '>' +
       '<b>' + esc(update.name) + '</b><small>' + (category === 'flagship' ? '★ Flagship' : 'General') +
@@ -86,7 +86,7 @@ function eventCalendarScreen(state, mode = 'version') {
         '" ondragover="allowLiveEventDrop(event)" ondrop="dropLiveEvent(event,' + week +
         ')" role="gridcell"' +
         (canSchedule ? ' tabindex="0" aria-label="Schedule selected event in week ' + week +
-          '" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();placeLiveEvent(' +
+          '" onkeydown="if(event.target===event.currentTarget&&(event.keyCode===13||event.keyCode===32)){event.preventDefault();placeLiveEvent(' +
           week + ')}"' : '') + '>') +
       '<div class="event-calendar-week-heading"><b>Week ' + week + '</b>' +
       (week === now ? '<small>Current</small>' : '') + '</div>' +
