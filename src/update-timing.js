@@ -238,11 +238,17 @@ function recommendedUpdateWeeks(state,kind='major',plan=null){
 // Later releases replace the previous sales uplift and the effect fades
 // smoothly over eight weeks; no paid currency or banner revenue is duplicated.
 function polishSalesEffect(state){
-  const last=[...(state?.releases||[])].reverse().find(r=>
-    Number.isInteger(r?.polishScore)&&r.polishScore>=0&&r.polishScore<=100&&
-    Number.isSafeInteger(r.day));
+  const day=Number.isSafeInteger(state?.d)&&state.d>=0?state.d:0;
+  // Never reward a planned or future-dated publication. Clamping a negative
+  // age to zero used to give tomorrow's polished release its full revenue
+  // bonus *today*, even though releaseSalesMomentum correctly waited.
+  const last=(Array.isArray(state?.releases)?state.releases:[])
+    .filter(r=>Number.isSafeInteger(r?.polishScore)&&
+      r.polishScore>=0&&r.polishScore<=100&&
+      Number.isSafeInteger(r.day)&&r.day>=0&&r.day<=day)
+    .reduce((recent,r)=>!recent||r.day>=recent.day?r:recent,null);
   if(!last)return 1;
-  const age=Math.max(0,(state?.d||0)-last.day);
+  const age=day-last.day;
   return round(1+(releasePolishSalesMultiplier(last.polishScore)-1)*
     clamp(1-age/56,0,1));
 }
