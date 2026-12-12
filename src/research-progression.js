@@ -3,7 +3,7 @@
 const RESEARCH_BRANCHES = [
   { id: 'production', name: 'Production methods',
     description: 'Improve the workload of future production and release testing.',
-    topics: ['production-tooling', 'qa-automation', 'adaptive-toolchains', 'qa-observability'] },
+    topics: ['production-tooling', 'qa-automation', 'adaptive-toolchains', 'qa-observability', 'release-polish-methods'] },
   { id: 'roster', name: 'Roster development',
     description: 'Expand the roster, streamline individual production and develop character relationships.',
     topics: ['roster-expansion', 'roster-tooling', 'asset-library', 'roster-simulation', 'character-bonds'] },
@@ -197,9 +197,18 @@ function researchUnlockBudget(state, id, topics) {
       new Set(topics.map(topic => topic.id)).size !== topics.length) return invalid('The research catalog is invalid.');
   const catalog = new Map(topics.map(topic => [topic.id, topic])), topic = catalog.get(id);
   if (!topic) return invalid('Unknown research topic.');
+  const levelOf = entry => {
+    const level = state?.research?.levels?.[entry.id];
+    return state?.research?.unlocked?.[entry.id] === true ? entry.levelCosts?.length || 1 :
+      Number.isSafeInteger(level) ? Math.max(0,Math.min(entry.levelCosts?.length || 1,level)) : 0;
+  };
+  const completedTopic = entry => !!entry && (unlocked(state,entry.id) ||
+    Array.isArray(entry.levelCosts) && levelOf(entry) >= entry.levelCosts.length);
+  const nextCost = entry => completedTopic(entry) ? 0 :
+    Array.isArray(entry.levelCosts) ? entry.levelCosts[levelOf(entry)] : entry.cost;
   const path = [], visiting = new Set(), visited = new Set();
   const visit = key => {
-    if (unlocked(state, key) || visited.has(key)) return true;
+    if (completedTopic(catalog.get(key)) || visited.has(key)) return true;
     const entry = catalog.get(key);
     if (!entry || visiting.has(key)) return false;
     visiting.add(key);
@@ -208,8 +217,8 @@ function researchUnlockBudget(state, id, topics) {
     return true;
   };
   if (!visit(id)) return invalid('A research prerequisite is missing or circular.');
-  const completed = unlocked(state, id), cost = completed ? 0 : topic.cost;
-  const totalCost = path.reduce((sum, key) => sum + catalog.get(key).cost, 0);
+  const completed = completedTopic(topic), cost = nextCost(topic);
+  const totalCost = path.reduce((sum, key) => sum + nextCost(catalog.get(key)), 0);
   if (!Number.isSafeInteger(totalCost)) return invalid('The research budget is too large.');
   const shortfall = Math.max(0, totalCost - points), missing = path.filter(key => key !== id);
   const affordable = state?.ph === 3 && !completed && shortfall === 0;
