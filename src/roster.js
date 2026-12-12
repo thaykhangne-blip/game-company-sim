@@ -5,6 +5,7 @@ import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
   canConfigureRoster, quoteRosterStage, approveRosterStage } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
+import { MAX_FRAMEWORK_ENTRIES, validFrameworkEntries, normalizeFrameworkEntries, frameworkEntryOptions } from './roster-framework-entries.js';
 import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
 import { canDevelopLive } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
@@ -117,10 +118,68 @@ function iconFieldsMarkup(prefix = 'fw') {
       ' icons</h4><div id="'+prefix+'-icons-'+kind+'" class="framework-icon-rows"></div></div>').join('')+
     '</div>';
 }
+// The optional Custom Framework entry builder is a draft until Save framework.
+function frameworkCategoryValues(key) {
+  return [...new Set(($('#fw-'+key)?.value || '').split(/[,\n]+/).map(x=>x.trim()).filter(Boolean))];
+}
+function frameworkEntrySelect(index, field, values, selected) {
+  const list = values.map(value => '<option value="'+esc(value)+'"'+(value === selected ? ' selected' : '')+'>'+esc(value)+'</option>').join('');
+  return '<label class="config-field"><span>'+esc(field === 'role' ? 'Combat role' : field === 'element' ? 'Element' : 'Weapon type')+'</span>'+
+    '<select data-framework-entry-field="'+field+'" onchange="updateFrameworkEntry('+index+',\''+field+'\',this.value)">'+
+    '<option value="">Choose '+esc(field)+'</option>'+list+'</select></label>';
+}
+function renderFrameworkEntries() {
+  const session=frameworkEditSession;
+  if (!session || session.state !== runtime.S) return false;
+  const host=$('#framework-custom-entry-list');
+  if (!host) return false;
+  const categories={ roles:frameworkCategoryValues('roles'),elements:frameworkCategoryValues('elements'),types:frameworkCategoryValues('types') };
+  host.innerHTML=session.entries.map((entry,index)=>{
+    const character=entry.kind==='character';
+    return '<div class="framework-entry-card" data-framework-entry="'+index+'">'+
+      '<div class="framework-entry-heading"><strong>'+(character?'👤 Character':'⚔️ Weapon')+' '+(index+1)+'</strong>'+
+      '<button type="button" class="bt" onclick="removeFrameworkEntry('+index+')">Remove</button></div>'+
+      '<label class="config-field"><span>Entry name</span><input type="text" maxlength="40" value="'+esc(entry.name||'')+
+      '" placeholder="'+(character?'Character archetype name':'Weapon archetype name')+'" '+
+      'oninput="updateFrameworkEntry('+index+',\'name\',this.value)"></label>'+
+      '<div class="config-fields">'+(character?
+        frameworkEntrySelect(index,'role',categories.roles,entry.role)+
+        frameworkEntrySelect(index,'element',categories.elements,entry.element):
+        frameworkEntrySelect(index,'type',categories.types,entry.type))+
+      '</div></div>';
+  }).join('') || '<p class="mu">No entries yet. Add a character or weapon archetype below.</p>';
+  return true;
+}
+function addFrameworkEntry(kind) {
+  const session=frameworkEditSession;
+  if (!session || runtime.S !== session.state || !['character','weapon'].includes(kind) ||
+      session.entries.length >= MAX_FRAMEWORK_ENTRIES) return false;
+  session.entries.push(kind==='character' ? {kind,name:'',role:'',element:''} : {kind,name:'',type:''});
+  renderFrameworkEntries();
+  return true;
+}
+function updateFrameworkEntry(index,field,value) {
+  const session=frameworkEditSession,entry=session?.entries?.[index];
+  if (!session || session.state !== runtime.S || !entry ||
+      !['name',...(entry.kind==='character'?['role','element']:['type'])].includes(field) ||
+      typeof value!=='string') return false;
+  entry[field]=value;
+  return true;
+}
+function removeFrameworkEntry(index) {
+  const session=frameworkEditSession;
+  if (!session || session.state!==runtime.S || !Number.isInteger(index) || index<0 ||
+      index>=session.entries.length) return false;
+  session.entries.splice(index,1);
+  renderFrameworkEntries();
+  return true;
+}
+function refreshFrameworkEntries() { return renderFrameworkEntries(); }
 function openFrameworkEditor(state) {
   if (runtime.S !== state || state.ph >= 2) return false;
   const framework = state.framework || PACKAGES.custom;
-  const session = { state, framework: state.framework, save: null };
+  const session = { state, framework: state.framework,
+    entries: normalizeFrameworkEntries(framework), save: null };
   session.save = () => saveFramework();
   frameworkEditSession = session;
   const frameworkNames = { elements: 'Elements (Fire, Ice, Lightning…)', roles: 'Hero jobs (Damage, Support, Healer…)', types: 'Weapon kinds (Sword, Bow…)', functions: 'Weapon effects (Damage, Healing, Support…)' };
@@ -142,7 +201,12 @@ function openFrameworkEditor(state) {
     '<div class="config-fields">' +
     field('types', 'These types appear in both character and weapon creation.') +
     field('functions', 'Define what a weapon does, such as damage, support or healing.') + '</div></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">4</span> Give categories icons (optional)</legend>' +
+    '<fieldset class="config-frame framework-entry-builder"><legend><span class="config-step">4</span> Custom character &amp; weapon entries</legend>' +
+    '<p class="config-caption">Optional: add character archetypes with a combat role and element, or weapon archetypes with a weapon type. Define the categories above first. These are reusable templates, not commissioned roster members.</p>' +
+    '<div id="framework-custom-entry-list" class="framework-entry-list"></div>' +
+    '<div class="workspace-actions"><button type="button" class="bt on" onclick="addFrameworkEntry(\'character\')">+ Add character</button>' +
+    '<button type="button" class="bt" onclick="addFrameworkEntry(\'weapon\')">+ Add weapon</button></div></fieldset>' +
+    '<fieldset class="config-frame"><legend><span class="config-step">5</span> Give categories icons (optional)</legend>' +
     '<p class="config-caption">Choose an emoji or symbol for each element, combat role and weapon type. These icons are cosmetic and do not affect stats.</p>' +
     iconFieldsMarkup() + '</fieldset>' +
     '<p class="config-caption">Each list supports up to 30 categories, with 40 characters per name.</p>' +
@@ -151,6 +215,7 @@ function openFrameworkEditor(state) {
     if (frameworkEditSession === session) frameworkEditSession = null;
   }]], 'design-dialog config-dialog');
   renderFrameworkIconRows(state, framework.icons, 'fw');
+  renderFrameworkEntries();
 }
 function loadFrameworkPackage(key) {
   if (!Object.hasOwn(PACKAGES, key)) return;
@@ -158,7 +223,9 @@ function loadFrameworkPackage(key) {
     const input = $('#fw-' + field);
     if (input) input.value = PACKAGES[key][field].join(', ');
   }
+  if (frameworkEditSession?.state === runtime.S) frameworkEditSession.entries = [];
   renderFrameworkIconRows(runtime.S, {}, 'fw');
+  renderFrameworkEntries();
 }
 function saveFramework() {
   const state = runtime.S, session = frameworkEditSession;
@@ -178,6 +245,12 @@ function saveFramework() {
       if (error) error.textContent = 'Maximum 30 categories per list, with 40 characters per name.';
       return false;
     }
+  }
+  framework.entries = (session?.entries || []).map(entry => ({...entry, name:entry.name?.trim() || ''}));
+  if (!validFrameworkEntries(framework)) {
+    const error=$('#framework-error');
+    if (error) error.textContent = 'Each character entry needs a name, role and element; each weapon entry needs a name and type. Names must be unique within their kind.';
+    return false;
   }
   framework.icons = buildFrameworkIconMap(framework, collectFrameworkIcons());
   if (!framework.icons) {
@@ -641,6 +714,25 @@ function setCharacterOrigin(type, origin, token) {
   if (variant) return chooseCharacterBase(type, token);
   rosterQuote(type); return true;
 }
+function chooseRosterFrameworkEntry(type, token) {
+  const session=activeRosterDraft(type,token);
+  if (!session || !runtime.S?.framework) return false;
+  const weapon=type.endsWith('w');
+  const indexValue=$('#roster-framework-entry')?.value;
+  if (indexValue==='' || indexValue==null) return true;
+  const index=Number(indexValue),entries=frameworkEntryOptions(runtime.S.framework,weapon?'weapon':'character');
+  if (!Number.isInteger(index) || !entries[index]) return false;
+  const entry=entries[index];
+  const name=$('#rn'),role=$('#rr'),element=$('#re'),weaponType=$('#rt');
+  if (name) name.value=entry.name;
+  if (weapon && weaponType && runtime.S.framework.types.includes(entry.type)) weaponType.value=entry.type;
+  if (!weapon) {
+    if (role && runtime.S.framework.roles.includes(entry.role)) role.value=entry.role;
+    if (element && runtime.S.framework.elements.includes(entry.element)) element.value=entry.element;
+  }
+  rosterQuote(type);
+  return true;
+}
 function addItem(type, editing = null) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
   const isEditing = !!editing;
@@ -672,6 +764,12 @@ function addItem(type, editing = null) {
   session.submit = isEditing ? () => applyRosterReconfiguration(editing.itemId, editing.index) :
     () => commission(type);
   rosterDraftSession = session;
+  const entryTemplates = !isEditing ? frameworkEntryOptions(runtime.S.framework,weapon?'weapon':'character') : [];
+  const entryPreset = entryTemplates.length ? '<label class="config-field config-field-wide"><span>Use a custom framework entry (optional)</span>'+ 
+    '<select id="roster-framework-entry" onchange="chooseRosterFrameworkEntry(\''+type+'\',\''+session.token+'\')">'+
+    '<option value="">Start from scratch</option>'+entryTemplates.map((entry,index)=>
+      '<option value="'+index+'">'+esc(entry.name)+'</option>').join('')+'</select>'+ 
+    '<small>Copies the selected framework profile into this draft. Nothing is commissioned until you confirm.</small></label>' : '';
   const randomButton = (field, label, text = '🎲 Surprise me') => isEditing ? '' :
     '<button type="button" class="bt roster-random-button" aria-label="Randomize ' +
     esc(label) + '" title="Choose a random ' + esc(label) +
@@ -825,6 +923,7 @@ function addItem(type, editing = null) {
     '<p class="config-caption">' + (weapon ? 'Choose what the weapon does and who can equip it.' :
       'Choose the hero’s power, team job and weapon from your Combat framework.') +
     '</p><div class="config-fields">' +
+    entryPreset +
     field('role', weapon ? 'What does this weapon help with?' : 'What is this hero’s team job?',
       '<select id="rr" onchange="rosterQuote(\'' + type + '\')"' +
       (isEditing ? roleLocked : '') + '>' +
@@ -1062,7 +1161,9 @@ function delItem(t) {
   R(); hud();
 }
 
-export { frameworkReady, frameworkEditor, loadFrameworkPackage, refreshFrameworkIconRows, previewFrameworkIcon,
+export { frameworkReady, frameworkEditor, loadFrameworkPackage, addFrameworkEntry, removeFrameworkEntry,
+  updateFrameworkEntry, refreshFrameworkEntries, chooseRosterFrameworkEntry,
+  refreshFrameworkIconRows, previewFrameworkIcon,
   editLegacyFrameworkIcons, saveLegacyFrameworkIcons, saveFramework, frameworkCard,
   rosterSpec, rosterQuote, reconfigureRosterItem, refreshCharacterCommissionPlan, refreshRosterCommissionPlan,
   applyRosterCommissionPreset, toggleHeroSignature, randomizeRosterField, randomizeRoster, toggleRosterSignature,
