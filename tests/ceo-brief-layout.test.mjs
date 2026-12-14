@@ -134,12 +134,12 @@ test('Review & approve visually distinguishes blockers and non-blocking manager 
       confidence:'high',explanation:'Recent updates favored larger rosters.'}}}]};
   report.approvals={status:'draft',revision:0};
   const html=executiveReportView(report);
-  assert.match(html,/ceo-brief-manager-recommendations has-proposals/);
-  assert.match(html,/class="ceo-proposal-count">1 proposed change/);
-  assert.match(html,/Use proposal/);
-  assert.match(html,/Keep current/);
+  assert.match(html,/data-detail-key="executive:managers"/);
+  assert.match(html,/Manager recommendations/);
+  assert.doesNotMatch(html,/Use proposal|Keep current/,
+    'old unsnapshotted advice is read-only until the manager submits a frozen proposal');
   const approved=executiveReportView({...report,approvals:{status:'approved',revision:0}});
-  assert.doesNotMatch(approved,/ceo-brief-manager-recommendations has-proposals/);
+  assert.doesNotMatch(approved,/Use proposal|Keep current/);
 });
 
 test('prelaunch CEO Brief signals pending authorization without marking a finished plan', t => {
