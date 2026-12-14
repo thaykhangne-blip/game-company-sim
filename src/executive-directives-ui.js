@@ -74,7 +74,7 @@ function executiveReportView(report, { compact = false } = {}) {
           section.capabilities.management + '/5 · Domain expertise ' +
           section.capabilities.expertise + '/5</p>' : '') +
         '<p class="mu">Available staff ' + section.workforce.available + '/' + section.workforce.assigned + '</p>' +
-        owned.map(item => '<div class="manager-target-review">'<b>' + esc(item.key) +
+        owned.map(item => '<div class="manager-target-review"><b>' + esc(item.key) +
           ': ' + item.current + '</b><small>' + esc(item.confidence) +
           ' confidence · ' + esc(item.source) + ' · ' + esc(item.explanation) + '</small>' +
           (section.owner === 'manager' && report.approvals.status !== 'approved' ?
