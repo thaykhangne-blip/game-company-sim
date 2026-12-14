@@ -130,7 +130,7 @@ function productionGroups(content, planId) {
 // each production subtab. Never fabricate jobs or spend cash at approval.
 function approvedBlueprint(state,plan) {
   const auth=authorizationFor(state,plan);
-  if (!auth || auth.status==='legacy') return '';
+  if (!auth || ['legacy','draft'].includes(auth.status)) return '';
   const directives=auth.directives;
   const editable=plan.status==='draft' && auth.status==='approved';
   const packageItems=(plan.contentKeys||[]).map(key=>({
