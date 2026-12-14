@@ -116,6 +116,33 @@ test('new live updates pause before commissioning and create a valid approved re
     'an unchanged production brief cannot be approved twice');
 });
 
+test('hotfix and major-series briefs use the actual production constraints', t => {
+  const { state } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
+  const hotfix = createUpdatePlan(state,'Bugfix maintenance','hotfix','minor',Math.floor(state.d/7)+8);
+  assert.equal(hotfix.ok,true,hotfix.error);
+  assert.equal(hotfix.plan.executive.directives.targets.patches,1);
+  assert.equal(hotfix.plan.executive.directives.targets.features,0);
+  assert.equal(approveExecutivePlan(state,hotfix.plan.id).ok,true,
+    'quality patch targets must allow a founder to authorize a hotfix');
+  assert.equal(canCommissionForRelease(state,'patch'),true);
+  assert.equal(canCommissionForRelease(state,'feature'),false);
+  const forbidden = saveExecutiveDirectives(state,{
+    ...hotfix.plan.executive.directives,
+    targets: {...hotfix.plan.executive.directives.targets,features:1}
+  },hotfix.plan.id);
+  assert.equal(forbidden.ok,false,'hotfix cannot request new features');
+  hotfix.plan.status = 'cancelled';
+  const major = createUpdatePlan(state,'Major-series expansion','major','major',Math.floor(state.d/7)+8);
+  assert.equal(major.ok,true,major.error);
+  const targets = major.plan.executive.directives.targets;
+  assert.equal(targets.features,5);
+  assert.equal(targets.characters,2);
+  assert.equal(targets.weapons,2);
+  assert.equal(targets.events,7);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+
 test('content amendments revoke authorization, preserve existing jobs and require CEO reapproval', t => {
   const { state } = gameFixture(t, 3);
   migrateExecutivePlanning(state);

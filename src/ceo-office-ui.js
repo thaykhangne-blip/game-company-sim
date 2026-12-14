@@ -31,12 +31,12 @@ function ceoOfficeScreen() {
     '<button type="button" class="bt" onclick="selectTab(\'market\')">Market intelligence</button>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Financial report</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'wellbeing\')">Employee wellbeing</button></div></section>' +
+    executiveWorkspace(state) +
     '<section class="c workspace-panel"><h3>Department overview</h3><div class="workspace-grid">' +
     departments.map(department => '<div class="config-frame"><h4>' + esc(department.name) +
       '</h4><p>' + department.employees.length + ' employees · ' +
       (department.managerId ? 'Manager appointed' : 'CEO-managed') + '</p></div>').join('') +
     '</div></section>' +
-    executiveWorkspace(state) +
     '<section class="c workspace-panel"><h3>Management history</h3>' +
     (history.length ? '<ul>' + history.map(entry => '<li>Week ' + (Math.floor(entry.day / 7) + 1) +
       ' · ' + esc(entry.summary) + '</li>').join('') + '</ul>' :

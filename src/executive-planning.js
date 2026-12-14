@@ -21,6 +21,7 @@ const WORKFORCE_POLICIES = Object.freeze({
 });
 const TARGETS = Object.freeze({
   features: { label: 'Features', max: 16 },
+  patches: { label: 'Quality patches', max: 12 },
   characters: { label: 'Characters', max: 8 },
   weapons: { label: 'Weapons', max: 8 },
   events: { label: 'Events', max: 18 },
@@ -37,12 +38,15 @@ const active = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const round = n => Math.round(Number.isFinite(n) ? n : 0);
 const defaultBudget = state => Math.min(MAX_BUDGET, Math.max(50000, round((state?.cash || 0) * .65)));
 function defaultDirectives(state, kind = 'launch', plan = null) {
+  const hotfix = plan?.updateKind === 'hotfix';
+  const majorSeries = plan?.updateKind === 'major' && plan?.versionBump === 'major';
   return { strategy: 'balanced', quality: 'balanced', workforce: 'sustainable',
     budget: defaultBudget(state), notes: '',
     targets: kind === 'launch' ?
-      { features: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
-      { features: plan?.updateKind === 'hotfix' ? 0 : 1,
-        characters: 0, weapons: 0, events: 0, improvements: 0 } };
+      { features: 0, patches: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
+      hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
+      majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
+      { features: 1, patches: 0, characters: 0, weapons: 0, events: 0, improvements: 0 } };
 }
 function validDirectives(d) {
   return object(d) && Object.hasOwn(STRATEGIES, d.strategy) &&
@@ -185,8 +189,9 @@ function saveExecutiveDirectives(state, data, planId = null) {
     return { ok: false, error: 'Production directives are locked after release QA begins.' };
   if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
   if (plan?.updateKind === 'hotfix' &&
-      (data.targets.features || data.targets.characters || data.targets.weapons || data.targets.events))
-    return { ok: false, error: 'Bug-fix-only plans cannot request new features, roster or events.' };
+      (data.targets.features || data.targets.characters || data.targets.weapons ||
+       data.targets.events || data.targets.improvements))
+    return { ok: false, error: 'Bug-fix-only plans cannot request features, roster, events or improvements.' };
   const changed = JSON.stringify(data) !== JSON.stringify(auth.directives);
   if (!changed) return { ok: true, changed: false, plan, approval: auth };
   auth.directives = clone(data);
@@ -246,8 +251,9 @@ function approveExecutivePlan(state, planId = null) {
       return { ok: false, error: 'Choose at least one intended content priority.' };
     if (plan.updateKind === 'hotfix' &&
         (auth.directives.targets.features || auth.directives.targets.characters ||
-          auth.directives.targets.weapons || auth.directives.targets.events))
-      return { ok: false, error: 'Bug-fix plans cannot include feature or roster targets.' };
+          auth.directives.targets.weapons || auth.directives.targets.events ||
+          auth.directives.targets.improvements))
+      return { ok: false, error: 'Bug-fix plans can target quality patches and bug fixes only.' };
   }
   const snapshot = approvalSummary(report);
   auth.status = 'approved';
