@@ -113,13 +113,17 @@ test('grouped Development and Live navigation menus are mutually exclusive', t =
 });
 
 test('old saved navigation destinations migrate into the new workspace', () => {
-  for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'social', 'overview']]) {
+  for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'department', 'overview']]) {
     const state = { ui: { tab: old } }, target = { tab: 'dev' };
     const ui = normalizeNavigation(state, target);
     assert.equal(ui.tab, tab);
     assert.equal(target.tab, tab);
     assert.equal(ui.devTab, subtab);
     assert.equal(ui.socialTab, 'media');
+    if (old==='feed') {
+      assert.equal(ui.departmentId,'social-community');
+      assert.equal(ui.departmentTab,'media');
+    }
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
     { tab: 'dev', departmentId: 'development', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
