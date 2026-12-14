@@ -1,5 +1,5 @@
 import { recordFinance } from './finance-model.js';
-import { migrateOrganizationState } from './organization-model.js';
+import { migrateOrganizationState, managerWeeklyAllowance, managerCapacityFraction } from './organization-model.js';
 import { migrateEmployeeWellbeing, effectiveMultiplier, availableFraction, staffPayMultiplier, currentProfile } from './employee-wellbeing.js';
 import { careerAllowance } from './hr-careers.js';
 
@@ -326,7 +326,7 @@ function upgradeFacility(state, id) {
 function roleCapacity(state, role) {
   if (!PRODUCTION_ROLES.includes(role)) return 0;
   return rounded(viewStaff(state).employees.filter(employee => employee.role === role).reduce((sum, employee) =>
-    sum + 4 * (1 + .15 * (employee.skill - 1)) * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee), 0));
+    sum + 4 * (1 + .15 * (employee.skill - 1)) * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee) * managerCapacityFraction(state, employee), 0));
 }
 
 // Live updates are shorter, focused production sprints rather than an entire
@@ -337,10 +337,10 @@ function liveUpdateRoleCapacity(state, role) {
   const base = roleCapacity(state, role);
   if (base <= 0 || state?.ph !== 3) return base;
   const workers = viewStaff(state).employees.filter(employee => employee.role === role);
-  const effective = workers.reduce((sum, employee) => sum + (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee), 0);
+  const effective = workers.reduce((sum, employee) => sum + (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee) * managerCapacityFraction(state, employee), 0);
   if (!effective) return 0;
   const skill = workers.reduce((sum, employee) =>
-    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee), 0) / effective;
+    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee) * managerCapacityFraction(state, employee), 0) / effective;
   const teamSynergy = 1 + .16 * Math.max(0, Math.min(6, effective) - 1);
   const skillSynergy = 1 + .20 * (skill - 1);
   return rounded(base * Math.min(7.5, 2.8 * teamSynergy * skillSynergy));
@@ -348,13 +348,13 @@ function liveUpdateRoleCapacity(state, role) {
 
 function staffPayroll(state) {
   return viewStaff(state).employees.reduce((sum, employee) => sum +
-    Math.round((employee.salary + careerAllowance(currentProfile(state, employee))) *
+    Math.round((employee.salary + careerAllowance(currentProfile(state, employee)) + managerWeeklyAllowance(state, employee)) *
       staffPayMultiplier(state, employee)), 0);
 }
 
 function effectsFor(staff, state) {
   const skills = role => staff.employees.filter(employee => employee.role === role).reduce((sum, employee) =>
-    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee), 0);
+    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee) * managerCapacityFraction(state, employee), 0);
   return { serverCostMultiplier: rounded(1 - Math.min(.25, .02 * skills('ops'))),
     marketingMultiplier: rounded(1 + Math.min(.3, .015 * skills('marketing'))),
     qualityBonus: 3 * staff.facilities.qa + Math.min(6, skills('tester') * .65),
