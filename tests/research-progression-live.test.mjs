@@ -57,8 +57,16 @@ function finishQA(state, plan) {
   for (let count = 0; state.jobs['releaseqa:' + plan.id] && count < 100; count++) { state.d += 7; work(); }
   assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  // A newly created CEO-approved update has a fixed minimum six-week lead time
+  // and a date chosen during planning. Legacy releases can still publish in
+  // their current week. Advance this test-only timeline instead of bypassing
+  // the real date validation or undoing the production plan.
+  const releaseWeek = Math.max(week(state), plan.minimumReleaseWeek || 0,
+    plan.minimumReleaseWeek ? plan.targetWeek || 0 : 0);
+  if (plan.minimumReleaseWeek && week(state) < releaseWeek)
+    state.d = 7 * (releaseWeek - 1);
   const setup = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
-    contentKeys: [...plan.contentKeys], bannerChoice: false, targetWeek: week(state) }, plan.id);
+    contentKeys: [...plan.contentKeys], bannerChoice: false, targetWeek: releaseWeek }, plan.id);
   assert.equal(setup.ok, true, setup.error);
 }
 function rosterFields(fields, name) {
