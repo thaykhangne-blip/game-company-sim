@@ -3,12 +3,21 @@
 import assert from 'node:assert/strict';
 import { createUpdatePlan, pendingReleasePlan, saveReleasePlan, completeReleaseContent, startReleaseQA, completeReleaseQA, setReleaseBannerChoice } from '../../src/release-planning.js';
 import { finishReleaseQATest } from '../../src/quality.js';
-import { approveExecutivePlan } from '../../src/executive-planning.js';
+import { approveExecutivePlan, isExecutiveAuthorized } from '../../src/executive-planning.js';
 
 function planBeforeCommission(state, kind = 'patch') {
   if (state?.ph !== 3) return null;
   const existing = pendingReleasePlan(state);
-  if (existing) return existing;
+  if (existing) {
+    // A previously commissioned package may have been amended. In the real
+    // studio, the CEO approves that revision before adding new work.
+    if (existing.status === 'draft' && existing.executive &&
+        !isExecutiveAuthorized(state, existing)) {
+      const approved = approveExecutivePlan(state, existing.id);
+      assert.equal(approved.ok, true, approved.error);
+    }
+    return existing;
+  }
   const executive = state.executivePlanning?.version === 1;
   const targetWeek = executive ? Math.floor(state.d / 7) + 9 : null;
   const result = createUpdatePlan(state, 'Planned live update',
@@ -23,13 +32,22 @@ function planBeforeCommission(state, kind = 'patch') {
   return result.plan;
 }
 
+function approveSavedPackage(state, result) {
+  if (result.ok && result.plan?.executive && result.plan.status === 'draft' &&
+      !isExecutiveAuthorized(state, result.plan)) {
+    const approved = approveExecutivePlan(state, result.plan.id);
+    assert.equal(approved.ok, true, approved.error);
+  }
+  return result;
+}
+
 function savePlannedRelease(state, input, editId) {
   if (editId === undefined) {
     const draft = pendingReleasePlan(state);
     if (draft && draft.contentKeys?.length === 0 && draft.status === 'draft')
-      return saveReleasePlan(state, input, draft.id);
+      return approveSavedPackage(state, saveReleasePlan(state, input, draft.id));
   }
-  return saveReleasePlan(state, input, editId);
+  return approveSavedPackage(state, saveReleasePlan(state, input, editId));
 }
 
 // A real passed QA release with an explicit Yes decision for testing the live
