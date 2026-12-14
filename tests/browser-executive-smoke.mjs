@@ -111,6 +111,9 @@ try {
   };
   const origin = 'http://127.0.0.1:' + port + '/';
   await send('Page.navigate', { url: origin }, sessionId);
+  await delay(1200);
+  const bootDiagnostics = await evaluate('({ready:document.readyState, loading:document.querySelector("#game-loading-message")?.textContent, detail:document.querySelector("#game-loading-recovery-status")?.textContent, splash:!!document.querySelector("#splash"), main:!!window.runtime})');
+  console.log('Startup diagnostics', JSON.stringify(bootDiagnostics), 'Browser exceptions:', JSON.stringify(exceptions));
   await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#splash .big")'),
     'fresh game splash');
   await send('Page.bringToFront', {}, sessionId);
