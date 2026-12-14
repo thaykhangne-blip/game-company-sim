@@ -15,7 +15,8 @@ import {
 const currentPlan = state => (state?.releasePlans || []).find(plan =>
   ['draft','qa','ready'].includes(plan.status)) || null;
 const planId = plan => plan?.id ?? null;
-const detail = (label, text) => '<div><span class="mu">' + esc(label) +
+const detail = (label, text, emphasis = '') => '<div class="ceo-brief-fact' +
+  (emphasis ? ' is-' + emphasis : '') + '"><span class="mu">' + esc(label) +
   '</span><strong>' + esc(String(text)) + '</strong></div>';
 const money = number => $f(Math.round(number || 0));
 const planCall = (fn, plan) => fn + '(' + (plan ? plan.id : 'null') + ')';
@@ -39,11 +40,14 @@ function managerRecommendations(report) {
   const suggestions=managed.flatMap(section=>Object.values(section.targets||{})
     .filter(item=>item.alternative!=null && item.alternative!==item.current)
     .map(item=>({section,item})));
-  return '<details class="ceo-brief-expand" data-detail-key="executive:managers">' +
-    '<summary>Manager recommendations · ' + managed.length + ' department' +
-    (managed.length===1?'':'s') +
-    (suggestions.length?' · '+suggestions.length+' proposed change'+
-      (suggestions.length===1?'':'s'):' · no changes suggested') + '</summary>' +
+  return '<details class="ceo-brief-expand ceo-brief-manager-recommendations' +
+    (suggestions.length && report.approvals.status!=='approved' ? ' has-proposals' : '') +
+    '" data-detail-key="executive:managers">' +
+    '<summary>Manager recommendations <span class="ceo-brief-manager-count">' +
+    managed.length + ' department' + (managed.length===1?'':'s') + '</span>' +
+    (suggestions.length ? '<span class="ceo-proposal-count">' + suggestions.length +
+      ' proposed change' + (suggestions.length===1?'':'s') + '</span>' :
+      '<span class="mu">No changes suggested</span>') + '</summary>' +
     '<div class="ceo-brief-advice-list">' +
     (suggestions.length?suggestions.map(({section,item})=>
       '<div class="ceo-brief-advice-row"><div><b>' + esc(section.managerName) +
@@ -81,12 +85,12 @@ function executiveReportView(report, { compact = false } = {}) {
       'CEO-managed') + '</span></div>' +
     '<div class="ceo-brief-summary-grid">' +
     detail('Project',projectName) +
-    detail('Target',target) +
-    detail('Budget',money(report.financial.budget)) +
-    detail(estimateLabel,estimate) + '</div>' +
-    '<div class="ceo-brief-summary-line"><b>Direction</b><span>' +
-    esc(STRATEGIES[report.directives.strategy]) + ' · ' +
-    esc(QUALITY_POLICIES[report.directives.quality]) + ' · ' +
+    detail('Target',target,'target') +
+    detail('Budget',money(report.financial.budget),'budget') +
+    detail(estimateLabel,estimate,'forecast') + '</div>' +
+    '<div class="ceo-brief-summary-line ceo-brief-priorities"><b>Direction</b><span>' +
+    '<strong>' + esc(STRATEGIES[report.directives.strategy]) + '</strong> · ' +
+    '<strong>' + esc(QUALITY_POLICIES[report.directives.quality]) + '</strong> · ' +
     esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
     '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
     (scopes || '<span class="mu">No targets yet</span>') + '</div></div>' +
@@ -190,17 +194,24 @@ function executiveReviewControls(state, plan = null) {
   const approved=isExecutiveAuthorized(state,plan);
   const issues=approved?[]:approvalBlockers(state,plan,report);
   const canApprove=reviewable&&!approved&&report.readyToApprove&&!issues.length;
+  const approvalState=approved?'approved':issues.length?'blocked':
+    canApprove?'ready':'pending';
+  const reviewStatus=approved?'Approved':issues.length?'Needs attention':
+    authorization.status==='revision'?'CEO reapproval required':'CEO approval required';
   return '<section class="c workspace-panel ceo-brief-approval" data-ceo-approval="' +
-    (plan?plan.id:'launch') + '">' +
+    (plan?plan.id:'launch') + '" data-approval-state="' + approvalState + '">' +
     '<div class="workspace-header"><div><h3>Review &amp; approve</h3>' +
-    '<p class="mu">Confirm the plan before production.</p></div>' +
-    '<span class="research-status">' +
-    (approved?'Approved':issues.length?'Needs attention':
-      authorization.status==='revision'?'Reapproval needed':'Ready for review') +
-    '</span></div>' +
+    '<p class="mu">' + (approved?'Authorized for production':
+      issues.length?'Resolve the items below to authorize production.':
+      'Review the targets, budget and recommendations before authorizing production.') +
+    '</p></div>' +
+    '<span class="ceo-review-status is-' + approvalState +
+    '" role="status"><span aria-hidden="true">' +
+    (approved?'✓':'!') + '</span> ' + reviewStatus + '</span></div>' +
     executiveReportView(report) +
     (issues.length?'<div class="ceo-brief-blockers" role="status">' +
-      '<b>Before approval</b><ul>' +
+      '<b>Before approval · ' + issues.length + ' item' +
+      (issues.length===1?'':'s') + ' to resolve</b><ul>' +
       issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
@@ -208,7 +219,7 @@ function executiveReviewControls(state, plan = null) {
       (reviewable?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
       '</div>' :
-      '<div class="ceo-brief-approval-actions"><button type="button" class="bt on" onclick="' +
+      '<div class="ceo-brief-approval-actions"><button type="button" class="bt on ceo-brief-primary-action" onclick="' +
       planCall('approveCEOReport',plan) + '"' +
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
