@@ -1,0 +1,24 @@
+name: HR careers and retention checks
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/hr-careers.yml'
+  workflow_dispatch:
+jobs:
+  careers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Career, leave and save tests
+        run: |
+          node --check src/hr-careers.js
+          node --check src/employee-wellbeing.js
+          node --check src/hr-career-ui.js
+          node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs
+      - name: Chromium department navigation
+        run: node tests/browser-department-smoke.mjs
