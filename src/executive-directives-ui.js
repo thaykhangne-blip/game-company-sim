@@ -124,7 +124,7 @@ function managerFirstPlan(state,plan,report) {
   return '<section class="c workspace-panel ceo-manager-first" data-manager-first="'+
     (plan?'live':'launch')+'"><div class="workspace-header"><div>'+
     '<h3>Department proposal</h3>'+
-    '<p class="mu">Review the parameters proposed by your managers. Approve the plan or request edits below.</p>'+
+    
     '</div><span class="research-status">'+(approved?'Approved':'Awaiting CEO approval')+
     '</span></div>'+
     '<p class="ceo-manager-proposers mu">Prepared by '+esc(managerNames.join(', ')||'department management')+'</p>'+
@@ -139,7 +139,7 @@ function managerFirstPlan(state,plan,report) {
       esc(directives.notes)+'</p>':'')+
     (!locked&&!approved?'<details class="ceo-brief-expand ceo-manager-revision" '+
       'data-detail-key="executive:revision"><summary>Request edits</summary>'+
-      '<p class="mu">Type the changes you want managers to make. The revised parameters will still need your approval.</p>'+
+      
       editForm+'</details>':'')+
     '</section>';
 }
@@ -211,7 +211,7 @@ function directivesForm(state, plan = null) {
     '"><div class="workspace-header"><div><h3>' +
     'Direction &amp; budget' + '</h3>' +
     '<p class="mu">' +
-    'Set priorities for this game or update.' +
+    '' +
     '</p></div>' +
     '<span class="research-status">' +
       (locked?'Locked':authorization.status==='approved'?'Approved':
@@ -236,7 +236,7 @@ function directivesForm(state, plan = null) {
       esc(directives.notes) + '</textarea></label></details>' +
       '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
       planCall('saveCEODirectives',plan) + '">Save direction</button>' +
-      '<small class="mu">Save changes now, or approve below to authorize the latest choices.</small></div>' +
+      '<small class="mu"></small></div>' +
       '') +
     '</section>';
 }
@@ -297,7 +297,7 @@ function executiveReviewControls(state, plan = null) {
       issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
-      '<p class="ok">Plan approved. Review remaining assignments below; monitor production or edit planning parameters in Release Planner.</p>' +
+      '<p class="ok"></p>' +
       (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (reviewable&&!plan?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
@@ -306,7 +306,7 @@ function executiveReviewControls(state, plan = null) {
       planCall('approveCEOReport',plan) + '"' +
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
-      '<small class="mu">Approval may fund real content commissions by authorized managers. Release QA and budget limits still apply.</small>' +
+      '<small class="mu">Approval may commission paid work.</small>' +
       '</div>') +
     '</section>';
 }
@@ -382,7 +382,7 @@ function remainingAssignmentView(state,plan) {
   return '<section class="c workspace-panel ceo-remaining-assignments" '+
     'data-ceo-remaining-assignments="'+plan.id+'">'+
     '<div class="workspace-header"><div><h3>Remaining assignments</h3>'+
-    '<p class="mu">Outstanding approved scope. Manage individual projects in their production tabs.</p>'+
+    '<p class="mu"></p>'+
     '</div><span class="research-status">'+
     (rows.length?rows.length+' area'+(rows.length===1?'':'s')+' pending':'No assignment gaps')+
     '</span></div>'+
@@ -393,8 +393,8 @@ function remainingAssignmentView(state,plan) {
       '<p class="mu">'+esc(row.note)+'</p></div>'+
       '<button type="button" class="bt" onclick="'+row.action+'">'+
       esc(row.actionLabel)+'</button></div>').join('')+'</div>':
-      '<p class="mu ceo-assignment-clear">All approved content targets are commissioned. '+
-      'Production, QA and release setup continue in Release Planner.</p>')+
+      '<p class="mu ceo-assignment-clear">'+
+      'All planned work assigned.</p>')+
     '</section>';
 }
 
@@ -417,8 +417,8 @@ function executiveWorkspace(state) {
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '<p class="mu">' + (proposalFirst ?
-      'Review the managers’ plan and authorize production.' :
-      'Set your plan and authorize production.') +
+      '' :
+      '') +
     '</p></div></header>' +
     feedback + (proposalFirst?managerFirstPlan(state,plan,report):
       directivesForm(state,plan)) + executiveReviewControls(state,plan) +
