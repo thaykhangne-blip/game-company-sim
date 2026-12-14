@@ -133,7 +133,7 @@ test('Staff & Careers lists employees in real department tables with shared care
   assert.match(html,/Role capacity &amp; limits/);
   assert.doesNotMatch(html,/Department assignments/,'old department cards are removed');
   assert.equal((html.match(/data-staff-department=/g)||[]).length,6);
-  assert.equal((html.match(/class="staff-department-table"/g)||[]).length,6);
+  assert.equal((html.match(/class="staff-table staff-department-table"/g)||[]).length,6);
   const section=id => html.match(new RegExp(
     'data-staff-department="'+id+'"([\\s\\S]*?)<\\/section>'))?.[1] || '';
   assert.ok(section('finance').includes('data-staff-employee-id="'+engineer.id+'"'));
