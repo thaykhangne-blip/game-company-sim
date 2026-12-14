@@ -134,7 +134,9 @@ test('old saved navigation destinations migrate into the new workspace', () => {
 test('loading another save restores its destination and direct old routes still work', () => {
   const target = { tab: 'dev' }, state = { ui: { tab: 'social', devTab: 'story', socialTab: 'history' } };
   normalizeNavigation(state, target);
-  assert.equal(target.tab, 'social');
+  assert.equal(target.tab, 'department');
+  assert.equal(state.ui.departmentId,'social-community');
+  assert.equal(state.ui.departmentTab,'reviews');
   target.tab = 'ros';
   normalizeNavigation(state, target);
   assert.equal(target.tab, 'dev');
