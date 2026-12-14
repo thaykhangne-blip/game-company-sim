@@ -204,7 +204,7 @@ function openLaunchExecutiveReview() {
         const approved = approveExecutivePlan(state);
         if (!approved.ok) return status(approved,'');
         return beginProd();
-      }],['Review CEO directives',()=>{ const { selectTab } = runtime;
+      }],['Review CEO directives',()=>{
         if (typeof window !== 'undefined') window.selectTab('ceo');
       }]], 'design-dialog config-dialog');
     return true;

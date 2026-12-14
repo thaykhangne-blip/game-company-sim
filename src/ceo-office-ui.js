@@ -4,6 +4,7 @@ import { managementHistory } from './management-legacy.js';
 import { manualPlanningReport } from './executive-planning.js';
 import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
+import { executiveWorkspace } from './executive-directives-ui.js';
 
 function ceoOfficeScreen() {
   const state = runtime.S;
@@ -35,6 +36,7 @@ function ceoOfficeScreen() {
       '</h4><p>' + department.employees.length + ' employees · ' +
       (department.managerId ? 'Manager appointed' : 'CEO-managed') + '</p></div>').join('') +
     '</div></section>' +
+    executiveWorkspace(state) +
     '<section class="c workspace-panel"><h3>Management history</h3>' +
     (history.length ? '<ul>' + history.map(entry => '<li>Week ' + (Math.floor(entry.day / 7) + 1) +
       ' · ' + esc(entry.summary) + '</li>').join('') + '</ul>' :

@@ -191,6 +191,7 @@ function pauseActionNotice() {
     'releases':["selectLiveTab('releases')", 'Open Release Planner'],
     'qa':["selectLiveTab('releases')", 'Open Release Planner'],
     'settings':["selectTab('settings')", 'Open Settings'],
+    'ceo':["selectTab('ceo')", 'Open CEO Office'],
     'training':["selectTrainingTab('cases')", 'Review HR cases']
   }[decision.area] || (runtime.S.ph===3 ?
     ["selectTab('live')",'Open Live Operations'] :

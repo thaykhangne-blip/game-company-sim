@@ -20,6 +20,7 @@ import {
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
+import { authorizationFor, isExecutiveAuthorized } from './executive-planning.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 import { checkpointPlanningStatus,checkpointReady,majorScopeStatus } from './release-scope.js';
 
@@ -154,8 +155,10 @@ function planCard(plan) {
     remaining: Math.max(0,(endgameJob?.need || 0)-(endgameJob?.prog || 0)) }] : [];
   const packageContent = [...content,...bugContent,...promotionContent,...endgameContent];
   const canQA = readiness.contentReady &&
-    !readiness.qaPassed && qa.status !== 'running';
+    isExecutiveAuthorized(state, plan) && !readiness.qaPassed && qa.status !== 'running';
   const packageEmpty=!hasPackagedScope(plan);
+  const executive = authorizationFor(state, plan);
+  const needsApproval = executive && !isExecutiveAuthorized(state, plan);
   const unpackaged = unpackagedReleaseContent(state, plan);
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
@@ -170,6 +173,17 @@ function planCard(plan) {
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Update #' + plan.id +
     ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
+    (executive ? '<section class="config-frame" data-release-executive="' + plan.id + '">' +
+      '<div class="workspace-header"><b>Executive production approval</b>' +
+      '<span class="' + (needsApproval ? 'bad' : 'ok') + '">' +
+      (needsApproval ? 'CEO decision required' : 'Approved') + '</span></div>' +
+      '<button type="button" class="bt ' + (needsApproval ? 'on' : '') + '" ' +
+      'onclick="selectTab(\'ceo\')">' +
+      (needsApproval ? 'Review & approve plan' : 'Review approved directives') +
+      '</button>' +
+      (needsApproval ? '<p class="mu">Complete the CEO production brief before commissioning. ' +
+        'After scope amendments, approve the revised report to resume time.</p>' : '') +
+      '</section>' : '') +
     '<div class="release-plan-meta"><span>' + packageContent.filter(item => item.ready).length + ' / ' + packageContent.length + ' ready</span><span>' +
     work(readiness.remaining) + ' work points left</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
