@@ -216,7 +216,7 @@ function financeBannerSalesSection(state) {
   const maxBanner = Math.max(1, ...banners.rows.map(row => row.revenue));
   return '<section class="c workspace-panel finance-banner-sales" id="finance-banner-sales">' +
     '<div class="workspace-header"><div><h3>Sales by banner</h3>' +
-    '<p class="mu">Lifetime banner sales.</p></div>' +
+    '</div>' +
     '<span class="research-status">' + banners.rows.length + ' banners tracked</span></div>' +
     '<div class="finance-live-kpis finance-banner-kpis"><div><small>All banners</small><strong>' +
     fmt(banners.total) + '</strong></div><div><small>Today</small><strong>' +
@@ -229,9 +229,8 @@ function financeBannerSalesSection(state) {
           'Show all ' + banners.rows.length + ' banners · ' + (banners.rows.length - 10) + ' more') +
         '</button>' : '') :
       '<p class="mu">No banners yet. Banner sales will appear here after players make paid pulls.</p>') +
-    '<p class="finance-chart-note">Included in total revenue · modeled paid purchases.' +
-    (banners.recordedSince != null ? ' Recorded from in-game day ' + (banners.recordedSince + 1) + '.' : '') +
-    '</p></section>';
+    (banners.recordedSince != null ? '<p class="finance-chart-note">Tracked since day ' +
+      (banners.recordedSince + 1) + '.</p>' : '') + '</section>';
 }
 function financeLiveReport(state) {
   const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
@@ -242,7 +241,7 @@ function financeLiveReport(state) {
   const latest = series.latest?.value, peak = series.peak;
   return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
     '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
-    '<p class="mu">Game revenue over time.</p></div>' +
+    '</div>' +
     '<div class="finance-period-controls" role="group" aria-label="Revenue chart period">' +
     VIEWS.map(([id, name]) => '<button type="button" class="bt ' +
       (period === id ? 'on' : '') + '" aria-pressed="' + (period === id) +
@@ -255,11 +254,10 @@ function financeLiveReport(state) {
     '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
     '</strong></div></div>' +
     revenueLineChart(series) +
-    '<p class="finance-chart-note">Gross sales include banner purchases. ' +
-    'Excludes interest, refunds and costs. ' +
-    'Only completed in-game days are shown. Release-day surges appear after that day ends.' +
-    (series.hasPartial ? ' Earlier daily details are not available for every period; partial history is marked in point tooltips.' : '') +
-    '</p></section>';
+    '<details class="finance-chart-note"><summary>Chart notes</summary><p>' +
+    'Gross sales include banners; exclude interest, refunds and costs. Only completed days are shown.' +
+    (series.hasPartial ? ' Some older periods have partial data.' : '') +
+    '</p></details></section>';
 
 }
 export { VIEWS, financeBannerSales, financeBannerSalesSection, revenueLineChart, financeLiveReport, toggleFinanceBannerList };

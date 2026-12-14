@@ -23,15 +23,15 @@ function financeSummary(state) {
     '</div>' +
     '<span class="research-status">Year ' + year + ' · Month ' + (Math.floor(state.d % YEAR_DAYS / MONTH_DAYS) + 1) +
     '</span></div><div class="finance-metric-grid">' +
-    label('Available cash', state.cash, 'Available funds') +
+    label('Available cash', state.cash) +
     label('Savings reserve', savings, 'Earns weekly interest') +
     label('This year revenue', annual.revenue, 'Game income, excluding savings interest') +
     label('This year expenses', annual.expense, 'Payroll, servers and investment') +
-    label('This year profit / loss', annual.profit, annual.profit >= 0 ? 'Net profit' : 'Operating loss') +
+    label('This year profit / loss', annual.profit) +
     label('Interest earned', annual.interest, 'Paid into savings, not operating cash') +
-    '</div><p class="finance-disclaimer">' +
-    'Detailed transaction tracking started on ' + esc(gameDate(since)) +
-    '; earlier imported saves do not invent missing financial records.</p></section>' +
+    '</div><details class="finance-disclaimer"><summary>Accounting history</summary><p>' +
+    'Transactions recorded since ' + esc(gameDate(since)) +
+    '. Earlier imported activity is not reconstructed.</p></details></section>' +
     '<div class="finance-summary-columns"><section class="c workspace-panel"><h3>This month</h3>' +
     '<div class="finance-pair"><span>Game sales</span><b>' + fmt(month.revenue) +
     '</b></div><div class="finance-pair"><span>Expenses</span><b>' +
@@ -107,8 +107,7 @@ function financeLedger(state) {
       '</td><td>' + esc(row.category) + '</td><td>' + esc(row.note) + '</td><td class="' +
       (row.amount < 0 ? 'finance-negative' : 'ok') + '">' + signed(row.amount) + '</td></tr>').join('') :
       '<tr><td colspan="4">No transactions for this period.</td></tr>') +
-    '</tbody></table></div><p class="mu">Showing at most the 150 most recent transactions. ' +
-    'Annual totals stay available even after older ledger entries roll off.</p></section>';
+    '</tbody></table></div><p class="mu">Latest 150 entries · full totals remain in annual reports.</p></section>';
 }
 function financeAnnual(state) {
   const years = Object.keys(state.finance?.years || {}).map(Number);
@@ -126,7 +125,7 @@ function financeAnnual(state) {
       '</td><td>' + fmt(row.interest) + '</td><td class="' +
       (row.profit < 0 ? 'finance-negative' : 'ok') + '">' + signed(row.profit) +
       '</td></tr>').join('') + '</tbody></table></div>' +
-    '<p class="finance-disclaimer">Only game sales count toward Market → Rankings. Interest is credited to your savings, and reserve transfers are excluded from profit. Older saved games start accounting when first migrated to this version.</p></section>';
+    '<details class="finance-disclaimer"><summary>About these totals</summary><p>Rankings use game sales. Interest goes to savings; transfers do not affect profit.</p></details></section>';
 }
 function financeScreen(embedded=false) {
   const state = runtime.S;

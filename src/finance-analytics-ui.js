@@ -41,7 +41,7 @@ function versionComparison(state) {
         '<td>'+fmt(row.grossRevenue)+'</td></tr>').join('')+
       '</tbody></table></div>':
       '<p class="mu">Release an update to start tracking its performance.</p>')+
-    '<p class="finance-chart-note">Daily survival excludes returning players. '+
+    '<p class="finance-chart-note">Retention excludes returning players. '+
     ''+
     ''+
     (list.some(row=>row.partial)?'Older days may be missing. ':'')+
@@ -70,7 +70,7 @@ function playerFunnel(state) {
     '<p class="mu">Most recent tracked version'+(row?' · v'+esc(row.version):'')+
     ' · '+days+' observed days</p></div></div>'+
     (days?'<div class="analytics-funnel-grid"><div><h4>Modeled player participation</h4>'+
-      funnelRow('Engaged players',active,active,'Daily active representative wallets, weighted to the game audience')+
+      funnelRow('Engaged players',active,active,'Estimated active players')+
       funnelRow('Players who pulled',pulling,active,rate(active?100*pulling/active:null)+' of engaged players')+
       funnelRow('Players who made a purchase',buyers,active,rate(pulling?100*buyers/pulling:null)+
       ' of pulling players · paid currency or ticket purchases')+
@@ -136,8 +136,8 @@ function performanceSignals(state) {
 }
 function financeAnalytics(state) {
   return '<div class="finance-analytics" id="finance-analytics">'+
-    '<div class="finance-analytics-intro"><h3>Advanced Live Analytics</h3>'+
-    '<p>Versions, players, and sales.</p></div>'+
+    '<div class="finance-analytics-intro"><h3>Analytics</h3>'+
+    '</div>'+
     versionComparison(state)+playerFunnel(state)+financeBannerSalesSection(state)+performanceSignals(state)+'</div>';
 }
 export {financeAnalytics,versionComparison,playerFunnel,performanceSignals};
