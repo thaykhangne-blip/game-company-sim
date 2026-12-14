@@ -127,6 +127,12 @@ function renameLegacyManagerRoster(state,plan) {
   return renamed;
 }
 
+// Safe, presentation-only migration of older manager-created roster names.
+// Load-time naming has no funding, job-creation, or approval side effects.
+function migrateManagerRosterNames(state) {
+  if(!Array.isArray(state?.releasePlans))return 0;
+  return state.releasePlans.reduce((total,plan)=>total+renameLegacyManagerRoster(state,plan),0);
+}
 function rosterJob(state,plan,kind,remainingBudget) {
   if (!canDevelopLive(state,kind)) return null;
   const framework=state.framework;
@@ -432,4 +438,5 @@ function commissionApprovedScope(state,plan){
   plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
 }
-export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope, reconcileApprovedManagerScope };
+export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope,
+  reconcileApprovedManagerScope, migrateManagerRosterNames };
