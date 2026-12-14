@@ -302,6 +302,24 @@ function requestExecutiveRevision(state, planId = null) {
   }
   return { ok: true, approval: auth };
 }
+// Reopen the CEO Brief without cancelling the release shell, deleting jobs,
+// changing its date or touching cash. This is only possible during planning;
+// once QA begins the release has progressed beyond the approval hand-off.
+function returnReleaseToCEOBrief(state, planId) {
+  const plan=(state?.releasePlans || []).find(row=>row.id===planId);
+  if (state?.ph!==3 || !plan || plan.status!=='draft')
+    return {ok:false,error:'Only a draft update can return to CEO Brief before release QA begins.'};
+  const auth=authorizationFor(state,plan);
+  if (!auth || auth.status==='legacy')
+    return {ok:false,error:'This update uses the original planning workflow.'};
+  if (auth.status==='approved') {
+    const reopened=requestExecutiveRevision(state,planId);
+    if (!reopened.ok) return reopened;
+  } else if (!['draft','revision'].includes(auth.status)) {
+    return {ok:false,error:'This update is not available for CEO planning.'};
+  }
+  return {ok:true,plan,approval:auth};
+}
 function markExecutiveScopeAmendment(state, plan) {
   const auth = authorizationFor(state, plan);
   if (!auth || auth.status === 'legacy') return false;
@@ -371,5 +389,5 @@ export { STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   initialLiveApproval, authorizationFor, isExecutiveAuthorized,
   needsExecutiveApproval, investmentForLaunch, manualPlanningReport,
   collectManagerProposals, decideManagerProposal, primeManagerPlanningAfterAppointment,
-  saveExecutiveDirectives, requestExecutiveRevision, markExecutiveScopeAmendment,
+  saveExecutiveDirectives, requestExecutiveRevision, returnReleaseToCEOBrief, markExecutiveScopeAmendment,
   approveExecutivePlan };
