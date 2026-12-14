@@ -140,6 +140,9 @@ function manualPlanningReport(state, plan = null) {
   const week = weekOf(state), auth = authorizationFor(state, plan);
   const directives = auth?.directives || defaultDirectives(state, plan ? 'live' : 'launch', plan);
   const workforce = workforceForecast(state);
+  const management = managerPlanningAdvice(state, directives, plan);
+  const managers = management.sections.filter(section => section.owner === 'manager').length;
+  const mode = managers ? 'mixed' : 'manual';
   if (plan) {
     const included = (plan.contentKeys || []).map(key => {
       const content = state?.releaseContent?.[key];
@@ -147,9 +150,9 @@ function manualPlanningReport(state, plan = null) {
         kind: content?.type || 'unknown' };
     });
     const leadWeeks = positive(plan.targetWeek) ? Math.max(0, plan.targetWeek - week) : null;
-    return { version: 1, mode: 'mixed', kind: 'live', planId: plan.id,
+    return { version: 1, mode, kind: 'live', planId: plan.id,
       name: plan.name || 'Update', createdWeek: plan.createdWeek || week,
-      targetWeek: plan.targetWeek || null, proposedBy: 'ceo', management: managerPlanningAdvice(state, directives, plan), directives: clone(directives),
+      targetWeek: plan.targetWeek || null, proposedBy: 'ceo', management, directives: clone(directives),
       workforce, financial: { cash: round(state.cash), budget: directives.budget,
         weeklyPayroll: workforce.weeklyPayroll, leadWeeks,
         illustrativePayroll: leadWeeks === null ? null : workforce.weeklyPayroll * leadWeeks },
@@ -164,9 +167,9 @@ function manualPlanningReport(state, plan = null) {
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
     gameConceptStatus(state).ready && state.cash >= cost &&
     cost <= directives.budget;
-  return { version: 1, mode: 'mixed', kind: 'launch', planId: null,
+  return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
-    targetWeek: state?.lw || null, proposedBy: 'ceo', management: managerPlanningAdvice(state, directives, null), directives: clone(directives),
+    targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: clone(directives),
     workforce, financial: { cash: round(state.cash), budget: directives.budget,
       plannedInvestment: cost, withinBudget: cost === null ? null : cost <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
