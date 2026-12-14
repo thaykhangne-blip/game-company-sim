@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.13.0**  
-**Next planned initiative:** Unified CEO-led production, HR, departments and manager automation (proposed v0.14–v0.19; not shipped)  
-**Latest update:** R&D Lab navigation and 21-technology Research specialization tree  
+**Application version:** **v0.14.0**  
+**Next planned initiative:** HR wellbeing, CEO production approvals and department automation (v0.15–v0.19 planned; v0.14 foundation shipped)  
+**Latest update:** Department-based menus, CEO Office overview, organization data and Management Legacy foundations  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -13,7 +13,8 @@ This document tracks the **current state and future work**, not a user’s indiv
 | System | State | What is available now |
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
-| Extended HR, departments and CEO approval | **Planned** | Employee wellbeing, leave, department heads, manager-generated proposals, CEO approval and policy-bound automation; none shipped yet |
+| Department navigation and CEO foundations | Shipped (v0.14.0) | Department menus, CEO Office overview, role-to-department state, bounded decision history and read-only planning report contract |
+| Extended HR and automated management | **In progress / planned** | Happiness, fatigue, leave and HR cases under development; manager proposals, CEO production approval and policy-bound automation still planned |
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
 | Launch-a-Game | Shipped | Original game development: six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |
@@ -31,13 +32,13 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **Unified CEO-led production, Human Resources, departments, and manager automation**. This is *planned*, not yet implemented. Proposed application targets **v0.14–v0.19** are sequencing labels, not promised release dates. The current shipped version remains **v0.13.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **Unified CEO-led production, Human Resources, departments, and manager automation**. This is *planned*, not yet implemented. Proposed application targets **v0.14–v0.19** are sequencing labels, not promised release dates. The current shipped version is **v0.14.0**. The game stays a single-title playable alpha until the later multi-title milestone.
 
 ### Planned milestones (in delivery order)
 
 | Priority | Target | Status | Milestone | Exit criteria |
 |---|---|---|---|---|
-| **P0** | **v0.14** | **Next — not started** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
+| **P0** | **v0.14** | **Shipped foundation** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
 | **P1** | **v0.15** | Planned | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
 | **P1** | **v0.16** | Planned | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Planned | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
@@ -101,7 +102,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 - [ ] **03A · Department-based menu migration.** Replace the primary navigation presentation with **CEO Office / Departments / Settings**, route all existing workspaces to the ownership map above, add phase-aware prelaunch/live links, protect old `state.ui` and inline action destinations, and run keyboard/mobile/legacy-deep-link smoke tests. This is a required v0.14 deliverable; use a separate PR if it would make PR 03 risky.
 
-**v0.14 done when:** Old and current saves load, export/import and recover; staff counts/role caps, the single Game Advisor rule, payroll, stage work, QA, release publication and pending decisions are unchanged; plan/history records round-trip; every pre-existing screen is reachable in the department-based menus from both prelaunch and Live, and legacy saved navigation still resolves. No automation is active.
+**v0.14 implemented:** See merged [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196). The dedicated navigation/Chromium checks passed; the repository-wide test suite has existing failures predating this PR. **Acceptance scope:** Old and current saves load, export/import and recover; staff counts/role caps, the single Game Advisor rule, payroll, stage work, QA, release publication and pending decisions are unchanged; plan/history records round-trip; every pre-existing screen is reachable in the department-based menus from both prelaunch and Live, and legacy saved navigation still resolves. No automation is active.
 
 #### v0.15 — Full HR and actual workforce availability
 
@@ -143,7 +144,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 ### First actionable work batch (v0.14)
 
-**Pick up PR 01 first; do not implement all six releases in one pull request. Department menu migration is required for v0.14 and must not be deferred to the general P2 UI cleanup.**
+**v0.14 foundation was implemented in [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196). The next active development target is v0.15 HR wellbeing; continue through small tested PRs.**
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.

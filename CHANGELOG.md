@@ -4,6 +4,16 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.14.0 — Department-first navigation and CEO management foundations
+
+- Replace the top-level workspace menu with **CEO Office**, a six-department navigation dropdown, and **Settings**. All existing manual Launch-a-Game, Research, QA, Live Operations, Banners, Marketing, Social, HR, Market and Finance screens remain accessible through their owning department; preserve prior saved navigation routes and task indicators.
+- Introduce a read-only **CEO Office** overview for studio funds, employees, active planning, department ownership and recent intentional management decisions. This is not yet the production approval system.
+- Add versioned **organization data** mapping existing staff roles into departments without changing production capacity or requiring managers.
+- Persist bounded **Management Legacy** records for deliberately selected production commitments, release packages/checkpoints and release outcomes. Do not fabricate historical CEO choices in old saves.
+- Establish a pure executive plan preview contract for later CEO approvals and managers, without changing the current production, QA, release or banner rules.
+- Add department navigation and save-migration regressions, including a dedicated Chromium browser test.
+- **Known limitation:** broader legacy JavaScript test checks already fail on the baseline main branch; focused department-specific checks pass. Full HR, managers and automation remain future milestones.
+
 ## v0.13.0 — Simplified Research advisor replies
 
 - Research advisor chat now shows **three distinct ranked technologies** based on the latest release data and current simulated market, without verbose analysis, RP totals, steps, or extra navigation buttons.
