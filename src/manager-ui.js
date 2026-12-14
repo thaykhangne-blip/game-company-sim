@@ -41,7 +41,7 @@ function managerScreen() {
             esc(head.role) + ' · Skill ' + head.skill + '/5</p>' +
           (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) +
             ' — the CEO handles decisions until the manager returns.</p>') +
-          '<details class="manager-career-details"><summary>Manager development &amp; succession</summary>' +
+          '<details class="manager-career-details" data-detail-key="manager-career-' + dept.id + '"><summary>Manager development &amp; succession</summary>' +
             '<p class="mu">Leadership ' + p.leadership + '/5 · Management ' +
             p.management + '/5 · Expertise ' + p.expertise + '/5</p>' +
             '<div class="workspace-actions">' +
