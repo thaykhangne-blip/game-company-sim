@@ -3,6 +3,7 @@ import { esc, $f } from './utils.js';
 import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
+import { executiveAutomationInbox } from './department-automation-ui.js';
 
 function ceoOfficeScreen() {
   const state = runtime.S;
@@ -73,6 +74,7 @@ function ceoOfficeScreen() {
     '<button type="button" class="bt" onclick="selectSocialTab(\'media\')">Social &amp; Community</button>' +
     '<button type="button" class="bt" onclick="selectDepartment(\'development\')">' +
     'Department Metrics</button></div></section>' +
+    executiveAutomationInbox(state) +
     '<section class="c workspace-panel ceo-management-history"><h3>Recent CEO decisions</h3>' +
     (history.length ? '<ul>' + history.map(entry =>
       '<li>Week ' + (Math.floor(entry.day / 7) + 1) + ' · ' +

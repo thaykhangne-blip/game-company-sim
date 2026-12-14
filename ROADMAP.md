@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.17.0**  
-**Next planned initiative:** v0.18 policy-controlled delegation and v0.19 balancing; manager careers and mixed CEO planning are implemented in v0.17. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
-**Latest update:** Added hireable/promotable department heads with real payroll and capacity costs, manager-authored proposals and CEO corrections in existing project briefs. Department KPI pages remain read-only.  
+**Application version:** **v0.18.0**  
+**Next planned initiative:** v0.19 cross-department coordination, balancing and reliability. v0.18 introduces policy-bound routine delegation while managers and CEO retain a shared execution workflow. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
+**Latest update:** Added per-department Manual / Assisted / Supervised / Autonomous policies, spending ceilings, approval requests, audit trails and validated routine actions through the existing engine.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -35,7 +35,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **Policy-controlled department automation.** Manager careers and mixed-mode planning were added in v0.17; permissioned autonomous execution and shared departmental budgets remain **planned for v0.18–v0.19**. Targets are sequencing labels, not release dates. Current application version: **v0.17.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **Cross-department coordination and long-horizon balance (v0.19).** v0.18 adds per-department permissioned execution, approval escalations and bounded audit history; shared resource scheduling and deeper executive reporting remain planned. Current application version: **v0.18.0**. The game stays a single-title playable alpha until the later multi-title milestone.
 
 ### Planned milestones (in delivery order)
 
@@ -45,7 +45,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | **P1** | **v0.15** | **Expanded release — remaining polish** | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
 | **P1** | **v0.16** | **Initial workflow shipped — final executive reviews pending** | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Implemented | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
-| **P1** | **v0.18** | Planned | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
+| **P1** | **v0.18** | Implemented | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
 | **P1** | **v0.19** | Planned | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
 | **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
 | **Future v1.0** | Later | Planned | Multi-title studio management | Multiple simultaneous games sharing staff, departments, facilities, budgets, and release schedules; not part of the v0.14–v0.19 scope. |
@@ -133,8 +133,8 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 #### v0.18 — Actual authorized automation
 
-- [ ] **13 · Shared execution and authority rules.** All manager actions invoke the same validation/finance/state mutation functions as player actions; define per-department autonomy, budgets, approvals, audit IDs, deterministic ordering, replay protection, exception queue and CEO override.
-- [ ] **14 · Gradual delegation.** Start with leave/coverage, fatigue recovery and training; then staffing proposals, work allocation, approved QA, preapproved marketing and routine Live tasks. Offer Manual → Assisted → Supervised → Autonomous *per department*. CEO-only content vision, major scope/strategy and release authorization remain manual by default.
+- [x] **13 · Shared execution and authority rules.** All manager actions invoke the same validation/finance/state mutation functions as player actions; define per-department autonomy, budgets, approvals, audit IDs, deterministic ordering, replay protection, exception queue and CEO override.
+- [x] **14 · Gradual delegation.** Start with leave/coverage, fatigue recovery and training; then staffing proposals, work allocation, approved QA, preapproved marketing and routine Live tasks. Offer Manual → Assisted → Supervised → Autonomous *per department*. CEO-only content vision, major scope/strategy and release authorization remain manual by default.
 
 **v0.18 done when:** Managers execute only explicitly permitted actions; disabled automation is fully manual; expenses/actions are never duplicated on reload; approvals requiring the CEO still pause with the existing \`!\` system, while routine authorized decisions do not.
 
@@ -147,7 +147,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 ### First actionable work batch (v0.14)
 
-**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval. The next major increment is v0.18 supervised delegation and audit-safe execution; keep remaining HR and executive-review follow-ups explicitly tracked.**
+**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval. The next major increment is v0.19 cross-department coordination, cross-year balancing and executive reviews; keep remaining HR and executive-review follow-ups explicitly tracked.**
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.

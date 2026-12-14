@@ -38,6 +38,7 @@ import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
+import { advanceDepartmentAutomationWeek } from './department-automation.js';
 import { advanceWatch, nextWatchPremiere, videoMetrics } from './watch-model.js';
 import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowcaseHype } from './release-livestream.js';
 import { advanceEndgameDay } from './live-endgame.js';
@@ -348,6 +349,8 @@ function week(){
    const resigned = dismissEmployee(runtime.S, id);
    if (resigned.ok) news('HR: ' + esc(resigned.employee.name) + ' resigned after their notice period.');
  }
+ const managerWeek=advanceDepartmentAutomationWeek(runtime.S);
+ if (managerWeek.count) news('Management: '+managerWeek.count+' department action(s) proposed or executed within CEO policies.');
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');

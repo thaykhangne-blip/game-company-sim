@@ -4,6 +4,17 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.18.0 — Policy-controlled department automation
+
+- Introduce default-manual authorization policies for each of six departments, with **Manual / Assisted / Supervised / Autonomous** modes, explicit allowed actions, weekly budget and per-action ceiling.
+- Introduce one validator/dispatcher that calls the original HR, staff, Release QA and Marketing mutation APIs. Manager drafts are side-effect-free and CEO-approved actions recheck live state before being committed. No duplicate finance engine or hidden commission path.
+- Assisted managers create suggestions; supervised managers create durable CEO approval requests that join the existing global pause and ! system; autonomous managers execute only permitted and affordable actions, escalating spending exceptions.
+- Authorized routine work: burnout recovery, leave, mentorship and training, recruitment requests, department recovery modes, release QA starts after a real CEO-approved packaged update, and approved marketing campaigns. Creative direction, final QA verdicts, package decisions, banners, publication and release authorization remain CEO/manual gates.
+- Weekly manager suggestions use deterministic rules, existing employee/case/workforce data and saved week markers; pending and executed requests retain deduplication keys, bounded audit history and approval outcomes.
+- Leadership controls live in HR → Managers with policies, candidate proposals, outstanding requests and audit. CEO Office shows pending manager approvals. Department KPI dashboards stay read-only.
+- Add versioned, validated save records with safe initialization for old saves and targeted regressions for permission denial, spending caps, no-manager fallback, invalid state, repeat prevention and reload.
+- v0.19 remains planned for cross-department scheduling and long-horizon balance. Existing baseline JS check failures unrelated to these changes remain a separate regression task.
+
 ## v0.17.0 — Department heads and mixed CEO planning
 
 - Hire an existing recruitment candidate as a department head, or promote a specialist assigned to that department; at most one head per department. The Game Advisor remains unique and cannot be promoted into leadership.

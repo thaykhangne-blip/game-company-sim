@@ -26,6 +26,7 @@ import { validOrganizationState, migrateOrganizationState } from './organization
 import { validEmployeeWellbeing, migrateEmployeeWellbeing } from './employee-wellbeing.js';
 import { validManagementLegacy, migrateManagementLegacy } from './management-legacy.js';
 import { validExecutivePlanningState, migrateExecutivePlanning } from './executive-planning.js';
+import { validDepartmentAutomationState, migrateDepartmentAutomation } from './department-automation.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
 import { validAdvisorChat } from './advisor-chat.js';
@@ -194,7 +195,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validManagementLegacy(state) && validEmployeeWellbeing(state) &&
+    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validManagementLegacy(state) && validEmployeeWellbeing(state) && validDepartmentAutomationState(state) &&
     validExecutivePlanningState(state) &&
     validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) &&
     validLiveAnalyticsState(state) && validWatchState(state);
@@ -227,6 +228,7 @@ function describeInvalidGameState(state) {
     ['Organization', validOrganizationState],
     ['Employee Wellbeing', validEmployeeWellbeing],
     ['Management Legacy', validManagementLegacy],
+    ['Department Automation', validDepartmentAutomationState],
     ['Executive Planning', validExecutivePlanningState],
     ['Sales Reports', validSalesReportsState],
     ['Live Health', validLiveHealth],
@@ -548,6 +550,7 @@ function load(json) {
     migrateEmployeeWellbeing(state);
     migrateManagementLegacy(state);
     migrateExecutivePlanning(state);
+    migrateDepartmentAutomation(state);
     migrateCEOEvents(state);
     if (state.ph >= 2 && !state.gacha) {
       state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,

@@ -1,0 +1,371 @@
+// v0.18: explicit, persisted manager policies and one validated execution path.
+// This module never creates release scope, skips QA, schedules banners, or publishes games.
+import { DEPARTMENTS } from './organization-model.js';
+import { managementCoverage } from './department-managers.js';
+import { recordManagementDecision } from './management-legacy.js';
+import { currentProfile, setDepartmentWorkMode, scheduleEmployeeLeave,
+  resolveEmployeeCase } from './employee-wellbeing.js';
+import { coachEmployeeCareer } from './employee-wellbeing.js';
+import { recruitEmployee, trainEmployee } from './studio-staff.js';
+import { startReleaseQA, hasPackagedScope, releaseReadiness } from './release-planning.js';
+import { startMarketingActivity, marketingHype, marketingActivitiesStatus } from './marketing-activities.js';
+
+const AUTOMATION_MODES = Object.freeze(['manual', 'assisted', 'supervised', 'autonomous']);
+const DEPARTMENT_PERMISSIONS = Object.freeze({
+  development: ['work-recovery'],
+  qa: ['work-recovery', 'start-qa'],
+  operations: ['work-recovery'],
+  marketing: ['work-recovery', 'campaign'],
+  hr: ['work-recovery', 'burnout-case', 'leave', 'coaching', 'training', 'hiring'],
+  finance: ['work-recovery']
+});
+const MAX_REQUESTS = 90, MAX_AUDIT = 180, MAX_LIMIT = 1000000;
+const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const int = n => Number.isSafeInteger(n) && n >= 0;
+const positive = n => int(n) && n > 0;
+const weekOf = state => Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
+const clone = data => JSON.parse(JSON.stringify(data));
+const fail = error => ({ok:false,error});
+const policyDefault = () => ({mode:'manual',permissions:[],weeklyLimit:0,actionLimit:0});
+function initialDepartmentAutomation() {
+  return {version:1,
+    policies:Object.fromEntries(DEPARTMENTS.map(d => [d.id,policyDefault()])),
+    nextRequestId:1,nextAuditId:1,requests:[],audit:[],
+    spent:{week:0,departments:Object.fromEntries(DEPARTMENTS.map(d => [d.id,0]))},
+    lastAutoWeek:null};
+}
+function policyFor(state,id) {
+  return DEPARTMENT_PERMISSIONS[id] ?
+    state?.departmentAutomation?.policies?.[id] || policyDefault() : null;
+}
+function validDepartmentAutomationState(state) {
+  if (state?.departmentAutomation === undefined) return true;
+  const a=state.departmentAutomation, now=weekOf(state);
+  if (!object(a) || a.version!==1 || !object(a.policies) ||
+      Object.keys(a.policies).length!==DEPARTMENTS.length ||
+      !positive(a.nextRequestId) || !positive(a.nextAuditId) ||
+      !Array.isArray(a.requests) || a.requests.length>MAX_REQUESTS ||
+      !Array.isArray(a.audit) || a.audit.length>MAX_AUDIT ||
+      (a.lastAutoWeek!==null && (!positive(a.lastAutoWeek) || a.lastAutoWeek>now)) ||
+      !object(a.spent) || !int(a.spent.week) || a.spent.week>now ||
+      !object(a.spent.departments) ||
+      Object.keys(a.spent.departments).length!==DEPARTMENTS.length) return false;
+  for (const d of DEPARTMENTS) {
+    const p=a.policies[d.id];
+    if (!object(p) || !AUTOMATION_MODES.includes(p.mode) ||
+        !Array.isArray(p.permissions) || p.permissions.length>DEPARTMENT_PERMISSIONS[d.id].length ||
+        new Set(p.permissions).size!==p.permissions.length ||
+        !p.permissions.every(key => DEPARTMENT_PERMISSIONS[d.id].includes(key)) ||
+        !int(p.weeklyLimit) || p.weeklyLimit>MAX_LIMIT ||
+        !int(p.actionLimit) || p.actionLimit>MAX_LIMIT ||
+        !int(a.spent.departments[d.id]) || a.spent.departments[d.id]>MAX_LIMIT) return false;
+  }
+  const ids=new Set(), keys=new Set();
+  for (const r of a.requests) {
+    if (!object(r) || !positive(r.id) || r.id>=a.nextRequestId || ids.has(r.id) ||
+        !DEPARTMENT_PERMISSIONS[r.department]?.includes(r.action) ||
+        !['suggested','pending','approved','rejected','expired'].includes(r.status) ||
+        !positive(r.managerId) || !int(r.day) || r.day>(state.d || 0) ||
+        !int(r.cost) || r.cost>MAX_LIMIT ||
+        typeof r.key!=='string' || r.key.length>160 || !r.key ||
+        keys.has(r.key) || typeof r.label!=='string' || r.label.length>150 ||
+        !object(r.payload) || JSON.stringify(r.payload).length>300 ||
+        (r.finishedDay!==undefined && (!int(r.finishedDay) || r.finishedDay<r.day ||
+          r.finishedDay>(state.d || 0))) ||
+        (r.reason!==undefined && (typeof r.reason!=='string' || r.reason.length>150)))
+      return false;
+    ids.add(r.id);keys.add(r.key);
+  }
+  const auditIds=new Set();
+  for (const entry of a.audit) {
+    if (!object(entry) || !positive(entry.id) || entry.id>=a.nextAuditId ||
+        auditIds.has(entry.id) || !DEPARTMENT_PERMISSIONS[entry.department] ||
+        !['configured','executed','approved','rejected','expired'].includes(entry.outcome) ||
+        !int(entry.day) || entry.day>(state.d || 0) ||
+        !int(entry.cost) || entry.cost>MAX_LIMIT ||
+        typeof entry.key!=='string' || entry.key.length>160 ||
+        typeof entry.action!=='string' || entry.action.length>35 ||
+        (entry.requestId!==null && (!positive(entry.requestId) ||
+          entry.requestId>=a.nextRequestId))) return false;
+    auditIds.add(entry.id);
+  }
+  return true;
+}
+function migrateDepartmentAutomation(state) {
+  if (!object(state)) return state;
+  if (state.departmentAutomation === undefined)
+    state.departmentAutomation = initialDepartmentAutomation();
+  return state;
+}
+function writeAudit(state,department,action,outcome,cost,key,requestId=null) {
+  const a=state.departmentAutomation;
+  a.audit.push({id:a.nextAuditId++,day:state.d || 0,department,action,outcome,cost,key,requestId});
+  if (a.audit.length>MAX_AUDIT) a.audit.splice(0,a.audit.length-MAX_AUDIT);
+}
+function spendNow(state,id) {
+  const spent=state.departmentAutomation.spent, week=weekOf(state);
+  if (spent.week!==week) {
+    spent.week=week;
+    for (const d of DEPARTMENTS) spent.departments[d.id]=0;
+  }
+  return spent.departments[id];
+}
+function setDepartmentAutomationPolicy(state,id,settings) {
+  if (!DEPARTMENT_PERMISSIONS[id] || !object(settings) ||
+      !AUTOMATION_MODES.includes(settings.mode) || !Array.isArray(settings.permissions) ||
+      settings.permissions.length>DEPARTMENT_PERMISSIONS[id].length ||
+      new Set(settings.permissions).size!==settings.permissions.length ||
+      !settings.permissions.every(x => DEPARTMENT_PERMISSIONS[id].includes(x)) ||
+      !int(settings.weeklyLimit) || settings.weeklyLimit>MAX_LIMIT ||
+      !int(settings.actionLimit) || settings.actionLimit>MAX_LIMIT)
+    return fail('Choose a valid automation mode, permissions, and spending limits.');
+  if (!validDepartmentAutomationState(state)) return fail('Management settings need recovery.');
+  migrateDepartmentAutomation(state);
+  const old=state.departmentAutomation.policies[id], next=clone(settings);
+  if (JSON.stringify(old)===JSON.stringify(next)) return {ok:true,changed:false};
+  state.departmentAutomation.policies[id]=next;
+  writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
+  recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
+    details:{department:id,mode:next.mode,permissions:next.permissions,weeklyLimit:next.weeklyLimit,
+      actionLimit:next.actionLimit}});
+  return {ok:true,changed:true};
+}
+function actionArgsValid(action,p) {
+  if (!object(p) || Object.keys(p).length>4 ||
+      JSON.stringify(p).length>300) return false;
+  if (action==='work-recovery') return ['recovery','balanced'].includes(p.mode) &&
+    Object.keys(p).length===1;
+  if (action==='burnout-case') return positive(p.caseId) && Object.keys(p).length===1;
+  if (action==='leave') return positive(p.employeeId) &&
+    ['recovery','annual','family','sick'].includes(p.type) &&
+    positive(p.startWeek) && positive(p.weeks) && p.weeks<=4 &&
+    Object.keys(p).length===4;
+  if (['coaching','training'].includes(action)) return positive(p.employeeId) &&
+    Object.keys(p).length===1;
+  if (action==='hiring') return positive(p.candidateId) && Object.keys(p).length===1;
+  if (action==='start-qa') return positive(p.planId) && Object.keys(p).length===1;
+  if (action==='campaign') return typeof p.activityId==='string' &&
+    /^[a-z-]{3,40}$/.test(p.activityId) && Object.keys(p).length===1;
+  return false;
+}
+function applyCanonical(state,dept,action,payload) {
+  switch(action) {
+    case 'work-recovery':
+      if (state.employeeWellbeing?.workModes?.[dept]===payload.mode)
+        return fail('This work mode is already active.');
+      return setDepartmentWorkMode(state,dept,payload.mode);
+    case 'burnout-case': {
+      const item=state.employeeWellbeing?.cases?.find(c=>c.id===payload.caseId && c.status==='open');
+      if (item?.type!=='burnout') return fail('Only a documented burnout case qualifies for routine recovery.');
+      return resolveEmployeeCase(state,payload.caseId,'recovery');
+    }
+    case 'leave':
+      return scheduleEmployeeLeave(state,payload.employeeId,payload.type,
+        payload.startWeek,payload.weeks);
+    case 'coaching': return coachEmployeeCareer(state,payload.employeeId);
+    case 'training': return trainEmployee(state,payload.employeeId);
+    case 'hiring': return recruitEmployee(state,payload.candidateId);
+    case 'start-qa': {
+      const plan=(state.releasePlans||[]).find(p=>p.id===payload.planId);
+      if (state.ph!==3 || !plan || plan.status!=='draft' ||
+          plan.executive?.status!=='approved' || !hasPackagedScope(plan))
+        return fail('QA delegation requires a real package and an approved, active production brief.');
+      return startReleaseQA(state,plan.id);
+    }
+    case 'campaign': {
+      const current=state.ph===3 ?
+        (state.releasePlans||[]).find(p=>['draft','qa','ready'].includes(p.status)) : null;
+      const approval=state.ph===3 ? current?.executive : state.executivePlanning?.launch;
+      if (!approval || approval.status!=='approved')
+        return fail('Marketing delegation requires a current CEO-approved production brief.');
+      return startMarketingActivity(state,payload.activityId);
+    }
+    default:return fail('Unsupported manager action.');
+  }
+}
+function actionQuote(state,department,action,payload) {
+  if (!DEPARTMENT_PERMISSIONS[department]?.includes(action) ||
+      !actionArgsValid(action,payload)) return fail('Action is outside this department or has invalid options.');
+  try {
+    const preview=clone(state);
+    const result=applyCanonical(preview,department,action,payload);
+    if (!result?.ok) return fail(result?.error || 'This action is not available.');
+    const cost=Math.max(0,Math.round((state.cash-preview.cash)*100)/100);
+    if (!int(cost) || cost>MAX_LIMIT) return fail('Action cost is not safe for delegation.');
+    return {ok:true,cost,label:action.replaceAll('-',' ')};
+  } catch { return fail('The current game state cannot validate this proposed action.'); }
+}
+function uniqueKey(state,department,action,payload) {
+  return 'w'+weekOf(state)+':'+department+':'+action+':'+
+    Object.entries(payload).sort(([a],[b])=>a.localeCompare(b))
+      .map(([k,v])=>k+'='+String(v)).join(':');
+}
+function executeAction(state,req) {
+  const quote=actionQuote(state,req.department,req.action,req.payload);
+  if (!quote.ok) return quote;
+  if (state.departmentAutomation.spent.departments[req.department] + quote.cost > MAX_LIMIT)
+    return fail('Executive weekly spending exceeds the safe hard cap. Adjust the plan next week.');
+  // The canonical function is called once against the actual state, after a
+  // successful dry-run against a private snapshot. No duplicate finance path.
+  const result=applyCanonical(state,req.department,req.action,req.payload);
+  if (!result.ok) return fail(result.error || 'The action became unavailable.');
+  const actualCost=Math.max(0,Math.round((req.beforeCash-state.cash)*100)/100);
+  // In this synchronous pipeline, quoted and actual costs must match.
+  if (actualCost!==quote.cost)
+    return fail('Action cost changed during execution. Inspect the finance ledger.');
+  state.departmentAutomation.spent.departments[req.department]+=(quote.cost);
+  return {ok:true,cost:quote.cost,result};
+}
+function submitManagerAction(state,department,action,payload,options={}) {
+  if (!DEPARTMENT_PERMISSIONS[department]?.includes(action)) return fail('Department action is not recognized.');
+  if (!validDepartmentAutomationState(state)) return fail('Management settings need recovery.');
+  migrateDepartmentAutomation(state);
+  if (!actionArgsValid(action,payload)) return fail('The proposed action has invalid options.');
+  // Check deduplication before current availability: a completed training or
+  // campaign is no longer quotable, but replay still must remain a no-op.
+  const key=uniqueKey(state,department,action,payload);
+  const a=state.departmentAutomation, existing=a.requests.find(req=>req.key===key);
+  if (existing) return {ok:true,duplicate:true,request:existing};
+  if (a.audit.some(x=>x.key===key && ['executed','approved'].includes(x.outcome)))
+    return {ok:true,duplicate:true,completed:true};
+  const cover=managementCoverage(state,department), policy=policyFor(state,department);
+  if (!cover.available) return fail('An available manager is required; use the existing CEO manual controls instead.');
+  if (policy.mode==='manual' || !policy.permissions.includes(action))
+    return fail('Enable this manager permission before requesting delegation.');
+  const quote=actionQuote(state,department,action,payload);
+  if (!quote.ok) return quote;
+  if (!positive(a.nextRequestId+1)) return fail('No remaining management request IDs.');
+  const used=spendNow(state,department);
+  const withinCap=quote.cost<=policy.actionLimit &&
+    used+quote.cost<=policy.weeklyLimit;
+  const status=policy.mode==='assisted' ? 'suggested' :
+    policy.mode==='supervised' || !withinCap ? 'pending' : 'approved';
+  const req={id:a.nextRequestId++,key,department,action,payload:clone(payload),
+    managerId:cover.head.employee.id,day:state.d || 0,status,cost:quote.cost,
+    label:quote.label,reason:withinCap?'Within CEO-approved policy':'Exceeds spending permissions'};
+  a.requests.push(req);
+  if (a.requests.length>MAX_REQUESTS) {
+    const finished=a.requests.findIndex(x=>!['pending','suggested'].includes(x.status));
+    if (finished<0) {a.requests.pop();a.nextRequestId--;return fail('Review outstanding manager requests before creating more.');}
+    a.requests.splice(finished,1);
+  }
+  if(status==='approved'){
+    req.beforeCash=state.cash;
+    const executed=executeAction(state,req);
+    delete req.beforeCash;
+    if (!executed.ok){
+      req.status='expired';req.finishedDay=state.d || 0;req.reason=executed.error.slice(0,150);
+      writeAudit(state,department,action,'expired',0,key,req.id);
+      return executed;
+    }
+    req.finishedDay=state.d || 0;
+    writeAudit(state,department,action,'executed',executed.cost,key,req.id);
+    return {ok:true,executed:true,request:req};
+  }
+  return {ok:true,request:req,requiresApproval:status==='pending'};
+}
+function pendingManagerRequests(state) {
+  return (state?.departmentAutomation?.requests||[]).filter(req=>req.status==='pending')
+    .sort((a,b)=>a.id-b.id);
+}
+function reviewManagerRequest(state,id,decision) {
+  if (!positive(id) || !['approve','reject'].includes(decision) ||
+      !validDepartmentAutomationState(state)) return fail('Select an active manager request and decision.');
+  const a=state?.departmentAutomation, req=a?.requests.find(r=>r.id===id);
+  if (!req || !['pending','suggested'].includes(req.status))
+    return fail('This request has already been handled or is unavailable.');
+  if (decision==='reject'){
+    req.status='rejected';req.finishedDay=state.d||0;
+    writeAudit(state,req.department,req.action,'rejected',0,req.key,req.id);
+  } else {
+    spendNow(state,req.department);
+    const quote=actionQuote(state,req.department,req.action,req.payload);
+    if (!quote.ok) {
+      req.status='expired';req.reason=quote.error.slice(0,150);req.finishedDay=state.d||0;
+      writeAudit(state,req.department,req.action,'expired',0,req.key,req.id);
+      return quote;
+    }
+    req.beforeCash=state.cash;
+    const exec=executeAction(state,req);
+    delete req.beforeCash;
+    if (!exec.ok){
+      req.status='expired';req.reason=exec.error.slice(0,150);req.finishedDay=state.d||0;
+      writeAudit(state,req.department,req.action,'expired',0,req.key,req.id);
+      return exec;
+    }
+    req.status='approved';req.cost=exec.cost;req.finishedDay=state.d||0;
+    writeAudit(state,req.department,req.action,'approved',exec.cost,req.key,req.id);
+  }
+  recordManagementDecision(state,{kind:'manager-action-review',
+    summary:'CEO '+(decision==='approve'?'approved ':'rejected ')+req.department+' '+req.action,
+    details:{department:req.department,action:req.action,managerId:req.managerId,
+      requestId:req.id,decision,cost:req.status==='approved'?req.cost:0}});
+  return {ok:true,request:req};
+}
+function routineCandidate(state,dept) {
+  const actions=policyFor(state,dept.id)?.permissions||[];
+  if (dept.id==='hr') {
+    if (actions.includes('burnout-case')) {
+      const caseItem=(state.employeeWellbeing?.cases||[]).find(c=>c.status==='open' && c.type==='burnout');
+      if (caseItem) return {action:'burnout-case',payload:{caseId:caseItem.id}};
+    }
+    if (actions.includes('leave')) {
+      const employee=(state.staff?.employees||[]).find(e=>{
+        const p=currentProfile(state,e);
+        return p.fatigue>=85 && !p.leave && !e.training;
+      });
+      if (employee) return {action:'leave',payload:{employeeId:employee.id,
+        type:'recovery',startWeek:weekOf(state)+1,weeks:1}};
+    }
+    if (actions.includes('coaching')) {
+      const employee=(state.staff?.employees||[]).find(e=>{
+        const p=currentProfile(state,e);
+        return p.happiness<=45 && !e.training &&
+          (p.lastCoachingWeek==null || weekOf(state)-p.lastCoachingWeek>=8);
+      });
+      if (employee) return {action:'coaching',payload:{employeeId:employee.id}};
+    }
+  }
+  if(dept.id==='qa' && actions.includes('start-qa') && state.ph===3){
+    const plan=(state.releasePlans||[]).find(p=>p.status==='draft' &&
+      p.executive?.status==='approved' && hasPackagedScope(p) &&
+      releaseReadiness(state,p.id).contentReady &&
+      p.qa?.status==='idle');
+    if (plan) return {action:'start-qa',payload:{planId:plan.id}};
+  }
+  if(dept.id==='marketing' && actions.includes('campaign') &&
+      marketingHype(state)<35 && !marketingActivitiesStatus(state).active.length)
+    return {action:'campaign',payload:{activityId:'dev-diary'}};
+  if(actions.includes('work-recovery')){
+    const assigned=(state.staff?.employees||[]).filter(e=>
+      state.organization?.assignments?.[e.id]===dept.id);
+    const mean=assigned.length?assigned.reduce((s,e)=>s+currentProfile(state,e).fatigue,0)/assigned.length:0;
+    if(mean>=72 && ['overtime','crunch'].includes(
+      state.employeeWellbeing?.workModes?.[dept.id]))
+      return {action:'work-recovery',payload:{mode:'recovery'}};
+  }
+  return null;
+}
+function advanceDepartmentAutomationWeek(state) {
+  if (!state?.departmentAutomation || !validDepartmentAutomationState(state))
+    return {ok:false,changed:false,count:0};
+  const a=state.departmentAutomation, week=weekOf(state);
+  if (a.lastAutoWeek===week) return {ok:true,changed:false,count:0};
+  if (!DEPARTMENTS.some(d=>policyFor(state,d.id).mode!=='manual'))
+    return {ok:true,changed:false,count:0};
+  a.lastAutoWeek=week;
+  let count=0;
+  for (const dept of DEPARTMENTS) {
+    if (policyFor(state,dept.id).mode==='manual' ||
+        !managementCoverage(state,dept.id).available) continue;
+    const picked=routineCandidate(state,dept);
+    if (!picked) continue;
+    const result=submitManagerAction(state,dept.id,picked.action,picked.payload);
+    if(result.ok && !result.duplicate) count++;
+  }
+  return {ok:true,changed:true,count};
+}
+export { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, initialDepartmentAutomation,
+  migrateDepartmentAutomation, validDepartmentAutomationState, policyFor,
+  setDepartmentAutomationPolicy, actionQuote, submitManagerAction,
+  pendingManagerRequests, reviewManagerRequest, advanceDepartmentAutomationWeek };

@@ -5,6 +5,7 @@ import { departmentRoster } from './organization-model.js';
 import { managerCandidateQuote, appointManager, hireManagerCandidate,
   removeManager, trainManager, managementCoverage } from './department-managers.js';
 import { staffPayroll } from './studio-staff.js';
+import { managerAutomationScreen } from './department-automation-ui.js';
 
 const dollar = n => '$' + Math.round(n || 0).toLocaleString('en-US');
 function managerScreen() {
@@ -63,7 +64,7 @@ function managerScreen() {
           '</select></label><button type="button" class="bt" onclick="hireDepartmentHead(\'' +
           dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>Hire head</button></div>') +
         '</article>';
-    }).join('') + '</div></section>';
+    }).join('') + '</div></section>' + managerAutomationScreen(state);
 }
 function message(result,success) {
   const state=runtime.S;
