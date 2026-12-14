@@ -53,7 +53,7 @@ import { toggleFinanceBannerList } from './finance-live-report.js';
 import { marketPeriod } from './market-model.js';
 import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
-  publishReleasePlanNow, cancelReleasePlanDraft, saveReleaseBlueprint } from './release-planning-ui.js';
+  publishReleasePlanNow, cancelReleasePlanDraft, reopenReleaseCEOBrief, saveReleaseBlueprint } from './release-planning-ui.js';
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,respondCEOEvent});
@@ -68,7 +68,7 @@ Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clear
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
-  publishReleasePlanNow,cancelReleasePlanDraft,saveReleaseBlueprint});
+  publishReleasePlanNow,cancelReleasePlanDraft,reopenReleaseCEOBrief,saveReleaseBlueprint});
 Object.assign(window,{openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
 Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
   openWatchPlanner,updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
