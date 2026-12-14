@@ -1,3 +1,8 @@
+/* The HUD cash change badge must paint in front of the workspace navigation.
+   Keep dialogs above the HUD, even when the floating badge is visible. */
+#top{position:relative;z-index:9;overflow:visible}
+#md{z-index:10}
+#cash-stat{z-index:1}
 #cash-stat{position:relative;overflow:visible}
 #cash-stat .cash-feedback-stack{position:absolute;inset-inline-start:8px;top:calc(100% - 2px);z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;white-space:nowrap}
 #cash-stat .cash-feedback-item{display:flex;align-items:baseline;gap:7px;padding:5px 9px;border:1px solid currentColor;border-radius:9px;background:#17152eed;box-shadow:0 3px 12px #0003;font-size:13px;line-height:1.2;animation:cash-feedback-float 1.8s ease-out both;will-change:transform,opacity}
