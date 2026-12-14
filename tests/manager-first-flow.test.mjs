@@ -76,7 +76,8 @@ test('using one proposal changes the target exactly once, clears pending count a
   const html=executiveWorkspace(state);
   assert.match(html,/data-proposal-decision="accepted"/);
   assert.match(html,/Adopted/);
-  assert.doesNotMatch(html,/data-manager-proposal="development:features"[\s\S]*?Use proposal/);
+  assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
+    'adopted recommendation no longer offers Use proposal');
   assert.equal(state.cash,cash,'reviewing a draft does not spend company cash');
   assert.equal(validExecutivePlanningState(state),true);
   assert.equal(load(JSON.stringify(state)),true,'manager proposal survives existing IndexedDB JSON migration');
@@ -144,7 +145,8 @@ test('CEO Brief Use proposal callback does not ratchet or add duplicate history'
     'a resolved proposal cannot be silently rejected again');
   const html=executiveWorkspace(state);
   assert.match(html,/data-proposal-decision="accepted"/);
-  assert.doesNotMatch(html,/data-manager-proposal="development:features"[\s\S]*?Use proposal/);
+  assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
+    'adopted recommendation no longer offers Use proposal');
 });
 
 test('zero-manager founder workflow still has editable directives and normal CEO approval',t=>{
