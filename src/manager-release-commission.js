@@ -117,8 +117,18 @@ function commissionOnCopy(state,plan) {
   for(const [key,department] of Object.entries(OWNERS)){
     const target=targets[key]||0;
     if (!target || !delegated(state,department))continue;
-    counts[key]=0;
-    for(let i=0;i<target;i++){
+    const assigned=(plan.contentKeys||[]).filter(contentKey=>{
+      const update=state.updates.find(row=>'u:'+row.id===contentKey);
+      const item=state.items.find(row=>'r:'+row.id===contentKey);
+      if(key==='features')return update?.type==='feature';
+      if(key==='patches')return update?.type==='patch';
+      if(key==='events')return update?.type==='event';
+      if(key==='characters')return item?.t?.endsWith('c')===true;
+      if(key==='weapons')return item?.t?.endsWith('w')===true;
+      return key==='improvements' && contentKey.startsWith('improvement:');
+    }).length;
+    counts[key]=assigned;
+    for(let i=assigned;i<target;i++){
       let created=null;
       const budget=maxSpend-spent;
       if (key==='features') {
@@ -178,6 +188,7 @@ function commissionApprovedScope(state,plan){
   for(const [key,value] of Object.entries(applied)){
     if(key!=='executive')plan[key]=value;
   }
+  plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:result.spent};
   return result;
 }
 export { OWNERS, delegated, commissionApprovedScope };
