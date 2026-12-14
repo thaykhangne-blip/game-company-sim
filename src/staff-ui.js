@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { departmentRoster } from './organization-model.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
   facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
@@ -182,6 +183,13 @@ function staffScreen() {
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
     staffOverview(state, summary) + roleCards(summary) +
+    '<section class="c workspace-panel"><div class="workspace-header"><h3>Department assignments</h3></div>' +
+    '<div class="workspace-grid">' + departmentRoster(state).map(department =>
+      '<article class="config-frame"><h4>' + esc(department.name) + '</h4><p>' +
+      department.employees.length + ' employees · CEO-managed</p>' +
+      (department.employees.length ? '<p class="mu">' +
+        esc(department.employees.map(employee => employee.name).join(', ')) + '</p>' : '') +
+      '</article>').join('') + '</div></section>' +
     '<section class="workspace-panel staff-employees-section"><div class="workspace-header">' +
     '<div><h3>Your employees ' + '' + '</h3></div>' +
     '<span class="research-status">' + summary.employees.length + ' staff</span></div>' +

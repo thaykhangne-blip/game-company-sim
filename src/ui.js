@@ -1,5 +1,7 @@
 import { developmentCost, developmentYear } from './development-costs.js';
 import { developmentCommand } from './studio-command-ui.js';
+import { departmentNavigationBar } from './department-navigation.js';
+import { ceoOfficeScreen } from './ceo-office-ui.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
@@ -835,6 +837,7 @@ function developmentScreen() {
   return '<header class="workspace-header"><div><h2>Launch-a-Game</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
+ceo:ceoOfficeScreen,
 dev:developmentScreen,
 live:liveScreen,
 research:researchScreen,
@@ -1019,31 +1022,9 @@ function R() {
     launchAttention.overview, launchAttention.qa, launchAttention.events
   ].filter(Boolean).join(' · ');
   const liveTitle = liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '');
-  const rndActive = ['dev', 'live', 'research'].includes(runtime.tab);
-  const rndEntry = (key, label, alert = 0, title = '') =>
-    '<button type="button" class="rnd-nav-item' + (runtime.tab === key ? ' is-active' : '') +
-    '" onclick="selectTab(\'' + key + '\')" ' +
-    (runtime.tab === key ? 'aria-current="page" ' : '') +
-    (title ? 'title="' + esc(title) + '" ' : '') + '>' +
-    label + pendingMark(alert) + '</button>';
-  navigation.innerHTML = Object.keys(TABS).map(key => {
-    if (key === 'rnd') return '<details class="rnd-nav-dropdown' + (rndActive ? ' is-current' : '') +
-      '" data-rnd-nav><summary class="bt rnd-nav-toggle' +
-      (rndActive ? ' on' : '') + '" aria-label="R&D Lab, expand workspaces">' +
-      TABS.rnd + (rndActive ? '<span class="rnd-nav-current">· ' +
-        (runtime.tab === 'dev' ? 'Launch-a-Game' : runtime.tab === 'live' ? 'Live Operations' : 'Research') +
-        '</span>' : '') + pendingMark(devAlert || liveAlert) +
-      '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
-      '<div class="rnd-nav-list" role="group" aria-label="R&D Lab workspaces">' +
-      rndEntry('dev','🚀 Launch-a-Game',devAlert,devTitle ? 'Launch-a-Game: ' + devTitle : '') +
-      rndEntry('live','🎮 Live Operations',liveAlert,liveTitle ? 'Live Operations: ' + liveTitle : '') +
-      rndEntry('research','🔬 Research') + '</div></details>';
-    const alert = key === 'social' ? watchAttention : 0;
-    return '<button class="bt ' + (runtime.tab === key ? 'on' : '') + '" ' +
-      (runtime.tab === key ? 'aria-current="page" ' : '') +
-      'onclick="selectTab(\'' + key + '\')">' + TABS[key] +
-      pendingMark(alert) + '</button>';
-  }).join('');
+  navigation.innerHTML = departmentNavigationBar(runtime.S, {
+    devAlert, liveAlert, watchAttention, devTitle, liveTitle
+  });
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if (socialScroll) {
     if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;

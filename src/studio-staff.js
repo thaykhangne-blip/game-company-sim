@@ -1,4 +1,5 @@
 import { recordFinance } from './finance-model.js';
+import { migrateOrganizationState } from './organization-model.js';
 
 const STAFF_ROLES = [
   { id: 'des', name: 'Designer', production: true, description: 'Develops gameplay, stories and roster concepts.' },
@@ -120,6 +121,7 @@ function prepared(state) {
 function install(state, preparation) {
   if (preparation.migrated) state.staff = preparation.staff;
   syncCounts(state);
+  migrateOrganizationState(state);
 }
 
 function viewStaff(state) {

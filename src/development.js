@@ -10,6 +10,7 @@ import { weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { rescheduleLaunchBanners, launchStandardBannerStatus } from './banners.js';
 import { researchProductionQuote } from './research-progression.js';
 import { canCommissionForRelease } from './release-planning.js';
+import { recordManagementDecision } from './management-legacy.js';
 import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
 import { rosterComposition } from './quality.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -48,7 +49,10 @@ function hire(role, change) {
 }
 function beginProd(){const cost=planCost();if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<cost)return;runtime.S.cash-=cost;recordFinance(runtime.S,-cost,'expense','Game development','Initial game production investment');
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
- runtime.S.ph=1;news('🚧 Production started. Your team is building the game.');R();hud()}
+ runtime.S.ph=1;recordManagementDecision(runtime.S, { kind: 'launch-production',
+   summary: 'Approved production of ' + runtime.S.g.n,
+   details: { investment: cost, aspects: ASP.map(a => a[0] + ':' + (runtime.S.inv[a[0]] || 0)) } });
+ news('🚧 Production started. Your team is building the game.');R();hud()}
 function toPost(){if(runtime.S.ph!==1||!prodDone()||!launchRosterReady())return false;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: new commissions are locked. Finish QA and schedule launch banners and prepared events.');R();hud();return true;}
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Number.isSafeInteger(w)||!(w>wk()))return;rescheduleLaunchBanners(runtime.S,runtime.S.lw,w);runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}

@@ -8,6 +8,7 @@ import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js'
 import { videoForPlan } from './watch-model.js';
 import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
+import { recordManagementDecision } from './management-legacy.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
 import { releaseMarketingStatus } from './marketing-activities.js';
@@ -546,6 +547,10 @@ function saveReleasePlan(state, input, editId) {
   delete saved.autoPublishError;
   if (!plan || changedScope) resetQA(state, saved);
   if (!plan) state.releasePlans.push(saved);
+  if (changedScope && keys.length + requestedBugs.length > 0)
+    recordManagementDecision(state, { kind: 'release-scope', planId: saved.id,
+      summary: 'Selected production scope for ' + saved.name,
+      details: { contentKeys: [...keys], bugFixIds: requestedBugs.map(String), targetWeek: saved.targetWeek || 0 } });
   for (const banner of banners) banner.releasePlanId = saved.id;
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
   if (state.jobs[qaKey(saved.id)]) state.jobs[qaKey(saved.id)].lb = 'Release QA: ' + saved.name;
@@ -575,6 +580,9 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   }
   // Major-version requirements are checked from the release package. Players
   // can commission content directly rather than committing preset quantities.
+  if (result.ok) recordManagementDecision(state, { kind: 'update-created', planId: result.plan.id,
+    summary: 'Created update ' + result.plan.name,
+    details: { updateKind, versionBump, targetWeek: targetWeek || 0 } });
   if (result.ok && targetWeek !== null) {
     result.plan.createdWeek = weekOf(state);
     result.plan.minimumReleaseWeek = minimumUpdateWeek(state);
@@ -610,6 +618,10 @@ function confirmMajorCheckpointPlan(state,id) {
     return fail('Complete checkpoint planning before commissioning production.');
   plan.majorCheckpointPlan.confirmed=true;
   plan.majorCheckpointPlan.confirmedDay=dayOf(state);
+  recordManagementDecision(state, { kind: 'major-checkpoints', planId: plan.id,
+    summary: 'Confirmed major update requirements for ' + plan.name,
+    details: { targets: Object.entries(plan.majorCheckpointPlan.targets)
+      .map(([key, value]) => key + ':' + value) } });
   return {ok:true,plan};
 }
 
@@ -820,6 +832,10 @@ function publishReleasePlan(state, id, options = {}) {
   if (Array.isArray(state.ui?.bugFixCandidates))
     state.ui.bugFixCandidates = state.ui.bugFixCandidates.filter(id => !fixedIssueIds.includes(id));
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
+  recordManagementDecision(state, { kind: 'release-outcome', planId: plan.id,
+    summary: 'Published ' + plan.name,
+    details: { releaseId: release.id, publishedWeek: plan.publishedWeek,
+      satisfactionGain: plan.satisfactionGain || 0 } });
   return { ok: true, plan, release };
 }
 
