@@ -59,7 +59,7 @@ function watchPlanner(state,plan){
         '<span class="watch-highlight-option-name">'+esc(entry.name)+'</span>'+
         '</label>').join('')+'</div>'+
       '<p class="watch-highlight-no-results" id="watch-highlight-empty" hidden>No matching additions.</p>'+
-      '</div><div class="watch-highlight-tools"><small>Only featured items receive dedicated scenes.</small>'+
+      '</div><div class="watch-highlight-tools">'+
       '<button type="button" class="watch-clear-highlights" onclick="clearWatchHighlights()">Clear selection</button></div>':
       '<p class="watch-note">No packaged content yet. Add content to your release package to select highlights.</p>')+
     '</section><div class="watch-planner-foot">'+
@@ -195,7 +195,7 @@ function watchRail(view,attention){
     ' onclick="openWatchPlanner(\'showcase\')">'+
     '<span class="watch-nav-symbol">＋</span><span class="watch-nav-label">Create showcase</span></button>'+
     '</div></details><div class="watch-rail-divider"></div>'+
-    '<p class="watch-menu-foot">Simulated video platform</p></aside>';
+    '</aside>';
 }
 function watchTopbar(state){
   const query=String(watchUi(state).watchSearch||'').slice(0,70);
@@ -245,8 +245,8 @@ function watchGrid(state,view){
       list.slice(0,36).map(video=>watchVideoCard(state,video)).join('')+'</div>':
       '<div class="watch-empty"><span>▣</span><h3>No videos here yet</h3><p>'+
       (watchUi(state).watchSearch?'Try another search term.':
-        view==='upcoming'?'Upcoming premieres appear here when you schedule them.':
-          'Schedule a livestream or showcase in Creator Studio to start your video library.')+
+        view==='upcoming'?'No premieres scheduled.':
+          'Create your first livestream or showcase.')+
       '</p><button type="button" class="watch-primary" onclick="watchNavigate(\'studio\')">Open Creator Studio</button></div>')+
     '</section>';
 }
@@ -265,11 +265,11 @@ function watchChannel(state,view){
   const name=state.studio?.name||state.g?.n||'Studio';
   return '<div class="watch-channel-page"><div class="watch-channel-banner">'+
     '<span>✦</span><strong>'+esc(state.g?.n||'Your game')+'</strong>'+
-    '<small>OFFICIAL DEVELOPER CHANNEL</small></div>'+
+    '</div>'+
     '<div class="watch-channel-profile"><span class="watch-channel-logo">'+esc(state.g?.logo||'✦')+'</span>'+
     '<div><h1>'+esc(name)+'</h1><p>@'+esc(name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,22)||'studio')+
     ' · '+all.length+' videos · '+n(views)+' views</p>'+
-    '<small>Official developer premieres, trailers and character showcases.</small></div>'+
+    '</div>'+
     '<button type="button" class="watch-primary" onclick="watchNavigate(\'studio\')">Manage videos</button></div>'+
     '<nav class="watch-channel-tabs" aria-label="Channel content">'+
     [['channel','Home'],['videos','Videos'],['live','Live'],['upcoming','Upcoming']].map(([id,label])=>
@@ -300,7 +300,7 @@ function watchStudio(state,plan){
     (watchPlanner(state,plan)||(scheduled?'<div class="watch-studio-scheduled"><b>Premiere scheduled</b><p class="watch-note">'+
       esc(scheduled.title)+' · '+esc(fmtDay(scheduled.day))+'</p>'+
       '<button type="button" class="watch-secondary" onclick="selectWatchVideo('+scheduled.id+')">View premiere</button></div>':
-      '<p class="watch-note">To schedule a developer program, enable Livestream in the current release package first.</p>'))+
+      '<p class="watch-note">Enable Livestream in Edit package first.</p>'))+
     '</div></details>'+
     '<details class="watch-studio-accordion"'+(watchUi(state).watchStudioPanel==='showcase'?' open':'')+'>'+
     '<summary><span>✦</span><div><b>Character & weapon showcase</b></div><svg class="watch-accordion-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>'+
@@ -311,7 +311,7 @@ function watchStudio(state,plan){
     list.length+' uploads</span></div>'+
     (list.length?'<div class="watch-studio-library">'+
       list.slice(0,30).map(v=>watchVideoCard(state,v,false,'list')).join('')+'</div>':
-      '<p class="watch-note">No uploads yet. Schedule your first video in the panels above.</p>')+
+      '<p class="watch-note">No uploads yet.</p>')+
     '</section></div>';
 }
 function watchPlayerPage(state,video){

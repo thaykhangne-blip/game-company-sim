@@ -166,15 +166,15 @@ function studioComposer(state) {
     '<div class="x-compose-top"><div class="x-compose-studio-mark">'+
       avatar({avatar:state.g?.logo||'🎮',color:state.g?.col||'#657b9a'})+'</div>'+
     '<div><strong>Post as '+esc(state.g?.n||'Your studio')+'</strong>'+
-      '<small>Choose a campaign · caption generated automatically</small></div></div>'+
+      '</div></div>'+
     '<div class="x-studio-post-types" role="group" aria-label="Choose studio post type">'+
       STUDIO_POST_TYPES.map(type=>'<button type="button" data-studio-post-type="'+type.id+'"'+
         ' class="'+(type.id===selected?'active':'')+'" aria-pressed="'+(type.id===selected)+'"'+
         ' onclick="setStudioPostType(\''+type.id+'\')">'+esc(type.label)+'</button>').join('')+
       '</div>'+
-    '<div class="x-studio-post-preview"><small>Generated post preview</small><p>'+safePostText(suggested)+
+    '<div class="x-studio-post-preview"><small>Preview</small><p>'+safePostText(suggested)+
       '</p></div><div class="x-compose-bottom"><div><b>'+details+'</b>'+
-      '<small>Hype fades between posts. Cooldown: 3 game days.</small>' +
+      '<small>3-day posting cooldown.</small>' +
       (status.postFatigue >= .15 ?
         '<small>Frequent announcements get less attention. Space them out.</small>' : '') +
       '</div>'+
@@ -212,7 +212,7 @@ function socialTimeline(state) {
       '</strong><small>@official</small></div></div></aside>' +
     '<main class="x-main x-announcement-main">' +
     '<div class="x-timeline-head"><h3>Community feed</h3>' +
-      '<small>Studio Announcements · Player discussions · Polls · Live</small></div>' +
+      '<small></small></div>' +
     studioComposer(state) +
     '<div class="x-topic-filters x-type-filters" role="group" aria-label="Filter posts by type">' +
       POST_TYPES.map(([id,label]) =>

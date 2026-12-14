@@ -39,7 +39,8 @@ function launchMarketingScreen() {
           ' · Audience: ' + (quote.genreMatch ? 'matching audience' : 'general audience') + '.</p>') +
         '<button type="button" class="bt' + (affordable ? ' on' : '') + '" onclick="selectMarketingCampaign(\'' + campaign.id + '\')"' +
         (affordable ? '' : ' disabled') + '>Commit ' + esc(campaign.name.toLowerCase()) + ' · ' + $f(quote.cost) + '</button></article>';
-    }).join('') + '</div><p class="mu">' + esc(quoteMarketingCampaign(state, 'community').formula) + '</p></section>';
+    }).join('') + '</div><details class="config-frame"><summary>How reach is calculated</summary><p class="mu">' +
+      esc(quoteMarketingCampaign(state, 'community').formula) + '</p></details></section>';
 }
 
 function selectMarketingCampaign(id) {

@@ -2,9 +2,8 @@ import { runtime } from './state.js';
 import { $f, esc } from './utils.js';
 import { R, hud } from './ui.js';
 import { MARKETING_ACTIVITIES, MARKETING_TYPES, marketingActivitiesStatus,
-  quoteMarketingActivity, startMarketingActivity, releaseMarketingStatus } from './marketing-activities.js';
+  quoteMarketingActivity, startMarketingActivity } from './marketing-activities.js';
 
-const phaseName = ['Pre-production', 'Production', 'Post-production', 'Live'];
 const weekOf = day => Math.floor(day / 7) + 1;
 
 function marketingActivityScreen(state = runtime.S) {
@@ -12,18 +11,11 @@ function marketingActivityScreen(state = runtime.S) {
   const summary = marketingActivitiesStatus(state);
   const plan = state.ph === 3 ? (state.releasePlans || []).find(plan =>
     ['draft','qa','ready'].includes(plan?.status)) : null;
-  const releaseMarketing = releaseMarketingStatus(state, plan);
   const selected = MARKETING_TYPES.some(type => type.id === state.ui?.marketingType) ?
     state.ui.marketingType : 'all';
   const campaignRows = MARKETING_ACTIVITIES.filter(activity =>
     activity.phases.includes(state.ph) && (selected === 'all' || activity.type === selected));
-  return (plan ?
-    '<section class="c marketing-release-requirement" data-release-marketing-plan="' + plan.id +
-    '"><div class="workspace-header"><div><h3>Release marketing · ' + esc(plan.name) +
-    '</h3></div><span class="' +
-    'mu' + '">' + esc(releaseMarketing.status) +
-    '</span></div></section>' : '') +
-    '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
+  return     '<section class="c marketing-hype-panel" data-marketing-hype="true">' +
     '<div class="workspace-header"><div><h3>Public hype</h3>' +
     '</div>' +
     '<span class="marketing-hype-score">' + summary.score.toFixed(0) + '<small>/100</small></span></div>' +
@@ -33,7 +25,7 @@ function marketingActivityScreen(state = runtime.S) {
     ' active campaign' + (summary.active.length === 1 ? '' : 's') + ' · ' +
     summary.freeSlots + ' open slot' + (summary.freeSlots === 1 ? '' : 's') + '</span>' +
     '<span>Ad fatigue: ' + Math.round(summary.fatigue * 100) + '%</span>' +
-    '<span>Hype boosts launch interest, live player growth and spending.</span></div>' +
+    '</div>' +
     (summary.fatigue >= .14 ? '<p class="mu">Repeated ads have less impact. Space out campaigns.</p>' : '') +
     (summary.expectations.risk >= .15 ?
       '<p class="bad">Players expect more from your game. Improve satisfaction before another big campaign.</p>' : '') +
@@ -53,9 +45,9 @@ function marketingActivityScreen(state = runtime.S) {
       }).join('') + '</div>' : '<p class="mu">No active campaign.</p>') +
     (state.ui?.marketingActivityMessage ? '<p class="' + (state.ui.marketingActivityError ? 'bad' : 'ok') +
       '" role="status">' + esc(state.ui.marketingActivityMessage) + '</p>' : '') + '</section>' +
-    '<section class="c marketing-activity-section"><div class="workspace-header"><div><h3>Marketing activities</h3>' +
-    '<p class="mu">Available during ' + esc(phaseName[state.ph]) +
-    ' · builds hype over time.</p></div></div>' +
+    '<section class="c marketing-activity-section"' + (plan ? ' data-release-marketing-plan="' + plan.id + '"' : '') +
+    '><div class="workspace-header"><div><h3>Campaigns' + (plan ? ' · ' + esc(plan.name) : '') +
+    '</h3></div></div>' +
     '<div class="marketing-type-filters" role="group" aria-label="Marketing types">' +
     MARKETING_TYPES.map(type => '<button type="button" class="bt' +
       (selected === type.id ? ' on' : '') + '" onclick="chooseMarketingType(\'' +
