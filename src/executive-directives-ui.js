@@ -62,7 +62,7 @@ function executiveReportView(report, { compact = false } = {}) {
     '<p><b>Staffing:</b> ' + report.workforce.staff + ' employees · Average happiness ' +
     report.workforce.happiness + '/100 · Fatigue ' + report.workforce.fatigue +
     '/100 · Weekly payroll and benefits ' + money(report.workforce.weeklyPayroll) + '</p>' +
-    '<div class="workspace-grid executive-manager-grid">' +
+    (compact ? '<p class="mu">Department ownership and manager recommendations are available in the project CEO Brief.</p>' : '<div class="workspace-grid executive-manager-grid">' +
     (report.management?.sections || []).map(section => {
       const owned = Object.values(section.targets || {});
       return '<article class="config-frame"><div class="workspace-header"><h4>' +
@@ -73,9 +73,10 @@ function executiveReportView(report, { compact = false } = {}) {
           section.capabilities.leadership + '/5 · Management ' +
           section.capabilities.management + '/5 · Domain expertise ' +
           section.capabilities.expertise + '/5</p>' : '') +
-        owned.map(item => '<div class="manager-target-review"><b>' + esc(item.key) +
+        '<p class="mu">Available staff ' + section.workforce.available + '/' + section.workforce.assigned + '</p>' +
+        owned.map(item => '<div class="manager-target-review">'<b>' + esc(item.key) +
           ': ' + item.current + '</b><small>' + esc(item.confidence) +
-          ' confidence · ' + esc(item.explanation) + '</small>' +
+          ' confidence · ' + esc(item.source) + ' · ' + esc(item.explanation) + '</small>' +
           (section.owner === 'manager' && report.approvals.status !== 'approved' ?
             '<div class="workspace-actions">' +
             '<button type="button" class="bt" onclick="respondManagerAdvice(' +
@@ -84,13 +85,13 @@ function executiveReportView(report, { compact = false } = {}) {
             (item.alternative != null && item.alternative !== item.current ?
               '<button type="button" class="bt" onclick="applyManagerAlternative(' +
               (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
-              item.key + '\')">Consider historical ' + item.alternative +
+              item.key + '\')">Consider proposal ' + item.alternative +
               '</button>' : '') +
             '<button type="button" class="bt" onclick="respondManagerAdvice(' +
             (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
             item.key + '\',\'reject\')">Reject</button></div>' : '') +
           '</div>').join('') + '</article>';
-    }).join('') + '</div>' +
+    }).join('') + '</div>') +
     (content.length ? '<details class="config-frame" data-detail-key="executive:scope"><summary>Current production decisions (' +
       content.length + ')</summary><ul>' + content.slice(0, cap).map(item =>
         '<li>' + esc(item.name || item.key) + (item.level !== undefined ?
@@ -226,14 +227,14 @@ function applyManagerAlternative(id, department, key) {
   const suggestion=managerPlanningAdvice(state,auth.directives,plan).sections
     .find(section => section.id === department)?.targets?.[key];
   if (suggestion?.alternative == null)
-    return status({ok:false,error:'No historical alternative is currently available.'},'');
+    return status({ok:false,error:'No alternative scope proposal is currently available.'},'');
   const proposal={...auth.directives,targets:{...auth.directives.targets,
     [key]:suggestion.alternative}};
   const update=saveExecutiveDirectives(state,proposal,id);
   if (!update.ok) return status(update,'');
   const feedback=managerTargetFeedback(state,id,department,key,'accept',suggestion.alternative);
   return status(feedback,feedback.ok ?
-    'CEO adopted the historical scope alternative. Review and reapprove the amended production brief.' : '');
+    'CEO adopted the manager scope proposal. Review and reapprove the amended production brief.' : '');
 }
 function openLaunchExecutiveReview() {
   const state = runtime.S;
