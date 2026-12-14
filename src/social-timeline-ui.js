@@ -212,7 +212,7 @@ function socialTimeline(state) {
       '</strong><small>@official</small></div></div></aside>' +
     '<main class="x-main x-announcement-main">' +
     '<div class="x-timeline-head"><h3>Community feed</h3>' +
-      '<small></small></div>' +
+      '</div>' +
     studioComposer(state) +
     '<div class="x-topic-filters x-type-filters" role="group" aria-label="Filter posts by type">' +
       POST_TYPES.map(([id,label]) =>
