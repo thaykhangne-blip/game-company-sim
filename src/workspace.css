@@ -1626,3 +1626,19 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
   .department-observations{grid-template-columns:1fr}
   .ceo-company-overview .workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* One manager-authored proposal, with a compact, optional inline revision form. */
+.ceo-manager-proposers{margin:4px 0 12px;font-size:12px}
+.ceo-manager-primary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.ceo-manager-primary-grid>.ceo-brief-fact,.ceo-manager-parameter{display:grid;gap:7px;border:1px solid var(--pn2);border-radius:10px;padding:12px;min-width:0}
+.ceo-manager-primary-grid strong{font-size:15px;overflow-wrap:anywhere}
+.ceo-manager-target-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ceo-manager-parameter strong{font-size:20px}
+.ceo-manager-current-notes{margin-top:13px}
+.ceo-manager-revision{margin-top:18px;border-color:color-mix(in srgb,var(--brand) 35%,var(--pn2))}
+.ceo-manager-revision>summary{font-weight:750}
+.ceo-manager-edit-fields{padding-top:3px}
+.ceo-manager-edit-notes{display:grid;gap:8px;margin-top:14px}
+.ceo-manager-edit-notes textarea{width:100%;max-width:100%}
+@media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.ceo-manager-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
