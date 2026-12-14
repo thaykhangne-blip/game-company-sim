@@ -142,7 +142,7 @@ function planningParameterEditor(state,plan) {
     '" step="1" value="'+directives.targets[key]+'"></label>').join('');
   return '<details class="ceo-brief-expand release-blueprint-edit" '+
     'data-detail-key="release:planning-parameters"><summary>Edit planning parameters</summary>'+
-    '<p class="mu">Adjust the authorized scope here. Remaining assignments are tracked in CEO Brief.</p>'+
+    
     '<div class="release-blueprint-editor" data-release-blueprint-editor="'+plan.id+'">'+
     '<div class="ceo-brief-core-fields">'+
     select('strategy','Strategy',STRATEGIES,directives.strategy)+
@@ -226,19 +226,11 @@ function planCard(plan) {
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Update #' + plan.id +
     ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
-    (executive ? '<section class="config-frame" data-release-executive="' + plan.id + '">' +
-      '<div class="workspace-header"><b>Executive production approval</b>' +
-      '<span class="' + (needsApproval ? 'bad' : 'ok') + '">' +
-      (needsApproval ? 'CEO decision required' : 'Approved') + '</span></div>' +
-      '<button type="button" class="bt ' + (needsApproval ? 'on' : '') + '" ' +
-      'onclick="selectLiveTab(\'brief\')">' +
-      (needsApproval ? 'Review & approve plan' : 'Review approved directives') +
-      '</button>' +
-      (needsApproval ? '<p class="mu">Complete the CEO production brief before commissioning. ' +
-        'After scope amendments, approve the revised report to resume time.</p>' : '') +
-      planningParameterEditor(state,plan) +
-      '</section>' : '') +
-
+    (executive && needsApproval ?
+      '<section class="config-frame" data-release-executive="' + plan.id + '">' +
+      '<div class="workspace-header"><b>CEO approval required</b></div>' +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'brief\')">Open CEO Brief</button>' +
+      '</section>' : executive ? planningParameterEditor(state,plan) : '') +
     '<div class="release-plan-meta"><span>' + packageContent.filter(item => item.ready).length + ' / ' + packageContent.length + ' ready</span><span>' +
     work(readiness.remaining) + ' work points left</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
@@ -253,22 +245,23 @@ function planCard(plan) {
       '<small>Recommended: ' + polish.recommendedWeeks + ' weeks · ' +
       (polish.satisfaction >= 0 ? '+' : '') + polish.satisfaction.toFixed(2) + ' satisfaction · ' +
       (polish.salesMultiplier >= 1 ? '+' : '') + Math.round((polish.salesMultiplier - 1) * 100) + '% sales</small>' +
-      (polish.initialScore !== null ? '<small>At creation: ' + polish.initialScore +
+      '<details class="release-polish-breakdown"><summary>Polish details</summary>' +
+      (polish.initialScore !== null ? '<small>Initial: ' + polish.initialScore +
         '/100' + (polish.score < polish.initialScore ? ' · down ' +
           (polish.initialScore - polish.score) + ' points' : '') + '</small>' : '') +
-      '<small>QA team bonus: +' + (polish.qaBonus || 0) +
-        ' Polish · Recruit and train Testers in HR to improve release quality.</small>' +
+      '<small>QA bonus: +' + (polish.qaBonus || 0) + ' Polish</small>' +
       '<small data-polish-research-bonus="' + polish.researchBonus +
         '">Research bonus: +' + polish.researchBonus + ' Polish · Level ' +
         polish.researchLevel + '/4</small>' +
+      '</details>' +
     '</div>' + packagePolishNotice(polish) + polishBudgetNotice(polish) + deadlinePolishNotice(polish) +
     bars(readiness.prog, readiness.need, 'release-plan:' + plan.id + ':content') +
     (plan.notes ? '<p class="release-plan-notes">' + esc(plan.notes) + '</p>' : '') +
     '<div class="release-plan-content-list" aria-label="Release production by category">' +
     productionGroups(packageContent,plan.id) +
     '</div>' +
-    (missing.length ? '<p class="bad">Unavailable content: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
-      '. Choose other content.</p>' : '') +
+    (missing.length ? '<p class="bad">Unavailable: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
+      '</p>' : '') +
     (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
       '.</p>' : '') +
     '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
@@ -281,7 +274,7 @@ function planCard(plan) {
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
-      '<h4>Release setup ' + '' + ' <span class="ok">· QA passed</span></h4>' +
+      '<h4>Release setup</h4>' +
       (plan.updateKind === 'hotfix' ? '<p class="mu">No banner required.</p>' :
       '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
       '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
@@ -297,7 +290,7 @@ function planCard(plan) {
         readiness.eventSchedule.scheduled + ' / ' + readiness.eventSchedule.count + ' scheduled</span></div>' +
         '' +
         '<button type="button" class="bt ' + (readiness.eventsReady ? '' : 'on') +
-        '" onclick="selectLiveTab(\'events\')">Open Events calendar</button></section>' : '') +
+        '" onclick="selectLiveTab(\'events\')">Events calendar</button></section>' : '') +
       '<div class="release-plan-actions">' +
       // New updates already chose their release date at creation.
       // Keep the scheduling control only for legacy, undated plans.
@@ -343,7 +336,7 @@ function releasePlannerScreen() {
       '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
     (state.ui?.releasePlanMessage ?
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
-    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p class="mu">Create an update from CEO Office to open its own project workspace.</p><button class="bt on" onclick="selectTab(\'ceo\')">Go to CEO Office</button></div>') +
+    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p class="mu">Create an update from CEO Office.</p><button class="bt on" onclick="selectTab(\'ceo\')">Go to CEO Office</button></div>') +
     (published.length ? '<div class="release-history-shortcut">' +
       '<span class="mu">' + published.length + ' previously published version' +
       (published.length === 1 ? '' : 's') + ' · full notes and ratings live in the App Store</span>' +
