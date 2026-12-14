@@ -33,7 +33,7 @@ function socialScreen(embedded=false) {
 // Update the visible Social panel every simulated day without navigating away.
 // Preserve scroll positions when the feed receives new posts.
 function refreshSocialTimeline(state = runtime.S) {
-  if (!state || runtime.tab !== 'social' || state.ui?.socialTab !== 'media') return false;
+  if (!state || !((runtime.tab === 'social') || (runtime.tab === 'department' && state.ui?.departmentId === 'social-community')) || state.ui?.socialTab !== 'media') return false;
   const panel = document.querySelector?.('#social-panel');
   if (!panel) return false;
   const main = document.querySelector?.('#main');
