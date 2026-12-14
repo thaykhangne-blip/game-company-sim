@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Manager-first CEO Brief workflow and stable proposals
+
+- Available managers now submit department-owned content scope proposals as soon as a new update is created, before any CEO directive input is required. CEO Brief shows the submitted proposal first, with optional CEO strategy/budget/content overrides and the existing final authorization. Founder-run departments retain the manual planning path.
+- Proposals are snapshotted once per planning cycle, with baseline/recommended numbers and immutable manager provenance. **Use proposal** and **Keep current** each resolve a target once: repeated clicks, rerenders and save/reloads cannot keep suggesting another +1. Old saves may explicitly request a snapshot instead of receiving fabricated manager decisions.
+- Proposal outcomes inform later updates through the existing Management Legacy; no new content, cash, hiring, production, QA, calendar or publication effects occur until their normal authorized actions.
+
 ## CEO Brief attention and approval emphasis
 
 - Add the existing red **!** notification to CEO Brief while a launch/update plan awaits CEO approval or an approved update requires reapproval after a scope change. Use the canonical executive approval gate, not UI selection; remove the marker immediately after valid authorization, and do not flag legacy/published plans.
