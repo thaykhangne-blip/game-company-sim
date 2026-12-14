@@ -1,25 +1,278 @@
-// Shared, read-only report contract. Full approval and execution ship in v0.16.
-// This module must never commission work, mutate state or create expenses.
+// A single CEO-owned planning contract for founder studios and future managers.
+// Drafts and reports are pure previews. Only explicit authorization records
+// decisions; it cannot commission work, spend cash, or schedule releases.
+import { ASP, INV } from './config.js';
+import { developmentCost } from './development-costs.js';
+import { staffPayroll } from './studio-staff.js';
+import { weeklyBenefitsCost } from './hr-careers.js';
+import { recordManagementDecision } from './management-legacy.js';
+import { gameConceptStatus } from './game-concept.js';
+
+const STRATEGIES = Object.freeze({
+  balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
+  roster: 'Characters & weapons', audience: 'Player engagement'
+});
+const QUALITY_POLICIES = Object.freeze({
+  balanced: 'Balanced quality', polish: 'High polish', speed: 'Timely delivery'
+});
+const WORKFORCE_POLICIES = Object.freeze({
+  sustainable: 'Sustainable workload', flexible: 'Flexible overtime',
+  ambitious: 'Production-first'
+});
+const TARGETS = Object.freeze({
+  features: { label: 'Features', max: 16 },
+  patches: { label: 'Quality patches', max: 12 },
+  characters: { label: 'Characters', max: 8 },
+  weapons: { label: 'Weapons', max: 8 },
+  events: { label: 'Events', max: 18 },
+  improvements: { label: 'Improvements', max: 8 }
+});
+const MAX_BUDGET = 1000000000;
+const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const integer = n => Number.isSafeInteger(n) && n >= 0;
+const positive = n => integer(n) && n > 0;
+const dayOf = state => integer(state?.d) ? state.d : 0;
+const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
+const clone = o => JSON.parse(JSON.stringify(o));
+const active = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
+const round = n => Math.round(Number.isFinite(n) ? n : 0);
+const defaultBudget = state => Math.min(MAX_BUDGET, Math.max(50000, round((state?.cash || 0) * .65)));
+function defaultDirectives(state, kind = 'launch', plan = null) {
+  const hotfix = plan?.updateKind === 'hotfix';
+  const majorSeries = plan?.updateKind === 'major' && plan?.versionBump === 'major';
+  return { strategy: 'balanced', quality: 'balanced', workforce: 'sustainable',
+    budget: defaultBudget(state), notes: '',
+    targets: kind === 'launch' ?
+      { features: 0, patches: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
+      hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
+      majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
+      { features: 1, patches: 0, characters: 0, weapons: 0, events: 0, improvements: 0 } };
+}
+function validDirectives(d) {
+  return object(d) && Object.hasOwn(STRATEGIES, d.strategy) &&
+    Object.hasOwn(QUALITY_POLICIES, d.quality) &&
+    Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
+    positive(d.budget) && d.budget <= MAX_BUDGET &&
+    typeof d.notes === 'string' && d.notes.length <= 240 &&
+    object(d.targets) && Object.keys(d.targets).length === Object.keys(TARGETS).length &&
+    Object.entries(TARGETS).every(([key, definition]) =>
+      integer(d.targets[key]) && d.targets[key] <= definition.max);
+}
+function validApproval(value, state, { allowLegacy = false } = {}) {
+  if (!object(value) || value.version !== 1 ||
+      !['draft', 'revision', 'approved', ...(allowLegacy ? ['legacy'] : [])].includes(value.status) ||
+      !integer(value.revision) || value.revision > 10000 ||
+      !validDirectives(value.directives)) return false;
+  if (value.approvedDay !== null && value.approvedDay !== undefined &&
+      (!integer(value.approvedDay) || value.approvedDay > dayOf(state))) return false;
+  if (value.approvedRevision !== null && value.approvedRevision !== undefined &&
+      (!integer(value.approvedRevision) || value.approvedRevision > value.revision)) return false;
+  if (value.approvedReport !== null && value.approvedReport !== undefined &&
+      (!object(value.approvedReport) ||
+       JSON.stringify(value.approvedReport).length > 16000 ||
+       value.approvedReport.version !== 1)) return false;
+  if (value.status === 'approved' &&
+      (value.approvedDay === null || value.approvedDay === undefined ||
+       value.approvedRevision !== value.revision || !object(value.approvedReport))) return false;
+  return true;
+}
+function validExecutivePlanningState(state) {
+  if (state?.executivePlanning === undefined) return true;
+  const p = state.executivePlanning;
+  if (!object(p) || p.version !== 1 || !validApproval(p.launch, state, { allowLegacy: true }))
+    return false;
+  return (state.releasePlans || []).every(plan =>
+    plan.executive === undefined || validApproval(plan.executive, state));
+}
+function initApproval(state, kind = 'launch', plan = null) {
+  return { version: 1, status: 'draft', revision: 0,
+    directives: defaultDirectives(state, kind, plan),
+    approvedDay: null, approvedRevision: null, approvedReport: null };
+}
+function initializeNewExecutivePlanning(state) {
+  if (!state?.g || state.ph !== 0 || state.executivePlanning !== undefined) return false;
+  state.executivePlanning = { version: 1, launch: initApproval(state) };
+  return true;
+}
+function migrateExecutivePlanning(state) {
+  if (!object(state)) return state;
+  if (state.executivePlanning === undefined) {
+    const old = initApproval(state);
+    old.status = 'legacy'; // Do not block historic in-progress / pre-launch saves.
+    state.executivePlanning = { version: 1, launch: old };
+  }
+  // Prior release plans lack an executive field: they are grandfathered.
+  // Do not backfill an approval and pretend the CEO chose a strategy.
+  return state;
+}
+function initialLiveApproval(state, plan) {
+  return initApproval(state, 'live', plan);
+}
+function authorizationFor(state, plan = null) {
+  return plan ? plan.executive || null : state?.executivePlanning?.launch || null;
+}
+function isExecutiveAuthorized(state, plan = null) {
+  const auth = authorizationFor(state, plan);
+  return !auth || auth.status === 'legacy' || auth.status === 'approved';
+}
+function needsExecutiveApproval(state) {
+  if (state?.ph !== 3) return null;
+  return (state.releasePlans || []).find(plan =>
+    active(plan) && plan.executive && !isExecutiveAuthorized(state, plan)) || null;
+}
+function investmentForLaunch(state) {
+  if (!ASP.every(([key]) => integer(state?.inv?.[key]) && INV[state.inv[key]])) return null;
+  return developmentCost(state,
+    ASP.reduce((sum, [key]) => sum + INV[state.inv[key]][1], 0));
+}
+function workforceForecast(state) {
+  const staff = state?.staff?.employees || [];
+  const wellbeing = state?.employeeWellbeing?.employees || {};
+  const mean = field => staff.length ?
+    round(staff.reduce((sum, employee) => sum +
+      (Number.isFinite(wellbeing[employee.id]?.[field]) ? wellbeing[employee.id][field] :
+        field === 'fatigue' ? 10 : 70), 0) / staff.length) : 0;
+  return { staff: staff.length, happiness: mean('happiness'), fatigue: mean('fatigue'),
+    weeklyPayroll: staffPayroll(state) + weeklyBenefitsCost(state) };
+}
 function manualPlanningReport(state, plan = null) {
-  const week = Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
+  const week = weekOf(state), auth = authorizationFor(state, plan);
+  const directives = auth?.directives || defaultDirectives(state, plan ? 'live' : 'launch', plan);
+  const workforce = workforceForecast(state);
   if (plan) {
     const included = (plan.contentKeys || []).map(key => {
       const content = state?.releaseContent?.[key];
       return { key, name: content?.name || content?.job?.lb || key,
         kind: content?.type || 'unknown' };
     });
+    const leadWeeks = positive(plan.targetWeek) ? Math.max(0, plan.targetWeek - week) : null;
     return { version: 1, mode: 'manual', kind: 'live', planId: plan.id,
       name: plan.name || 'Update', createdWeek: plan.createdWeek || week,
-      targetWeek: plan.targetWeek || null, proposedBy: 'ceo',
+      targetWeek: plan.targetWeek || null, proposedBy: 'ceo', directives: clone(directives),
+      workforce, financial: { cash: round(state.cash), budget: directives.budget,
+        weeklyPayroll: workforce.weeklyPayroll, leadWeeks,
+        illustrativePayroll: leadWeeks === null ? null : workforce.weeklyPayroll * leadWeeks },
       sections: { development: included, bugFixIds: [...(plan.bugFixIds || [])],
         marketing: [], qa: [], operations: [], hr: [], finance: [] },
-      readyToApprove: false, status: 'planning-preview' };
+      approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },
+      readyToApprove: !!auth && !isExecutiveAuthorized(state, plan) &&
+        (plan.status === 'draft' || auth.status === 'revision'),
+      status: 'planning-preview' };
   }
+  const cost = investmentForLaunch(state);
+  const ready = !!state?.g && state.ph === 0 && cost !== null &&
+    gameConceptStatus(state).ready && state.cash >= cost &&
+    cost <= directives.budget;
   return { version: 1, mode: 'manual', kind: 'launch', planId: null,
-    name: state?.g?.n || 'Original game', createdWeek: week, targetWeek: state?.lw || null,
-    proposedBy: 'ceo', sections: {
-      development: Object.entries(state?.inv || {}).map(([key, value]) => ({ key, level: value })),
-      bugFixIds: [], marketing: [], qa: [], operations: [], hr: [], finance: []
-    }, readyToApprove: false, status: 'planning-preview' };
+    name: state?.g?.n || 'Original game', createdWeek: week,
+    targetWeek: state?.lw || null, proposedBy: 'ceo', directives: clone(directives),
+    workforce, financial: { cash: round(state.cash), budget: directives.budget,
+      plannedInvestment: cost, withinBudget: cost === null ? null : cost <= directives.budget,
+      weeklyPayroll: workforce.weeklyPayroll },
+    sections: { development: Object.entries(state?.inv || {}).map(([key, value]) =>
+      ({ key, level: value })), bugFixIds: [],
+      marketing: [], qa: [], operations: [], hr: [], finance: [] },
+    approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },
+    readyToApprove: ready && !!auth && !isExecutiveAuthorized(state),
+    status: 'planning-preview' };
 }
-export { manualPlanningReport };
+function saveExecutiveDirectives(state, data, planId = null) {
+  const plan = planId === null ? null :
+    (state?.releasePlans || []).find(row => row.id === planId && active(row));
+  if (planId !== null && !plan) return { ok: false, error: 'This update is not available.' };
+  if (planId === null && (!state?.g || state.ph !== 0))
+    return { ok: false, error: 'Launch directives are locked after production begins.' };
+  const auth = authorizationFor(state, plan);
+  if (!auth || auth.status === 'legacy')
+    return { ok: false, error: 'This older plan follows its original production workflow.' };
+  if (plan && plan.status !== 'draft')
+    return { ok: false, error: 'Production directives are locked after release QA begins.' };
+  if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
+  if (plan?.updateKind === 'hotfix' &&
+      (data.targets.features || data.targets.characters || data.targets.weapons ||
+       data.targets.events || data.targets.improvements))
+    return { ok: false, error: 'Bug-fix-only plans cannot request features, roster, events or improvements.' };
+  const changed = JSON.stringify(data) !== JSON.stringify(auth.directives);
+  if (!changed) return { ok: true, changed: false, plan, approval: auth };
+  auth.directives = clone(data);
+  auth.revision += 1;
+  if (auth.status === 'approved') auth.status = 'revision';
+  return { ok: true, changed: true, plan, approval: auth };
+}
+function requestExecutiveRevision(state, planId = null) {
+  const plan = planId == null ? null :
+    (state?.releasePlans || []).find(row => row.id === planId && active(row));
+  const auth = authorizationFor(state, plan);
+  if (!auth || auth.status === 'legacy' || plan && plan.status !== 'draft')
+    return { ok: false, error: 'This production proposal is not available for revision.' };
+  if (planId !== null && !plan) return { ok: false, error: 'Unknown production proposal.' };
+  if (planId === null && state.ph !== 0)
+    return { ok: false, error: 'Launch production has already begun.' };
+  if (auth.status === 'approved') {
+    auth.status = 'revision';
+    auth.revision += 1;
+  }
+  return { ok: true, approval: auth };
+}
+function markExecutiveScopeAmendment(state, plan) {
+  const auth = authorizationFor(state, plan);
+  if (!auth || auth.status === 'legacy') return false;
+  if (auth.status === 'approved') auth.status = 'revision';
+  auth.revision += 1;
+  return true;
+}
+function approvalSummary(report) {
+  return { version: 1, mode: report.mode, kind: report.kind,
+    planId: report.planId, name: report.name.slice(0, 80),
+    targetWeek: report.targetWeek, directives: clone(report.directives),
+    workforce: clone(report.workforce), financial: clone(report.financial),
+    sections: clone(report.sections), recordedWeek: report.createdWeek };
+}
+function approveExecutivePlan(state, planId = null) {
+  const plan = planId == null ? null : (state?.releasePlans || []).find(row => row.id === planId);
+  if (planId !== null && (!plan || !active(plan)))
+    return { ok: false, error: 'This release is no longer in planning.' };
+  const auth = authorizationFor(state, plan);
+  if (!auth || auth.status === 'legacy' || auth.status === 'approved')
+    return { ok: false, error: 'This proposal does not need another executive approval.' };
+  if (plan ? state.ph !== 3 || plan.status !== 'draft' :
+      state.ph !== 0 || !state.g)
+    return { ok: false, error: 'This proposal is locked by its production phase.' };
+  const report = manualPlanningReport(state, plan);
+  if (!plan) {
+    if (!report.readyToApprove)
+      return { ok: false, error: 'Complete the game concept, production budgets and staffing first. The planned investment must fit both cash and your approved budget.' };
+  } else {
+    if (!positive(plan.targetWeek) || plan.targetWeek < weekOf(state) ||
+        !validDirectives(auth.directives))
+      return { ok: false, error: 'Set a valid release date and CEO directives before approval.' };
+    if (!Object.values(auth.directives.targets).some(n => n > 0) &&
+        !(plan.bugFixIds || []).length && !(plan.contentKeys || []).length)
+      return { ok: false, error: 'Choose at least one intended content priority.' };
+    if (plan.updateKind === 'hotfix' &&
+        (auth.directives.targets.features || auth.directives.targets.characters ||
+          auth.directives.targets.weapons || auth.directives.targets.events ||
+          auth.directives.targets.improvements))
+      return { ok: false, error: 'Bug-fix plans can target quality patches and bug fixes only.' };
+  }
+  const snapshot = approvalSummary(report);
+  auth.status = 'approved';
+  auth.approvedRevision = auth.revision;
+  auth.approvedDay = dayOf(state);
+  auth.approvedReport = snapshot;
+  recordManagementDecision(state, { kind: plan ? 'update-approval' : 'launch-approval',
+    planId: plan?.id || null,
+    summary: (plan ? 'Approved production brief for ' : 'Approved original production plan for ') + report.name,
+    details: { strategy: auth.directives.strategy, quality: auth.directives.quality,
+      workforce: auth.directives.workforce, budget: auth.directives.budget,
+      targets: Object.entries(auth.directives.targets).map(([key, value]) => key + ':' + value),
+      revision: auth.revision } });
+  return { ok: true, plan, approval: auth, report: snapshot };
+}
+export { STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
+  defaultDirectives, validDirectives, initApproval, initializeNewExecutivePlanning,
+  migrateExecutivePlanning, validExecutivePlanningState, validApproval,
+  initialLiveApproval, authorizationFor, isExecutiveAuthorized,
+  needsExecutiveApproval, investmentForLaunch, manualPlanningReport,
+  saveExecutiveDirectives, requestExecutiveRevision, markExecutiveScopeAmendment,
+  approveExecutivePlan };

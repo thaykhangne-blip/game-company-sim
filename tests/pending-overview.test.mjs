@@ -124,7 +124,7 @@ test('pre-production uses compact checks; post-production checks QA and links to
   assert.match(html, /Core team/);
   assert.match(html, /Investment plan/);
   assert.match(html, /Production funds/);
-  assert.match(html, /onclick="beginProd\(\)" disabled/);
+  assert.match(html, /onclick="openLaunchExecutiveReview\(\)" disabled/);
   assert.doesNotMatch(html, /Pre-production checklist|Aspect summary|Detailed task list/);
   state.ph = 2;
   state.mk = null;

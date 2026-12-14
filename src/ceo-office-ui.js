@@ -4,6 +4,7 @@ import { managementHistory } from './management-legacy.js';
 import { manualPlanningReport } from './executive-planning.js';
 import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
+import { executiveWorkspace } from './executive-directives-ui.js';
 
 function ceoOfficeScreen() {
   const state = runtime.S;
@@ -30,6 +31,7 @@ function ceoOfficeScreen() {
     '<button type="button" class="bt" onclick="selectTab(\'market\')">Market intelligence</button>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Financial report</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'wellbeing\')">Employee wellbeing</button></div></section>' +
+    executiveWorkspace(state) +
     '<section class="c workspace-panel"><h3>Department overview</h3><div class="workspace-grid">' +
     departments.map(department => '<div class="config-frame"><h4>' + esc(department.name) +
       '</h4><p>' + department.employees.length + ' employees · ' +

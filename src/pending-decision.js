@@ -3,6 +3,7 @@ import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './rel
 import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision, majorPackageDecision } from './release-scope.js';
 import { pendingCEOEvent } from './ceo-events.js';
+import { needsExecutiveApproval } from './executive-planning.js';
 import { watchPlanningNeeded } from './watch-model.js';
 
 // All update types require a deliberate release-package handoff.
@@ -40,6 +41,10 @@ function pendingDecision(state) {
   const hrCases = state.employeeWellbeing?.cases?.filter(item => item.status === 'open') || [];
   if (hrCases.length) return { kind: 'hr-case', area: 'training', count: hrCases.length,
     message: hrCases.length + ' employee wellbeing case(s) need an HR decision before time can resume.' };
+  const executivePlan = needsExecutiveApproval(state);
+  if (executivePlan) return { kind: 'executive-approval', area: 'ceo', planId: executivePlan.id,
+    message: 'Review the production brief for ' + executivePlan.name +
+      ' in CEO Office before authorizing production or amendments.' };
   if (state.ph === 3) {
     const streamPlan = (state.releasePlans || []).find(plan=>watchPlanningNeeded(state,plan));
     if (streamPlan) return {kind:'watch-livestream',area:'watch',planId:streamPlan.id,

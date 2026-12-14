@@ -4,6 +4,19 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.16.0 — CEO directives and executive production approval
+
+- Add a real **CEO Directives** editor to CEO Office: company strategy, quality priority, workforce policy, budget guidance, content targets, and a short written instruction for future department managers.
+- Add a shared, read-only **Executive Planning Report** for the initial game and subsequent Live updates, showing deliberate decisions, proposed scope, company cash, employee wellbeing, weekly payroll and release target. Drafting/review does not spend money, start jobs or schedule banners.
+- Brand-new studios use **Review & begin production**. The CEO approves the launch report in one confirmation; the existing production engine charges launch investment **once**. Prior saves and pre-existing jobs retain their old flow.
+- Newly created update briefs require a CEO decision before commissioning work. A changed release package creates an **executive amendment** which blocks additional commissions and QA/release until reapproved, but never deletes existing progress.
+- The release planner links to its CEO approval. An unapproved update pauses time and marks **CEO Office (!)**. Actual QA, banner, event, major-version scope, deadline-extension and publication gates remain enforced separately.
+- Align the CEO draft targets with real update types: quality patches for hotfixes and minimum feature, roster and event commitments for major x.0 versions.
+- Store approved report snapshots and deliberate approvals in Management Legacy for future manager proposals; validate and migrate executive records without fabricating choices for old saves.
+- Test launch authorization and double-spending prevention, live CEO directives and package amendments, save/reload, old-save migration and a real Chromium browser CEO workflow.
+
+**Next:** v0.17 department managers, mixed CEO/manager planning and history-informed proposals. Detailed post-release executive reviews and expanded HR workplace incidents remain separate follow-ups. The legacy full JavaScript regression suite continues to contain pre-existing failures.
+
 ## v0.15.0 — HR careers, benefits and retention
 
 - Introduce four skill/tenure-gated specialist career grades: Associate, Specialist, Senior specialist and Principal specialist. Promotions require explicit CEO action, charge a one-time development cost and add validated permanent weekly career pay **without rewriting skill-based salary fields**.

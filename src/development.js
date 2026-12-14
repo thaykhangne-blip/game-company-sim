@@ -20,6 +20,7 @@ import { news, post, setSpeed } from './simulation.js';
 import { hud, R } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { roleCapacity, staffPayroll, staffEffects, staffSummary, hireBaselineEmployee } from './studio-staff.js';
+import { isExecutiveAuthorized } from './executive-planning.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { confirmDismissStaff } from './staff-ui.js';
 
@@ -49,12 +50,12 @@ function hire(role, change) {
  runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
  R();hud();return result.ok;
 }
-function beginProd(){const cost=planCost();if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<cost)return;runtime.S.cash-=cost;recordFinance(runtime.S,-cost,'expense','Game development','Initial game production investment');
+function beginProd(){const cost=planCost();if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<cost||!isExecutiveAuthorized(runtime.S))return false;runtime.S.cash-=cost;recordFinance(runtime.S,-cost,'expense','Game development','Initial game production investment');
  ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
  runtime.S.ph=1;recordManagementDecision(runtime.S, { kind: 'launch-production',
    summary: 'Approved production of ' + runtime.S.g.n,
    details: { investment: cost, aspects: ASP.map(a => a[0] + ':' + (runtime.S.inv[a[0]] || 0)) } });
- news('🚧 Production started. Your team is building the game.');R();hud()}
+ news('🚧 Production started. Your team is building the game.');R();hud();return true;}
 function toPost(){if(runtime.S.ph!==1||!prodDone()||!launchRosterReady())return false;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};news('🎬 Post-production: new commissions are locked. Finish QA and schedule launch banners and prepared events.');R();hud();return true;}
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Number.isSafeInteger(w)||!(w>wk()))return;rescheduleLaunchBanners(runtime.S,runtime.S.lw,w);runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}

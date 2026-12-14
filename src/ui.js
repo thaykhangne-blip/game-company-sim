@@ -2,6 +2,7 @@ import { developmentCost, developmentYear } from './development-costs.js';
 import { developmentCommand } from './studio-command-ui.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
+import { initializeNewExecutivePlanning, needsExecutiveApproval } from './executive-planning.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
@@ -152,6 +153,7 @@ function setup() {
       n: gameName, logo: $('input[name=lg]:checked').value,
       col: $('input[name=cl]:checked').value, theme: null, mechanics: null, mon: 1
     };
+    initializeNewExecutivePlanning(runtime.S);
     runtime.tab = 'dev';
     runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'overview' };
     news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
@@ -189,6 +191,7 @@ function pauseActionNotice() {
     'releases':["selectLiveTab('releases')", 'Open Release Planner'],
     'qa':["selectLiveTab('releases')", 'Open Release Planner'],
     'settings':["selectTab('settings')", 'Open Settings'],
+    'ceo':["selectTab('ceo')", 'Open CEO Office'],
     'training':["selectTrainingTab('cases')", 'Review HR cases']
   }[decision.area] || (runtime.S.ph===3 ?
     ["selectTab('live')",'Open Live Operations'] :
@@ -655,8 +658,8 @@ function readinessPreproduction() {
       'All six aspect budgets selected' : 'Select a budget in each aspect circle') +
     readinessCheck('Production funds', affordable, 'Planned budget ' + $f(planCost()) +
       ' · available ' + $f(runtime.S.cash)) + '</div>' +
-    '<div class="workspace-actions"><button class="bt on" onclick="beginProd()" ' +
-    (concept.ready && haveStaff && planned && affordable ? '' : 'disabled') + '>Begin production</button>' +
+    '<div class="workspace-actions"><button class="bt on" onclick="openLaunchExecutiveReview()" ' +
+    (concept.ready && haveStaff && planned && affordable ? '' : 'disabled') + '>Review & begin production</button>' +
     '<button class="bt" onclick="selectTrainingTab(\'recruitment\')">Hire specialists</button></div></section>';
 }
 function readinessProduction() {
@@ -1024,7 +1027,8 @@ function R() {
   ].filter(Boolean).join(' · ');
   const liveTitle = liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '');
   navigation.innerHTML = departmentNavigationBar(runtime.S, {
-    devAlert, liveAlert, watchAttention, devTitle, liveTitle
+    devAlert, liveAlert, watchAttention, devTitle, liveTitle,
+    ceoAlert: !!needsExecutiveApproval(runtime.S)
   });
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if (socialScroll) {

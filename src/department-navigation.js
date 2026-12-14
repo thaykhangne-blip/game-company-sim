@@ -68,8 +68,8 @@ function activeEntry(entry, destination) {
   return entry === 'dev' && destination === 'dev:overview';
 }
 function escapeAttribute(value) { return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'); }
-function departmentNavigationBar(state, { devAlert = false, liveAlert = false, watchAttention = false,
-  devTitle = '', liveTitle = '' } = {}) {
+function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
+  watchAttention = false, ceoAlert = false, devTitle = '', liveTitle = '' } = {}) {
   const destination = currentDestination(state);
   const ceo = state.ui?.tab === 'ceo';
   const groups = DEPARTMENT_MENUS.map(group => {
@@ -95,7 +95,8 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false, w
       '<div class="department-nav-items">' + items + '</div></details>';
   }).join('');
   return '<button type="button" class="bt' + (ceo ? ' on' : '') +
-    '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>🏢 CEO Office</button>' +
+    '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>🏢 CEO Office' +
+    (ceoAlert ? '<span class="pending-design-mark" aria-label="Executive approval required">!</span>' : '') + '</button>' +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (!ceo && state.ui?.tab !== 'settings' ? ' on' : '') +
     '" aria-label="Departments, expand workspaces">🏢 Departments' +
