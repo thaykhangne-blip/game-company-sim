@@ -10,6 +10,8 @@ import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
 import { createUpdatePlan,validReleasePlanningState } from '../src/release-planning.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { load } from '../src/storage.js';
+import { runtime } from '../src/state.js';
 
 function project(t){
   const {state}=gameFixture(t,3);
@@ -61,6 +63,11 @@ test('authorized managers create real and packaged work from CEO approval',t=>{
   const before=plan.contentKeys.length;
   assert.equal(approveExecutivePlan(state,plan.id).ok,false,'double approval cannot commission twice');
   assert.equal(plan.contentKeys.length,before);
+  const saved=JSON.stringify(state);
+  assert.equal(load(saved),true,
+    runtime.lastLoadError?.message||'commissioned package must remain save-compatible');
+  assert.equal(validReleasePlanningState(runtime.S),true);
+  assert.equal(runtime.S.releasePlans.find(item=>item.id===plan.id).contentKeys.length,before);
 });
 test('manual manager policies do not spend cash or create production on CEO approval',t=>{
   const {state,plan}=project(t);
