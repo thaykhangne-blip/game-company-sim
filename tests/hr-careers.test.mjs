@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
 import { migrateStaffState, salaryFor, staffPayroll, refreshCandidates, recruitEmployee, dismissEmployee } from '../src/studio-staff.js';
 import { pay } from '../src/development.js';
 import { weeklyBenefitsCost, CAREER_LEVELS } from '../src/hr-careers.js';
@@ -165,13 +166,14 @@ test('existing v0.14.1 wellbeing snapshots migrate in place without fabricating 
   const old = JSON.stringify(state);
   assert.equal(validEmployeeWellbeing(state), true, 'old HR snapshot remains accepted');
   assert.equal(load(old), true);
-  assert.equal(state.employeeWellbeing.benefitPlan, 'basic');
-  assert.equal(profile.careerLevel, 0);
-  assert.equal(profile.riskWeeks, 0);
-  const cloned = JSON.stringify(state.employeeWellbeing);
-  migrateEmployeeWellbeing(state);
-  assert.equal(JSON.stringify(state.employeeWellbeing), cloned);
-  assert.equal(validEmployeeWellbeing(state), true);
+  const restored = runtime.S, migratedProfile = restored.employeeWellbeing.employees[engineer.id];
+  assert.equal(restored.employeeWellbeing.benefitPlan, 'basic');
+  assert.equal(migratedProfile.careerLevel, 0);
+  assert.equal(migratedProfile.riskWeeks, 0);
+  const cloned = JSON.stringify(restored.employeeWellbeing);
+  migrateEmployeeWellbeing(restored);
+  assert.equal(JSON.stringify(restored.employeeWellbeing), cloned);
+  assert.equal(validEmployeeWellbeing(restored), true);
 });
 
 test('Careers and Benefits pages are available without a hired manager', t => {
