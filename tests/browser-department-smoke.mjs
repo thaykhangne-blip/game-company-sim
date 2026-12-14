@@ -331,11 +331,15 @@ try {
     'document.querySelector("#md .modal-actions button").click()');
   await waitFor(() => evaluate('window.runtime.S.ui.tab==="live" && window.runtime.S.ui.liveTab==="brief"'),
     'new live project and executive brief');
-  assert.equal(await evaluate('document.querySelector("#nav [data-project-tab=update]")?.textContent.includes("Frostlight Update")'),true);
+  assert.equal(await evaluate('/Update \d+\.\d+\.\d+/.test(document.querySelector("#nav [data-project-tab=update]")?.textContent||"")'),true);
+  assert.equal(await evaluate('/^Update \d+\.\d+\.\d+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
+  assert.equal(await evaluate('!!document.querySelector("#main [data-ceo-approval] .ceo-brief-summary-grid")'),true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);
   await evaluate('window.selectLiveTab("releases")');
   assert.equal(await evaluate('!!document.querySelector("#live-releases")'),true);
   await evaluate('window.selectTab("ceo")');
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-live-overview] [data-live-trend=mau]")'),true,
+    'the former Live Overview graphs now render under CEO Office');
   assert.equal(await evaluate('!!document.querySelector(".ceo-create-update")'),false,
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
