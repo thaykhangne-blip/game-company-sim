@@ -43,6 +43,14 @@
     <div class="game-loading-progress" aria-hidden="true"><span></span></div>
     <p id="game-loading-message" class="game-loading-message">Preparing your studio…</p>
     <button id="game-loading-retry" class="game-loading-retry" type="button" hidden>Reload game</button>
+    <div id="game-loading-recovery" hidden>
+      <p class="game-loading-message">You can export your original save without starting the game.</p>
+      <div class="game-loading-recovery-actions">
+        <button id="game-loading-export-current" class="game-loading-retry" type="button">Export current save</button>
+        <button id="game-loading-export-previous" class="game-loading-retry" type="button">Export previous save</button>
+      </div>
+      <p id="game-loading-recovery-status" class="game-loading-message" role="alert"></p>
+    </div>
   </div>
 </div>
 <div id="top"></div><nav id="nav" aria-label="Game workspace"></nav><div id="hint"></div>
@@ -52,10 +60,10 @@
   // Surface module-loading errors instead of trapping the player on a spinner.
   window.addEventListener('error', function(event) {
     if (event.target && event.target !== window && event.target.tagName === 'LINK') return;
-    import('./src/loading-screen.js').then(function(loader){loader.failLoadingScreen()});
+    import('./src/loading-screen.js').then(function(loader){loader.failLoadingScreen(event.error || new Error(event.message || 'Application failed to initialize'))});
   });
-  window.addEventListener('unhandledrejection', function() {
-    import('./src/loading-screen.js').then(function(loader){loader.failLoadingScreen()});
+  window.addEventListener('unhandledrejection', function(event) {
+    import('./src/loading-screen.js').then(function(loader){loader.failLoadingScreen(event.reason instanceof Error ? event.reason : new Error(String(event.reason || 'Loading failed')))});
   });
 </script>
 <script type="module" src="./src/main.js"></script></body></html>
