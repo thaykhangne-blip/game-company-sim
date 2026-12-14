@@ -253,7 +253,7 @@ function bannerReport(summary) {
       rows.map(row => '<tr><th scope="row">' + esc(row.name || 'Banner #' + row.id) + '</th><td>' + esc(row.kind || 'Banner') + '</td><td>' + count(row.pulls, 1) + '</td><td>' +
         count(row.samplePulls) + '</td><td>' + dollars(row.revenue) + '</td><td>' + count(row.purchasedCurrency, 1) + '</td><td>' + count(row.purchasedTickets, 1) + '</td></tr>').join('') +
       '</tbody></table></div>' : '<p class="mu">No banner spending was recorded for this day.</p>') +
-    '<p class="mu"></p></section>';
+    '</section>';
 }
 
 function shopSalesReport(summary) {
