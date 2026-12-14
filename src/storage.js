@@ -26,7 +26,7 @@ import { validOrganizationState, migrateOrganizationState } from './organization
 import { validEmployeeWellbeing, migrateEmployeeWellbeing } from './employee-wellbeing.js';
 import { validManagementLegacy, migrateManagementLegacy } from './management-legacy.js';
 import { validExecutivePlanningState, migrateExecutivePlanning } from './executive-planning.js';
-import { migrateManagerRosterNames } from './manager-release-commission.js';
+import { migrateManagerRosterNames, migrateManagerRosterProfiles } from './manager-release-commission.js';
 import { validDepartmentAutomationState, migrateDepartmentAutomation } from './department-automation.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
@@ -552,6 +552,7 @@ function load(json) {
     migrateManagementLegacy(state);
     migrateExecutivePlanning(state);
     migrateManagerRosterNames(state);
+    migrateManagerRosterProfiles(state);
     migrateDepartmentAutomation(state);
     migrateCEOEvents(state);
     if (state.ph >= 2 && !state.gacha) {
