@@ -151,10 +151,8 @@ function departmentMetrics(state, id) {
       ['Active release', plan?.name || 'None'], ['Department head', shared.manager]];
   }
   const policy=policyFor(state,id);
-  const spent=state.departmentAutomation?.spent;
-  const thisWeek=spent?.week===week ? spent.departments[id] || 0 : 0;
   shared.details.push(['Management mode',policy.mode],
-    ['Manager budget used / week',money(thisWeek)+' / '+money(policy.weeklyLimit)],
+    ['Enabled manager permissions',policy.permissions.length],
     ['CEO manager approvals',pendingManagerRequests(state).filter(req=>req.department===id).length]);
   return shared;
 }
