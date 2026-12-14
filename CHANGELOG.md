@@ -4,6 +4,15 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.17.0 — Department heads and mixed CEO planning
+
+- Hire an existing recruitment candidate as a department head, or promote a specialist assigned to that department; at most one head per department. The Game Advisor remains unique and cannot be promoted into leadership.
+- Heads are real employees, not free executive slots: existing roles, annual raises, absence and training remain valid; added weekly leadership allowance, 22% specialist capacity overhead, fatigue and benefits costs are reflected in the current payroll/capacity simulations.
+- Add HR → Managers for hiring, promotions, succession, coaching and visible six-department staffing. Absent, training, leaving or dismissed heads return planning to the CEO without blocking progress.
+- Add manager authorship, directive-first scope suggestions, historical alternatives and confidence labels to the existing project CEO Brief and Executive Planning Report. Only real approved directives, explicit feedback and successful releases inform history; old saves never invent preferences.
+- CEO can keep or reject suggestions, or explicitly adopt historical alternatives, triggering normal directive amendment and reapproval. No manager can spend, commission content or bypass QA, package, scheduling or release gates. Automation remains for v0.18.
+- Preserve legacy save keys, organizational state and project tab routing. Add manager appointment, succession, financial, staffing, report and preference-history regression coverage.
+
 ## v0.16.1 — Dedicated production projects and departmental KPIs
 
 - Separate **CEO Office** (company performance, Create new update, executive shortcuts) from **project workspaces** (production and approvals).
