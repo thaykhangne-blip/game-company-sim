@@ -2,6 +2,7 @@
 // studio-staff.js stays unchanged; career allowances are a separate payroll
 // component so every existing employee/save keeps its validated salary.
 import { recordFinance } from './finance-model.js';
+import { managerWeeklyAllowance } from './organization-model.js';
 
 const CAREER_LEVELS = Object.freeze([
   { id: 'associate', label: 'Associate', minSkill: 1, minWeeks: 0, allowance: 0, fee: 0 },
@@ -31,7 +32,7 @@ function currentBenefitPlan(state) {
 function weeklyBenefitsCost(state) {
   const plan = currentBenefitPlan(state);
   return Math.round((state?.staff?.employees || []).reduce((total, employee) => total +
-    employee.salary + careerAllowance(state?.employeeWellbeing?.employees?.[employee.id]), 0) * plan.rate);
+    employee.salary + careerAllowance(state?.employeeWellbeing?.employees?.[employee.id]) + managerWeeklyAllowance(state,employee), 0) * plan.rate);
 }
 function employeeProgress(state, id) {
   const employee = state?.staff?.employees?.find(e => e.id === id);
