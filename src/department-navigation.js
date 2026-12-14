@@ -75,17 +75,13 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
   const ceo = state.ui?.tab === 'ceo';
   const selected = state.ui?.tab;
   const groups = DEPARTMENT_MENUS.map(group => {
-    const isActive = group.items.some(item => activeEntry(item[2], destination));
-    const items = group.items.map(([label, action, id]) =>
-      '<button type="button" class="rnd-nav-item' + (activeEntry(id, destination) ? ' is-active' : '') +
-      '" onclick="' + action + '"' +
-      (activeEntry(id, destination) ? ' aria-current="page"' : '') +
-      '>' + label + '</button>').join('');
-    return '<details class="department-nav-group" name="department-workspace">' +
-      '<summary class="department-nav-heading' + (isActive ? ' is-active' : '') +
-      '"><span>' + group.icon + ' ' + group.label + '</span>' +
-      '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
-      '<div class="department-nav-items">' + items + '</div></details>';
+    const [, action, id] = group.items[0];
+    const isActive = activeEntry(id, destination);
+    return '<button type="button" class="rnd-nav-item department-nav-group department-metrics-link' +
+      (isActive ? ' is-active' : '') + '" onclick="' + action + '"' +
+      (isActive ? ' aria-current="page"' : '') +
+      '><span>' + group.icon + ' ' + group.label + '</span>' +
+      '<small class="mu">Metrics</small></button>';
   }).join('');
   const tool = TOOL_LABELS[selected] && !(selected === 'dev' && state.ph !== 3) ?
     '<button type="button" class="bt company-tool-tab on" onclick="selectTab(\'' +

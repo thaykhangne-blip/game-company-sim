@@ -220,7 +220,7 @@ function liveOverview(state) {
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
     (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
-      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">+ Create new update</button>') +
+      '<button type="button" class="bt on" onclick="selectTab(\'ceo\')">Create update in CEO Office</button>') +
     '</div></div>' +
     liveOverviewMetrics(state, pressure) +
     '</section>' +
