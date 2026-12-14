@@ -98,6 +98,22 @@ test('CEO approval populates editable Release Planner targets without commission
   assert.equal(validExecutivePlanningState(state),true);
 });
 
+test('Release Planner offers returning approved drafts to CEO Brief before QA',t=>{
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'Return to planning','major','minor',Math.floor(state.d/7)+8);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  state.ui.tab='live';state.ui.liveTab='releases';
+  const html=liveScreen();
+  assert.match(html,/data-return-ceo-brief="/);
+  assert.match(html,/Cancel approval · Back to CEO Brief/);
+  assert.match(html,/reopenReleaseCEOBrief\(/);
+  plan.status='qa';
+  assert.doesNotMatch(liveScreen(),/data-return-ceo-brief="/);
+});
+
 test('pending CEO approval shows a red ! on the Brief tab and clears only on approval', t => {
   const {state,fields}=gameFixture(t,3);
   migrateExecutivePlanning(state);
