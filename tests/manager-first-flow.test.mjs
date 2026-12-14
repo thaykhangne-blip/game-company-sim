@@ -165,13 +165,13 @@ test('zero-manager founder workflow still has editable directives and normal CEO
 test('manager brief has one proposal, no numbered heading or standalone CEO direction form',t=>{
   const state=managed(t),plan=create(state,'Unified manager briefing');
   const html=executiveWorkspace(state);
-  assert.match(html,/<h3>Department proposal<\\/h3>/);
+  assert.match(html,/<h3>Department proposal<\/h3>/);
   assert.doesNotMatch(html,/1 · Department proposals|2 · CEO adjustments/);
   assert.doesNotMatch(html,/ceo-brief-directives/);
   assert.match(html,/ceo-manager-primary-grid/);
   assert.match(html,/id="ceo-strategy"/);
   assert.match(html,/Request edits/);
-  assert.match(html,/submitCEOManagerEdits\\(/);
+  assert.match(html,/submitCEOManagerEdits\(/);
   assert.equal(plan.executive.status,'draft');
   const expected=structuredClone(plan.executive.directives);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
