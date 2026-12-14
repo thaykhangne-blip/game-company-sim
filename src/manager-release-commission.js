@@ -112,7 +112,7 @@ function renameLegacyManagerRoster(state,plan) {
   let renamed=0;
   for(const item of state.items||[]) {
     if(item.commissionPlanId!==plan.id || !['5c','5w'].includes(item.t) ||
-      !/^Update [1-9]\\d* [·-] (Character|Weapon) [1-9]\\d*$/.test(item.n||'')) continue;
+      !/^Update [1-9]\d* [·-] (Character|Weapon) [1-9]\d*$/.test(item.n||'')) continue;
     const identity=managerRosterIdentity(state,plan,item.t,item.id,item);
     if(!identity)continue;
     const oldName=item.n;
