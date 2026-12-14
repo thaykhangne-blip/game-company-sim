@@ -1,6 +1,6 @@
 // A single CEO-owned planning contract for founder studios and future managers.
-// Drafts and reports are pure previews. Only explicit authorization records
-// decisions; it cannot commission work, spend cash, or schedule releases.
+// Drafts and reports are pure previews. Explicit CEO approval may commission
+// manager-owned scope only with the relevant delegated production permissions.
 import { ASP, INV } from './config.js';
 import { developmentCost } from './development-costs.js';
 import { staffPayroll } from './studio-staff.js';
@@ -8,6 +8,7 @@ import { weeklyBenefitsCost } from './hr-careers.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { gameConceptStatus } from './game-concept.js';
 import { managerPlanningAdvice, managerProposalDraft, managerPlanningDraft, validManagerProposal } from './manager-proposals.js';
+import { commissionApprovedScope } from './manager-release-commission.js';
 
 const STRATEGIES = Object.freeze({
   balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
@@ -369,8 +370,17 @@ function approveExecutivePlan(state, planId = null) {
       entry.decision = auth.directives.targets[entry.key] === entry.recommended ?
         'accepted' : 'kept';
   }
+  // Commit the CEO decision first, then commission only manager-owned
+  // departments with explicit permission. The handoff is staged on a private
+  // clone and cannot leave partially spent funds or an invalid package.
+  const previousStatus=auth.status;
+  auth.status='approved';
+  const delegated=plan ? commissionApprovedScope(state,plan) : {ok:true,spent:0,gaps:[]};
+  if(!delegated.ok){
+    auth.status=previousStatus;
+    return {ok:false,error:'Department production could not be prepared: '+delegated.error};
+  }
   const snapshot = approvalSummary(manualPlanningReport(state,plan));
-  auth.status = 'approved';
   auth.approvedRevision = auth.revision;
   auth.approvedDay = dayOf(state);
   auth.approvedReport = snapshot;
@@ -381,7 +391,7 @@ function approveExecutivePlan(state, planId = null) {
       workforce: auth.directives.workforce, budget: auth.directives.budget,
       targets: Object.entries(auth.directives.targets).map(([key, value]) => key + ':' + value),
       revision: auth.revision } });
-  return { ok: true, plan, approval: auth, report: snapshot };
+  return { ok: true, plan, approval: auth, report: snapshot, delegated };
 }
 export { STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   defaultDirectives, validDirectives, initApproval, initializeNewExecutivePlanning,
