@@ -23,4 +23,4 @@ jobs:
             tests/readiness-roster-warning.test.mjs tests/standard-launch-banner.test.mjs \
             tests/workspace-navigation.test.mjs
       - name: Browser smoke
-        run: npm run test:browser
+        run: node tests/browser-department-smoke.mjs
