@@ -171,7 +171,9 @@ function hireProfile(state, preparation, profile, candidateId) {
   state.cash -= feeFor(profile.skill);
   recordFinance(state,-feeFor(profile.skill),'expense','Staff recruitment','Hiring '+profile.name);
   install(state, preparation);
-  if (candidateId !== undefined && state.employeeWellbeing?.employees?.[employee.id])
+  // Both direct hires and recruited candidates receive a short, non-punitive
+  // onboarding period. Mentorship can complete it early; legacy staff are unchanged.
+  if (state.employeeWellbeing?.employees?.[employee.id])
     state.employeeWellbeing.employees[employee.id].onboardingUntilWeek = weekOf(state) + 3;
   return { ok: true, employee, cost: feeFor(profile.skill) };
 }

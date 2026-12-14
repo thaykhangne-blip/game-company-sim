@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { migrateStaffState, salaryFor, staffPayroll, refreshCandidates, recruitEmployee, dismissEmployee } from '../src/studio-staff.js';
+import { migrateStaffState, salaryFor, staffPayroll, refreshCandidates, recruitEmployee, hireBaselineEmployee, dismissEmployee } from '../src/studio-staff.js';
 import { pay } from '../src/development.js';
 import { week } from '../src/simulation.js';
 import { weeklyBenefitsCost, CAREER_LEVELS } from '../src/hr-careers.js';
@@ -42,6 +42,18 @@ test('promotion changes real salary and cash without modifying the old skill sal
   assert.equal(promoteEmployeeCareer(state, engineer.id).ok, false);
   assert.equal(validEmployeeWellbeing(state), true);
   assert.equal(dismissEmployee(state, engineer.id).ok, true);
+  assert.equal(validEmployeeWellbeing(state), true);
+});
+
+test('direct hires receive a bounded onboarding period without artificial production penalties', t => {
+  const { state } = studio(t);
+  const direct = hireBaselineEmployee(state, 'ops');
+  assert.equal(direct.ok, true, direct.error);
+  const profile = currentProfile(state, direct.employee);
+  const week = Math.floor(state.d / 7) + 1;
+  assert.equal(profile.onboardingUntilWeek, week + 3);
+  assert.equal(validEmployeeWellbeing(state), true);
+  assert.equal(dismissEmployee(state, direct.employee.id).ok, true);
   assert.equal(validEmployeeWellbeing(state), true);
 });
 
