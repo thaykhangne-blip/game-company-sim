@@ -5,6 +5,7 @@ import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus } from './release-scope.js';
+import { managerPlanningAdvice, managerTargetFeedback } from './manager-proposals.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -61,6 +62,35 @@ function executiveReportView(report, { compact = false } = {}) {
     '<p><b>Staffing:</b> ' + report.workforce.staff + ' employees · Average happiness ' +
     report.workforce.happiness + '/100 · Fatigue ' + report.workforce.fatigue +
     '/100 · Weekly payroll and benefits ' + money(report.workforce.weeklyPayroll) + '</p>' +
+    '<div class="workspace-grid executive-manager-grid">' +
+    (report.management?.sections || []).map(section => {
+      const owned = Object.values(section.targets || {});
+      return '<article class="config-frame"><div class="workspace-header"><h4>' +
+        esc(section.name) + '</h4><span class="research-status">' +
+        esc(section.owner === 'manager' ? section.managerName : 'CEO') +
+        '</span></div><p class="mu">' + esc(section.reason) + '</p>' +
+        (section.owner === 'manager' ? '<p class="mu">Leadership ' +
+          section.capabilities.leadership + '/5 · Management ' +
+          section.capabilities.management + '/5 · Domain expertise ' +
+          section.capabilities.expertise + '/5</p>' : '') +
+        owned.map(item => '<div class="manager-target-review"><b>' + esc(item.key) +
+          ': ' + item.current + '</b><small>' + esc(item.confidence) +
+          ' confidence · ' + esc(item.explanation) + '</small>' +
+          (section.owner === 'manager' && report.approvals.status !== 'approved' ?
+            '<div class="workspace-actions">' +
+            '<button type="button" class="bt" onclick="respondManagerAdvice(' +
+            (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
+            item.key + '\',\'accept\')">Keep CEO target</button>' +
+            (item.alternative != null && item.alternative !== item.current ?
+              '<button type="button" class="bt" onclick="applyManagerAlternative(' +
+              (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
+              item.key + '\')">Consider historical ' + item.alternative +
+              '</button>' : '') +
+            '<button type="button" class="bt" onclick="respondManagerAdvice(' +
+            (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
+            item.key + '\',\'reject\')">Reject</button></div>' : '') +
+          '</div>').join('') + '</article>';
+    }).join('') + '</div>' +
     (content.length ? '<details class="config-frame" data-detail-key="executive:scope"><summary>Current production decisions (' +
       content.length + ')</summary><ul>' + content.slice(0, cap).map(item =>
         '<li>' + esc(item.name || item.key) + (item.level !== undefined ?
@@ -183,6 +213,28 @@ function approveCEOReport(id = null) {
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
     'Production brief approved. Department work may begin within the existing game rules.');
 }
+function respondManagerAdvice(id, department, key, decision) {
+  const result = managerTargetFeedback(runtime.S,id,department,key,decision);
+  return status(result,result.ok ? 'CEO feedback recorded for future manager advice.' : '');
+}
+function applyManagerAlternative(id, department, key) {
+  const state=runtime.S;
+  const plan=id === null ? null : (state.releasePlans || []).find(row => row.id === id && row.status === 'draft');
+  const auth=authorizationFor(state,plan);
+  if (!auth || (id !== null && !plan))
+    return status({ok:false,error:'Planning report is no longer available.'},'');
+  const suggestion=managerPlanningAdvice(state,auth.directives,plan).sections
+    .find(section => section.id === department)?.targets?.[key];
+  if (suggestion?.alternative == null)
+    return status({ok:false,error:'No historical alternative is currently available.'},'');
+  const proposal={...auth.directives,targets:{...auth.directives.targets,
+    [key]:suggestion.alternative}};
+  const update=saveExecutiveDirectives(state,proposal,id);
+  if (!update.ok) return status(update,'');
+  const feedback=managerTargetFeedback(state,id,department,key,'accept',suggestion.alternative);
+  return status(feedback,feedback.ok ?
+    'CEO adopted the historical scope alternative. Review and reapprove the amended production brief.' : '');
+}
 function openLaunchExecutiveReview() {
   const state = runtime.S;
   if (state.ph !== 0 || !state.g || !gameConceptStatus(state).ready ||
@@ -213,4 +265,5 @@ function openLaunchExecutiveReview() {
   return beginProd();
 }
 export { executiveWorkspace, executiveReportView, directivesForm,
-  saveCEODirectives, requestCEORevision, approveCEOReport, openLaunchExecutiveReview };
+  saveCEODirectives, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
+  respondManagerAdvice, applyManagerAlternative };
