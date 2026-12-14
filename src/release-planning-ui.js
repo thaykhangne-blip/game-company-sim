@@ -2,6 +2,7 @@ import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
+import { videoForPlan } from './watch-model.js';
 import { releasePackageEditor } from './release-package-ui.js';
 import { PROMOTION_PRESETS, removePromotion } from './live-promotions.js';
 import { endgameForPlan, endgameProgress, skipEndgameRotation } from './live-endgame.js';
@@ -132,6 +133,7 @@ function approvedBlueprint(state,plan) {
   const auth=authorizationFor(state,plan);
   if (!auth || ['legacy','draft'].includes(auth.status)) return '';
   const directives=auth.directives;
+  const premiere=videoForPlan(state,plan.id);
   const editable=plan.status==='draft' && auth.status==='approved';
   const packageItems=(plan.contentKeys||[]).map(key=>({
     key,content:(state.updates||[]).find(item=>'u:'+item.id===key),
@@ -190,6 +192,10 @@ function approvedBlueprint(state,plan) {
         '<p class="bad" role="status" data-delegated-scope-gaps>'+
         'Remaining assignments: '+esc(plan.delegatedScope.gaps.join(' · '))+
         '</p>':''):'')+
+    (premiere?'<p class="mu" data-automatic-livestream>'+
+      'Watch premiere scheduled · Week '+(Math.floor(premiere.day/7)+1)+
+      ', day '+(premiere.day%7+1)+' · '+esc(premiere.title)+
+      ' <button type="button" class="bt" onclick="selectSocialTab(\'watch\')">Open Watch</button></p>':'')+
     (directives.notes?'<p class="mu">'+esc(directives.notes)+'</p>':'')+
     (editable?'<details class="ceo-brief-expand release-blueprint-edit"><summary>Edit production plan</summary>'+
       '<p class="mu">Changes made here are CEO-authorized and update the production targets. Existing QA and production safeguards still apply.</p>'+
