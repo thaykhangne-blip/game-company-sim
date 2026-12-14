@@ -704,4 +704,5 @@ function approveMajorCheckpointPlan(id) {
 export { setMajorCheckpointChoice, approveMajorCheckpointPlan,
   releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
-  toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft };
+  toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft,
+  saveReleaseBlueprint };
