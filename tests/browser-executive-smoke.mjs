@@ -205,7 +205,7 @@ try {
   const brief=await evaluate('({direction:!!document.querySelector(".ceo-brief-core-fields"),' +
     ' targets:document.querySelectorAll(".ceo-brief-target-grid input").length,' +
     ' summary:!!document.querySelector(".ceo-brief-summary-grid"),' +
-    ' extras:!!document.querySelector("[data-detail-key=executive\\:forecast]"),' +
+    ' extras:[...document.querySelectorAll("details[data-detail-key]")].some(d=>d.dataset.detailKey==="executive:forecast"),' +
     ' managerCards:document.querySelectorAll(".executive-manager-grid").length})');
   assert.deepEqual(brief,{direction:true,targets:6,summary:true,extras:true,managerCards:0});
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
