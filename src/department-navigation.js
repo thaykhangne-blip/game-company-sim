@@ -44,7 +44,8 @@ function currentDestination(state) {
 function activeEntry(entry, destination) {
   return entry === destination;
 }
-function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = false } = {}) {
+function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = false,
+  devTitle = '', liveTitle = '' } = {}) {
   const ui = state.ui || {};
   const active = (state.releasePlans || []).find(activePlan);
   const beforeLaunch = state.ph !== 3;
@@ -57,8 +58,8 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
   const selected = ui.tab === tab;
   const hasAlert = beforeLaunch ? devAlert : liveAlert || ceoAlert;
   const route = beforeLaunch ? "selectTab('dev')" : "selectTab('live')";
-  const tooltip = beforeLaunch ? 'Original game project' :
-    active ? 'Active update: ' + active.name : 'Live release history';
+  const tooltip = beforeLaunch ? 'Launch-a-Game: ' + (devTitle || 'Original game project') :
+    'Live Operations: ' + (liveTitle || (active ? 'Active update: ' + active.name : 'Release history'));
   return '<button type="button" class="bt project-workspace-tab' +
     (selected ? ' on' : '') + '" data-project-tab="' +
     (beforeLaunch ? 'launch' : active ? 'update' : 'history') + '"' +
@@ -70,7 +71,7 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
     '</button>';
 }
 function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
-  watchAttention = false, ceoAlert = false } = {}) {
+  watchAttention = false, ceoAlert = false, devTitle = '', liveTitle = '' } = {}) {
   const destination = currentDestination(state);
   const ceo = state.ui?.tab === 'ceo';
   const selected = state.ui?.tab;
@@ -92,7 +93,7 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
     '</button>' : '';
   return '<button type="button" class="bt' + (ceo ? ' on' : '') +
     '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>🏢 CEO Office</button>' +
-    projectTab(state, { devAlert, liveAlert, ceoAlert }) +
+    projectTab(state, { devAlert, liveAlert, ceoAlert, devTitle, liveTitle }) +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (selected === 'department' ? ' on' : '') +
     '" aria-label="Departments, view performance metrics">🏢 Departments' +
