@@ -203,7 +203,12 @@ function recruitment(state, summary) {
 function staffScreen() {
   const state=runtime.S,unavailable=unavailableScreen(state,'Staff');
   if(unavailable) return unavailable;
-  const summary=staffSummary(state),departments=departmentRoster(state);
+  const summary=staffSummary(state);
+  // Unmigrated historical saves can expose synthetic legacy staff through
+  // staffSummary before storage migration. Keep rendering pure and place those
+  // employees in their default department without rewriting the save.
+  const departments=departmentRoster({...state,
+    staff:{...(state.staff||{}),employees:summary.employees}});
   return '<header class="workspace-header"><div><h2>Staff &amp; Careers</h2>' +
     '<p class="mu">Employees are grouped by department. Open a row to manage their career, training and history.</p></div>' +
     '<div class="workspace-actions">' +
