@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.16.0**  
+**Application version:** **v0.16.1**  
 **Next planned initiative:** v0.17 manager hiring and mixed CEO/department planning; then v0.18 delegated operations and v0.19 balancing. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
-**Latest update:** CEO directives, consolidated planning reports, launch production approval and live-update amendment gating, with legacy-save compatibility.  
+**Latest update:** Separated six read-only department metric dashboards from CEO Office and individual production project tabs (launch and Live updates), with unchanged core simulation and legacy routing.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -13,7 +13,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | System | State | What is available now |
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
-| Department navigation and CEO foundations | Shipped (v0.14.0) | Department menus, CEO Office overview, role-to-department state, bounded decision history and read-only planning report contract |
+| Department navigation and CEO foundations | Updated (v0.16.1) | CEO Office company overview with Create Update; dedicated launch/live project tabs for production and CEO briefs; six metrics-only departmental dashboards; legacy deep-link compatibility. |
 | CEO directives and executive authorization | **Shipped initial workflow (v0.16.0)** | Founder and Live CEO directives, consolidated report, one-time launch confirmation, approvals and package amendment reapproval. Post-release executive report follow-up remains. |
 | Extended HR and automated management | **Expanded (v0.15.0)** | Wellbeing, work modes, leave, salary allowances, promotions, mentorship, benefits and resignation cases shipped; workplace disputes and managers/CEO approval/policy-bound automation remain planned |
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
@@ -27,15 +27,15 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Save protection | Shipped (v0.13.0) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
 
-**Launch-a-Game subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Marketing · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
+**Launch-a-Game project subtabs:** Overview · CEO Brief · Gameplay · Story · Art · Audio · Technology · Community · Marketing · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
 
-**Current primary navigation:** CEO Office · Departments (Game Development & R&D, Quality Assurance, Live Operations, Marketing & Community, Human Resources, Finance) · Settings. Existing workspace subtabs remain available under the department menus.
+**Current primary navigation:** CEO Office · Active project tab (Launch-a-Game before launch, or the named update after creation) · Departments (six read-only KPI views) · contextual HR/Finance/Research/Market/Social tool when selected · Settings. The production and approval subtabs belong to the project, **not** the department reports. CEO Office exposes company management tool shortcuts.
 
-**Current Live Operations subtabs:** Overview · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Marketing · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
+**Current Live Operations project subtabs:** Overview · CEO Brief · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Marketing · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
 
 ## Next development priorities
 
-**Next active program:** **Manager-led department planning and policy-controlled automation.** The underlying department and HR work through v0.16 is implemented incrementally; manager hiring, mixed decisions and automation in proposed **v0.17–v0.19** are *not yet implemented*. Targets are sequencing labels, not promised release dates. The current shipped version is **v0.16.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **Manager-led department planning and policy-controlled automation.** The underlying department and HR work through v0.16 is implemented incrementally; manager hiring, mixed decisions and automation in proposed **v0.17–v0.19** are *not yet implemented*. Targets are sequencing labels, not promised release dates. The current shipped version is **v0.16.1**. The game stays a single-title playable alpha until the later multi-title milestone.
 
 ### Planned milestones (in delivery order)
 
