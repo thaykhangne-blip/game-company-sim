@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { CASH_FEEDBACK_LIFETIME, CASH_FEEDBACK_LIMIT, createCashFeedback,
   observeCash, resetCashFeedback } from '../src/cash-feedback.js';
@@ -257,4 +258,17 @@ test('the real HUD updates the cash total immediately and attaches feedback to t
   hud();
   assert.equal(top.innerHTML, '');
   assert.deepEqual(observeCash(runtime.S), []);
+});
+
+test('cash change floats above the nav without covering modal dialogs', () => {
+  const cashCss = readFileSync(new URL('../src/cash-feedback.css', import.meta.url), 'utf8');
+  const navigationCss = readFileSync(new URL('../src/rnd-lab.css', import.meta.url), 'utf8');
+  const hudLayer = Number(/#top\s*\{[^}]*z-index:\s*(\d+)/.exec(cashCss)?.[1]);
+  const navLayer = Number(/#nav\s*\{[^}]*z-index:\s*(\d+)/.exec(navigationCss)?.[1]);
+  const modalLayer = Number(/#md\s*\{[^}]*z-index:\s*(\d+)/.exec(cashCss)?.[1]);
+  assert.ok(Number.isInteger(hudLayer) && hudLayer > navLayer,
+    'the header HUD must paint cash feedback in front of navigation');
+  assert.ok(modalLayer > hudLayer, 'game modal dialogs must stay above the HUD');
+  assert.match(cashCss, /#cash-stat\s*\{[^}]*z-index:\s*1/);
+  assert.match(cashCss, /#cash-stat\s+\.cash-feedback-stack\s*\{[^}]*z-index:\s*8/);
 });
