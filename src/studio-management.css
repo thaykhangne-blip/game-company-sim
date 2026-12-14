@@ -250,7 +250,24 @@ html[data-reduced-motion="true"] .finance-chart-point{animation:none!important;t
   margin-left:auto;padding:9px 12px}
 .hr-workmode-meta{display:block;margin-top:10px;line-height:1.5;color:var(--mu)}
 
-/* Managers: compact department table; edit only the selected department below. */
+/* Manager appointments/permissions appear in the existing centered game dialog. */
+#md > .manager-config-dialog{max-width:min(830px,calc(100vw - 32px));
+  max-height:min(90dvh,920px);overflow:auto;overscroll-behavior:contain}
+.manager-config-dialog .manager-editor{padding:0;border:0;box-shadow:none;background:none}
+.manager-config-dialog .workspace-header{align-items:center;gap:12px;flex-wrap:wrap}
+.manager-config-dialog .manager-editor>.workspace-header p{margin:0}
+.manager-config-dialog .manager-policy-controls{max-width:none}
+.manager-config-dialog .manager-permissions{max-width:none}
+.manager-config-dialog .modal-actions{position:sticky;bottom:-20px;z-index:2;
+  margin:18px -20px -20px;padding:12px 20px;
+  border-top:1px solid var(--pn2);background:var(--pn)}
+@media(max-width:600px){
+  #md > .manager-config-dialog{max-width:calc(100vw - 24px);padding:14px}
+  .manager-config-dialog .manager-appointment-row .bt{width:100%;flex:1 1 100%}
+  .manager-config-dialog .modal-actions{bottom:-14px;margin:16px -14px -14px;padding:12px 14px}
+}
+
+/* Managers: compact department table with a modal editor. */
 .manager-table-scroll{max-height:none;margin:2px 0 0;overflow-x:auto}
 .manager-table{min-width:820px}
 .manager-table th,.manager-table td{padding:12px 13px;vertical-align:middle}
@@ -303,6 +320,27 @@ html[data-reduced-motion="true"] .finance-chart-point{animation:none!important;t
   .manager-policy-controls>.bt{max-width:none;width:100%}
 }
 
+/* HR Staff & Careers — one employee table per staffed department. */
+.staff-department-tables{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.staff-department-section{min-width:0}
+.staff-department-section>.workspace-header{align-items:center;gap:12px;margin-bottom:12px}
+.staff-department-section>.workspace-header h3{margin:0}
+.staff-department-section>.workspace-header p{margin:4px 0 0}
+.staff-department-section .staff-table-scroll{max-height:min(62vh,600px)}
+.staff-department-table{min-width:1040px}
+.staff-department-table .staff-career-cell{min-width:110px;font-size:12px}
+.staff-department-empty td{text-align:center;padding:18px 12px;color:var(--mu)}
+.staff-role-capacity-drawer>summary{cursor:pointer;font-weight:700;font-size:14px}
+.staff-role-capacity-drawer[open]>summary{margin-bottom:14px}
+.staff-role-capacity-drawer>.workspace-panel{border:0;padding:0;margin:0;background:transparent}
+.staff-career-controls{flex:1 1 280px;min-width:0}
+.staff-career-controls .workspace-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.staff-career-controls .workspace-actions .bt{font-size:12px}
+.staff-training-content{flex:1 1 300px;min-width:0}
+@media(max-width:700px){
+  .staff-department-section>.workspace-header{align-items:flex-start}
+  .staff-department-table{min-width:1000px}
+}
 /* HR / Staff — one employee per table row, with optional training details. */
 .staff-employees-section{min-width:0}
 .staff-employees-section>.workspace-header{align-items:center;margin-bottom:12px}

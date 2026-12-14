@@ -12,7 +12,8 @@ import { load } from '../src/storage.js';
 import { STAFF_ROLES, migrateStaffState, staffSummary, hireBaselineEmployee, refreshCandidates,
   recruitEmployee, trainEmployee, upgradeFacility } from '../src/studio-staff.js';
 import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
-  confirmDismissStaff, upgradeStaffFacility } from '../src/staff-ui.js';
+  confirmDismissStaff, upgradeStaffFacility, staffScreen } from '../src/staff-ui.js';
+import { migrateOrganizationState } from '../src/organization-model.js';
 
 function emptyStudio(t) {
   const fixture = gameFixture(t);
@@ -65,7 +66,7 @@ test('HR remembers its sub-tab across workspaces and save reloads', t => {
   assert.equal(state.ui.departmentTab, 'staff');
   assert.equal(state.ui.trainingTab, 'staff');
   assert.match(fields.get('#main').innerHTML, /id="training-staff"/);
-  assert.match(fields.get('#main').innerHTML, /Studio staff/);
+  assert.match(fields.get('#main').innerHTML, /Staff &amp; Careers/);
   assert.match(fields.get('#main').innerHTML, /aria-current="page" onclick="selectDepartmentTab\('staff'\)"/);
   selectTab('dev');
   assert.equal(state.ui.devTab, 'audio');
@@ -95,7 +96,7 @@ test('HR renders only its selected panel without generating staff, candidates or
     if (migrated) migrateStaffState(state);
     for (const [tab, expected, absent] of [
       ['recruitment', /Weekly recruitment/, /Technology portfolio/],
-      ['staff', /Studio staff/, /Weekly recruitment/],
+      ['staff', /Staff &amp; Careers/, /Weekly recruitment/],
       ['facilities', /Studio facilities/, /Weekly recruitment/]
     ]) {
       state.ui.trainingTab = tab;
@@ -112,6 +113,59 @@ test('HR renders only its selected panel without generating staff, candidates or
   const before = JSON.stringify(state);
   assert.match(trainingScreen(), /id="training-recruitment"/);
   assert.equal(JSON.stringify(state), before);
+});
+
+test('Staff & Careers lists employees in real department tables with shared career controls', t => {
+  const {state}=emptyStudio(t);
+  const engineer=hire(state,'eng');
+  const tester=hire(state,'tester');
+  const operations=hire(state,'ops');
+  hire(state,'marketing');
+  migrateOrganizationState(state);
+  // Department assignment, not just an employee's professional role, owns
+  // which table the employee belongs to.
+  state.organization.assignments[engineer.id]='finance';
+  const before=JSON.stringify(state);
+  const html=staffScreen();
+  assert.equal(JSON.stringify(state),before,'department tables are a pure view');
+  assert.match(html,/Staff &amp; Careers/);
+  assert.match(html,/Career grade/);
+  assert.match(html,/Role capacity &amp; limits/);
+  assert.doesNotMatch(html,/Department assignments/,'old department cards are removed');
+  assert.equal((html.match(/data-staff-department=/g)||[]).length,6);
+  assert.equal((html.match(/class="staff-table staff-department-table"/g)||[]).length,6);
+  const section=id => html.match(new RegExp(
+    'data-staff-department="'+id+'"([\\s\\S]*?)<\\/section>'))?.[1] || '';
+  assert.ok(section('finance').includes('data-staff-employee-id="'+engineer.id+'"'));
+  assert.ok(!section('development').includes('data-staff-employee-id="'+engineer.id+'"'));
+  assert.ok(section('qa').includes('data-staff-employee-id="'+tester.id+'"'));
+  assert.ok(section('operations').includes('data-staff-employee-id="'+operations.id+'"'));
+  assert.match(section('hr'),/No employees assigned to this department/);
+  assert.ok(section('finance').includes('data-staff-career-id="'+engineer.id+'"'));
+  assert.ok(section('finance').includes('onclick="promoteHRStaff('+engineer.id+')"'));
+  assert.ok(section('finance').includes('onclick="mentorHRStaff('+engineer.id+')"'));
+  assert.ok(section('finance').includes('onclick="startStaffTraining('+engineer.id+')"'));
+  assert.ok(section('finance').includes('onclick="confirmDismissStaff('+engineer.id+')"'));
+  assert.equal((html.match(/data-staff-employee-id=/g)||[]).length,state.staff.employees.length,
+    'every employee appears exactly once across all departments');
+});
+
+test('old Careers links and saves redirect to Staff & Careers without changing employee data', t => {
+  const {state,fields}=emptyStudio(t);
+  const employee=hire(state,'des');
+  selectTrainingTab('career');
+  assert.equal(state.ui.trainingTab,'staff');
+  assert.equal(state.ui.departmentId,'hr');
+  assert.equal(state.ui.departmentTab,'staff');
+  assert.match(fields.get('#main').innerHTML,/Staff &amp; Careers/);
+  const saved=structuredClone(state);
+  saved.ui={...saved.ui,tab:'department',departmentId:'hr',departmentTab:'career',trainingTab:'career'};
+  const beforeEmployees=JSON.stringify(saved.staff.employees);
+  assert.equal(load(JSON.stringify(saved)),true);
+  assert.equal(runtime.S.ui.trainingTab,'staff');
+  assert.equal(runtime.S.ui.departmentTab,'staff');
+  assert.equal(JSON.stringify(runtime.S.staff.employees),beforeEmployees);
+  assert.ok(trainingScreen(true).includes('data-staff-career-id="' + employee.id + '"'));
 });
 
 test('Staff and Facilities remain accessible before creating a game', t => {

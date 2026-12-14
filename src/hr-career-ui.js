@@ -23,42 +23,45 @@ function feedback(result, note) {
   R(); hud();
   return result?.ok === true;
 }
+// Reuse the exact same career conditions in the department staff tables and
+// in legacy callers of careerScreen; promotions stay in the canonical HR model.
+function employeeCareerControls(state,employee) {
+  const week=weekOf(state),profile=currentProfile(state,employee);
+  const quote=employeeProgress(state,employee.id);
+  const level=CAREER_LEVELS[profile.careerLevel || 0] || CAREER_LEVELS[0];
+  const coachingAllowed=profile.lastCoachingWeek==null ||
+    week-profile.lastCoachingWeek>=8;
+  const retentionAllowed=profile.lastRetentionWeek==null ||
+    week-profile.lastRetentionWeek>=24;
+  return '<div class="staff-career-controls" data-staff-career-id="' + employee.id + '">' +
+    '<h5>Career · ' + esc(level.label) + '</h5>' +
+    '<p class="mu">' + (quote.max ? 'Highest career grade reached.' :
+      quote.ok ? 'Next: ' + esc(quote.next.label) + ' · +' +
+        money(quote.next.allowance-level.allowance) + '/week · ' +
+        money(quote.cost) + ' promotion fee' :
+        (quote.next ? 'Next: ' + esc(quote.next.label) + ' · ' : '') +
+        esc(quote.error || 'Career records are not available yet.')) + '</p>' +
+    '<div class="workspace-actions">' +
+    '<button type="button" class="bt on" onclick="promoteHRStaff(' + employee.id +
+      ')"' + (quote.ok ? '' : ' disabled') + '>Promote</button>' +
+    '<button type="button" class="bt" onclick="mentorHRStaff(' + employee.id +
+      ')"' + (coachingAllowed && state.cash>=650 ? '' : ' disabled') +
+      '>Mentor · $650</button>' +
+    (profile.riskWeeks>=3 || profile.noticeUntilWeek!=null ?
+      '<button type="button" class="bt" onclick="offerHRRetention(' + employee.id +
+        ')"' + (retentionAllowed && state.cash>=2400 ? '' : ' disabled') +
+        '>Retention · $2,400</button>' : '') +
+    '</div></div>';
+}
 function careerScreen() {
-  const state = runtime.S;
-  if (!ready(state)) return '<section class="c">Create a valid studio to manage careers.</section>';
-  const employees = state.staff?.employees || [], week = weekOf(state);
-  return '<section class="c workspace-panel"><div class="workspace-header"><h3>Careers & retention</h3>' +
-    '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Training</button></div>' +
-    '<p class="mu">Career grades recognize experienced specialists separately from their skill level. ' +
-    'Promotions add permanent weekly pay, while mentoring helps morale and new-hire onboarding.</p>' +
-    message(state) + '<div class="workspace-grid">' + employees.map(employee => {
-      const profile = currentProfile(state, employee);
-      const quote = employeeProgress(state, employee.id);
-      const level = CAREER_LEVELS[profile.careerLevel || 0] || CAREER_LEVELS[0];
-      const coachingAllowed = profile.lastCoachingWeek == null ||
-        week - profile.lastCoachingWeek >= 8;
-      const retentionAllowed = profile.lastRetentionWeek == null ||
-        week - profile.lastRetentionWeek >= 24;
-      return '<article class="config-frame"><div class="workspace-header"><h4>' + esc(employee.name) +
-        '</h4><span class="research-status">' + esc(level.label) + '</span></div>' +
-        '<p class="mu">' + esc(employee.role) + ' · Skill ' + employee.skill + '/5 · ' +
-        money(employee.salary + careerAllowance(profile)) + ' weekly salary' +
-        (profile.noticeUntilWeek != null ? ' · Leaving week ' + profile.noticeUntilWeek :
-          profile.riskWeeks >= 4 ? ' · Retention risk' : '') + '</p>' +
-        '<p>' + (quote.max ? 'Highest career grade reached.' :
-          quote.ok ? 'Next: ' + esc(quote.next.label) + ' · +' +
-            money(quote.next.allowance - level.allowance) + '/week · ' + money(quote.cost) + ' one-time' :
-            'Next: ' + esc(quote.next.label) + ' · ' + esc(quote.error)) + '</p>' +
-        '<div class="workspace-actions"><button type="button" class="bt on" onclick="promoteHRStaff(' +
-        employee.id + ')"' + (quote.ok ? '' : ' disabled') + '>Promote</button>' +
-        '<button type="button" class="bt" onclick="mentorHRStaff(' + employee.id +
-        ')"' + (coachingAllowed && state.cash >= 650 ? '' : ' disabled') + '>Mentor · $650</button>' +
-        (profile.riskWeeks >= 3 || profile.noticeUntilWeek != null ?
-          '<button type="button" class="bt" onclick="offerHRRetention(' + employee.id +
-            ')"' + (retentionAllowed && state.cash >= 2400 ? '' : ' disabled') +
-            '>Retention · $2,400</button>' : '') +
-        '</div></article>';
-    }).join('') + '</div>' +
+  const state=runtime.S;
+  if(!ready(state)) return '<section class="c">Create a valid studio to manage careers.</section>';
+  const employees=state.staff?.employees||[];
+  return '<section class="c workspace-panel"><div class="workspace-header"><h3>Careers &amp; retention</h3>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Staff &amp; careers tables</button></div>' +
+    message(state) + '<div class="workspace-grid">' + employees.map(employee =>
+      '<article class="config-frame"><h4>' + esc(employee.name) + '</h4>' +
+      employeeCareerControls(state,employee) + '</article>').join('') + '</div>' +
     (employees.length ? '' : '<p class="mu">Recruit employees to open career paths.</p>') +
     '</section>';
 }
@@ -152,5 +155,5 @@ function applyHRBenefits(plan) {
     'Benefits updated to ' + result.plan.label + ' · ' + money(result.weeklyCost) + '/week.' :
     'Benefits unchanged.' : '');
 }
-export { careerScreen, benefitsScreen, coverageForecastScreen, hrCaseOptions,
-  promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits };
+export { careerScreen, employeeCareerControls, benefitsScreen, coverageForecastScreen, hrCaseOptions,
+  promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits, message as careerFeedbackNotice };

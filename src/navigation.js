@@ -8,9 +8,9 @@ const DEVELOPMENT_TABS = [
   ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
-const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
+const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff & Careers'], ['facilities', 'Facilities']];
 const HR_TABS = [...TRAINING_TABS, ['wellbeing','Wellbeing'], ['leave','Leave'],
-  ['career','Careers'], ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
+  ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
 const LIVE_TAB_IDS = ['overview', 'brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
@@ -107,6 +107,11 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
     socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
+  // Careers was merged into Staff. Keep saved bookmarks and older UI links
+  // valid without adding another active HR subtab or changing employee data.
+  if (state.ui.trainingTab === 'career') state.ui.trainingTab = 'staff';
+  if (state.ui.departmentId === 'hr' && state.ui.departmentTab === 'career')
+    state.ui.departmentTab = 'staff';
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
   const selected = runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab;
@@ -197,6 +202,7 @@ function selectDepartment(id) {
 }
 function selectDepartmentTab(key) {
   const ui=normalizeNavigation(), id=ui.departmentId;
+  if (id==='hr' && key==='career') key='staff';
   if (!DEPARTMENT_SUBTABS[id]?.includes(key)) return false;
   ui.departmentTab=key;
   if (id==='hr' && key!=='metrics') ui.trainingTab=key;
@@ -234,6 +240,7 @@ function selectMarketTab(key) {
 }
 function selectTrainingTab(key) {
   if (key==='research') return selectTab('research');
+  if (key==='career') key='staff'; // Legacy Careers links.
   const ui=normalizeNavigation();
   ui.trainingTab=HR_TABS.some(([id])=>id===key)?key:'recruitment';
   ui.departmentId='hr'; ui.departmentTab=ui.trainingTab;

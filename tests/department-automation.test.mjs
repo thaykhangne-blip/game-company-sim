@@ -6,6 +6,7 @@ import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
 import { selectManagerDepartment } from '../src/manager-ui.js';
+import { mc } from '../src/ui.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { selectTrainingTab, selectTab } from '../src/navigation.js';
@@ -184,39 +185,47 @@ test('approved marketing is committed once through canonical campaign accounting
   assert.equal(state.marketingActivities.history.length,1);
   assert.equal(validDepartmentAutomationState(state),true);
 });
-test('HR manager table shows six rows, one selected editor and no manual request form', t => {
+test('Manage and Appoint open a manager dialog without inserting an editor below the table', t => {
   const {state}=studio(t);
   permit(state,'hr','supervised',['coaching']);
   selectTrainingTab('managers');
-  const view=globalThis.document.querySelector('#main').innerHTML;
+  const main=globalThis.document.querySelector('#main');
+  const md=globalThis.document.querySelector('#md');
+  const view=main.innerHTML;
   assert.match(view,/data-manager-workspace/);
   assert.match(view,/data-management-policies/);
   assert.match(view,/data-manager-table/);
   assert.match(view,/data-management-audit/);
   assert.doesNotMatch(view,/data-management-actions|Request a specific action|requestDepartmentRoutine|manager-action-employee/);
-  assert.equal((view.match(/class="manager-table-row/g)||[]).length,6,
-    'exactly one table row for every staffed department');
+  assert.equal((view.match(/class="manager-table-row/g)||[]).length,6);
   assert.equal((view.match(/data-manager-department=/g)||[]).length,6);
-  assert.equal((view.match(/data-manager-editor=/g)||[]).length,1,
-    'one department editor at a time, instead of six cards');
-  assert.match(view,/data-manager-editor="hr"/);
-  assert.match(view,/data-policy-department="hr"/);
-  assert.match(view,/Save permissions/);
-  assert.doesNotMatch(view,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
-  assert.equal((view.match(/class="manager-permission-row"/g)||[]).length,6,
-    'the selected HR department shows one control per permission row');
-  assert.match(view,/Recent management activity/);
+  assert.equal((view.match(/data-manager-editor=/g)||[]).length,0,
+    'all manager editing controls stay outside the table');
+  assert.equal(runtime.modalOpen,false);
+  assert.equal(selectManagerDepartment('hr'),true);
+  assert.equal(runtime.modalOpen,true);
+  assert.equal(md.hidden,false);
+  assert.match(md.innerHTML,/class="manager-config-dialog" role="dialog" aria-modal="true"/);
+  assert.match(md.innerHTML,/data-manager-editor="hr"/);
+  assert.match(md.innerHTML,/data-policy-department="hr"/);
+  assert.match(md.innerHTML,/Save permissions/);
+  assert.equal((md.innerHTML.match(/class="manager-permission-row"/g)||[]).length,6);
+  assert.doesNotMatch(md.innerHTML,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
   assert.equal(selectManagerDepartment('finance'),true);
-  const finance=globalThis.document.querySelector('#main').innerHTML;
-  assert.match(finance,/data-manager-editor="finance"/);
-  assert.match(finance,/manager-hire-finance/);
-  assert.doesNotMatch(finance,/data-policy-department="hr"/);
-  assert.equal((finance.match(/data-manager-editor=/g)||[]).length,1);
+  assert.match(md.innerHTML,/data-manager-editor="finance"/);
+  assert.match(md.innerHTML,/manager-hire-finance/);
+  assert.doesNotMatch(md.innerHTML,/data-policy-department="hr"/);
   assert.equal(state.ui.managerSelectedDepartment,'finance');
   assert.equal(selectManagerDepartment('not-a-department'),false);
   assert.equal(state.ui.managerSelectedDepartment,'finance');
   assert.equal(selectManagerDepartment('hr'),true);
-  assert.match(globalThis.document.querySelector('#main').innerHTML,/data-policy-department="hr"/);
+  assert.match(md.innerHTML,/data-policy-department="hr"/);
+  assert.equal((main.innerHTML.match(/data-manager-editor=/g)||[]).length,0);
+  mc(0);
+  assert.equal(runtime.modalOpen,false);
+  assert.equal(md.hidden,true);
+  assert.equal(runtime.managerDialogRefresh,null);
+  assert.equal(runtime.managerDialogDepartment,null);
   const hrStats=departmentMetrics(state,'hr');
   assert.ok(hrStats.details.some(row=>row[0]==='Management mode'&&row[1]==='supervised'));
   assert.ok(hrStats.details.some(row=>row[0]==='Enabled manager permissions'&&row[1]===1));

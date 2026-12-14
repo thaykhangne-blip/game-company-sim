@@ -204,9 +204,7 @@ try {
       assert.ok(card.withinCard,card.name+' dropdown overflows its card at '+viewport+'px');
     }
   }
-  // Managers are listed in a table, with one department editor and
-  // one accessible row per selected permission. The obsolete manual
-  // request controls must not be present.
+  // Manager table actions open the existing modal; the table stays intact.
   const hiredManager = await evaluate("(async () => {" +
     " const {refreshCandidates}=await import('./src/studio-staff.js');" +
     " const {hireManagerCandidate}=await import('./src/department-managers.js');" +
@@ -219,50 +217,93 @@ try {
     await send('Emulation.setDeviceMetricsOverride',
       {width,height:900,deviceScaleFactor:1,mobile:width===390},sessionId);
     await evaluate('window.selectTrainingTab("managers")');
-    const layout = await evaluate('(() => {' +
-      'const table=document.querySelector("[data-manager-table]");' +
-      'const entries=[...table.querySelectorAll("tbody [data-manager-department]")];' +
-      'const editor=document.querySelector("[data-manager-editor=hr]");' +
+    const table = await evaluate('(() => {' +
+      'const main=document.querySelector("#main");' +
+      'const roster=main.querySelector("[data-manager-table]");' +
+      'const scroller=main.querySelector(".manager-table-scroll");' +
+      'return {rows:roster.querySelectorAll("tbody [data-manager-department]").length,' +
+      ' inlineEditors:main.querySelectorAll("[data-manager-editor]").length,' +
+      ' overflow:document.documentElement.scrollWidth>innerWidth+2,' +
+      ' tableScroll:scroller.scrollWidth>scroller.clientWidth};' +
+      '})()');
+    assert.equal(table.rows,6,'every department appears once in the manager table');
+    assert.equal(table.inlineEditors,0,'the editor must not appear below the table');
+    assert.equal(table.overflow,false,'manager table must not overflow the page');
+    if(width===390) assert.equal(table.tableScroll,true,
+      'the roster scrolls inside its own container on narrow screens');
+
+    await evaluate('document.querySelector("[data-manager-department=hr] .manager-row-action").click()');
+    const layout=await evaluate('(() => {' +
+      'const md=document.querySelector("#md");' +
+      'const dialog=md.querySelector(".manager-config-dialog");' +
+      'const editor=dialog.querySelector("[data-manager-editor=hr]");' +
       'const rows=[...editor.querySelectorAll(".manager-permission-row")];' +
-      'const scroller=document.querySelector(".manager-table-scroll");' +
+      'const rect=dialog.getBoundingClientRect();' +
       'const boxes=rows.map(row=>{' +
-      ' const bounds=row.getBoundingClientRect();' +
+      ' const b=row.getBoundingClientRect();' +
       ' const copy=row.querySelector(".manager-permission-copy").getBoundingClientRect();' +
       ' const checkbox=row.querySelector("input").getBoundingClientRect();' +
-      ' return {top:bounds.top,bottom:bounds.bottom,copyRight:copy.right,' +
-      ' checkboxLeft:checkbox.left,checkboxRight:checkbox.right,right:bounds.right};' +
+      ' return {top:b.top,bottom:b.bottom,copyRight:copy.right,' +
+      ' checkboxLeft:checkbox.left,checkboxRight:checkbox.right,right:b.right};' +
       '});' +
-      'return {entries:entries.length,editorCount:document.querySelectorAll("[data-manager-editor]").length,' +
-      ' hrSelected:!!table.querySelector("[data-manager-department=hr].is-selected"),' +
-      ' permissions:rows.length,boxes,tableScroll:scroller.scrollWidth>scroller.clientWidth,' +
-      ' pageOverflow:document.documentElement.scrollWidth>innerWidth+2,' +
-      ' hasRequestForm:!!document.querySelector("[data-management-actions],#manager-action-employee"),' +
-      ' hasLimits:!!document.querySelector("[id^=auto-week-],[id^=auto-action-]"),' +
-      ' hasSave:!!editor.querySelector("[onclick*=saveDepartmentPolicy]")};' +
+      'return {visible:!md.hidden,modalOpen:window.runtime.modalOpen,' +
+      ' aria:dialog.getAttribute("aria-modal"),role:dialog.getAttribute("role"),' +
+      ' inlineEditors:document.querySelectorAll("#main [data-manager-editor]").length,' +
+      ' editors:dialog.querySelectorAll("[data-manager-editor]").length,' +
+      ' permissions:rows.length,boxes,hasSave:!!editor.querySelector("[onclick*=saveDepartmentPolicy]"),' +
+      ' hasLimits:!!dialog.querySelector("[id^=auto-week-],[id^=auto-action-]"),' +
+      ' hasRequestForm:!!dialog.querySelector("[data-management-actions],#manager-action-employee"),' +
+      ' dialogFits:rect.left>=-1&&rect.right<=innerWidth+1&&rect.top>=-1&&rect.bottom<=innerHeight+1};' +
       '})()');
-    assert.equal(layout.entries,6,'one table row for each department');
-    assert.equal(layout.editorCount,1,'only the selected manager editor is visible');
-    assert.equal(layout.hrSelected,true,'the appointed manager is selected');
-    assert.equal(layout.permissions,6,'each HR permission has its own row');
-    assert.equal(layout.hasRequestForm,false,'manual manager request UI was removed');
-    assert.equal(layout.hasLimits,false,'spending limits are not rendered');
+    assert.equal(layout.visible,true);
+    assert.equal(layout.modalOpen,true);
+    assert.equal(layout.aria,'true');
+    assert.equal(layout.role,'dialog');
+    assert.equal(layout.inlineEditors,0);
+    assert.equal(layout.editors,1);
+    assert.equal(layout.permissions,6,'one checkbox row for each HR permission');
+    assert.equal(layout.dialogFits,true,'dialog fits desktop and phone viewports');
     assert.equal(layout.hasSave,true);
-    assert.equal(layout.pageOverflow,false,'manager table must not cause page overflow');
-    if(width===390) assert.equal(layout.tableScroll,true,
-      'the table scrolls inside its own container on narrow screens');
+    assert.equal(layout.hasLimits,false);
+    assert.equal(layout.hasRequestForm,false);
     for (const [i,box] of layout.boxes.entries()) {
-      assert.ok(box.checkboxLeft >= box.copyRight+6,
-        'permission label overlaps checkbox at '+width+'px');
-      assert.ok(box.checkboxRight <= box.right+1,
-        'checkbox overflows its permission row at '+width+'px');
+      assert.ok(box.checkboxLeft>=box.copyRight+6,
+        'permission text overlaps checkbox at '+width+'px');
+      assert.ok(box.checkboxRight<=box.right+1,
+        'checkbox overflows row at '+width+'px');
       if(i) assert.ok(box.top>=layout.boxes[i-1].bottom-1,
         'permission rows overlap vertically at '+width+'px');
     }
-    await evaluate('window.selectManagerDepartment("development")');
-    assert.equal(await evaluate('!!document.querySelector("[data-manager-editor=development] #manager-promote-development")'),true,
-      'selecting a vacant department opens appointment controls');
-    await evaluate('window.selectManagerDepartment("hr")');
-    assert.equal(await evaluate('!!document.querySelector("[data-manager-editor=hr] [data-policy-department=hr]")'),true);
+    if(width===1500){
+      await evaluate('(() => {' +
+        'document.querySelector("#auto-mode-hr").value="supervised";' +
+        'document.querySelector("#auto-permission-hr-coaching").checked=true;' +
+        'window.saveDepartmentPolicy("hr");' +
+        '})()');
+      const saved=await evaluate('({'+
+        'mode:window.runtime.S.departmentAutomation.policies.hr.mode,' +
+        'permission:window.runtime.S.departmentAutomation.policies.hr.permissions.includes("coaching"),' +
+        'modalOpen:window.runtime.modalOpen,' +
+        'persisted:document.querySelector("#md #auto-mode-hr")?.value,' +
+        'dialogCount:document.querySelectorAll("#md .manager-config-dialog").length})');
+      assert.equal(saved.mode,'supervised');
+      assert.equal(saved.permission,true);
+      assert.equal(saved.modalOpen,true,'saving permissions should keep the dialog open');
+      assert.equal(saved.persisted,'supervised');
+      assert.equal(saved.dialogCount,1);
+    }
+    await evaluate('window.mc(0)');
+    const closed=await evaluate('({hidden:document.querySelector("#md").hidden,' +
+      'open:window.runtime.modalOpen,focused:document.activeElement?.matches(' +
+      '"[data-manager-department=hr] .manager-row-action")})');
+    assert.deepEqual(closed,{hidden:true,open:false,focused:true},
+      'Close returns focus to Manage without changing the main table');
+
+    await evaluate('document.querySelector("[data-manager-department=development] .manager-row-action").click()');
+    assert.equal(await evaluate('!!document.querySelector("#md [data-manager-editor=development] #manager-promote-development")'),
+      true,'Appoint opens the same modal with promotion controls');
+    await evaluate('window.mc(0)');
+    assert.equal(await evaluate('document.querySelector("#md").hidden'),true);
   }
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);

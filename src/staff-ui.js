@@ -1,7 +1,8 @@
 import { runtime } from './state.js';
 import { currentProfile } from './employee-wellbeing.js';
 import { careerAllowance, CAREER_LEVELS } from './hr-careers.js';
-import { departmentRoster } from './organization-model.js';
+import { departmentRoster, managerWeeklyAllowance } from './organization-model.js';
+import { employeeCareerControls, careerFeedbackNotice } from './hr-career-ui.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
   facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
@@ -90,7 +91,8 @@ function employeeRows(state, employee) {
   const role = roleOf(employee.role)?.name || employee.role;
   const hrProfile = currentProfile(state, employee);
   const grade = CAREER_LEVELS[hrProfile.careerLevel || 0] || CAREER_LEVELS[0];
-  const actualSalary = employee.salary + careerAllowance(hrProfile);
+  const actualSalary = employee.salary + careerAllowance(hrProfile) +
+    managerWeeklyAllowance(state,employee);
   const onNotice = hrProfile.noticeUntilWeek !== null && hrProfile.noticeUntilWeek !== undefined;
   const onboarding = hrProfile.onboardingUntilWeek != null && weekOf(state) < hrProfile.onboardingUntilWeek;
   const status = training ? 'Training' : employee.skill >= 5 ? 'Max skill' : 'Available';
@@ -121,11 +123,12 @@ function employeeRows(state, employee) {
   return '<tr class="staff-employee-row" data-staff-employee-id="' + employee.id + '">' +
     '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong><small>' +
     (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) +
-    ' · ' + esc(grade.label) + (onNotice ? ' · Leaving week ' + hrProfile.noticeUntilWeek :
+    (onNotice ? ' · Leaving week ' + hrProfile.noticeUntilWeek :
       onboarding ? ' · Onboarding' : '') +
     '</small></th>' +
     '<td>' + esc(role) + '</td>' +
     '<td class="staff-skill-cell"><strong>' + employee.skill + '</strong> / 5</td>' +
+    '<td class="staff-career-cell"><strong>' + esc(grade.label) + '</strong></td>' +
     '<td class="staff-money-cell">' + money(actualSalary) +
     (careerAllowance(hrProfile) ? '<small>Incl. ' + money(careerAllowance(hrProfile)) + ' career pay</small>' : '') + '</td>' +
     '<td class="staff-contribution-cell">' + esc(employeeContribution(employee)) + '</td>' +
@@ -138,23 +141,35 @@ function employeeRows(state, employee) {
       employee.id + ')" aria-label="Dismiss ' + esc(employee.name) + '">Dismiss</button>' +
     '</div></td></tr>' +
     '<tr class="staff-training-row" data-staff-training-id="' + employee.id +
-    '"><td colspan="7"><details data-detail-key="staff-training:' + employee.id +
-    '" class="staff-training-details"><summary>Training details &amp; history · ' +
+    '"><td colspan="8"><details data-detail-key="staff-training:' + employee.id +
+    '" class="staff-training-details"><summary>Career &amp; training · ' +
       esc(employee.name) + '</summary><div class="staff-training-body">' +
-      trainingContent + trainingHistory(employee) + '</div></details></td></tr>';
+      employeeCareerControls(state,employee) +
+      '<div class="staff-training-content">' + trainingContent + trainingHistory(employee) +
+      '</div></div></details></td></tr>';
 }
 
-function employeesTable(state, summary) {
-  return '<div class="staff-table-scroll" id="staff-table-scroll" role="region" ' +
-    'aria-label="Studio employee table" tabindex="0"><table class="staff-table">' +
+function employeesTable(state, department) {
+  const employees=department.employees;
+  return '<section class="c workspace-panel staff-department-section" data-staff-department="' +
+    department.id + '">' +
+    '<div class="workspace-header"><div><h3>' + esc(department.name) + '</h3>' +
+    '<p class="mu">' + (department.managerId ?
+      'Department head appointed' : 'CEO-managed') + '</p></div>' +
+    '<span class="research-status">' + employees.length + ' employee' +
+    (employees.length===1?'':'s') + '</span></div>' +
+    '<div class="staff-table-scroll" id="staff-department-scroll-' + department.id +
+    '" role="region" aria-label="' + esc(department.name) + ' employee table" tabindex="0">' +
+    '<table class="staff-table staff-department-table">' +
     '<thead><tr><th scope="col">Employee</th><th scope="col">Role</th>' +
-    '<th scope="col">Skill</th><th scope="col">Weekly salary</th>' +
-    '<th scope="col">Contribution</th><th scope="col">Status</th>' +
-    '<th scope="col">Actions</th></tr></thead><tbody>' +
-    summary.employees.map(employee => employeeRows(state, employee)).join('') +
-    '</tbody></table></div>';
+    '<th scope="col">Skill</th><th scope="col">Career grade</th>' +
+    '<th scope="col">Weekly salary</th><th scope="col">Contribution</th>' +
+    '<th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>' +
+    (employees.length ? employees.map(employee=>employeeRows(state,employee)).join('') :
+      '<tr class="staff-department-empty"><td colspan="8" class="mu">' +
+      'No employees assigned to this department.</td></tr>') +
+    '</tbody></table></div></section>';
 }
-
 function candidateProblem(state, summary, candidate) {
   if (candidate.role === 'advisor' && summary.counts.advisor >= MAX_GAME_ADVISORS)
     return 'Advisor position filled. Dismiss your current Game advisor to recruit another.';
@@ -186,28 +201,27 @@ function recruitment(state, summary) {
 }
 
 function staffScreen() {
-  const state = runtime.S, unavailable = unavailableScreen(state, 'Staff');
-  if (unavailable) return unavailable;
-  const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio staff ' + '' + '</h2></div>' +
-    '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
-    '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button></div></header>' +
-    staffOverview(state, summary) + roleCards(summary) +
-    '<section class="c workspace-panel"><div class="workspace-header"><h3>Department assignments</h3></div>' +
-    '<div class="workspace-grid">' + departmentRoster(state).map(department =>
-      '<article class="config-frame"><h4>' + esc(department.name) + '</h4><p>' +
-      department.employees.length + ' employees · CEO-managed</p>' +
-      (department.employees.length ? '<p class="mu">' +
-        esc(department.employees.map(employee => employee.name).join(', ')) + '</p>' : '') +
-      '</article>').join('') + '</div></section>' +
-    '<section class="workspace-panel staff-employees-section"><div class="workspace-header">' +
-    '<div><h3>Your employees ' + '' + '</h3></div>' +
-    '<span class="research-status">' + summary.employees.length + ' staff</span></div>' +
-    (summary.employees.length ? employeesTable(state, summary) :
-      '<div class="c empty-state"><p>Your studio has no employees. Visit HR → Recruitment to hire a team.</p>' +
-      '<button type="button" class="bt on" onclick="selectTrainingTab(\'recruitment\')">Open Recruitment</button></div>') + '</section>';
+  const state=runtime.S,unavailable=unavailableScreen(state,'Staff');
+  if(unavailable) return unavailable;
+  const summary=staffSummary(state);
+  // Unmigrated historical saves can expose synthetic legacy staff through
+  // staffSummary before storage migration. Keep rendering pure and place those
+  // employees in their default department without rewriting the save.
+  const departments=departmentRoster({...state,
+    staff:{...(state.staff||{}),employees:summary.employees}});
+  return '<header class="workspace-header"><div><h2>Staff &amp; Careers</h2>' +
+    '<p class="mu">Employees are grouped by department. Open a row to manage their career, training and history.</p></div>' +
+    '<div class="workspace-actions">' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button>' +
+    '</div></header>' +
+    staffOverview(state,summary) + careerFeedbackNotice(state) +
+    '<details class="c workspace-panel staff-role-capacity-drawer" data-detail-key="staff-role-capacity">' +
+    '<summary>Role capacity &amp; limits</summary>' + roleCards(summary) + '</details>' +
+    '<div class="staff-department-tables">' +
+    departments.map(dept=>employeesTable(state,dept)).join('') +
+    '</div>';
 }
-
 function recruitmentScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
   if (unavailable) return unavailable;

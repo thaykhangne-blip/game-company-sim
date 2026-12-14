@@ -229,10 +229,12 @@ test('invalid career fields and unknown benefit plans cannot be stored', t => {
   assert.equal(validEmployeeWellbeing(state), true);
 });
 
-test('Careers and Benefits pages are available without a hired manager', t => {
-  const { fields } = studio(t);
+test('Staff & Careers and Benefits are available without a hired manager', t => {
+  const { state,fields } = studio(t);
   selectTrainingTab('career');
-  assert.match(fields.get('#main').innerHTML, /Careers & retention/);
+  assert.equal(state.ui.trainingTab,'staff','old Careers route redirects to combined Staff');
+  assert.match(fields.get('#main').innerHTML, /Staff &amp; Careers/);
+  assert.match(fields.get('#main').innerHTML, /data-staff-career-id/);
   assert.match(fields.get('#main').innerHTML, /Promote/);
   selectTrainingTab('policies');
   assert.match(fields.get('#main').innerHTML, /Benefits policy/);

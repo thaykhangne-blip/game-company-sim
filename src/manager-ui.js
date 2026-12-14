@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 import { esc } from './utils.js';
-import { R, hud } from './ui.js';
+import { R, hud, modal, mclose } from './ui.js';
 import { departmentRoster } from './organization-model.js';
 import { managerCandidateQuote, appointManager, hireManagerCandidate,
   removeManager, trainManager, managementCoverage } from './department-managers.js';
@@ -41,13 +41,17 @@ function managerDetails(state, dept, employees, candidates) {
   const head=employees.find(employee=>employee.id===dept.managerId);
   const coverage=managementCoverage(state,dept.id);
   const p=dept.managerProfile;
-  return '<section class="c workspace-panel manager-editor" id="manager-editor" ' +
+  return '<section class="manager-editor" id="manager-editor" ' +
     'data-manager-editor="' + dept.id + '">' +
-    '<div class="workspace-header"><div><h3>' + esc(dept.name) + '</h3>' +
+    '<div class="workspace-header"><div>' +
     '<p class="mu">' + (head ? 'Department head: ' + esc(head.name) :
       'CEO-managed until a department head is appointed.') + '</p></div>' +
     '<span class="research-status">' + (head ? (coverage.available ?
       'Manager available' : 'Manager unavailable') : 'No manager') + '</span></div>' +
+    (state.ui?.managerError ? '<p class="bad" role="alert">' +
+      esc(state.ui.managerError) + '</p>' : '') +
+    (state.ui?.managerMessage ? '<p class="ok" role="status">' +
+      esc(state.ui.managerMessage) + '</p>' : '') +
     (head ?
       '<div class="manager-head-details"><strong>' + esc(head.name) + '</strong>' +
       '<span class="mu">' + esc(head.role) + ' · Skill ' + head.skill + '/5</span></div>' +
@@ -73,11 +77,10 @@ function managerScreen() {
   const employees=state.staff?.employees || [];
   const candidates=(state.staff?.candidates || []).filter(candidate => candidate.role !== 'advisor');
   const active=departments.filter(dept=>dept.managerId).length;
-  const selected=departments.find(dept=>dept.id===state.ui?.managerSelectedDepartment) ||
-    departments.find(dept=>dept.managerId) || departments[0];
+  const selected=departments.find(dept=>dept.id===state.ui?.managerSelectedDepartment);
   return '<section class="c workspace-panel" data-manager-workspace>' +
     '<div class="workspace-header"><div><h3>Managers</h3>' +
-    '<p class="mu">Choose a department to appoint or manage its head and permissions.</p></div>' +
+    '<p class="mu">Choose Manage or Appoint to open that department’s settings.</p></div>' +
     '<span class="research-status">' + active + ' / ' + departments.length + ' appointed</span></div>' +
     (state.ui?.managerError ? '<p class="bad" role="alert">' + esc(state.ui.managerError) + '</p>' : '') +
     (state.ui?.managerMessage ? '<p class="ok" role="status">' + esc(state.ui.managerMessage) + '</p>' : '') +
@@ -112,21 +115,63 @@ function managerScreen() {
         '<td>' + permissionCount + ' / ' + permissionTotal + ' enabled</td>' +
         '<td><button type="button" class="bt manager-row-action' +
           (isSelected ? ' on' : '') + '" onclick="selectManagerDepartment(\'' +
-          dept.id + '\')" aria-controls="manager-editor" aria-pressed="' +
+          dept.id + '\')" aria-haspopup="dialog" aria-pressed="' +
           isSelected + '">' + (head ? 'Manage' : 'Appoint') + '</button></td></tr>';
     }).join('') + '</tbody></table></div></section>' +
-    (selected ? managerDetails(state,selected,employees,candidates) : '') +
     managerActivityHistory(state);
+}
+function focusManagerRow(id) {
+  const button=document.querySelector?.('#main [data-manager-department="' + id +
+    '"] .manager-row-action');
+  button?.focus?.({preventScroll:true});
+}
+function closeManagerDialog(id) {
+  runtime.managerDialogDepartment=null;
+  runtime.managerDialogRefresh=null;
+  mclose();
+  focusManagerRow(id);
+}
+function showManagerDialog(id,refresh=false) {
+  const state=runtime.S;
+  const department=departmentRoster(state).find(item=>item.id===id);
+  if(!department) return false;
+  const previous=refresh ? document.querySelector?.('#md > .manager-config-dialog') : null;
+  const scrollTop=previous?.scrollTop||0;
+  const expanded=Array.from(previous?.querySelectorAll?.('details[data-detail-key][open]')||[])
+    .map(detail=>detail.dataset.detailKey);
+  const employees=state.staff?.employees||[];
+  const candidates=(state.staff?.candidates||[]).filter(item=>item.role!=='advisor');
+  const isHead=!!department.managerId;
+  modal((isHead ? 'Manage ' : 'Appoint manager · ') + esc(department.name),
+    managerDetails(state,department,employees,candidates),
+    [['Close',()=>{runtime.managerDialogDepartment=null;
+      runtime.managerDialogRefresh=null;focusManagerRow(id);}]],'manager-config-dialog');
+  runtime.managerDialogDepartment=id;
+  runtime.managerDialogRefresh=()=>showManagerDialog(id,true);
+  const dialog=document.querySelector?.('#md > .manager-config-dialog');
+  if(dialog){
+    if(refresh){
+      dialog.scrollTop=scrollTop;
+      for(const detail of dialog.querySelectorAll?.('details[data-detail-key]')||[])
+        if(expanded.includes(detail.dataset.detailKey)) detail.open=true;
+    } else dialog.querySelector?.('select,button')?.focus?.({preventScroll:true});
+    dialog.addEventListener?.('keydown',event=>{
+      if(event.key!=='Escape') return;
+      event.preventDefault();event.stopPropagation();
+      closeManagerDialog(id);
+    });
+  }
+  return true;
 }
 function selectManagerDepartment(id) {
   const state=runtime.S;
-  if (!departmentRoster(state).some(dept=>dept.id===id)) return false;
+  if(!departmentRoster(state).some(dept=>dept.id===id)) return false;
   state.ui ||= {};
   state.ui.managerSelectedDepartment=id;
   state.ui.managerError='';
   state.ui.managerMessage='';
   R();
-  return true;
+  return showManagerDialog(id);
 }
 function message(result,success) {
   const state=runtime.S;
@@ -134,6 +179,7 @@ function message(result,success) {
   state.ui.managerError=result?.ok ? '' : result.error || 'Manager action failed.';
   state.ui.managerMessage=result?.ok ? success : '';
   R();hud();
+  runtime.managerDialogRefresh?.();
   return !!result?.ok;
 }
 function selected(id) {
