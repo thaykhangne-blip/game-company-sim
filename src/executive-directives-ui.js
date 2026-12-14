@@ -5,7 +5,7 @@ import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus } from './release-scope.js';
-import { managerPlanningAdvice, managerTargetFeedback } from './manager-proposals.js';
+import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -91,6 +91,7 @@ function managerFirstPlan(state,plan,report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
   if(!managed.length && !report.management?.proposal?.entries?.length) return '';
   const hasProposal=!!report.management?.proposal?.entries?.length;
+  const potential=!hasProposal && managerProposalDraft(state,report.directives,plan);
   return '<section class="c workspace-panel ceo-manager-first" data-manager-first="' +
     (plan?'live':'launch') + '"><div class="workspace-header"><div>' +
     '<h3>1 · Department proposals</h3>' +
@@ -99,9 +100,10 @@ function managerFirstPlan(state,plan,report) {
     '<span class="research-status">' +
     (hasProposal?'Submitted':'Proposal not submitted') + '</span></div>' +
     (hasProposal ? managerRecommendations(report) :
-      '<p class="mu">Request a fixed proposal from the available managers before reviewing their targets.</p>' +
+      potential ? '<p class="mu">Available managers can submit a stable scope proposal for this plan.</p>' +
       '<button type="button" class="bt on" onclick="' + planCall('requestManagerProposals',plan) +
-      '">Request manager proposals</button>') +
+      '">Request manager proposals</button>' :
+      '<p class="mu">Managers propose no scope changes for this plan. You can review and approve the existing targets.</p>') +
     '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
