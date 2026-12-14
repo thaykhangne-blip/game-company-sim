@@ -60,6 +60,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
       ({features:['des','eng'],patches:['tester'],characters:['des','art'],
         weapons:['des','art'],events:['ops'],improvements:['des','eng']})[key]?.includes(employee.role));
     const strategyFit =
+      directives.strategy === 'balanced' && ['features','patches','events'].includes(key) ||
       directives.strategy === 'gameplay' && key === 'features' ||
       directives.strategy === 'roster' && ['characters','weapons'].includes(key) ||
       directives.strategy === 'audience' && key === 'events' ||
