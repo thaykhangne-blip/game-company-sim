@@ -19,5 +19,5 @@ jobs:
           node --check src/executive-planning.js
           node --check src/executive-directives-ui.js
           node --test tests/executive-planning.test.mjs tests/organization-foundation.test.mjs
-      - name: Current department navigation smoke
-        run: node tests/browser-department-smoke.mjs
+      - name: CEO approval journey in Chromium
+        run: node tests/browser-executive-smoke.mjs
