@@ -186,7 +186,7 @@ function updatePipeline(update) {
 function updatesScreen({ includePlans = true, compact = false, embedded = false,
   types = ['patch','event','chapter'], includeFeatures = true } = {}) {
   const state = runtime.S;
-  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu"></p></div></header>';
+  const header = '<header class="workspace-header"><div><h2>Live updates</h2></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Launching gives you ' + RELEASE_REWARDS.launch + ' research points to unlock new content in Research.</p>' +
     '<p>You can start quality improvements right after launch.</p>' +
