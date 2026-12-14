@@ -110,6 +110,9 @@ function improvementJob(state,plan,remainingBudget) {
   return {key,cost:quote.cost};
 }
 function commissionOnCopy(state,plan) {
+  state.updates ||= [];
+  state.items ||= [];
+  state.jobs ||= {};
   const targets=plan.executive.directives.targets;
   const maxSpend=Math.min(plan.executive.directives.budget,state.cash);
   let spent=0;
@@ -174,7 +177,9 @@ function commissionApprovedScope(state,plan){
   // Stage the entire operation against a copy so a failed release-package
   // validation never charges the player or leaves half-created jobs.
   const preview=clone(state),draft=preview.releasePlans.find(row=>row.id===plan.id);
-  const result=commissionOnCopy(preview,draft);
+  let result;
+  try { result=commissionOnCopy(preview,draft); }
+  catch(error){return {ok:false,error:error?.message||'Delegated production validation failed.'};}
   if(!result.ok)return result;
   state.cash=preview.cash;
   state.updateId=preview.updateId;
