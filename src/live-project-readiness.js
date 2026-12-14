@@ -4,6 +4,7 @@ import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
+import { needsExecutiveApproval } from './executive-planning.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -241,6 +242,13 @@ function liveAttentionTabs(state) {
   const add = (id, message) => {
     (messages[id] ||= []).push(message);
   };
+  // Use the canonical executive approval gate, not the selected UI tab.
+  // Drafts and amended briefs get an alert until the CEO authorizes them.
+  const executivePlan=needsExecutiveApproval(state);
+  if (executivePlan) add('brief',
+    executivePlan.executive?.status==='revision' ?
+      'CEO reapproval required for amended production plan' :
+      'CEO approval required before production');
   for (const tile of liveProjectReadiness(state).tiles) {
     if (!tile.pending) continue;
     if (tile.id === 'marketing') add('marketing', tile.status);
