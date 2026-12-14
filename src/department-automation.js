@@ -19,20 +19,20 @@ const DEPARTMENT_PERMISSIONS = Object.freeze({
   hr: ['work-recovery', 'burnout-case', 'leave', 'coaching', 'training', 'hiring'],
   finance: ['work-recovery']
 });
-const MAX_REQUESTS = 90, MAX_AUDIT = 180, MAX_LIMIT = 1000000;
+const MAX_REQUESTS = 90, MAX_AUDIT = 180;
+const safeCost = n => typeof n === 'number' && Number.isFinite(n) &&
+  n >= 0 && n <= Number.MAX_SAFE_INTEGER;
 const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = n => Number.isSafeInteger(n) && n >= 0;
 const positive = n => int(n) && n > 0;
 const weekOf = state => Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
 const clone = data => JSON.parse(JSON.stringify(data));
 const fail = error => ({ok:false,error});
-const policyDefault = () => ({mode:'manual',permissions:[],weeklyLimit:0,actionLimit:0});
+const policyDefault = () => ({mode:'manual',permissions:[]});
 function initialDepartmentAutomation() {
   return {version:1,
     policies:Object.fromEntries(DEPARTMENTS.map(d => [d.id,policyDefault()])),
-    nextRequestId:1,nextAuditId:1,requests:[],audit:[],
-    spent:{week:0,departments:Object.fromEntries(DEPARTMENTS.map(d => [d.id,0]))},
-    lastAutoWeek:null};
+    nextRequestId:1,nextAuditId:1,requests:[],audit:[],lastAutoWeek:null};
 }
 function policyFor(state,id) {
   return DEPARTMENT_PERMISSIONS[id] ?
@@ -46,19 +46,24 @@ function validDepartmentAutomationState(state) {
       !positive(a.nextRequestId) || !positive(a.nextAuditId) ||
       !Array.isArray(a.requests) || a.requests.length>MAX_REQUESTS ||
       !Array.isArray(a.audit) || a.audit.length>MAX_AUDIT ||
-      (a.lastAutoWeek!==null && (!positive(a.lastAutoWeek) || a.lastAutoWeek>now)) ||
-      !object(a.spent) || !int(a.spent.week) || a.spent.week>now ||
-      !object(a.spent.departments) ||
-      Object.keys(a.spent.departments).length!==DEPARTMENTS.length) return false;
+      (a.lastAutoWeek!==null && (!positive(a.lastAutoWeek) || a.lastAutoWeek>now))) return false;
+  // v0.18 saves may carry deprecated limits and weekly spending counters.
+  // Validate them before migration, but never use them to authorize actions.
+  if (a.spent !== undefined &&
+      (!object(a.spent) || !int(a.spent.week) || a.spent.week>now ||
+        !object(a.spent.departments) ||
+        Object.keys(a.spent.departments).length!==DEPARTMENTS.length)) return false;
   for (const d of DEPARTMENTS) {
     const p=a.policies[d.id];
     if (!object(p) || !AUTOMATION_MODES.includes(p.mode) ||
         !Array.isArray(p.permissions) || p.permissions.length>DEPARTMENT_PERMISSIONS[d.id].length ||
         new Set(p.permissions).size!==p.permissions.length ||
         !p.permissions.every(key => DEPARTMENT_PERMISSIONS[d.id].includes(key)) ||
-        !int(p.weeklyLimit) || p.weeklyLimit>MAX_LIMIT ||
-        !int(p.actionLimit) || p.actionLimit>MAX_LIMIT ||
-        !int(a.spent.departments[d.id]) || a.spent.departments[d.id]>MAX_LIMIT) return false;
+        (p.weeklyLimit !== undefined && (!int(p.weeklyLimit) || p.weeklyLimit>1000000)) ||
+        (p.actionLimit !== undefined && (!int(p.actionLimit) || p.actionLimit>1000000)) ||
+        (a.spent !== undefined &&
+          (!int(a.spent.departments[d.id]) || a.spent.departments[d.id]>1000000)))
+      return false;
   }
   const ids=new Set(), keys=new Set();
   for (const r of a.requests) {
@@ -66,7 +71,7 @@ function validDepartmentAutomationState(state) {
         !DEPARTMENT_PERMISSIONS[r.department]?.includes(r.action) ||
         !['suggested','pending','approved','rejected','expired'].includes(r.status) ||
         !positive(r.managerId) || !int(r.day) || r.day>(state.d || 0) ||
-        !int(r.cost) || r.cost>MAX_LIMIT ||
+        !safeCost(r.cost) ||
         typeof r.key!=='string' || r.key.length>160 || !r.key ||
         keys.has(r.key) || typeof r.label!=='string' || r.label.length>150 ||
         !object(r.payload) || JSON.stringify(r.payload).length>300 ||
@@ -82,7 +87,7 @@ function validDepartmentAutomationState(state) {
         auditIds.has(entry.id) || !DEPARTMENT_PERMISSIONS[entry.department] ||
         !['configured','executed','approved','rejected','expired'].includes(entry.outcome) ||
         !int(entry.day) || entry.day>(state.d || 0) ||
-        !int(entry.cost) || entry.cost>MAX_LIMIT ||
+        !safeCost(entry.cost) ||
         typeof entry.key!=='string' || entry.key.length>160 ||
         typeof entry.action!=='string' || entry.action.length>35 ||
         (entry.requestId!==null && (!positive(entry.requestId) ||
@@ -95,6 +100,16 @@ function migrateDepartmentAutomation(state) {
   if (!object(state)) return state;
   if (state.departmentAutomation === undefined)
     state.departmentAutomation = initialDepartmentAutomation();
+  else if (object(state.departmentAutomation) &&
+      object(state.departmentAutomation.policies)) {
+    for (const dept of DEPARTMENTS) {
+      const policy=state.departmentAutomation.policies[dept.id];
+      if (!object(policy)) continue;
+      delete policy.weeklyLimit;
+      delete policy.actionLimit;
+    }
+    delete state.departmentAutomation.spent;
+  }
   return state;
 }
 function writeAudit(state,department,action,outcome,cost,key,requestId=null) {
@@ -102,32 +117,23 @@ function writeAudit(state,department,action,outcome,cost,key,requestId=null) {
   a.audit.push({id:a.nextAuditId++,day:state.d || 0,department,action,outcome,cost,key,requestId});
   if (a.audit.length>MAX_AUDIT) a.audit.splice(0,a.audit.length-MAX_AUDIT);
 }
-function spendNow(state,id) {
-  const spent=state.departmentAutomation.spent, week=weekOf(state);
-  if (spent.week!==week) {
-    spent.week=week;
-    for (const d of DEPARTMENTS) spent.departments[d.id]=0;
-  }
-  return spent.departments[id];
-}
 function setDepartmentAutomationPolicy(state,id,settings) {
   if (!DEPARTMENT_PERMISSIONS[id] || !object(settings) ||
       !AUTOMATION_MODES.includes(settings.mode) || !Array.isArray(settings.permissions) ||
       settings.permissions.length>DEPARTMENT_PERMISSIONS[id].length ||
       new Set(settings.permissions).size!==settings.permissions.length ||
       !settings.permissions.every(x => DEPARTMENT_PERMISSIONS[id].includes(x)) ||
-      !int(settings.weeklyLimit) || settings.weeklyLimit>MAX_LIMIT ||
-      !int(settings.actionLimit) || settings.actionLimit>MAX_LIMIT)
-    return fail('Choose a valid automation mode, permissions, and spending limits.');
+      Object.keys(settings).some(key => !['mode','permissions'].includes(key)))
+    return fail('Choose an authorization mode and permitted actions.');
   if (!validDepartmentAutomationState(state)) return fail('Management settings need recovery.');
   migrateDepartmentAutomation(state);
-  const old=state.departmentAutomation.policies[id], next=clone(settings);
+  const old=state.departmentAutomation.policies[id];
+  const next={mode:settings.mode,permissions:[...settings.permissions]};
   if (JSON.stringify(old)===JSON.stringify(next)) return {ok:true,changed:false};
   state.departmentAutomation.policies[id]=next;
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
-    details:{department:id,mode:next.mode,permissions:next.permissions,weeklyLimit:next.weeklyLimit,
-      actionLimit:next.actionLimit}});
+    details:{department:id,mode:next.mode,permissions:next.permissions}});
   return {ok:true,changed:true};
 }
 function actionArgsValid(action,p) {
@@ -191,7 +197,7 @@ function actionQuote(state,department,action,payload) {
     const result=applyCanonical(preview,department,action,payload);
     if (!result?.ok) return fail(result?.error || 'This action is not available.');
     const cost=Math.max(0,Math.round((state.cash-preview.cash)*100)/100);
-    if (!int(cost) || cost>MAX_LIMIT) return fail('Action cost is not safe for delegation.');
+    if (!safeCost(cost)) return fail('Action cost is not safe for delegation.');
     return {ok:true,cost,label:action.replaceAll('-',' ')};
   } catch { return fail('The current game state cannot validate this proposed action.'); }
 }
@@ -203,8 +209,6 @@ function uniqueKey(state,department,action,payload) {
 function executeAction(state,req) {
   const quote=actionQuote(state,req.department,req.action,req.payload);
   if (!quote.ok) return quote;
-  if (state.departmentAutomation.spent.departments[req.department] + quote.cost > MAX_LIMIT)
-    return fail('Executive weekly spending exceeds the safe hard cap. Adjust the plan next week.');
   // The canonical function is called once against the actual state, after a
   // successful dry-run against a private snapshot. No duplicate finance path.
   const result=applyCanonical(state,req.department,req.action,req.payload);
@@ -213,7 +217,6 @@ function executeAction(state,req) {
   // In this synchronous pipeline, quoted and actual costs must match.
   if (actualCost!==quote.cost)
     return fail('Action cost changed during execution. Inspect the finance ledger.');
-  state.departmentAutomation.spent.departments[req.department]+=(quote.cost);
   return {ok:true,cost:quote.cost,result};
 }
 function submitManagerAction(state,department,action,payload,options={}) {
@@ -235,14 +238,14 @@ function submitManagerAction(state,department,action,payload,options={}) {
   const quote=actionQuote(state,department,action,payload);
   if (!quote.ok) return quote;
   if (!positive(a.nextRequestId+1)) return fail('No remaining management request IDs.');
-  const used=spendNow(state,department);
-  const withinCap=quote.cost<=policy.actionLimit &&
-    used+quote.cost<=policy.weeklyLimit;
+  // Permission and authorization mode control delegation. Real action APIs
+  // still enforce affordability and the unchanged production/QA gates.
   const status=policy.mode==='assisted' ? 'suggested' :
-    policy.mode==='supervised' || !withinCap ? 'pending' : 'approved';
+    policy.mode==='supervised' ? 'pending' : 'approved';
   const req={id:a.nextRequestId++,key,department,action,payload:clone(payload),
     managerId:cover.head.employee.id,day:state.d || 0,status,cost:quote.cost,
-    label:quote.label,reason:withinCap?'Within CEO-approved policy':'Exceeds spending permissions'};
+    label:quote.label,reason:status==='approved' ?
+      'Authorized by CEO policy' : 'Review under CEO delegation policy'};
   a.requests.push(req);
   if (a.requests.length>MAX_REQUESTS) {
     const finished=a.requests.findIndex(x=>!['pending','suggested'].includes(x.status));
@@ -278,7 +281,6 @@ function reviewManagerRequest(state,id,decision) {
     req.status='rejected';req.finishedDay=state.d||0;
     writeAudit(state,req.department,req.action,'rejected',0,req.key,req.id);
   } else {
-    spendNow(state,req.department);
     const quote=actionQuote(state,req.department,req.action,req.payload);
     if (!quote.ok) {
       req.status='expired';req.reason=quote.error.slice(0,150);req.finishedDay=state.d||0;
