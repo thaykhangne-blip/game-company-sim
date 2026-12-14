@@ -70,7 +70,7 @@ function managerPlanningAdvice(state,directives,plan=null) {
   return {version:1,sections:DEPARTMENTS.map(dept =>
     adviceFor(state,dept.id,directives,plan))};
 }
-function managerTargetFeedback(state,planId,departmentId,key,decision) {
+function managerTargetFeedback(state,planId,departmentId,key,decision,value=null) {
   if (!['accept','reject'].includes(decision) || TARGET_OWNERS[key] !== departmentId)
     return {ok:false,error:'Choose a valid planning recommendation.'};
   const plan = planId === null ? null :
@@ -85,6 +85,8 @@ function managerTargetFeedback(state,planId,departmentId,key,decision) {
   const section = adviceFor(state,departmentId,approval.directives,plan);
   if (!section.available) return {ok:false,error:'No manager is available for this recommendation.'};
   const quote = section.targets[key];
+  if (value !== null && value !== quote.alternative && value !== quote.suggested)
+    return {ok:false,error:'Recommendation has changed. Review the current report.'};
   if (!quote) return {ok:false,error:'Recommendation no longer available.'};
   // Feedback records only an explicit CEO judgement. It does not spend funds,
   // schedule content, or bypass original production/QA authorization.
@@ -92,7 +94,7 @@ function managerTargetFeedback(state,planId,departmentId,key,decision) {
     planId:plan?.id || null,
     summary:(decision === 'accept' ? 'Accepted ' : 'Rejected ') +
       section.managerName + ' planning recommendation for ' + key,
-    details:{department:departmentId,target:key,value:quote.suggested,
+    details:{department:departmentId,target:key,value:value ?? quote.suggested,
       decision,managerId:section.managerId,strategy:approval.directives.strategy}});
   return recorded ? {ok:true,decision,section,key} :
     {ok:false,error:'Unable to record executive feedback.'};
