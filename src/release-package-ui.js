@@ -21,7 +21,7 @@ function releasePackageEditor({
       '<h4>Promotion content</h4><div class="release-selection-options">' +
       (promotionOptions || '<p class="mu">No promotions planned.</p>') +
       '</div><h4>End-game content</h4><div class="release-selection-options">' +
-      (endgameOption || '<p class="mu">No End-game content planned.</p>') +
+      (endgameOption || '<p class="mu">No rotation commissioned.</p>') +
       '</div></fieldset>' +
     '<fieldset class="config-frame"><legend>' +
       'Update details</legend>' +
