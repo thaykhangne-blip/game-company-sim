@@ -1642,3 +1642,23 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .ceo-manager-edit-notes textarea{width:100%;max-width:100%}
 @media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ceo-manager-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* CEO-approved scope shown directly in Release Planner; actual jobs remain
+   governed by production commissions, package selection and Release QA. */
+.release-blueprint{margin:14px 0}
+.release-blueprint>.workspace-header{align-items:flex-start}
+.release-blueprint>.workspace-header p{margin:5px 0 0;line-height:1.5;max-width:72ch}
+.release-blueprint-policies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.release-blueprint-policies>span{display:grid;gap:6px;padding:10px;border:1px solid var(--pn2);border-radius:9px;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.release-blueprint-policies b{font-size:11px;color:var(--mu)}
+.release-blueprint-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.release-blueprint-target{display:grid;gap:5px;padding:11px;border:1px solid var(--pn2);border-radius:9px}
+.release-blueprint-target span{color:var(--mu);font-size:12px}
+.release-blueprint-target strong{font-size:20px}
+.release-blueprint-target small{font-size:11px}
+.release-blueprint-edit{margin-top:12px}
+.release-blueprint-editor .config-field{display:grid;gap:7px;min-width:0}
+.release-blueprint-editor .config-field input,.release-blueprint-editor .config-field select,.release-blueprint-editor textarea{width:100%;max-width:100%;min-width:0}
+.release-blueprint-notes{margin-top:13px}
+@media(max-width:800px){.release-blueprint-policies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.release-blueprint-targets{grid-template-columns:repeat(2,minmax(0,1fr))}}
