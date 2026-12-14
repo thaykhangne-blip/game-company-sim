@@ -13,7 +13,7 @@ test('Launch-a-Game stays a project while R&D Research is a department subtab', 
   const {state,fields}=gameFixture(t,2);
   selectTab('dev');
   const nav=fields.get('#nav').innerHTML;
-  assert.match(nav,/R&D Lab/);
+  assert.match(nav,/R&amp;D Lab/);
   assert.match(nav,/department-nav-dropdown/);
   assert.match(nav,/data-project-tab="launch"/);
   assert.match(nav,/Launch-a-Game/);
