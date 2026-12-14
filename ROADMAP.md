@@ -37,9 +37,9 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 | Priority | Target | Status | Milestone | Exit criteria |
 |---|---|---|---|---|
-| **P0** | **v0.14** | **Next — not started** | Shared workflow and department foundations | Existing manual game flows unchanged; versioned organization/plan/history records, safe migration, role-to-department assignments and baseline tests. |
+| **P0** | **v0.14** | **Next — not started** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
 | **P1** | **v0.15** | Planned | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
-| **P1** | **v0.16** | Planned | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; approval gates new production commitments, with legacy active projects grandfathered. |
+| **P1** | **v0.16** | Planned | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Planned | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
 | **P1** | **v0.18** | Planned | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
 | **P1** | **v0.19** | Planned | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
@@ -63,15 +63,45 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 **Production approval boundaries:** Draft proposals and forecasts are side-effect-free: they cannot spend money, hire staff, commission jobs, schedule banners or advance time-dependent work. On approval, revalidate the actual current state and commit authorized actions once or fail without partial effects. Approving a *scope* does not pre-approve final Release QA, calendar placements or publication. Keep existing major-version checkpoint quotas, nonempty package gates, post-QA banners/events, mandatory extensions, fixed release dates and 1x/3x/pause behavior. New approval gating activates only when its complete workflow is ready in v0.16; do not half-enable it in v0.14. Existing in-progress plans/saves are grandfathered, never trapped behind retroactive approvals.
 
+### Department-first navigation and menu migration (part of the main overhaul)
+
+**Mandatory UX requirement:** Revise the game's actual menus and workspace hierarchy into **departments**, not just employee records. Introduce the *department-based navigation shell in v0.14* and progressively fill new screens in later releases. This is an explicit implementation deliverable, **not** a separate P2 cosmetic cleanup. **The visible menu hierarchy stays the same before and after hiring managers**; only the owner, proposed decisions, delegation controls and action buttons change. Players with zero managers must have access to every manual workflow.
+
+**Proposed primary navigation:** **CEO Office | Departments ▾ | Settings**. Expand Departments into six persistent workspaces; avoid an overflowing row of unrelated top-level tabs. Use responsive desktop dropdown/sidebar and accessible mobile collapsible navigation, with icons and descriptive text (not icon-only controls). Preserve direct shortcuts for pending actions and frequently used workspaces.
+
+| Primary menu / department | Child menus and existing functionality to relocate | Source workspaces today |
+|---|---|---|
+| **CEO Office** *(company-wide, not a department)* | Company Overview; Strategic Directives; Executive Inbox/Chat; Executive Planning Reports & Approvals; Leadership; Market Intelligence (competitor rankings, releases, banner market, trends, News); post-release company reviews; Advisor access. Only show new planning/leadership controls when implemented. | Existing studio/Live overviews, Market, News, advisor and CEO Chat, plus future v0.16 views. |
+| **Game Development & R&D** | **Launch-a-Game** (Gameplay, Story, Art, Audio, Technology, Economy/Gacha, roster framework, initial content design); **Update Production** (Features, Roster, Improvements, Cosmetics, End-game, Bug Fixing); **Research**; development workload and project progress. Keep original launch archives readable after launch. | Current R&D Lab / Development, Research and production categories currently inside Live Operations. This is one organizational department, not an extra seventh management department. |
+| **Quality Assurance** | Launch QA & Polish; Release QA; testing and polish previews; production defects/QA readiness, with direct links from Release Planner and readiness rings. QA verification stays distinct from the Game Development Bug Fixing work queue. | Current Development QA, Live Release Planner QA panels and QA readiness links. One underlying QA state, not duplicated QA implementations. |
+| **Live Operations** | Live Overview; Release Planner / approved scope; Release Calendar; Events; Banners and reruns; Promotions and shop offers; live operating/maintenance reports. During original prelaunch, surface launch **Events/Banners** via phase-aware Launch Preparation entry or links rather than hiding them behind a post-launch-only tab. | Current Live Operations, selected Development Events/Banners, and operational screens. |
+| **Marketing & Community** | Marketing (both prelaunch and Live); Social → Timeline; Social → Watch; community engagement/polls; App Store reviews and Metacritic reception; public hype and marketing results. Keep Timeline and Watch as clearly named child menus. | Current Development/Live Marketing plus Social and reception screens. |
+| **Human Resources** | HR Overview; Recruitment; Staff & Training; Leave; Policies/Benefits; HR Cases; Managers & Departments; Facilities. Manager options appear as actual management becomes available; preserve the existing Recruitment/Staff/Facilities functions. | Current HR / Organization screens and new HR planning. |
+| **Finance** | Overview; Live Report; Analytics; Ledger; Annual; later Department Budgets and management spending review. | Current Finance workspace. |
+| **Settings** *(global utility)* | Save/recovery, game settings, accessibility and other global controls; never place recovery behind a manager-only screen. | Current Settings. |
+
+**Menu ownership rules:**
+
+- **One canonical screen per function.** Do not clone Roster, Research, QA, Marketing, Social, Banners or Finance logic to fill different menus. Release Planner and CEO Reports use cross-department summaries and **deep links** to their owning department's screen; readiness rings still navigate to an actionable task.
+- **Phase-aware, not manager-aware.** Launch, pre-production, production, QA, post-production and live content retain their established eligibility rules. Accessible entry points must not disappear when managers are hired or when the first title launches; unavailable operations show brief, accurate locks instead of dead ends.
+- **Stable routing and saved UI.** Introduce canonical department/child route IDs, plus aliases for old `dev`, `live`, `research`, `training`, `social`, `finance`, `market`, their subtabs, the retired `home` destination, and existing action links. Migrate/normalize `state.ui` safely; old save locations and notifications must land on the correct current view. Keep `selectDevelopmentTab`, `selectLiveTab`, `selectTrainingTab`, `selectMarketTab` etc. functional as transitional wrappers; remove only after callers/tests migrate.
+- **Global attention and context.** Pending `!` badges, the auto-pause reasons, contextual CEO approvals and report links must resolve to the new owner without losing the current project/version or selected item. Avoid repeating the same notification in multiple destinations; preserve sticky submenu behavior, scroll restoration, and previous page accessibility.
+- **CEO/managers use the same pages.** Before a manager exists, menus expose manual planning, production and HR actions. With a manager, the same page adds proposals, decision provenance, delegated-policy controls and CEO override; it does **not** move to a new manager-only page or remove manual controls.
+- **Navigation regression coverage.** Test all legacy saved menu IDs, quicklinks, 1.0/prelaunch and Live workflows, alerts, release-package and QA gates, button routing, keyboard navigation, narrow screens, and old-save export/import. No lost or inaccessible screen is acceptable.
+
+**Phased delivery:** **v0.14:** department navigation shell, canonical destinations, complete mapping of *current* screens, functional legacy aliases and smoke tests (no manager-dependent UI); **v0.15:** HR Overview/Leave/Policies/Cases; **v0.16:** real CEO Office directives, report, approval and executive inbox views; **v0.17:** manager staffing and proposals inside the same department pages; **v0.18:** delegation/automation settings and decision history integrated into each department; **v0.19:** navigation, responsiveness, shortcuts, accessibility, duplicate-content and end-to-end regression sweep.
+
 ### Implementation backlog — PR-sized, testable steps
 
 #### v0.14 — Unified foundations (start here)
 
-- [ ] **01 · Baseline integration audit.** Map all staff capacity consumers (launch stages, live jobs, QA, marketing, operations), planning/commission paths, payroll, pending-action gates and save validation. Add tests asserting existing behavior *before* refactoring. Suggested touchpoints: \`src/studio-staff.js\`, \`src/simulation.js\`, \`src/development.js\`, \`src/release-planning.js\`, \`src/pending-decision.js\` and \`tests/staff-integration.test.mjs\`.
+- [ ] **01 · Baseline integration audit.** Map all staff capacity consumers (launch stages, live jobs, QA, marketing, operations), planning/commission paths, **every current menu/subtab and action/deep link**, payroll, pending-action gates and save validation. Add tests asserting existing behavior *before* refactoring. Suggested touchpoints: \`src/studio-staff.js\`, \`src/simulation.js\`, \`src/development.js\`, \`src/release-planning.js\`, \`src/pending-decision.js\` and \`tests/staff-integration.test.mjs\`.
 - [ ] **02 · Versioned state and migration.** Add optional, validated department/assignment, draft proposal, approval-history and Management Legacy records; initialize older saves neutrally without fabricating CEO decisions. Preserve \`gachaTycoon080\`, IndexedDB backup/recovery, existing staff IDs and annual raises. No new production penalties or release gates yet. Add corrupt/partial/old-save round-trip tests.
-- [ ] **03 · Department assignment and shared planning contracts.** Establish Game Development, QA, Live Operations, Marketing & Community, HR and Finance as *organizational units*, not new professional roles. Map existing specialists into sensible initial departments; allow empty/missing managers. Define pure plan input/output, report snapshots, decision authorship and permission metadata. Provide a minimal assignment/status view; keep current production capacity unchanged.
+- [ ] **03 · Department assignment and shared planning contracts.** Establish Game Development, QA, Live Operations, Marketing & Community, HR and Finance as *organizational units*, not new professional roles. Map existing specialists into sensible initial departments; allow empty/missing managers. Define pure plan input/output, report snapshots, decision authorship and permission metadata. Provide a minimal assignment/status view and reusable department route metadata; keep current production capacity unchanged.
 
-**v0.14 done when:** Old and current saves load, export/import and recover; staff counts/role caps, the single Game Advisor rule, payroll, stage work, QA, release publication and pending decisions are unchanged; plan/history records round-trip. No automation is active.
+- [ ] **03A · Department-based menu migration.** Replace the primary navigation presentation with **CEO Office / Departments / Settings**, route all existing workspaces to the ownership map above, add phase-aware prelaunch/live links, protect old `state.ui` and inline action destinations, and run keyboard/mobile/legacy-deep-link smoke tests. This is a required v0.14 deliverable; use a separate PR if it would make PR 03 risky.
+
+**v0.14 done when:** Old and current saves load, export/import and recover; staff counts/role caps, the single Game Advisor rule, payroll, stage work, QA, release publication and pending decisions are unchanged; plan/history records round-trip; every pre-existing screen is reachable in the department-based menus from both prelaunch and Live, and legacy saved navigation still resolves. No automation is active.
 
 #### v0.15 — Full HR and actual workforce availability
 
@@ -113,17 +143,19 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 ### First actionable work batch (v0.14)
 
-**Pick up PR 01 first; do not implement all six releases in one pull request.**
+**Pick up PR 01 first; do not implement all six releases in one pull request. Department menu migration is required for v0.14 and must not be deferred to the general P2 UI cleanup.**
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.
 3. **PR 03 — Departments + plan contracts:** Assign roles, display minimal department ownership, prepare a side-effect-free report contract and Management Legacy recorder for *new explicit choices*. Do not enable the approval gate or manager automation yet.
+4. **PR 04 — Department menu migration:** Implement CEO Office / Departments / Settings navigation and map all existing functional screens into their owning departments. Keep the existing screen actions and legacy route aliases working; test launch, Live, old saves, pending `!`, and responsive/keyboard navigation. CEO Office can begin as a read-only overview/links until its v0.16 strategy and approval functionality ships.
 
 Review each PR with **\`npm test\`** and relevant **\`npm run test:browser\`** journeys; document what changed, save impact and known risks. Move to v0.15 only after v0.14 gates pass.
 
 ### Cross-cutting invariants and design rules
 
 - **Single simulation engine:** Extend the existing vanilla JS modules without rewriting production, finance, QA or the current visual theme; keep the rules UI-independent to support the intended SvelteKit + Svelte 5 + TypeScript migration.
+- **Department-first navigation:** Menus are organized by the six departments for every studio size, with CEO Office/Settings outside them. Hiring managers changes decision ownership and available delegation controls, not where functions live. Cross-department screens link to one canonical workflow; old links and save navigation remain valid.
 - **Employee role ≠ department ≠ assignment:** A specialist can temporarily support another department but can never supply full capacity to two tasks simultaneously. Managers use real employee slots, salary and availability; one Game Advisor maximum stays intact.
 - **Management Legacy starts in manual mode:** Record directive → selected option → author → context → approval/revision → eventual outcome, capped by size. Current CEO instructions override history; managers use history as *guidance*, not irreversible rules. No invented history for older saves.
 - **Explain and constrain all delegation:** Require explicit permissions, budgets, real candidates/content, explainable proposals, bounded mistakes and a CEO override. Forced QA/release-delay acknowledgments are never misread as CEO strategy preferences.
@@ -189,7 +221,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 
 ## Next-release checklist
 
-**Immediate next work:** the three v0.14 foundation PRs in [First actionable work batch](#first-actionable-work-batch-v014); do not start automation or change release gating until the foundational plan/approval workflow is ready.
+**Immediate next work:** the four v0.14 foundation PRs in [First actionable work batch](#first-actionable-work-batch-v014), including the mandatory department menu migration; do not start automation or change release gating until the foundational plan/approval workflow is ready.
 
 ### Save safety and stability
 
@@ -219,6 +251,7 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Provide Chromium browser smoke checks and Node regression tests through GitHub Actions, including the v0.11.2 recovery journeys.
 - [ ] Extend full keyboard/accessibility testing, supported mobile widths and complete release-to-release browser journeys.
 - [ ] Reduce tightly coupled modules and legacy inline `onclick` compatibility code.
+- [ ] Implement the department-first primary menu and safely migrate existing navigation, notification destinations and saved selected tabs (v0.14 required; see departmental navigation plan above).
 
 ### Long-term studio growth
 
