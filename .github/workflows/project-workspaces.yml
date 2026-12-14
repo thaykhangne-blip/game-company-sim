@@ -1,0 +1,25 @@
+name: Project tabs and department metrics
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/project-workspaces.yml'
+  workflow_dispatch:
+jobs:
+  project-workspaces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Core navigation, save and department-metrics checks
+        run: |
+          node --check src/department-dashboard.js
+          node --check src/department-navigation.js
+          node --test tests/project-workspace-navigation.test.mjs tests/organization-foundation.test.mjs tests/executive-planning.test.mjs
+      - name: Chromium department navigation
+        run: node tests/browser-department-smoke.mjs
+      - name: Chromium CEO project and approval journey
+        run: node tests/browser-executive-smoke.mjs
