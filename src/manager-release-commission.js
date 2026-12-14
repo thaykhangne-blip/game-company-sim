@@ -316,7 +316,7 @@ function commissionOnCopy(state,plan) {
 // This lets previously approved saves self-heal on navigation without charging
 // twice or endlessly reprocessing an unchanged, research-blocked package.
 function scopeSignature(state,plan) {
-  const managers=['development','qa','operations'].map(id=>{
+  const managers=['development','qa','operations','marketing'].map(id=>{
     const coverage=managementCoverage(state,id);
     return [id,coverage.head?.employee?.id||null,coverage.available];
   });
@@ -329,6 +329,9 @@ function scopeSignature(state,plan) {
     research:Object.keys(state.research?.unlocked||{}).filter(key=>
       state.research.unlocked[key]===true).sort(),
     package:[...(plan.contentKeys||[])].sort(),
+    bugFixIds:[...(plan.bugFixIds||[])].sort(),
+    reportedBugs:reportedBugList(state).filter(issue=>issue.observed&&!issue.planId)
+      .map(issue=>issue.id).slice(0,10),
     budgetAvailable:Math.floor(Math.max(0,Math.min(state.cash||0,budgetLeft))/1000),
     q:ASP.map(([id])=>state.q?.[id])
   });
@@ -352,9 +355,10 @@ function commissionApprovedScope(state,plan){
   try { result=commissionOnCopy(preview,draft); }
   catch(error){return {ok:false,error:error?.message||'Delegated production validation failed.'};}
   if(!result.ok)return result;
-  if(result.spent===0 && result.keys.length===plan.contentKeys.length){
+  if(!result.changed && result.spent===0 && result.keys.length===plan.contentKeys.length){
     plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,
-      spent:plan.delegatedScope?.spent||0,approvalRevision:plan.executive.revision};
+      spent:plan.delegatedScope?.spent||0,approvalRevision:plan.executive.revision,
+      optional:{...(draft.delegatedScope?.optional||{})}};
     plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
     return result;
   }
@@ -367,6 +371,12 @@ function commissionApprovedScope(state,plan){
   state.jobs=preview.jobs;
   state.finance=preview.finance;
   state.managementLegacy=preview.managementLegacy;
+  // These existing domain models own their own save validation and do not
+  // require new synthetic job schemas.
+  for(const key of ['endgame','livePromotions','livePromotionId','marketingActivities',
+    'socialPublicity','watchChannel']){
+    if(Object.hasOwn(preview,key))state[key]=preview[key];
+  }
   // Preserve the original plan and approval object identities for other
   // runtime modules, and keep the CEO's approval of the commissioned scope.
   const applied=preview.releasePlans.find(row=>row.id===plan.id);
@@ -374,7 +384,8 @@ function commissionApprovedScope(state,plan){
     if(key!=='executive')plan[key]=value;
   }
   plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,
-    spent:(plan.delegatedScope?.spent||0)+result.spent,approvalRevision:plan.executive.revision};
+    spent:(plan.delegatedScope?.spent||0)+result.spent,approvalRevision:plan.executive.revision,
+    optional:{...(applied.delegatedScope?.optional||{})}};
   plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
 }
