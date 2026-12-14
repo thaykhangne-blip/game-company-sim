@@ -91,7 +91,7 @@ function managerAutomationExtras(state) {
   const active=(state.releasePlans||[]).find(p=>p.status==='draft');
   const burnout=(state.employeeWellbeing?.cases||[]).find(c=>c.status==='open' && c.type==='burnout');
   const audit=(state.departmentAutomation?.audit||[]).slice(-18).reverse();
-  return '<details class="c workspace-panel manager-extra" data-management-actions>' +
+  return '<details class="c workspace-panel manager-extra" data-management-actions data-detail-key="manager-actions">' +
     '<summary>Request a specific action</summary>' +
     '<p class="mu">Use this when you want a manager to consider a specific task. ' +
     'The decision mode and checked permissions above still apply.</p>' +
@@ -122,7 +122,7 @@ function managerAutomationExtras(state) {
       '</option>').join('') + '</select></label>' +
     '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'marketing\',\'campaign\')">' +
     'Start campaign</button></article></div></details>' +
-    '<details class="c workspace-panel manager-extra" data-management-audit>' +
+    '<details class="c workspace-panel manager-extra" data-management-audit data-detail-key="manager-audit">' +
     '<summary>Recent management activity</summary>' +
     (audit.length ? '<div class="department-observations">' + audit.map(entry =>
       '<div><span>Week ' + (Math.floor(entry.day/7)+1) + ' · ' +
