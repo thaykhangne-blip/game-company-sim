@@ -4,6 +4,13 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Post-v0.18 HR refinements — staff careers and manager dialog
+
+- Managers table **Manage/Appoint** opens the existing centered modal instead of rendering a separate editor beneath the table. Promote, hire, coach, succession and delegation permissions still use their original canonical actions. Save/refresh keeps the dialog open; Close/Escape returns to the table.
+- Merge HR → **Staff** and **Careers** into **Staff & Careers**. Six real department tables list assigned employees exactly once, with career grade, salary, training and retention actions in each employee's details. Empty departments show an explicit empty table.
+- Hide bulky role-capacity cards under an optional disclosure. Old saved `career` navigation and legacy buttons redirect safely to `staff` without changing employee or company state.
+- No new simulated departments, employees, salaries, production gates or save schema required.
+
 ## Post-v0.18 interface and navigation refinement (December 14, 2026)
 
 - Consolidate each department's manager appointment and delegation permissions into a single card; show each permission on its own row, with optional action requests and management activity under collapsible sections.
