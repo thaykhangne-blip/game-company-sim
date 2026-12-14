@@ -24,6 +24,9 @@ jobs:
           node --check src/manager-proposals.js
           node --check src/release-planning-ui.js
           node --check src/loading-screen.js
+      - name: Verify Release Planner module exports
+        run: |
+          node --input-type=module -e "import { saveReleaseBlueprint } from './src/release-planning-ui.js'; if(typeof saveReleaseBlueprint !== 'function') process.exit(1)"
       - name: Save and CEO-plan regression
         run: node --test tests/manager-first-flow.test.mjs tests/ceo-brief-layout.test.mjs tests/executive-planning.test.mjs tests/save-recovery.test.mjs
       - name: Browser startup smoke
