@@ -63,3 +63,9 @@
   .game-loading-progress span{width:100%}
 }
 @media(max-height:530px){.game-loading-content{padding:5px 10px}.game-loading-logo-wrap{height:112px;width:112px;margin-bottom:12px}.game-loading-emblem{width:108px;height:108px}.game-loading-subtitle{margin:14px 0 20px}}
+
+#game-loading-recovery[hidden]{display:none}
+#game-loading-recovery{max-width:360px}
+.game-loading-recovery-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.game-loading-recovery-actions .game-loading-retry{margin-top:8px;padding:9px 12px;font-size:12px}
+#game-loading-recovery-status{overflow-wrap:anywhere}
