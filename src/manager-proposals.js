@@ -1,6 +1,6 @@
 // Deterministic, side-effect-free planning advice. Only verified player decisions
 // count as preferences; forced deadline choices and absent old-save history do not.
-import { DEPARTMENTS, managerHeadFor } from './organization-model.js';
+import { DEPARTMENTS, managerHeadFor, departmentRoster } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
 import { recordManagementDecision } from './management-legacy.js';
 
@@ -12,6 +12,12 @@ const MAX_TARGET = {features:16,patches:12,characters:8,weapons:8,events:18,impr
 const adviceFor = (state, departmentId, directives, plan) => {
   const head = managerHeadFor(state,departmentId);
   const cover = managementCoverage(state,departmentId);
+  const team = departmentRoster(state).find(row => row.id === departmentId)?.employees || [];
+  const availableStaff = team.filter(employee => {
+    const leave = state?.employeeWellbeing?.employees?.[employee.id]?.leave;
+    const week = Math.floor(Math.max(0,state?.d || 0)/7)+1;
+    return !employee.training && !(leave && leave.startWeek <= week && week <= leave.endWeek);
+  });
   const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId);
   const history = (state?.managementLegacy?.entries || []).filter(entry =>
     entry.actor === 'ceo' && ['update-approval','launch-approval','manager-feedback'].includes(entry.kind));
@@ -24,6 +30,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
     let confidence = 0, sum = 0, total = 0;
     for (const entry of history.slice(-40)) {
       if (entry.kind === 'manager-feedback' && entry.details?.department !== departmentId) continue;
+      if (entry.details?.strategy && entry.details.strategy !== directives.strategy) continue;
       let approved = entry.details?.targets;
       if (Array.isArray(approved)) approved = Object.fromEntries(approved
         .map(token => String(token).split(':')).filter(([name,value]) =>
@@ -39,22 +46,46 @@ const adviceFor = (state, departmentId, directives, plan) => {
       sum += approved[key] * impact; total += impact; confidence++;
     }
     for (const result of completed.slice(-16)) {
-      if (plan?.id === result.id || result.satisfactionGain <= 0) continue;
+      if (plan?.id === result.id || result.satisfactionGain <= 0 ||
+          result.executive?.approvedReport?.directives?.strategy !== directives.strategy) continue;
       const value = result.executive.approvedReport.directives.targets[key];
       if (!Number.isSafeInteger(value)) continue;
       const weight = result.satisfactionGain >= 5 ? 2 : 1;
       sum += value * weight; total += weight; confidence++;
     }
     const historical = total ? Math.round(sum/total) : null;
-    // Direct CEO scope is authoritative: advice must never quietly increase
-    // an explicit zero or replace a nonzero directive with a learned preference.
-    const recommendation = current;
-    weighted[key] = {key, current, suggested:recommendation, alternative:historical === null ?
-      null : Math.min(MAX_TARGET[key],historical), confidence:
-      confidence >= 4 ? 'supported' : confidence ? 'limited' : 'low',
+    // Alternative options are only suggestions. The current directive stays
+    // untouched unless the CEO explicitly adopts an amendment.
+    const qualified = availableStaff.some(employee =>
+      ({features:['des','eng'],patches:['tester'],characters:['des','art'],
+        weapons:['des','art'],events:['ops'],improvements:['des','eng']})[key]?.includes(employee.role));
+    const strategyFit =
+      directives.strategy === 'gameplay' && key === 'features' ||
+      directives.strategy === 'roster' && ['characters','weapons'].includes(key) ||
+      directives.strategy === 'audience' && key === 'events' ||
+      directives.quality === 'polish' && ['patches','improvements'].includes(key);
+    const hasBudgetHeadroom = state.cash >= Math.max(20000, (state?.staff?.employees?.length || 0) * 3500);
+    const majorMinimums = plan?.updateKind === 'major' && plan?.versionBump === 'major' ?
+      {features:5,characters:2,weapons:2,events:7} : {};
+    const forbidden = plan?.updateKind === 'hotfix' && key !== 'patches';
+    const minimum = majorMinimums[key] || 0;
+    const historicalValue = historical === null ? null :
+      Math.max(minimum,Math.min(MAX_TARGET[key],historical));
+    const heuristic = strategyFit && qualified && hasBudgetHeadroom && !forbidden ?
+      Math.max(minimum,Math.min(MAX_TARGET[key],current + 1)) : null;
+    const alternative = forbidden ? null : historicalValue !== null &&
+      historicalValue !== current ? historicalValue : heuristic !== current ? heuristic : null;
+    const source = historicalValue !== null && historicalValue !== current ?
+      'Recorded matching-strategy CEO choices and successful releases' :
+      alternative !== null ? 'Directive-led staffing estimate' : 'CEO directive';
+    weighted[key] = {key, current, suggested:current, alternative,
+      source, confidence:confidence >= 4 ? 'supported' : confidence ? 'limited' : 'low',
       evidence:confidence, explanation:historical === null ?
-        'No relevant explicit decisions or successful releases are recorded.' :
-        'Historical pattern: ' + historical + '. Current CEO directive takes precedence.'};
+        (alternative === null ? 'No relevant prior decisions or suitable workforce evidence.' :
+          'Provisional option based on available staff and the current CEO strategy.') :
+        'Past matching-strategy choice: ' + historical +
+        '. The current CEO directive remains authoritative.'};
+
   }
   const dept = DEPARTMENTS.find(dept => dept.id === departmentId);
   const p = head?.profile;
@@ -63,6 +94,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
     managerId:cover.available ? head.employee.id : null,
     managerName:cover.available ? head.employee.name : null,
     available:cover.available,reason:cover.reason,
+    workforce:{assigned:team.length,available:availableStaff.length},
     capabilities:p ? {leadership:p.leadership,management:p.management,expertise:p.expertise} : null,
     targets:weighted};
 };
