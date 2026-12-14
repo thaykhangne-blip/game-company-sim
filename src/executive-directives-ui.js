@@ -31,153 +31,208 @@ function field(id, label, value, min = 0, max = 12) {
     '</span><input type="number" id="' + id + '" value="' + value +
     '" min="' + min + '" max="' + max + '" step="1"></label>';
 }
-function executiveReportView(report, { compact = false } = {}) {
-  const target = report.targetWeek ? 'Week ' + report.targetWeek : 'No date';
-  const budget = money(report.financial.budget);
-  const spend = report.kind === 'launch' ?
-    'Initial investment ' + (report.financial.plannedInvestment === null ?
-      'not finalized' : money(report.financial.plannedInvestment)) :
-    report.financial.leadWeeks == null ? 'Target release date required' :
-      report.financial.leadWeeks + ' weeks of production · Estimated payroll ' +
-      money(report.financial.illustrativePayroll);
-  const content = report.sections.development || [];
-  const cap = compact ? 8 : 20;
-  const targets = Object.entries(report.directives.targets)
-    .filter(([, count]) => count > 0).map(([key, count]) => key + ': ' + count).join(' · ') || 'None selected';
-  const flags = report.kind === 'launch' && report.financial.withinBudget === false ?
-    '<p class="bad" role="status">The launch investment exceeds the CEO planning budget. Increase the budget or reduce investments.</p>' : '';
-  return '<section class="executive-report" data-executive-report="' + report.kind +
-    '"><div class="workspace-header"><h4>Executive Planning Report</h4>' +
-    '<span class="research-status">' + esc(report.approvals.status) + '</span></div>' +
-    '<div class="m workspace-stats">' + detail('Project', report.name) +
-    detail('Release target', target) + detail('CEO budget', budget) +
-    detail('Available cash', money(report.financial.cash)) + '</div>' +
-    '<p class="mu">' + esc(spend) + '</p>' +
-    '<p><b>Strategic direction:</b> ' + esc(STRATEGIES[report.directives.strategy]) +
-    ' · ' + esc(QUALITY_POLICIES[report.directives.quality]) +
-    ' · ' + esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</p>' +
-    '<p><b>Planned content:</b> ' + esc(targets) + '</p>' +
-    (report.directives.notes ? '<p><b>CEO instructions:</b> ' +
-      esc(report.directives.notes) + '</p>' : '') +
-    '<p><b>Staffing:</b> ' + report.workforce.staff + ' employees · Average happiness ' +
-    report.workforce.happiness + '/100 · Fatigue ' + report.workforce.fatigue +
-    '/100 · Weekly payroll and benefits ' + money(report.workforce.weeklyPayroll) + '</p>' +
-    (compact ? '<p class="mu">Department ownership and manager recommendations are available in the project CEO Brief.</p>' : '<div class="workspace-grid executive-manager-grid">' +
-    (report.management?.sections || []).map(section => {
-      const owned = Object.values(section.targets || {});
-      return '<article class="config-frame"><div class="workspace-header"><h4>' +
-        esc(section.name) + '</h4><span class="research-status">' +
-        esc(section.owner === 'manager' ? section.managerName : 'CEO') +
-        '</span></div><p class="mu">' + esc(section.reason) + '</p>' +
-        (section.owner === 'manager' ? '<p class="mu">Leadership ' +
-          section.capabilities.leadership + '/5 · Management ' +
-          section.capabilities.management + '/5 · Domain expertise ' +
-          section.capabilities.expertise + '/5</p>' : '') +
-        '<p class="mu">Available staff ' + section.workforce.available + '/' + section.workforce.assigned + '</p>' +
-        owned.map(item => '<div class="manager-target-review"><b>' + esc(item.key) +
-          ': ' + item.current + '</b><small>' + esc(item.confidence) +
-          ' confidence · ' + esc(item.source) + ' · ' + esc(item.explanation) + '</small>' +
-          (section.owner === 'manager' && report.approvals.status !== 'approved' ?
-            '<div class="workspace-actions">' +
-            '<button type="button" class="bt" onclick="respondManagerAdvice(' +
-            (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
-            item.key + '\',\'accept\')">Keep CEO target</button>' +
-            (item.alternative != null && item.alternative !== item.current ?
-              '<button type="button" class="bt" onclick="applyManagerAlternative(' +
-              (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
-              item.key + '\')">Consider proposal ' + item.alternative +
-              '</button>' : '') +
-            '<button type="button" class="bt" onclick="respondManagerAdvice(' +
-            (report.planId ?? 'null') + ',\'' + section.id + '\',\'' +
-            item.key + '\',\'reject\')">Reject</button></div>' : '') +
-          '</div>').join('') + '</article>';
-    }).join('') + '</div>') +
-    (content.length ? '<details class="config-frame" data-detail-key="executive:scope"><summary>Current production decisions (' +
-      content.length + ')</summary><ul>' + content.slice(0, cap).map(item =>
-        '<li>' + esc(item.name || item.key) + (item.level !== undefined ?
-          ' · investment level ' + item.level : '') + '</li>').join('') +
-      (content.length > cap ? '<li>+' + (content.length - cap) +
-        ' more decisions in the department plan</li>' : '') + '</ul></details>' : '') +
-    (report.sections.bugFixIds.length ?
-      '<p class="mu">Bug fixes in package: ' + report.sections.bugFixIds.length + '</p>' : '') +
-    flags + '</section>';
+// Planning data remains unchanged. This view is intentionally a short
+// executive decision summary; drill-downs expose evidence and recommendations.
+function managerRecommendations(report) {
+  const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
+  if(!managed.length) return '';
+  const suggestions=managed.flatMap(section=>Object.values(section.targets||{})
+    .filter(item=>item.alternative!=null && item.alternative!==item.current)
+    .map(item=>({section,item})));
+  return '<details class="ceo-brief-expand" data-detail-key="executive:managers">' +
+    '<summary>Manager recommendations · ' + managed.length + ' department' +
+    (managed.length===1?'':'s') +
+    (suggestions.length?' · '+suggestions.length+' proposed change'+
+      (suggestions.length===1?'':'s'):' · no changes suggested') + '</summary>' +
+    '<div class="ceo-brief-advice-list">' +
+    (suggestions.length?suggestions.map(({section,item})=>
+      '<div class="ceo-brief-advice-row"><div><b>' + esc(section.managerName) +
+      ' · ' + esc(section.name) + '</b><p>' + esc(TARGETS[item.key]?.label||item.key) +
+      ': <strong>' + item.current + '</strong> → <strong>' + item.alternative +
+      '</strong></p><small class="mu">' + esc(item.confidence) + ' confidence · ' +
+      esc(item.explanation) + '</small></div>' +
+      (report.approvals.status==='approved'?'':'<div class="workspace-actions">' +
+        '<button type="button" class="bt on" onclick="applyManagerAlternative(' +
+        (report.planId??'null') + ',\'' + section.id + '\',\'' +
+        item.key + '\')">Use proposal</button>' +
+        '<button type="button" class="bt" onclick="respondManagerAdvice(' +
+        (report.planId??'null') + ',\'' + section.id + '\',\'' +
+        item.key + '\',\'reject\')">Keep current</button></div>') +
+      '</div>').join(''):'<p class="mu">Available managers agree with the current CEO targets.</p>') +
+    '</div></details>';
 }
-function directivesForm(state, plan = null) {
-  const authorization = authorizationFor(state, plan);
-  if (!authorization || authorization.status === 'legacy') return '';
-  const directives = authorization.directives;
-  const locked = plan ? plan.status !== 'draft' : state.ph !== 0;
-  const tag = plan ? 'live' : 'launch';
-  return '<section class="c workspace-panel" data-ceo-directives="' + tag +
-    '"><div class="workspace-header"><h3>1. CEO Directives</h3><span class="research-status">' +
-    (locked ? 'Locked during production/QA' :
-      authorization.status === 'approved' ? 'Approved' : 'Planning') +
-    '</span></div>' +
-    '<p class="mu">Set priorities for this update. Future department managers will use these directives when recommending smaller choices.</p>' +
-    (locked ? '<p>Strategy: ' + esc(STRATEGIES[directives.strategy]) +
-      ' · Budget ' + money(directives.budget) + '</p>' : '<div class="workspace-grid">' +
-      selectField('ceo-strategy','Strategy', STRATEGIES,directives.strategy) +
-      selectField('ceo-quality','Quality priority',QUALITY_POLICIES,directives.quality) +
-      selectField('ceo-workforce','Workforce policy',WORKFORCE_POLICIES,directives.workforce) +
-      field('ceo-budget','Planning budget ($)',directives.budget,1,1000000000) +
-      '</div><h4>Target production scope</h4><div class="workspace-grid">' +
-      Object.entries(TARGETS).map(([key,definition]) =>
-        field('ceo-target-'+key, definition.label,
-          directives.targets[key],0,definition.max)).join('') + '</div>' +
-      '<label class="config-field" for="ceo-notes"><span>Instructions to departments</span>' +
-      '<textarea id="ceo-notes" maxlength="240" rows="3">' +
-      esc(directives.notes) + '</textarea></label>' +
-      '<div class="workspace-actions"><button type="button" class="bt on" onclick="' +
-      planCall('saveCEODirectives',plan) + '">Save directives</button></div>') +
+function executiveReportView(report, { compact = false } = {}) {
+  const target=report.targetWeek?'Week '+report.targetWeek:'Not scheduled';
+  const estimate=report.kind==='launch' ?
+    report.financial.plannedInvestment==null?'Not calculated':money(report.financial.plannedInvestment) :
+    report.financial.leadWeeks==null?'Not calculated':
+      money(report.financial.illustrativePayroll);
+  const estimateLabel=report.kind==='launch'?'Launch investment':'Payroll until release';
+  const scopes=Object.entries(report.directives.targets)
+    .filter(([,count])=>count>0).map(([key,count])=>
+      '<span class="ceo-brief-scope-tag">' + esc(TARGETS[key]?.label||key) +
+      ' <b>' + count + '</b></span>').join('');
+  const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
+  const projectName=report.name;
+  return '<section class="executive-report ceo-brief-report" data-executive-report="' +
+    report.kind + '"><div class="workspace-header"><h4>Plan summary</h4>' +
+    '<span class="research-status">' + (managerCount ?
+      managerCount+' manager-led department'+(managerCount===1?'':'s') :
+      'CEO-managed') + '</span></div>' +
+    '<div class="ceo-brief-summary-grid">' +
+    detail('Project',projectName) +
+    detail('Target',target) +
+    detail('Budget',money(report.financial.budget)) +
+    detail(estimateLabel,estimate) + '</div>' +
+    '<div class="ceo-brief-summary-line"><b>Direction</b><span>' +
+    esc(STRATEGIES[report.directives.strategy]) + ' · ' +
+    esc(QUALITY_POLICIES[report.directives.quality]) + ' · ' +
+    esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
+    '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
+    (scopes || '<span class="mu">No targets yet</span>') + '</div></div>' +
+    (report.financial.withinBudget===false ?
+      '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
+    (compact?'':
+      managerRecommendations(report) +
+      '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
+      '<summary>Staffing &amp; production details</summary>' +
+      '<div class="ceo-brief-summary-line"><b>Workforce</b><span>' +
+      report.workforce.staff + ' employees · Happiness ' + report.workforce.happiness +
+      '/100 · Fatigue ' + report.workforce.fatigue + '/100</span></div>' +
+      '<div class="ceo-brief-summary-line"><b>Weekly payroll &amp; benefits</b><span>' +
+      money(report.workforce.weeklyPayroll) + '</span></div>' +
+      '<div class="ceo-brief-summary-line"><b>Available cash</b><span>' +
+      money(report.financial.cash) + '</span></div>' +
+      (report.directives.notes?'<p><b>Department instructions:</b> ' +
+        esc(report.directives.notes) + '</p>':'') +
+      ((report.sections.development||[]).length?
+        '<p class="mu">' + report.sections.development.length +
+        ' production decisions included in the current plan.</p>':'') +
+      (report.sections.bugFixIds.length?'<p class="mu">' +
+        report.sections.bugFixIds.length+' bug fixes in package.</p>':'') +
+      '</details>') +
     '</section>';
 }
+function directivesForm(state, plan = null) {
+  const authorization=authorizationFor(state,plan);
+  if(!authorization || authorization.status==='legacy') return '';
+  const directives=authorization.directives;
+  const locked=plan?plan.status!=='draft':state.ph!==0;
+  const tag=plan?'live':'launch';
+  const targets=Object.entries(TARGETS).map(([key,definition])=>{
+    const value=directives.targets[key];
+    if(plan?.updateKind==='hotfix' && key!=='patches')
+      return '<input type="hidden" id="ceo-target-'+key+'" value="'+value+'">';
+    return field('ceo-target-'+key,definition.label,value,0,definition.max);
+  }).join('');
+  return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
+    '"><div class="workspace-header"><div><h3>Direction &amp; budget</h3>' +
+    '<p class="mu">Set priorities for this game or update.</p></div>' +
+    '<span class="research-status">' +
+      (locked?'Locked':authorization.status==='approved'?'Approved':
+        authorization.status==='revision'?'Needs reapproval':'Editable') +
+    '</span></div>' +
+    (locked?'<div class="ceo-brief-locked"><b>' +
+      esc(STRATEGIES[directives.strategy]) + '</b><span> · ' +
+      esc(QUALITY_POLICIES[directives.quality]) + ' · ' +
+      esc(WORKFORCE_POLICIES[directives.workforce]) +
+      ' · Budget '+money(directives.budget)+'</span></div>' :
+      '<div class="ceo-brief-core-fields">' +
+      selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy) +
+      selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality) +
+      selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce) +
+      field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000) +
+      '</div><h4 class="ceo-brief-scope-heading">Content targets</h4>' +
+      '<div class="ceo-brief-target-grid">' + targets + '</div>' +
+      '<details class="ceo-brief-expand" data-detail-key="executive:notes"' +
+      (directives.notes?' open':'') + '><summary>Optional department instructions</summary>' +
+      '<label class="config-field" for="ceo-notes"><span>Instructions (up to 240 characters)</span>' +
+      '<textarea id="ceo-notes" maxlength="240" rows="3">' +
+      esc(directives.notes) + '</textarea></label></details>' +
+      '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
+      planCall('saveCEODirectives',plan) + '">Save direction</button>' +
+      '<small class="mu">Save a draft now, or approve below to save and authorize the latest choices.</small></div>') +
+    '</section>';
+}
+function approvalBlockers(state,plan,report) {
+  const issues=[];
+  if(plan){
+    const week=Math.floor(Math.max(0,state.d||0)/7)+1;
+    if(!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek<week)
+      issues.push('Set a valid future release week in Release Planner.');
+    const scope=Object.values(report.directives.targets).some(n=>n>0) ||
+      (plan.contentKeys||[]).length || (plan.bugFixIds||[]).length;
+    if(!scope) issues.push('Set at least one content target or planned bug fix.');
+    if(plan.updateKind==='hotfix' && ['features','characters','weapons','events','improvements']
+      .some(key=>report.directives.targets[key]>0))
+      issues.push('Hotfixes can target quality patches and bug fixes only.');
+  }else{
+    if(!gameConceptStatus(state).ready)
+      issues.push('Choose your game theme and mechanics in Launch-a-Game.');
+    if(report.financial.plannedInvestment===null)
+      issues.push('Finish the production investment selections in Launch-a-Game.');
+    else{
+      if(report.financial.plannedInvestment>report.financial.cash)
+        issues.push('The launch investment exceeds available cash.');
+      if(report.financial.plannedInvestment>report.directives.budget)
+        issues.push('Increase the planning budget or reduce launch investment.');
+    }
+  }
+  if(!report.readyToApprove && !issues.length)
+    issues.push('Finish the remaining project planning requirements.');
+  return issues;
+}
 function executiveReviewControls(state, plan = null) {
-  const authorization = authorizationFor(state, plan);
-  const report = manualPlanningReport(state, plan);
-  if (!authorization || authorization.status === 'legacy') return '';
-  const reviewable = plan ? plan.status === 'draft' : state.ph === 0;
-  const approved = isExecutiveAuthorized(state, plan);
-  const major = plan?.versionBump === 'major' ?
-    majorScopeStatus(state,plan) : null;
-  return '<section class="c workspace-panel" data-ceo-approval="' +
-    (plan ? plan.id : 'launch') + '">' +
-    '<div class="workspace-header"><h3>2. Executive Review & Approval</h3><span class="research-status">' +
-    (approved ? 'Approved' : authorization.status === 'revision' ?
-      'Amendment required' : 'Awaiting CEO') + '</span></div>' +
-    (major?.required ? '<p class="mu">Major-version content must also satisfy ' +
-      major.requirements.length + ' existing release requirements before QA. ' +
-      'Executive approval does not bypass those rules.</p>' : '') +
+  const authorization=authorizationFor(state,plan);
+  if(!authorization || authorization.status==='legacy') return '';
+  const report=manualPlanningReport(state,plan);
+  const reviewable=plan?plan.status==='draft':state.ph===0;
+  const approved=isExecutiveAuthorized(state,plan);
+  const issues=approved?[]:approvalBlockers(state,plan,report);
+  const canApprove=reviewable&&!approved&&report.readyToApprove&&!issues.length;
+  return '<section class="c workspace-panel ceo-brief-approval" data-ceo-approval="' +
+    (plan?plan.id:'launch') + '">' +
+    '<div class="workspace-header"><div><h3>Review &amp; approve</h3>' +
+    '<p class="mu">Confirm the plan before production.</p></div>' +
+    '<span class="research-status">' +
+    (approved?'Approved':issues.length?'Needs attention':
+      authorization.status==='revision'?'Reapproval needed':'Ready for review') +
+    '</span></div>' +
     executiveReportView(report) +
-    (approved ? '<p class="ok">The CEO has approved this production brief. ' +
-      'Existing QA and release milestones remain required.</p>' +
-      (reviewable ? '<button type="button" class="bt" onclick="' +
-        planCall('requestCEORevision', plan) + '">Request revision</button>' : '') :
-      '<div class="workspace-actions"><button type="button" class="bt on" onclick="' +
-        planCall('approveCEOReport', plan) + '"' +
-      (report.readyToApprove && reviewable ? '' : ' disabled') +
-      '>Approve ' + (plan ? 'production brief' : 'launch plan') +
-      '</button><button type="button" class="bt" onclick="' +
-        planCall('requestCEORevision', plan) +
-      '">Review details</button></div>') +
-    '<p class="mu">Authorization does not spend money or commission work. ' +
-      'A revised production package must be reviewed again. QA, banner, event and release setup follow their existing steps.</p></section>';
+    (issues.length?'<div class="ceo-brief-blockers" role="status">' +
+      '<b>Before approval</b><ul>' +
+      issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
+      '</ul></div>':'') +
+    (approved?'<div class="ceo-brief-approval-actions">' +
+      '<p class="ok">Plan approved. The usual production, QA and release steps still apply.</p>' +
+      (reviewable?'<button type="button" class="bt" onclick="' +
+        planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
+      '</div>' :
+      '<div class="ceo-brief-approval-actions"><button type="button" class="bt on" onclick="' +
+      planCall('approveCEOReport',plan) + '"' +
+      (canApprove?'':' disabled') + '>Approve &amp; save ' +
+      (plan?'update plan':'launch plan') + '</button>' +
+      '<small class="mu">Approval saves the current direction but does not spend money or bypass QA.</small>' +
+      '</div>') +
+    '</section>';
 }
 function executiveWorkspace(state) {
-  const plan = currentPlan(state);
-  const auth = authorizationFor(state,plan);
-  const out = (state?.ui?.executiveError ?
+  const plan=currentPlan(state),auth=authorizationFor(state,plan);
+  const feedback=(state?.ui?.executiveError?
     '<p class="bad" role="alert" data-executive-error>' +
-      esc(state.ui.executiveError) + '</p>' : '') +
-    (state?.ui?.executiveMessage ? '<p class="ok" role="status">' +
-      esc(state.ui.executiveMessage) + '</p>' : '');
-  if (state.ph === 3 && !plan)
-    return '<section class="c workspace-panel"><h3>Executive Planning</h3>' +
-      '<p class="mu">There is no active update. Create one from CEO Office to open its dedicated project tab.</p>' +
-      '<button class="bt" onclick="selectTab(\'ceo\')">Go to CEO Office</button></section>' + out;
-  if (!auth || auth.status === 'legacy')
-    return '<section class="c workspace-panel"><h3>Executive Planning</h3>' +
-      '<p class="mu">This project uses the original manual workflow. New updates created from v0.16 onward use CEO approvals.</p></section>' + out;
-  return out + directivesForm(state,plan) + executiveReviewControls(state,plan);
+      esc(state.ui.executiveError)+'</p>':'')+
+    (state?.ui?.executiveMessage?
+      '<p class="ok" role="status">'+esc(state.ui.executiveMessage)+'</p>':'');
+  if(state.ph===3 && !plan)
+    return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
+      '<p class="mu">There is no active update. Create one in CEO Office to plan the next version.</p>' +
+      '<button type="button" class="bt" onclick="selectTab(\'ceo\')">CEO Office</button></section>' + feedback;
+  if(!auth || auth.status==='legacy')
+    return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
+      '<p class="mu">This project uses the original manual planning workflow. No new approval is required.</p></section>' + feedback;
+  return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
+    '<p class="mu">Set direction, review the plan, then approve production.</p></div></header>' +
+    feedback + directivesForm(state,plan) + executiveReviewControls(state,plan);
 }
 function status(result, success) {
   runtime.S.ui ||= {};
@@ -209,7 +264,16 @@ function requestCEORevision(id = null) {
   return status(result,'Executive revision opened. Update the directives and approve the report.');
 }
 function approveCEOReport(id = null) {
-  const result = approveExecutivePlan(runtime.S,id);
+  const state=runtime.S;
+  const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
+  const auth=authorizationFor(state,plan);
+  // A single approval action uses the visible form, not a stale saved copy.
+  // Existing validation and the canonical approval still own all gates.
+  if ($('#ceo-strategy') && auth && JSON.stringify(readDirectives())!==JSON.stringify(auth.directives)) {
+    const saved=saveExecutiveDirectives(state,readDirectives(),id);
+    if(!saved.ok) return status(saved,'');
+  }
+  const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
     'Production brief approved. Department work may begin within the existing game rules.');

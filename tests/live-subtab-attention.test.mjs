@@ -43,10 +43,11 @@ test('Live Operations marks the specific subtabs with active unapproved producti
     assert.equal(marked(button(html, tab)), true, tab + ' has a red !');
     assert.match(button(html, tab), /aria-label="[^"]+ awaiting design approval"/);
   }
-  for (const tab of ['overview','releases','banners'])
+  for (const tab of ['releases','banners'])
     assert.equal(marked(button(html, tab)), false, tab + ' has no unrelated warning');
+  assert.doesNotMatch(html,/onclick="selectLiveTab\('overview'\)"/);
   R();
-  assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
+  assert.match(fields.get('#nav').innerHTML, /Update \d+\.\d+\.\d+/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.deepEqual({ updates: state.updates, items: state.items, jobs: state.jobs, cash: state.cash }, original,
     'rendering warning badges does not mutate production state');

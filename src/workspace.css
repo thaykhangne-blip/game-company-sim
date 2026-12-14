@@ -809,6 +809,64 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .live-preset-card>.bt{align-self:flex-start;margin-top:auto}
 .live-preset-card>label{display:grid;gap:6px;font-size:12px;font-weight:600}
 .live-preset-card select{width:100%;min-width:0;max-width:100%;border:1px solid #ffffff24;border-radius:8px;padding:8px;background:var(--pn2);color:var(--tx)}
+/* CEO Brief: one decision at a time, with evidence in expandable details. */
+.ceo-brief-heading{margin-bottom:12px}
+.ceo-brief-heading h2{margin-bottom:4px}
+.ceo-brief-heading p{margin:0}
+.ceo-brief-directives,.ceo-brief-approval{min-width:0}
+.ceo-brief-directives>.workspace-header,.ceo-brief-approval>.workspace-header{align-items:flex-start;gap:12px}
+.ceo-brief-directives>.workspace-header h3,.ceo-brief-approval>.workspace-header h3{margin:0 0 3px}
+.ceo-brief-directives>.workspace-header p,.ceo-brief-approval>.workspace-header p{margin:0}
+.ceo-brief-core-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 18px}
+.ceo-brief-core-fields>.config-field,.ceo-brief-target-grid>.config-field{min-width:0}
+.ceo-brief-core-fields .config-field select,.ceo-brief-core-fields .config-field input,
+.ceo-brief-target-grid .config-field input{width:100%;min-width:0;max-width:100%}
+.ceo-brief-scope-heading{font-size:14px;margin:14px 0 8px}
+.ceo-brief-target-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ceo-brief-locked{padding:14px 0;line-height:1.6}
+.ceo-brief-expand{margin-top:14px;padding:11px 13px;border:1px solid var(--pn2);
+  border-radius:11px;min-width:0}
+.ceo-brief-expand>summary{font-weight:650;font-size:13px;cursor:pointer;line-height:1.6}
+.ceo-brief-expand[open]>summary{margin-bottom:12px}
+.ceo-brief-expand .config-field textarea{width:100%;max-width:100%}
+.ceo-brief-save-row,.ceo-brief-approval-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:16px}
+.ceo-brief-save-row .mu,.ceo-brief-approval-actions .mu{font-size:12px}
+.ceo-brief-approval-actions>.ok{margin:0;flex:1 1 240px}
+.ceo-brief-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.ceo-brief-summary-grid>div{display:grid;align-content:start;gap:6px;
+  min-width:0;border:1px solid var(--pn2);border-radius:10px;padding:10px 12px}
+.ceo-brief-summary-grid strong{font-size:14px;overflow-wrap:anywhere}
+.ceo-brief-summary-grid .mu{font-size:11px}
+.ceo-brief-summary-line{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px;
+  padding:11px 0;border-top:1px solid var(--pn2);font-size:12px;line-height:1.6}
+.ceo-brief-summary-line>b{flex:0 0 110px}
+.ceo-brief-summary-line>span,.ceo-brief-summary-line>div{flex:1 1 190px;min-width:0}
+.ceo-brief-scope-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ceo-brief-scope-tag{display:inline-flex;gap:7px;border:1px solid var(--pn2);
+  border-radius:7px;padding:3px 8px;white-space:nowrap}
+.ceo-brief-advice-list{display:grid;gap:10px}
+.ceo-brief-advice-row{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:10px;border:1px solid var(--pn2);border-radius:10px}
+.ceo-brief-advice-row>div:first-child{min-width:0;flex:1 1 220px}
+.ceo-brief-advice-row p{margin:5px 0}
+.ceo-brief-advice-row small{display:block;line-height:1.5}
+.ceo-brief-advice-row .workspace-actions{flex:0 1 auto;gap:8px}
+.ceo-brief-blockers{margin-top:14px;padding:12px 14px;border:1px solid var(--pn2);
+  border-radius:10px}
+.ceo-brief-blockers>b{font-size:13px}
+.ceo-brief-blockers ul{margin:8px 0 0;padding-left:19px}
+.ceo-live-overview{display:grid;gap:12px;min-width:0}
+@media(max-width:850px){
+  .ceo-brief-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .ceo-brief-core-fields{grid-template-columns:minmax(0,1fr);gap:10px}
+  .ceo-brief-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ceo-brief-summary-line>b{flex-basis:100%}
+  .ceo-brief-advice-row{align-items:stretch;flex-direction:column}
+  .ceo-brief-advice-row .workspace-actions{justify-content:flex-start}
+}
+
 /* A focused character brief, with optional production details out of the way. */
 .roster-creation-intro{border-radius:13px;padding:17px 18px;background:linear-gradient(110deg,#44356a66,#ffffff05);border:1px solid #ffffff1a}
 .roster-creation-intro h3{font-size:20px;letter-spacing:-.02em;margin:5px 0}

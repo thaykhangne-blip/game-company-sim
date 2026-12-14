@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
+import { liveScreen, LIVE_TABS, liveOverview } from '../src/live-ui.js';
 import { completeReleaseContent, saveReleasePlan } from '../src/release-planning.js';
 
 function tab(state, key) { state.ui.liveTab = key; return liveScreen(); }
@@ -107,12 +107,13 @@ test('Release QA status and Start QA control live in Release Planner', t => {
 test('readiness remains in Release Planner and Live tabs include End-game and Promotions but exclude QA', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['overview', 'brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
+    ['brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create an update from CEO Office/);
   assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 11,
     'all eleven Live Operations readiness areas are available without an update');
-  const overview = tab(state, 'overview');
-  assert.match(overview, /Create update in CEO Office/);
+  const overview = liveOverview(state);
+  assert.match(overview, /Create update/);
   assert.doesNotMatch(overview, /data-live-readiness=/);
+  assert.doesNotMatch(tab(state,'brief'),/id="live-overview"/);
 });

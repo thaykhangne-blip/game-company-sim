@@ -9,13 +9,13 @@ import { financeScreen } from '../src/finance-ui.js';
 import { marketScreen } from '../src/market-ui.js';
 import { load } from '../src/storage.js';
 
-test('Live Operations remains a separate top-level workspace and launched Development is read-only', t => {
+test('Live update remains a project workspace while Overview moves to CEO Office', t => {
   const { state } = gameFixture(t, 3);
   state.ui.tab = 'live'; state.ui.liveTab = 'overview';
-  assert.deepEqual(TOP_TABS, ['dev','live','research','finance','market','social','training','settings']);
+  assert.deepEqual(TOP_TABS, ['ceo','department','dev','live','research','finance','market','social','training','settings']);
   assert.deepEqual(Object.keys(TABS), ['rnd','finance','market','social','training','settings']);
-  assert.equal(normalizeNavigation().tab, 'live');
-  assert.match(V.live(), /Overview/);
+  assert.equal(normalizeNavigation().tab, 'ceo', 'old Live Overview links migrate to CEO Office');
+  assert.match(V.live(), /Update [0-9]+[.][0-9]+[.][0-9]+/);
   assert.match(V.live(), /Release Planner/);
   const archive = V.dev();
   assert.match(archive, /Launch-a-Game archive/);
@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
+    ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['marketing', 'Marketing'], ['banners', 'Banners']
   ]);
@@ -48,7 +48,7 @@ test('Live tabs follow the release-first workflow', t => {
 test('old Development and Live tab destinations migrate to current Live Operations tabs', t => {
   const { state } = gameFixture(t, 3);
   for (const [old, expected] of [
-    ['live','overview'], ['updates','features'], ['banners','banners'], ['roster','roster']
+    ['live','brief'], ['updates','features'], ['banners','banners'], ['roster','roster']
   ]) {
     state.ui = { tab: 'dev', devTab: old, liveTab: 'overview' };
     const nav = normalizeNavigation();
@@ -56,10 +56,12 @@ test('old Development and Live tab destinations migrate to current Live Operatio
     assert.equal(nav.liveTab, expected);
   }
   for (const [old, expected] of [
-    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','overview'], ['bugfix','bugfix']
+    ['projects','releases'], ['history','releases'], ['banners','banners'], ['health','brief'], ['bugfix','bugfix']
   ]) {
     state.ui = { tab: 'live', devTab: 'overview', liveTab: old };
-    assert.equal(normalizeNavigation().liveTab, expected);
+    const normalized=normalizeNavigation();
+    assert.equal(normalized.liveTab, expected);
+    if (old==='health') assert.equal(normalized.tab,'ceo');
   }
   selectDevelopmentTab('banners');
   assert.equal(state.ui.liveTab, 'banners');
@@ -84,14 +86,14 @@ test('saved Release QA destination migrates into Release Planner', t => {
   assert.equal(runtime.S.ui.liveTab, 'releases');
 });
 
-test('Overview includes the new update creation button and live charts', t => {
+test('CEO-owned live Overview includes update creation and performance charts', t => {
   const { state } = gameFixture(t, 3);
   state.hist = [{ mau: 1100, rev: 14000, sat: 74 }, { mau: 1250, rev: 16000, sat: 76 }];
   const html = liveOverview(state);
   assert.match(html, /Live performance/);
   assert.match(html, /Active players/);
   assert.match(html, /Weekly revenue/);
-  assert.match(html, /Create update in CEO Office/);
+  assert.match(html, /Create update/);
   assert.equal((html.match(/class="live-dashboard-chart live-viz-chart"/g) || []).length, 3);
   assert.match(html, /data-live-trend="sat"/);
   assert.match(html, /data-live-gauge="reach"/);

@@ -241,10 +241,10 @@ test('CEO Office remains a company overview; launch brief owns editable planning
   assert.doesNotMatch(office,/ceo-target-features|Save directives/);
   selectDevelopmentTab('brief');
   const html = fields.get('#main').innerHTML;
-  assert.match(html,/CEO Directives/);
-  assert.match(html,/Executive Planning Report/);
-  assert.match(html,/Approve launch plan/);
-  assert.match(html,/Save directives/);
+  assert.match(html,/Direction &amp; budget/);
+  assert.match(html,/Plan summary/);
+  assert.match(html,/Approve &amp; save launch plan/);
+  assert.match(html,/Save direction/);
   assert.match(html,/ceo-target-features/);
   assert.equal(state.executivePlanning.launch.status,'draft');
 });

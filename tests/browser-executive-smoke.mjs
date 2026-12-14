@@ -202,10 +202,21 @@ try {
     'review:!!document.querySelector("[data-ceo-approval=launch]"),' +
     'saved:document.querySelector("#ceo-strategy")?.value})');
   assert.deepEqual(start, { draft:'draft',form:true,review:true,saved:'balanced' });
+  const brief=await evaluate('({direction:!!document.querySelector(".ceo-brief-core-fields"),' +
+    ' targets:document.querySelectorAll(".ceo-brief-target-grid input").length,' +
+    ' summary:!!document.querySelector(".ceo-brief-summary-grid"),' +
+    ' extras:[...document.querySelectorAll("details[data-detail-key]")].some(d=>d.dataset.detailKey==="executive:forecast"),' +
+    ' managerCards:document.querySelectorAll(".executive-manager-grid").length})');
+  assert.deepEqual(brief,{direction:true,targets:6,summary:true,extras:true,managerCards:0});
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
     ' document.querySelector("#ceo-quality").value="polish";' +
     ' document.querySelector("#ceo-budget").value="950000";' +
     ' document.querySelector("#ceo-notes").value="Prioritize long-term characters and quality."; })()');
+  assert.equal(await evaluate('window.approveCEOReport(null)'),false,
+    'the incomplete launch concept must block approval after saving the visible edits');
+  assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.strategy'),'roster',
+    'Approve uses visible choices instead of an older saved snapshot');
+  assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.status'),'draft');
   assert.equal(await evaluate('window.saveCEODirectives(null)'), true);
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.strategy'),
     'roster');

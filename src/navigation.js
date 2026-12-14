@@ -11,7 +11,7 @@ const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App
 const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff & Careers'], ['facilities', 'Facilities']];
 const HR_TABS = [...TRAINING_TABS, ['wellbeing','Wellbeing'], ['leave','Leave'],
   ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
-const LIVE_TAB_IDS = ['overview', 'brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
+const LIVE_TAB_IDS = ['brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
@@ -105,7 +105,7 @@ function route(key, state = runtime.S) {
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!state) return { tab: 'dev', devTab: 'overview', departmentId: 'development',
     socialTab: 'media', trainingTab: 'recruitment',
-    liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
+    liveTab: 'brief', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   // Careers was merged into Staff. Keep saved bookmarks and older UI links
   // valid without adding another active HR subtab or changing employee data.
@@ -133,7 +133,11 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!HR_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'recruitment';
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
-  state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
+  // The former Live Operations Overview now belongs to CEO Office.
+  // Old saves keep their other settings, but move the current destination.
+  if (state.ph === 3 && state.ui.tab === 'live' && savedLiveTab === 'overview')
+    state.ui.tab = 'ceo';
+  state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'brief');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
   if (state.ui.financeRevenueView != null && !['day', 'month', 'year'].includes(state.ui.financeRevenueView)) delete state.ui.financeRevenueView;
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
@@ -223,7 +227,8 @@ function selectSocialTab(key) {
 function selectLiveTab(key) {
   const ui = normalizeNavigation();
   const next = legacyLiveTab(key);
-  ui.liveTab = LIVE_TAB_IDS.includes(next) ? next : 'overview';
+  if (next === 'overview') return selectTab('ceo');
+  ui.liveTab = LIVE_TAB_IDS.includes(next) ? next : 'brief';
   selectTab('live');
 }
 function selectFinanceTab(key) {

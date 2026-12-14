@@ -1,4 +1,6 @@
 // Company navigation: CEO Office, active production project and department tools.
+import { previewReleaseVersion } from './release-planning.js';
+import { currentGameVersion } from './releases.js';
 // The eight workspace destinations include six staffed simulation departments.
 const DEPARTMENT_MENUS = [
   { id: 'development', label: 'R&D Lab', icon: '🛠️', items: [
@@ -56,13 +58,14 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
   // The tab appears for every new launch project, and for an active live
   // update. Keep a contextual Live Operations tab while viewing past work.
   if (!beforeLaunch && !active && ui.tab !== 'live') return '';
-  const label = beforeLaunch ? '🎮 Launch-a-Game' :
-    active ? '📦 ' + active.name : '📁 Live Operations';
+  const version = active ? previewReleaseVersion(state,active.contentKeys || [],
+    active.updateKind,active.versionBump) : currentGameVersion(state);
+  const label = beforeLaunch ? '🎮 Launch-a-Game' : '📦 Update ' + version;
   const selected = ui.tab === tab;
   const hasAlert = beforeLaunch ? devAlert : liveAlert || ceoAlert;
   const route = beforeLaunch ? "selectTab('dev')" : "selectTab('live')";
   const tooltip = beforeLaunch ? 'Launch-a-Game: ' + (devTitle || 'Original game project') :
-    'Live Operations: ' + (liveTitle || (active ? 'Active update: ' + active.name : 'Release history'));
+    'Update ' + version + (active ? ': ' + active.name : ' · Release history');
   return '<button type="button" class="bt project-workspace-tab' +
     (selected ? ' on' : '') + '" data-project-tab="' +
     (beforeLaunch ? 'launch' : active ? 'update' : 'history') + '"' +

@@ -25,7 +25,7 @@ jobs:
           node --check src/storage.js
       - name: Test policies, payroll and executive approval
         run: |
-          node --test tests/department-automation.test.mjs tests/department-managers.test.mjs tests/organization-foundation.test.mjs tests/executive-planning.test.mjs
+          node --test tests/department-automation.test.mjs tests/department-managers.test.mjs tests/organization-foundation.test.mjs tests/executive-planning.test.mjs tests/ceo-brief-layout.test.mjs
           node --test tests/employee-wellbeing.test.mjs tests/hr-careers.test.mjs
       - name: Chromium executive and HR journeys
         run: |

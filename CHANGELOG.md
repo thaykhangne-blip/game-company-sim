@@ -4,6 +4,13 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Post-v0.18 CEO Brief and Update workspace refinement
+
+- Streamline project **CEO Brief** into clear Direction & Budget, Content Targets and Review & Approve areas. Keep optional written instructions, workforce details and manager proposals in expandable sections instead of repeating long department cards.
+- Show the actual project summary, budget, release target and estimated investment/payroll next to the approval decision. Display actionable missing prerequisites and refuse approval with unsaved visible edits; original CEO and QA/production authorization rules remain unchanged.
+- Move the complete launched-game Live Operations Overview — live metrics, trends, studio check-in, sustainability, combined events/banner calendar and next actions — to **CEO Office**. Remove the duplicate Overview subtab from the active update workspace; old Overview bookmarks navigate to CEO Office.
+- Label the active project navigation tab and workspace heading **Update X.Y.Z**, using the existing version preview (including patch/minor/major increments). Preserve custom release plan names in the plan's records and Release Planner rather than the main tab title. No engine or save schema changes.
+
 ## Post-v0.18 HR refinements — staff careers and manager dialog
 
 - Managers table **Manage/Appoint** opens the existing centered modal instead of rendering a separate editor beneath the table. Promote, hire, coach, succession and delegation permissions still use their original canonical actions. Save/refresh keeps the dialog open; Close/Escape returns to the table.
