@@ -197,7 +197,7 @@ function collectManagerProposals(state, planId = null) {
   const approval=authorizationFor(state,plan);
   if (!approval || approval.status==='legacy' || approval.status==='approved')
     return {ok:false,error:'This brief is not open for manager proposals.'};
-  if (approval.managerPlan?.entries?.length)
+  if (approval.managerPlan)
     return {ok:false,error:'The managers already submitted this planning proposal.'};
   const draft=managerPlanningDraft(state,approval.directives,plan);
   if (!draft) return {ok:false,error:'No available department manager has a proposal.'};
@@ -207,6 +207,25 @@ function collectManagerProposals(state, planId = null) {
   approval.directives=clone(draft.directives);
   approval.revision+=1;
   return {ok:true,proposal:draft.proposal,plan};
+}
+// If the CEO hires a first manager while a project is still in planning,
+// manager-authored parameters become available automatically. Never replace
+// an already submitted or approved CEO brief.
+function primeManagerPlanningAfterAppointment(state) {
+  const plans=(state?.releasePlans||[]).filter(plan=>plan.status==='draft');
+  const candidates=[];
+  if (state?.ph===0 && state?.executivePlanning?.launch)
+    candidates.push({auth:state.executivePlanning.launch,plan:null});
+  if (state?.ph===3)
+    candidates.push(...plans.map(plan=>({auth:plan.executive,plan})));
+  for (const {auth,plan} of candidates) {
+    if (!auth || auth.status==='approved' || auth.status==='legacy' || auth.managerPlan) continue;
+    const draft=managerPlanningDraft(state,auth.directives,plan);
+    if (!draft) continue;
+    auth.managerPlan=draft.proposal;
+    auth.directives=clone(draft.directives);
+    auth.revision+=1;
+  }
 }
 function decideManagerProposal(state,planId,department,key,decision) {
   if (!['accepted','kept'].includes(decision))
@@ -350,6 +369,6 @@ export { STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   migrateExecutivePlanning, validExecutivePlanningState, validApproval,
   initialLiveApproval, authorizationFor, isExecutiveAuthorized,
   needsExecutiveApproval, investmentForLaunch, manualPlanningReport,
-  collectManagerProposals, decideManagerProposal,
+  collectManagerProposals, decideManagerProposal, primeManagerPlanningAfterAppointment,
   saveExecutiveDirectives, requestExecutiveRevision, markExecutiveScopeAmendment,
   approveExecutivePlan };
