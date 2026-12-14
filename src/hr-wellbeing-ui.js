@@ -3,6 +3,8 @@ import { esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
 import { departmentRoster } from './organization-model.js';
 import { recordManagementDecision } from './management-legacy.js';
+import { migrateStaffState } from './studio-staff.js';
+import { hrCaseOptions, coverageForecastScreen } from './hr-career-ui.js';
 import { WORK_MODES, LEAVE_TYPES, currentProfile, effectiveMultiplier, migrateEmployeeWellbeing,
   setDepartmentWorkMode, scheduleEmployeeLeave, cancelEmployeeLeave, grantEmployeeBonus,
   resolveEmployeeCase, validEmployeeWellbeing } from './employee-wellbeing.js';
@@ -109,27 +111,38 @@ function leaveScreen() {
           (l.endWeek !== l.startWeek ? '–' + l.endWeek : '') + '</p>' +
           '<button class="bt" type="button" onclick="cancelHRLeave(' + e.id +
           ')"' + (week >= l.startWeek ? ' disabled' : '') + '>Cancel upcoming leave</button></div>';
-      }).join('') + '</div>' : '<p class="mu">No upcoming leave.</p>') + '</section>';
+      }).join('') + '</div>' : '<p class="mu">No upcoming leave.</p>') + '</section>' + coverageForecastScreen(state);
 }
 function hrCasesScreen() {
   const state = runtime.S, blocked = available(state);
   if (blocked) return blocked;
   const cases = (state.employeeWellbeing?.cases || []).filter(item => item.status === 'open');
+  const descriptions = {
+    burnout: 'Fatigue is threatening this employee’s ability to keep working.',
+    morale: 'Low happiness is affecting motivation and performance.',
+    retention: 'Happiness and loyalty indicate a growing risk of resignation.',
+    resignation: 'This employee is on notice. A meaningful offer may reverse the decision.',
+    career: 'An experienced employee needs a clearer career path.'
+  };
   return '<section class="c workspace-panel"><div class="workspace-header"><h3>HR cases</h3>' +
     '<span class="research-status">' + cases.length + ' open</span></div>' + message(state) +
-    (cases.length ? '<div class="workspace-grid">' + cases.map(item =>
-      '<div class="config-frame"><h4>' + esc(nameOf(state,item.employeeId)) + '</h4>' +
-      '<p>' + (item.type === 'burnout' ? 'High fatigue and burnout risk' :
-        'Low happiness and retention risk') + ' · Reported week ' + item.week + '</p>' +
-      '<div class="workspace-actions"><button type="button" class="bt on" onclick="resolveHRCase(' +
-      item.id + ',\'recovery\')">Recovery leave</button>' +
-      '<button type="button" class="bt" onclick="resolveHRCase(' + item.id +
-      ',\'rebalance\')">Reduce workload</button>' +
-      '<button type="button" class="bt" onclick="resolveHRCase(' + item.id +
-      ',\'bonus\')">Pay $1,000 bonus</button></div></div>').join('') + '</div>' :
+    (cases.length ? '<div class="workspace-grid">' + cases.map(item => {
+      const employee = state.staff?.employees?.find(e => e.id === item.employeeId);
+      if (!employee) return '';
+      const profile = currentProfile(state, employee);
+      return '<article class="config-frame"><h4>' + esc(employee.name) + '</h4>' +
+        '<p>' + esc(descriptions[item.type] || 'Employee wellbeing concern') +
+        ' · Reported week ' + item.week + '</p>' +
+        '<p class="mu">Happiness ' + percent(profile.happiness) +
+        ' · Fatigue ' + percent(profile.fatigue) +
+        ' · Loyalty ' + percent(profile.loyalty) +
+        (profile.noticeUntilWeek != null ? ' · Leaving week ' + profile.noticeUntilWeek : '') +
+        '</p>' + hrCaseOptions(state, item, employee) + '</article>';
+    }).join('') + '</div>' :
       '<p class="mu">No employee cases need attention.</p>') + '</section>';
 }
 function setHRWorkMode(department, mode) {
+  migrateStaffState(runtime.S);
   const result = setDepartmentWorkMode(runtime.S, department, mode);
   if (result.ok && result.changed) recordManagementDecision(runtime.S, { kind: 'work-mode',
     summary: 'Set ' + department + ' workload to ' + mode,

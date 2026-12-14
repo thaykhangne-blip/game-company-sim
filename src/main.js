@@ -43,6 +43,7 @@ import { watchNavigate, toggleWatchSidebar, toggleWatchGroup, setWatchFilter, se
   advanceWatchScene, visitPremiere, dismissPremiere } from './watch-ui.js';
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { setHRWorkMode, scheduleHRLeaveFromForm, cancelHRLeave, giveHRBonus, resolveHRCase } from './hr-wellbeing-ui.js';
+import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from './hr-career-ui.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
 import { toggleFinanceBannerList } from './finance-live-report.js';
 import { marketPeriod } from './market-model.js';
@@ -71,7 +72,8 @@ Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatch
   advanceWatchScene,visitPremiere,dismissPremiere});
 Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility,
-  setHRWorkMode,scheduleHRLeaveFromForm,cancelHRLeave,giveHRBonus,resolveHRCase});
+  setHRWorkMode,scheduleHRLeaveFromForm,cancelHRLeave,giveHRBonus,resolveHRCase,
+  promoteHRStaff,mentorHRStaff,offerHRRetention,applyHRBenefits});
 function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
 function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }
