@@ -86,7 +86,7 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
       (virtual ? 'department-tool-link' : 'department-metrics-link') +
       (isActive ? ' is-active' : '') + '" onclick="' + action + '"' +
       (isActive ? ' aria-current="page"' : '') +
-      '><span>' + group.icon + ' ' + group.label + '</span>' +
+      '><span>' + group.icon + ' ' + escapeAttribute(group.label) + '</span>' +
       '<small class="mu">' + (virtual ? 'Views' : group.id==='hr' || group.id==='finance' ||
         group.id==='development' ? 'Overview & tools' : 'Overview') + '</small>' +
       (group.id==='social-community' && watchAttention ?
