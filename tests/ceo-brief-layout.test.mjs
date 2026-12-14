@@ -40,7 +40,7 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/onclick="approveCEOReport\(null\)" disabled>Approve &amp; save launch plan/);
   state.g.theme='fantasy';state.g.mechanics='action-rpg';
   const ready=executiveWorkspace(state);
-  assert.match(ready,/Approve launch plan/);
+  assert.match(ready,/Approve &amp; save launch plan/);
   assert.doesNotMatch(ready,/onclick="approveCEOReport\(null\)" disabled>Approve &amp; save launch plan/);
   assert.match(executiveReportView(manualPlanningReport(state),{compact:true}),/Plan summary/);
   assert.doesNotMatch(executiveReportView(manualPlanningReport(state),{compact:true}),
