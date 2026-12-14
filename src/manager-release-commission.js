@@ -151,6 +151,11 @@ function commissionOnCopy(state,plan) {
   const maxSpend=Math.max(0,Math.min(plan.executive.directives.budget-(plan.delegatedScope?.spent||0),state.cash));
   let spent=0;
   const keys=[...plan.contentKeys], counts={},gaps=[];
+  const bugIds=[...(plan.bugFixIds||[])];
+  const optional={...(plan.delegatedScope?.optional||{})};
+  let changed=false;
+  const locked=key=>['planned','existing'].includes(optional[key]);
+  const remaining=()=>maxSpend-spent;
   for(const [key,department] of Object.entries(OWNERS)){
     const target=targets[key]||0;
     if (!target)continue;
@@ -200,12 +205,112 @@ function commissionOnCopy(state,plan) {
     if(counts[key]<target) gaps.push(key+': '+counts[key]+'/'+target+
       ' commissioned (research, available projects, staffing or budget limits)');
   }
-  if(keys.length!==plan.contentKeys.length){
-    const result=saveReleasePlan(state,{name:plan.name,notes:plan.notes,
-      contentKeys:keys,bugFixIds:[...(plan.bugFixIds||[])]},plan.id);
-    if(!result.ok)return {ok:false,error:result.error};
+  // Cosmetics are full production pipelines, not decorative ring counts.
+  // Choose a safe, untargeted design so an unproduced hero is never required.
+  if(plan.updateKind!=='hotfix' && !locked('cosmetics')){
+    const existing=keys.some(key=>state.updates.some(update=>
+      'u:'+update.id===key && update.type==='cosmetic'));
+    if(existing){optional.cosmetics='existing';}
+    else if(managerForRing(state,'cosmetics')){
+      const preset=LIVE_COSMETIC_PRESETS.find(row=>row.id==='profile-card'&&!row.target);
+      const created=preset ? updateJob(state,plan,'cosmetic',preset,remaining()) : null;
+      if(created){keys.push(created.key);spent+=created.cost;
+        optional.cosmetics='planned';changed=true;}
+      else gaps.push('Cosmetics: manager assigned; funding or production requirements unavailable');
+    }
   }
-  return {ok:true,spent,counts,gaps,keys};
+  // Assign only genuinely observed player issues. The canonical package
+  // editor creates real Engineering repair jobs for selected bug IDs.
+  if(!locked('bugfix')){
+    const reported=reportedBugList(state).filter(issue=>issue.observed &&
+      (!issue.planId || issue.planId===plan.id));
+    if(bugIds.length){optional.bugfix='existing';}
+    else if(reported.length && managerForRing(state,'bugfix')){
+      for(const issue of reported.slice(0,3))
+        if(!bugIds.includes(issue.id))bugIds.push(issue.id);
+      if(bugIds.length){optional.bugfix='planned';changed=true;}
+    }
+  }
+  if(keys.length!==plan.contentKeys.length || bugIds.length!==(plan.bugFixIds||[]).length){
+    const result=saveReleasePlan(state,{name:plan.name,notes:plan.notes,
+      contentKeys:keys,bugFixIds:bugIds},plan.id);
+    if(!result.ok)return {ok:false,error:result.error};
+    changed=true;
+  }
+  // End-game has its own genuine progression job. Never bypass Research.
+  if(plan.updateKind!=='hotfix' && !locked('endgame')){
+    if(endgameForPlan(state,plan))optional.endgame='existing';
+    else if(managerForRing(state,'endgame')){
+      if(state.research?.unlocked?.['endgame-operations']!==true)
+        gaps.push('End-game: manager assigned; research End-game operations first');
+      else if(remaining()<40000)
+        gaps.push('End-game: manager assigned; the approved production budget has no $40,000 room');
+      else {
+        const created=beginEndgameRotation(state);
+        if(created.ok){spent+=created.cost;optional.endgame='planned';changed=true;}
+        else gaps.push('End-game: '+String(created.error||'Production unavailable'));
+      }
+    }
+  }
+  // Commercial promotions are real scheduled offers (not made-up discounts).
+  if(plan.updateKind!=='hotfix' && !locked('promotions')){
+    if((state.livePromotions||[]).some(row=>row.planId===plan.id))
+      optional.promotions='existing';
+    else {
+      const manager=managerForRing(state,'promotions');
+      if(manager){
+        const proposal=recommendPromotion(state,plan.id,manager.skill||1);
+        const quote=proposal&&quotePromotion(state,proposal);
+        if(quote?.ok && quote.cost<=remaining()){
+          const created=addPromotion(state,proposal);
+          if(created.ok){spent+=quote.cost;optional.promotions='planned';changed=true;}
+        } else gaps.push('Promotion: manager assigned; no eligible offer or budget available');
+      }
+    }
+  }
+  // Campaigns generate hype over actual in-game days rather than instantly.
+  if(plan.updateKind!=='hotfix' && !locked('marketing')){
+    if((state.marketingActivities?.history||[]).some(row=>row.planId===plan.id))
+      optional.marketing='existing';
+    else if(managerForRing(state,'marketing')){
+      const candidates=targets.features ? ['gameplay-teaser','dev-diary'] :
+        ['dev-diary','gameplay-teaser'];
+      const eligible=candidates.map(id=>({id,quote:quoteMarketingActivity(state,id)}))
+        .find(row=>row.quote.ok && row.quote.cost<=remaining());
+      if(eligible){
+        const started=startMarketingActivity(state,eligible.id);
+        if(started.ok){spent+=eligible.quote.cost;optional.marketing='planned';changed=true;}
+      } else gaps.push('Marketing: manager assigned; no campaign slot or budget is available');
+    }
+  }
+  // The Watch premiere is a future calendar booking, not an immediate stream.
+  // QA must still pass before release and the $8k broadcast fee is paid later.
+  if(plan.updateKind!=='hotfix' && !locked('livestream')){
+    if(videoForPlan(state,plan.id))optional.livestream='existing';
+    else if(managerForRing(state,'livestream')){
+      if(!keys.length && !bugIds.length && !plan.endgameRotationId)
+        gaps.push('Livestream: the manager needs actual release content to present');
+      else {
+        let included={ok:true};
+        if(plan.livestream!==true) included=saveReleasePlan(state,{
+          name:plan.name,notes:plan.notes,contentKeys:[...plan.contentKeys],
+          bugFixIds:[...(plan.bugFixIds||[])],livestream:true},plan.id);
+        if(!included.ok)gaps.push('Livestream: '+String(included.error));
+        else{
+          const window=premiereWindow(state,plan);
+          const day=Math.max(window.min,Math.min(window.max,(window.release??window.min)-2));
+          const highlights=(plan.contentKeys||[]).slice(0,4);
+          const booked=planWatchLivestream(state,plan.id,{
+            title:(plan.name+' · Developer update livestream').slice(0,90),
+            day,highlights});
+          if(booked.ok){optional.livestream='planned';changed=true;}
+          else gaps.push('Livestream: '+String(booked.error));
+        }
+      }
+    }
+  }
+  plan.delegatedScope={...(plan.delegatedScope||{}),optional};
+  return {ok:true,spent,counts,gaps,keys:[...plan.contentKeys],changed};
 }
 // Cached only for the latest approved scope and available execution inputs.
 // This lets previously approved saves self-heal on navigation without charging
