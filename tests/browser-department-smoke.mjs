@@ -335,6 +335,43 @@ try {
   assert.equal(await evaluate('/^Update [0-9]+[.][0-9]+[.][0-9]+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
   assert.equal(await evaluate('!!document.querySelector("#main [data-ceo-approval] .ceo-brief-summary-grid")'),true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);
+  const briefReview=await evaluate('(() => {' +
+    'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +
+    'const panel=document.querySelector("[data-ceo-approval]");' +
+    'const chip=panel.querySelector(".ceo-review-status");' +
+    'const action=panel.querySelector(".ceo-brief-primary-action");' +
+    'const right=panel.getBoundingClientRect().right;' +
+    'return {marked:!!subtab?.querySelector(".pending-design-mark"),' +
+    ' alert:subtab?.getAttribute("aria-label"),' +
+    ' state:panel.dataset.approvalState,chipText:chip.textContent.trim(),' +
+    ' role:chip.getAttribute("role"),' +
+    ' headline:!!panel.querySelector(".ceo-brief-summary-grid .is-target strong"),' +
+    ' budget:!!panel.querySelector(".ceo-brief-summary-grid .is-budget strong"),' +
+    ' forecast:!!panel.querySelector(".ceo-brief-summary-grid .is-forecast strong"),' +
+    ' action:!!action&&!action.disabled,fontWeight:Number(getComputedStyle(action).fontWeight),' +
+    ' fits:right<=innerWidth+2};' +
+    '})()');
+  assert.equal(briefReview.marked,true,'CEO Brief shows ! while awaiting approval');
+  assert.match(briefReview.alert,/CEO approval required before production/);
+  assert.equal(briefReview.state,'ready');
+  assert.match(briefReview.chipText,/CEO approval required/);
+  assert.equal(briefReview.role,'status');
+  assert.equal(briefReview.headline,true);
+  assert.equal(briefReview.budget,true);
+  assert.equal(briefReview.forecast,true);
+  assert.equal(briefReview.action,true);
+  assert.ok(briefReview.fontWeight>=700,'approval CTA has clear visual priority');
+  assert.equal(briefReview.fits,true,'mobile review panel fits within viewport');
+  assert.equal(await evaluate('window.approveCEOReport(window.runtime.S.releasePlans.find(p=>p.status==="draft").id)'),true);
+  const approvedReview=await evaluate('(() => {' +
+    'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +
+    'const panel=document.querySelector("[data-ceo-approval]");' +
+    'return {marked:!!subtab?.querySelector(".pending-design-mark"),state:panel.dataset.approvalState,' +
+    ' text:panel.querySelector(".ceo-review-status")?.textContent.trim()};' +
+    '})()');
+  assert.equal(approvedReview.marked,false,'CEO ! disappears on successful approval');
+  assert.equal(approvedReview.state,'approved');
+  assert.match(approvedReview.text,/Approved/);
   await evaluate('window.selectLiveTab("releases")');
   assert.equal(await evaluate('!!document.querySelector("#live-releases")'),true);
   await evaluate('window.selectTab("ceo")');
