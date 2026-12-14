@@ -14,6 +14,7 @@ import { load } from '../src/storage.js';
 
 test('CEO Brief exposes direction, scope and approval without duplicate manager cards', t => {
   const {state}=gameFixture(t,0);
+  state.g.theme=null;state.g.mechanics=null;
   assert.equal(initializeNewExecutivePlanning(state),true);
   const before=JSON.stringify(state);
   const html=executiveWorkspace(state);
@@ -36,11 +37,11 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/data-detail-key="executive:forecast"/);
   assert.doesNotMatch(html,/executive-manager-grid|1\. CEO Directives|2\. Executive Review/);
   assert.match(html,/Choose your game theme and mechanics/);
-  assert.match(html,/onclick="approveCEOReport\(null\)" disabled>Approve launch plan/);
+  assert.match(html,/onclick="approveCEOReport\(null\)" disabled>Approve &amp; save launch plan/);
   state.g.theme='fantasy';state.g.mechanics='action-rpg';
   const ready=executiveWorkspace(state);
   assert.match(ready,/Approve launch plan/);
-  assert.doesNotMatch(ready,/onclick="approveCEOReport\(null\)" disabled>Approve launch plan/);
+  assert.doesNotMatch(ready,/onclick="approveCEOReport\(null\)" disabled>Approve &amp; save launch plan/);
   assert.match(executiveReportView(manualPlanningReport(state),{compact:true}),/Plan summary/);
   assert.doesNotMatch(executiveReportView(manualPlanningReport(state),{compact:true}),
     /Staffing &amp; production details/);
