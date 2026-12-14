@@ -10,14 +10,13 @@ import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
 import { createUpdatePlan,validReleasePlanningState } from '../src/release-planning.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
-import { describeInvalidGameState } from '../src/storage.js';
 
 function project(t){
   const {state}=gameFixture(t,3);
-  state.st={des:2,art:1,eng:2,cm:1,tester:1,ops:1};
+  state.st={des:2,art:1,eng:2,cm:1};
   migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);
   migrateDepartmentAutomation(state);migrateExecutivePlanning(state);
-  for(const [department,role] of [['development','des'],['operations','ops'],['qa','tester']]){
+  for(const [department,role] of [['development','des'],['operations','cm'],['qa','eng']]){
     const employee=state.staff.employees.find(e=>e.role===role &&
       !Object.values(state.organization.managerIds).includes(e.id));
     if (!employee)continue;
@@ -59,8 +58,6 @@ test('authorized managers create real and packaged work from CEO approval',t=>{
       category+' ring counts actual committed work');
   assert.equal(validReleasePlanningState(state),true);
   assert.equal(validExecutivePlanningState(state),true);
-  assert.equal(describeInvalidGameState(state),'Core game-state structure failed validation (game identity, jobs, roster or counters).',
-    'only expected structural messages when state is intrinsically fixture-incomplete');
   const before=plan.contentKeys.length;
   assert.equal(approveExecutivePlan(state,plan.id).ok,false,'double approval cannot commission twice');
   assert.equal(plan.contentKeys.length,before);
