@@ -17,11 +17,19 @@ const OWNERS = Object.freeze({
   weapons:'development',events:'operations',improvements:'development'
 });
 const clone = value => JSON.parse(JSON.stringify(value));
-function delegated(state,department) {
+function delegated(state,department,plan=null) {
   const coverage=managementCoverage(state,department);
+  if (!managerHeadFor(state,department) || !coverage.available) return false;
+  // CEO approval is a *one-update authorization* for the manager's proposed
+  // scope and its capped budget. The recurring automation mode governs routine
+  // actions, not fulfillment of an explicitly CEO-approved production brief.
+  // Requiring a newly introduced global permission here left existing saves
+  // with approved briefs but zero commissioned items.
+  if (plan?.status==='draft' && plan.executive?.status==='approved')
+    return Object.entries(OWNERS).some(([key,owner])=>owner===department &&
+      plan.executive.directives.targets?.[key]>0);
   const policy=policyFor(state,department);
-  return !!managerHeadFor(state,department) && coverage.available &&
-    !!policy && ['supervised','autonomous'].includes(policy.mode) &&
+  return !!policy && ['supervised','autonomous'].includes(policy.mode) &&
     policy.permissions.includes('commission-content');
 }
 function updateJob(state,plan,type,entry,remainingBudget) {
@@ -130,8 +138,9 @@ function commissionOnCopy(state,plan) {
       if(key==='weapons')return item?.t?.endsWith('w')===true;
       return key==='improvements' && contentKey.startsWith('improvement:');
     }).length;
-    if (!delegated(state,department)) {
-      if(assigned<target) gaps.push(key+': '+assigned+'/'+target+' assigned — '+(!managementCoverage(state,department).available?'no available manager':'enable Commission approved update scope in Supervised or Autonomous manager settings'));
+    if (!delegated(state,department,plan)) {
+      if(assigned<target) gaps.push(key+': '+assigned+'/'+target+
+        ' commissioned — no available department manager; CEO can commission this scope manually');
       continue;
     }
     counts[key]=assigned;
@@ -172,6 +181,35 @@ function commissionOnCopy(state,plan) {
   }
   return {ok:true,spent,counts,gaps,keys};
 }
+// Cached only for the latest approved scope and available execution inputs.
+// This lets previously approved saves self-heal on navigation without charging
+// twice or endlessly reprocessing an unchanged, research-blocked package.
+function scopeSignature(state,plan) {
+  const managers=['development','qa','operations'].map(id=>{
+    const coverage=managementCoverage(state,id);
+    return [id,coverage.head?.employee?.id||null,coverage.available];
+  });
+  const budgetLeft=Math.max(0,(plan.executive?.directives?.budget||0)-
+    (plan.delegatedScope?.spent||0));
+  return JSON.stringify({
+    revision:plan.executive?.revision,
+    targets:plan.executive?.directives?.targets,
+    managers,
+    research:Object.keys(state.research?.unlocked||{}).filter(key=>
+      state.research.unlocked[key]===true).sort(),
+    package:[...(plan.contentKeys||[])].sort(),
+    budgetAvailable:Math.floor(Math.max(0,Math.min(state.cash||0,budgetLeft))/1000),
+    q:ASP.map(([id])=>state.q?.[id])
+  });
+}
+function reconcileApprovedManagerScope(state) {
+  const plan=state?.ph===3 ? (state.releasePlans||[]).find(item=>
+    item.status==='draft' && item.executive?.status==='approved') : null;
+  if(!plan)return {ok:true,unchanged:true};
+  if(plan.delegatedScope?.lastAttempt===scopeSignature(state,plan))
+    return {ok:true,unchanged:true,plan};
+  return commissionApprovedScope(state,plan);
+}
 function commissionApprovedScope(state,plan){
   if(!plan || state.ph!==3 || plan.status!=='draft' ||
     plan.executive?.status!=='approved') return {ok:false,error:'A current CEO-approved release draft is required.'};
@@ -184,7 +222,9 @@ function commissionApprovedScope(state,plan){
   catch(error){return {ok:false,error:error?.message||'Delegated production validation failed.'};}
   if(!result.ok)return result;
   if(result.spent===0 && result.keys.length===plan.contentKeys.length){
-    plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:plan.delegatedScope?.spent||0};
+    plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,
+      spent:plan.delegatedScope?.spent||0,approvalRevision:plan.executive.revision};
+    plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
     return result;
   }
   state.cash=preview.cash;
@@ -202,7 +242,9 @@ function commissionApprovedScope(state,plan){
   for(const [key,value] of Object.entries(applied)){
     if(key!=='executive')plan[key]=value;
   }
-  plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:(plan.delegatedScope?.spent||0)+result.spent};
+  plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,
+    spent:(plan.delegatedScope?.spent||0)+result.spent,approvalRevision:plan.executive.revision};
+  plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
 }
-export { OWNERS, delegated, commissionApprovedScope };
+export { OWNERS, delegated, commissionApprovedScope, reconcileApprovedManagerScope };
