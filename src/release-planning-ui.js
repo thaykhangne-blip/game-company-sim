@@ -20,7 +20,7 @@ import {
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
-import { authorizationFor, isExecutiveAuthorized, STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS, saveExecutiveDirectives, approveExecutivePlan } from './executive-planning.js';
+import { authorizationFor, isExecutiveAuthorized, STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS, saveExecutiveDirectives, approveExecutivePlan, returnReleaseToCEOBrief } from './executive-planning.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 import { checkpointPlanningStatus,checkpointReady,majorScopeStatus } from './release-scope.js';
 
@@ -356,6 +356,9 @@ function planCard(plan) {
     (delayed ? '<span class="release-auto-locked" role="status">Auto-release · Week ' + plan.targetWeek + '</span>' :
       '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
       (canPublish ? '' : ' disabled') + '>Publish release</button>') +
+    (executive && plan.status==='draft' ?
+      '<button class="bt" data-return-ceo-brief="'+plan.id+'" onclick="reopenReleaseCEOBrief(' +
+      plan.id + ')">Cancel approval · Back to CEO Brief</button>' : '') +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
     '</article>';
 }
@@ -686,6 +689,19 @@ function publishReleasePlanNow(id) {
   return true;
 }
 
+function reopenReleaseCEOBrief(id) {
+  const result=returnReleaseToCEOBrief(runtime.S,id);
+  if (!result.ok) return planFeedback(result,'');
+  runtime.S.ui ||= {};
+  runtime.S.ui.releasePlanError='';
+  runtime.S.ui.releasePlanMessage='';
+  runtime.S.ui.executiveError='';
+  runtime.S.ui.executiveMessage='The update is back in CEO planning. Your release date, planned content and existing work are preserved. Reapprove to resume production.';
+  selectLiveTab('brief');
+  R(); hud();
+  return true;
+}
+
 function cancelReleasePlanDraft(id) {
   return planFeedback(cancelPlan(runtime.S, id), 'Update canceled. Your finished work can be used in another update.');
 }
@@ -705,4 +721,4 @@ export { setMajorCheckpointChoice, approveMajorCheckpointPlan,
   releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft,
-  saveReleaseBlueprint };
+  reopenReleaseCEOBrief, saveReleaseBlueprint };
