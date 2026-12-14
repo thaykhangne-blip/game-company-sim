@@ -10,7 +10,7 @@ import { migrateExecutivePlanning, initializeNewExecutivePlanning,
   collectManagerProposals, decideManagerProposal, approveExecutivePlan,
   validExecutivePlanningState, manualPlanningReport } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
-import { executiveWorkspace } from '../src/executive-directives-ui.js';
+import { executiveWorkspace, applyManagerAlternative, respondManagerAdvice } from '../src/executive-directives-ui.js';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 
@@ -123,6 +123,30 @@ test('existing CEO-first saves can request one frozen manager plan after manager
   assert.equal(collectManagerProposals(state,plan.id).ok,false,'cannot rebase a moving target repeatedly');
   assert.equal(validExecutivePlanningState(state),true);
 });
+test('CEO Brief Use proposal callback does not ratchet or add duplicate history',t=>{
+  const state=managed(t),plan=create(state,'Use proposal UI regression');
+  state.ui.tab='live';state.ui.liveTab='brief';runtime.tab='live';
+  const originalTarget=plan.executive.directives.targets.features;
+  const row=plan.executive.managerPlan.entries.find(item=>item.key==='features');
+  assert.ok(row);
+  const accepted=applyManagerAlternative(plan.id,'development','features');
+  assert.equal(accepted,true,'the first CEO click adopts the frozen proposal');
+  assert.equal(plan.executive.directives.targets.features,row.recommended);
+  assert.notEqual(originalTarget,row.recommended);
+  const after=JSON.stringify(state.managementLegacy.entries);
+  const revision=plan.executive.revision;
+  assert.equal(applyManagerAlternative(plan.id,'development','features'),false,
+    'stale double click cannot request another unit');
+  assert.equal(plan.executive.directives.targets.features,row.recommended);
+  assert.equal(plan.executive.revision,revision);
+  assert.equal(JSON.stringify(state.managementLegacy.entries),after);
+  assert.equal(respondManagerAdvice(plan.id,'development','features','reject'),false,
+    'a resolved proposal cannot be silently rejected again');
+  const html=executiveWorkspace(state);
+  assert.match(html,/data-proposal-decision="accepted"/);
+  assert.doesNotMatch(html,/data-manager-proposal="development:features"[\s\S]*?Use proposal/);
+});
+
 test('zero-manager founder workflow still has editable directives and normal CEO approval',t=>{
   const {state}=gameFixture(t,0);
   state.g.theme='fantasy';state.g.mechanics='action-rpg';
