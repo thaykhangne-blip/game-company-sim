@@ -89,21 +89,57 @@ function managerRecommendations(report) {
 }
 function managerFirstPlan(state,plan,report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
-  if(!managed.length && !report.management?.proposal?.entries?.length) return '';
-  const hasProposal=!!report.management?.proposal?.entries?.length;
-  const potential=!hasProposal && managerProposalDraft(state,report.directives,plan);
-  return '<section class="c workspace-panel ceo-manager-first" data-manager-first="' +
-    (plan?'live':'launch') + '"><div class="workspace-header"><div>' +
-    '<h3>1 · Department proposals</h3>' +
-    '<p class="mu">Managers propose their scope based on the available team and earlier decisions. ' +
-    'Review their recommendations, then approve the consolidated plan.</p></div>' +
-    '<span class="research-status">' +
-    (hasProposal?'Submitted':'Proposal not submitted') + '</span></div>' +
-    (hasProposal ? managerRecommendations(report) :
-      potential ? '<p class="mu">Available managers can submit a stable scope proposal for this plan.</p>' +
-      '<button type="button" class="bt on" onclick="' + planCall('requestManagerProposals',plan) +
-      '">Request manager proposals</button>' :
-      '<p class="mu">Managers propose no scope changes for this plan. You can review and approve the existing targets.</p>') +
+  if (!managed.length && !report.management?.proposal) return '';
+  const authorization=authorizationFor(state,plan);
+  const locked=plan?plan.status!=='draft':state.ph!==0;
+  const approved=authorization?.status==='approved';
+  const directives=report.directives;
+  const targetFields=Object.entries(TARGETS).filter(([key]) =>
+    plan?.updateKind!=='hotfix'||key==='patches');
+  const fields=targetFields.map(([key,definition])=>
+    field('ceo-target-'+key,definition.label,directives.targets[key],0,definition.max)).join('');
+  const hidden=Object.entries(TARGETS).filter(([key]) =>
+    plan?.updateKind==='hotfix'&&key!=='patches').map(([key])=>
+    '<input type="hidden" id="ceo-target-'+key+'" value="0">').join('');
+  const rows=targetFields.map(([key,definition])=>
+    '<div class="ceo-manager-parameter"><span class="mu">'+esc(definition.label)+
+    '</span><strong>'+directives.targets[key]+'</strong></div>').join('');
+  const managerNames=managed.map(section=>section.managerName).filter(Boolean);
+  const editForm='<div class="ceo-manager-edit-fields" data-ceo-directives="'+
+    (plan?'live':'launch')+'"><div class="ceo-brief-core-fields">'+
+    selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy)+
+    selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality)+
+    selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce)+
+    field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000)+
+    '</div><h4 class="ceo-brief-scope-heading">Requested content changes</h4>'+
+    '<div class="ceo-brief-target-grid">'+fields+hidden+'</div>'+
+    '<label class="config-field ceo-manager-edit-notes" for="ceo-notes">'+
+    '<span>Instructions to departments (optional)</span>'+
+    '<textarea id="ceo-notes" maxlength="240" rows="3">'+esc(directives.notes)+
+    '</textarea></label><div class="workspace-actions">'+
+    '<button type="button" class="bt on" onclick="'+
+    planCall('submitCEOManagerEdits',plan)+'">Submit requested edits</button>'+
+    '</div></div>';
+  return '<section class="c workspace-panel ceo-manager-first" data-manager-first="'+
+    (plan?'live':'launch')+'"><div class="workspace-header"><div>'+
+    '<h3>Department proposal</h3>'+
+    '<p class="mu">Review the parameters proposed by your managers. Approve the plan or request edits below.</p>'+
+    '</div><span class="research-status">'+(approved?'Approved':'Awaiting CEO approval')+
+    '</span></div>'+
+    '<p class="ceo-manager-proposers mu">Prepared by '+esc(managerNames.join(', ')||'department management')+'</p>'+
+    '<div class="ceo-manager-primary-grid">'+
+    detail('Strategy',STRATEGIES[directives.strategy])+
+    detail('Quality',QUALITY_POLICIES[directives.quality])+
+    detail('Workload',WORKFORCE_POLICIES[directives.workforce])+
+    detail('Budget',money(directives.budget))+'</div>'+
+    '<h4 class="ceo-brief-scope-heading">Proposed content targets</h4>'+
+    '<div class="ceo-manager-target-grid">'+rows+'</div>'+
+    (directives.notes?'<p class="mu ceo-manager-current-notes"><b>Department notes:</b> '+
+      esc(directives.notes)+'</p>':'')+
+    (!locked&&!approved?'<details class="ceo-brief-expand ceo-manager-revision" '+
+      'data-detail-key="executive:revision"><summary>Request edits</summary>'+
+      '<p class="mu">Type the changes you want managers to make. The revised parameters will still need your approval.</p>'+
+      editForm+'</details>':'')+
     '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
@@ -138,7 +174,7 @@ function executiveReportView(report, { compact = false } = {}) {
     (report.financial.withinBudget===false ?
       '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
     (compact?'':
-      (report.management?.proposal?.entries?.length ? '' : managerRecommendations(report)) +
+      (!report.management?.proposal && report.mode==='mixed' ? managerRecommendations(report) : '') +
       '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
       '<summary>Staffing &amp; production details</summary>' +
       '<div class="ceo-brief-summary-line"><b>Workforce</b><span>' +
@@ -162,7 +198,6 @@ function directivesForm(state, plan = null) {
   const authorization=authorizationFor(state,plan);
   if(!authorization || authorization.status==='legacy') return '';
   const directives=authorization.directives;
-  const managerFirst=!!authorization.managerPlan?.entries?.length;
   const locked=plan?plan.status!=='draft':state.ph!==0;
   const tag=plan?'live':'launch';
   const targets=Object.entries(TARGETS).map(([key,definition])=>{
@@ -173,10 +208,9 @@ function directivesForm(state, plan = null) {
   }).join('');
   return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
     '"><div class="workspace-header"><div><h3>' +
-    (managerFirst?'2 · CEO adjustments':'Direction &amp; budget') + '</h3>' +
+    'Direction &amp; budget' + '</h3>' +
     '<p class="mu">' +
-    (managerFirst?'Optional changes to the manager-led plan; the CEO retains final authority.':
-      'Set priorities for this game or update.') +
+    'Set priorities for this game or update.' +
     '</p></div>' +
     '<span class="research-status">' +
       (locked?'Locked':authorization.status==='approved'?'Approved':
@@ -187,9 +221,7 @@ function directivesForm(state, plan = null) {
       esc(QUALITY_POLICIES[directives.quality]) + ' · ' +
       esc(WORKFORCE_POLICIES[directives.workforce]) +
       ' · Budget '+money(directives.budget)+'</span></div>' :
-      (managerFirst?'<details class="ceo-brief-expand ceo-brief-overrides" ' +
-        'data-detail-key="executive:overrides"><summary>Adjust strategy, budget or targets (optional)</summary>' : '') +
-      '<div class="ceo-brief-core-fields">' +
+        '<div class="ceo-brief-core-fields">' +
       selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy) +
       selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality) +
       selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce) +
@@ -204,7 +236,7 @@ function directivesForm(state, plan = null) {
       '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
       planCall('saveCEODirectives',plan) + '">Save direction</button>' +
       '<small class="mu">Save changes now, or approve below to authorize the latest choices.</small></div>' +
-      (managerFirst?'</details>':'')) +
+      '') +
     '</section>';
 }
 function approvalBlockers(state,plan,report) {
@@ -295,11 +327,11 @@ function executiveWorkspace(state) {
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '<p class="mu">' + (proposalFirst ?
-      'Department proposal → CEO review → production authorization.' :
-      'CEO-managed planning → review → production authorization.') +
+      'Review the managers’ plan and authorize production.' :
+      'Set your plan and authorize production.') +
     '</p></div></header>' +
-    feedback + (proposalFirst?managerFirstPlan(state,plan,report):'') +
-    directivesForm(state,plan) + executiveReviewControls(state,plan);
+    feedback + (proposalFirst?managerFirstPlan(state,plan,report):
+      directivesForm(state,plan)) + executiveReviewControls(state,plan);
 }
 function status(result, success) {
   runtime.S.ui ||= {};
@@ -325,6 +357,14 @@ function saveCEODirectives(id = null) {
   return status(result,result.changed ?
     'CEO directives saved. Review the consolidated report for authorization.' :
     'Directives are unchanged.');
+}
+function submitCEOManagerEdits(id = null) {
+  const data=readDirectives();
+  if (!data) return status({ok:false,error:'Open Request edits to enter changes.'},'');
+  const result=saveExecutiveDirectives(runtime.S,data,id);
+  return status(result,result.changed ?
+    'Requested edits recorded. Review the updated proposal before approval.' :
+    'No changes requested. The manager proposal remains ready for review.');
 }
 function requestCEORevision(id = null) {
   const result = requestExecutiveRevision(runtime.S,id);
@@ -406,5 +446,5 @@ function openLaunchExecutiveReview() {
   return beginProd();
 }
 export { executiveWorkspace, executiveReportView, directivesForm,
-  saveCEODirectives, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
+  saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
   requestManagerProposals, respondManagerAdvice, applyManagerAlternative };
