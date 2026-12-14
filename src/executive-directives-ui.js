@@ -5,8 +5,9 @@ import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus } from './release-scope.js';
+import { canDevelopLive } from './research.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
-import { managerForRing } from './manager-release-commission.js';
+import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -330,12 +331,16 @@ function remainingAssignmentView(state,plan) {
     if(!Number.isInteger(target)||target<=counts[key])continue;
     const ring=key==='patches'?'bugfix':routes[key];
     const manager=managerForRing(state,ring);
+    const requiresFeatureResearch=key==='features' && !canDevelopLive(state,'feature');
     rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
-      note:manager?'Waiting for '+(target-counts[key])+' assignment'+
-        (target-counts[key]===1?'':'s')+'. Check research, capacity or budget.' :
+      note:manager ? key==='features' ? featureCommissionBlocker(state,plan) :
+        'Review unfinished assignments and available budget.' :
         'No available manager. CEO can commission this scope manually.',
-      owner:manager?.name||'CEO-managed',action:"selectLiveTab('"+routes[key]+"')",
-      actionLabel:'Open '+(key==='patches'?'Features':label(key))});
+      owner:manager?.name||'CEO-managed',
+      action:requiresFeatureResearch ? "selectTab('research')" :
+        "selectLiveTab('"+routes[key]+"')",
+      actionLabel:requiresFeatureResearch?'Open Research' :
+        'Open '+(key==='patches'?'Features':label(key))});
   }
   const optional={
     cosmetics:{title:'Cosmetics',route:'cosmetics',done:()=>

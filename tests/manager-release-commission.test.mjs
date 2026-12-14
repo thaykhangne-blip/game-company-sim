@@ -338,3 +338,66 @@ test('marketing stays within the CEO budget and stops after the approved update 
   assert.equal(continueManagerMarketing(state).started,false,'no new campaign after publication');
   assert.equal(state.cash,cash);
 });
+
+test('manager commissions all five genuine features using shared production defaults',t=>{
+  const {state,plan}=project(t);
+  state.cash=4000000;
+  const targets={features:5,patches:2,characters:0,weapons:0,events:0,improvements:0};
+  const result=saveExecutiveDirectives(state,
+    {...plan.executive.directives,budget:1000000,targets},plan.id);
+  assert.equal(result.ok,true,result.error);
+  const approval=approveExecutivePlan(state,plan.id);
+  assert.equal(approval.ok,true,approval.error);
+  const packaged=state.updates.filter(row=>plan.contentKeys.includes('u:'+row.id));
+  const features=packaged.filter(row=>row.type==='feature');
+  const patches=packaged.filter(row=>row.type==='patch');
+  assert.equal(features.length,5,'real new features, not patches');
+  assert.equal(patches.length,2,'the two quality patches have their own target');
+  assert.ok(features.some(row=>row.featureId==='team-loadouts'),
+    'basic catalog features inherit standard cost/workload templates');
+  for(const row of features){
+    const job=state.jobs['u:'+row.id];
+    assert.ok(Number.isFinite(job?.need) && job.need>0);
+    assert.ok(job.stages.length>=3);
+    assert.equal(row.bonus>0,true);
+  }
+  const tile=liveProjectReadiness(state).tiles.find(row=>row.id==='features');
+  assert.equal(tile.count,7);
+  assert.match(tile.status,/5\/5 new features/);
+  assert.match(tile.status,/2 quality patches/);
+  const cash=state.cash,contents=[...plan.contentKeys];
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,cash,'reconciliation cannot double-charge');
+  assert.deepEqual(plan.contentKeys,contents,'reconciliation cannot duplicate feature work');
+  assert.equal(validReleasePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'five commissioned features must survive save restore');
+});
+
+test('missing Feature Laboratory is reported accurately and commissioning resumes after research',t=>{
+  const {state,plan}=project(t);
+  delete state.research.unlocked['feature-lab'];
+  state.cash=4000000;
+  const targets={features:5,patches:2,characters:0,weapons:0,events:0,improvements:0};
+  assert.equal(saveExecutiveDirectives(state,
+    {...plan.executive.directives,budget:1000000,targets},plan.id).ok,true);
+  const approval=approveExecutivePlan(state,plan.id);
+  assert.equal(approval.ok,true,approval.error);
+  assert.equal(plan.contentKeys.filter(key=>
+    state.updates.some(row=>key==='u:'+row.id&&row.type==='feature')).length,0);
+  assert.equal(plan.contentKeys.filter(key=>
+    state.updates.some(row=>key==='u:'+row.id&&row.type==='patch')).length,2);
+  assert.match(plan.delegatedScope.gaps.join(' '),/Feature Laboratory/);
+  const tile=liveProjectReadiness(state).tiles.find(row=>row.id==='features');
+  assert.match(tile.status,/0\/5 new features · 2 quality patches/);
+  const before=state.cash,patchIds=plan.contentKeys.slice();
+  state.research.unlocked['feature-lab']=true;
+  const retried=reconcileApprovedManagerScope(state);
+  assert.equal(retried.ok,true,retried.error);
+  assert.equal(plan.contentKeys.length,patchIds.length+5);
+  assert.ok(state.cash<before);
+  assert.deepEqual(plan.contentKeys.slice(0,patchIds.length),patchIds);
+  const cash=state.cash;
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,cash,'a second reconciliation cannot charge twice');
+  assert.equal(validReleasePlanningState(state),true);
+});

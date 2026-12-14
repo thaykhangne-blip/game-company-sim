@@ -21,7 +21,7 @@ test('eleven release readiness circles are in Release Planner, not Overview', t 
   const html = liveScreen();
   assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 11);
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(entry => entry[1]), CATEGORIES);
-  assert.match(html, /New Features/);
+  assert.match(html, /Features &amp; Patches/);
   assert.match(html, /New Characters &amp; Weapons/);
   assert.match(html, /Release QA/);
   assert.match(html, /data-live-readiness="qa"[^>]*onclick="openLiveProject\('qa'\)"/);

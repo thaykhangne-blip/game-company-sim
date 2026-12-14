@@ -10,8 +10,8 @@ import { needsExecutiveApproval } from './executive-planning.js';
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
 const CATEGORY = [
-  { id: 'features', label: 'New Features', icon: '🛠️',
-    detail: 'Patches, new features and story chapters' },
+  { id: 'features', label: 'Features & Patches', icon: '🛠️',
+    detail: 'Shows new features, quality patches and story chapters separately' },
   { id: 'roster', label: 'New Characters & Weapons', icon: '🧑‍🎤',
     detail: 'Characters, weapons and signature equipment' },
   { id: 'improvements', label: 'Improvements', icon: '✨',
@@ -202,7 +202,26 @@ function liveProjectReadiness(state) {
     let percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
     let status = count ? count + (count === 1 ? ' item' : ' items') +
       (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
-    if (category.id === 'marketing') {
+    if (category.id === 'features') {
+      // The ring includes quality patches and chapters, but only genuine
+      // type='feature' commissions satisfy the CEO's five-feature target.
+      const selected=new Set(focusedPlan?.contentKeys||[]);
+      const packaged=(state.updates||[]).filter(row=>
+        selected.has('u:'+row.id));
+      const featureCount=focusedPlan ? packaged.filter(row=>row.type==='feature').length :
+        entries.filter(row=>row.type==='feature').length;
+      const patches=entries.filter(row=>row.type==='patch').length;
+      const chapters=entries.filter(row=>row.type==='chapter').length;
+      const goal=Math.max(
+        focusedReadiness?.majorScope?.required ? 5 : 0,
+        focusedPlan?.executive?.directives?.targets?.features||0);
+      const parts=[(goal>0 ? featureCount+'/'+goal : featureCount) +
+        ' new feature'+(goal===1?'':'s')];
+      if(patches)parts.push(patches+' quality patch'+(patches===1?'':'es'));
+      if(chapters)parts.push(chapters+' story chapter'+(chapters===1?'':'s'));
+      status=parts.join(' · ');
+      if(pending)status+=' · '+pending+' awaiting approval';
+    } else if (category.id === 'marketing') {
       const campaigns=entries.filter(item=>item.type==='campaign').length;
       const livestreams=entries.filter(item=>item.type==='livestream');
       percent=count ? Math.round(entries.reduce((sum,item)=>sum+item.percent,0)/count) : 0;
