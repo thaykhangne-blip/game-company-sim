@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { initializeNewExecutivePlanning, migrateExecutivePlanning,
-  manualPlanningReport } from '../src/executive-planning.js';
+  manualPlanningReport, approveExecutivePlan, markExecutiveScopeAmendment } from '../src/executive-planning.js';
+import { liveAttentionTabs } from '../src/live-project-readiness.js';
+import { R } from '../src/ui.js';
 import { executiveWorkspace, executiveReportView } from '../src/executive-directives-ui.js';
 import { createUpdatePlan, previewReleaseVersion } from '../src/release-planning.js';
 import { selectLiveTab, selectTab, normalizeNavigation } from '../src/navigation.js';
@@ -67,6 +69,96 @@ test('live project labels show calculated version, not Live Operations or a cust
   assert.match(html,/Plan summary/);
   assert.doesNotMatch(html,/id="live-overview"|selectLiveTab\('overview'\)/);
   assert.equal(LIVE_TABS.some(([id])=>id==='overview'),false);
+});
+
+test('pending CEO approval shows a red ! on the Brief tab and clears only on approval', t => {
+  const {state,fields}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'CEO attention test','major','minor',Math.floor(state.d/7)+9);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  state.ui.tab='live';state.ui.liveTab='brief';
+  const before=JSON.stringify(state);
+  const attention=liveAttentionTabs(state);
+  assert.deepEqual(attention.brief,['CEO approval required before production']);
+  assert.equal(JSON.stringify(state),before,'attention signals are view-only');
+  const extractBrief=() => liveScreen().match(
+    /<button[^>]*onclick="selectLiveTab\('brief'\)"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
+  assert.match(extractBrief(),/aria-label="CEO Brief: CEO approval required before production"/);
+  assert.match(extractBrief(),/<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+  const pending=executiveWorkspace(state);
+  assert.match(pending,/data-approval-state="ready"/);
+  assert.match(pending,/ceo-review-status is-ready/);
+  assert.match(pending,/CEO approval required/);
+  assert.match(pending,/class="ceo-brief-fact is-target"/);
+  assert.match(pending,/class="ceo-brief-fact is-budget"/);
+  assert.match(pending,/class="ceo-brief-fact is-forecast"/);
+  assert.match(pending,/class="bt on ceo-brief-primary-action"/);
+  assert.match(pending,/Approve &amp; save update plan/);
+  R();
+  assert.match(fields.get('#nav').innerHTML,/data-project-tab="update"/);
+  assert.match(fields.get('#nav').innerHTML,/pending-design-mark/);
+
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(liveAttentionTabs(state).brief,undefined);
+  assert.doesNotMatch(extractBrief(),/pending-design-mark/);
+  assert.match(executiveWorkspace(state),/data-approval-state="approved"/);
+  assert.match(executiveWorkspace(state),/ceo-review-status is-approved/);
+
+  assert.equal(markExecutiveScopeAmendment(state,plan),true);
+  assert.deepEqual(liveAttentionTabs(state).brief,
+    ['CEO reapproval required for amended production plan']);
+  assert.match(extractBrief(),/CEO reapproval required/);
+  assert.match(extractBrief(),/pending-design-mark/);
+  assert.match(executiveWorkspace(state),/CEO reapproval required/);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(liveAttentionTabs(state).brief,undefined);
+  assert.doesNotMatch(extractBrief(),/pending-design-mark/);
+  plan.status='published';
+  assert.equal(liveAttentionTabs(state).brief,undefined);
+});
+
+test('Review & approve visually distinguishes blockers and non-blocking manager proposals', t => {
+  const {state}=gameFixture(t,0);
+  state.g.theme=null;state.g.mechanics=null;
+  assert.equal(initializeNewExecutivePlanning(state),true);
+  const blocked=executiveWorkspace(state);
+  assert.match(blocked,/data-approval-state="blocked"/);
+  assert.match(blocked,/ceo-review-status is-blocked/);
+  assert.match(blocked,/Before approval · [0-9]+ item/);
+  assert.match(blocked,/ceo-brief-primary-action" onclick="approveCEOReport\(null\)" disabled/);
+  state.g.theme='fantasy';state.g.mechanics='action-rpg';
+  const report=manualPlanningReport(state);
+  report.management={sections:[{id:'development',name:'R&D',owner:'manager',
+    managerName:'Morgan',targets:{characters:{key:'characters',current:3,alternative:4,
+      confidence:'high',explanation:'Recent updates favored larger rosters.'}}}]};
+  report.approvals={status:'draft',revision:0};
+  const html=executiveReportView(report);
+  assert.match(html,/ceo-brief-manager-recommendations has-proposals/);
+  assert.match(html,/class="ceo-proposal-count">1 proposed change/);
+  assert.match(html,/Use proposal/);
+  assert.match(html,/Keep current/);
+  const approved=executiveReportView({...report,approvals:{status:'approved',revision:0}});
+  assert.doesNotMatch(approved,/ceo-brief-manager-recommendations has-proposals/);
+});
+
+test('prelaunch CEO Brief signals pending authorization without marking a finished plan', t => {
+  const {state,fields}=gameFixture(t,0);
+  assert.equal(initializeNewExecutivePlanning(state),true);
+  state.ui.tab='dev';state.ui.devTab='brief';
+  R();
+  let nav=fields.get('#main').innerHTML;
+  const briefButton=html => html.match(
+    /<button[^>]*onclick="selectDevelopmentTab\('brief'\)"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
+  assert.match(briefButton(nav),/pending-design-mark/);
+  assert.match(briefButton(nav),/CEO approval required before launch production/);
+  assert.match(fields.get('#nav').innerHTML,/pending-design-mark/);
+  state.g.theme='fantasy';state.g.mechanics='action-rpg';
+  assert.equal(approveExecutivePlan(state).ok,true);
+  R();
+  nav=fields.get('#main').innerHTML;
+  assert.doesNotMatch(briefButton(nav),/pending-design-mark/);
+  assert.match(executiveWorkspace(state),/data-approval-state="approved"/);
 });
 
 test('live performance and events calendar live under CEO Office, not the Update tab', t => {
