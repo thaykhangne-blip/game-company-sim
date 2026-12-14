@@ -1001,8 +1001,11 @@ function R() {
   if (!runtime.S.g) {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
+    const pregameHR=runtime.tab==='department' && runtime.S.ui?.departmentId==='hr' &&
+      ['recruitment','staff','facilities'].includes(runtime.S.ui?.departmentTab);
     $('#main').innerHTML = recoveryNotice +
-      (['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
+      (pregameHR ? departmentWorkspace(runtime.S) :
+        ['settings','training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
     lastScrollView = scrollView;
