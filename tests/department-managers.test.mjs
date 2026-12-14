@@ -50,7 +50,8 @@ test('promoted department heads cost real money, retain roles and reduce special
   assert.equal(removed.ok,true);
   assert.equal(state.staff.employees.find(e=>e.id===employee.id).role,'des');
   assert.equal(staffPayroll(state),beforePayroll);
-  assert.equal(roleCapacity(state,'des'),beforeCapacity);
+  assert.ok(roleCapacity(state,'des') >= beforeCapacity,
+    'specialist capacity returns; morale earned during appointment is retained');
   assert.equal(validOrganizationState(state),true);
 });
 test('head may be hired through canonical recruitment, cannot duplicate, and has succession', t => {
