@@ -37,7 +37,9 @@ const DEPARTMENT_MENUS = [
     ['Facilities', "selectTrainingTab('facilities')", 'training:facilities'],
     ['Employee Wellbeing', "selectTrainingTab('wellbeing')", 'training:wellbeing'],
     ['Leave Planner', "selectTrainingTab('leave')", 'training:leave'],
-    ['HR Cases', "selectTrainingTab('cases')", 'training:cases']
+    ['HR Cases', "selectTrainingTab('cases')", 'training:cases'],
+    ['Career Development', "selectTrainingTab('career')", 'training:career'],
+    ['Policies & Benefits', "selectTrainingTab('policies')", 'training:policies']
   ] },
   { id: 'finance', label: 'Finance', icon: '💵', items: [
     ['Finance Overview', "selectTab('finance')", 'finance:overview'],

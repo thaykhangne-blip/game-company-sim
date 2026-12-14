@@ -4,6 +4,18 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.15.0 — HR careers, benefits and retention
+
+- Introduce four skill/tenure-gated specialist career grades: Associate, Specialist, Senior specialist and Principal specialist. Promotions require explicit CEO action, charge a one-time development cost and add validated permanent weekly career pay **without rewriting skill-based salary fields**.
+- Add paid mentorship with an eight-week cooldown, new-hire onboarding support, retention packages with a 24-week cooldown and auditable CEO management decisions.
+- Add studio-wide benefits policies: Core, Balanced and People-first. Higher coverage costs 4% or 8% of base salaries weekly, offsets fatigue and improves happiness/loyalty, and changes the following annual leave grant to five or six weeks. Finance records the recurring expense separately. Policies cannot be switched rapidly.
+- Add family leave, a four-week department staffing-coverage forecast, and actual published headcount/payroll consequences when prolonged unresolved retention problems lead to a three-week resignation notice.
+- Expand HR cases with burnout, morale, retention, resignations and career development interventions. Add HR → Careers and HR → Benefits to the department navigation and show career grade and allowance in Staff.
+- Migrate older HR records in place using optional validated fields; keep existing saves, 1–5 skill training, the single Game Advisor limit and current production/QA/release rules intact.
+- Test long-term balanced studios, benefit and payroll accounting, promotion costs, retention, family leave, save migration, and a real Chromium browser workflow that clicks policies, mentors an employee, saves and reloads.
+
+**Further HR work:** Workplace disputes, broader employee-life events and CEO Chat cross-linking are still planned. This release does not introduce managers or executive production approval.
+
 ## v0.14.1 — Employee wellbeing and HR management core
 
 - Add per-employee happiness, fatigue, loyalty, paid-leave balance and employee lifecycle tracking, with bounded weekly changes and automatic rest/recovery.
