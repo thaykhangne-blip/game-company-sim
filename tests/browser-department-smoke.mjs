@@ -179,6 +179,29 @@ try {
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
+  // Work-mode selectors must never run into the department title or its metrics.
+  const workModeSpacing = async () => evaluate(`(() => [...document.querySelectorAll(".hr-workmode-card")].map(card => {
+    const label=card.querySelector("label").getBoundingClientRect();
+    const select=card.querySelector("select").getBoundingClientRect();
+    const meta=card.querySelector(".hr-workmode-meta").getBoundingClientRect();
+    const frame=card.getBoundingClientRect();
+    return {name:card.querySelector("label").textContent,
+      titleClear:select.left>=label.right+8 || select.top>=label.bottom+8,
+      metaClear:meta.top>=Math.max(select.bottom,label.bottom)+8,
+      withinCard:select.right<=frame.right+1};
+  }))()`);
+  for (const viewport of [1600,390]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      {width:viewport,height:900,deviceScaleFactor:1,mobile:viewport===390},sessionId);
+    await evaluate('window.selectTrainingTab("wellbeing")');
+    const cards=await workModeSpacing();
+    assert.equal(cards.length,6,'all six department work-mode cards render');
+    for(const card of cards) {
+      assert.ok(card.titleClear,card.name+' dropdown overlaps its label at '+viewport+'px');
+      assert.ok(card.metaClear,card.name+' dropdown touches stats at '+viewport+'px');
+      assert.ok(card.withinCard,card.name+' dropdown overflows its card at '+viewport+'px');
+    }
+  }
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
   await send('Emulation.setDeviceMetricsOverride',
