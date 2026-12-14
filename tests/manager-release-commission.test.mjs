@@ -261,6 +261,32 @@ test('existing limited placeholders are renamed without changing a player-define
     runtime.lastLoadError?.message||'renamed older releases must keep save compatibility');
 });
 
+test('loading an older save upgrades only manager-generated limited placeholder names',t=>{
+  const {state,plan}=project(t);
+  const directives={...plan.executive.directives,targets:{
+    ...plan.executive.directives.targets,characters:2,weapons:1}};
+  assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
+  assert.ok(managed.length>=2);
+  const legacy=managed[0],untouched=managed[1],originalName=untouched.n;
+  const placeholder='Update '+plan.id+' · Character 1';
+  legacy.n=placeholder;
+  legacy.lore='Manager-commissioned for '+plan.name;
+  state.jobs['r:'+legacy.id].lb=placeholder;
+  const cash=state.cash,packageIds=[...plan.contentKeys];
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'old placeholder save should migrate at startup');
+  const migrated=runtime.S.items.find(item=>item.id===legacy.id);
+  assert.ok(migrated);
+  assert.notEqual(migrated.n,placeholder);
+  assert.equal(runtime.S.jobs['r:'+legacy.id].lb,migrated.n);
+  assert.ok(migrated.lore.includes(migrated.n));
+  assert.equal(runtime.S.items.find(item=>item.id===untouched.id).n,originalName);
+  assert.equal(runtime.S.cash,cash);
+  assert.deepEqual(runtime.S.releasePlans.find(row=>row.id===plan.id).contentKeys,packageIds);
+});
+
 test('delegated marketing starts another eligible campaign when the previous one ends',t=>{
   const {state,plan}=project(t);
   const result=approveExecutivePlan(state,plan.id);
