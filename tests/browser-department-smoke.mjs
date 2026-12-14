@@ -202,6 +202,48 @@ try {
       assert.ok(card.withinCard,card.name+' dropdown overflows its card at '+viewport+'px');
     }
   }
+  // Managers combine appointment and delegation, with a separate row for
+  // every permission and no spending-limit controls.
+  const hiredManager = await evaluate("(async () => {" +
+    " const {refreshCandidates}=await import('./src/studio-staff.js');" +
+    " const {hireManagerCandidate}=await import('./src/department-managers.js');" +
+    " const state=window.runtime.S; refreshCandidates(state);" +
+    " const candidate=state.staff.candidates.find(c=>c.role!=='advisor');" +
+    " return candidate ? hireManagerCandidate(state,'hr',candidate.id).ok : false;" +
+    "})()");
+  assert.equal(hiredManager,true,'an HR head can be hired from real applicants');
+  for (const width of [1500,390]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      {width,height:900,deviceScaleFactor:1,mobile:width===390},sessionId);
+    await evaluate('window.selectTrainingTab("managers")');
+    const layout = await evaluate('(() => {' +
+      'const cards=[...document.querySelectorAll("[data-manager-department]")];' +
+      'const hr=document.querySelector("[data-manager-department=hr]");' +
+      'const rows=[...hr.querySelectorAll(".manager-permission-row")];' +
+      'const boxes=rows.map(row=>{' +
+      ' const bounds=row.getBoundingClientRect();' +
+      ' const copy=row.querySelector(".manager-permission-copy").getBoundingClientRect();' +
+      ' const checkbox=row.querySelector("input").getBoundingClientRect();' +
+      ' return {top:bounds.top,bottom:bounds.bottom,copyRight:copy.right,' +
+      ' checkboxLeft:checkbox.left,checkboxRight:checkbox.right,right:bounds.right};' +
+      '});' +
+      'return {cards:cards.length,permissions:rows.length,boxes,' +
+      ' hasLimits:!!document.querySelector("[id^=auto-week-],[id^=auto-action-]"),' +
+      ' hasSave:!!hr.querySelector("[onclick*=saveDepartmentPolicy]")};' +
+      '})()');
+    assert.equal(layout.cards,6,'manager departments are not duplicated');
+    assert.equal(layout.permissions,6,'every HR permission occupies a separate row');
+    assert.equal(layout.hasLimits,false,'spending thresholds are not rendered');
+    assert.equal(layout.hasSave,true);
+    for (const [i,box] of layout.boxes.entries()) {
+      assert.ok(box.checkboxLeft >= box.copyRight+6,
+        'permission text overlaps checkbox at '+width+'px');
+      assert.ok(box.checkboxRight <= box.right+1,
+        'checkbox overflows its permission row at '+width+'px');
+      if (i) assert.ok(box.top>=layout.boxes[i-1].bottom-1,
+        'permission rows overlap vertically at '+width+'px');
+    }
+  }
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
   await send('Emulation.setDeviceMetricsOverride',
