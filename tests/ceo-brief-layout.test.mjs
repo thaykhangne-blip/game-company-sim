@@ -72,7 +72,7 @@ test('live project labels show calculated version, not Live Operations or a cust
   assert.equal(LIVE_TABS.some(([id])=>id==='overview'),false);
 });
 
-test('CEO approval populates editable Release Planner targets without commissioning content',t=>{
+test('approved targets remain editable in Release Planner while remaining assignments live in CEO Brief',t=>{
   const {state}=gameFixture(t,3);
   migrateExecutivePlanning(state);
   const created=createUpdatePlan(state,'Approved scope handoff','major','minor',Math.floor(state.d/7)+9);
@@ -86,14 +86,27 @@ test('CEO approval populates editable Release Planner targets without commission
   const before=JSON.stringify(state);
   const html=liveScreen();
   assert.equal(JSON.stringify(state),before,'planner rendering does not commission work');
-  assert.match(html,/data-release-blueprint="/);
-  assert.match(html,/Approved production plan/);
-  assert.match(html,/Edit production plan/);
+  assert.doesNotMatch(html,/data-release-blueprint="|Approved production plan|data-delegated-scope-gaps/);
+  assert.match(html,/Edit planning parameters/);
+  assert.match(html,/data-detail-key="release:planning-parameters"/);
   assert.match(html,/id="bp-target-features"[^>]*value="4"/);
   assert.match(html,/id="bp-target-characters"[^>]*value="2"/);
   assert.match(html,/id="bp-target-events"[^>]*value="3"/);
   assert.match(html,/saveReleaseBlueprint\(/);
   assert.deepEqual(plan.contentKeys,[],'approved quantities are targets, not fictional jobs');
+  const initialState=JSON.stringify(state);
+  const brief=executiveWorkspace(state);
+  assert.equal(JSON.stringify(state),initialState,'remaining assignments render without altering the save');
+  assert.match(brief,/data-ceo-remaining-assignments="/);
+  assert.match(brief,/Remaining assignments/);
+  assert.match(brief,/data-assignment-key="features"/);
+  assert.match(brief,/data-assignment-key="characters"/);
+  assert.match(brief,/data-assignment-key="events"/);
+  assert.match(brief,/0 \/ 4 commissioned/);
+  assert.match(brief,/0 \/ 2 commissioned/);
+  assert.match(brief,/0 \/ 3 commissioned/);
+  assert.match(brief,/No available manager/);
+  assert.doesNotMatch(brief,/Approved production plan/);
   assert.equal(plan.executive.approvedReport.directives.targets.features,4);
   assert.equal(validExecutivePlanningState(state),true);
 });
