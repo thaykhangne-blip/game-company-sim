@@ -15,6 +15,20 @@ const LIVE_TAB_IDS = ['overview', 'brief', 'releases', 'bugfix', 'features', 'ro
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
+// Market Research and Social & Community are workspace destinations, not
+// staffing departments; the six operational department IDs stay untouched.
+const EXTRA_DEPARTMENT_VIEWS = ['market-research', 'social-community'];
+const DEPARTMENT_WORKSPACES = [
+  ...DEPARTMENTS.map(dept => dept.id), ...EXTRA_DEPARTMENT_VIEWS
+];
+const DEPARTMENT_SUBTABS = Object.freeze({
+  development: ['metrics','research'],
+  qa: ['metrics'], operations: ['metrics'], marketing: ['metrics'],
+  hr: ['metrics',...HR_TABS.map(([id])=>id)],
+  finance: ['metrics',...FINANCE_TAB_IDS],
+  'market-research': MARKET_TAB_IDS,
+  'social-community': SOCIAL_TABS.map(([id])=>id)
+});
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 
@@ -65,16 +79,32 @@ function route(key, state = runtime.S) {
   if (key === 'ban' || key === 'banners') return runtime.S?.ph === 3 ?
     { tab: 'live', liveTab: 'banners' } : { tab: 'dev', devTab: 'banners' };
   if (key === 'data') return { tab: 'settings' };
-  if (key === 'feed') return { tab: 'social' };
+  if (key === 'feed') return { tab:'department',
+    departmentId:'social-community',departmentTab:state?.ui?.socialTab || 'media' };
   if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'features' } :
     { tab: 'dev', devTab: 'updates' };
+  // Old links and saved tool routes open the same content in Departments.
+  const tools = {
+    research:['development','research'],
+    training:['hr',HR_TABS.some(([id])=>id === state?.ui?.trainingTab) ?
+      state.ui.trainingTab : 'recruitment'],
+    finance:['finance',FINANCE_TAB_IDS.includes(state?.ui?.financeTab) ?
+      state.ui.financeTab : 'overview'],
+    market:['market-research',MARKET_TAB_IDS.includes(state?.ui?.marketTab) ?
+      state.ui.marketTab : 'ranking'],
+    social:['social-community',SOCIAL_TABS.some(([id])=>id===state?.ui?.socialTab) ?
+      state.ui.socialTab : 'media']
+  };
+  if (tools[key]) return {tab:'department',
+    departmentId:tools[key][0],departmentTab:tools[key][1]};
   return { tab: TOP_TABS.includes(key) ? key : 'dev' };
 }
 
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', departmentId: 'development', socialTab: 'media', trainingTab: 'recruitment',
+  if (!state) return { tab: 'dev', devTab: 'overview', departmentId: 'development',
+    socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
@@ -84,7 +114,13 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const destination = route(selected === 'training' && state.ui.trainingTab === 'research' ?
     'research' : selected, state);
   state.ui.tab = destination.tab;
-  if (!DEPARTMENTS.some(dept => dept.id === state.ui.departmentId)) state.ui.departmentId = 'development';
+  if (destination.departmentId) state.ui.departmentId=destination.departmentId;
+  if (!DEPARTMENT_WORKSPACES.includes(state.ui.departmentId)) state.ui.departmentId = 'development';
+  if (destination.departmentTab) state.ui.departmentTab=destination.departmentTab;
+  if (state.ui.tab==='department' &&
+      !DEPARTMENT_SUBTABS[state.ui.departmentId].includes(state.ui.departmentTab)) {
+    state.ui.departmentTab=DEPARTMENT_SUBTABS[state.ui.departmentId][0];
+  }
   const legacyDevTab = state.ui.devTab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
@@ -124,6 +160,8 @@ function selectTab(key) {
   const ui = normalizeNavigation();
   const destination = route(key);
   ui.tab = destination.tab;
+  if (destination.departmentId) ui.departmentId=destination.departmentId;
+  if (destination.departmentTab) ui.departmentTab=destination.departmentTab;
   if (destination.devTab) ui.devTab = destination.devTab;
   if (destination.liveTab) ui.liveTab = destination.liveTab;
   runtime.tab = ui.tab;
@@ -150,17 +188,30 @@ function selectDevelopmentTab(key) {
 }
 
 function selectDepartment(id) {
-  if (!DEPARTMENTS.some(dept => dept.id === id)) return false;
+  if (!DEPARTMENT_WORKSPACES.includes(id)) return false;
   const ui = normalizeNavigation();
   ui.departmentId = id;
+  ui.departmentTab = DEPARTMENT_SUBTABS[id][0];
   selectTab('department');
   return true;
 }
-
+function selectDepartmentTab(key) {
+  const ui=normalizeNavigation(), id=ui.departmentId;
+  if (!DEPARTMENT_SUBTABS[id]?.includes(key)) return false;
+  ui.departmentTab=key;
+  if (id==='hr' && key!=='metrics') ui.trainingTab=key;
+  if (id==='finance' && key!=='metrics') ui.financeTab=key;
+  if (id==='market-research') ui.marketTab=key;
+  if (id==='social-community') ui.socialTab=key;
+  selectTab('department');
+  return true;
+}
 function selectSocialTab(key) {
-  const ui = normalizeNavigation();
-  ui.socialTab = key === 'history' ? 'reviews' : SOCIAL_TABS.some(([id]) => id === key) ? key : 'media';
-  selectTab('social');
+  const ui=normalizeNavigation();
+  ui.socialTab = key === 'history' ? 'reviews' : SOCIAL_TABS.some(([id])=>id===key) ? key : 'media';
+  ui.departmentId='social-community';
+  ui.departmentTab=ui.socialTab;
+  selectTab('department');
 }
 
 function selectLiveTab(key) {
@@ -170,23 +221,30 @@ function selectLiveTab(key) {
   selectTab('live');
 }
 function selectFinanceTab(key) {
-  normalizeNavigation().financeTab = FINANCE_TAB_IDS.includes(key) ? key : 'overview';
-  selectTab('finance');
+  const ui=normalizeNavigation();
+  ui.financeTab=FINANCE_TAB_IDS.includes(key)?key:'overview';
+  ui.departmentId='finance'; ui.departmentTab=ui.financeTab;
+  selectTab('department');
 }
 function selectMarketTab(key) {
-  normalizeNavigation().marketTab = MARKET_TAB_IDS.includes(key) ? key : 'ranking';
-  selectTab('market');
+  const ui=normalizeNavigation();
+  ui.marketTab=MARKET_TAB_IDS.includes(key)?key:'ranking';
+  ui.departmentId='market-research'; ui.departmentTab=ui.marketTab;
+  selectTab('department');
 }
 function selectTrainingTab(key) {
-  if (key === 'research') return selectTab('research'); // Legacy links remain useful.
-  const ui = normalizeNavigation();
-  ui.trainingTab = HR_TABS.some(([id]) => id === key) ? key : 'recruitment';
-  selectTab('training');
+  if (key==='research') return selectTab('research');
+  const ui=normalizeNavigation();
+  ui.trainingTab=HR_TABS.some(([id])=>id===key)?key:'recruitment';
+  ui.departmentId='hr'; ui.departmentTab=ui.trainingTab;
+  selectTab('department');
 }
 
 export {
   TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
-  setNavigationRenderer, selectTab, selectDevelopmentTab, selectDepartment, selectSocialTab, selectTrainingTab,
+  setNavigationRenderer, selectTab, selectDevelopmentTab, selectDepartment,
+  selectDepartmentTab, DEPARTMENT_WORKSPACES, DEPARTMENT_SUBTABS,
+  selectSocialTab, selectTrainingTab,
   selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,
   pendingDesignTabs, hasPendingDesign
 };
