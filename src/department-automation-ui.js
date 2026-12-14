@@ -1,12 +1,10 @@
-// CEO-reviewed manager permissions and optional action tools.
+// CEO-reviewed delegation permissions and management history.
 // Department KPIs remain separate, read-only screens.
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { R, hud } from './ui.js';
-import { DEPARTMENTS } from './organization-model.js';
-import { MARKETING_ACTIVITIES } from './marketing-activities.js';
 import { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, policyFor,
-  setDepartmentAutomationPolicy, submitManagerAction, pendingManagerRequests,
+  setDepartmentAutomationPolicy, pendingManagerRequests,
   reviewManagerRequest } from './department-automation.js';
 
 const money = v => '$' + Math.round(v || 0).toLocaleString('en-US');
@@ -85,44 +83,9 @@ function managerApprovalQueue(state) {
     (urgent ? urgent + ' awaiting CEO approval' : requests.length + ' suggestion(s)') +
     '</span></div>' + reviewRows(state) + '</section>';
 }
-function managerAutomationExtras(state) {
-  const employees=state.staff?.employees||[];
-  const candidates=state.staff?.candidates||[];
-  const active=(state.releasePlans||[]).find(p=>p.status==='draft');
-  const burnout=(state.employeeWellbeing?.cases||[]).find(c=>c.status==='open' && c.type==='burnout');
+function managerActivityHistory(state) {
   const audit=(state.departmentAutomation?.audit||[]).slice(-18).reverse();
-  return '<details class="c workspace-panel manager-extra" data-management-actions data-detail-key="manager-actions">' +
-    '<summary>Request a specific action</summary>' +
-    '<p class="mu">Use this when you want a manager to consider a specific task. ' +
-    'The decision mode and checked permissions above still apply.</p>' +
-    '<div class="workspace-grid"><article class="config-frame"><h4>People</h4>' +
-    '<label class="config-field"><span>Employee</span><select id="manager-action-employee">' +
-    employees.map(e => '<option value="' + e.id + '">' + esc(e.name) +
-      ' · ' + esc(e.role) + '</option>').join('') + '</select></label>' +
-    '<div class="workspace-actions">' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'hr\',\'coaching\')">Coach</button>' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'hr\',\'training\')">Train</button>' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'hr\',\'leave\')">Recovery leave</button>' +
-    (burnout ? '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'hr\',\'burnout-case\')">' +
-      'Handle burnout case</button>' : '') + '</div>' +
-    '<label class="config-field"><span>Applicant</span><select id="manager-action-candidate">' +
-    candidates.filter(c=>c.role!=='advisor').map(c =>
-      '<option value="' + c.id + '">' + esc(c.name) + ' · ' + esc(c.role) +
-      ' · ' + money(c.fee) + '</option>').join('') + '</select></label>' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'hr\',\'hiring\')"' +
-    (candidates.some(c=>c.role!=='advisor') ? '' : ' disabled') + '>Recruit</button></article>' +
-    '<article class="config-frame"><h4>QA</h4>' +
-    '<p class="mu">Release QA requires an approved, ready package.</p>' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'qa\',\'start-qa\')"' +
-    (active ? '' : ' disabled') + '>Start release QA</button>' +
-    '<h4>Marketing</h4>' +
-    '<label class="config-field"><span>Campaign</span><select id="manager-action-campaign">' +
-    MARKETING_ACTIVITIES.filter(a=>a.phases.includes(state.ph)).map(a=>
-      '<option value="' + a.id + '">' + esc(a.name) + ' · ' + money(a.cost) +
-      '</option>').join('') + '</select></label>' +
-    '<button type="button" class="bt" onclick="requestDepartmentRoutine(\'marketing\',\'campaign\')">' +
-    'Start campaign</button></article></div></details>' +
-    '<details class="c workspace-panel manager-extra" data-management-audit data-detail-key="manager-audit">' +
+  return     '<details class="c workspace-panel manager-extra" data-management-audit data-detail-key="manager-audit">' +
     '<summary>Recent management activity</summary>' +
     (audit.length ? '<div class="department-observations">' + audit.map(entry =>
       '<div><span>Week ' + (Math.floor(entry.day/7)+1) + ' · ' +
@@ -147,28 +110,9 @@ function saveDepartmentPolicy(id) {
   const result=setDepartmentAutomationPolicy(runtime.S,id,settings);
   return answer(result,result.ok?'Manager permissions saved.':'');
 }
-function requestDepartmentRoutine(dept,action) {
-  const state=runtime.S;
-  const number=id => Number(document.querySelector('#'+id)?.value);
-  const employeeId=number('manager-action-employee');
-  const payload=action==='coaching'||action==='training'?{employeeId}:
-    action==='leave'?{employeeId,type:'recovery',
-      startWeek:Math.floor(Math.max(0,state.d||0)/7)+2,weeks:1}:
-    action==='hiring'?{candidateId:number('manager-action-candidate')}:
-    action==='burnout-case'?{caseId:(state.employeeWellbeing?.cases||[])
-      .find(c=>c.status==='open' && c.type==='burnout')?.id}:
-    action==='start-qa'?{planId:(state.releasePlans||[])
-      .find(p=>p.status==='draft')?.id}:
-    action==='campaign'?{activityId:document.querySelector('#manager-action-campaign')?.value}:
-    action==='work-recovery'?{mode:'recovery'}:{};
-  const result=submitManagerAction(state,dept,action,payload);
-  return answer(result,result.ok?(result.duplicate?'This action was already proposed or completed.':
-    result.executed?'Manager completed the permitted action.':
-      'Manager request recorded for CEO review.'):'');
-}
 function reviewDepartmentAction(id,decision) {
   const result=reviewManagerRequest(runtime.S,Number(id),decision);
   return answer(result,result.ok?'CEO decision recorded.':'');
 }
-export { managerPolicyControls, managerApprovalQueue, managerAutomationExtras,
-  executiveAutomationInbox, saveDepartmentPolicy, requestDepartmentRoutine, reviewDepartmentAction };
+export { managerPolicyControls, managerApprovalQueue, managerActivityHistory,
+  executiveAutomationInbox, saveDepartmentPolicy, reviewDepartmentAction };
