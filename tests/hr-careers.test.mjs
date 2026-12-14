@@ -4,6 +4,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { migrateStaffState, salaryFor, staffPayroll, refreshCandidates, recruitEmployee, dismissEmployee } from '../src/studio-staff.js';
 import { pay } from '../src/development.js';
+import { week } from '../src/simulation.js';
 import { weeklyBenefitsCost, CAREER_LEVELS } from '../src/hr-careers.js';
 import { validEmployeeWellbeing, migrateEmployeeWellbeing, currentProfile, advanceEmployeeWellbeingWeek,
   promoteEmployeeCareer, coachEmployeeCareer, offerEmployeeRetention, setStudioBenefits,
@@ -33,6 +34,8 @@ test('promotion changes real salary and cash without modifying the old skill sal
   const promoted = promoteEmployeeCareer(state, engineer.id);
   assert.equal(promoted.ok, true, promoted.error);
   assert.equal(state.cash, before - 1500);
+  assert.ok(state.finance.entries.some(entry => entry.category === 'Staff promotion' && entry.amount === -1500),
+    'promotion must create a recognized finance expense');
   assert.equal(engineer.salary, salaryFor(2), 'skill-based salary is not overwritten by grade');
   assert.equal(staffPayroll(state), prevPay + CAREER_LEVELS[1].allowance);
   assert.equal(currentProfile(state, engineer).careerLevel, 1);
@@ -55,6 +58,8 @@ test('mentorship has a cooldown, improves retention and finishes new-hire onboar
   const taught = coachEmployeeCareer(state, hired.employee.id);
   assert.equal(taught.ok, true, taught.error);
   assert.equal(state.cash, cash - 650);
+  assert.ok(state.finance.entries.some(entry => entry.category === 'Staff development' && entry.amount === -650),
+    'mentorship must be tracked separately from payroll');
   assert.equal(profile.onboardingUntilWeek, week);
   assert.ok(profile.happiness > 70);
   assert.equal(coachEmployeeCareer(state, hired.employee.id).ok, false);
@@ -116,6 +121,8 @@ test('retention risks produce meaningful cases and a real resignation after noti
   const before = state.cash;
   assert.equal(resolveEmployeeCase(state, concern.id, 'retention').ok, true);
   assert.equal(state.cash, before - 2400);
+  assert.ok(state.finance.entries.some(entry => entry.category === 'Staff retention' && entry.amount === -2400),
+    'retention package is visible in the real ledger');
   assert.equal(profile.noticeUntilWeek, null);
   assert.equal(profile.riskWeeks, 0);
   assert.ok(profile.loyalty >= 30);
@@ -156,6 +163,25 @@ test('balanced studio remains viable for multiple in-game years without involunt
   assert.equal(state.employeeWellbeing.cases.filter(c => c.status === 'open').length, 0);
 });
 
+test('benefits are charged exactly once in a real weekly simulation and classified in Finance', t => {
+  const { state } = studio(t);
+  assert.equal(setStudioBenefits(state, 'standard').ok, true);
+  const cost = weeklyBenefitsCost(state);
+  assert.ok(cost > 0);
+  const before = state.cash;
+  const payroll = staffPayroll(state);
+  state.d = 77; // Begin week 12; one elapsed payroll boundary.
+  state.lastProcessedWeek = 11;
+  assert.equal(week(), true);
+  assert.equal(state.cash, before - payroll - cost);
+  const charges = state.finance.entries.filter(entry =>
+    entry.category === 'Staff benefits' && entry.day === 77);
+  assert.equal(charges.length, 1);
+  assert.equal(charges[0].amount, -cost);
+  assert.equal(week(), false, 'the same week cannot run payroll twice');
+  assert.equal(state.finance.entries.filter(entry => entry.category === 'Staff benefits').length, 1);
+});
+
 test('existing v0.14.1 wellbeing snapshots migrate in place without fabricating decisions', t => {
   const { state, engineer } = studio(t);
   const profile = state.employeeWellbeing.employees[engineer.id];
@@ -174,6 +200,21 @@ test('existing v0.14.1 wellbeing snapshots migrate in place without fabricating 
   migrateEmployeeWellbeing(restored);
   assert.equal(JSON.stringify(restored.employeeWellbeing), cloned);
   assert.equal(validEmployeeWellbeing(restored), true);
+});
+
+test('invalid career fields and unknown benefit plans cannot be stored', t => {
+  const { state, engineer } = studio(t);
+  const profile = currentProfile(state, engineer);
+  profile.careerLevel = 99;
+  assert.equal(validEmployeeWellbeing(state), false);
+  profile.careerLevel = 0;
+  state.employeeWellbeing.benefitPlan = 'free-infinite-benefits';
+  assert.equal(validEmployeeWellbeing(state), false);
+  state.employeeWellbeing.benefitPlan = 'basic';
+  profile.noticeUntilWeek = -1;
+  assert.equal(validEmployeeWellbeing(state), false);
+  profile.noticeUntilWeek = null;
+  assert.equal(validEmployeeWellbeing(state), true);
 });
 
 test('Careers and Benefits pages are available without a hired manager', t => {

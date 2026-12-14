@@ -11,6 +11,7 @@ const REVENUE_HISTORY_DAYS = YEAR_DAYS + MONTH_DAYS;
 const CATEGORIES = [
   'Base game sales', 'Gacha purchases', 'Payroll', 'Servers', 'Game development',
   'Content development', 'Roster production', 'Staff recruitment', 'Staff training',
+  'Staff benefits', 'Staff promotion', 'Staff development', 'Staff retention', 'Employee bonuses',
   'Facilities', 'Live service operations', 'Platform fees', 'Launch marketing', 'Live marketing', 'Banner planning', 'Research & QA',
   'Refunds', 'Interest', 'Savings transfers', 'Other income', 'Other expenses'
 ];
