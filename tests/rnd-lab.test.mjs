@@ -9,7 +9,7 @@ import { researchProductionQuote, validResearchProductionSnapshot, RESEARCH_BRAN
 import { researchScreen, setResearchFocus } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 
-test('the project tab owns Launch-a-Game while departments show metrics and CEO tools retain Research', t=>{
+test('Launch-a-Game stays a project while R&D Research is a department subtab', t=>{
   const {state,fields}=gameFixture(t,2);
   selectTab('dev');
   const nav=fields.get('#nav').innerHTML;
@@ -18,29 +18,34 @@ test('the project tab owns Launch-a-Game while departments show metrics and CEO 
   assert.match(nav,/data-project-tab="launch"/);
   assert.match(nav,/Launch-a-Game/);
   assert.match(nav,/Live Operations/);
-  assert.doesNotMatch(nav,/onclick="selectTab\('research'\)"/,
-    'R&D tools are accessible from CEO Office, not mixed with department KPI pages');
   selectTab('ceo');
-  assert.match(fields.get('#main').innerHTML,/R&amp;D Research/);
-  assert.doesNotMatch(nav,/class="bt [^"]*"[^>]*>🛠 Development/);
+  assert.doesNotMatch(fields.get('#main').innerHTML,/ceo-company-tools|R&amp;D Research/);
   assert.match(fields.get('#main').innerHTML,/Launch-a-Game/);
   selectTab('research');
-  assert.equal(state.ui.tab,'research');
+  assert.equal(state.ui.tab,'department');
+  assert.equal(state.ui.departmentId,'development');
+  assert.equal(state.ui.departmentTab,'research');
   assert.match(fields.get('#main').innerHTML,/Technology portfolio/);
   selectTab('training');
+  assert.equal(state.ui.departmentId,'hr');
+  assert.equal(state.ui.departmentTab,'recruitment');
   assert.match(fields.get('#main').innerHTML,/Recruitment/);
   assert.doesNotMatch(fields.get('#main').innerHTML,/>Research<\/button>/);
   assert.deepEqual(TRAINING_TABS.map(row=>row[0]),['recruitment','staff','facilities']);
-  selectTrainingTab('research'); // Old deep links stay valid.
-  assert.equal(state.ui.tab,'research');
+  selectTrainingTab('research');
+  assert.equal(state.ui.tab,'department');
+  assert.equal(state.ui.departmentId,'development');
+  assert.equal(state.ui.departmentTab,'research');
 });
 
-test('older HR Research saves migrate safely to R&D Lab with other workspace views intact',()=>{
+test('legacy HR Research saves open R&D Lab Research without losing saved preferences',()=>{
   const state={ph:3,d:100,ui:{tab:'training',trainingTab:'research',devTab:'story',liveTab:'roster',researchFocus:'roster'}};
   const target={tab:'training'};
   const ui=normalizeNavigation(state,target);
-  assert.equal(ui.tab,'research');
-  assert.equal(target.tab,'research');
+  assert.equal(ui.tab,'department');
+  assert.equal(target.tab,'department');
+  assert.equal(ui.departmentId,'development');
+  assert.equal(ui.departmentTab,'research');
   assert.equal(ui.trainingTab,'recruitment');
   assert.equal(ui.devTab,'story');
   assert.equal(ui.liveTab,'roster');
@@ -128,7 +133,9 @@ test('research focus and newly researched production modifiers survive a real sa
   const beforePoints=state.research.points;
   assert.equal(load(JSON.stringify(state)),true,'enhanced research saves must validate');
   assert.equal(runtime.S.research.points,beforePoints);
-  assert.equal(runtime.S.ui.tab,'research');
+  assert.equal(runtime.S.ui.tab,'department');
+  assert.equal(runtime.S.ui.departmentId,'development');
+  assert.equal(runtime.S.ui.departmentTab,'research');
   assert.equal(runtime.S.ui.researchFocus,'production');
   assert.deepEqual(researchProductionQuote(runtime.S,'feature',100,100),old);
   assert.equal(unlockResearch(runtime.S,'adaptive-toolchains').ok,false);
