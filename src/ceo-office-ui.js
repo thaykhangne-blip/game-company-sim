@@ -55,7 +55,8 @@ function ceoOfficeScreen() {
       'Original launch') + '</span></div>' +
     '<p class="mu">Each game or update has its own project tab beside CEO Office. ' +
     'Manage its content, approvals, QA and release preparation there—not inside department metrics.</p>' +
-    '<div class="workspace-actions"><button type="button" class="bt on ceo-create-update" ' +
+    '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
+    (live && !active ? ' ceo-create-update' : '') + '" ' +
     'onclick="' + projectAction + '">' + esc(projectActionLabel) + '</button>' +
     (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Release Planner</button>' : !live ?
