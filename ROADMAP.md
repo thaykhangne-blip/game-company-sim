@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.14.0**  
-**Next planned initiative:** HR wellbeing, CEO production approvals and department automation (v0.15–v0.19 planned; v0.14 foundation shipped)  
-**Latest update:** Department-based menus, CEO Office overview, organization data and Management Legacy foundations  
+**Application version:** **v0.14.1**  
+**Next planned initiative:** Finish the HR overhaul, then CEO production approvals and department automation (v0.15–v0.19; initial HR mechanics shipped incrementally in v0.14.1)  
+**Latest update:** Employee happiness, fatigue, loyalty, leave, workload policies and HR cases integrated into the department-based UI  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -14,7 +14,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
 | Department navigation and CEO foundations | Shipped (v0.14.0) | Department menus, CEO Office overview, role-to-department state, bounded decision history and read-only planning report contract |
-| Extended HR and automated management | **In progress / planned** | Happiness, fatigue, leave and HR cases under development; manager proposals, CEO production approval and policy-bound automation still planned |
+| Extended HR and automated management | **Partially shipped (v0.14.1)** | Happiness, fatigue, loyalty, workload policies, effectiveness, leave, bonuses, and basic HR cases shipped; career ladders, manager proposals, CEO approval and policy-bound automation still planned |
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
 | Launch-a-Game | Shipped | Original game development: six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |
@@ -28,6 +28,8 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 **Launch-a-Game subtabs:** Overview · Gameplay · Story · Art · Audio · Technology · Community · Marketing · Economy · Roster · **Events** · Banners · QA & Polish · Updates. The Development Events tab shares the live calendar and event formats but commissions activities for the original launch rather than the next update version.
 
+**Current primary navigation:** CEO Office · Departments (Game Development & R&D, Quality Assurance, Live Operations, Marketing & Community, Human Resources, Finance) · Settings. Existing workspace subtabs remain available under the department menus.
+
 **Current Live Operations subtabs:** Overview · Release Planner · Bug Fixing · Features · Roster · Improvements · Cosmetics · Events · **End-game** · Promotion · Marketing · Banners. **Release QA is inside Release Planner**; its readiness circle and pending indicator link there.
 
 ## Next development priorities
@@ -39,7 +41,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Priority | Target | Status | Milestone | Exit criteria |
 |---|---|---|---|---|
 | **P0** | **v0.14** | **Shipped foundation** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
-| **P1** | **v0.15** | Planned | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
+| **P1** | **v0.15** | **In progress — HR core shipped in v0.14.1** | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
 | **P1** | **v0.16** | Planned | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Planned | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
 | **P1** | **v0.18** | Planned | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
@@ -111,7 +113,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 - [ ] **06 · Leave, benefits and compensation.** Annual, sick, personal, family and recovery leave, schedule/coverage forecasts, paid/unpaid costs, training conflicts, routine pay reviews, bonuses and career tracks. Preserve existing 1–5 skill training, training slots, automatic salary progression and finance categories.
 - [ ] **07 · Employee lifecycle and HR cases.** Onboarding, promotion, burnout, disputes, retention requests, resignation risk and departures with multiple meaningful interventions through the existing CEO Chat and HR area; deterministic generation and bounded histories.
 
-**v0.15 done when:** A no-manager studio can be played for years without unavoidable mass burnout; leave affects actual capacity and pay; interventions address causes; a healthy baseline is close to previous throughput; QA and finance remain consistent.
+**v0.15 implementation status:** The first HR gameplay slice was merged in [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197): happiness/fatigue/loyalty, departmental workload modes, leave scheduling, capacity/payroll modifiers, bonuses and simple HR cases. Remaining: richer career progression, nuanced benefits, retention/onboarding, more contextual interventions and full multi-year balance acceptance. **v0.15 done when:** A no-manager studio can be played for years without unavoidable mass burnout; leave affects actual capacity and pay; interventions address causes; a healthy baseline is close to previous throughput; QA and finance remain consistent.
 
 #### v0.16 — CEO directives, reports and approval (before automation)
 
@@ -144,7 +146,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 ### First actionable work batch (v0.14)
 
-**v0.14 foundation was implemented in [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196). The next active development target is v0.15 HR wellbeing; continue through small tested PRs.**
+**v0.14 foundation is merged in [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196); initial HR gameplay is merged in [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197). Next: finish the remaining v0.15 employee lifecycle and balance tasks, then build v0.16 CEO directives and production approvals.**
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.

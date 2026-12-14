@@ -4,6 +4,16 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.14.1 — Employee wellbeing and HR management core
+
+- Add per-employee happiness, fatigue, loyalty, paid-leave balance and employee lifecycle tracking, with bounded weekly changes and automatic rest/recovery.
+- Introduce departmental Balanced, Overtime, Crunch and Recovery work modes. Workforce conditions now affect actual production, QA, operational contribution, marketing and payroll.
+- Add HR → **Wellbeing**, **Leave** and **HR Cases**, accessible through the new department menu. Manually grant paid/unpaid leave, review staffing conditions, make bonus payments, and resolve serious burnout or morale cases through recovery, reduced workload or bonuses.
+- Respect paid versus unpaid leave in salary calculations, and exclude absent employees from production capacity. Keep training incompatible with overlapping approved leave.
+- Record explicit CEO HR policy and staff decisions in Management Legacy for use by future managers. Surface average employee happiness and fatigue in CEO Office.
+- Keep older saves valid with a versioned HR migration; targeted Node and Chromium department tests pass.
+- **Next:** Full career progression, benefits, richer HR interventions, manager hiring, CEO production approvals and autonomous operations remain planned. The baseline repository-wide regression suite has known pre-existing failures.
+
 ## v0.14.0 — Department-first navigation and CEO management foundations
 
 - Replace the top-level workspace menu with **CEO Office**, a six-department navigation dropdown, and **Settings**. All existing manual Launch-a-Game, Research, QA, Live Operations, Banners, Marketing, Social, HR, Market and Finance screens remain accessible through their owning department; preserve prior saved navigation routes and task indicators.
