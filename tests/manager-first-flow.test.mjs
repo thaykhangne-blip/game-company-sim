@@ -107,7 +107,7 @@ test('declined proposals remain declined, and previous CEO feedback guides the n
   assert.equal(newEntry.baseline,1);
   assert.equal(newEntry.recommended,2,'manager submits a fresh per-update quote, not a repeated ratchet');
 });
-test('existing CEO-first saves can request one frozen manager plan after managers are hired',t=>{
+test('existing CEO-first drafts automatically receive one frozen manager plan after appointment',t=>{
   const {state}=gameFixture(t,3);
   migrateExecutivePlanning(state);
   const plan=create(state,'Old save compatibility');
@@ -116,11 +116,10 @@ test('existing CEO-first saves can request one frozen manager plan after manager
   migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);
   const employee=state.staff.employees.find(item=>item.role==='des');
   assert.equal(appointManager(state,'development',employee.id).ok,true);
-  const before=structuredClone(plan.executive.directives);
+  assert.ok(plan.executive.managerPlan,'manager appointment produces a fixed initial proposal');
   assert.match(executiveWorkspace(state),/<h3>Department proposal<\/h3>/);
-  const collected=collectManagerProposals(state,plan.id);
-  assert.equal(collected.ok,true,collected.error);
-  assert.notDeepEqual(plan.executive.directives,before,'manager proposals populate a draft without final CEO approval');
+  assert.equal(plan.executive.status,'draft','automatic proposal does not approve the plan');
+  assert.equal(plan.executive.directives.targets.features,2,'manager adds a prefilled feature target');
   assert.equal(collectManagerProposals(state,plan.id).ok,false,'cannot rebase a moving target repeatedly');
   assert.equal(validExecutivePlanningState(state),true);
 });
