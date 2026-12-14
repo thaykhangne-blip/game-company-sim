@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.16.1**  
-**Next planned initiative:** v0.17 manager hiring and mixed CEO/department planning; then v0.18 delegated operations and v0.19 balancing. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
-**Latest update:** Separated six read-only department metric dashboards from CEO Office and individual production project tabs (launch and Live updates), with unchanged core simulation and legacy routing.  
+**Application version:** **v0.17.0**  
+**Next planned initiative:** v0.18 policy-controlled delegation and v0.19 balancing; manager careers and mixed CEO planning are implemented in v0.17. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
+**Latest update:** Added hireable/promotable department heads with real payroll and capacity costs, manager-authored proposals and CEO corrections in existing project briefs. Department KPI pages remain read-only.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -35,7 +35,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **Manager-led department planning and policy-controlled automation.** The underlying department and HR work through v0.16 is implemented incrementally; manager hiring, mixed decisions and automation in proposed **v0.17–v0.19** are *not yet implemented*. Targets are sequencing labels, not promised release dates. The current shipped version is **v0.16.1**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **Policy-controlled department automation.** Manager careers and mixed-mode planning were added in v0.17; permissioned autonomous execution and shared departmental budgets remain **planned for v0.18–v0.19**. Targets are sequencing labels, not release dates. Current application version: **v0.17.0**. The game stays a single-title playable alpha until the later multi-title milestone.
 
 ### Planned milestones (in delivery order)
 
@@ -44,7 +44,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | **P0** | **v0.14** | **Shipped foundation** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
 | **P1** | **v0.15** | **Expanded release — remaining polish** | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
 | **P1** | **v0.16** | **Initial workflow shipped — final executive reviews pending** | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
-| **P1** | **v0.17** | Planned | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
+| **P1** | **v0.17** | Implemented | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
 | **P1** | **v0.18** | Planned | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
 | **P1** | **v0.19** | Planned | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
 | **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
@@ -126,8 +126,8 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 #### v0.17 — Department heads and management inheritance
 
-- [ ] **11 · Manager careers.** Hire or promote one manager per department; separate leadership, management and domain expertise from employee skill; apply salaries, fatigue, leave, succession and real labor-cost/capacity consequences. Managers are ordinary staff members, not additional Game Advisors.
-- [ ] **12 · Mixed-mode plans and historical recommendations.** Produce department proposals from available game content and workforce data. Combine them with CEO-run sections in the existing Executive Planning Report. Rank options using explicit current directives, relevant *recorded* CEO approvals/edits/rejections, and real prior release results; label low-confidence advice and offer CEO feedback. Never treat forced choices or unknown legacy history as preferences.
+- [x] **11 · Manager careers.** Hire or promote one manager per department; separate leadership, management and domain expertise from employee skill; apply salaries, fatigue, leave, succession and real labor-cost/capacity consequences. Managers are ordinary staff members, not additional Game Advisors.
+- [x] **12 · Mixed-mode plans and historical recommendations.** Produce department proposals from available game content and workforce data. Combine them with CEO-run sections in the existing Executive Planning Report. Rank options using explicit current directives, relevant *recorded* CEO approvals/edits/rejections, and real prior release results; label low-confidence advice and offer CEO feedback. Never treat forced choices or unknown legacy history as preferences.
 
 **v0.17 done when:** Zero, one or multiple managers can prepare the same valid release plan without duplicate work, fabricated scope, loss of creative control or extra mandatory dialogs.
 
@@ -147,7 +147,7 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 ### First actionable work batch (v0.14)
 
-**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval. The next major increment is v0.17 manager hiring and mixed-mode departmental proposals; keep remaining HR and executive-review follow-ups explicitly tracked.**
+**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval. The next major increment is v0.18 supervised delegation and audit-safe execution; keep remaining HR and executive-review follow-ups explicitly tracked.**
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.

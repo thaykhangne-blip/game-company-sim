@@ -34,7 +34,7 @@ function ceoOfficeScreen() {
         'Launch plan awaiting approval' : '';
   return '<header class="workspace-header"><div><h2>CEO Office</h2>' +
     '<p class="mu">Company performance and executive decisions</p></div>' +
-    '<span class="workspace-phase">Founder-managed</span></header>' +
+    '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>' +
     '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
     '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
       $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
@@ -66,6 +66,7 @@ function ceoOfficeScreen() {
     '<h3>Company tools</h3><span class="research-status">Management &amp; reports</span></div>' +
     '<div class="workspace-actions">' +
     '<button type="button" class="bt" onclick="selectTab(\'training\')">HR Operations</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'managers\')">Leadership</button>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Finance Reports</button>' +
     '<button type="button" class="bt" onclick="selectTab(\'research\')">R&amp;D Research</button>' +
     '<button type="button" class="bt" onclick="selectTab(\'market\')">Market Intelligence</button>' +

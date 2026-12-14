@@ -7,6 +7,7 @@ import { HR_TABS } from './navigation.js';
 import { wellbeingScreen, leaveScreen, hrCasesScreen } from './hr-wellbeing-ui.js';
 import { careerScreen, benefitsScreen } from './hr-career-ui.js';
 import { staffScreen, recruitmentScreen, facilitiesScreen } from './staff-ui.js';
+import { managerScreen } from './manager-ui.js';
 import { R, hud } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
 
@@ -163,7 +164,7 @@ function trainingScreen() {
   const tab = HR_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
   const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() :
     tab === 'wellbeing' ? wellbeingScreen() : tab === 'leave' ? leaveScreen() :
-    tab === 'career' ? careerScreen() : tab === 'policies' ? benefitsScreen() :
+    tab === 'career' ? careerScreen() : tab === 'managers' ? managerScreen() : tab === 'policies' ? benefitsScreen() :
     tab === 'cases' ? hrCasesScreen() : recruitmentScreen();
   return '<header class="workspace-header"><div><h2>👥 HR</h2>' +
     '</div></header>' +

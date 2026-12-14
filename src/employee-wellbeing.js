@@ -1,4 +1,4 @@
-import { DEPARTMENTS, departmentForRole } from './organization-model.js';
+import { DEPARTMENTS, departmentForRole, managerWeeklyAllowance } from './organization-model.js';
 import { recordFinance } from './finance-model.js';
 import { CAREER_LEVELS, BENEFIT_PLANS, currentBenefitPlan, careerAllowance,
   employeeProgress, promoteEmployee, coachEmployee, retentionOffer, setBenefitPlan } from './hr-careers.js';
@@ -247,13 +247,14 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
       }
       const leave = p.leave, away = leave && current >= leave.startWeek && current <= leave.endWeek;
       const mode = workModeFor(state, employee);
-      const working = !away && busyRoles.has(employee.role);
+      const leading = managerWeeklyAllowance(state, employee) > 0;
+      const working = !away && (busyRoles.has(employee.role) || leading);
       if (away) {
         p.fatigue = clamp(p.fatigue - (leave.type === 'sick' ? 12 : 25) - benefits.weeklyRest);
         p.happiness = clamp(p.happiness + (leave.type === 'unpaid' ? 0 : 4) + benefits.morale);
         p.workStreak = 0;
       } else if (working) {
-        p.fatigue = clamp(p.fatigue + mode.fatigue - benefits.weeklyRest);
+        p.fatigue = clamp(p.fatigue + mode.fatigue + (leading ? 1 : 0) - benefits.weeklyRest);
         p.happiness = clamp(p.happiness + mode.happiness + benefits.morale);
         p.workStreak = ['overtime', 'crunch'].includes(hr.workModes[departmentId(state, employee)]) ?
           Math.min(1000, p.workStreak + 1) : 0;
