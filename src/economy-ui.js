@@ -16,7 +16,7 @@ const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span
 function packCards(state) {
   const currency = state.gacha?.currency || 'currency', cost = state.gacha?.cost;
   const packs = availablePacks(state, cost, state.gacha?.access);
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Microtransaction packs ' + '' + '</h3>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Microtransaction packs</h3>' +
     '</div>' +
     (state.ph === 3 ?
       '<button class="bt on" onclick="selectLiveTab(\'promotions\')">Open Live Shop</button>' :
@@ -40,7 +40,7 @@ function packCards(state) {
 
 function gachaPricingCard(state) {
   return '<section class="c workspace-panel economy-gacha"><div class="workspace-header"><div>' +
-    '<h3>Gacha pull cost, rates and development ' + '' + '</h3></div></div>' +
+    '<h3>Gacha pull cost and rates</h3></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
     (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
@@ -131,7 +131,7 @@ function renderEconomyPacksEditor() {
       '<span class="mu">Up to ' + MAX_PACKS + ' offers</span></div></fieldset>' +
     '<section class="design-quote config-summary"><h3>Shop preview</h3>' +
     '<p id="economy-pack-preview" class="mu">Changes affect future purchases only.</p>' +
-    '<p class="mu">Earned-only Gacha does not sell packs. Ticket-only Gacha converts whole pack quantities into tickets at the approved pull cost.</p>' +
+    '<p class="mu">Earned-only: packs disabled · Ticket-only: whole-ticket conversion.</p>' +
     '<p id="economy-pack-error" class="bad" role="alert" hidden></p></section></div>';
   modal('Microtransaction packs', body, [['Save packs', saveEconomyPacks],
     ['Cancel', () => { packEditorSession = null; }]], 'design-dialog config-dialog economy-pack-dialog');
@@ -253,7 +253,7 @@ function bannerReport(summary) {
       rows.map(row => '<tr><th scope="row">' + esc(row.name || 'Banner #' + row.id) + '</th><td>' + esc(row.kind || 'Banner') + '</td><td>' + count(row.pulls, 1) + '</td><td>' +
         count(row.samplePulls) + '</td><td>' + dollars(row.revenue) + '</td><td>' + count(row.purchasedCurrency, 1) + '</td><td>' + count(row.purchasedTickets, 1) + '</td></tr>').join('') +
       '</tbody></table></div>' : '<p class="mu">No banner spending was recorded for this day.</p>') +
-    '<p class="mu">Simulated player activity.</p></section>';
+    '<p class="mu"></p></section>';
 }
 
 function shopSalesReport(summary) {
@@ -281,9 +281,9 @@ function economyHistory(summary) {
 
 function economyScreen() {
   const state = runtime.S;
-  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to plan its economy</h3><p>Create your game to configure purchase packs and the Gacha pull system.</p><button class="bt" onclick="setup()">Create game</button></section>';
+  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to configure its economy</h3><button class="bt" onclick="setup()">Create game</button></section>';
   const summary = playerEconomySummary(state), currency = state.gacha?.currency || 'currency';
-  return '<header class="workspace-header"><div><h2>Player economy ' + '' + '</h2></div></header>' +
+  return '<header class="workspace-header"><div><h2>Player economy</h2></div></header>' +
     (state.ui?.economyError ? '<p class="bad" role="alert">' + esc(state.ui.economyError) + '</p>' : '') +
     (state.ui?.economyMessage ? '<p class="ok" role="status">' + esc(state.ui.economyMessage) + '</p>' : '') +
     packCards(state) + gachaPricingCard(state) +

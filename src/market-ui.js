@@ -20,7 +20,7 @@ function marketSharePanel(state) {
       Math.round(98 - 83 * point.share / peak)]);
   const line = coordinates.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
   return '<section class="c workspace-panel market-share-panel"><div class="workspace-header"><div>' +
-    '<h3>Your market position</h3><p class="mu">Against seven rivals.</p></div>' +
+    '<h3>Your market position</h3></div>' +
     '<button type="button" class="bt" onclick="selectMarketTab(\'banners\')">View rival banners</button></div>' +
     '<div class="market-share-stats"><div><small>Audience share</small><strong>' +
       model.sharePercent.toFixed(2) + '%</strong></div>' +
@@ -38,8 +38,7 @@ function marketSharePanel(state) {
       '<div class="market-share-chart-labels"><small>Day ' + (history[0].day + 1) +
       '</small><small>Day ' + (history.at(-1).day + 1) + '</small></div></div>' :
       '<p class="mu">The daily market share trend appears after your game has been live for two days.</p>') +
-    '<p class="market-footnote">Audience share uses simulated rival sales. ' +
-      '</p></section>';
+    '</section>';
 }
 function marketBanners(state) {
   const view = VIEW_OPTIONS.some(([id]) => state.ui?.marketView === id) ? state.ui.marketView : 'month';
@@ -80,7 +79,7 @@ function marketBanners(state) {
       '<div class="empty-state"><p>No rival banner overlaps this period.</p></div>') +
     (all.length > limit ? '<p class="mu">Showing the first ' + limit + ' of ' + all.length +
       ' campaigns. Switch to Month for the full schedule.</p>' : '') +
-    '<div class="market-competition-response"><h4>What to do next</h4><p>' +
+    '<div class="market-competition-response"><h4>Suggested response</h4><p>' +
       esc(position.recommendation) + '</p>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
       ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
@@ -104,7 +103,7 @@ function marketCompetitionDetails(state) {
       esc(info.strongest.studio) + '</b> · ' +
       esc(info.strongest.title) + ' · Estimated sales momentum ' +
       Math.round(info.strongest.momentum * 100) + '% of normal rival sales</p>' : '') +
-    '<div class="market-competition-response"><h4>Recommended response</h4>' +
+    '<div class="market-competition-response"><h4>Suggested response</h4>' +
       '<p>' + esc(info.recommendation) + '</p>' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'' +
       ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
@@ -117,8 +116,7 @@ function marketRanking(state) {
   const rankings = studioRankings(state, year);
   const own = rankings.find(studio => studio.player);
   const top = Math.max(1, ...rankings.map(studio => studio.revenue));
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Yearly studio ranking</h3>' +
-    '<p class="mu">Which game studios earned the most from game sales this year?</p></div>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Yearly studio ranking</h3></div>' +
     '<div class="market-period-navigation"><button type="button" class="bt" onclick="setMarketRankingYear(' +
       (year - 1) + ')"' + (year <= 1 ? ' disabled' : '') + ' aria-label="Previous year">‹</button>' +
     '<b>Year ' + year + '</b><button type="button" class="bt" onclick="setMarketRankingYear(' +

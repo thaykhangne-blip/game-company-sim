@@ -83,8 +83,7 @@ function approachChoices(options, selected) {
   const recommended = { [picks.featured[0]?.id]: 'Simple start',
     [picks.featured[1]?.id]: 'Player-friendly',
     [picks.featured[2]?.id]: 'Collection-focused' };
-  return '<p class="design-choice-help">Pick what matters most to your game. These are suggestions, not mandatory choices.</p>' +
-    '<div class="design-options design-simple-options">' +
+  return '<div class="design-options design-simple-options">' +
     picks.featured.map(option => optionCard(option, 'stage-approach', option.id === selected, recommended[option.id])).join('') +
     '</div>' + (picks.other.length ?
     '<details class="design-more-choices"' + (picks.other.some(option => option.id === selected) ? ' open' : '') +
@@ -105,10 +104,10 @@ function configureStage(key, index) {
   const body = '<div id="stage-config" class="stage-config design-simple" data-job-key="' + esc(key) +
     '" data-stage-index="' + index + '">' +
     '<p class="design-brief">' + esc(friendlyStageBrief(catalogKey, catalog.brief)) + '</p>' +
-    '<fieldset><legend>1. What should this stage focus on?</legend>' +
+    '<fieldset><legend>Stage focus</legend>' +
     approachChoices(friendlyOptions, initial.id) + '</fieldset>' +
-    '<fieldset><legend>2. How should the team deliver it?</legend>' +
-    '<p class="design-choice-help">Balanced is the default. Faster or more polished delivery changes time and outcomes.</p>' +
+    '<fieldset><legend>Delivery priority</legend>' +
+
     '<div class="design-options design-priorities design-simple-options">' +
     DESIGN_PRIORITIES.map(option => optionCard(option, 'stage-priority', option.id === priority)).join('') +
     '</div></fieldset>' +
@@ -160,7 +159,7 @@ function refreshDesignQuote(clearError = true) {
   $('#stage-quote').innerHTML = '<h3>Your choice</h3><b>' + esc(choice.label) + ' · ' + esc(priorityName) + '</b>' +
     '<p class="design-choice-summary">' + esc(choice.description) + '</p>' +
     '<div class="design-quote-metrics"><div><span>Cost to approve</span><strong>' + $f(cost) + '</strong></div>' +
-    '<div><span>Estimated time</span><strong>' + esc(time) + '</strong><small>Before other work or staffing changes</small></div></div>' +
+    '<div><span>Estimated time</span><strong>' + esc(time) + '</strong><small>At current staffing</small></div></div>' +
     '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Money left after approval: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
     '<details class="design-technical-details"><summary>See detailed effects and workload</summary>' +

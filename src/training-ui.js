@@ -116,7 +116,8 @@ function researchSection(id, title, note, entries, state) {
   if (!entries.length) return '';
   return '<section class="research-compact-section" aria-labelledby="' + id + '">' +
     '<header class="workspace-header"><div><h3 id="' + id + '">' + title +
-    '</h3><p class="mu">' + note + '</p></div><span class="research-status">' +
+    '</h3>' + (note ? '<p class="mu">' + note + '</p>' : '') +
+    '</div><span class="research-status">' +
     entries.length + '</span></header><div class="research-compact-list">' +
     entries.map(topic => researchCard(state, topic)).join('') + '</div></section>';
 }
@@ -140,24 +141,23 @@ function researchScreen(embedded=false) {
     '</div>' +
     '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>') +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
-    '<div><h3>Technology portfolio</h3><p class="mu">Permanent unlocks.</p></div>' +
+    '<div><h3>Technology portfolio</h3></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + completedTotal + '/' + RESEARCH.length +
       '</b> technologies unlocked</span>' +
       '<span><b>' + n(invested) + '</b> RP invested</span>' +
       '<span><b>' + n(earned) + '</b> RP earned</span>' +
       '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
-    (!live ? '<p class="research-compact-note">Available after launch · Your initial release grants ' +
-      RELEASE_REWARDS.launch + ' RP. Use this roadmap to plan ahead.</p>' :
-      '<p class="research-compact-note">Earn RP from releases; unlock advanced research through prerequisites.</p>') +
+    (!live ? '<p class="research-compact-note">Unlocks after launch · +' +
+      RELEASE_REWARDS.launch + ' RP at launch.</p>' : '') +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +
     projectedEfficiency(state) + inlineAdvisor('research') +
-    researchSection('research-ready', 'Ready to research', 'Available technology upgrades you can purchase right now.', ready, state) +
+    researchSection('research-ready', 'Ready to research', '', ready, state) +
     researchSection('research-upcoming', live ? 'Technology roadmap' : 'Available after launch',
-      'Follow prerequisite chains to discover advanced tiers.', next, state) +
-    researchSection('research-complete', 'Completed', 'Technologies already operating at your studio.', completed, state);
+      '', next, state) +
+    researchSection('research-complete', 'Completed', '', completed, state);
 }
 function trainingScreen(embedded=false) {
   const selected = runtime.S.ui?.trainingTab;

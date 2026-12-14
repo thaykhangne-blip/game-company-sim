@@ -109,7 +109,7 @@ function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
 function setup() {
   if (runtime.S.g || runtime.S.ph !== 0) return;
   const form = '<div class="studio-create-form">' +
-    '<p class="mu">Build your own studio. Starting funds: <b>' + $f(C.cash) + '</b>.</p>' +
+    '<p class="mu">Starting funds: <b>' + $f(C.cash) + '</b></p>' +
     '<div class="studio-create-fields">' +
       '<label class="studio-create-field" for="studio-name"><span>Company name</span>' +
         '<input id="studio-name" type="text" maxlength="' + COMPANY_NAME_LIMIT +
@@ -130,7 +130,7 @@ function setup() {
         esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
     '</fieldset>' +
     '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
-    '<p class="mu">Choose the world and combat style in Development.</p>' +
+    
   '</div>';
   modal('Create your studio & game', form, [['Create game', () => {
     if (runtime.S.g || runtime.S.ph !== 0) return false;
@@ -169,11 +169,14 @@ function feedModal(){selectTab('social')}
 function hint(){const ms=missing();let t;
  const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
  if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. You need them to start your game.':!invSet()?'Set a budget for each part of your game.':runtime.S.cash<planCost()?'Not enough funds. Lower your budget.':'Ready to start production.';
- else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Press 1x or 3x to start time.':'Your team is working on the game.';
+ else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Select 1x or 3x to start time.':'';
  else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose your launch campaign in Development → Marketing.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
- else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];t=w[1]<3?'Players complain about '+w[0][1]+'. Improve it in Development.':runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'Keep players happy and plan your next update.':'Choose new banners in Live Operations.'}
+ else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];
+   t=w[1]<3?'Players report low '+w[0][1]+' quality. Prioritize an improvement.':
+     runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'':'No active banner. Review Banners.';}
+
  if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
- return'💡 '+t}
+ return t?'💡 '+t:''}
 function pauseActionNotice() {
   if (!runtime.S?.g || runtime.speed!==0 || runtime.modalOpen) return '';
   const hasReport=runtime.S.salesReports?.pending?.length>0;
@@ -258,7 +261,7 @@ function phaseProgress(index) {
   return 100;
 }
 function stepper(){return '<div class="lifecycle">'+PHASES.map((p,i)=>{const v=phaseProgress(i),active=i===runtime.S.ph,done=i<runtime.S.ph,live=i===3&&active;return '<div class="life-stage '+(done?'life-done':active?'life-active':'')+'"><div class="life-title"><b>'+(done?'✓ ':live?'● ':'')+p+'</b><span>'+(live?'Ongoing':Math.floor(v)+'%')+'</span></div>'+bars(v,100,'phase:'+i)+'<small>'+(done?'Completed':live?'Continuous development':active?(v>=100?'Ready':'In progress'):'Upcoming')+'</small></div>'}).join('')+'</div>'+(runtime.S.ph>=1?designImpactCard():'')+(runtime.S.ph===3?liveCycle():'');}
-function liveCycle(){const jobs=Object.entries(runtime.S.jobs).filter(([k,j])=>(k.startsWith('i:')||k.startsWith('u:')||k.startsWith('r:'))&&j.prog<j.need);const total=jobs.reduce((n,[k,j])=>n+j.need,0),done=jobs.reduce((n,[k,j])=>n+j.prog,0);return '<div class="live-cycle"><b>Live-service cycle</b><div class="live-loop"><span>Feedback</span><span>Planning</span><span>Development</span><span>Release</span></div><div class="life-title"><span>Active content workload · '+jobs.length+' jobs</span><b>'+(total?Math.floor(100*done/total)+'%':'Idle')+'</b></div>'+bars(done,total,'live:workload')+'<small>Updates, individual roster pipelines and aspect improvements continue after launch.</small></div>';}
+function liveCycle(){const jobs=Object.entries(runtime.S.jobs).filter(([k,j])=>(k.startsWith('i:')||k.startsWith('u:')||k.startsWith('r:'))&&j.prog<j.need);const total=jobs.reduce((n,[k,j])=>n+j.need,0),done=jobs.reduce((n,[k,j])=>n+j.prog,0);return '<div class="live-cycle"><b>Live-service cycle</b><div class="live-loop"><span>Feedback</span><span>Planning</span><span>Development</span><span>Release</span></div><div class="life-title"><span>Active content workload · '+jobs.length+' jobs</span><b>'+(total?Math.floor(100*done/total)+'%':'Idle')+'</b></div>'+bars(done,total,'live:workload')+'</div>';}
 
 function team() {
   const state = runtime.S, summary = staffSummary(state), required = need();
