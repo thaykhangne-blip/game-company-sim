@@ -156,15 +156,15 @@ function departmentMetrics(state, id) {
     ['CEO manager approvals',pendingManagerRequests(state).filter(req=>req.department===id).length]);
   return shared;
 }
-function departmentDashboard(state) {
+function departmentDashboard(state,embedded=false) {
   const id = state?.ui?.departmentId || 'development';
   const data = departmentMetrics(state,id);
   if (!data) return '<section class="c empty-state">Department unavailable.</section>';
-  return '<header class="workspace-header department-dash-header"><div>' +
+  return (embedded ? '' : '<header class="workspace-header department-dash-header"><div>' +
     '<span class="mu">DEPARTMENTS / METRICS</span>' +
     '<h2>' + esc(data.name) + '</h2><p class="mu">Performance and operational signals. ' +
     'Planning and execution live in the active project or CEO Office.</p></div>' +
-    '<span class="workspace-phase">' + esc(data.phase) + '</span></header>' +
+    '<span class="workspace-phase">' + esc(data.phase) + '</span></header>') +
     '<section class="c workspace-panel department-metrics-screen" data-department-metrics="' +
     esc(data.id) + '"><div class="workspace-header"><h3>Performance snapshot</h3>' +
     '<span class="research-status">Read-only</span></div>' +
