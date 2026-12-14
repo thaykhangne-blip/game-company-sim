@@ -2,7 +2,7 @@ import { developmentCost, developmentYear } from './development-costs.js';
 import { developmentCommand } from './studio-command-ui.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
-import { departmentDashboard } from './department-dashboard.js';
+import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace } from './executive-directives-ui.js';
 import { initializeNewExecutivePlanning, needsExecutiveApproval } from './executive-planning.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
@@ -847,7 +847,7 @@ function developmentScreen() {
 }
 const V={
 ceo:ceoOfficeScreen,
-department:() => departmentDashboard(runtime.S),
+department:() => departmentWorkspace(runtime.S),
 dev:developmentScreen,
 live:liveScreen,
 research:researchScreen,
@@ -954,6 +954,7 @@ function restoreWorkspaceScroll(root, snapshot) {
   root.scrollLeft = snapshot.left;
 }
 function workspaceScrollKey(tab, ui = {}) {
+  if (tab==='department') return 'department:'+(ui.departmentId||'development')+':'+(ui.departmentTab||'metrics');
   const field = { dev:'devTab', live:'liveTab', finance:'financeTab',
     market:'marketTab', social:'socialTab', training:'trainingTab' }[tab];
   // Unlike motionViewKey, filters such as daily/monthly finance charts do not
@@ -966,7 +967,8 @@ function R() {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
-  const socialScroll = runtime.tab === 'social' ? {
+  const socialScroll = (runtime.tab === 'social' || (runtime.tab === 'department' &&
+    runtime.S.ui?.departmentId === 'social-community')) ? {
     main: $('#main')?.scrollTop, panel: $('#social-panel')?.scrollTop,
     body: document.querySelector?.('#social-panel .x-main')?.scrollTop
   } : null;
@@ -999,8 +1001,11 @@ function R() {
   if (!runtime.S.g) {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
+    const pregameHR=runtime.tab==='department' && runtime.S.ui?.departmentId==='hr' &&
+      ['recruitment','staff','facilities'].includes(runtime.S.ui?.departmentTab);
     $('#main').innerHTML = recoveryNotice +
-      (['settings', 'training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
+      (pregameHR ? departmentWorkspace(runtime.S) :
+        ['settings','training'].includes(runtime.tab) ? V[runtime.tab]() : splash());
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
     lastScrollView = scrollView;

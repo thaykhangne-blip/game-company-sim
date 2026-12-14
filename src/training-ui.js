@@ -121,7 +121,7 @@ function researchSection(id, title, note, entries, state) {
     entries.map(topic => researchCard(state, topic)).join('') + '</div></section>';
 }
 
-function researchScreen() {
+function researchScreen(embedded=false) {
   const state = runtime.S, live = state.ph === 3, balance = points(state.research?.points);
   const focus = researchFocus(state);
   const completedTotal = RESEARCH.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
@@ -136,9 +136,9 @@ function researchScreen() {
   const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
-  return '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
+  return (embedded ? '' : '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>' +
+    '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>') +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
     '<div><h3>Technology portfolio</h3><p class="mu">Permanent unlocks.</p></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
@@ -159,18 +159,18 @@ function researchScreen() {
       'Follow prerequisite chains to discover advanced tiers.', next, state) +
     researchSection('research-complete', 'Completed', 'Technologies already operating at your studio.', completed, state);
 }
-function trainingScreen() {
+function trainingScreen(embedded=false) {
   const selected = runtime.S.ui?.trainingTab;
   const tab = HR_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
   const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() :
     tab === 'wellbeing' ? wellbeingScreen() : tab === 'leave' ? leaveScreen() :
     tab === 'career' ? careerScreen() : tab === 'managers' ? managerScreen() : tab === 'policies' ? benefitsScreen() :
     tab === 'cases' ? hrCasesScreen() : recruitmentScreen();
-  return '<header class="workspace-header"><div><h2>👥 HR</h2>' +
+  return (embedded ? '' : '<header class="workspace-header"><div><h2>👥 HR</h2>' +
     '</div></header>' +
     '<nav class="subnav training-subnav" aria-label="HR areas">' + HR_TABS.map(([key, label]) =>
       '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
-      'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
+      'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>') +
     '<div class="training-content" id="training-' + tab + '">' + content + '</div>';
 }
 function researchTopic(id) {

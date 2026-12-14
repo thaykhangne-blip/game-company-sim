@@ -221,17 +221,17 @@ function marketTrends(state) {
     '. Trends change monthly and do not guarantee sales.</p></section>' +
     marketCompetitionDetails(state);
 }
-function marketScreen() {
+function marketScreen(embedded=false) {
   const state = runtime.S, selected = MARKET_TABS.some(([id]) => id === state.ui?.marketTab) ?
     state.ui.marketTab : 'ranking';
-  return '<header class="workspace-header"><div><h2>🌐 Market</h2>' +
+  return (embedded ? '' : '<header class="workspace-header"><div><h2>🌐 Market</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>' +
-    '<nav class="subnav" aria-label="Market sections">' +
+    '<span class="workspace-phase">' + esc(gameDate(state.d)) + '</span></header>') +
+    (embedded ? '' : '<nav class="subnav" aria-label="Market sections">' +
     MARKET_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
       (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
       'onclick="selectMarketTab(\'' + id + '\')">' + esc(name) + '</button>').join('') +
-    '</nav><div class="market-screen">' +
+    '</nav>') + '<div class="market-screen">' +
     (selected === 'releases' ? marketCalendar(state) :
       selected === 'banners' ? marketBanners(state) :
       selected === 'trends' ? marketTrends(state) : marketRanking(state)) + '</div>';

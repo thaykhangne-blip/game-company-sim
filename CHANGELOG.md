@@ -4,6 +4,14 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Post-v0.18 interface and navigation refinement (December 14, 2026)
+
+- Consolidate each department's manager appointment and delegation permissions into a single card; show each permission on its own row, with optional action requests and management activity under collapsible sections.
+- Remove weekly and single-action spending thresholds from both controls and authorization logic. Standard game affordability, manager permission allowlists, approved QA, and CEO release gates remain enforced. Old v0.18 policy saves lose only deprecated threshold fields/counters; approvals and history survive.
+- Move HR Operations to **Departments → Human Resources** (Recruitment, Staff, Facilities, Wellbeing, Leave, Careers, Managers, Benefits, HR Cases), Finance Reports to **Departments → Finance**, and R&D Research to **Departments → R&D Lab → Research**.
+- Add **Departments → Market Research** (Ranking, Releases / updates, Banners, Trends) and **Departments → Social & Community** (Timeline, Watch, App Store, Metacritic) as navigation-only workspaces, not additional simulated staffing departments.
+- Remove CEO Office Company Tools without moving production out of its original project tab. Old deep links and saved tab selections continue working through department routing, and focus/scroll handling remains contextual.
+
 ## v0.18.0 — Policy-controlled department automation
 
 - Introduce default-manual authorization policies for each of six departments, with **Manual / Assisted / Supervised / Autonomous** modes, explicit allowed actions, weekly budget and per-action ceiling.

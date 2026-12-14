@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { DEPARTMENTS } from '../src/organization-model.js';
-import { selectTab, selectDepartment, selectDevelopmentTab, selectLiveTab,
-  selectTrainingTab, normalizeNavigation } from '../src/navigation.js';
+import { selectTab, selectDepartment, selectDepartmentTab, selectDevelopmentTab, selectLiveTab,
+  selectTrainingTab, selectFinanceTab, selectMarketTab, selectSocialTab, normalizeNavigation } from '../src/navigation.js';
 import { currentDestination, projectTab, departmentNavigationBar } from '../src/department-navigation.js';
 import { departmentMetrics, departmentDashboard } from '../src/department-dashboard.js';
 import { migrateExecutivePlanning } from '../src/executive-planning.js';
@@ -15,21 +15,17 @@ import { mclose } from '../src/ui.js';
 
 const weekOf = state => Math.floor(state.d / 7) + 1;
 
-test('CEO Office shows company tools directly before the active project in every phase', t => {
+test('CEO Office contains company snapshot, project and decisions but no Company Tools', t => {
   const { state, fields } = gameFixture(t, 0);
-  for (const phase of [0, 3]) {
-    state.ph = phase;
-    selectTab('ceo');
-    const html = fields.get('#main').innerHTML;
-    const overview = html.indexOf('ceo-company-overview');
-    const tools = html.indexOf('ceo-company-tools');
-    const project = html.indexOf('data-ceo-project-launcher');
-    assert.ok(overview >= 0 && tools > overview && project > tools,
-      'Company tools should appear between company overview and Active Project');
-    assert.match(html, /HR Operations/);
-    assert.match(html, /Finance Reports/);
-    assert.match(html, /Department Metrics/);
-    assert.match(html, /ACTIVE PROJECT/);
+  for (const phase of [0,3]) {
+    state.ph=phase; selectTab('ceo');
+    const html=fields.get('#main').innerHTML;
+    const overview=html.indexOf('ceo-company-overview');
+    const project=html.indexOf('data-ceo-project-launcher');
+    assert.ok(overview>=0 && project>overview);
+    assert.doesNotMatch(html,/ceo-company-tools|>Company tools</);
+    assert.match(html,/ACTIVE PROJECT/);
+    assert.match(html,/Recent CEO decisions/);
   }
 });
 
@@ -53,8 +49,8 @@ test('six departments are read-only metrics dashboards, with distinct genuine KP
     assert.match(html, new RegExp('data-department-metrics="' + id + '"'));
     assert.match(html, /Read-only/);
     for (const label of labels) assert.ok(html.includes(label), id + ' missing ' + label);
-    assert.doesNotMatch(html, /<button|<form|<input|onclick=/,
-      'department stats cannot commission, recruit, or mutate game state');
+    assert.doesNotMatch(departmentDashboard(state,true), /<button|<form|<input|onclick=/,
+      'the metrics content is read-only, even though the department subtab bar has buttons');
     const before = JSON.stringify(state);
     assert.deepEqual(departmentMetrics(state, id), departmentMetrics(state, id));
     assert.equal(JSON.stringify(state), before, 'department summary is a pure view');
@@ -149,10 +145,79 @@ test('project and department routes survive saved navigation and old action link
   assert.equal(runtime.S.ui.tab,'live');
   assert.equal(runtime.S.ui.liveTab,'roster');
   selectTrainingTab('cases');
-  assert.equal(runtime.S.ui.tab,'training');
+  assert.equal(runtime.S.ui.tab,'department');
+  assert.equal(runtime.S.ui.departmentId,'hr');
+  assert.equal(runtime.S.ui.departmentTab,'cases');
   assert.equal(runtime.S.ui.trainingTab,'cases');
-  assert.match(departmentNavigationBar(runtime.S),/HR Operations/,
-    'company tools keep their own context tab outside the metric dashboard');
+  assert.match(departmentNavigationBar(runtime.S),/Human Resources/,
+    'HR is accessible through the Departments menu');
   selectTab('ceo');
   assert.equal(runtime.S.ui.tab,'ceo');
+});
+
+test('department subtabs reuse HR, Finance, Research, Market and Social tools', t => {
+  const {state,fields}=gameFixture(t,3);
+  selectDepartment('development');
+  assert.equal(selectDepartmentTab('research'),true);
+  assert.equal(state.ui.tab,'department');
+  assert.equal(state.ui.departmentId,'development');
+  assert.equal(state.ui.departmentTab,'research');
+  assert.match(fields.get('#main').innerHTML,/Technology portfolio/);
+  assert.equal((fields.get('#main').innerHTML.match(/department-workspace-subnav/g)||[]).length,1);
+  selectDepartment('hr');
+  assert.match(fields.get('#main').innerHTML,/Studio employees/);
+  assert.equal(selectDepartmentTab('managers'),true);
+  assert.match(fields.get('#main').innerHTML,/data-manager-workspace/);
+  assert.match(fields.get('#main').innerHTML,/Manager permissions|Departments &amp; permissions/);
+  selectDepartment('finance');
+  assert.match(fields.get('#main').innerHTML,/Revenue this year/);
+  assert.equal(selectDepartmentTab('overview'),true);
+  assert.match(fields.get('#main').innerHTML,/Savings &amp; interest/);
+  assert.match(fields.get('#main').innerHTML,/Finance Reports/);
+  selectFinanceTab('analytics');
+  assert.equal(state.ui.departmentTab,'analytics');
+  assert.match(fields.get('#main').innerHTML,/Analytics/);
+  selectDepartment('market-research');
+  assert.equal(state.ui.departmentTab,'ranking');
+  assert.match(fields.get('#main').innerHTML,/Ranking/);
+  selectMarketTab('trends');
+  assert.equal(state.ui.departmentTab,'trends');
+  assert.match(fields.get('#main').innerHTML,/market-screen/);
+  selectDepartment('social-community');
+  assert.equal(state.ui.departmentTab,'media');
+  assert.match(fields.get('#main').innerHTML,/social-panel/);
+  selectSocialTab('watch');
+  assert.equal(state.ui.departmentTab,'watch');
+  assert.match(fields.get('#main').innerHTML,/social-panel/);
+  assert.equal(DEPARTMENTS.length,6,'navigation-only workspaces do not add simulated departments');
+  const nav=fields.get('#nav').innerHTML;
+  assert.match(nav,/Market Research/);
+  assert.match(nav,/Social &amp; Community/);
+  assert.equal((nav.match(/department-metrics-link/g)||[]).length,6);
+  assert.equal((nav.match(/department-tool-link/g)||[]).length,2);
+  assert.doesNotMatch(nav,/company-tool-tab/);
+});
+
+test('legacy standalone tool destinations migrate to the same department screens', t => {
+  const {state,fields}=gameFixture(t,3);
+  const expected=[
+    ['training','hr','staff','trainingTab'],
+    ['finance','finance','analytics','financeTab'],
+    ['research','development','research',null],
+    ['market','market-research','trends','marketTab'],
+    ['social','social-community','watch','socialTab']
+  ];
+  for (const [tab,department,subtab,field] of expected) {
+    const draft=structuredClone(state);
+    draft.ui={...draft.ui,tab,...(field?{[field]:subtab}:{})};
+    assert.equal(load(JSON.stringify(draft)),true,tab+' old save must load');
+    assert.equal(runtime.S.ui.tab,'department');
+    assert.equal(runtime.S.ui.departmentId,department);
+    assert.equal(runtime.S.ui.departmentTab,subtab);
+    // A raw storage load restores state but renders only upon navigation.
+    selectTab(tab);
+    assert.match(fields.get('#main').innerHTML,/department-workspace-content/);
+    assert.equal(runtime.S.ui.departmentId,department);
+    assert.equal(runtime.S.ui.departmentTab,subtab);
+  }
 });

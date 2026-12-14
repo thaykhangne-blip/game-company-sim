@@ -169,7 +169,9 @@ try {
   assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'marketing');
   assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false);
   await evaluate('window.selectSocialTab("watch")');
-  assert.equal(await evaluate('window.runtime.S.ui.tab'), 'social');
+  assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'social-community');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentTab'), 'watch');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');

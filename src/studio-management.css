@@ -250,6 +250,47 @@ html[data-reduced-motion="true"] .finance-chart-point{animation:none!important;t
   margin-left:auto;padding:9px 12px}
 .hr-workmode-meta{display:block;margin-top:10px;line-height:1.5;color:var(--mu)}
 
+/* Managers: one card per department, with each permission on its own line. */
+.manager-department-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px}
+.manager-department-card{display:flex;flex-direction:column;min-width:0;gap:6px}
+.manager-department-card>.workspace-header{align-items:flex-start;margin:0 0 6px;gap:8px}
+.manager-department-card>.workspace-header h4{margin:0;font-size:15px;overflow-wrap:anywhere}
+.manager-department-card>.workspace-header .research-status{font-size:11px;white-space:normal}
+.manager-head-name{margin:0 0 2px;line-height:1.5}
+.manager-appointment-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}
+.manager-appointment-row .config-field{flex:1 1 200px;min-width:0}
+.manager-appointment-row select{width:100%;min-width:0;max-width:100%}
+.manager-appointment-row .bt{flex:0 0 auto;align-self:flex-end;margin:0;min-height:40px}
+.manager-career-details{margin:2px 0 8px;padding:10px 12px;border:1px solid var(--pn2);border-radius:11px}
+.manager-career-details>summary{cursor:pointer;font-size:12px;font-weight:650;line-height:1.5}
+.manager-career-details[open]>summary{margin-bottom:10px}
+.manager-career-details .workspace-actions{margin-top:8px}
+.manager-policy-controls{min-width:0;margin-top:8px;padding-top:12px;border-top:1px solid var(--pn2)}
+.manager-policy-controls h5{font-size:14px;margin:0 0 9px}
+.manager-policy-controls>.config-field select{width:100%;min-width:0;max-width:100%;font-size:13px}
+.manager-permissions{min-width:0;margin:16px 0 12px;padding:3px 12px;
+  border:1px solid var(--pn2);border-radius:12px}
+.manager-permissions legend{padding:0 6px;font-size:12px;font-weight:650;color:var(--mu)}
+.manager-permission-row{display:grid;grid-template-columns:minmax(0,1fr) 20px;
+  align-items:center;gap:16px;min-width:0;padding:11px 2px;cursor:pointer}
+.manager-permission-row+.manager-permission-row{border-top:1px solid var(--pn2)}
+.manager-permission-copy{display:grid;gap:3px;min-width:0}
+.manager-permission-copy strong{font-size:13px;line-height:1.4;font-weight:650;color:var(--tx)}
+.manager-permission-copy small{font-size:11px;line-height:1.45;color:var(--mu)}
+.manager-permission-row input{width:18px;height:18px;margin:0;justify-self:end;accent-color:var(--brand)}
+.manager-permission-row:focus-within{border-radius:7px;outline:1px solid var(--brand)}
+.manager-policy-controls>.bt{width:100%;margin:0}
+.manager-extra>summary{cursor:pointer;font-size:14px;font-weight:700;line-height:1.6}
+.manager-extra[open]>summary{margin-bottom:12px}
+.manager-extra .workspace-grid{margin-top:12px}
+.manager-extra .config-frame{min-width:0}
+@media(max-width:480px){
+  .manager-department-card{padding:12px}
+  .manager-department-card>.workspace-header{gap:6px}
+  .manager-permission-row{gap:10px}
+  .manager-appointment-row .bt{min-width:70px}
+}
+
 /* HR / Staff — one employee per table row, with optional training details. */
 .staff-employees-section{min-width:0}
 .staff-employees-section>.workspace-header{align-items:center;margin-bottom:12px}

@@ -1,38 +1,41 @@
-// Company navigation: CEO decisions, one active production project, and six
-// read-only departmental metrics views. Legacy workflow links keep their
-// existing handlers; they open the project or a contextual company tool.
+// Company navigation: CEO Office, active production project and department tools.
+// The eight workspace destinations include six staffed simulation departments.
 const DEPARTMENT_MENUS = [
-  { id: 'development', label: 'Game Development & R&D Lab', icon: '🛠️', items: [
-    ['View metrics', "selectDepartment('development')", 'department:development']
+  { id: 'development', label: 'R&D Lab', icon: '🛠️', items: [
+    ['Open R&D Lab', "selectDepartment('development')", 'department:development']
   ] },
   { id: 'qa', label: 'Quality Assurance', icon: '🧪', items: [
-    ['View metrics', "selectDepartment('qa')", 'department:qa']
+    ['Open QA', "selectDepartment('qa')", 'department:qa']
   ] },
   { id: 'operations', label: 'Live Operations', icon: '📡', items: [
-    ['View metrics', "selectDepartment('operations')", 'department:operations']
+    ['Open Live Operations', "selectDepartment('operations')", 'department:operations']
   ] },
   { id: 'marketing', label: 'Marketing & Community', icon: '📣', items: [
-    ['View metrics', "selectDepartment('marketing')", 'department:marketing']
+    ['Open Marketing', "selectDepartment('marketing')", 'department:marketing']
   ] },
   { id: 'hr', label: 'Human Resources', icon: '👥', items: [
-    ['View metrics', "selectDepartment('hr')", 'department:hr']
+    ['Open HR', "selectDepartment('hr')", 'department:hr']
   ] },
   { id: 'finance', label: 'Finance', icon: '💵', items: [
-    ['View metrics', "selectDepartment('finance')", 'department:finance']
+    ['Open Finance', "selectDepartment('finance')", 'department:finance']
+  ] },
+  { id: 'market-research', label: 'Market Research', icon: '📊', items: [
+    ['Open Market Research', "selectDepartment('market-research')", 'department:market-research']
+  ] },
+  { id: 'social-community', label: 'Social & Community', icon: '📱', items: [
+    ['Open Community', "selectDepartment('social-community')", 'department:social-community']
   ] }
 ];
-const TOOL_LABELS = Object.freeze({
-  research: 'R&D Research', finance: 'Finance Reports',
-  market: 'Market Intelligence', social: 'Social & Community',
-  training: 'HR Operations', dev: 'Launch Archive'
-});
+const TOOL_LABELS = Object.freeze({dev:'Launch Archive'});
 const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;')
   .replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 function currentDestination(state) {
   const ui = state.ui || {};
-  if (ui.tab === 'department') return 'department:' + (ui.departmentId || 'development');
+  if (ui.tab === 'department') return 'department:' +
+    (ui.departmentId || 'development') + (ui.departmentTab &&
+      ui.departmentTab!=='metrics' ? ':'+ui.departmentTab : '');
   return state.ph === 3 && ui.tab === 'dev' && ui.devTab === 'overview' ? 'dev:overview' :
     ui.tab === 'dev' ? 'dev:' + (ui.devTab || 'overview') :
     ui.tab === 'live' ? 'live:' + (ui.liveTab || 'overview') :
@@ -77,12 +80,18 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
   const selected = state.ui?.tab;
   const groups = DEPARTMENT_MENUS.map(group => {
     const [, action, id] = group.items[0];
-    const isActive = activeEntry(id, destination);
-    return '<button type="button" class="rnd-nav-item department-nav-group department-metrics-link' +
+    const isActive = destination===id || destination.startsWith(id+':');
+    const virtual=['market-research','social-community'].includes(group.id);
+    return '<button type="button" class="rnd-nav-item department-nav-group ' +
+      (virtual ? 'department-tool-link' : 'department-metrics-link') +
       (isActive ? ' is-active' : '') + '" onclick="' + action + '"' +
       (isActive ? ' aria-current="page"' : '') +
-      '><span>' + group.icon + ' ' + group.label + '</span>' +
-      '<small class="mu">Metrics</small></button>';
+      '><span>' + group.icon + ' ' + escapeAttribute(group.label) + '</span>' +
+      '<small class="mu">' + (virtual ? 'Views' : group.id==='hr' || group.id==='finance' ||
+        group.id==='development' ? 'Overview & tools' : 'Overview') + '</small>' +
+      (group.id==='social-community' && watchAttention ?
+        '<span class="pending-design-mark" aria-label="Social action required">!</span>' : '') +
+      '</button>';
   }).join('');
   const tool = TOOL_LABELS[selected] && !(selected === 'dev' && state.ph !== 3) ?
     '<button type="button" class="bt company-tool-tab on" onclick="selectTab(\'' +
@@ -96,9 +105,9 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
     projectTab(state, { devAlert, liveAlert, ceoAlert, devTitle, liveTitle }) +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (selected === 'department' ? ' on' : '') +
-    '" aria-label="Departments, view performance metrics">🏢 Departments' +
+    '" aria-label="Departments and tools">🏢 Departments' +
     '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
-    '<div class="rnd-nav-list department-nav-list" role="group" aria-label="Department metrics">' +
+    '<div class="rnd-nav-list department-nav-list" role="group" aria-label="Department workspaces">' +
     groups + '</div></details>' +
     tool +
     '<button type="button" class="bt' + (selected === 'settings' ? ' on' : '') +

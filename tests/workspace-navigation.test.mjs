@@ -113,13 +113,17 @@ test('grouped Development and Live navigation menus are mutually exclusive', t =
 });
 
 test('old saved navigation destinations migrate into the new workspace', () => {
-  for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'social', 'overview']]) {
+  for (const [old, tab, subtab] of [['ros', 'dev', 'roster'], ['data', 'settings', 'overview'], ['feed', 'department', 'overview']]) {
     const state = { ui: { tab: old } }, target = { tab: 'dev' };
     const ui = normalizeNavigation(state, target);
     assert.equal(ui.tab, tab);
     assert.equal(target.tab, tab);
     assert.equal(ui.devTab, subtab);
     assert.equal(ui.socialTab, 'media');
+    if (old==='feed') {
+      assert.equal(ui.departmentId,'social-community');
+      assert.equal(ui.departmentTab,'media');
+    }
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
     { tab: 'dev', departmentId: 'development', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
@@ -130,7 +134,9 @@ test('old saved navigation destinations migrate into the new workspace', () => {
 test('loading another save restores its destination and direct old routes still work', () => {
   const target = { tab: 'dev' }, state = { ui: { tab: 'social', devTab: 'story', socialTab: 'history' } };
   normalizeNavigation(state, target);
-  assert.equal(target.tab, 'social');
+  assert.equal(target.tab, 'department');
+  assert.equal(state.ui.departmentId,'social-community');
+  assert.equal(state.ui.departmentTab,'reviews');
   target.tab = 'ros';
   normalizeNavigation(state, target);
   assert.equal(target.tab, 'dev');
