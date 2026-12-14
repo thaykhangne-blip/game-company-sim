@@ -10,6 +10,7 @@ import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
 import { createRosterJob } from './roster-production.js';
+import { generateRosterField } from './roster-random.js';
 import { saveReleasePlan } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { beginEndgameRotation, endgameForPlan } from './live-endgame.js';
@@ -89,6 +90,43 @@ function updateJob(state,plan,type,entry,remainingBudget) {
   recordFinance(state,-quote.cost,'expense','Content development','CEO-authorized manager commission for '+plan.name);
   return {key:'u:'+id,cost:quote.cost};
 }
+// Reuse the player's roster language and name pools. A local deterministic
+// generator keeps preview/rollback attempts from advancing the game RNG.
+function managerRosterRandom(state,plan,type,id) {
+  let seed=2166136261;
+  for (const character of String(state?.rs||0)+':'+plan.id+':'+type+':'+id)
+    seed=Math.imul(seed^character.charCodeAt(0),16777619)>>>0;
+  return () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+}
+function managerRosterIdentity(state,plan,type,id,profile) {
+  const random=managerRosterRandom(state,plan,type,id);
+  const name=generateRosterField(state,type,'name',{},random);
+  if(!name)return null;
+  const style=generateRosterField(state,type,'style',{},random)||STYLES[0];
+  const lore=generateRosterField(state,type,'lore',{
+    name,style,role:profile.role,weaponType:profile.type,element:profile.element
+  },random);
+  return {name,style,lore:lore||'Commissioned for '+plan.name};
+}
+function renameLegacyManagerRoster(state,plan) {
+  let renamed=0;
+  for(const item of state.items||[]) {
+    if(item.commissionPlanId!==plan.id || !['5c','5w'].includes(item.t) ||
+      !/^Update [1-9]\\d* [·-] (Character|Weapon) [1-9]\\d*$/.test(item.n||'')) continue;
+    const identity=managerRosterIdentity(state,plan,item.t,item.id,item);
+    if(!identity)continue;
+    const oldName=item.n;
+    item.n=identity.name;
+    if(typeof item.lore==='string' &&
+       item.lore.startsWith('Manager-commissioned for '))
+      item.lore=identity.lore.slice(0,300);
+    const job=state.jobs?.['r:'+item.id];
+    if(job && job.lb===oldName)job.lb=item.n;
+    renamed++;
+  }
+  return renamed;
+}
+
 function rosterJob(state,plan,kind,remainingBudget) {
   if (!canDevelopLive(state,kind)) return null;
   const framework=state.framework;
@@ -98,16 +136,16 @@ function rosterJob(state,plan,kind,remainingBudget) {
     type:framework?.types?.[0],element:framework?.elements?.[0]
   };
   if (!choices.role || !choices.type || (!weapon&&!choices.element)) return null;
-  const number=(state.items||[]).filter(item=>item.commissionPlanId===plan.id &&
-    item.t?.endsWith(weapon?'w':'c')).length+1;
-  const label=('Update '+plan.id+' · '+(weapon?'Weapon ':'Character ')+number).slice(0,40);
   const t=weapon?'5w':'5c',raw=RO[t];
   const quote=researchProductionQuote(state,kind,developmentCost(state,raw[2]),raw[3]);
   if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
-  const id=state.iid=Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
-  const item={id,t,r:raw[1],e:weapon?'⚔️':'✨',n:label,pw:0,done:0,
+  const id=Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
+  const identity=managerRosterIdentity(state,plan,t,id,choices);
+  if(!identity)return null;
+  state.iid=id;
+  const item={id,t,r:raw[1],e:weapon?'⚔️':'✨',n:identity.name,pw:0,done:0,
     element:weapon?undefined:choices.element,role:choices.role,type:choices.type,
-    style:STYLES[0],lore:'Manager-commissioned for '+plan.name,
+    style:identity.style,lore:identity.lore.slice(0,300),
     cost:quote.cost,need:quote.need,appeal:0,features:[],complexity:0,
     researchSnapshot:clone(quote),productionCost:quote.cost,commissionPlanId:plan.id,
     ...(weapon?{weaponTier:'limited'}:{characterOrigin:'original',bannerTier:'limited'})};
@@ -340,9 +378,13 @@ function reconcileApprovedManagerScope(state) {
   const plan=state?.ph===3 ? (state.releasePlans||[]).find(item=>
     item.status==='draft' && item.executive?.status==='approved') : null;
   if(!plan)return {ok:true,unchanged:true};
+  // Older approved saves have unnamed "Update X · Character 1" placeholders.
+  // Rename only these manager-created items, never player-named roster members.
+  const renamed=renameLegacyManagerRoster(state,plan);
   if(plan.delegatedScope?.lastAttempt===scopeSignature(state,plan))
-    return {ok:true,unchanged:true,plan};
-  return commissionApprovedScope(state,plan);
+    return {ok:true,unchanged:renamed===0,renamed,plan};
+  const result=commissionApprovedScope(state,plan);
+  return {...result,renamed};
 }
 function commissionApprovedScope(state,plan){
   if(!plan || state.ph!==3 || plan.status!=='draft' ||
