@@ -42,6 +42,9 @@ function migrateEmployeeWellbeing(state) {
     if (!existing.has(key)) delete hr.employees[key];
   for (const employee of state.staff.employees || [])
     if (!Object.hasOwn(hr.employees, employee.id)) hr.employees[employee.id] = profileDefaults(weekOf(state));
+  for (const item of hr.cases || []) if (item.status === 'open' && !existing.has(String(item.employeeId))) {
+    item.status = 'resolved'; item.resolvedWeek = weekOf(state); item.action = 'employee-left';
+  }
   return state;
 }
 function validLeave(leave, week) {
@@ -190,8 +193,8 @@ function grantEmployeeBonus(state, employeeId, amount) {
   return { ok: true, employee, cost: amount };
 }
 function addCase(hr, employee, type, week) {
-  if (hr.cases.some(item => item.status === 'open' &&
-    item.employeeId === employee.id && item.type === type)) return;
+  if (hr.cases.some(item => item.employeeId === employee.id && item.type === type &&
+    (item.status === 'open' || week - (item.resolvedWeek || item.week) < 4))) return;
   if (!Number.isSafeInteger(hr.nextCaseId + 1)) return;
   hr.cases.push({ id: hr.nextCaseId++, employeeId: employee.id, type, week, status: 'open' });
   if (hr.cases.length > MAX_CASES) {
