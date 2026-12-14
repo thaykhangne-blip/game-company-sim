@@ -1,5 +1,6 @@
 import { runtime } from './state.js';
 import { DEPARTMENTS } from './organization-model.js';
+import { reconcileApprovedManagerScope } from './manager-release-commission.js';
 
 const TOP_TABS = ['ceo', 'department', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
@@ -174,6 +175,14 @@ function selectTab(key) {
   if (destination.devTab) ui.devTab = destination.devTab;
   if (destination.liveTab) ui.liveTab = destination.liveTab;
   runtime.tab = ui.tab;
+  // Reconcile older, already-approved plans on real navigation, not during
+  // render or save-file loading. The manager handoff is idempotent and keeps
+  // every job in the canonical production/release package models.
+  if(ui.tab==='live' && runtime.S?.ph===3){
+    const handoff=reconcileApprovedManagerScope(runtime.S);
+    if(!handoff.ok) ui.executiveError=handoff.error||
+      'Manager production could not be assigned. Review your approved plan.';
+  }
   if (runtime.S) observedNavigation.set(runtime, { state: runtime.S, tab: runtime.tab });
   renderNavigation();
 }
