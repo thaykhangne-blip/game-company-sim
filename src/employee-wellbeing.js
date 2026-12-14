@@ -1,5 +1,7 @@
 import { DEPARTMENTS, departmentForRole } from './organization-model.js';
 import { recordFinance } from './finance-model.js';
+import { CAREER_LEVELS, BENEFIT_PLANS, currentBenefitPlan, careerAllowance,
+  employeeProgress, promoteEmployee, coachEmployee, retentionOffer, setBenefitPlan } from './hr-careers.js';
 
 const WORK_MODES = Object.freeze({
   balanced: { label: 'Balanced', factor: 1, payrollFactor: 1, fatigue: -2, happiness: 0 },
@@ -12,6 +14,7 @@ const LEAVE_TYPES = Object.freeze({
   sick: { label: 'Sick leave', paid: true, usesBalance: false },
   recovery: { label: 'Burnout recovery', paid: true, usesBalance: false },
   personal: { label: 'Personal leave', paid: true, usesBalance: true },
+  family: { label: 'Family leave', paid: true, usesBalance: false },
   unpaid: { label: 'Unpaid leave', paid: false, usesBalance: false }
 });
 const MAX_CASES = 40, MAX_LEAVE_HISTORY = 30;
@@ -24,11 +27,15 @@ const departmentId = (state, employee) =>
   state?.organization?.assignments?.[employee.id] || departmentForRole(employee.role);
 const profileDefaults = week => ({
   happiness: 70, fatigue: 10, loyalty: 65, leaveBalance: 4, leave: null,
-  leaveYear: Math.floor((week - 1) / 48), lastBonusWeek: null, workStreak: 0
+  leaveYear: Math.floor((week - 1) / 48), lastBonusWeek: null, workStreak: 0,
+  careerLevel: 0, careerStartedWeek: week, lastPromotionWeek: null,
+  lastCoachingWeek: null, lastRetentionWeek: null, onboardingUntilWeek: null,
+  riskWeeks: 0, noticeUntilWeek: null
 });
 function initialEmployeeWellbeing(state) {
   const week = weekOf(state);
-  return { version: 1, lastWeek: week, workModes: Object.fromEntries(DEPARTMENTS.map(dept => [dept.id, 'balanced'])),
+  return { version: 1, lastWeek: week, benefitPlan: 'basic', benefitChangedWeek: null,
+    workModes: Object.fromEntries(DEPARTMENTS.map(dept => [dept.id, 'balanced'])),
     employees: Object.fromEntries((state?.staff?.employees || []).map(e => [e.id, profileDefaults(week)])),
     cases: [], nextCaseId: 1, leaveHistory: [] };
 }
@@ -37,11 +44,19 @@ function migrateEmployeeWellbeing(state) {
   if (state.employeeWellbeing === undefined) state.employeeWellbeing = initialEmployeeWellbeing(state);
   const hr = state.employeeWellbeing;
   if (!object(hr) || hr.version !== 1 || !object(hr.employees)) return state;
+  if (hr.benefitPlan === undefined) hr.benefitPlan = 'basic';
+  if (hr.benefitChangedWeek === undefined) hr.benefitChangedWeek = null;
   const existing = new Set((state.staff.employees || []).map(e => String(e.id)));
   for (const key of Object.keys(hr.employees))
     if (!existing.has(key)) delete hr.employees[key];
-  for (const employee of state.staff.employees || [])
+  for (const employee of state.staff.employees || []) {
     if (!Object.hasOwn(hr.employees, employee.id)) hr.employees[employee.id] = profileDefaults(weekOf(state));
+    const profile = hr.employees[employee.id];
+    if (!object(profile)) continue;
+    const defaults = profileDefaults(weekOf(state));
+    for (const [key, value] of Object.entries(defaults))
+      if (profile[key] === undefined) profile[key] = value;
+  }
   for (const item of hr.cases || []) if (item.status === 'open' && !existing.has(String(item.employeeId))) {
     item.status = 'resolved'; item.resolvedWeek = weekOf(state); item.action = 'employee-left';
   }
@@ -64,7 +79,10 @@ function validEmployeeWellbeing(state) {
       !DEPARTMENTS.every(dept => Object.hasOwn(WORK_MODES, hr.workModes[dept.id])) ||
       !Array.isArray(hr.cases) || hr.cases.length > MAX_CASES ||
       !positive(hr.nextCaseId) || !Array.isArray(hr.leaveHistory) ||
-      hr.leaveHistory.length > MAX_LEAVE_HISTORY) return false;
+      hr.leaveHistory.length > MAX_LEAVE_HISTORY ||
+      (hr.benefitPlan !== undefined && !Object.hasOwn(BENEFIT_PLANS, hr.benefitPlan)) ||
+      (hr.benefitChangedWeek !== undefined && hr.benefitChangedWeek !== null &&
+        (!positive(hr.benefitChangedWeek) || hr.benefitChangedWeek > week))) return false;
   const staff = state.staff?.employees || [];
   if (Object.keys(hr.employees).length !== staff.length) return false;
   for (const employee of staff) {
@@ -75,14 +93,21 @@ function validEmployeeWellbeing(state) {
       !int(p.leaveYear) || p.leaveYear > Math.floor((week - 1) / 48) ||
       !int(p.workStreak) || p.workStreak > 1000 ||
       !(p.lastBonusWeek === null || positive(p.lastBonusWeek) && p.lastBonusWeek <= week) ||
-      !validLeave(p.leave, week)) return false;
+      !validLeave(p.leave, week) ||
+      (p.careerLevel !== undefined && (!int(p.careerLevel) || p.careerLevel >= CAREER_LEVELS.length)) ||
+      (p.careerStartedWeek !== undefined && (!positive(p.careerStartedWeek) || p.careerStartedWeek > week)) ||
+      (p.riskWeeks !== undefined && (!int(p.riskWeeks) || p.riskWeeks > 1000)) ||
+      !['lastPromotionWeek', 'lastCoachingWeek', 'lastRetentionWeek'].every(key =>
+        p[key] === undefined || p[key] === null || positive(p[key]) && p[key] <= week) ||
+      !['onboardingUntilWeek', 'noticeUntilWeek'].every(key =>
+        p[key] === undefined || p[key] === null || positive(p[key]) && p[key] <= week + 4)) return false;
   }
   if (!Object.keys(hr.employees).every(id => /^[1-9]\d*$/.test(id) &&
     staff.some(employee => employee.id === Number(id)))) return false;
   const ids = new Set();
   for (const item of hr.cases) {
     if (!object(item) || !positive(item.id) || item.id >= hr.nextCaseId || ids.has(item.id) ||
-      !positive(item.employeeId) || !['burnout','morale'].includes(item.type) ||
+      !positive(item.employeeId) || !['burnout','morale','retention','resignation','career'].includes(item.type) ||
       !['open','resolved'].includes(item.status) || !positive(item.week) || item.week > week ||
       (item.status === 'resolved' && (!positive(item.resolvedWeek) ||
         item.resolvedWeek < item.week || item.resolvedWeek > week))) return false;
@@ -110,7 +135,8 @@ function effectiveMultiplier(state, employee, week = weekOf(state)) {
   const p = currentProfile(state, employee), mode = workModeFor(state, employee);
   const wellbeing = clamp(1 + .0015 * (p.happiness - 70) -
     .004 * Math.max(0, p.fatigue - 25), .55, 1.08);
-  return Math.round(wellbeing * mode.factor * 1e6) / 1e6;
+  const notice = p.noticeUntilWeek !== null && p.noticeUntilWeek !== undefined ? .85 : 1;
+  return Math.round(wellbeing * mode.factor * notice * 1e6) / 1e6;
 }
 function activeWorkRoles(state) {
   const roles = new Set();
@@ -193,8 +219,8 @@ function grantEmployeeBonus(state, employeeId, amount) {
   return { ok: true, employee, cost: amount };
 }
 function addCase(hr, employee, type, week) {
-  if (hr.cases.some(item => item.employeeId === employee.id && item.type === type &&
-    (item.status === 'open' || week - (item.resolvedWeek || item.week) < 4))) return;
+  if (hr.cases.some(item => item.employeeId === employee.id &&
+    (item.status === 'open' || item.type === type && week - (item.resolvedWeek || item.week) < 6))) return;
   if (!Number.isSafeInteger(hr.nextCaseId + 1)) return;
   hr.cases.push({ id: hr.nextCaseId++, employeeId: employee.id, type, week, status: 'open' });
   if (hr.cases.length > MAX_CASES) {
@@ -209,45 +235,69 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
     return { ok: false, error: 'Cannot advance invalid HR state.' };
   const hr = state.employeeWellbeing;
   if (week <= hr.lastWeek) return { ok: true, changed: false, casesAdded: 0 };
-  const previousCount = hr.cases.length;
+  const previousCount = hr.cases.length, departures = new Set();
+  const benefits = currentBenefitPlan(state);
   for (let current = hr.lastWeek + 1; current <= week; current++) {
     for (const employee of state.staff.employees) {
       const p = hr.employees[employee.id];
       const year = Math.floor((current - 1) / 48);
       if (year > p.leaveYear) {
-        p.leaveBalance = Math.min(6, p.leaveBalance + (year - p.leaveYear) * 4);
+        p.leaveBalance = Math.min(6, p.leaveBalance + (year - p.leaveYear) * benefits.annualLeave);
         p.leaveYear = year;
       }
       const leave = p.leave, away = leave && current >= leave.startWeek && current <= leave.endWeek;
       const mode = workModeFor(state, employee);
       const working = !away && busyRoles.has(employee.role);
       if (away) {
-        p.fatigue = clamp(p.fatigue - (leave.type === 'sick' ? 12 : 25));
-        p.happiness = clamp(p.happiness + (leave.type === 'unpaid' ? 0 : 4));
+        p.fatigue = clamp(p.fatigue - (leave.type === 'sick' ? 12 : 25) - benefits.weeklyRest);
+        p.happiness = clamp(p.happiness + (leave.type === 'unpaid' ? 0 : 4) + benefits.morale);
         p.workStreak = 0;
       } else if (working) {
-        p.fatigue = clamp(p.fatigue + mode.fatigue);
-        p.happiness = clamp(p.happiness + mode.happiness);
+        p.fatigue = clamp(p.fatigue + mode.fatigue - benefits.weeklyRest);
+        p.happiness = clamp(p.happiness + mode.happiness + benefits.morale);
         p.workStreak = ['overtime', 'crunch'].includes(hr.workModes[departmentId(state, employee)]) ?
           Math.min(1000, p.workStreak + 1) : 0;
         if (p.workStreak >= 3) p.happiness = clamp(p.happiness - 1);
       } else {
-        p.fatigue = clamp(p.fatigue - 6); p.happiness = clamp(p.happiness + 1); p.workStreak = 0;
+        p.fatigue = clamp(p.fatigue - 6 - benefits.weeklyRest);
+        p.happiness = clamp(p.happiness + 1 + benefits.morale); p.workStreak = 0;
       }
-      p.loyalty = clamp(p.loyalty + (p.happiness >= 80 && p.fatigue < 55 ? 1 :
+      p.loyalty = clamp(p.loyalty + benefits.loyalty + (p.happiness >= 80 && p.fatigue < 55 ? 1 :
         p.happiness <= 35 ? -1 : 0));
+      if (p.onboardingUntilWeek !== null && p.onboardingUntilWeek !== undefined &&
+        current < p.onboardingUntilWeek) {
+        p.happiness = clamp(p.happiness + 1);
+        p.loyalty = clamp(p.loyalty + 1);
+      }
       if (leave && current > leave.endWeek) {
         hr.leaveHistory.push({ employeeId: employee.id, type: leave.type,
           startWeek: leave.startWeek, endWeek: leave.endWeek });
         if (hr.leaveHistory.length > MAX_LEAVE_HISTORY) hr.leaveHistory.shift();
         p.leave = null;
       }
-      if (p.fatigue >= 82) addCase(hr, employee, 'burnout', current);
-      if (p.happiness <= 30) addCase(hr, employee, 'morale', current);
+      if (p.happiness <= 38 && p.loyalty <= 45 || p.happiness <= 24)
+        p.riskWeeks = Math.min(1000, (p.riskWeeks || 0) + 1);
+      else p.riskWeeks = Math.max(0, (p.riskWeeks || 0) - 2);
+      if (p.noticeUntilWeek !== null && p.noticeUntilWeek !== undefined) {
+        if (current >= p.noticeUntilWeek) departures.add(employee.id);
+        else addCase(hr, employee, 'resignation', current);
+      } else {
+        if (p.riskWeeks >= 12) {
+          p.noticeUntilWeek = current + 3;
+          addCase(hr, employee, 'resignation', current);
+        } else if (p.riskWeeks >= 4) addCase(hr, employee, 'retention', current);
+        if (p.fatigue >= 82) addCase(hr, employee, 'burnout', current);
+        if (p.happiness <= 30) addCase(hr, employee, 'morale', current);
+        if (!employee.legacy && employee.hiredWeek !== null &&
+          current - employee.hiredWeek >= 48 && employee.skill >= 3 &&
+          (p.careerLevel || 0) === 0 && p.happiness <= 60)
+          addCase(hr, employee, 'career', current);
+      }
     }
   }
   hr.lastWeek = week;
-  return { ok: true, changed: true, casesAdded: Math.max(0, hr.cases.length - previousCount) };
+  return { ok: true, changed: true, casesAdded: Math.max(0, hr.cases.length - previousCount),
+    departures: [...departures] };
 }
 function resolveEmployeeCase(state, caseId, action) {
   migrateEmployeeWellbeing(state);
@@ -266,7 +316,26 @@ function resolveEmployeeCase(state, caseId, action) {
     state.employeeWellbeing.workModes[departmentId(state, employee)] = 'recovery';
     profile.happiness = clamp(profile.happiness + 5);
     profile.fatigue = clamp(profile.fatigue - 5);
+  } else if (action === 'coaching') {
+    const result = coachEmployee(state, employee.id);
+    if (!result.ok) return result;
+  } else if (action === 'promotion') {
+    const result = promoteEmployee(state, employee.id);
+    if (!result.ok) return result;
+  } else if (action === 'retention') {
+    const result = retentionOffer(state, employee.id);
+    if (!result.ok) return result;
+  } else if (action === 'accept-departure') {
+    if (!['retention', 'resignation'].includes(item.type))
+      return { ok: false, error: 'Only a resignation concern can start notice.' };
+    profile.noticeUntilWeek = weekOf(state) + 3;
+    profile.riskWeeks = 0;
   } else return { ok: false, error: 'Choose a recognized HR intervention.' };
+  if (action !== 'accept-departure' && profile.noticeUntilWeek !== null &&
+      profile.happiness >= 45 && profile.loyalty >= 45) {
+    profile.noticeUntilWeek = null;
+    profile.riskWeeks = 0;
+  }
   item.status = 'resolved'; item.resolvedWeek = weekOf(state); item.action = action;
   return { ok: true, employee, type: item.type, action };
 }
@@ -276,3 +345,41 @@ export { WORK_MODES, LEAVE_TYPES, profileDefaults, initialEmployeeWellbeing,
   isOnLeave, availableFraction, effectiveMultiplier, activeWorkRoles, staffPayMultiplier,
   setDepartmentWorkMode, scheduleEmployeeLeave, cancelEmployeeLeave, grantEmployeeBonus,
   advanceEmployeeWellbeingWeek, resolveEmployeeCase };
+
+// Preview only. No staff changes, work charges or game-time progression.
+function leaveCoverageForecast(state, horizon = 4) {
+  const weeks = Math.max(1, Math.min(8, Number.isInteger(horizon) ? horizon : 4));
+  const start = weekOf(state), employees = state?.staff?.employees || [];
+  return Array.from({ length: weeks }, (_, index) => {
+    const week = start + index;
+    return { week, teams: DEPARTMENTS.map(department => {
+      const team = employees.filter(employee => departmentId(state, employee) === department.id);
+      const away = team.filter(employee => isOnLeave(state, employee, week));
+      return { departmentId: department.id, name: department.name, total: team.length,
+        available: team.length - away.length, absent: away.map(employee => employee.name) };
+    }) };
+  });
+}
+function promoteEmployeeCareer(state, id) {
+  migrateEmployeeWellbeing(state);
+  if (!validEmployeeWellbeing(state)) return { ok: false, error: 'Invalid HR records.' };
+  return promoteEmployee(state, id);
+}
+function coachEmployeeCareer(state, id) {
+  migrateEmployeeWellbeing(state);
+  if (!validEmployeeWellbeing(state)) return { ok: false, error: 'Invalid HR records.' };
+  return coachEmployee(state, id);
+}
+function offerEmployeeRetention(state, id) {
+  migrateEmployeeWellbeing(state);
+  if (!validEmployeeWellbeing(state)) return { ok: false, error: 'Invalid HR records.' };
+  return retentionOffer(state, id);
+}
+function setStudioBenefits(state, name) {
+  migrateEmployeeWellbeing(state);
+  if (!validEmployeeWellbeing(state)) return { ok: false, error: 'Invalid HR records.' };
+  return setBenefitPlan(state, name);
+}
+export { leaveCoverageForecast, promoteEmployeeCareer, coachEmployeeCareer,
+  offerEmployeeRetention, setStudioBenefits, employeeProgress, careerAllowance,
+  currentBenefitPlan, BENEFIT_PLANS, CAREER_LEVELS };
