@@ -2,6 +2,8 @@ import { developmentCost, developmentYear } from './development-costs.js';
 import { developmentCommand } from './studio-command-ui.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
+import { departmentDashboard } from './department-dashboard.js';
+import { executiveWorkspace } from './executive-directives-ui.js';
 import { initializeNewExecutivePlanning, needsExecutiveApproval } from './executive-planning.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
@@ -189,6 +191,7 @@ function pauseActionNotice() {
     'bugfix':["selectLiveTab('bugfix')", 'Open Bug Fixing'],
     'roster':["selectLiveTab('roster')", 'Open Roster'],
     'releases':["selectLiveTab('releases')", 'Open Release Planner'],
+    'brief':["selectLiveTab('brief')", 'Review CEO brief'],
     'qa':["selectLiveTab('releases')", 'Open Release Planner'],
     'settings':["selectTab('settings')", 'Open Settings'],
     'ceo':["selectTab('ceo')", 'Open CEO Office'],
@@ -513,6 +516,7 @@ function overviewTasks({ embedded = false } = {}) {
 // Each group contains only its own pre-launch destinations.
 const DEVELOPMENT_NAV_GROUPS = [
   ['Overview', ['overview']],
+  ['CEO Brief', ['brief']],
   ['Production', ['gameplay', 'story', 'art', 'audio', 'tech', 'economy']],
   ['Content', ['roster', 'events', 'banners']],
   ['Engagement', ['comm', 'marketing']],
@@ -826,6 +830,7 @@ function developmentScreen() {
   const { devTab } = normalizeNavigation();
   let content;
   if (devTab === 'overview') content = developmentOverview();
+  else if (devTab === 'brief') content = executiveWorkspace(runtime.S);
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'events') content = runtime.S.ph === 0 ?
     '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
@@ -842,6 +847,7 @@ function developmentScreen() {
 }
 const V={
 ceo:ceoOfficeScreen,
+department:departmentDashboard,
 dev:developmentScreen,
 live:liveScreen,
 research:researchScreen,

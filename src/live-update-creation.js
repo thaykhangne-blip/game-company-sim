@@ -160,7 +160,7 @@ function submitNewLiveUpdate(session = creationSession) {
   // The persistent action-required banner already explains the package handoff.
   // Avoid another copy of that instruction inside Release Planner.
   runtime.S.ui.releasePlanMessage = '';
-  selectLiveTab('releases');
+  selectLiveTab('brief');
   R(); hud();
   return true;
 }

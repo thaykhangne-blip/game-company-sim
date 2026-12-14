@@ -42,9 +42,9 @@ function pendingDecision(state) {
   if (hrCases.length) return { kind: 'hr-case', area: 'training', count: hrCases.length,
     message: hrCases.length + ' employee wellbeing case(s) need an HR decision before time can resume.' };
   const executivePlan = needsExecutiveApproval(state);
-  if (executivePlan) return { kind: 'executive-approval', area: 'ceo', planId: executivePlan.id,
+  if (executivePlan) return { kind: 'executive-approval', area: 'brief', planId: executivePlan.id,
     message: 'Review the production brief for ' + executivePlan.name +
-      ' in CEO Office before authorizing production or amendments.' };
+      ' in its active project tab before authorizing production or amendments.' };
   if (state.ph === 3) {
     const streamPlan = (state.releasePlans || []).find(plan=>watchPlanningNeeded(state,plan));
     if (streamPlan) return {kind:'watch-livestream',area:'watch',planId:streamPlan.id,

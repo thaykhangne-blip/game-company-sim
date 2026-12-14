@@ -23,18 +23,20 @@ import { livePromotionsScreen } from './live-promotions-ui.js';
 import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
+import { executiveWorkspace } from './executive-directives-ui.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
+const LIVE_TABS = [['overview', 'Overview'], ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 
 // Match Development's group labels and order while keeping Live-specific tabs.
 const LIVE_NAV_GROUPS = [
   ['Overview', ['overview']],
+  ['CEO Brief', ['brief']],
   ['Release Planner', ['releases']],
   ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
   ['Content', ['roster', 'cosmetics']],
@@ -595,7 +597,8 @@ function liveScreen() {
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
     '<p>Launch your game to unlock Live Operations.</p>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
-  const body = selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
+  const body = selected === 'brief' ? executiveWorkspace(state) :
+    selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
     selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :

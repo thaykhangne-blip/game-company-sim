@@ -178,7 +178,7 @@ function planCard(plan) {
       '<span class="' + (needsApproval ? 'bad' : 'ok') + '">' +
       (needsApproval ? 'CEO decision required' : 'Approved') + '</span></div>' +
       '<button type="button" class="bt ' + (needsApproval ? 'on' : '') + '" ' +
-      'onclick="selectTab(\'ceo\')">' +
+      'onclick="selectLiveTab(\'brief\')">' +
       (needsApproval ? 'Review & approve plan' : 'Review approved directives') +
       '</button>' +
       (needsApproval ? '<p class="mu">Complete the CEO production brief before commissioning. ' +
