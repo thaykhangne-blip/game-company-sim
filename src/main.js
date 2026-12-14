@@ -44,8 +44,8 @@ import { watchNavigate, toggleWatchSidebar, toggleWatchGroup, setWatchFilter, se
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { setHRWorkMode, scheduleHRLeaveFromForm, cancelHRLeave, giveHRBonus, resolveHRCase } from './hr-wellbeing-ui.js';
 import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from './hr-career-ui.js';
-import { promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
-import { saveDepartmentPolicy, requestDepartmentRoutine, reviewDepartmentAction } from './department-automation-ui.js';
+import { selectManagerDepartment, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
+import { saveDepartmentPolicy, reviewDepartmentAction } from './department-automation-ui.js';
 import { saveCEODirectives, requestCEORevision, approveCEOReport,
   openLaunchExecutiveReview, respondManagerAdvice, applyManagerAlternative } from './executive-directives-ui.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -78,8 +78,8 @@ Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startSta
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility,
   setHRWorkMode,scheduleHRLeaveFromForm,cancelHRLeave,giveHRBonus,resolveHRCase,
   promoteHRStaff,mentorHRStaff,offerHRRetention,applyHRBenefits,
-  promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
-  saveDepartmentPolicy,requestDepartmentRoutine,reviewDepartmentAction,
+  selectManagerDepartment,promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
+  saveDepartmentPolicy,reviewDepartmentAction,
   respondManagerAdvice,applyManagerAlternative,
   saveCEODirectives,requestCEORevision,approveCEOReport,openLaunchExecutiveReview});
 function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }

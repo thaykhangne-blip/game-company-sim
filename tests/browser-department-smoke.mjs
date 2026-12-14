@@ -204,8 +204,9 @@ try {
       assert.ok(card.withinCard,card.name+' dropdown overflows its card at '+viewport+'px');
     }
   }
-  // Managers combine appointment and delegation, with a separate row for
-  // every permission and no spending-limit controls.
+  // Managers are listed in a table, with one department editor and
+  // one accessible row per selected permission. The obsolete manual
+  // request controls must not be present.
   const hiredManager = await evaluate("(async () => {" +
     " const {refreshCandidates}=await import('./src/studio-staff.js');" +
     " const {hireManagerCandidate}=await import('./src/department-managers.js');" +
@@ -219,9 +220,11 @@ try {
       {width,height:900,deviceScaleFactor:1,mobile:width===390},sessionId);
     await evaluate('window.selectTrainingTab("managers")');
     const layout = await evaluate('(() => {' +
-      'const cards=[...document.querySelectorAll("[data-manager-department]")];' +
-      'const hr=document.querySelector("[data-manager-department=hr]");' +
-      'const rows=[...hr.querySelectorAll(".manager-permission-row")];' +
+      'const table=document.querySelector("[data-manager-table]");' +
+      'const entries=[...table.querySelectorAll("tbody [data-manager-department]")];' +
+      'const editor=document.querySelector("[data-manager-editor=hr]");' +
+      'const rows=[...editor.querySelectorAll(".manager-permission-row")];' +
+      'const scroller=document.querySelector(".manager-table-scroll");' +
       'const boxes=rows.map(row=>{' +
       ' const bounds=row.getBoundingClientRect();' +
       ' const copy=row.querySelector(".manager-permission-copy").getBoundingClientRect();' +
@@ -229,22 +232,37 @@ try {
       ' return {top:bounds.top,bottom:bounds.bottom,copyRight:copy.right,' +
       ' checkboxLeft:checkbox.left,checkboxRight:checkbox.right,right:bounds.right};' +
       '});' +
-      'return {cards:cards.length,permissions:rows.length,boxes,' +
+      'return {entries:entries.length,editorCount:document.querySelectorAll("[data-manager-editor]").length,' +
+      ' hrSelected:!!table.querySelector("[data-manager-department=hr].is-selected"),' +
+      ' permissions:rows.length,boxes,tableScroll:scroller.scrollWidth>scroller.clientWidth,' +
+      ' pageOverflow:document.documentElement.scrollWidth>innerWidth+2,' +
+      ' hasRequestForm:!!document.querySelector("[data-management-actions],#manager-action-employee"),' +
       ' hasLimits:!!document.querySelector("[id^=auto-week-],[id^=auto-action-]"),' +
-      ' hasSave:!!hr.querySelector("[onclick*=saveDepartmentPolicy]")};' +
+      ' hasSave:!!editor.querySelector("[onclick*=saveDepartmentPolicy]")};' +
       '})()');
-    assert.equal(layout.cards,6,'manager departments are not duplicated');
-    assert.equal(layout.permissions,6,'every HR permission occupies a separate row');
-    assert.equal(layout.hasLimits,false,'spending thresholds are not rendered');
+    assert.equal(layout.entries,6,'one table row for each department');
+    assert.equal(layout.editorCount,1,'only the selected manager editor is visible');
+    assert.equal(layout.hrSelected,true,'the appointed manager is selected');
+    assert.equal(layout.permissions,6,'each HR permission has its own row');
+    assert.equal(layout.hasRequestForm,false,'manual manager request UI was removed');
+    assert.equal(layout.hasLimits,false,'spending limits are not rendered');
     assert.equal(layout.hasSave,true);
+    assert.equal(layout.pageOverflow,false,'manager table must not cause page overflow');
+    if(width===390) assert.equal(layout.tableScroll,true,
+      'the table scrolls inside its own container on narrow screens');
     for (const [i,box] of layout.boxes.entries()) {
       assert.ok(box.checkboxLeft >= box.copyRight+6,
-        'permission text overlaps checkbox at '+width+'px');
+        'permission label overlaps checkbox at '+width+'px');
       assert.ok(box.checkboxRight <= box.right+1,
         'checkbox overflows its permission row at '+width+'px');
-      if (i) assert.ok(box.top>=layout.boxes[i-1].bottom-1,
+      if(i) assert.ok(box.top>=layout.boxes[i-1].bottom-1,
         'permission rows overlap vertically at '+width+'px');
     }
+    await evaluate('window.selectManagerDepartment("development")');
+    assert.equal(await evaluate('!!document.querySelector("[data-manager-editor=development] #manager-promote-development")'),true,
+      'selecting a vacant department opens appointment controls');
+    await evaluate('window.selectManagerDepartment("hr")');
+    assert.equal(await evaluate('!!document.querySelector("[data-manager-editor=hr] [data-policy-department=hr]")'),true);
   }
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);

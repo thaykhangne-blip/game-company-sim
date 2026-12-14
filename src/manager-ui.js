@@ -4,77 +4,129 @@ import { R, hud } from './ui.js';
 import { departmentRoster } from './organization-model.js';
 import { managerCandidateQuote, appointManager, hireManagerCandidate,
   removeManager, trainManager, managementCoverage } from './department-managers.js';
+import { policyFor, DEPARTMENT_PERMISSIONS } from './department-automation.js';
 import { staffPayroll } from './studio-staff.js';
 import { managerPolicyControls, managerApprovalQueue,
-  managerAutomationExtras } from './department-automation-ui.js';
+  managerActivityHistory } from './department-automation-ui.js';
 
 const dollar = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+const modeNames = {manual:'Manual',assisted:'Assisted',
+  supervised:'Supervised',autonomous:'Autonomous'};
+function managerAppointment(state, dept, employees, candidates) {
+  const eligible=employees.filter(employee =>
+    managerCandidateQuote(state,dept.id,employee.id).ok);
+  return '<div class="manager-appointment">' +
+    '<p class="mu">Appoint a department head to enable delegated decisions.</p>' +
+    '<div class="manager-appointment-row">' +
+    '<label class="config-field" for="manager-promote-' + dept.id + '">' +
+    '<span>Promote an employee</span><select id="manager-promote-' + dept.id + '">' +
+    (eligible.length ? eligible.map(employee =>
+      '<option value="' + employee.id + '">' + esc(employee.name) +
+      ' · Skill ' + employee.skill + '</option>').join('') :
+      '<option value="">No eligible assigned staff</option>') +
+    '</select></label><button type="button" class="bt on" onclick="promoteDepartmentHead(\'' +
+    dept.id + '\')"' + (eligible.length ? '' : ' disabled') + '>Promote</button></div>' +
+    '<div class="manager-appointment-row">' +
+    '<label class="config-field" for="manager-hire-' + dept.id + '">' +
+    '<span>Hire a candidate</span><select id="manager-hire-' + dept.id + '">' +
+    (candidates.length ? candidates.map(candidate =>
+      '<option value="' + candidate.id + '">' + esc(candidate.name) +
+      ' · ' + esc(candidate.role) + ' · ' + dollar(candidate.fee) + '</option>').join('') :
+      '<option value="">No applicants available</option>') +
+    '</select></label><button type="button" class="bt" onclick="hireDepartmentHead(\'' +
+    dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>Hire</button></div>' +
+    '</div>';
+}
+function managerDetails(state, dept, employees, candidates) {
+  const head=employees.find(employee=>employee.id===dept.managerId);
+  const coverage=managementCoverage(state,dept.id);
+  const p=dept.managerProfile;
+  return '<section class="c workspace-panel manager-editor" id="manager-editor" ' +
+    'data-manager-editor="' + dept.id + '">' +
+    '<div class="workspace-header"><div><h3>' + esc(dept.name) + '</h3>' +
+    '<p class="mu">' + (head ? 'Department head: ' + esc(head.name) :
+      'CEO-managed until a department head is appointed.') + '</p></div>' +
+    '<span class="research-status">' + (head ? (coverage.available ?
+      'Manager available' : 'Manager unavailable') : 'No manager') + '</span></div>' +
+    (head ?
+      '<div class="manager-head-details"><strong>' + esc(head.name) + '</strong>' +
+      '<span class="mu">' + esc(head.role) + ' · Skill ' + head.skill + '/5</span></div>' +
+      (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) +
+        ' — the CEO handles decisions until the manager returns.</p>') +
+      '<details class="manager-career-details" data-detail-key="manager-career-' +
+        dept.id + '"><summary>Manager development &amp; succession</summary>' +
+        '<p class="mu">Leadership ' + p.leadership + '/5 · Management ' +
+        p.management + '/5 · Expertise ' + p.expertise + '/5</p>' +
+        '<div class="workspace-actions">' +
+        ['leadership','management','expertise'].map(area =>
+          '<button type="button" class="bt" onclick="coachDepartmentHead(\'' +
+          dept.id + '\',\'' + area + '\')"' + (p[area] >= 5 ? ' disabled' : '') +
+          '>Train ' + esc(area) + '</button>').join('') +
+        '<button type="button" class="bt" onclick="dismissDepartmentHead(\'' +
+        dept.id + '\')">Return to specialist role</button></div></details>' +
+      managerPolicyControls(state,dept.id) :
+      managerAppointment(state,dept,employees,candidates)) +
+    '</section>';
+}
 function managerScreen() {
   const state=runtime.S, departments=departmentRoster(state);
   const employees=state.staff?.employees || [];
   const candidates=(state.staff?.candidates || []).filter(candidate => candidate.role !== 'advisor');
   const active=departments.filter(dept=>dept.managerId).length;
+  const selected=departments.find(dept=>dept.id===state.ui?.managerSelectedDepartment) ||
+    departments.find(dept=>dept.managerId) || departments[0];
   return '<section class="c workspace-panel" data-manager-workspace>' +
     '<div class="workspace-header"><div><h3>Managers</h3>' +
-    '<p class="mu">Assign a department head, choose their decision mode, then check the actions they can handle.</p></div>' +
+    '<p class="mu">Choose a department to appoint or manage its head and permissions.</p></div>' +
     '<span class="research-status">' + active + ' / ' + departments.length + ' appointed</span></div>' +
     (state.ui?.managerError ? '<p class="bad" role="alert">' + esc(state.ui.managerError) + '</p>' : '') +
     (state.ui?.managerMessage ? '<p class="ok" role="status">' + esc(state.ui.managerMessage) + '</p>' : '') +
     '<p class="mu">Weekly payroll ' + dollar(staffPayroll(state)) +
-    ' · Heads receive leadership pay and spend some work time managing. ' +
-    'Only the CEO can approve production plans and publish releases.</p></section>' +
+    ' · Managers receive leadership pay and spend some time on management.</p></section>' +
     managerApprovalQueue(state) +
     '<section class="c workspace-panel" data-management-policies>' +
-    '<div class="workspace-header"><h3>Departments &amp; permissions</h3></div>' +
-    '<div class="manager-department-grid">' + departments.map(dept => {
+    '<div class="workspace-header"><h3>Department managers</h3></div>' +
+    '<div class="staff-table-scroll manager-table-scroll" role="region" ' +
+    'aria-label="Department managers" tabindex="0">' +
+    '<table class="staff-table manager-table" data-manager-table>' +
+    '<thead><tr><th scope="col">Department</th><th scope="col">Manager</th>' +
+    '<th scope="col">Availability</th><th scope="col">Decision mode</th>' +
+    '<th scope="col">Permissions</th><th scope="col">Manage</th></tr></thead><tbody>' +
+    departments.map(dept => {
       const head=employees.find(employee=>employee.id===dept.managerId);
       const coverage=managementCoverage(state,dept.id);
-      const p=dept.managerProfile;
-      const eligible=head ? [] : employees.filter(employee =>
-        managerCandidateQuote(state,dept.id,employee.id).ok);
-      return '<article class="config-frame manager-department-card" data-manager-department="' + dept.id + '">' +
-        '<div class="workspace-header"><h4>' + esc(dept.name) + '</h4>' +
-        '<span class="research-status">' + (head ? coverage.available ?
-          'Manager available' : 'Manager unavailable' : 'CEO-managed') + '</span></div>' +
-        (head ?
-          '<p class="manager-head-name"><b>' + esc(head.name) + '</b> · ' +
-            esc(head.role) + ' · Skill ' + head.skill + '/5</p>' +
-          (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) +
-            ' — the CEO handles decisions until the manager returns.</p>') +
-          '<details class="manager-career-details" data-detail-key="manager-career-' + dept.id + '"><summary>Manager development &amp; succession</summary>' +
-            '<p class="mu">Leadership ' + p.leadership + '/5 · Management ' +
-            p.management + '/5 · Expertise ' + p.expertise + '/5</p>' +
-            '<div class="workspace-actions">' +
-            ['leadership','management','expertise'].map(area =>
-              '<button type="button" class="bt" onclick="coachDepartmentHead(\'' +
-              dept.id + '\',\'' + area + '\')"' + (p[area] >= 5 ? ' disabled' : '') +
-              '>Train ' + esc(area) + '</button>').join('') +
-            '<button type="button" class="bt" onclick="dismissDepartmentHead(\'' +
-            dept.id + '\')">Return to specialist role</button></div></details>' +
-          managerPolicyControls(state,dept.id) :
-          '<div class="manager-appointment"><p class="mu">' +
-            'No manager yet. The CEO handles this department until you appoint one.</p>' +
-            '<div class="manager-appointment-row">' +
-            '<label class="config-field" for="manager-promote-' + dept.id + '">' +
-            '<span>Promote an employee</span><select id="manager-promote-' + dept.id + '">' +
-            (eligible.length ? eligible.map(employee =>
-              '<option value="' + employee.id + '">' + esc(employee.name) +
-              ' · Skill ' + employee.skill + '</option>').join('') :
-              '<option value="">No eligible assigned staff</option>') +
-            '</select></label><button type="button" class="bt on" onclick="promoteDepartmentHead(\'' +
-            dept.id + '\')"' + (eligible.length ? '' : ' disabled') + '>Promote</button></div>' +
-            '<div class="manager-appointment-row">' +
-            '<label class="config-field" for="manager-hire-' + dept.id + '">' +
-            '<span>Hire a candidate</span><select id="manager-hire-' + dept.id + '">' +
-            (candidates.length ? candidates.map(candidate =>
-              '<option value="' + candidate.id + '">' + esc(candidate.name) +
-              ' · ' + esc(candidate.role) + ' · ' + dollar(candidate.fee) + '</option>').join('') :
-              '<option value="">No applicants available</option>') +
-            '</select></label><button type="button" class="bt" onclick="hireDepartmentHead(\'' +
-            dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>Hire</button></div>' +
-            '<p class="mu">After appointment you can set decision mode and permissions.</p></div>') +
-        '</article>';
-    }).join('') + '</div></section>' + managerAutomationExtras(state);
+      const policy=policyFor(state,dept.id);
+      const isSelected=dept.id===selected?.id;
+      const permissionCount=policy?.permissions?.length||0;
+      const permissionTotal=DEPARTMENT_PERMISSIONS[dept.id]?.length||0;
+      return '<tr class="manager-table-row' + (isSelected ? ' is-selected' : '') +
+        '" data-manager-department="' + dept.id + '">' +
+        '<th scope="row">' + esc(dept.name) + '</th>' +
+        '<td class="manager-table-head">' + (head ?
+          '<strong>' + esc(head.name) + '</strong><small>' + esc(head.role) +
+          ' · Skill ' + head.skill + '/5</small>' : '<span class="mu">Not appointed</span>') +
+        '</td><td>' + (head ? (coverage.available ? 'Available' :
+          esc(coverage.reason)) : 'CEO-managed') + '</td>' +
+        '<td>' + esc(modeNames[policy?.mode]||'Manual') +
+          (!head && policy?.mode!=='manual' ? ' (inactive)' : '') + '</td>' +
+        '<td>' + permissionCount + ' / ' + permissionTotal + ' enabled</td>' +
+        '<td><button type="button" class="bt manager-row-action' +
+          (isSelected ? ' on' : '') + '" onclick="selectManagerDepartment(\'' +
+          dept.id + '\')" aria-controls="manager-editor" aria-pressed="' +
+          isSelected + '">' + (head ? 'Manage' : 'Appoint') + '</button></td></tr>';
+    }).join('') + '</tbody></table></div></section>' +
+    (selected ? managerDetails(state,selected,employees,candidates) : '') +
+    managerActivityHistory(state);
+}
+function selectManagerDepartment(id) {
+  const state=runtime.S;
+  if (!departmentRoster(state).some(dept=>dept.id===id)) return false;
+  state.ui ||= {};
+  state.ui.managerSelectedDepartment=id;
+  state.ui.managerError='';
+  state.ui.managerMessage='';
+  R();
+  return true;
 }
 function message(result,success) {
   const state=runtime.S;
@@ -106,4 +158,5 @@ function coachDepartmentHead(id,area) {
   const result=trainManager(runtime.S,id,area);
   return message(result,result.ok ? 'Leadership coaching complete: ' + area + ' level ' + result.level + '.' : '');
 }
-export { managerScreen, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead };
+export { managerScreen, selectManagerDepartment, promoteDepartmentHead, hireDepartmentHead,
+  dismissDepartmentHead, coachDepartmentHead };

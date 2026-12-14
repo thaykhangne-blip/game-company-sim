@@ -168,7 +168,10 @@ test('department subtabs reuse HR, Finance, Research, Market and Social tools', 
   assert.match(fields.get('#main').innerHTML,/Studio employees/);
   assert.equal(selectDepartmentTab('managers'),true);
   assert.match(fields.get('#main').innerHTML,/data-manager-workspace/);
-  assert.match(fields.get('#main').innerHTML,/Manager permissions|Departments &amp; permissions/);
+  assert.match(fields.get('#main').innerHTML,/data-manager-table/);
+  assert.equal((fields.get('#main').innerHTML.match(/data-manager-department=/g)||[]).length,6);
+  assert.equal((fields.get('#main').innerHTML.match(/data-manager-editor=/g)||[]).length,1);
+  assert.doesNotMatch(fields.get('#main').innerHTML,/Request a specific action/);
   selectDepartment('finance');
   assert.match(fields.get('#main').innerHTML,/Revenue this year/);
   assert.equal(selectDepartmentTab('overview'),true);
