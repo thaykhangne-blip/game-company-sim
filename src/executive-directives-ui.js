@@ -298,7 +298,7 @@ function executiveReviewControls(state, plan = null) {
     (approved?'<div class="ceo-brief-approval-actions">' +
       '<p class="ok">Plan approved. Your targets are now available in Release Planner, where you can review and edit them.</p>' +
       (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
-      (reviewable?'<button type="button" class="bt" onclick="' +
+      (reviewable&&!plan?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
       '</div>' :
       '<div class="ceo-brief-approval-actions"><button type="button" class="bt on ceo-brief-primary-action" onclick="' +
