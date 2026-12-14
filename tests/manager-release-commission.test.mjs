@@ -17,6 +17,7 @@ import { validatePromotionState } from '../src/live-promotions.js';
 import { validMarketingActivities } from '../src/marketing-activities.js';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
+import { selectLiveTab } from '../src/navigation.js';
 
 function project(t){
   const {state}=gameFixture(t,3);
@@ -145,3 +146,37 @@ test('delegated managers commission every eligible optional ring and schedule Wa
   assert.equal(validWatchState(runtime.S),true);
 });
 
+
+test('opening an old approved update assigns current managers and schedules Watch once',t=>{
+  const {state}=gameFixture(t,3);
+  state.st={des:2,art:1,eng:1,cm:1};
+  migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);
+  migrateDepartmentAutomation(state);migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'Previously approved version','major','minor',
+    Math.floor(state.d/7)+9);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(plan.contentKeys.length,0,'the old CEO-only version was initially empty');
+  assert.equal(videoForPlan(state,plan.id),null);
+  const employee=state.staff.employees.find(row=>row.role==='des');
+  assert.ok(employee);
+  assert.equal(appointManager(state,'development',employee.id).ok,true);
+  state.research.unlocked['feature-lab']=true;
+  const money=state.cash;
+  selectLiveTab('releases');
+  assert.equal(state.ui.liveTab,'releases');
+  assert.ok(plan.contentKeys.length>0,'opening the update assigns real commissioned work');
+  assert.ok(state.cash<money);
+  assert.ok(managerForRing(state,'cosmetics')?.name);
+  assert.ok(videoForPlan(state,plan.id),'a future Watch livestream is booked');
+  assert.equal(liveProjectReadiness(state).tiles.find(row=>row.id==='cosmetics').count,1);
+  const after=state.cash,copies=plan.contentKeys.length;
+  selectLiveTab('brief');
+  selectLiveTab('releases');
+  assert.equal(state.cash,after);
+  assert.equal(plan.contentKeys.length,copies);
+  assert.equal(state.watchChannel.videos.filter(row=>row.planId===plan.id).length,1);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'reconciled existing saves must stay loadable');
+});
