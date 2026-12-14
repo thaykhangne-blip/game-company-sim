@@ -8,7 +8,7 @@ import { appointManager } from '../src/department-managers.js';
 import { managerPlanningAdvice, managerProposalDraft, validManagerProposal } from '../src/manager-proposals.js';
 import { migrateExecutivePlanning, initializeNewExecutivePlanning,
   collectManagerProposals, decideManagerProposal, approveExecutivePlan,
-  validExecutivePlanningState, manualPlanningReport } from '../src/executive-planning.js';
+  validExecutivePlanningState, manualPlanningReport, saveExecutiveDirectives } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { executiveWorkspace, applyManagerAlternative, respondManagerAdvice } from '../src/executive-directives-ui.js';
 import { load } from '../src/storage.js';
@@ -162,6 +162,36 @@ test('zero-manager founder workflow still has editable directives and normal CEO
   assert.equal(approveExecutivePlan(state).ok,true);
   assert.equal(validExecutivePlanningState(state),true);
 });
+test('manager brief has one proposal, no numbered heading or standalone CEO direction form',t=>{
+  const state=managed(t),plan=create(state,'Unified manager briefing');
+  const html=executiveWorkspace(state);
+  assert.match(html,/<h3>Department proposal<\\/h3>/);
+  assert.doesNotMatch(html,/1 · Department proposals|2 · CEO adjustments/);
+  assert.doesNotMatch(html,/ceo-brief-directives/);
+  assert.match(html,/ceo-manager-primary-grid/);
+  assert.match(html,/id="ceo-strategy"/);
+  assert.match(html,/Request edits/);
+  assert.match(html,/submitCEOManagerEdits\\(/);
+  assert.equal(plan.executive.status,'draft');
+  const expected=structuredClone(plan.executive.directives);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.deepEqual(plan.executive.approvedReport.directives,expected);
+  assert.ok(plan.executive.managerPlan.entries.every(item=>item.decision!=='pending'));
+  assert.equal(validExecutivePlanningState(state),true);
+});
+test('manager-target edits remain explicit, with no automatic ratcheting',t=>{
+  const state=managed(t),plan=create(state,'Edited manager proposal');
+  const original=plan.executive.directives.targets.features;
+  const revised={...plan.executive.directives,
+    targets:{...plan.executive.directives.targets,features:original+1}};
+  const result=saveExecutiveDirectives(state,revised,plan.id);
+  assert.equal(result.ok,true,result.error);
+  assert.equal(plan.executive.directives.targets.features,original+1);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(plan.executive.approvedReport.directives.targets.features,original+1);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+
 test('malformed proposal snapshots cannot silently corrupt a saved approval',t=>{
   const state=managed(t),plan=create(state);
   assert.equal(validExecutivePlanningState(state),true);
