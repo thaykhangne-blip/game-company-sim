@@ -16,7 +16,6 @@ function managerAppointment(state, dept, employees, candidates) {
   const eligible=employees.filter(employee =>
     managerCandidateQuote(state,dept.id,employee.id).ok);
   return '<div class="manager-appointment">' +
-    '<p class="mu">Appoint a department head to enable delegated decisions.</p>' +
     '<div class="manager-appointment-row">' +
     '<label class="config-field" for="manager-promote-' + dept.id + '">' +
     '<span>Promote an employee</span><select id="manager-promote-' + dept.id + '">' +
@@ -44,8 +43,7 @@ function managerDetails(state, dept, employees, candidates) {
   return '<section class="manager-editor" id="manager-editor" ' +
     'data-manager-editor="' + dept.id + '">' +
     '<div class="workspace-header"><div>' +
-    '<p class="mu">' + (head ? 'Department head: ' + esc(head.name) :
-      'CEO-managed until a department head is appointed.') + '</p></div>' +
+    '</div>' +
     '<span class="research-status">' + (head ? (coverage.available ?
       'Manager available' : 'Manager unavailable') : 'No manager') + '</span></div>' +
     (state.ui?.managerError ? '<p class="bad" role="alert">' +
@@ -55,8 +53,7 @@ function managerDetails(state, dept, employees, candidates) {
     (head ?
       '<div class="manager-head-details"><strong>' + esc(head.name) + '</strong>' +
       '<span class="mu">' + esc(head.role) + ' · Skill ' + head.skill + '/5</span></div>' +
-      (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) +
-        ' — the CEO handles decisions until the manager returns.</p>') +
+      (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) + '</p>') +
       '<details class="manager-career-details" data-detail-key="manager-career-' +
         dept.id + '"><summary>Manager development &amp; succession</summary>' +
         '<p class="mu">Leadership ' + p.leadership + '/5 · Management ' +
@@ -80,12 +77,11 @@ function managerScreen() {
   const selected=departments.find(dept=>dept.id===state.ui?.managerSelectedDepartment);
   return '<section class="c workspace-panel" data-manager-workspace>' +
     '<div class="workspace-header"><div><h3>Managers</h3>' +
-    '<p class="mu">Choose Manage or Appoint to open that department’s settings.</p></div>' +
+    '</div>' +
     '<span class="research-status">' + active + ' / ' + departments.length + ' appointed</span></div>' +
     (state.ui?.managerError ? '<p class="bad" role="alert">' + esc(state.ui.managerError) + '</p>' : '') +
     (state.ui?.managerMessage ? '<p class="ok" role="status">' + esc(state.ui.managerMessage) + '</p>' : '') +
-    '<p class="mu">Weekly payroll ' + dollar(staffPayroll(state)) +
-    ' · Managers receive leadership pay and spend some time on management.</p></section>' +
+    '<p class="mu">Weekly payroll · ' + dollar(staffPayroll(state)) + '</p></section>' +
     managerApprovalQueue(state) +
     '<section class="c workspace-panel" data-management-policies>' +
     '<div class="workspace-header"><h3>Department managers</h3></div>' +

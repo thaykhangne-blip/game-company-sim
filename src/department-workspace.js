@@ -2,7 +2,6 @@
 // Staffing departments remain a separate six-department simulation model.
 import { runtime } from './state.js';
 import { esc } from './utils.js';
-import { DEPARTMENTS } from './organization-model.js';
 import { DEPARTMENT_SUBTABS, HR_TABS, SOCIAL_TABS } from './navigation.js';
 import { departmentDashboard } from './department-dashboard.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
@@ -26,10 +25,6 @@ function departmentWorkspace(state=runtime.S) {
   const tabs=DEPARTMENT_SUBTABS[id];
   if (!tabs) return '<section class="c empty-state">Unknown department.</section>';
   const key=tabs.includes(state?.ui?.departmentTab)?state.ui.departmentTab:tabs[0];
-  const isStaffed=DEPARTMENTS.some(dept=>dept.id===id);
-  const summary=isStaffed ? 'Department performance and related tools.' :
-    id==='market-research' ? 'Competitor intelligence and market trends.' :
-      'Community activity, videos, reviews and player feedback.';
   const panel=key==='metrics' ? departmentDashboard(state,true) :
     id==='development' && key==='research' ? researchScreen(true) :
     id==='hr' ? trainingScreen(true) :
@@ -39,7 +34,7 @@ function departmentWorkspace(state=runtime.S) {
     '<section class="c empty-state">Department section unavailable.</section>';
   return '<header class="workspace-header department-workspace-header"><div>' +
     '<span class="mu">DEPARTMENTS</span><h2>' + esc(LABELS[id]||id) + '</h2>' +
-    '<p class="mu">' + esc(summary) + '</p></div></header>' +
+    '</div></header>' +
     (tabs.length>1 ? '<nav class="subnav department-workspace-subnav" aria-label="' +
       esc(LABELS[id])+' sections">' +
       tabs.map(tab=>'<button type="button" class="bt subnav-button' +

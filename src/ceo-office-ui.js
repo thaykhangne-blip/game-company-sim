@@ -35,7 +35,7 @@ function ceoOfficeScreen() {
         state.executivePlanning.launch.status === 'legacy' ? 'Original production workflow' :
         'Launch plan awaiting approval' : '';
   return '<header class="workspace-header"><div><h2>CEO Office</h2>' +
-    '<p class="mu">Company performance and executive decisions</p></div>' +
+    '</div>' +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>' +
     '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
     '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
@@ -55,8 +55,7 @@ function ceoOfficeScreen() {
     (approval ? ' · ' + esc(approval) : '') + '</p></div>' +
     '<span class="research-status">' + (live ? active ? 'Live update' : 'Available to create' :
       'Original launch') + '</span></div>' +
-    '<p class="mu">Each game or update has its own project tab beside CEO Office. ' +
-    'Manage its content, approvals, QA and release preparation there—not inside department metrics.</p>' +
+
     '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
     (live && !active ? ' ceo-create-update' : '') + '" ' +
     'onclick="' + projectAction + '">' + esc(projectActionLabel) + '</button>' +
@@ -71,7 +70,7 @@ function ceoOfficeScreen() {
     (history.length ? '<ul>' + history.map(entry =>
       '<li>Week ' + (Math.floor(entry.day / 7) + 1) + ' · ' +
       esc(entry.summary) + '</li>').join('') + '</ul>' :
-      '<p class="mu">Approvals and important company decisions will appear here.</p>') +
+      '<p class="mu">No decisions yet.</p>') +
     '</section>';
 }
 export { ceoOfficeScreen };
