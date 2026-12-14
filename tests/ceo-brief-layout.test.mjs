@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { initializeNewExecutivePlanning, migrateExecutivePlanning,
-  manualPlanningReport, approveExecutivePlan, markExecutiveScopeAmendment } from '../src/executive-planning.js';
+  manualPlanningReport, approveExecutivePlan, markExecutiveScopeAmendment,
+  saveExecutiveDirectives, validExecutivePlanningState } from '../src/executive-planning.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
 import { R } from '../src/ui.js';
 import { executiveWorkspace, executiveReportView } from '../src/executive-directives-ui.js';
@@ -69,6 +70,32 @@ test('live project labels show calculated version, not Live Operations or a cust
   assert.match(html,/Plan summary/);
   assert.doesNotMatch(html,/id="live-overview"|selectLiveTab\('overview'\)/);
   assert.equal(LIVE_TABS.some(([id])=>id==='overview'),false);
+});
+
+test('CEO approval populates editable Release Planner targets without commissioning content',t=>{
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'Approved scope handoff','major','minor',Math.floor(state.d/7)+9);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  const planned={...plan.executive.directives,targets:{
+    ...plan.executive.directives.targets,features:4,characters:2,events:3}};
+  assert.equal(saveExecutiveDirectives(state,planned,plan.id).ok,true);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  state.ui.tab='live';state.ui.liveTab='releases';
+  const before=JSON.stringify(state);
+  const html=liveScreen();
+  assert.equal(JSON.stringify(state),before,'planner rendering does not commission work');
+  assert.match(html,/data-release-blueprint="/);
+  assert.match(html,/Approved production plan/);
+  assert.match(html,/Edit production plan/);
+  assert.match(html,/id="bp-target-features"[^>]*value="4"/);
+  assert.match(html,/id="bp-target-characters"[^>]*value="2"/);
+  assert.match(html,/id="bp-target-events"[^>]*value="3"/);
+  assert.match(html,/saveReleaseBlueprint\\(/);
+  assert.deepEqual(plan.contentKeys,[],'approved quantities are targets, not fictional jobs');
+  assert.equal(plan.executive.approvedReport.directives.targets.features,4);
+  assert.equal(validExecutivePlanningState(state),true);
 });
 
 test('pending CEO approval shows a red ! on the Brief tab and clears only on approval', t => {
