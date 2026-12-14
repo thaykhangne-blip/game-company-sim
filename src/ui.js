@@ -188,7 +188,8 @@ function pauseActionNotice() {
     'roster':["selectLiveTab('roster')", 'Open Roster'],
     'releases':["selectLiveTab('releases')", 'Open Release Planner'],
     'qa':["selectLiveTab('releases')", 'Open Release Planner'],
-    'settings':["selectTab('settings')", 'Open Settings']
+    'settings':["selectTab('settings')", 'Open Settings'],
+    'training':["selectTrainingTab('cases')", 'Review HR cases']
   }[decision.area] || (runtime.S.ph===3 ?
     ["selectTab('live')",'Open Live Operations'] :
     ["selectTab('dev')",'Open Development']);

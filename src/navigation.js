@@ -8,6 +8,7 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
+const HR_TABS = [...TRAINING_TABS, ['wellbeing','Wellbeing'], ['leave','Leave'], ['cases','HR Cases']];
 const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
@@ -86,7 +87,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
-  if (!TRAINING_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'recruitment';
+  if (!HR_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'recruitment';
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'overview');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
@@ -168,12 +169,12 @@ function selectMarketTab(key) {
 function selectTrainingTab(key) {
   if (key === 'research') return selectTab('research'); // Legacy links remain useful.
   const ui = normalizeNavigation();
-  ui.trainingTab = TRAINING_TABS.some(([id]) => id === key) ? key : 'recruitment';
+  ui.trainingTab = HR_TABS.some(([id]) => id === key) ? key : 'recruitment';
   selectTab('training');
 }
 
 export {
-  TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, normalizeNavigation,
+  TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
   setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab,
   selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,
   pendingDesignTabs, hasPendingDesign

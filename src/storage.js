@@ -23,6 +23,7 @@ import { migrateMarketingState, validateMarketingState } from './marketing.js';
 import { validMarketingActivities, migrateMarketingActivities } from './marketing-activities.js';
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validOrganizationState, migrateOrganizationState } from './organization-model.js';
+import { validEmployeeWellbeing, migrateEmployeeWellbeing } from './employee-wellbeing.js';
 import { validManagementLegacy, migrateManagementLegacy } from './management-legacy.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
@@ -192,7 +193,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validManagementLegacy(state) &&
+    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validManagementLegacy(state) && validEmployeeWellbeing(state) &&
     validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) &&
     validLiveAnalyticsState(state) && validWatchState(state);
 }
@@ -222,6 +223,7 @@ function describeInvalidGameState(state) {
     ['Finance', validFinanceState],
     ['Staff', validStaffState],
     ['Organization', validOrganizationState],
+    ['Employee Wellbeing', validEmployeeWellbeing],
     ['Management Legacy', validManagementLegacy],
     ['Sales Reports', validSalesReportsState],
     ['Live Health', validLiveHealth],
@@ -540,6 +542,7 @@ function load(json) {
     migrateMarketingActivities(state);
     migrateStaffState(state);
     migrateOrganizationState(state);
+    migrateEmployeeWellbeing(state);
     migrateManagementLegacy(state);
     migrateCEOEvents(state);
     if (state.ph >= 2 && !state.gacha) {

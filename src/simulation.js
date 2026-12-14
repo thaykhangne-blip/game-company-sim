@@ -21,6 +21,7 @@ import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
+import { activeWorkRoles, advanceEmployeeWellbeingWeek } from './employee-wellbeing.js';
 import { save } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
 import { refreshSocialTimeline } from './social-ui.js';
@@ -308,6 +309,7 @@ function live() {
 function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
  runtime.S.lastProcessedWeek=wk();
+ const busyRoles = activeWorkRoles(runtime.S);
  const k=pay(), effects=staffEffects(runtime.S);
  const payroll=staffPayroll(runtime.S), facility=effects.facilityUpkeep;
  const service=runtime.S.ph===3 ? weeklyLiveOperationsCost(runtime.S)*effects.serverCostMultiplier : 0;
@@ -335,6 +337,8 @@ function week(){
  work();social();
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
+ const hrWeek=advanceEmployeeWellbeingWeek(runtime.S, wk(), busyRoles);
+ if (hrWeek.casesAdded) news('HR: ' + hrWeek.casesAdded + ' employee concern(s) need attention.');
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
