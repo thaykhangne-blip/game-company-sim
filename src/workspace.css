@@ -855,6 +855,73 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
   border-radius:10px}
 .ceo-brief-blockers>b{font-size:13px}
 .ceo-brief-blockers ul{margin:8px 0 0;padding-left:19px}
+
+/* Make the CEO's actual approval obligation visually explicit, without
+   treating optional manager suggestions as mandatory production blockers. */
+.ceo-brief-approval[data-approval-state="ready"],
+.ceo-brief-approval[data-approval-state="pending"]{
+  border-left:3px solid color-mix(in srgb,var(--brand) 80%,#dfc9ff);
+  background-image:linear-gradient(90deg,
+    color-mix(in srgb,var(--brand) 6%,transparent),transparent 42%)
+}
+.ceo-brief-approval[data-approval-state="blocked"]{
+  border-left:3px solid #ec7480
+}
+.ceo-brief-approval>.workspace-header{margin-bottom:14px}
+.ceo-brief-approval>.workspace-header h3{font-size:clamp(16px,1.35vw,21px);font-weight:800}
+.ceo-brief-approval>.workspace-header p{line-height:1.5}
+.ceo-review-status{display:inline-flex;align-items:center;gap:7px;
+  padding:7px 11px;border:1px solid var(--pn2);border-radius:99px;
+  font-size:12px;font-weight:750;white-space:nowrap;line-height:1.3}
+.ceo-review-status>span{display:grid;place-items:center;flex:none;
+  width:17px;height:17px;border-radius:50%;font-size:12px;font-weight:800}
+.ceo-review-status.is-ready,.ceo-review-status.is-pending{
+  color:#f8dca2;border-color:#e0b66155;background:#e0b66118}
+.ceo-review-status.is-ready>span,.ceo-review-status.is-pending>span{
+  color:#19121b;background:#f8dca2}
+.ceo-review-status.is-blocked{
+  color:#ffacb4;border-color:#eb768055;background:#eb76801a}
+.ceo-review-status.is-blocked>span{color:#1d1019;background:#ffacb4}
+.ceo-review-status.is-approved{
+  color:#99e9bb;border-color:#68c99555;background:#68c99518}
+.ceo-review-status.is-approved>span{color:#0a2520;background:#99e9bb}
+.ceo-brief-summary-grid .ceo-brief-fact.is-target,
+.ceo-brief-summary-grid .ceo-brief-fact.is-budget,
+.ceo-brief-summary-grid .ceo-brief-fact.is-forecast{
+  border-color:color-mix(in srgb,var(--brand) 35%,var(--pn2));
+  background:color-mix(in srgb,var(--brand) 8%,var(--pn))
+}
+.ceo-brief-summary-grid .ceo-brief-fact.is-target strong,
+.ceo-brief-summary-grid .ceo-brief-fact.is-budget strong,
+.ceo-brief-summary-grid .ceo-brief-fact.is-forecast strong{
+  font-size:clamp(15px,1.15vw,19px);font-weight:800;
+  color:color-mix(in srgb,var(--brand) 28%,var(--tx))
+}
+.ceo-brief-priorities strong{font-weight:750;color:var(--tx)}
+.ceo-brief-scope-tag b{color:color-mix(in srgb,var(--brand) 35%,var(--tx));font-weight:800}
+.ceo-brief-manager-recommendations.has-proposals{
+  border-color:color-mix(in srgb,var(--brand) 32%,var(--pn2))}
+.ceo-brief-manager-recommendations.has-proposals>summary{font-weight:750;color:var(--tx)}
+.ceo-brief-manager-count{margin-left:7px;color:var(--mu);font-weight:500}
+.ceo-proposal-count{display:inline-flex;align-items:center;margin-left:9px;
+  padding:3px 8px;border-radius:7px;border:1px solid #dfb36955;
+  color:#f8dca2;background:#dfb36916;font-size:12px;font-weight:750}
+.ceo-brief-blockers{border-color:#ec748066}
+.ceo-brief-blockers>b{color:#ffacb4}
+.ceo-brief-approval-actions{padding-top:14px;border-top:1px solid var(--pn2)}
+.ceo-brief-primary-action{min-height:42px;padding:10px 17px;font-size:13px;font-weight:800}
+.ceo-brief-primary-action:not(:disabled){
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 38%,transparent),
+    0 6px 18px color-mix(in srgb,var(--brand) 18%,transparent)}
+.ceo-brief-primary-action:focus-visible{outline:2px solid var(--tx);outline-offset:3px}
+.ceo-brief-approval-actions small{max-width:440px;line-height:1.5}
+@media(max-width:600px){
+  .ceo-brief-approval>.workspace-header{flex-wrap:wrap}
+  .ceo-review-status{white-space:normal}
+  .ceo-brief-manager-count,.ceo-proposal-count{margin-top:4px}
+  .ceo-brief-primary-action{width:100%}
+}
+
 .ceo-live-overview{display:grid;gap:12px;min-width:0}
 @media(max-width:850px){
   .ceo-brief-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

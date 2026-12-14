@@ -4,6 +4,11 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## CEO Brief attention and approval emphasis
+
+- Add the existing red **!** notification to CEO Brief while a launch/update plan awaits CEO approval or an approved update requires reapproval after a scope change. Use the canonical executive approval gate, not UI selection; remove the marker immediately after valid authorization, and do not flag legacy/published plans.
+- Emphasize the **Review & approve** status, deadline, budget, projected payroll/investment, selected priorities, the count of optional manager-proposed changes, and the main approval button. Blockers retain distinct red treatment; approved plans switch to a clear positive status. Keep mobile layouts, accessibility labels and all core production/QA gates.
+
 ## Post-v0.18 CEO Brief and Update workspace refinement
 
 - Streamline project **CEO Brief** into clear Direction & Budget, Content Targets and Review & Approve areas. Keep optional written instructions, workforce details and manager proposals in expandable sections instead of repeating long department cards.
