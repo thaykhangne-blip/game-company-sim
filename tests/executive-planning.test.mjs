@@ -12,7 +12,7 @@ import {
   defaultDirectives, initialLiveApproval, initializeNewExecutivePlanning,
   migrateExecutivePlanning, validExecutivePlanningState, investmentForLaunch,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
-  saveExecutiveDirectives, requestExecutiveRevision, markExecutiveScopeAmendment,
+  saveExecutiveDirectives, requestExecutiveRevision, returnReleaseToCEOBrief, markExecutiveScopeAmendment,
   approveExecutivePlan
 } from '../src/executive-planning.js';
 
@@ -213,6 +213,40 @@ test('new update release dates cannot be cleared during package amendments', t =
   assert.equal(JSON.stringify(created.plan),earlier);
   assert.equal(state.cash,cash);
   assert.equal(validExecutivePlanningState(state),true);
+});
+
+test('cancel approval returns release draft to CEO Brief without deleting update or production', t => {
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'Go back to CEO Brief','major','minor',Math.floor(state.d/7)+8);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const approved=structuredClone(plan.executive.approvedReport);
+  const originalTargetWeek=plan.targetWeek;
+  const money=state.cash;
+  state.jobs.sample={need:18,prog:7,roles:['eng']};
+  const reopened=returnReleaseToCEOBrief(state,plan.id);
+  assert.equal(reopened.ok,true,reopened.error);
+  assert.equal(plan.status,'draft');
+  assert.equal(plan.executive.status,'revision');
+  assert.deepEqual(plan.executive.approvedReport,approved,'prior approval stays in history');
+  assert.equal(plan.targetWeek,originalTargetWeek);
+  assert.equal(state.jobs.sample.prog,7);
+  assert.equal(state.cash,money);
+  assert.ok(state.releasePlans.includes(plan));
+  assert.equal(canCommissionForRelease(state,'feature'),false);
+  assert.equal(pendingDecision(state)?.kind,'executive-approval');
+  assert.equal(returnReleaseToCEOBrief(state,plan.id).ok,true,'repeating navigation is idempotent');
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(plan.executive.status,'approved');
+  assert.equal(canCommissionForRelease(state,'feature'),true);
+  assert.equal(validExecutivePlanningState(state),true);
+  plan.status='qa';
+  const unchanged=JSON.stringify(plan.executive);
+  assert.equal(returnReleaseToCEOBrief(state,plan.id).ok,false,
+    'once release QA starts the CEO cannot cancel approval');
+  assert.equal(JSON.stringify(plan.executive),unchanged);
 });
 
 test('reviewing approved directives requests an explicit revision rather than silently changing production', t => {
