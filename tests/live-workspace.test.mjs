@@ -29,7 +29,7 @@ test('Live Operations remains a separate top-level workspace and launched Develo
 test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
-    ['overview', 'Overview'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
+    ['overview', 'Overview'], ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
     ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['marketing', 'Marketing'], ['banners', 'Banners']
   ]);
@@ -91,7 +91,7 @@ test('Overview includes the new update creation button and live charts', t => {
   assert.match(html, /Live performance/);
   assert.match(html, /Active players/);
   assert.match(html, /Weekly revenue/);
-  assert.match(html, /openNewLiveUpdate\(\)/);
+  assert.match(html, /Create update in CEO Office/);
   assert.equal((html.match(/class="live-dashboard-chart live-viz-chart"/g) || []).length, 3);
   assert.match(html, /data-live-trend="sat"/);
   assert.match(html, /data-live-gauge="reach"/);
