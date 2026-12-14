@@ -1662,3 +1662,11 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .release-blueprint-notes{margin-top:13px}
 @media(max-width:800px){.release-blueprint-policies{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.release-blueprint-targets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Manager ownership for every ring, including optional and waiting teams. */
+.live-release-readiness .readiness-circle-tile{min-height:191px}
+.readiness-circle-owner{display:block;max-width:100%;padding:3px 5px;border-radius:6px;
+  font-size:10px;line-height:1.25;color:var(--mu);overflow-wrap:anywhere;
+  border:1px solid #ffffff14;background:#ffffff07;margin-top:auto}
+.readiness-circle-owner[data-ring-owner]:not([data-ring-owner="ceo"]){
+  color:var(--heading-gold,#e8c27f);border-color:#e8c27f26}
