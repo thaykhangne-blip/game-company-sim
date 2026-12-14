@@ -10,6 +10,7 @@ import { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, policyFor,
 const money = v => '$' + Math.round(v || 0).toLocaleString('en-US');
 const actionLabels = Object.freeze({
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
+  'commission-content': ['Commission approved update scope', 'After CEO Brief approval, create and package production work for this department within the approved budget.'],
   'burnout-case': ['Handle burnout', 'Schedule recovery for an employee with an open burnout case.'],
   leave: ['Approve leave', 'Schedule an eligible employee leave request.'],
   coaching: ['Coach employees', 'Provide mentoring when its cooldown allows.'],
