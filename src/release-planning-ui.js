@@ -175,7 +175,7 @@ function approvedBlueprint(state,plan) {
     'Save planning changes</button></div></div>';
   return '<section class="release-blueprint config-frame" data-release-blueprint="'+plan.id+'">'+
     '<div class="workspace-header"><div><b>Approved production plan</b>'+
-    '<p class="mu">Targets transferred from CEO Brief. Assign actual work in the production tabs and add commissioned items to Edit package.</p></div>'+
+    '<p class="mu">Approved targets and manager-commissioned projects appear here. The CEO can oversee progress or complete any unassigned scope manually.</p></div>'+
     '<span class="'+(auth.status==='approved'?'ok':'bad')+'">'+
     (auth.status==='approved'?'CEO approved':'Reapproval required')+'</span></div>'+
     '<div class="release-blueprint-policies"><span><b>Strategy</b> '+esc(STRATEGIES[directives.strategy])+'</span>'+
