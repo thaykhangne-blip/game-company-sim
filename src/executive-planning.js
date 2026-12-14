@@ -7,7 +7,7 @@ import { staffPayroll } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { gameConceptStatus } from './game-concept.js';
-import { managerPlanningAdvice, managerProposalDraft, validManagerProposal } from './manager-proposals.js';
+import { managerPlanningAdvice, managerProposalDraft, managerPlanningDraft, validManagerProposal } from './manager-proposals.js';
 
 const STRATEGIES = Object.freeze({
   balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
@@ -86,8 +86,11 @@ function validExecutivePlanningState(state) {
     plan.executive === undefined || validApproval(plan.executive, state));
 }
 function initApproval(state, kind = 'launch', plan = null) {
+  const defaults=defaultDirectives(state,kind,plan);
+  const managerDraft=managerPlanningDraft(state,defaults,plan);
   return { version: 1, status: 'draft', revision: 0,
-    directives: defaultDirectives(state, kind, plan),
+    directives: managerDraft?.directives || defaults,
+    managerPlan: managerDraft?.proposal || null,
     approvedDay: null, approvedRevision: null, approvedReport: null };
 }
 function initializeNewExecutivePlanning(state) {
@@ -110,7 +113,6 @@ function initialLiveApproval(state, plan) {
   const approval=initApproval(state,'live',plan);
   // New manager-led projects arrive with proposals already submitted. Zero-
   // manager studios keep the same founder-driven planning workflow.
-  approval.managerPlan=managerProposalDraft(state,approval.directives,plan);
   return approval;
 }
 function authorizationFor(state, plan = null) {
@@ -197,10 +199,14 @@ function collectManagerProposals(state, planId = null) {
     return {ok:false,error:'This brief is not open for manager proposals.'};
   if (approval.managerPlan?.entries?.length)
     return {ok:false,error:'The managers already submitted this planning proposal.'};
-  const proposal=managerProposalDraft(state,approval.directives,plan);
-  if (!proposal) return {ok:false,error:'No available department manager has a new proposal.'};
-  approval.managerPlan=proposal;
-  return {ok:true,proposal,plan};
+  const draft=managerPlanningDraft(state,approval.directives,plan);
+  if (!draft) return {ok:false,error:'No available department manager has a proposal.'};
+  // This explicit action is for older in-progress drafts without an initial
+  // manager snapshot; it is not a repeatable additive recommendation.
+  approval.managerPlan=draft.proposal;
+  approval.directives=clone(draft.directives);
+  approval.revision+=1;
+  return {ok:true,proposal:draft.proposal,plan};
 }
 function decideManagerProposal(state,planId,department,key,decision) {
   if (!['accepted','kept'].includes(decision))
@@ -318,7 +324,14 @@ function approveExecutivePlan(state, planId = null) {
           auth.directives.targets.improvements))
       return { ok: false, error: 'Bug-fix plans can target quality patches and bug fixes only.' };
   }
-  const snapshot = approvalSummary(report);
+  // Approval resolves the consolidated proposal once, including any values
+  // the CEO changed in the inline request-edit form.
+  for (const entry of auth.managerPlan?.entries || []) {
+    if (entry.decision === 'pending')
+      entry.decision = auth.directives.targets[entry.key] === entry.recommended ?
+        'accepted' : 'kept';
+  }
+  const snapshot = approvalSummary(manualPlanningReport(state,plan));
   auth.status = 'approved';
   auth.approvedRevision = auth.revision;
   auth.approvedDay = dayOf(state);
