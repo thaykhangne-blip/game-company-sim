@@ -242,6 +242,14 @@ html[data-reduced-motion="true"] #main.motion-view-enter .finance-chart-line,
 html[data-reduced-motion="true"] .finance-chart-point{animation:none!important;transition:none!important}
 
 
+/* Keep the work-mode dropdown distinct from long department names and stats. */
+.hr-workmode-card{min-width:0}
+.hr-workmode-heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;min-width:0}
+.hr-workmode-heading label{flex:1 1 180px;min-width:0;line-height:1.45}
+.hr-workmode-heading select{flex:0 0 auto;min-width:125px;max-width:100%;
+  margin-left:auto;padding:9px 12px}
+.hr-workmode-meta{display:block;margin-top:10px;line-height:1.5;color:var(--mu)}
+
 /* HR / Staff — one employee per table row, with optional training details. */
 .staff-employees-section{min-width:0}
 .staff-employees-section>.workspace-header{align-items:center;margin-bottom:12px}

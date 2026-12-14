@@ -56,13 +56,14 @@ function wellbeingScreen() {
     '<section class="c workspace-panel"><h3>Department work intensity</h3>' +
     '<div class="workspace-grid">' + departments.map(dept => {
       const mode = state.employeeWellbeing?.workModes?.[dept.id] || 'balanced';
-      return '<div class="config-frame"><label for="hr-mode-' + dept.id + '"><b>' + esc(dept.name) +
+      return '<div class="config-frame hr-workmode-card"><div class="hr-workmode-heading">' +
+        '<label for="hr-mode-' + dept.id + '"><b>' + esc(dept.name) +
         '</b></label><select id="hr-mode-' + dept.id + '" ' +
         'onchange="setHRWorkMode(\'' + dept.id + '\',this.value)">' +
         Object.entries(WORK_MODES).map(([key, value]) =>
           '<option value="' + key + '"' + (key === mode ? ' selected' : '') + '>' +
           esc(value.label) + '</option>').join('') +
-        '</select><small>' + dept.employees.length + ' employees · ' +
+        '</select></div><small class="hr-workmode-meta">' + dept.employees.length + ' employees · ' +
         Math.round((WORK_MODES[mode]?.factor || 1) * 100) + '% base output factor</small></div>';
     }).join('') + '</div></section>' +
     '<section class="c workspace-panel"><div class="workspace-header"><h3>Employee conditions</h3>' +
