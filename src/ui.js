@@ -4,7 +4,7 @@ import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace } from './executive-directives-ui.js';
-import { initializeNewExecutivePlanning, needsExecutiveApproval } from './executive-planning.js';
+import { initializeNewExecutivePlanning, isExecutiveAuthorized, needsExecutiveApproval } from './executive-planning.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
@@ -530,11 +530,15 @@ function developmentNav() {
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
   const launchAttention = postProductionAttention(runtime.S);
+  const briefPending=runtime.S.ph===0 && !!runtime.S.executivePlanning?.launch &&
+    !isExecutiveAuthorized(runtime.S);
   const links = new Map(DEVELOPMENT_TABS.map(([key, label]) => {
     const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
     const standardWarning = key === 'banners' && bannerWarning;
     const launchReason = launchAttention[key] || '';
+    const briefReason=key==='brief' && briefPending ? 'CEO approval required before launch production' : '';
     const reason = [
+      briefReason,
       designCount ? designCount + ' design approval(s) required' : '',
       rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
       standardWarning ? 'Standard launch banner required: ' + bannerSummary : '',
@@ -544,7 +548,7 @@ function developmentNav() {
       '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
       (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
       'onclick="selectDevelopmentTab(' + String.fromCharCode(39) + key + String.fromCharCode(39) + ')">' + esc(label) +
-      pendingMark(designCount || rosterWarning || standardWarning || !!launchReason) + '</button>';
+      pendingMark(designCount || rosterWarning || standardWarning || !!launchReason || !!briefReason) + '</button>';
     return [key, { button, label, reason }];
   }));
   return '<nav class="subnav grouped-subnav development-subnav" aria-label="Launch-a-Game areas">' +
@@ -1027,10 +1031,13 @@ function R() {
       video.type==='livestream' && video.planId===plan.id));
   const liveActionSummary = Object.entries(liveAttention)
     .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
-  const devAlert = devPending || launchWarning || bannerWarning ||
+  const launchBriefPending = runtime.S.ph===0 && !!runtime.S.executivePlanning?.launch &&
+    !isExecutiveAuthorized(runtime.S);
+  const devAlert = devPending || launchBriefPending || launchWarning || bannerWarning ||
     Object.values(launchAttention).some(Boolean);
   const liveAlert = livePending || !!liveActionSummary;
   const devTitle = [
+    launchBriefPending ? 'CEO approval required before launch production' : '',
     devPending ? devPending + ' design approval(s) required' : '',
     launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
     bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
