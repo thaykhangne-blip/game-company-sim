@@ -4,6 +4,7 @@ import { checkpointRequired,checkpointReady } from './release-scope.js';
 import { majorScopeDecision, majorPackageDecision } from './release-scope.js';
 import { pendingCEOEvent } from './ceo-events.js';
 import { needsExecutiveApproval } from './executive-planning.js';
+import { pendingManagerRequests } from './department-automation.js';
 import { watchPlanningNeeded } from './watch-model.js';
 
 // All update types require a deliberate release-package handoff.
@@ -38,6 +39,10 @@ function pendingDecision(state) {
   const ceo = pendingCEOEvent(state);
   if (ceo) return { kind: 'ceo-event', area: 'chat', count: 1,
     message: ceo.sender + ' is waiting for a CEO decision in Chat. Choose a response to continue.' };
+  const managerRequests = pendingManagerRequests(state);
+  if (managerRequests.length) return { kind:'manager-approval', area:'training',
+    count:managerRequests.length,
+    message:managerRequests.length + ' manager action(s) await CEO authorization. Open HR → Managers to review.' };
   const hrCases = state.employeeWellbeing?.cases?.filter(item => item.status === 'open') || [];
   if (hrCases.length) return { kind: 'hr-case', area: 'training', count: hrCases.length,
     message: hrCases.length + ' employee wellbeing case(s) need an HR decision before time can resume.' };

@@ -1,0 +1,33 @@
+name: Department automation checks
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/department-automation.yml'
+  workflow_dispatch:
+jobs:
+  management:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check management module syntax
+        run: |
+          node --check src/department-automation.js
+          node --check src/department-automation-ui.js
+          node --check src/manager-ui.js
+          node --check src/ceo-office-ui.js
+          node --check src/pending-decision.js
+          node --check src/simulation.js
+          node --check src/storage.js
+      - name: Test policies, payroll and executive approval
+        run: |
+          node --test tests/department-automation.test.mjs tests/department-managers.test.mjs tests/organization-foundation.test.mjs tests/executive-planning.test.mjs
+          node --test tests/employee-wellbeing.test.mjs tests/hr-careers.test.mjs
+      - name: Chromium executive and HR journeys
+        run: |
+          node tests/browser-executive-smoke.mjs
+          node tests/browser-hr-career-smoke.mjs

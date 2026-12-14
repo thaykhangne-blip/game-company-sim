@@ -7,6 +7,7 @@ import { currentProfile } from './employee-wellbeing.js';
 import { marketingHype } from './marketing-activities.js';
 import { financeYear, dayYear } from './finance-model.js';
 import { pendingReleasePlan } from './release-planning.js';
+import { policyFor, pendingManagerRequests } from './department-automation.js';
 import { esc, $f, n } from './utils.js';
 
 const number = value => Number.isFinite(value) ? value : 0;
@@ -149,6 +150,12 @@ function departmentMetrics(state, id) {
       ['Studio facilities / week', money(staff.facilityUpkeep)],
       ['Active release', plan?.name || 'None'], ['Department head', shared.manager]];
   }
+  const policy=policyFor(state,id);
+  const spent=state.departmentAutomation?.spent;
+  const thisWeek=spent?.week===week ? spent.departments[id] || 0 : 0;
+  shared.details.push(['Management mode',policy.mode],
+    ['Manager budget used / week',money(thisWeek)+' / '+money(policy.weeklyLimit)],
+    ['CEO manager approvals',pendingManagerRequests(state).filter(req=>req.department===id).length]);
   return shared;
 }
 function departmentDashboard(state) {
