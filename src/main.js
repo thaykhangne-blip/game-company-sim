@@ -47,7 +47,7 @@ import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from
 import { selectManagerDepartment, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
 import { saveDepartmentPolicy, reviewDepartmentAction } from './department-automation-ui.js';
 import { saveCEODirectives, requestCEORevision, approveCEOReport,
-  openLaunchExecutiveReview, respondManagerAdvice, applyManagerAlternative } from './executive-directives-ui.js';
+  openLaunchExecutiveReview, requestManagerProposals, respondManagerAdvice, applyManagerAlternative } from './executive-directives-ui.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
 import { toggleFinanceBannerList } from './finance-live-report.js';
 import { marketPeriod } from './market-model.js';
@@ -80,7 +80,7 @@ Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startSta
   promoteHRStaff,mentorHRStaff,offerHRRetention,applyHRBenefits,
   selectManagerDepartment,promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
   saveDepartmentPolicy,reviewDepartmentAction,
-  respondManagerAdvice,applyManagerAlternative,
+  requestManagerProposals,respondManagerAdvice,applyManagerAlternative,
   saveCEODirectives,requestCEORevision,approveCEOReport,openLaunchExecutiveReview});
 function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
