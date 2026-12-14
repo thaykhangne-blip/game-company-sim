@@ -13,6 +13,8 @@ import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard } from '../src/live-ui.js';
 import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-model.js';
 import { managerForRing, reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
+import { continueManagerMarketing } from '../src/manager-marketing-continuity.js';
+import { advanceMarketingActivities, quoteMarketingActivity } from '../src/marketing-activities.js';
 import { validEndgameState } from '../src/live-endgame.js';
 import { validatePromotionState } from '../src/live-promotions.js';
 import { validMarketingActivities } from '../src/marketing-activities.js';
@@ -205,4 +207,105 @@ test('the QA manager selects real reported bugs; rings expose current ownership'
   assert.match(board,/Assigned · /);
   assert.equal(load(JSON.stringify(state)),true,
     runtime.lastLoadError?.message||'manager-selected bugs should survive validation');
+});
+
+test('delegated limited characters and weapons receive unique lore-friendly names',t=>{
+  const {state,plan}=project(t);
+  const requested={...plan.executive.directives,targets:{
+    ...plan.executive.directives.targets,characters:3,weapons:2}};
+  assert.equal(saveExecutiveDirectives(state,requested,plan.id).ok,true);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const managed=state.items.filter(item=>item.commissionPlanId===plan.id &&
+    ['5c','5w'].includes(item.t));
+  assert.equal(managed.length,5);
+  assert.equal(new Set(managed.map(item=>item.n.toLowerCase())).size,managed.length);
+  for(const item of managed){
+    assert.doesNotMatch(item.n,/^Update \d+ [·-] (?:Character|Weapon) \d+/);
+    assert.match(item.n,/^[\p{L}][\p{L} -]+$/u);
+    assert.ok(item.n.length<=40);
+    assert.ok(item.lore?.includes(item.n),'generated lore uses the real character or weapon name');
+    assert.equal(state.jobs['r:'+item.id]?.lb,item.n);
+    assert.equal(item.t==='5c'?item.bannerTier:item.weaponTier,'limited');
+  }
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'uniquely named delegated limited roster must remain loadable');
+});
+
+test('existing limited placeholders are renamed without changing a player-defined name or spending again',t=>{
+  const {state,plan}=project(t);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
+  assert.ok(managed.length>=2);
+  const legacy=managed[0],manual=managed[1];
+  const custom=manual.n,old='Update '+plan.id+' · '+(legacy.t.endsWith('w')?'Weapon':'Character')+' 1';
+  legacy.n=old;
+  legacy.lore='Manager-commissioned for '+plan.name;
+  state.jobs['r:'+legacy.id].lb=old;
+  const budget=state.cash,contents=[...plan.contentKeys];
+  const refreshed=reconcileApprovedManagerScope(state);
+  assert.equal(refreshed.ok,true,refreshed.error);
+  assert.equal(refreshed.renamed,1);
+  assert.notEqual(legacy.n,old);
+  assert.ok(legacy.lore.includes(legacy.n));
+  assert.equal(state.jobs['r:'+legacy.id].lb,legacy.n);
+  assert.equal(manual.n,custom);
+  assert.equal(state.cash,budget);
+  assert.deepEqual(plan.contentKeys,contents);
+  assert.equal(reconcileApprovedManagerScope(state).renamed,0);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'renamed older releases must keep save compatibility');
+});
+
+test('delegated marketing starts another eligible campaign when the previous one ends',t=>{
+  const {state,plan}=project(t);
+  const result=approveExecutivePlan(state,plan.id);
+  assert.equal(result.ok,true,result.error);
+  const original=state.marketingActivities.history.find(row=>row.planId===plan.id);
+  assert.ok(original,'the approved plan should have a starting marketing campaign');
+  const baseline=plan.delegatedScope.spent;
+  const cash=state.cash;
+  assert.equal(continueManagerMarketing(state).started,false,
+    'an active campaign must not be duplicated');
+  assert.equal(state.cash,cash);
+  state.d=original.endDay;
+  advanceMarketingActivities(state);
+  const continued=continueManagerMarketing(state);
+  assert.equal(continued.ok,true,continued.error);
+  assert.equal(continued.started,true,continued.reason);
+  assert.equal(continued.entry.planId,plan.id);
+  assert.notEqual(continued.entry.id,original.id);
+  assert.notEqual(continued.entry.type,original.type,'prefer another marketing channel');
+  assert.equal(continued.entry.day,state.d);
+  assert.ok(continued.entry.endDay>state.d);
+  assert.equal(state.cash,cash-continued.cost);
+  assert.equal(plan.delegatedScope.spent,baseline+continued.cost);
+  assert.equal(continueManagerMarketing(state).started,false,
+    'running the same in-game day again cannot create a second campaign');
+  assert.equal(state.marketingActivities.history.filter(row=>row.planId===plan.id).length,2);
+  assert.equal(validMarketingActivities(state),true);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'repeated marketing campaigns must load safely');
+});
+
+test('marketing stays within the CEO budget and stops after the approved update closes',t=>{
+  const {state,plan}=project(t);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const campaign=state.marketingActivities.history.find(row=>row.planId===plan.id);
+  assert.ok(campaign);
+  state.d=campaign.endDay;
+  advanceMarketingActivities(state);
+  const cash=state.cash,prior=state.marketingActivities.history.length;
+  plan.delegatedScope.spent=plan.executive.directives.budget;
+  assert.equal(continueManagerMarketing(state).started,false,'budget exhausted');
+  assert.equal(state.cash,cash);
+  assert.equal(state.marketingActivities.history.length,prior);
+  plan.delegatedScope.spent=0;
+  plan.executive.status='revision';
+  assert.equal(continueManagerMarketing(state).started,false,'no marketing without CEO approval');
+  plan.executive.status='approved';
+  plan.status='published';
+  assert.equal(continueManagerMarketing(state).started,false,'no new campaign after publication');
+  assert.equal(state.cash,cash);
 });
