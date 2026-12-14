@@ -119,7 +119,7 @@ function commissionOnCopy(state,plan) {
   const keys=[...plan.contentKeys], counts={},gaps=[];
   for(const [key,department] of Object.entries(OWNERS)){
     const target=targets[key]||0;
-    if (!target || !delegated(state,department))continue;
+    if (!target)continue;
     const assigned=(plan.contentKeys||[]).filter(contentKey=>{
       const update=state.updates.find(row=>'u:'+row.id===contentKey);
       const item=state.items.find(row=>'r:'+row.id===contentKey);
@@ -130,6 +130,10 @@ function commissionOnCopy(state,plan) {
       if(key==='weapons')return item?.t?.endsWith('w')===true;
       return key==='improvements' && contentKey.startsWith('improvement:');
     }).length;
+    if (!delegated(state,department)) {
+      if(assigned<target) gaps.push(key+': '+assigned+'/'+target+' assigned — '+(!managementCoverage(state,department).available?'no available manager':'enable Commission approved update scope in Supervised or Autonomous manager settings'));
+      continue;
+    }
     counts[key]=assigned;
     for(let i=assigned;i<target;i++){
       let created=null;
@@ -171,9 +175,7 @@ function commissionOnCopy(state,plan) {
 function commissionApprovedScope(state,plan){
   if(!plan || state.ph!==3 || plan.status!=='draft' ||
     plan.executive?.status!=='approved') return {ok:false,error:'A current CEO-approved release draft is required.'};
-  if(!Object.entries(OWNERS).some(([key,department])=>
-    plan.executive.directives.targets[key]>0 && delegated(state,department)))
-    return {ok:true,spent:0,counts:{},gaps:[],skipped:true};
+
   // Stage the entire operation against a copy so a failed release-package
   // validation never charges the player or leaves half-created jobs.
   const preview=clone(state),draft=preview.releasePlans.find(row=>row.id===plan.id);
@@ -181,6 +183,10 @@ function commissionApprovedScope(state,plan){
   try { result=commissionOnCopy(preview,draft); }
   catch(error){return {ok:false,error:error?.message||'Delegated production validation failed.'};}
   if(!result.ok)return result;
+  if(result.spent===0 && result.keys.length===plan.contentKeys.length){
+    plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:plan.delegatedScope?.spent||0};
+    return result;
+  }
   state.cash=preview.cash;
   state.updateId=preview.updateId;
   state.iid=preview.iid;
@@ -196,7 +202,7 @@ function commissionApprovedScope(state,plan){
   for(const [key,value] of Object.entries(applied)){
     if(key!=='executive')plan[key]=value;
   }
-  plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:result.spent};
+  plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,spent:(plan.delegatedScope?.spent||0)+result.spent};
   return result;
 }
 export { OWNERS, delegated, commissionApprovedScope };
