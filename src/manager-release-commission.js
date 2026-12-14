@@ -66,7 +66,7 @@ function rosterJob(state,plan,kind,remainingBudget) {
   if (!choices.role || !choices.type || (!weapon&&!choices.element)) return null;
   const number=(state.items||[]).filter(item=>item.commissionPlanId===plan.id &&
     item.t?.endsWith(weapon?'w':'c')).length+1;
-  const label=(weapon?'Manager Weapon ':'Manager Character ')+number;
+  const label=('Update '+plan.id+' · '+(weapon?'Weapon ':'Character ')+number).slice(0,40);
   const t=weapon?'5w':'5c',raw=RO[t];
   const quote=researchProductionQuote(state,kind,developmentCost(state,raw[2]),raw[3]);
   if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
