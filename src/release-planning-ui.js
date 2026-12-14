@@ -359,7 +359,7 @@ function planCard(plan) {
     (executive && plan.status==='draft' ?
       '<button class="bt" data-return-ceo-brief="'+plan.id+'" onclick="reopenReleaseCEOBrief(' +
       plan.id + ')">Cancel approval · Back to CEO Brief</button>' : '') +
-    '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Cancel plan · keep work</button></div>' +
+    '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Discard update entirely · keep work</button></div>' +
     '</article>';
 }
 
