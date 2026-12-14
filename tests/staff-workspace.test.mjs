@@ -41,7 +41,7 @@ test('HR navigation defaults unknown tabs while legacy HR Research saves redirec
     assert.deepEqual(normalizeNavigation(state, { tab: 'dev' }),
       { tab: 'department', departmentId: 'hr', departmentTab: 'recruitment', devTab: 'story',
         socialTab: 'reviews', trainingTab: 'recruitment',
-        liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
+        liveTab: 'brief', financeTab: 'overview', marketTab: 'ranking',
         marketView: 'month', marketRankingYear: 1 });
   }
   for (const trainingTab of ['recruitment', 'staff', 'facilities']) {
