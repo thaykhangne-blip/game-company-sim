@@ -114,7 +114,7 @@ function commissionOnCopy(state,plan) {
   state.items ||= [];
   state.jobs ||= {};
   const targets=plan.executive.directives.targets;
-  const maxSpend=Math.min(plan.executive.directives.budget,state.cash);
+  const maxSpend=Math.max(0,Math.min(plan.executive.directives.budget-(plan.delegatedScope?.spent||0),state.cash));
   let spent=0;
   const keys=[...plan.contentKeys], counts={},gaps=[];
   for(const [key,department] of Object.entries(OWNERS)){
