@@ -165,7 +165,7 @@ test('old Careers links and saves redirect to Staff & Careers without changing e
   assert.equal(runtime.S.ui.trainingTab,'staff');
   assert.equal(runtime.S.ui.departmentTab,'staff');
   assert.equal(JSON.stringify(runtime.S.staff.employees),beforeEmployees);
-  assert.match(trainingScreen(true),/data-staff-career-id="'+employee.id+'"/);
+  assert.ok(trainingScreen(true).includes('data-staff-career-id="' + employee.id + '"'));
 });
 
 test('Staff and Facilities remain accessible before creating a game', t => {
