@@ -9,6 +9,7 @@ import { videoForPlan } from './watch-model.js';
 import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { recordManagementDecision } from './management-legacy.js';
+import { initialLiveApproval, isExecutiveAuthorized, markExecutiveScopeAmendment } from './executive-planning.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
 import { releaseMarketingStatus } from './marketing-activities.js';
@@ -40,7 +41,7 @@ const hasPackagedScope = plan => !!plan && (
 // Production is the final opportunity to expand launch scope. Post-production
 // is reserved for finishing planned work, QA, banners and event scheduling.
 const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
-  (state?.ph !== 3 || !!pendingReleasePlan(state) && checkpointReady(pendingReleasePlan(state)) &&
+  (state?.ph !== 3 || !!pendingReleasePlan(state) && isExecutiveAuthorized(state,pendingReleasePlan(state)) && checkpointReady(pendingReleasePlan(state)) &&
     (type==null || pendingReleasePlan(state).updateKind!=='hotfix' ||
       type==='patch' || type==='bugfix'));
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
@@ -546,6 +547,7 @@ function saveReleasePlan(state, input, editId) {
     saved.polishWorkWeeks = productionWindow(state, updateKind, saved).weeks;
   delete saved.autoPublishError;
   if (!plan || changedScope) resetQA(state, saved);
+  if (plan && changedScope) markExecutiveScopeAmendment(state, saved);
   if (!plan) state.releasePlans.push(saved);
   if (changedScope && keys.length + requestedBugs.length > 0)
     recordManagementDecision(state, { kind: 'release-scope', planId: saved.id,
@@ -577,6 +579,10 @@ function createUpdatePlan(state, name, updateKind, versionBump = 'minor', target
   if (result.ok) {
     result.plan.bannerRequired = updateKind !== 'hotfix';
     if (result.plan.bannerRequired) result.plan.bannerChoice = true;
+    // Fresh v0.16 studios and migrated old saves use CEO authorization for
+    // newly created updates. Existing in-progress plans remain grandfathered.
+    if (state.executivePlanning?.version === 1)
+      result.plan.executive = initialLiveApproval(state, result.plan);
   }
   // Major-version requirements are checked from the release package. Players
   // can commission content directly rather than committing preset quantities.
@@ -720,6 +726,8 @@ function completeReleaseContent(state, key, job, { roll = .5 } = {}) {
 
 function startReleaseQA(state, id) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
+  if (plan && !isExecutiveAuthorized(state, plan))
+    return fail('Review and approve the production proposal in CEO Office before starting QA.');
   if (!plan || !activePlan(plan) || !readiness.contentReady)
     return fail(readiness.reason || 'Finish the selected content before starting QA.');
   if (readiness.qaPassed) return fail('This release has already passed QA.');
@@ -747,6 +755,8 @@ function completeReleaseQA(state, id) {
 
 function publishReleasePlan(state, id, options = {}) {
   const plan = planOf(state, id), readiness = releaseReadiness(state, id);
+  if (plan && !isExecutiveAuthorized(state, plan))
+    return fail('Approve the amended production package in CEO Office before release.');
   if (positive(plan?.delayCount) && options.scheduled !== true)
     return fail('Delayed updates release automatically on their extended week. Manual publication is disabled to protect the banner and event calendars.');
   if (!readiness.ready) return fail(readiness.reason || 'This release is not ready to publish.');
