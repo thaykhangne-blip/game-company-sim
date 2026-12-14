@@ -62,6 +62,7 @@ function activeEntry(entry, destination) {
   if (entry === 'banners' && (destination === 'dev:banners' || destination === 'live:banners')) return true;
   return entry === 'dev' && destination === 'dev:overview';
 }
+function escapeAttribute(value) { return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'); }
 function departmentNavigationBar(state, { devAlert = false, liveAlert = false, watchAttention = false,
   devTitle = '', liveTitle = '' } = {}) {
   const destination = currentDestination(state);
@@ -74,9 +75,13 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false, w
       group.id === 'marketing' ? watchAttention : false;
     const items = group.items.map(([label, action, id]) =>
       '<button type="button" class="rnd-nav-item' + (activeEntry(id, destination) ? ' is-active' : '') +
-      '" onclick="' + action + '">' + label + '</button>').join('');
+      '" onclick="' + action + '"' +
+      (id === 'dev' && devTitle ? ' title="Launch-a-Game: ' + escapeAttribute(devTitle) + '"' : '') +
+      '>' + label + '</button>').join('');
     return '<details class="department-nav-group" name="department-workspace">' +
-      '<summary class="department-nav-heading' + (isActive ? ' is-active' : '') + '">' +
+      '<summary class="department-nav-heading' + (isActive ? ' is-active' : '') + '"' +
+      (group.id === 'operations' && liveTitle ? ' title="Live Operations: ' + escapeAttribute(liveTitle) + '"' : '') +
+      '>' +
       '<span>' + group.icon + ' ' + group.label + '</span>' +
       (attention ? '<span class="pending-design-mark" aria-label="Action required">!</span>' : '') +
       '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +

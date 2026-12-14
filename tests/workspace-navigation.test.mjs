@@ -208,7 +208,10 @@ test('Roster moves into Development, old shortcuts work and the workspace has no
   assert.match(view.main(), /development-roster-columns/);
   assert.deepEqual(Object.keys(TABS), ['rnd', 'finance', 'market', 'social', 'training', 'settings']);
    assert.equal(TABS.training, '👥 HR');
-  assert.doesNotMatch(view.elements.get('#nav').innerHTML, /Roster|Data/);
+  assert.match(view.elements.get('#nav').innerHTML, /department-nav-list/);
+  assert.match(view.elements.get('#nav').innerHTML, /selectDevelopmentTab\('roster'\)/);
+  assert.doesNotMatch(view.elements.get('#nav').innerHTML, /class="bt [^"]*"[^>]*>Roster<\/button>/,
+    'Roster belongs inside its department, not as a separate top-level tab');
   assert.equal(view.elements.get('#side').hidden, true);
   assert.equal(view.elements.get('#feed').innerHTML, '');
   assert.equal(view.elements.get('#wrap').style.gridTemplateColumns, 'minmax(0,1fr)');

@@ -10,6 +10,7 @@ import { load } from '../src/storage.js';
 
 test('legacy staff migrate to departments without changing production roles or contributions', t => {
   const { state } = gameFixture(t);
+  state.st = { des: 1, art: 1, eng: 1, cm: 1 }; // Keep hiring headroom in this fixture.
   migrateStaffState(state);
   migrateOrganizationState(state);
   assert.equal(validOrganizationState(state), true);
