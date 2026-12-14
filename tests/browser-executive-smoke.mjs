@@ -213,7 +213,9 @@ try {
     ' document.querySelector("#ceo-budget").value="950000";' +
     ' document.querySelector("#ceo-notes").value="Prioritize long-term characters and quality."; })()');
   assert.equal(await evaluate('window.approveCEOReport(null)'),false,
-    'unsaved form edits cannot approve an older planning snapshot');
+    'the incomplete launch concept must block approval after saving the visible edits');
+  assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.strategy'),'roster',
+    'Approve uses visible choices instead of an older saved snapshot');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.status'),'draft');
   assert.equal(await evaluate('window.saveCEODirectives(null)'), true);
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.strategy'),
