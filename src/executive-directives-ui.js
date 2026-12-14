@@ -343,27 +343,36 @@ function approveCEOReport(id = null) {
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
     'Production brief approved. Department work may begin within the existing game rules.');
 }
+function requestManagerProposals(id = null) {
+  const result=collectManagerProposals(runtime.S,id);
+  return status(result,result.ok ?
+    'Managers submitted their proposals. Review the suggested changes before approving.' : '');
+}
 function respondManagerAdvice(id, department, key, decision) {
-  const result = managerTargetFeedback(runtime.S,id,department,key,decision);
-  return status(result,result.ok ? 'CEO feedback recorded for future manager advice.' : '');
+  const state=runtime.S;
+  const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
+  const auth=authorizationFor(state,plan);
+  const result=auth?.managerPlan ?
+    decideManagerProposal(state,id,department,key,decision==='reject'?'kept':'accepted') :
+    managerTargetFeedback(state,id,department,key,decision);
+  return status(result,result.ok ?
+    'CEO decision recorded for this manager proposal.' : '');
 }
 function applyManagerAlternative(id, department, key) {
   const state=runtime.S;
-  const plan=id === null ? null : (state.releasePlans || []).find(row => row.id === id && row.status === 'draft');
+  const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
   const auth=authorizationFor(state,plan);
-  if (!auth || (id !== null && !plan))
+  if(!auth || id!==null && !plan)
     return status({ok:false,error:'Planning report is no longer available.'},'');
-  const suggestion=managerPlanningAdvice(state,auth.directives,plan).sections
-    .find(section => section.id === department)?.targets?.[key];
-  if (suggestion?.alternative == null)
-    return status({ok:false,error:'No alternative scope proposal is currently available.'},'');
-  const proposal={...auth.directives,targets:{...auth.directives.targets,
-    [key]:suggestion.alternative}};
-  const update=saveExecutiveDirectives(state,proposal,id);
-  if (!update.ok) return status(update,'');
-  const feedback=managerTargetFeedback(state,id,department,key,'accept',suggestion.alternative);
-  return status(feedback,feedback.ok ?
-    'CEO adopted the manager scope proposal. Review and reapprove the amended production brief.' : '');
+  // Prior saves may predate snapshots. Capture the current manager quote ONCE,
+  // then decide against that fixed value. No further current+1 recalculation.
+  if(!auth.managerPlan) {
+    const collected=collectManagerProposals(state,id);
+    if(!collected.ok) return status(collected,'');
+  }
+  const result=decideManagerProposal(state,id,department,key,'accepted');
+  return status(result,result.ok ?
+    'Adopted the submitted manager target once. CEO approval is still required.' : '');
 }
 function openLaunchExecutiveReview() {
   const state = runtime.S;
@@ -396,4 +405,4 @@ function openLaunchExecutiveReview() {
 }
 export { executiveWorkspace, executiveReportView, directivesForm,
   saveCEODirectives, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
-  respondManagerAdvice, applyManagerAlternative };
+  requestManagerProposals, respondManagerAdvice, applyManagerAlternative };
