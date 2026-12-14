@@ -39,6 +39,7 @@ import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './liv
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
 import { advanceDepartmentAutomationWeek } from './department-automation.js';
+import { continueManagerMarketing } from './manager-marketing-continuity.js';
 import { advanceWatch, nextWatchPremiere, videoMetrics } from './watch-model.js';
 import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowcaseHype } from './release-livestream.js';
 import { advanceEndgameDay } from './live-endgame.js';
@@ -408,6 +409,12 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  }
  const newlyPublished = [];
  runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);advanceMarketingActivities(runtime.S);
+ // An approved release authorizes the manager to replace finished campaigns
+ // without another CEO click; the normal quote and budget rules still apply.
+ const nextCampaign=continueManagerMarketing(runtime.S);
+ if(nextCampaign.started)
+   news('📣 Marketing manager launched '+esc(nextCampaign.activity.name)+
+     ' for update #'+nextCampaign.planId+'.');
  if (runtime.S.ph===3) {
    for (const video of advanceWatch(runtime.S)) {
      if (video.type==='livestream') {
