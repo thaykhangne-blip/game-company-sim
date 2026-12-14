@@ -34,7 +34,10 @@ const DEPARTMENT_MENUS = [
     ['HR Overview', "selectTab('training')", 'training:recruitment'],
     ['Recruitment', "selectTrainingTab('recruitment')", 'training:recruitment'],
     ['Staff & Training', "selectTrainingTab('staff')", 'training:staff'],
-    ['Facilities', "selectTrainingTab('facilities')", 'training:facilities']
+    ['Facilities', "selectTrainingTab('facilities')", 'training:facilities'],
+    ['Employee Wellbeing', "selectTrainingTab('wellbeing')", 'training:wellbeing'],
+    ['Leave Planner', "selectTrainingTab('leave')", 'training:leave'],
+    ['HR Cases', "selectTrainingTab('cases')", 'training:cases']
   ] },
   { id: 'finance', label: 'Finance', icon: '💵', items: [
     ['Finance Overview', "selectTab('finance')", 'finance:overview'],
@@ -72,7 +75,8 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false, w
     const attention = group.id === 'development' ? devAlert :
       group.id === 'qa' ? devAlert && state.ph !== 3 :
       group.id === 'operations' ? liveAlert :
-      group.id === 'marketing' ? watchAttention : false;
+      group.id === 'marketing' ? watchAttention :
+      group.id === 'hr' ? state.employeeWellbeing?.cases?.some(item => item.status === 'open') : false;
     const items = group.items.map(([label, action, id]) =>
       '<button type="button" class="rnd-nav-item' + (activeEntry(id, destination) ? ' is-active' : '') +
       '" onclick="' + action + '"' +

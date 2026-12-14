@@ -37,6 +37,9 @@ function pendingDecision(state) {
   const ceo = pendingCEOEvent(state);
   if (ceo) return { kind: 'ceo-event', area: 'chat', count: 1,
     message: ceo.sender + ' is waiting for a CEO decision in Chat. Choose a response to continue.' };
+  const hrCases = state.employeeWellbeing?.cases?.filter(item => item.status === 'open') || [];
+  if (hrCases.length) return { kind: 'hr-case', area: 'training', count: hrCases.length,
+    message: hrCases.length + ' employee wellbeing case(s) need an HR decision before time can resume.' };
   if (state.ph === 3) {
     const streamPlan = (state.releasePlans || []).find(plan=>watchPlanningNeeded(state,plan));
     if (streamPlan) return {kind:'watch-livestream',area:'watch',planId:streamPlan.id,

@@ -3,7 +3,8 @@ import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS } from './releases.js';
-import { TRAINING_TABS } from './navigation.js';
+import { HR_TABS } from './navigation.js';
+import { wellbeingScreen, leaveScreen, hrCasesScreen } from './hr-wellbeing-ui.js';
 import { staffScreen, recruitmentScreen, facilitiesScreen } from './staff-ui.js';
 import { R, hud } from './ui.js';
 import { inlineAdvisor } from './advisor-ui.js';
@@ -158,11 +159,13 @@ function researchScreen() {
 }
 function trainingScreen() {
   const selected = runtime.S.ui?.trainingTab;
-  const tab = TRAINING_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
-  const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() : recruitmentScreen();
+  const tab = HR_TABS.some(([key]) => key === selected) ? selected : 'recruitment';
+  const content = tab === 'staff' ? staffScreen() : tab === 'facilities' ? facilitiesScreen() :
+    tab === 'wellbeing' ? wellbeingScreen() : tab === 'leave' ? leaveScreen() :
+    tab === 'cases' ? hrCasesScreen() : recruitmentScreen();
   return '<header class="workspace-header"><div><h2>👥 HR</h2>' +
     '</div></header>' +
-    '<nav class="subnav training-subnav" aria-label="HR areas">' + TRAINING_TABS.map(([key, label]) =>
+    '<nav class="subnav training-subnav" aria-label="HR areas">' + HR_TABS.map(([key, label]) =>
       '<button class="bt subnav-button ' + (tab === key ? 'on' : '') + '" ' + (tab === key ? 'aria-current="page" ' : '') +
       'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>' +
     '<div class="training-content" id="training-' + tab + '">' + content + '</div>';
