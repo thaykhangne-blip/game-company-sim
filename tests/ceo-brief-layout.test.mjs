@@ -161,8 +161,8 @@ test('Review & approve visually distinguishes blockers and non-blocking manager 
       confidence:'high',explanation:'Recent updates favored larger rosters.'}}}]};
   report.approvals={status:'draft',revision:0};
   const html=executiveReportView(report);
-  assert.match(html,/data-detail-key="executive:managers"/);
-  assert.match(html,/Manager recommendations/);
+  assert.match(html,/Plan summary/);
+  assert.doesNotMatch(html,/data-detail-key="executive:managers"/);
   assert.doesNotMatch(html,/Use proposal|Keep current/,
     'old unsnapshotted advice is read-only until the manager submits a frozen proposal');
   const approved=executiveReportView({...report,approvals:{status:'approved',revision:0}});
