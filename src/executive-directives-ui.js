@@ -9,6 +9,7 @@ import { managerPlanningAdvice, managerTargetFeedback } from './manager-proposal
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
+  collectManagerProposals, decideManagerProposal,
   saveExecutiveDirectives, requestExecutiveRevision, approveExecutivePlan
 } from './executive-planning.js';
 
@@ -34,36 +35,74 @@ function field(id, label, value, min = 0, max = 12) {
 }
 // Planning data remains unchanged. This view is intentionally a short
 // executive decision summary; drill-downs expose evidence and recommendations.
+// The initial manager plan is a fixed proposal, not a moving "+1" quote.
+// Accepted or declined targets remain visible with explicit outcomes.
 function managerRecommendations(report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
-  if(!managed.length) return '';
+  const snapshot=report.management?.proposal?.entries;
+  if(!managed.length && !snapshot?.length) return '';
+  if(snapshot?.length) {
+    const pending=snapshot.filter(item=>item.decision==='pending');
+    const rows=snapshot.map(item=>
+      '<div class="ceo-brief-advice-row" data-manager-proposal="' +
+      esc(item.department+':'+item.key) + '" data-proposal-decision="' +
+      esc(item.decision) + '"><div><b>' + esc(item.managerName) +
+      ' · ' + esc(item.department) + '</b><p>' +
+      esc(TARGETS[item.key]?.label||item.key) + ': <strong>' + item.baseline +
+      '</strong> → <strong>' + item.recommended + '</strong></p>' +
+      '<small class="mu">' + esc(item.confidence) + ' confidence · ' +
+      esc(item.explanation) + '</small></div>' +
+      (item.decision==='pending' && report.approvals.status!=='approved' ?
+        '<div class="workspace-actions"><button type="button" class="bt on" onclick="applyManagerAlternative(' +
+        (report.planId??'null') + ',\'' + item.department + '\',\'' +
+        item.key + '\')">Use proposal</button>' +
+        '<button type="button" class="bt" onclick="respondManagerAdvice(' +
+        (report.planId??'null') + ',\'' + item.department + '\',\'' +
+        item.key + '\',\'reject\')">Keep current</button></div>' :
+        '<span class="ceo-proposal-decision is-' + esc(item.decision) +
+        '">' + (item.decision==='accepted'?'Adopted':item.decision==='kept'?
+          'CEO kept original':'Awaiting review') + '</span>') +
+      '</div>').join('');
+    return '<details class="ceo-brief-expand ceo-brief-manager-recommendations' +
+      (pending.length?' has-proposals':'') +
+      '" data-detail-key="executive:managers" open>' +
+      '<summary>Manager recommendations <span class="ceo-brief-manager-count">' +
+      snapshot.length + ' submitted</span><span class="ceo-proposal-count">' +
+      pending.length + ' awaiting decision</span></summary>' +
+      '<div class="ceo-brief-advice-list">' + rows + '</div></details>';
+  }
+  // Old-save reports without a snapshot still show advice as a read-only
+  // preview; the CEO can capture a fixed proposal before accepting it.
   const suggestions=managed.flatMap(section=>Object.values(section.targets||{})
     .filter(item=>item.alternative!=null && item.alternative!==item.current)
     .map(item=>({section,item})));
-  return '<details class="ceo-brief-expand ceo-brief-manager-recommendations' +
-    (suggestions.length && report.approvals.status!=='approved' ? ' has-proposals' : '') +
-    '" data-detail-key="executive:managers">' +
-    '<summary>Manager recommendations <span class="ceo-brief-manager-count">' +
-    managed.length + ' department' + (managed.length===1?'':'s') + '</span>' +
-    (suggestions.length ? '<span class="ceo-proposal-count">' + suggestions.length +
-      ' proposed change' + (suggestions.length===1?'':'s') + '</span>' :
-      '<span class="mu">No changes suggested</span>') + '</summary>' +
+  return '<details class="ceo-brief-expand" data-detail-key="executive:managers">' +
+    '<summary>Manager recommendations · ' + managed.length + ' department' +
+    (managed.length===1?'':'s') + '</summary>' +
     '<div class="ceo-brief-advice-list">' +
     (suggestions.length?suggestions.map(({section,item})=>
-      '<div class="ceo-brief-advice-row"><div><b>' + esc(section.managerName) +
-      ' · ' + esc(section.name) + '</b><p>' + esc(TARGETS[item.key]?.label||item.key) +
-      ': <strong>' + item.current + '</strong> → <strong>' + item.alternative +
-      '</strong></p><small class="mu">' + esc(item.confidence) + ' confidence · ' +
-      esc(item.explanation) + '</small></div>' +
-      (report.approvals.status==='approved'?'':'<div class="workspace-actions">' +
-        '<button type="button" class="bt on" onclick="applyManagerAlternative(' +
-        (report.planId??'null') + ',\'' + section.id + '\',\'' +
-        item.key + '\')">Use proposal</button>' +
-        '<button type="button" class="bt" onclick="respondManagerAdvice(' +
-        (report.planId??'null') + ',\'' + section.id + '\',\'' +
-        item.key + '\',\'reject\')">Keep current</button></div>') +
-      '</div>').join(''):'<p class="mu">Available managers agree with the current CEO targets.</p>') +
+      '<div class="ceo-brief-advice-row"><b>' + esc(section.managerName) +
+      ' · ' + esc(TARGETS[item.key]?.label||item.key) + ' · ' +
+      item.current + ' → ' + item.alternative + '</b></div>').join('') :
+      '<p class="mu">No alternative proposals currently available.</p>') +
     '</div></details>';
+}
+function managerFirstPlan(state,plan,report) {
+  const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
+  if(!managed.length && !report.management?.proposal?.entries?.length) return '';
+  const hasProposal=!!report.management?.proposal?.entries?.length;
+  return '<section class="c workspace-panel ceo-manager-first" data-manager-first="' +
+    (plan?'live':'launch') + '"><div class="workspace-header"><div>' +
+    '<h3>1 · Department proposals</h3>' +
+    '<p class="mu">Managers propose their scope based on the available team and earlier decisions. ' +
+    'Review their recommendations, then approve the consolidated plan.</p></div>' +
+    '<span class="research-status">' +
+    (hasProposal?'Submitted':'Proposal not submitted') + '</span></div>' +
+    (hasProposal ? managerRecommendations(report) :
+      '<p class="mu">Request a fixed proposal from the available managers before reviewing their targets.</p>' +
+      '<button type="button" class="bt on" onclick="' + planCall('requestManagerProposals',plan) +
+      '">Request manager proposals</button>') +
+    '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
   const target=report.targetWeek?'Week '+report.targetWeek:'Not scheduled';
@@ -97,7 +136,7 @@ function executiveReportView(report, { compact = false } = {}) {
     (report.financial.withinBudget===false ?
       '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
     (compact?'':
-      managerRecommendations(report) +
+      (report.management?.proposal?.entries?.length ? '' : managerRecommendations(report)) +
       '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
       '<summary>Staffing &amp; production details</summary>' +
       '<div class="ceo-brief-summary-line"><b>Workforce</b><span>' +
