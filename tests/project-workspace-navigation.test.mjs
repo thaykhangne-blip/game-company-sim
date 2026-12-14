@@ -15,21 +15,17 @@ import { mclose } from '../src/ui.js';
 
 const weekOf = state => Math.floor(state.d / 7) + 1;
 
-test('CEO Office shows company tools directly before the active project in every phase', t => {
+test('CEO Office contains company snapshot, project and decisions but no Company Tools', t => {
   const { state, fields } = gameFixture(t, 0);
-  for (const phase of [0, 3]) {
-    state.ph = phase;
-    selectTab('ceo');
-    const html = fields.get('#main').innerHTML;
-    const overview = html.indexOf('ceo-company-overview');
-    const tools = html.indexOf('ceo-company-tools');
-    const project = html.indexOf('data-ceo-project-launcher');
-    assert.ok(overview >= 0 && tools > overview && project > tools,
-      'Company tools should appear between company overview and Active Project');
-    assert.match(html, /HR Operations/);
-    assert.match(html, /Finance Reports/);
-    assert.match(html, /Department Metrics/);
-    assert.match(html, /ACTIVE PROJECT/);
+  for (const phase of [0,3]) {
+    state.ph=phase; selectTab('ceo');
+    const html=fields.get('#main').innerHTML;
+    const overview=html.indexOf('ceo-company-overview');
+    const project=html.indexOf('data-ceo-project-launcher');
+    assert.ok(overview>=0 && project>overview);
+    assert.doesNotMatch(html,/ceo-company-tools|>Company tools</);
+    assert.match(html,/ACTIVE PROJECT/);
+    assert.match(html,/Recent CEO decisions/);
   }
 });
 
@@ -53,8 +49,8 @@ test('six departments are read-only metrics dashboards, with distinct genuine KP
     assert.match(html, new RegExp('data-department-metrics="' + id + '"'));
     assert.match(html, /Read-only/);
     for (const label of labels) assert.ok(html.includes(label), id + ' missing ' + label);
-    assert.doesNotMatch(html, /<button|<form|<input|onclick=/,
-      'department stats cannot commission, recruit, or mutate game state');
+    assert.doesNotMatch(departmentDashboard(state,true), /<button|<form|<input|onclick=/,
+      'the metrics content is read-only, even though the department subtab bar has buttons');
     const before = JSON.stringify(state);
     assert.deepEqual(departmentMetrics(state, id), departmentMetrics(state, id));
     assert.equal(JSON.stringify(state), before, 'department summary is a pure view');
@@ -149,10 +145,12 @@ test('project and department routes survive saved navigation and old action link
   assert.equal(runtime.S.ui.tab,'live');
   assert.equal(runtime.S.ui.liveTab,'roster');
   selectTrainingTab('cases');
-  assert.equal(runtime.S.ui.tab,'training');
+  assert.equal(runtime.S.ui.tab,'department');
+  assert.equal(runtime.S.ui.departmentId,'hr');
+  assert.equal(runtime.S.ui.departmentTab,'cases');
   assert.equal(runtime.S.ui.trainingTab,'cases');
-  assert.match(departmentNavigationBar(runtime.S),/HR Operations/,
-    'company tools keep their own context tab outside the metric dashboard');
+  assert.match(departmentNavigationBar(runtime.S),/Human Resources/,
+    'HR is accessible through the Departments menu');
   selectTab('ceo');
   assert.equal(runtime.S.ui.tab,'ceo');
 });
