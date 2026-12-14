@@ -18,6 +18,7 @@ import { operatingPulse } from './operating-pulse.js';
 import { liveOverviewMetrics, liveTrendChart, liveSustainabilityVisuals, livePulseVisuals } from './live-overview-visuals.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
+import { managerForRing } from './manager-release-commission.js';
 import { eventCalendarScreen } from './live-events-ui.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
 import { bugFixingScreen } from './live-bugfixes-ui.js';
@@ -307,6 +308,8 @@ function liveProjectDashboard(state) {
   const rings = board.tiles.map(tile => {
     const needsAction = !!(tile.pending || tile.scopeMissing?.length);
     const percent = Math.max(0, Math.min(100, tile.percent));
+    const owner = plan ? managerForRing(state,tile.id) : null;
+    const assigned = owner ? 'Assigned · ' + owner.name : 'CEO oversight';
     return '<button type="button" class="readiness-circle-tile' +
       (needsAction ? ' has-pending' : tile.complete ? ' is-complete' : tile.optional ? ' is-optional' : '') +
       '" style="--readiness-progress:' + percent + '%" data-live-readiness="' + tile.id +
@@ -321,6 +324,8 @@ function liveProjectDashboard(state) {
       '<span class="readiness-circle-name">' + tile.icon + ' ' + esc(tile.label) + '</span>' +
       '<span class="readiness-circle-status">' + esc(tile.status) +
       (tile.scopeMissing?.length ? ' · Requirements missing' : '') + '</span>' +
+      '<small class="readiness-circle-owner" data-ring-owner="' +
+      esc(owner?.department||'ceo') + '">' + esc(assigned) + '</small>' +
       (needsAction ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
       '</button>';
   }).join('');
