@@ -76,6 +76,7 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false, w
     const items = group.items.map(([label, action, id]) =>
       '<button type="button" class="rnd-nav-item' + (activeEntry(id, destination) ? ' is-active' : '') +
       '" onclick="' + action + '"' +
+      (activeEntry(id, destination) ? ' aria-current="page"' : '') +
       (id === 'dev' && devTitle ? ' title="Launch-a-Game: ' + escapeAttribute(devTitle) + '"' : '') +
       '>' + label + '</button>').join('');
     return '<details class="department-nav-group" name="department-workspace">' +

@@ -80,3 +80,6 @@
 @media(max-width:700px){
   #nav .department-nav-list{left:auto;right:-2px;width:min(340px,calc(100vw - 24px));max-height:65vh}
 }
+
+#nav .department-nav-group:not([open]) > .department-nav-heading .rnd-nav-chevron{
+  transform:translateY(-2px) rotate(45deg)}

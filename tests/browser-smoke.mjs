@@ -154,8 +154,8 @@ try {
   assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("Nova & Aster Studios")'), true);
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
-  assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Development")'),
-    true, 'new games open Development, not a stale saved workspace');
+  assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
+    true, 'new games open Launch-a-Game in the Development department');
 
   // End-to-end browser save journey: Settings export, rejected import, explicit
   // valid import, archival access, backup recovery, and full page reload.
@@ -646,7 +646,9 @@ try {
   await evaluate('window.selectDevelopmentTab("overview")');
 
   // Focus a workspace button and activate it via Enter, not a synthetic click.
-  await evaluate('Array.from(document.querySelectorAll("#nav button")).find(button => button.textContent.includes("Finance")).focus()');
+  await evaluate('(() => { const departmentMenu = document.querySelector("[data-department-nav]");' +
+    ' departmentMenu.open = true; const financeGroup = [...departmentMenu.querySelectorAll(".department-nav-group")].find(group => group.querySelector("summary")?.textContent.includes("Finance"));' +
+    ' financeGroup.open = true; financeGroup.querySelector("button").focus(); })()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Finance")'),
     'keyboard navigation to Finance');
