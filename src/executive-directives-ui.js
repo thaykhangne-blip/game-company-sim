@@ -296,7 +296,8 @@ function executiveReviewControls(state, plan = null) {
       issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
-      '<p class="ok">Plan approved. The usual production, QA and release steps still apply.</p>' +
+      '<p class="ok">Plan approved. Your targets are now available in Release Planner, where you can review and edit them.</p>' +
+      (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (reviewable?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
       '</div>' :
@@ -383,7 +384,7 @@ function approveCEOReport(id = null) {
   const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
-    'Production brief approved. Department work may begin within the existing game rules.');
+    'Production plan approved. Review the populated Release Planner and edit targets there if needed.');
 }
 function requestManagerProposals(id = null) {
   const result=collectManagerProposals(runtime.S,id);
