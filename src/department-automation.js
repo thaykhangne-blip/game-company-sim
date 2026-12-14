@@ -335,7 +335,9 @@ function routineCandidate(state,dept) {
       p.qa?.status==='idle');
     if (plan) return {action:'start-qa',payload:{planId:plan.id}};
   }
-  if(dept.id==='marketing' && actions.includes('campaign') &&
+  // CEO-approved live updates now use daily, budget-capped marketing
+  // continuity. Avoid a second weekly campaign that bypasses that scope.
+  if(dept.id==='marketing' && state.ph!==3 && actions.includes('campaign') &&
       marketingHype(state)<35 && !marketingActivitiesStatus(state).active.length)
     return {action:'campaign',payload:{activityId:'dev-diary'}};
   if(actions.includes('work-recovery')){
