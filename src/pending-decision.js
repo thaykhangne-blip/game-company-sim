@@ -42,7 +42,7 @@ function pendingDecision(state) {
   const managerRequests = pendingManagerRequests(state);
   if (managerRequests.length) return { kind:'manager-approval', area:'training',
     count:managerRequests.length,
-    message:managerRequests.length + ' manager action(s) await CEO authorization. Open HR → Managers to review.' };
+    message:managerRequests.length + ' manager action(s) await CEO authorization. Open Departments → Human Resources → Managers to review.' };
   const hrCases = state.employeeWellbeing?.cases?.filter(item => item.status === 'open') || [];
   if (hrCases.length) return { kind: 'hr-case', area: 'training', count: hrCases.length,
     message: hrCases.length + ' employee wellbeing case(s) need an HR decision before time can resume.' };
@@ -53,7 +53,7 @@ function pendingDecision(state) {
   if (state.ph === 3) {
     const streamPlan = (state.releasePlans || []).find(plan=>watchPlanningNeeded(state,plan));
     if (streamPlan) return {kind:'watch-livestream',area:'watch',planId:streamPlan.id,
-      message:'Schedule the developer livestream in Social → Watch before continuing time.'};
+      message:'Schedule the developer livestream in Departments → Social & Community → Watch before continuing time.'};
   }
   // Treat the major-version package as one commitment. Do not let time start
   // until every selected target is included in Edit package, even when those
