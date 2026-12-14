@@ -20,5 +20,5 @@ jobs:
           node --check src/employee-wellbeing.js
           node --check src/hr-career-ui.js
           node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs
-      - name: Chromium department navigation
-        run: node tests/browser-department-smoke.mjs
+      - name: Chromium HR decisions and persisted save
+        run: node tests/browser-hr-career-smoke.mjs
