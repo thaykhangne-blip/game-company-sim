@@ -21,9 +21,6 @@ function bugFixingScreen(state = runtime.S) {
     '<div class="workspace-header"><div><h3>Bug Fixing</h3></div>' +
       '<span class="research-status">' + rows.length + ' open reports' +
       (high ? ' · ' + high + ' high priority' : '') + '</span></div>' +
-    '<div class="bug-fixing-flow"><span><b>1</b> Shortlist bugs</span>' +
-      '<span><b>2</b> Include in Edit package</span>' +
-      '<span><b>3</b> Fix and test</span></div>' +
     '<div class="workspace-header bug-fixing-controls"><p class="mu">' +
       shortlist.size + ' shortlisted · ' + selected.size + ' in the current package' +
       (plan ? ' · <b>' + esc(plan.name) + '</b>' : ' · Create an update first') +

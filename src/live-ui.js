@@ -43,52 +43,6 @@ const LIVE_NAV_GROUPS = [
   ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
 ];
 
-const LIVE_WORKFLOW_STEPS = Object.freeze({
-  releases: ['Create an update', 'Add work in Edit package', 'Finish QA and release'],
-  features: ['Choose new features', 'Include in Edit package', 'Develop and test'],
-  roster: ['Create characters or weapons', 'Include in Edit package', 'Develop and test'],
-  improvements: ['Choose improvements', 'Include in Edit package', 'Develop and test'],
-  cosmetics: ['Create cosmetics', 'Include in Edit package', 'Develop and test'],
-  events: ['Create events', 'Include in Edit package', 'Schedule after QA'],
-  endgame: ['Choose a challenge', 'Include in your update', 'Develop and test'],
-  promotions: ['Choose offers', 'Add to your update', 'Launch with the release'],
-  marketing: ['Choose a campaign', 'Start production', 'Build hype each day'],
-  banners: ['Choose a banner lineup', 'Link to your update', 'Launch after QA']
-});
-// Keep each workflow inside its category card, directly below its header.
-// The Bug Fixing tab owns its own guide and is deliberately excluded.
-function placeLiveWorkflowGuide(tab, body) {
-  const guide = liveWorkflowGuide(tab);
-  if (!guide) return body;
-  const header = body.indexOf('class="workspace-header"');
-  if (header !== -1) {
-    const start = body.lastIndexOf('<div', header);
-    const tags = /<\/?div\b[^>]*>/g;
-    tags.lastIndex = start;
-    let depth = 0, match;
-    while ((match = tags.exec(body))) {
-      depth += match[0].startsWith('</') ? -1 : 1;
-      if (depth === 0) {
-        return body.slice(0, tags.lastIndex) + guide + body.slice(tags.lastIndex);
-      }
-    }
-  }
-  // Some specialized tabs use a heading instead of a workspace-header.
-  const heading = /<h[23]\b[^>]*>[^<]*<\/h[23]>/i.exec(body);
-  if (heading) {
-    const end = heading.index + heading[0].length;
-    return body.slice(0, end) + guide + body.slice(end);
-  }
-  return guide + body;
-}
-function liveWorkflowGuide(tab) {
-  const steps = LIVE_WORKFLOW_STEPS[tab];
-  return steps ? '<div class="bug-fixing-flow live-subtab-flow" data-live-workflow="' + tab +
-    '" aria-label="' + esc(tab) + ' workflow steps">' +
-    steps.map((step,index) => '<span><b>' + (index + 1) + '</b>' + esc(step) + '</span>').join('') +
-    '</div>' : '';
-}
-
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
   '</span><strong>' + value + '</strong>' +
@@ -193,7 +147,7 @@ function operatingPulseScreen(state) {
   const pulse = operatingPulse(state);
   return '<section class="c live-operations-health" data-simulation-pulse="true">' +
     '<div class="workspace-header"><div><h3>Studio check-in</h3>' +
-    '<p class="mu">Performance and priorities.</p></div>' +
+    '</div>' +
     '<span class="research-status">' +
       (pulse.days >= 7 ? pulse.days + ' recorded days' : 'Gathering data') +
     '</span></div>' +
@@ -216,7 +170,7 @@ function liveOverview(state) {
   const alerts = liveAlerts(state).filter(alert => alert.priority === 'attention').slice(0, 3);
   return '<section class="c live-command-hero"><div class="workspace-header"><div>' +
     '<h3>Overview · ' + esc(state.g?.n || 'Your game') + '</h3>' +
-    '<p class="mu">Version ' + esc(version) + ' · Players, revenue and feedback.</p></div>' +
+    '<p class="mu">Version ' + esc(version) + '</p></div>' +
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
     (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
@@ -225,7 +179,7 @@ function liveOverview(state) {
     liveOverviewMetrics(state, pressure) +
     '</section>' +
     '<section class="c live-viz-performance"><div class="workspace-header"><div><h3>Live performance</h3>' +
-    '<p class="mu">Last 12 completed weeks.</p></div>' +
+    '</div>' +
     '<button type="button" class="bt" onclick="selectTab(\'finance\')">Detailed finances</button></div>' +
     '<div class="live-dashboard-charts">' +
       liveTrendChart(state, 'mau', 'Active players', value => n(Math.round(value))) +
@@ -234,7 +188,7 @@ function liveOverview(state) {
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +
-      '<p class="mu">Revenue, retention and operating costs.</p></div>' +
+      '</div>' +
       '</div>' +
       liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
       '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
@@ -333,10 +287,6 @@ function liveProjectDashboard(state) {
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
     (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
     '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
-    '<p class="mu">' + (plan ? '<b>' + esc(plan.name) + '</b> · ' +
-      (plan.updateKind === 'major' ? 'Major update' : plan.updateKind === 'hotfix' ? 'Small hotfix' :
-        'Update') + '. ' : '') +
-    '</p>' +
     '</div><div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
@@ -618,7 +568,7 @@ function liveScreen() {
     selected === 'banners' ? bannerScreen() :
     executiveWorkspace(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
-    (['bugfix', 'banners'].includes(selected) ? body : placeLiveWorkflowGuide(selected, body)) + '</div>';
+    body + '</div>';
 }
 
 export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
