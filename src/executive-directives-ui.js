@@ -73,7 +73,7 @@ function executiveReportView(report, { compact = false } = {}) {
       '<span class="ceo-brief-scope-tag">' + esc(TARGETS[key]?.label||key) +
       ' <b>' + count + '</b></span>').join('');
   const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
-  const projectName=esc(report.name);
+  const projectName=report.name;
   return '<section class="executive-report ceo-brief-report" data-executive-report="' +
     report.kind + '"><div class="workspace-header"><h4>Plan summary</h4>' +
     '<span class="research-status">' + (managerCount ?
