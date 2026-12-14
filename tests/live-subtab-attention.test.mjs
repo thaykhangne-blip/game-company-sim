@@ -46,7 +46,7 @@ test('Live Operations marks the specific subtabs with active unapproved producti
   for (const tab of ['overview','releases','banners'])
     assert.equal(marked(button(html, tab)), false, tab + ' has no unrelated warning');
   R();
-  assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
+  assert.match(fields.get('#nav').innerHTML, /Update \d+\.\d+\.\d+/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.deepEqual({ updates: state.updates, items: state.items, jobs: state.jobs, cash: state.cash }, original,
     'rendering warning badges does not mutate production state');
