@@ -128,16 +128,16 @@ function financeAnnual(state) {
       '</td></tr>').join('') + '</tbody></table></div>' +
     '<p class="finance-disclaimer">Only game sales count toward Market → Rankings. Interest is credited to your savings, and reserve transfers are excluded from profit. Older saved games start accounting when first migrated to this version.</p></section>';
 }
-function financeScreen() {
+function financeScreen(embedded=false) {
   const state = runtime.S;
   const selected = FINANCE_TABS.some(([id]) => id === state.ui?.financeTab) ?
     state.ui.financeTab : 'overview';
-  const nav = '<nav class="subnav" aria-label="Finance sections">' +
+  const nav = embedded ? '' : '<nav class="subnav" aria-label="Finance sections">' +
     FINANCE_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
       (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
       'onclick="selectFinanceTab(\'' + id + '\')">' + name + '</button>').join('') + '</nav>';
-  return '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
-    '</div></header>' +
+  return (embedded ? '' : '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
+    '</div></header>') +
     nav + '<div class="finance-screen">' +
     (selected === 'live' ? financeLiveReport(state) : selected === 'analytics' ? financeAnalytics(state) : selected === 'ledger' ? financeLedger(state) :
       selected === 'annual' ? financeAnnual(state) : financeSummary(state)) + '</div>';
