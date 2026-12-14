@@ -197,6 +197,24 @@ test('editing a real release package triggers a CEO amendment without losing pro
   assert.equal(validExecutivePlanningState(state),true);
 });
 
+test('new update release dates cannot be cleared during package amendments', t => {
+  const { state } = gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created = createUpdatePlan(state, 'Version with protected date', 'major',
+    'minor', Math.floor(state.d/7)+8);
+  assert.equal(created.ok,true,created.error);
+  const original = created.plan.targetWeek;
+  assert.equal(approveExecutivePlan(state,created.plan.id).ok,true);
+  const cash = state.cash, earlier = JSON.stringify(created.plan);
+  const result = saveReleasePlan(state,{name:created.plan.name,notes:created.plan.notes,
+    contentKeys:[],targetWeek:null},created.plan.id);
+  assert.equal(result.ok,false);
+  assert.equal(created.plan.targetWeek,original);
+  assert.equal(JSON.stringify(created.plan),earlier);
+  assert.equal(state.cash,cash);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+
 test('reviewing approved directives requests an explicit revision rather than silently changing production', t => {
   const { state } = gameFixture(t, 3);
   migrateExecutivePlanning(state);

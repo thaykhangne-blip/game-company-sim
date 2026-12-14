@@ -42,12 +42,16 @@ function approveSavedPackage(state, result) {
 }
 
 function savePlannedRelease(state, input, editId) {
-  if (editId === undefined) {
-    const draft = pendingReleasePlan(state);
-    if (draft && draft.contentKeys?.length === 0 && draft.status === 'draft')
-      return approveSavedPackage(state, saveReleasePlan(state, input, draft.id));
-  }
-  return approveSavedPackage(state, saveReleasePlan(state, input, editId));
+  const draft = pendingReleasePlan(state);
+  const id = editId === undefined && draft && draft.contentKeys?.length === 0 &&
+    draft.status === 'draft' ? draft.id : editId;
+  const plan = (state.releasePlans || []).find(row => row.id === id);
+  // A v0.16 update has an immutable six-week creation deadline. Legacy tests
+  // used targetWeek:null to defer final banner scheduling, which must not
+  // erase the already chosen release target or produce an invalid save.
+  const normalized = plan?.minimumReleaseWeek && input.targetWeek === null ?
+    { ...input, targetWeek: plan.targetWeek } : input;
+  return approveSavedPackage(state, saveReleasePlan(state, normalized, id));
 }
 
 // A real passed QA release with an explicit Yes decision for testing the live

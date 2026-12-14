@@ -436,6 +436,10 @@ function saveReleasePlan(state, input, editId) {
   if (!Array.isArray(requestedIds) || !requestedIds.every(positive) || !unique(requestedIds))
     return fail('Select valid, unique banners.');
   const requestedWeek = input.targetWeek === undefined ? plan?.targetWeek ?? null : input.targetWeek;
+  // New-version dates are chosen at creation. Explicitly clearing one would
+  // create an invalid minimumReleaseWeek/targetWeek combination in the save.
+  if (positive(plan?.minimumReleaseWeek) && !positive(requestedWeek))
+    return fail('This update already has a release date. Keep an approved week on its timeline.');
   if (positive(plan?.delayCount) && requestedWeek !== plan.targetWeek)
     return fail('This delayed update is locked to its extended release week.');
   const requestedStream = input.livestream === undefined ? plan?.livestream === true : input.livestream;
