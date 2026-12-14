@@ -115,7 +115,12 @@ test('critical fatigue generates a bounded, resolvable case and no duplicate wee
 test('HR workspace routes and save reload preserve new wellbeing state', t => {
   const { state, employee, fields } = studio(t);
   selectTrainingTab('wellbeing');
-  assert.match(fields.get('#main').innerHTML, /Employee wellbeing/);
+  const wellbeingHTML = fields.get('#main').innerHTML;
+  assert.match(wellbeingHTML, /Employee wellbeing/);
+  assert.equal((wellbeingHTML.match(/class="config-frame hr-workmode-card"/g) || []).length, 6);
+  assert.equal((wellbeingHTML.match(/class="hr-workmode-heading"/g) || []).length, 6);
+  assert.equal((wellbeingHTML.match(/class="hr-workmode-meta"/g) || []).length, 6);
+  assert.match(wellbeingHTML, /<label for="hr-mode-development"><b>Game Development &amp; R&amp;D<\/b><\/label><select id="hr-mode-development"/);
   selectTrainingTab('leave');
   assert.match(fields.get('#main').innerHTML, /Leave planner/);
   selectTrainingTab('cases');
