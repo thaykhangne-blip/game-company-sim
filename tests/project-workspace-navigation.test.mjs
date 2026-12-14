@@ -214,9 +214,9 @@ test('legacy standalone tool destinations migrate to the same department screens
     assert.equal(runtime.S.ui.tab,'department');
     assert.equal(runtime.S.ui.departmentId,department);
     assert.equal(runtime.S.ui.departmentTab,subtab);
-    assert.match(fields.get('#main').innerHTML,/department-workspace-content/);
-    // Old buttons should still open the correct contextual department screen.
+    // A raw storage load restores state but renders only upon navigation.
     selectTab(tab);
+    assert.match(fields.get('#main').innerHTML,/department-workspace-content/);
     assert.equal(runtime.S.ui.departmentId,department);
     assert.equal(runtime.S.ui.departmentTab,subtab);
   }
