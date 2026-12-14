@@ -100,6 +100,7 @@ function answer(result,text) {
   state.ui.managerError=result?.ok?'':result?.error||'Unable to process manager request.';
   state.ui.managerMessage=result?.ok?text:'';
   R();hud();
+  runtime.managerDialogRefresh?.();
   return !!result?.ok;
 }
 function saveDepartmentPolicy(id) {
