@@ -28,8 +28,8 @@ function studio(t, dept='hr') {
   assert.equal(hired.ok,true,hired.error);
   return {state,manager:employee};
 }
-function permit(state,dept,mode,permissions,weeklyLimit=30000,actionLimit=10000) {
-  const r=setDepartmentAutomationPolicy(state,dept,{mode,permissions,weeklyLimit,actionLimit});
+function permit(state,dept,mode,permissions) {
+  const r=setDepartmentAutomationPolicy(state,dept,{mode,permissions});
   assert.equal(r.ok,true,r.error);
 }
 test('old saves migrate to fully manual six-department policies with no work or charges', t => {
@@ -47,11 +47,11 @@ test('old saves migrate to fully manual six-department policies with no work or 
   assert.equal(advanceDepartmentAutomationWeek(state).changed,false);
   assert.equal(JSON.stringify(state),migrated,'manual-only mode never changes the simulation');
 });
-test('only appointed and available heads can submit actions within allowed permissions', t => {
+test('only appointed and available heads can submit allowed actions', t => {
   const {state,manager}=studio(t);
   const snapCash=state.cash;
   assert.equal(submitManagerAction(state,'hr','coaching',{employeeId:manager.id}).ok,false);
-  permit(state,'hr','supervised',['coaching'],10000,3000);
+  permit(state,'hr','supervised',['coaching']);
   assert.equal(submitManagerAction(state,'qa','coaching',{employeeId:manager.id}).ok,false);
   assert.equal(submitManagerAction(state,'hr','training',{employeeId:manager.id}).ok,false);
   assert.equal(state.cash,snapCash,'policy configuration and denied actions are side-effect free');
@@ -61,7 +61,7 @@ test('only appointed and available heads can submit actions within allowed permi
 });
 test('supervised requests pause game, CEO approval uses canonical coaching only once', t => {
   const {state,manager}=studio(t);
-  permit(state,'hr','supervised',['coaching'],5000,1000);
+  permit(state,'hr','supervised',['coaching']);
   const before=state.cash;
   const result=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
   assert.equal(result.ok,true,result.error);
@@ -81,28 +81,34 @@ test('supervised requests pause game, CEO approval uses canonical coaching only 
   assert.equal(state.cash,before-650);
   assert.equal(validDepartmentAutomationState(state),true);
 });
-test('autonomous requests obey both limits and escalate over-budget actions without charges', t => {
+test('autonomous permitted actions run without artificial spending limits but still require cash', t => {
   const {state,manager}=studio(t);
-  permit(state,'hr','autonomous',['coaching'],400,400);
+  permit(state,'hr','autonomous',['coaching']);
   const before=state.cash;
-  const proposed=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
-  assert.equal(proposed.ok,true,proposed.error);
-  assert.equal(proposed.request.status,'pending');
-  assert.equal(state.cash,before);
-  assert.equal(reviewManagerRequest(state,proposed.request.id,'reject').ok,true);
-  assert.equal(state.cash,before);
-  assert.equal(state.departmentAutomation.audit.at(-1).outcome,'rejected');
+  const result=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
+  assert.equal(result.ok,true,result.error);
+  assert.equal(result.executed,true);
+  assert.equal(result.request.status,'approved');
+  assert.equal(state.cash,before-650);
+  assert.equal(pendingManagerRequests(state).length,0);
+  const another=state.staff.employees.find(e => e.id!==manager.id);
+  state.cash=0;
+  const rejected=submitManagerAction(state,'hr','coaching',{employeeId:another.id});
+  assert.equal(rejected.ok,false,'canonical game affordability still applies');
+  assert.equal(state.cash,0);
+  assert.equal(state.departmentAutomation.requests.length,1);
   assert.equal(validDepartmentAutomationState(state),true);
 });
 test('autonomous permitted actions charge once and action history survives JSON reload', t => {
   const {state,manager}=studio(t);
-  permit(state,'hr','autonomous',['coaching'],650,650);
+  permit(state,'hr','autonomous',['coaching']);
   const before=state.cash;
   const result=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
   assert.equal(result.ok,true,result.error);
   assert.equal(result.executed,true);
   assert.equal(state.cash,before-650);
-  assert.equal(state.departmentAutomation.spent.departments.hr,650);
+  assert.equal(state.departmentAutomation.policies.hr.weeklyLimit,undefined);
+  assert.equal(state.departmentAutomation.policies.hr.actionLimit,undefined);
   assert.equal(state.departmentAutomation.audit.at(-1).outcome,'executed');
   assert.equal(validDepartmentAutomationState(state),true);
   const again=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
@@ -120,7 +126,7 @@ test('weekly auto recovery resolves only existing burnout cases and never repeat
   const hr=state.employeeWellbeing;
   hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
     type:'burnout',week,status:'open'});
-  permit(state,'hr','autonomous',['burnout-case'],0,0);
+  permit(state,'hr','autonomous',['burnout-case']);
   const before=state.cash;
   const tick=advanceDepartmentAutomationWeek(state);
   assert.equal(tick.ok,true);
@@ -134,15 +140,15 @@ test('weekly auto recovery resolves only existing burnout cases and never repeat
 });
 test('no manager or manual mode cannot silently initiate marketing or QA work', t => {
   const {state}=studio(t);
-  permit(state,'hr','manual',[],0,0);
+  permit(state,'hr','manual',[]);
   assert.equal(actionQuote(state,'qa','start-qa',{planId:999}).ok,false);
   assert.equal(actionQuote(state,'marketing','campaign',{activityId:'dev-diary'}).ok,false);
   assert.equal(submitManagerAction(state,'hr','burnout-case',{caseId:3}).ok,false);
   assert.equal(state.departmentAutomation.requests.length,0);
 });
-test('corrupted limits, permissions and request IDs are rejected before accepting a save', t => {
+test('corrupted permissions and request IDs are rejected before accepting a save', t => {
   const {state,manager}=studio(t);
-  permit(state,'hr','assisted',['coaching'],5000,1000);
+  permit(state,'hr','assisted',['coaching']);
   const res=submitManagerAction(state,'hr','coaching',{employeeId:manager.id});
   assert.equal(res.ok,true,res.error);
   const original=JSON.stringify(state);
@@ -164,7 +170,7 @@ test('approved marketing is committed once through canonical campaign accounting
   assert.equal(created.ok,true,created.error);
   const approved=approveExecutivePlan(state,created.plan.id);
   assert.equal(approved.ok,true,approved.error);
-  permit(state,'marketing','autonomous',['campaign'],8000,8000);
+  permit(state,'marketing','autonomous',['campaign']);
   const beforeCash=state.cash;
   const first=submitManagerAction(state,'marketing','campaign',{activityId:'dev-diary'});
   assert.equal(first.ok,true,first.error);
@@ -179,22 +185,31 @@ test('approved marketing is committed once through canonical campaign accounting
 });
 test('HR manager policies display in HR only while departments stay read-only', t => {
   const {state}=studio(t);
-  permit(state,'hr','supervised',['coaching'],2000,1000);
+  permit(state,'hr','supervised',['coaching']);
   selectTrainingTab('managers');
   const view=globalThis.document.querySelector('#main').innerHTML;
   assert.match(view,/data-manager-workspace/);
   assert.match(view,/data-management-policies/);
   assert.match(view,/data-management-audit/);
   assert.match(view,/data-policy-department="hr"/);
-  assert.match(view,/Save CEO policy/);
+  assert.match(view,/Save permissions/);
+  assert.doesNotMatch(view,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
+  assert.equal((view.match(/class="manager-permission-row"/g)||[]).length,6,
+    'one HR permission control per row');
+  assert.equal((view.match(/data-manager-department=/g)||[]).length,6,
+    'each department appears once rather than in duplicate grids');
+  assert.match(view,/Request a specific action/);
+  assert.match(view,/Recent management activity/);
   const hrStats=departmentMetrics(state,'hr');
   assert.ok(hrStats.details.some(row=>row[0]==='Management mode'&&row[1]==='supervised'));
+  assert.ok(hrStats.details.some(row=>row[0]==='Enabled manager permissions'&&row[1]===1));
+  assert.ok(!hrStats.details.some(row=>row[0].includes('budget')));
   selectTab('ceo');
   assert.match(globalThis.document.querySelector('#main').innerHTML,/Company at a glance/);
 });
 test('a supervised request appears in CEO Office without replacing project planning', t => {
   const {state,manager}=studio(t);
-  permit(state,'hr','supervised',['coaching'],2000,1000);
+  permit(state,'hr','supervised',['coaching']);
   assert.equal(submitManagerAction(state,'hr','coaching',{employeeId:manager.id}).ok,true);
   selectTab('ceo');
   const html=globalThis.document.querySelector('#main').innerHTML;
@@ -202,4 +217,41 @@ test('a supervised request appears in CEO Office without replacing project plann
   assert.match(html,/reviewDepartmentAction/);
   assert.match(html,/Active project/i);
   assert.equal(pendingDecision(state).kind,'manager-approval');
+});
+
+test('v0.18 policy spending fields and counters migrate without losing permissions or history', t => {
+  const {state,manager}=studio(t);
+  const base=state.departmentAutomation || initialDepartmentAutomation();
+  base.policies.hr={mode:'autonomous',permissions:['coaching'],weeklyLimit:0,actionLimit:0};
+  base.spent={week:Math.floor(state.d/7)+1,
+    departments:Object.fromEntries(Object.keys(base.policies).map(id=>[id,0]))};
+  state.departmentAutomation=base;
+  assert.equal(validDepartmentAutomationState(state),true,'old policy records remain loadable');
+  const saved=JSON.stringify(state);
+  assert.equal(load(saved),true,'v0.18 JSON loads through storage migration');
+  const restored=runtime.S;
+  assert.equal(restored.departmentAutomation.policies.hr.mode,'autonomous');
+  assert.deepEqual(restored.departmentAutomation.policies.hr.permissions,['coaching']);
+  assert.ok(!Object.hasOwn(restored.departmentAutomation.policies.hr,'weeklyLimit'));
+  assert.ok(!Object.hasOwn(restored.departmentAutomation.policies.hr,'actionLimit'));
+  assert.ok(!Object.hasOwn(restored.departmentAutomation,'spent'));
+  const result=submitManagerAction(restored,'hr','coaching',{employeeId:manager.id});
+  assert.equal(result.executed,true,'old zero thresholds no longer block permitted actions');
+  const snapshot=JSON.stringify(restored.departmentAutomation);
+  migrateDepartmentAutomation(restored);
+  assert.equal(JSON.stringify(restored.departmentAutomation),snapshot,'migration is idempotent');
+  assert.equal(validDepartmentAutomationState(restored),true);
+});
+
+test('only CEO-selected mode and individual permissions are accepted in new policies', t => {
+  const {state}=studio(t);
+  const invalid=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['coaching'],weeklyLimit:50,actionLimit:50
+  });
+  assert.equal(invalid.ok,false,'deprecated spending controls cannot be saved again');
+  permit(state,'hr','supervised',['coaching','leave']);
+  assert.deepEqual(Object.keys(state.departmentAutomation.policies.hr).sort(),
+    ['mode','permissions']);
+  assert.equal(state.departmentAutomation.policies.hr.permissions.length,2);
+  assert.equal(validDepartmentAutomationState(state),true);
 });
