@@ -92,7 +92,7 @@ test('CEO approval populates editable Release Planner targets without commission
   assert.match(html,/id="bp-target-features"[^>]*value="4"/);
   assert.match(html,/id="bp-target-characters"[^>]*value="2"/);
   assert.match(html,/id="bp-target-events"[^>]*value="3"/);
-  assert.match(html,/saveReleaseBlueprint\\(/);
+  assert.match(html,/saveReleaseBlueprint\(/);
   assert.deepEqual(plan.contentKeys,[],'approved quantities are targets, not fictional jobs');
   assert.equal(plan.executive.approvedReport.directives.targets.features,4);
   assert.equal(validExecutivePlanningState(state),true);
