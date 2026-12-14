@@ -43,16 +43,16 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.equal(features.baseline,1);
   assert.equal(features.recommended,2);
   assert.equal(features.decision,'pending');
-  assert.equal(plan.executive.directives.targets.features,1,'proposal does not silently commission content');
+  assert.equal(plan.executive.directives.targets.features,2,'managers author the initial scope without commissioning any content');
   const before=JSON.stringify(state);
   const html=executiveWorkspace(state);
   assert.equal(JSON.stringify(state),before,'rendering proposals has no game side effects');
   assert.match(html,/data-manager-first="live"/);
-  assert.match(html,/1 · Department proposals/);
-  assert.match(html,/ceo-brief-manager-recommendations has-proposals/);
-  assert.match(html,/data-manager-proposal="development:features"/);
-  assert.match(html,/0 adopted|1 awaiting decision/);
-  assert.match(html,/data-detail-key="executive:overrides"/);
+  assert.match(html,/<h3>Department proposal<\/h3>/);
+  assert.match(html,/ceo-manager-primary-grid/);
+  assert.match(html,/Proposed content targets/);
+  assert.match(html,/Request edits/);
+  assert.match(html,/data-detail-key="executive:revision"/);
   assert.ok(html.indexOf('data-manager-first="live"')<html.indexOf('data-ceo-directives="live"'));
   assert.ok(html.indexOf('data-ceo-directives="live"')<html.indexOf('data-ceo-approval="'));
   assert.match(html,/Approve &amp; save update plan/);
@@ -67,7 +67,7 @@ test('using one proposal changes the target exactly once, clears pending count a
   const accepted=decideManagerProposal(state,plan.id,'development','features','accepted');
   assert.equal(accepted.ok,true,accepted.error);
   assert.equal(plan.executive.directives.targets.features,target);
-  assert.equal(plan.executive.revision,revision+1);
+  assert.equal(plan.executive.revision,revision,'the already-applied manager proposal must not change the draft twice');
   assert.equal(entry.decision,'accepted');
   const after=JSON.stringify(state);
   assert.equal(decideManagerProposal(state,plan.id,'development','features','accepted').ok,false,
@@ -117,10 +117,10 @@ test('existing CEO-first saves can request one frozen manager plan after manager
   const employee=state.staff.employees.find(item=>item.role==='des');
   assert.equal(appointManager(state,'development',employee.id).ok,true);
   const before=structuredClone(plan.executive.directives);
-  assert.match(executiveWorkspace(state),/Request manager proposals/);
+  assert.match(executiveWorkspace(state),/<h3>Department proposal<\/h3>/);
   const collected=collectManagerProposals(state,plan.id);
   assert.equal(collected.ok,true,collected.error);
-  assert.deepEqual(plan.executive.directives,before,'requesting recommendations is not an implicit approval');
+  assert.notDeepEqual(plan.executive.directives,before,'manager proposals populate a draft without final CEO approval');
   assert.equal(collectManagerProposals(state,plan.id).ok,false,'cannot rebase a moving target repeatedly');
   assert.equal(validExecutivePlanningState(state),true);
 });
@@ -131,9 +131,9 @@ test('CEO Brief Use proposal callback does not ratchet or add duplicate history'
   const row=plan.executive.managerPlan.entries.find(item=>item.key==='features');
   assert.ok(row);
   const accepted=applyManagerAlternative(plan.id,'development','features');
-  assert.equal(accepted,true,'the first CEO click adopts the frozen proposal');
+  assert.equal(accepted,true,'the first CEO click records the existing manager target');
   assert.equal(plan.executive.directives.targets.features,row.recommended);
-  assert.notEqual(originalTarget,row.recommended);
+  assert.equal(originalTarget,row.recommended,'the manager proposal is visible without an extra adoption click');
   const after=JSON.stringify(state.managementLegacy.entries);
   const revision=plan.executive.revision;
   assert.equal(applyManagerAlternative(plan.id,'development','features'),false,
