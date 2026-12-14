@@ -1643,25 +1643,30 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 @media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ceo-manager-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* CEO-approved scope shown directly in Release Planner; actual jobs remain
-   governed by production commissions, package selection and Release QA. */
-.release-blueprint{margin:14px 0}
-.release-blueprint>.workspace-header{align-items:flex-start}
-.release-blueprint>.workspace-header p{margin:5px 0 0;line-height:1.5;max-width:72ch}
-.release-blueprint-policies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-.release-blueprint-policies>span{display:grid;gap:6px;padding:10px;border:1px solid var(--pn2);border-radius:9px;min-width:0;overflow-wrap:anywhere;font-size:13px}
-.release-blueprint-policies b{font-size:11px;color:var(--mu)}
-.release-blueprint-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.release-blueprint-target{display:grid;gap:5px;padding:11px;border:1px solid var(--pn2);border-radius:9px}
-.release-blueprint-target span{color:var(--mu);font-size:12px}
-.release-blueprint-target strong{font-size:20px}
-.release-blueprint-target small{font-size:11px}
+/* Editing remains available on demand, without a duplicate approval panel. */
 .release-blueprint-edit{margin-top:12px}
 .release-blueprint-editor .config-field{display:grid;gap:7px;min-width:0}
-.release-blueprint-editor .config-field input,.release-blueprint-editor .config-field select,.release-blueprint-editor textarea{width:100%;max-width:100%;min-width:0}
+.release-blueprint-editor .config-field input,.release-blueprint-editor .config-field select,
+.release-blueprint-editor textarea{width:100%;max-width:100%;min-width:0}
 .release-blueprint-notes{margin-top:13px}
-@media(max-width:800px){.release-blueprint-policies{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.release-blueprint-targets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* CEO Brief owns the remaining assignments, based on the live package. */
+.ceo-remaining-assignments>.workspace-header{align-items:center;gap:12px}
+.ceo-remaining-assignments>.workspace-header h3{margin:0 0 5px}
+.ceo-remaining-assignments>.workspace-header p{margin:0;line-height:1.5}
+.ceo-assignment-list{display:grid;gap:0;border-top:1px solid var(--pn2);margin-top:12px}
+.ceo-assignment-row{display:flex;gap:12px;justify-content:space-between;align-items:center;
+  padding:13px 0;border-bottom:1px solid var(--pn2)}
+.ceo-assignment-info{min-width:0;display:grid;gap:4px}
+.ceo-assignment-info strong{font-size:13px}
+.ceo-assignment-info .mu{font-size:12px}
+.ceo-assignment-info p{margin:0;overflow-wrap:anywhere;line-height:1.5}
+.ceo-assignment-row>.bt{flex-shrink:0;white-space:nowrap}
+.ceo-assignment-clear{margin:13px 0 0}
+@media(max-width:600px){
+  .ceo-remaining-assignments>.workspace-header{align-items:flex-start;flex-wrap:wrap}
+  .ceo-assignment-row{align-items:flex-start;flex-direction:column}
+}
 
 /* Manager ownership for every ring, including optional and waiting teams. */
 .live-release-readiness .readiness-circle-tile{min-height:191px}
