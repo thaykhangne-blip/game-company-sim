@@ -7,7 +7,7 @@ function releasePackageEditor({
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
     '<fieldset class="config-frame"><legend>' +
-      'Content + '</legend>' +
+      'Content</legend>' +
       '<div class="release-selection-options">' + (contentOptions ||
         '<p class="mu">Create features, characters or events first, then add them here.</p>') +
       '</div></fieldset>' +
@@ -25,14 +25,14 @@ function releasePackageEditor({
       '</div></fieldset>' +
     '<fieldset class="config-frame"><legend>' +
       'Update details</legend>' +
-      '<div class="release-auto-version"><small>Version'</small>' +
+      '<div class="release-auto-version"><small>Version</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
       '</div>' +
       '<div class="config-fields"><label class="config-field config-field-wide" for="rp-name">' +
       '<span>Update name</span><input id="rp-name" maxlength="80" value="' +
       esc(plan?.name || 'Next content update') + '" oninput="' + refresh + '">' +
       '</label>' +
-      '<label class="config-field config-field-wide" for="rp-notes"><span>Release notes'</span>' +
+      '<label class="config-field config-field-wide" for="rp-notes"><span>Release notes</span>' +
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +
       '</label></div></fieldset>' +
