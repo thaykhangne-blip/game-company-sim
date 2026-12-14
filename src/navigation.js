@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 
-const TOP_TABS = ['dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['ceo', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],

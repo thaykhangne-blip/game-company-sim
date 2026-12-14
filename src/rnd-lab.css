@@ -59,3 +59,24 @@
 @media(prefers-reduced-motion:reduce){
   #nav .rnd-nav-chevron,.research-lab-branch{transition:none}
 }
+
+/* Department-first navigation: works with the existing renderers and legacy routes. */
+#nav .department-nav-dropdown{min-width:0}
+#nav .department-nav-list{width:min(360px, calc(100vw - 30px));max-height:min(72vh, 660px);
+  overflow-y:auto;overscroll-behavior:contain;padding:8px}
+#nav .department-nav-group{border:1px solid var(--pn2);border-radius:11px;overflow:hidden}
+#nav .department-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px;list-style:none;cursor:pointer;font-size:12px;font-weight:700}
+#nav .department-nav-heading::-webkit-details-marker{display:none}
+#nav .department-nav-heading:hover,#nav .department-nav-heading:focus-visible,
+#nav .department-nav-heading.is-active{background:color-mix(in srgb,var(--brand) 14%,var(--pn))}
+#nav .department-nav-heading .rnd-nav-chevron{flex-shrink:0}
+#nav .department-nav-group[open] .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
+#nav .department-nav-items{padding:0 5px 6px;display:grid;gap:2px}
+#nav .department-nav-group:not([open]) .department-nav-items{display:none}
+#nav .department-nav-items .rnd-nav-item{font-size:12px;padding:9px 12px}
+#nav .department-nav-heading:focus-visible,#nav .rnd-nav-toggle:focus-visible,
+#nav .rnd-nav-item:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:700px){
+  #nav .department-nav-list{left:auto;right:-2px;width:min(340px,calc(100vw - 24px));max-height:65vh}
+}
