@@ -61,7 +61,7 @@ function latestUpdate(state) {
     amount(latest.week || Math.floor(finite(latest.day) / 7) + 1) + '</span></div>' +
     '<strong>' + esc(latest.name || 'Latest update') + '</strong>' +
     (notes.length ? '<ul>' + notes.map(note => '<li>' + esc(note) + '</li>').join('') + '</ul>' :
-      '<p class="store-empty-note">New improvements and additional content.</p>') + '</div>';
+      '<p class="store-empty-note">New content and improvements.</p>') + '</div>';
 }
 const STORE_REVIEW_PAGE_SIZE = 8;
 const validReviews = state => (Array.isArray(state?.reviews) ? state.reviews : []).filter(review =>
@@ -101,8 +101,8 @@ function reviewCards(state, reviews) {
       '<div class="review-meta"><span>Simulated player review</span></div></article>';
   }).join('');
   const empty = state.ph === 3
-    ? '<div class="empty-state"><h3>Waiting for player reviews</h3><p>Ratings appear when players experience new releases and as the live game progresses.</p></div>'
-    : '<div class="empty-state"><h3>Not rated yet</h3><p>Launch your game to collect player ratings and reviews.</p></div>';
+    ? '<div class="empty-state"><h3>Waiting for player reviews</h3><p>No reviews yet.</p></div>'
+    : '<div class="empty-state"><h3>Not rated yet</h3><p>Reviews unlock after launch.</p></div>';
   const more = sorted.length > visible ? Math.min(STORE_REVIEW_PAGE_SIZE, sorted.length - visible) : 0;
   const footer = sorted.length > STORE_REVIEW_PAGE_SIZE ?
     '<div class="store-review-footer"><span aria-live="polite">Showing ' + visible +

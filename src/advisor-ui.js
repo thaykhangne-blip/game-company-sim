@@ -48,7 +48,7 @@ function advisorToolbar(context, target = '') {
   return '<section class="advisor-toolbar" data-advisor-context="' + esc(context) + '">' +
     '<div><strong>✦ Game design advisor</strong><small>' + (available.hired ?
       esc(available.advisor.name) + ' · Skill ' + available.skill + '/5 (' + available.level + ')' :
-      'Hire a Game advisor in HR → Recruitment to unlock suggestions') + '</small></div>' +
+      'No advisor · Hire in Recruitment') + '</small></div>' +
     '<button type="button" class="bt advisor-call" onclick="askStudioAdvisor(\'' +
       esc(context) + '\',\'' + esc(target) + '\')">' +
       (available.hired ? 'Message advisor' : 'Open advisor chat') + '</button></section>';
@@ -281,15 +281,14 @@ function chatReply(state, question) {
   }
   if (/hire|staff|advisor|training|recruit/.test(query))
     return { title: 'Staff & training',
-      reason: 'Use HR → Staff to review skill gaps and current workload, and HR → Recruitment ' +
-        'to add specialists. Higher advisor skill improves the quality of these recommendations.' };
+      reason: 'Review staff workloads, recruit missing specialists or train existing employees.' };
   if (lastConversationContext) {
     const followup = pick(lastConversationContext.context, lastConversationContext.target);
     if (followup) return followup;
   }
   return { title: 'Topics I can help with',
     reason: 'Ask about the market, budget, gacha rates, character rosters, research, quality or ' +
-      'release priorities. To compare options in a particular design, open that editor and choose Ask advisor.',
+      'release priorities. Ask from an editor to compare design options.',
     details: 'This is a local simulation chatbot; it does not connect to an external AI service.' };
 }
 function advisorChatAnswer(question) {

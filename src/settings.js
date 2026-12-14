@@ -38,9 +38,9 @@ function settingsScreen() {
   const preferences = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) =>
     [key, typeof state.settings?.[key] === 'boolean' ? state.settings[key] : fallback]));
   const controls = [
-    ['autoSave', 'Autosave', 'Save your progress automatically while playing. Save now and export remain available when this is off.'],
-    ['pauseOnHidden', 'Pause when the page is hidden', 'Pause the simulation when you switch away from the game. It resumes at your selected speed when you return.'],
-    ['reducedMotion', 'Reduce motion', 'Limit progress animations and interface transitions. Your device’s reduced motion preference is also respected.']
+    ['autoSave', 'Autosave', 'Saves progress automatically. Manual saves and exports remain available.'],
+    ['pauseOnHidden', 'Pause when the page is hidden', 'Pauses the game when this tab is hidden.'],
+    ['reducedMotion', 'Reduce motion', 'Reduces animations and transitions.']
   ];
   return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
@@ -56,7 +56,7 @@ function settingsScreen() {
       recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
       'The existing browser save did not load. Automatic saving is paused to protect the original.') + '</p>' : '') +
     (saveError ? '<details class="save-recovery-diagnostics"><summary>Technical save error details</summary>' +
-      '<p class="mu">Copy these details when reporting a save bug. No saved game data is included.</p>' +
+      '<p class="mu">Copy these details when reporting an error; no save data is included.</p>' +
       '<pre class="save-recovery-diagnostic-text">' + esc([
         'Operation: ' + saveError.operation,
         'Error: ' + saveError.name,
@@ -68,7 +68,7 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<p class="mu">Autosaves stay in your browser. Export a backup for safekeeping.</p>' +
+    '<p class="mu">Saves are stored in this browser. Export a backup.</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
@@ -82,7 +82,7 @@ function settingsScreen() {
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
       '</div><p class="mu">Keep a backup before restoring or resetting.</p>' : '') +
     '<label for="settings-save">Backup text</label><textarea id="settings-save" rows="8" spellcheck="false" autocomplete="off" ' +
-    'placeholder="Export a backup, or paste save data here to import." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
+    'placeholder="Paste exported save data to import." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
     '<div class="settings-actions workspace-actions"><button class="bt" onclick="importSave()">Import backup</button></div>' +
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +

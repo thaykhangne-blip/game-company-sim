@@ -90,9 +90,7 @@ function featureCards() {
         esc(status) + '</span></td><td>' + action + '</td></tr>';
     }).join('');
   return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
-    '<div class="workspace-header"><div><h3>Feature catalog</h3><p class="mu">' +
-    LIVE_FEATURES.length + ' features to choose from. Repeatable features return each update.' +
-    '</p></div><span class="research-status">' + LIVE_FEATURES.filter(f=>f.recurring).length +
+    '<div class="workspace-header"><div><h3>Feature catalog</h3></div><span class="research-status">' + LIVE_FEATURES.filter(f=>f.recurring).length +
     ' recurring · ' + LIVE_FEATURES.filter(f=>!f.recurring).length + ' one-time</span></div>' +
     (!plan ? '<p class="workspace-notice">Create an update in Overview first. ' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
@@ -133,12 +131,12 @@ function eventPresetCards() {
           (prelaunch ? 'launch' : 'version') + '.</p>' : '') + '</article>';
     }).join('') + '</div></section>';
   return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
-    '<p class="mu">Choose event dates in the calendar.</p>' +
+    '' +
     (!researched ? researchRequirement('event') : '') +
     section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
-      prelaunch ? 'Choose one big event for launch.' :
-        'Choose one big event per update.') +
-    section('general', 'General events', 'Add smaller events alongside your flagship.') +
+      prelaunch ? 'One flagship for launch.' :
+        'One flagship per update.') +
+    section('general', 'General events', '') +
     '</section>';
 }
 function cosmeticPresetCards() {
@@ -188,7 +186,7 @@ function updatePipeline(update) {
 function updatesScreen({ includePlans = true, compact = false, embedded = false,
   types = ['patch','event','chapter'], includeFeatures = true } = {}) {
   const state = runtime.S;
-  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu">Develop content for your next release.</p></div></header>';
+  const header = '<header class="workspace-header"><div><h2>Live updates</h2><p class="mu"></p></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Launching gives you ' + RELEASE_REWARDS.launch + ' research points to unlock new content in Research.</p>' +
     '<p>You can start quality improvements right after launch.</p>' +
@@ -215,14 +213,14 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button>' +
     '<button class="bt" onclick="openStoreVersionHistory()">App Store version history</button>' +
     '<button class="bt" onclick="selectLiveTab(\'banners\')">Plan banners</button></div>' +
-    '<p class="mu">Banners unlock after Release QA.</p>' +
+    '<p class="mu">Banners require passed Release QA.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(type => type === 'event' ? eventPresetCards() : updateCard(type)).join('') +
     '<section class="c workspace-panel"><h3>Characters and weapons ' + '' + '</h3>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
-    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No active projects. Commission something new to get started.</p></section>');
+    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No active projects.</p></section>');
 }
 
 function releasedUpdatesScreen() {
