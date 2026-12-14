@@ -18,7 +18,7 @@ const LABELS={
 const sectionName=(id,key) => key==='metrics' ? 'Overview' :
   id==='development' ? 'Research' :
   id==='hr' ? HR_TABS.find(([tab])=>tab===key)?.[1] :
-  id==='finance' ? FINANCE_TABS.find(([tab])=>tab===key)?.[1] :
+  id==='finance' ? (key==='overview' ? 'Finance Reports' : FINANCE_TABS.find(([tab])=>tab===key)?.[1]) :
   id==='market-research' ? MARKET_TABS.find(([tab])=>tab===key)?.[1] :
   id==='social-community' ? SOCIAL_TABS.find(([tab])=>tab===key)?.[1] : key;
 function departmentWorkspace(state=runtime.S) {
