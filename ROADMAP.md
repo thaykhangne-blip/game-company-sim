@@ -2,6 +2,7 @@
 
 **Project state:** Playable alpha · active development  
 **Application version:** **v0.13.0**  
+**Next planned initiative:** Unified CEO-led production, HR, departments and manager automation (proposed v0.14–v0.19; not shipped)  
 **Latest update:** R&D Lab navigation and 21-technology Research specialization tree  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
@@ -12,6 +13,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | System | State | What is available now |
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
+| Extended HR, departments and CEO approval | **Planned** | Employee wellbeing, leave, department heads, manager-generated proposals, CEO approval and policy-bound automation; none shipped yet |
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
 | Launch-a-Game | Shipped | Original game development: six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
 | Launch | Shipped (v0.11.8) | Roster minimums, Standard banner, QA, marketing, and a launch-specific results screen shared with later updates; General/Flagship event scheduling opens in Post-production. |
@@ -29,7 +31,107 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-Remaining work is **planned**, not implemented. Completed milestones stay here for traceability; future versions and delivery dates are not committed until scoped.
+**Next active program:** **Unified CEO-led production, Human Resources, departments, and manager automation**. This is *planned*, not yet implemented. Proposed application targets **v0.14–v0.19** are sequencing labels, not promised release dates. The current shipped version remains **v0.13.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+
+### Planned milestones (in delivery order)
+
+| Priority | Target | Status | Milestone | Exit criteria |
+|---|---|---|---|---|
+| **P0** | **v0.14** | **Next — not started** | Shared workflow and department foundations | Existing manual game flows unchanged; versioned organization/plan/history records, safe migration, role-to-department assignments and baseline tests. |
+| **P1** | **v0.15** | Planned | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
+| **P1** | **v0.16** | Planned | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; approval gates new production commitments, with legacy active projects grandfathered. |
+| **P1** | **v0.17** | Planned | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
+| **P1** | **v0.18** | Planned | Policy-controlled department automation | Shared validated action path, per-department permissions and spending limits, audit log, safe approvals/escalations and repeat-action protection. |
+| **P1** | **v0.19** | Planned | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
+| **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
+| **Future v1.0** | Later | Planned | Multi-title studio management | Multiple simultaneous games sharing staff, departments, facilities, budgets, and release schedules; not part of the v0.14–v0.19 scope. |
+
+### One production workflow, regardless of manager staffing
+
+**CEO directive → pre-production decisions → consolidated Executive Planning Report → CEO approval → production → existing QA/post-production/release → results and Management Legacy.**
+
+| Phase | No manager hired | Some managers hired | All relevant managers hired |
+|---|---|---|---|
+| Directives | CEO specifies game/update vision, objectives, budget, deadline, quality, overtime policy. | Same CEO directives. | Same CEO directives. |
+| Detailed planning | CEO chooses content, roster, staffing, marketing, etc. in existing screens. | Managers propose their owned sections; CEO fills gaps. | Managers propose all delegated sections. |
+| Executive report | System summarizes CEO's own selections; avoid a redundant second approval. | One report combines CEO choices and manager proposals, showing authorship. | One report combines manager proposals, costs, forecasts, risks and alternatives. |
+| Authorization | CEO confirms the actual production commitment. | CEO approves, edits or requests revisions. | CEO approves, edits or requests revisions. |
+| Execution | Current game simulation and manual decisions. | Managers handle approved routine actions; CEO handles unowned work and exceptions. | Managers execute within policy; CEO handles strategy and out-of-policy exceptions. |
+| After release | Record directives, deliberate decisions and outcomes. | Same, plus manager recommendations and CEO feedback. | Same, plus management performance and deviations. |
+
+The *same structured plan* must serve launch 1.0 and Live updates, with launch-specific requirements and live release/package rules remaining authoritative. Do not build separate manual/automated engines. The player can always inspect or override an automated choice. A manager is never required to play the full game.
+
+**Production approval boundaries:** Draft proposals and forecasts are side-effect-free: they cannot spend money, hire staff, commission jobs, schedule banners or advance time-dependent work. On approval, revalidate the actual current state and commit authorized actions once or fail without partial effects. Approving a *scope* does not pre-approve final Release QA, calendar placements or publication. Keep existing major-version checkpoint quotas, nonempty package gates, post-QA banners/events, mandatory extensions, fixed release dates and 1x/3x/pause behavior. New approval gating activates only when its complete workflow is ready in v0.16; do not half-enable it in v0.14. Existing in-progress plans/saves are grandfathered, never trapped behind retroactive approvals.
+
+### Implementation backlog — PR-sized, testable steps
+
+#### v0.14 — Unified foundations (start here)
+
+- [ ] **01 · Baseline integration audit.** Map all staff capacity consumers (launch stages, live jobs, QA, marketing, operations), planning/commission paths, payroll, pending-action gates and save validation. Add tests asserting existing behavior *before* refactoring. Suggested touchpoints: \`src/studio-staff.js\`, \`src/simulation.js\`, \`src/development.js\`, \`src/release-planning.js\`, \`src/pending-decision.js\` and \`tests/staff-integration.test.mjs\`.
+- [ ] **02 · Versioned state and migration.** Add optional, validated department/assignment, draft proposal, approval-history and Management Legacy records; initialize older saves neutrally without fabricating CEO decisions. Preserve \`gachaTycoon080\`, IndexedDB backup/recovery, existing staff IDs and annual raises. No new production penalties or release gates yet. Add corrupt/partial/old-save round-trip tests.
+- [ ] **03 · Department assignment and shared planning contracts.** Establish Game Development, QA, Live Operations, Marketing & Community, HR and Finance as *organizational units*, not new professional roles. Map existing specialists into sensible initial departments; allow empty/missing managers. Define pure plan input/output, report snapshots, decision authorship and permission metadata. Provide a minimal assignment/status view; keep current production capacity unchanged.
+
+**v0.14 done when:** Old and current saves load, export/import and recover; staff counts/role caps, the single Game Advisor rule, payroll, stage work, QA, release publication and pending decisions are unchanged; plan/history records round-trip. No automation is active.
+
+#### v0.15 — Full HR and actual workforce availability
+
+- [ ] **04 · Wellbeing engine.** Individual happiness, fatigue, loyalty, workload and explainable weekly deltas; balanced/overtime/crunch/recovery work modes with bounded recovery and fatigue. Low-work periods allow recovery.
+- [ ] **05 · Effective capacity.** Feed skill × actual availability × wellbeing × workload into production, QA, marketing, community and operations via one shared allocation path. Work already performed that week is not recalculated after an HR status update; no double-counting between roles/departments.
+- [ ] **06 · Leave, benefits and compensation.** Annual, sick, personal, family and recovery leave, schedule/coverage forecasts, paid/unpaid costs, training conflicts, routine pay reviews, bonuses and career tracks. Preserve existing 1–5 skill training, training slots, automatic salary progression and finance categories.
+- [ ] **07 · Employee lifecycle and HR cases.** Onboarding, promotion, burnout, disputes, retention requests, resignation risk and departures with multiple meaningful interventions through the existing CEO Chat and HR area; deterministic generation and bounded histories.
+
+**v0.15 done when:** A no-manager studio can be played for years without unavoidable mass burnout; leave affects actual capacity and pay; interventions address causes; a healthy baseline is close to previous throughput; QA and finance remain consistent.
+
+#### v0.16 — CEO directives, reports and approval (before automation)
+
+- [ ] **08 · CEO directive editor.** Launch/Live vision, content priorities, quality, target week, budget, HR constraints and company strategy; do not remove the existing hands-on creative selection screens.
+- [ ] **09 · One consolidated planning report and approval gate.** Combine manual section decisions into a production quote (scope, cash, staffing, fatigue risk, QA/time forecast). Provide **Confirm Plan & Begin Production** for the founder path, and **Approve / Edit / Request Revisions** for manager-ready proposals. This replaces an equivalent existing commitment rather than requiring the CEO to approve their own choices twice.
+- [ ] **10 · Plan revision and review lifecycle.** Side-effect-free proposal changes, atomic revalidation/commit, approved-scope snapshot, post-approval amendments for material changes, release-readiness summary after QA and a post-release executive review. Record deliberate choices separately from forced extension outcomes.
+
+**v0.16 done when:** Initial launch and subsequent Live updates work end-to-end without managers, new production cannot begin from an unapproved *new* plan, and saved active jobs continue without new retroactive requirements. Existing QA, package, banner/event and delayed auto-publication rules still win.
+
+#### v0.17 — Department heads and management inheritance
+
+- [ ] **11 · Manager careers.** Hire or promote one manager per department; separate leadership, management and domain expertise from employee skill; apply salaries, fatigue, leave, succession and real labor-cost/capacity consequences. Managers are ordinary staff members, not additional Game Advisors.
+- [ ] **12 · Mixed-mode plans and historical recommendations.** Produce department proposals from available game content and workforce data. Combine them with CEO-run sections in the existing Executive Planning Report. Rank options using explicit current directives, relevant *recorded* CEO approvals/edits/rejections, and real prior release results; label low-confidence advice and offer CEO feedback. Never treat forced choices or unknown legacy history as preferences.
+
+**v0.17 done when:** Zero, one or multiple managers can prepare the same valid release plan without duplicate work, fabricated scope, loss of creative control or extra mandatory dialogs.
+
+#### v0.18 — Actual authorized automation
+
+- [ ] **13 · Shared execution and authority rules.** All manager actions invoke the same validation/finance/state mutation functions as player actions; define per-department autonomy, budgets, approvals, audit IDs, deterministic ordering, replay protection, exception queue and CEO override.
+- [ ] **14 · Gradual delegation.** Start with leave/coverage, fatigue recovery and training; then staffing proposals, work allocation, approved QA, preapproved marketing and routine Live tasks. Offer Manual → Assisted → Supervised → Autonomous *per department*. CEO-only content vision, major scope/strategy and release authorization remain manual by default.
+
+**v0.18 done when:** Managers execute only explicitly permitted actions; disabled automation is fully manual; expenses/actions are never duplicated on reload; approvals requiring the CEO still pause with the existing \`!\` system, while routine authorized decisions do not.
+
+#### v0.19 — Coordination, CEO gameplay and proof
+
+- [ ] **15 · Cross-department negotiation and executive oversight.** Share staff/budgets without capacity duplication; managers propose scope/hiring/recovery/date trade-offs when directives conflict. Executive Inbox, departmental reports, objectives versus actuals, and amendments preserve a meaningful CEO strategy loop.
+- [ ] **16 · Balance, usability and reliability sweep.** Compare founder-only, mixed and managed studios over multi-year scenarios; test crunch versus sustainable schedules, good/bad managers, low cash, high leave, resignation, save/reload mid-approval, mandatory extensions, QA, marketing, player sentiment and bankruptcy paths. Tune caps and recovery; clean up duplicated prompts.
+
+**v0.19 done when:** Automation saves routine management time without erasing the CEO's role; production and financial outcomes remain plausible and deterministic, and the game is fully playable without managers.
+
+### First actionable work batch (v0.14)
+
+**Pick up PR 01 first; do not implement all six releases in one pull request.**
+
+1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
+2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.
+3. **PR 03 — Departments + plan contracts:** Assign roles, display minimal department ownership, prepare a side-effect-free report contract and Management Legacy recorder for *new explicit choices*. Do not enable the approval gate or manager automation yet.
+
+Review each PR with **\`npm test\`** and relevant **\`npm run test:browser\`** journeys; document what changed, save impact and known risks. Move to v0.15 only after v0.14 gates pass.
+
+### Cross-cutting invariants and design rules
+
+- **Single simulation engine:** Extend the existing vanilla JS modules without rewriting production, finance, QA or the current visual theme; keep the rules UI-independent to support the intended SvelteKit + Svelte 5 + TypeScript migration.
+- **Employee role ≠ department ≠ assignment:** A specialist can temporarily support another department but can never supply full capacity to two tasks simultaneously. Managers use real employee slots, salary and availability; one Game Advisor maximum stays intact.
+- **Management Legacy starts in manual mode:** Record directive → selected option → author → context → approval/revision → eventual outcome, capped by size. Current CEO instructions override history; managers use history as *guidance*, not irreversible rules. No invented history for older saves.
+- **Explain and constrain all delegation:** Require explicit permissions, budgets, real candidates/content, explainable proposals, bounded mistakes and a CEO override. Forced QA/release-delay acknowledgments are never misread as CEO strategy preferences.
+- **Pause and release safeguards:** The global pending-action and \`!\` indicators remain reliable, with 1x/3x speeds only. Manual or automated planning never bypasses required QA, nonempty release packages, mandatory checkpoint targets, banner/event scheduling or release timing.
+- **Save safety:** Migrate and validate before accepting a new save; never overwrite corrupted primary or backup data; keep historical jobs, dates, employee IDs, finance entries and decision histories consistent. Distinguish playable old saves from newly created proposals.
+- **CEO gameplay remains meaningful:** The CEO always chooses strategy, creative direction, executive budgets and major commitments; automation handles only approved operational execution.
+
+### Existing completed priorities (for traceability)
 
 | Priority | Status | Milestone | Goals / completion criteria |
 |---|---|---|---|
@@ -43,12 +145,10 @@ Remaining work is **planned**, not implemented. Completed milestones stay here f
 | **P1** | **Shipped (v0.11.9)** | **Marketing & public hype overhaul** | Development and Live Marketing subtabs offer realistic fictional activities inspired by game pre-registration drives, trailers, creator previews, developer livestreams, press, fan events, conventions and paid campaigns. Social posts and campaigns share a capped public hype pool; it decays over time, influences launch reach and live acquisition/spending, and is guarded by costs, run durations, cooldowns and save validation. |
 | **P1** | **Shipped (v0.12.0)** | **Core simulation refinement** | Three-year comparisons now exercise repeated marketing, steady outreach and low-quality overpromotion alongside existing operating styles. A rolling marketing fatigue curve limits repetitive publicity, and overhyping an unpopular game weakens paid demand and retention. Publicity-driven acquisition now obeys market saturation and competitor pressure rather than generating unlimited arrivals. Frequent free studio posts earn less hype and reach over a rolling four-week window. Studio check-in surfaces recorded money/player outcomes and actionable decisions without fabricating historical data or new save fields. |
 | **P0** | **Shipped (v0.13.0)** | **IndexedDB save reliability & release handoffs** | Migrate old localStorage saves into transactional IndexedDB without wiping their original bytes, keep validated backups/recovery, and test week-136 multi-megabyte persistence. Campaigns earn hype through progress, the HUD shows Hype beside Satisfaction, Live subtabs show 3-step guidance and all update types pause for missing package decisions. |
-| **P2** | **Next** | **UI, accessibility and architecture** | Responsive calendar and table polish, keyboard navigation, additional browser/device coverage, reduced-motion checks and replacing remaining inline event handlers |
-| **Future v1.0** | Planned | **Multi-title studio management** | Multiple simultaneous games sharing staff, budgets, facilities and studio-level competitive positioning |
 
-See [SIMULATION_BALANCE.md](SIMULATION_BALANCE.md) for the three-year strategy matrix, marketing tradeoffs and remaining v1.0 checks.
+See [SIMULATION_BALANCE.md](SIMULATION_BALANCE.md) for existing three-year strategy comparisons. Later multi-year HR/management scenarios must use real state, expense ledgers and deterministic decisions rather than invented post-hoc figures.
 
-The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11.3; **v0.9.16 reliability** was addressed by v0.11.2. More sophisticated true returning-player cohorts would require explicit cohort simulation; Firefox/Safari coverage remains a separate UX task.
+The previously proposed **v0.9.15 analytics** initiative shipped by v0.11.3; **v0.9.16 reliability** by v0.11.2. True returning-player cohorts and broader Firefox/Safari coverage are still separate follow-up work.
 
 ## Recently completed
 
@@ -88,6 +188,8 @@ The previously proposed **v0.9.15 analytics** initiative is implemented by v0.11
 The complete archive of v0.8.x–v0.10.0 increments, including earlier changes that may have since been superseded, is in **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Next-release checklist
+
+**Immediate next work:** the three v0.14 foundation PRs in [First actionable work batch](#first-actionable-work-batch-v014); do not start automation or change release gating until the foundational plan/approval workflow is ready.
 
 ### Save safety and stability
 
