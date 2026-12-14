@@ -1,0 +1,23 @@
+name: CEO planning and approval checks
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/executive-planning.yml'
+  workflow_dispatch:
+jobs:
+  executive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Executive planning and save compatibility tests
+        run: |
+          node --check src/executive-planning.js
+          node --check src/executive-directives-ui.js
+          node --test tests/executive-planning.test.mjs tests/organization-foundation.test.mjs
+      - name: Current department navigation smoke
+        run: node tests/browser-department-smoke.mjs
