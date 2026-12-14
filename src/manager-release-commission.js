@@ -1,7 +1,7 @@
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
 import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES, LIVE_FEATURES, STYLES } from './config.js';
-import { LIVE_EVENT_PRESETS } from './live-content-catalog.js';
+import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { managerHeadFor } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
 import { policyFor } from './department-automation.js';
@@ -11,12 +11,36 @@ import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
 import { createRosterJob } from './roster-production.js';
 import { saveReleasePlan } from './release-planning.js';
+import { reportedBugList } from './live-bugfixes.js';
+import { beginEndgameRotation, endgameForPlan } from './live-endgame.js';
+import { recommendPromotion, quotePromotion, addPromotion } from './live-promotions.js';
+import { quoteMarketingActivity, startMarketingActivity } from './marketing-activities.js';
+import { planWatchLivestream, videoForPlan, premiereWindow } from './watch-model.js';
 
 const OWNERS = Object.freeze({
   features:'development',patches:'qa',characters:'development',
   weapons:'development',events:'operations',improvements:'development'
 });
+const RING_OWNERS = Object.freeze({
+  features:['development'],roster:['development'],improvements:['development'],
+  cosmetics:['development','marketing'],endgame:['development','operations'],
+  events:['operations','development'],promotions:['marketing','operations','development'],
+  bugfix:['qa','development'],qa:['qa','development'],
+  banners:['marketing','operations','development'],
+  marketing:['marketing','operations','development'],
+  livestream:['marketing','operations','development']
+});
 const clone = value => JSON.parse(JSON.stringify(value));
+function managerForRing(state,category) {
+  for(const department of RING_OWNERS[category]||[]) {
+    const coverage=managementCoverage(state,department);
+    const head=managerHeadFor(state,department);
+    if(head?.employee && coverage.available)
+      return {department,managerId:head.employee.id,name:head.employee.name,
+        skill:head.employee.skill};
+  }
+  return null;
+}
 function delegated(state,department,plan=null) {
   const coverage=managementCoverage(state,department);
   if (!managerHeadFor(state,department) || !coverage.available) return false;
@@ -26,8 +50,7 @@ function delegated(state,department,plan=null) {
   // Requiring a newly introduced global permission here left existing saves
   // with approved briefs but zero commissioned items.
   if (plan?.status==='draft' && plan.executive?.status==='approved')
-    return Object.entries(OWNERS).some(([key,owner])=>owner===department &&
-      plan.executive.directives.targets?.[key]>0);
+    return true;
   const policy=policyFor(state,department);
   return !!policy && ['supervised','autonomous'].includes(policy.mode) &&
     policy.permissions.includes('commission-content');
@@ -49,8 +72,11 @@ function updateJob(state,plan,type,entry,remainingBudget) {
   const row={id,type,name:label,bonus:base.bonus,done:false,
     commissionPlanId:plan.id,researchSnapshot:clone(quote)};
   if (type==='feature') {row.featureId=entry.id;row.description=entry.description;}
-  if (type==='event') {row.presetId=entry.id;row.eventCategory=entry.category;
-    row.description=entry.description;}
+  if (type==='event' || type==='cosmetic') {
+    row.presetId=entry.id;
+    row.description=entry.description;
+    if(type==='event')row.eventCategory=entry.category;
+  }
   state.updates.push(row);
   state.jobs['u:'+id]={need:quote.need,prog:0,lb:label,
     designGroup:'update:'+type,roles:[],releaseManaged:true,qualityManaged:true,
@@ -247,4 +273,4 @@ function commissionApprovedScope(state,plan){
   plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
 }
-export { OWNERS, delegated, commissionApprovedScope, reconcileApprovedManagerScope };
+export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope, reconcileApprovedManagerScope };
