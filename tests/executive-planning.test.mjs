@@ -88,7 +88,7 @@ test('new live updates pause before commissioning and create a valid approved re
   assert.equal(plan.executive.status, 'draft');
   assert.equal(canCommissionForRelease(state, 'feature'), false);
   assert.equal(pendingDecision(state)?.kind, 'executive-approval');
-  assert.equal(pendingDecision(state)?.area, 'ceo');
+  assert.equal(pendingDecision(state)?.area, 'brief');
   const snapshot = JSON.stringify(state);
   const report = manualPlanningReport(state, plan);
   assert.equal(JSON.stringify(state), snapshot, 'live report is a pure preview');

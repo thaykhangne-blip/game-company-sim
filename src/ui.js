@@ -847,7 +847,7 @@ function developmentScreen() {
 }
 const V={
 ceo:ceoOfficeScreen,
-department:departmentDashboard,
+department:() => departmentDashboard(runtime.S),
 dev:developmentScreen,
 live:liveScreen,
 research:researchScreen,

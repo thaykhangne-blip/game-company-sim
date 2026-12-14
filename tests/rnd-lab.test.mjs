@@ -9,15 +9,19 @@ import { researchProductionQuote, validResearchProductionSnapshot, RESEARCH_BRAN
 import { researchScreen, setResearchFocus } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 
-test('R&D Lab dropdown owns Launch-a-Game, Live Operations and Research; HR no longer shows Research', t=>{
+test('the project tab owns Launch-a-Game while departments show metrics and CEO tools retain Research', t=>{
   const {state,fields}=gameFixture(t,2);
   selectTab('dev');
   const nav=fields.get('#nav').innerHTML;
   assert.match(nav,/R&D Lab/);
-  assert.match(nav,/rnd-nav-dropdown/);
+  assert.match(nav,/department-nav-dropdown/);
+  assert.match(nav,/data-project-tab="launch"/);
   assert.match(nav,/Launch-a-Game/);
   assert.match(nav,/Live Operations/);
-  assert.match(nav,/🔬 Research/);
+  assert.doesNotMatch(nav,/onclick="selectTab\('research'\)"/,
+    'R&D tools are accessible from CEO Office, not mixed with department KPI pages');
+  selectTab('ceo');
+  assert.match(fields.get('#main').innerHTML,/R&amp;D Research/);
   assert.doesNotMatch(nav,/class="bt [^"]*"[^>]*>🛠 Development/);
   assert.match(fields.get('#main').innerHTML,/Launch-a-Game/);
   selectTab('research');
