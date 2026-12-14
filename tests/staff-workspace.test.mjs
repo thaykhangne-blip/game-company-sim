@@ -38,7 +38,8 @@ test('HR navigation defaults unknown tabs while legacy HR Research saves redirec
   for (const trainingTab of [undefined, 'unknown', ['staff']]) {
     const state = { ui: { tab: 'training', devTab: 'story', socialTab: 'reviews', trainingTab } };
     assert.deepEqual(normalizeNavigation(state, { tab: 'dev' }),
-      { tab: 'training', departmentId: 'development', devTab: 'story', socialTab: 'reviews', trainingTab: 'recruitment',
+      { tab: 'department', departmentId: 'hr', departmentTab: 'recruitment', devTab: 'story',
+        socialTab: 'reviews', trainingTab: 'recruitment',
         liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
         marketView: 'month', marketRankingYear: 1 });
   }
@@ -47,7 +48,9 @@ test('HR navigation defaults unknown tabs while legacy HR Research saves redirec
     assert.equal(normalizeNavigation(state, { tab: 'dev' }).trainingTab, trainingTab);
   }
   const legacy={ ui:{tab:'training',trainingTab:'research',devTab:'story'} };
-  assert.equal(normalizeNavigation(legacy,{tab:'training'}).tab,'research');
+  assert.equal(normalizeNavigation(legacy,{tab:'training'}).tab,'department');
+  assert.equal(legacy.ui.departmentId,'development');
+  assert.equal(legacy.ui.departmentTab,'research');
   assert.equal(legacy.ui.trainingTab,'recruitment');
 });
 
@@ -57,11 +60,13 @@ test('HR remembers its sub-tab across workspaces and save reloads', t => {
   selectDevelopmentTab('audio');
   selectSocialTab('history');
   selectTrainingTab('staff');
-  assert.equal(state.ui.tab, 'training');
+  assert.equal(state.ui.tab, 'department');
+  assert.equal(state.ui.departmentId, 'hr');
+  assert.equal(state.ui.departmentTab, 'staff');
   assert.equal(state.ui.trainingTab, 'staff');
   assert.match(fields.get('#main').innerHTML, /id="training-staff"/);
   assert.match(fields.get('#main').innerHTML, /Studio staff/);
-  assert.match(fields.get('#main').innerHTML, /aria-current="page" onclick="selectTrainingTab\('staff'\)"/);
+  assert.match(fields.get('#main').innerHTML, /aria-current="page" onclick="selectDepartmentTab\('staff'\)"/);
   selectTab('dev');
   assert.equal(state.ui.devTab, 'audio');
   selectTab('social');
@@ -74,7 +79,9 @@ test('HR remembers its sub-tab across workspaces and save reloads', t => {
   assert.equal(JSON.parse(saved).ui.trainingTab, 'facilities');
   selectTrainingTab('research');
   assert.equal(load(saved), true);
-  assert.equal(runtime.tab, 'training');
+  assert.equal(runtime.tab, 'department');
+  assert.equal(runtime.S.ui.departmentId,'hr');
+  assert.equal(runtime.S.ui.departmentTab,'facilities');
   assert.equal(runtime.S.ui.trainingTab, 'facilities');
   assert.match(trainingScreen(), /Studio facilities/);
   selectTrainingTab('not-a-subtab');
@@ -200,7 +207,7 @@ test('Research shortcuts explicitly select Research while generic Training keeps
   assert.match(liveScreen(), /onclick="selectTab\('research'\)"/);
   assert.match(rosterCtl(), /Open Overview/, 'a release plan is required before roster commissions');
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
-  assert.match(fields.get('#nav').innerHTML, /onclick="selectTab\('training'\)"/);
+  assert.match(fields.get('#nav').innerHTML, /onclick="selectDepartment\('hr'\)"/);
   assert.equal(state.ui.trainingTab, 'staff');
   selectTrainingTab('research');
   assert.match(fields.get('#main').innerHTML, /Technology portfolio/);
