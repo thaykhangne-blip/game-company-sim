@@ -10,6 +10,7 @@ import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
 import { createUpdatePlan,validReleasePlanningState } from '../src/release-planning.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { liveProjectDashboard } from '../src/live-ui.js';
 import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-model.js';
 import { managerForRing, reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
 import { validEndgameState } from '../src/live-endgame.js';
@@ -179,4 +180,29 @@ test('opening an old approved update assigns current managers and schedules Watc
   assert.equal(state.watchChannel.videos.filter(row=>row.planId===plan.id).length,1);
   assert.equal(load(JSON.stringify(state)),true,
     runtime.lastLoadError?.message||'reconciled existing saves must stay loadable');
+});
+
+test('the QA manager selects real reported bugs; rings expose current ownership',t=>{
+  const {state,plan}=project(t);
+  state.liveHealth={version:1,lastDay:state.d,nextId:3,issues:[
+    {id:1,type:'crashes',severity:3,introducedDay:62,observedDay:63},
+    {id:2,type:'interface',severity:2,introducedDay:67,observedDay:69},
+    {id:3,type:'lag',severity:1,introducedDay:70,observedDay:null}
+  ]};
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  assert.deepEqual(plan.bugFixIds,[1,2],'never invent or commission unreported bugs');
+  assert.ok(state.jobs['bugfix:1']);
+  assert.ok(state.jobs['bugfix:2']);
+  assert.equal(liveProjectReadiness(state).tiles.find(row=>row.id==='bugfix').count,2);
+  assert.ok(managerForRing(state,'bugfix')?.name);
+  for(const category of ['cosmetics','endgame','promotions','bugfix','marketing','livestream']){
+    assert.ok(managerForRing(state,category)?.managerId,'available manager owns '+category);
+  }
+  const board=liveProjectDashboard(state);
+  assert.match(board,/data-ring-owner="development"/);
+  assert.match(board,/data-ring-owner="qa"/);
+  assert.match(board,/Assigned · /);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'manager-selected bugs should survive validation');
 });
