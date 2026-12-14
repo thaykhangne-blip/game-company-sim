@@ -125,6 +125,7 @@ test('existing CEO-first saves can request one frozen manager plan after manager
 });
 test('zero-manager founder workflow still has editable directives and normal CEO approval',t=>{
   const {state}=gameFixture(t,0);
+  state.g.theme='fantasy';state.g.mechanics='action-rpg';
   initializeNewExecutivePlanning(state);
   assert.equal(managerProposalDraft(state,state.executivePlanning.launch.directives),null);
   const html=executiveWorkspace(state);
