@@ -29,13 +29,12 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['overview', 'Overview'], ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
+const LIVE_TABS = [['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
 
 // Match Development's group labels and order while keeping Live-specific tabs.
 const LIVE_NAV_GROUPS = [
-  ['Overview', ['overview']],
   ['CEO Brief', ['brief']],
   ['Release Planner', ['releases']],
   ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
@@ -220,7 +219,7 @@ function liveOverview(state) {
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
     (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
-      '<button type="button" class="bt on" onclick="selectTab(\'ceo\')">Create update in CEO Office</button>') +
+      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">Create update</button>') +
     '</div></div>' +
     liveOverviewMetrics(state, pressure) +
     '</section>' +
@@ -556,7 +555,7 @@ function openLiveProject(action, id = 0, type = '') {
 
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
-    state.ui.liveTab : 'overview';
+    state.ui.liveTab : 'brief';
   const attention = liveAttentionTabs(state);
   const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
   const links = new Map(LIVE_TABS.map(([id, name]) => {
@@ -590,8 +589,11 @@ function liveScreen() {
         '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
         ids.map(id => links.get(id).button).join('') + '</div></details>';
     }).join('') + '</nav>';
-  const header = '<header class="workspace-header"><div><h2>🎮 Live Operations</h2>' +
-    '' + '</div>' +
+  const active = pendingReleasePlan(state);
+  const version = active ? previewReleaseVersion(state,active.contentKeys || [],
+    active.updateKind,active.versionBump) : currentGameVersion(state);
+  const header = '<header class="workspace-header"><div><h2>Update ' + esc(version) + '</h2>' +
+    '</div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
@@ -609,7 +611,7 @@ function liveScreen() {
      selected === 'marketing' ? marketingActivityScreen(state) :
     selected === 'cosmetics' ? liveContentWorkspace(state, 'cosmetics') :
     selected === 'banners' ? bannerScreen() :
-    liveOverview(state);
+    executiveWorkspace(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
     (['bugfix', 'banners'].includes(selected) ? body : placeLiveWorkflowGuide(selected, body)) + '</div>';
 }
