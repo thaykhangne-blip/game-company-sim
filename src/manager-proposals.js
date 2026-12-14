@@ -120,10 +120,54 @@ function managerProposalDraft(state,directives,plan=null) {
     })));
   return entries.length ? {version:1,entries} : null;
 }
+// Managers submit a complete, fixed planning proposal, not a sequence of
+// additive suggestions. Earlier *approved* CEO choices guide policies; each
+// scope recommendation is calculated once against the original baseline.
+function managerPlanningDraft(state, directives, plan = null) {
+  const coverage = managerPlanningAdvice(state, directives, plan).sections;
+  if (!coverage.some(section => section.owner === 'manager')) return null;
+  const proposed = JSON.parse(JSON.stringify(directives));
+  const history = (state?.managementLegacy?.entries || []).filter(entry =>
+    entry.actor === 'ceo' && ['update-approval','launch-approval'].includes(entry.kind));
+  const last = history.at(-1)?.details;
+  if (last) {
+    if (['balanced','gameplay','roster','audience'].includes(last.strategy))
+      proposed.strategy = last.strategy;
+    if (['balanced','polish','speed'].includes(last.quality))
+      proposed.quality = last.quality;
+    if (['sustainable','flexible','ambitious'].includes(last.workforce))
+      proposed.workforce = last.workforce;
+    // Keep the historical spending preference proportional to today's cash.
+    const previous = (state?.releasePlans || []).slice().reverse().find(row =>
+      row.status === 'published' && row.executive?.approvedReport?.directives?.budget);
+    const oldBudget = previous?.executive.approvedReport.directives.budget;
+    const oldCash = previous?.executive.approvedReport.financial?.cash;
+    if (Number.isFinite(oldBudget) && oldBudget > 0 &&
+        Number.isFinite(oldCash) && oldCash > 0) {
+      const share = Math.max(.35, Math.min(.85, oldBudget / oldCash));
+      proposed.budget = Math.max(1, Math.min(1000000000,
+        Math.round((state?.cash || 0) * share)));
+    }
+  }
+  const wellbeing = state?.employeeWellbeing?.employees || {};
+  const staff = state?.staff?.employees || [];
+  const fatigue = staff.length ? staff.reduce((sum, employee) =>
+    sum + (Number.isFinite(wellbeing[employee.id]?.fatigue) ?
+      wellbeing[employee.id].fatigue : 10), 0) / staff.length : 0;
+  if (fatigue > 55) proposed.workforce = 'sustainable';
+  const lastRelease = (state?.releasePlans || []).slice().reverse().find(row =>
+    row.status === 'published' && Number.isFinite(row.satisfactionGain));
+  if (lastRelease?.satisfactionGain < 0) proposed.quality = 'polish';
+  // QA-only updates are never allowed to acquire other content targets.
+  const quote = managerProposalDraft(state, proposed, plan);
+  for (const entry of quote?.entries || []) proposed.targets[entry.key] = entry.recommended;
+  return {directives:proposed, proposal:quote || {version:1,entries:[]}};
+}
+
 function validManagerProposal(value) {
   if (value===null || value===undefined) return true;
   if (!value || value.version!==1 || !Array.isArray(value.entries) ||
-      value.entries.length<1 || value.entries.length>Object.keys(MAX_TARGET).length)
+      value.entries.length>Object.keys(MAX_TARGET).length)
     return false;
   const keys=new Set();
   return value.entries.every(item=>{
@@ -173,4 +217,4 @@ function managerTargetFeedback(state,planId,departmentId,key,decision,value=null
     {ok:false,error:'Unable to record executive feedback.'};
 }
 export { TARGET_OWNERS, managerPlanningAdvice, managerProposalDraft,
-  validManagerProposal, managerTargetFeedback };
+  managerPlanningDraft, validManagerProposal, managerTargetFeedback };
