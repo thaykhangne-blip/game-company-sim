@@ -15,6 +15,24 @@ import { mclose } from '../src/ui.js';
 
 const weekOf = state => Math.floor(state.d / 7) + 1;
 
+test('CEO Office shows company tools directly before the active project in every phase', t => {
+  const { state, fields } = gameFixture(t, 0);
+  for (const phase of [0, 3]) {
+    state.ph = phase;
+    selectTab('ceo');
+    const html = fields.get('#main').innerHTML;
+    const overview = html.indexOf('ceo-company-overview');
+    const tools = html.indexOf('ceo-company-tools');
+    const project = html.indexOf('data-ceo-project-launcher');
+    assert.ok(overview >= 0 && tools > overview && project > tools,
+      'Company tools should appear between company overview and Active Project');
+    assert.match(html, /HR Operations/);
+    assert.match(html, /Finance Reports/);
+    assert.match(html, /Department Metrics/);
+    assert.match(html, /ACTIVE PROJECT/);
+  }
+});
+
 test('six departments are read-only metrics dashboards, with distinct genuine KPIs', t => {
   const { state, fields } = gameFixture(t, 3);
   const saved = JSON.stringify(state);

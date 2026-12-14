@@ -47,6 +47,17 @@ function ceoOfficeScreen() {
       departments.filter(dept => dept.employees.length).length + ' / ' + departments.length +
     '</b></div><div><span class="mu">Game week</span><b>' + week +
     '</b></div></div></section>' +
+    '<section class="c workspace-panel ceo-company-tools"><div class="workspace-header">' +
+    '<h3>Company tools</h3><span class="research-status">Management &amp; reports</span></div>' +
+    '<div class="workspace-actions">' +
+    '<button type="button" class="bt" onclick="selectTab(\'training\')">HR Operations</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'managers\')">Leadership</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Finance Reports</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'research\')">R&amp;D Research</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'market\')">Market Intelligence</button>' +
+    '<button type="button" class="bt" onclick="selectSocialTab(\'media\')">Social &amp; Community</button>' +
+    '<button type="button" class="bt" onclick="selectDepartment(\'development\')">' +
+    'Department Metrics</button></div></section>' +
     '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
     '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +
     '<h3>' + esc(projectTitle) + '</h3><p class="mu">' + esc(status) +
@@ -63,17 +74,6 @@ function ceoOfficeScreen() {
       'Release Planner</button>' : !live ?
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'brief\')">' +
       'CEO Brief</button>' : '') + '</div></section>' +
-    '<section class="c workspace-panel ceo-company-tools"><div class="workspace-header">' +
-    '<h3>Company tools</h3><span class="research-status">Management &amp; reports</span></div>' +
-    '<div class="workspace-actions">' +
-    '<button type="button" class="bt" onclick="selectTab(\'training\')">HR Operations</button>' +
-    '<button type="button" class="bt" onclick="selectTrainingTab(\'managers\')">Leadership</button>' +
-    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Finance Reports</button>' +
-    '<button type="button" class="bt" onclick="selectTab(\'research\')">R&amp;D Research</button>' +
-    '<button type="button" class="bt" onclick="selectTab(\'market\')">Market Intelligence</button>' +
-    '<button type="button" class="bt" onclick="selectSocialTab(\'media\')">Social &amp; Community</button>' +
-    '<button type="button" class="bt" onclick="selectDepartment(\'development\')">' +
-    'Department Metrics</button></div></section>' +
     executiveAutomationInbox(state) +
     '<section class="c workspace-panel ceo-management-history"><h3>Recent CEO decisions</h3>' +
     (history.length ? '<ul>' + history.map(entry =>
