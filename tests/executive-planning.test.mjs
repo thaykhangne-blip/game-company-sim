@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { createUpdatePlan, canCommissionForRelease, pendingReleasePlan, saveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { beginProd, planCost } from '../src/development.js';
-import { selectTab } from '../src/navigation.js';
+import { selectTab, selectDevelopmentTab } from '../src/navigation.js';
 import { load } from '../src/storage.js';
 import { validManagementLegacy } from '../src/management-legacy.js';
 import {
@@ -88,7 +88,7 @@ test('new live updates pause before commissioning and create a valid approved re
   assert.equal(plan.executive.status, 'draft');
   assert.equal(canCommissionForRelease(state, 'feature'), false);
   assert.equal(pendingDecision(state)?.kind, 'executive-approval');
-  assert.equal(pendingDecision(state)?.area, 'ceo');
+  assert.equal(pendingDecision(state)?.area, 'brief');
   const snapshot = JSON.stringify(state);
   const report = manualPlanningReport(state, plan);
   assert.equal(JSON.stringify(state), snapshot, 'live report is a pure preview');
@@ -230,10 +230,16 @@ test('reviewing approved directives requests an explicit revision rather than si
   assert.equal(plan.executive.status,'approved');
 });
 
-test('CEO Office shows playable manual directives and report; launch browser callbacks remain separate', t => {
+test('CEO Office remains a company overview; launch brief owns editable planning', t => {
   const { state, fields } = gameFixture(t, 0);
   initializeNewExecutivePlanning(state);
   selectTab('ceo');
+  const office = fields.get('#main').innerHTML;
+  assert.match(office,/Company at a glance/);
+  assert.match(office,/ACTIVE PROJECT/);
+  assert.match(office,/Open Launch-a-Game/);
+  assert.doesNotMatch(office,/ceo-target-features|Save directives/);
+  selectDevelopmentTab('brief');
   const html = fields.get('#main').innerHTML;
   assert.match(html,/CEO Directives/);
   assert.match(html,/Executive Planning Report/);

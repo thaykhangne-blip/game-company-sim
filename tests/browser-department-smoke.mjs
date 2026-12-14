@@ -158,14 +158,21 @@ try {
     true, 'new games open Launch-a-Game in the Development department');
 
   const menu = await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); return {' +
-    ' departments:nav?.querySelectorAll(".department-nav-group").length,' +
+    ' departments:nav?.querySelectorAll(".department-metrics-link").length,' +
     ' ceo:[...document.querySelectorAll("#nav button")].some(button=>button.textContent.includes("CEO Office")),' +
     ' hasQuality:nav?.textContent.includes("Quality Assurance"),' +
-    ' hasResearch:nav?.textContent.includes("Research")}; })()');
-  assert.deepEqual(menu, { departments: 6, ceo: true, hasQuality: true, hasResearch: true });
+    ' hasResearch:nav?.textContent.includes("R&D Lab"),' +
+    ' project:!!document.querySelector("#nav [data-project-tab=launch]")}; })()');
+  assert.deepEqual(menu, { departments: 6, ceo: true, hasQuality: true, hasResearch: true, project: true });
   await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); nav.open=true;' +
-    ' const group=[...nav.querySelectorAll(".department-nav-group")].find(g=>g.querySelector("summary")?.textContent.includes("Marketing & Community"));' +
-    ' group.open=true;[...group.querySelectorAll("button")].find(b=>b.textContent.includes("Watch")).click(); })()');
+    ' const link=[...nav.querySelectorAll(".department-metrics-link")].find(g=>g.textContent.includes("Marketing & Community"));' +
+    ' link.click(); })()');
+  assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'marketing');
+  assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing]")'), true);
+  assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false,
+    'department dashboards remain metrics-only');
+  await evaluate('window.selectSocialTab("watch")');
   assert.equal(await evaluate('window.runtime.S.ui.tab'), 'social');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
@@ -181,8 +188,35 @@ try {
     ' menuWidth:nav.querySelector(".department-nav-list").getBoundingClientRect().width }; })()');
   assert.ok(mobile.menuWidth <= mobile.viewport);
   assert.ok(mobile.documentWidth <= mobile.viewport + 2);
+
+  // Exercise the actual CEO Create Update button, not just the model method.
+  // Set the game into Live phase for this routing smoke, without replaying the
+  // full launch workload or changing the production rules being tested.
+  await evaluate('window.runtime.S.ph=3; window.runtime.S.mau=12000;' +
+    'window.runtime.S.q={gameplay:3,story:3,art:3,audio:3,tech:3,comm:3};' +
+    'window.selectTab("ceo")');
+  assert.equal(await evaluate('!!document.querySelector(".ceo-create-update")'),true);
+  assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),false);
+  await evaluate('document.querySelector(".ceo-create-update").click()');
+  await waitFor(() => evaluate('!!document.querySelector("#new-live-update-name")'),
+    'CEO update creation modal');
+  await evaluate('document.querySelector("#new-live-update-name").value="Frostlight Update";' +
+    'document.querySelector("#new-live-release-week").value=String(Math.floor(window.runtime.S.d/7)+8);' +
+    'document.querySelector("#md .modal-actions button").click()');
+  await waitFor(() => evaluate('window.runtime.S.ui.tab==="live" && window.runtime.S.ui.liveTab==="brief"'),
+    'new live project and executive brief');
+  assert.equal(await evaluate('document.querySelector("#nav [data-project-tab=update]")?.textContent.includes("Frostlight Update")'),true);
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);
+  await evaluate('window.selectLiveTab("releases")');
+  assert.equal(await evaluate('!!document.querySelector("#live-releases")'),true);
+  await evaluate('window.selectTab("ceo")');
+  assert.equal(await evaluate('!!document.querySelector(".ceo-create-update")'),false,
+    'creating an active version must replace the Create button with a workspace link');
+  assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
+    'the named project tab persists beside CEO Office');
   assert.deepEqual(exceptions, []);
-  console.log('Department browser smoke passed: CEO Office, six departments, nested routing, mobile layout.');
+  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile and actual project creation.');
+
 
 } finally {
   socket?.close();

@@ -1,46 +1,82 @@
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { managementHistory } from './management-legacy.js';
-import { manualPlanningReport } from './executive-planning.js';
 import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
-import { executiveWorkspace } from './executive-directives-ui.js';
 
 function ceoOfficeScreen() {
   const state = runtime.S;
-  const plan = (state?.releasePlans || []).find(entry => ['draft', 'qa', 'ready'].includes(entry.status));
-  const report = manualPlanningReport(state, plan);
-  const departments = departmentRoster(state);
-  const history = managementHistory(state, 5);
+  const active = (state.releasePlans || []).find(plan =>
+    ['draft', 'qa', 'ready'].includes(plan.status));
   const employees = state.staff?.employees || [];
-  const happiness = employees.length ? Math.round(employees.reduce((sum, e) => sum + currentProfile(state, e).happiness, 0) / employees.length) : 0;
-  const fatigue = employees.length ? Math.round(employees.reduce((sum, e) => sum + currentProfile(state, e).fatigue, 0) / employees.length) : 0;
-  const projectAction = state.ph === 3 ? "selectLiveTab('releases')" : "selectTab('dev')";
+  const happiness = employees.length ? Math.round(employees.reduce((sum, e) =>
+    sum + currentProfile(state,e).happiness, 0) / employees.length) : null;
+  const fatigue = employees.length ? Math.round(employees.reduce((sum, e) =>
+    sum + currentProfile(state,e).fatigue, 0) / employees.length) : null;
+  const history = managementHistory(state, 5);
+  const departments = departmentRoster(state);
+  const week = Math.floor(state.d / 7) + 1;
+  const live = state.ph === 3;
+  const projectTitle = live ? active?.name || 'No active update' : state.g?.n || 'Original game';
+  const projectAction = live ?
+    active ? "selectLiveTab('brief')" : 'openNewLiveUpdate()' :
+    "selectDevelopmentTab('overview')";
+  const projectActionLabel = live ?
+    active ? 'Open update workspace' : '+ Create new update' : 'Open Launch-a-Game';
+  const status = !live ? ['Pre-production','Production','Post-production'][state.ph] || 'Preparing launch' :
+    active ? active.status === 'draft' ? 'In planning' :
+      active.status === 'qa' ? 'Release QA' : 'Ready for publication' : 'No update in production';
+  const approval = live && active?.executive ?
+    active.executive.status === 'approved' ? 'CEO brief approved' : 'CEO review required' :
+    !live && state.executivePlanning?.launch ?
+      state.executivePlanning.launch.status === 'approved' ? 'Launch plan approved' :
+        state.executivePlanning.launch.status === 'legacy' ? 'Original production workflow' :
+        'Launch plan awaiting approval' : '';
   return '<header class="workspace-header"><div><h2>CEO Office</h2>' +
-    '<p class="mu">Company overview and executive oversight</p></div>' +
+    '<p class="mu">Company performance and executive decisions</p></div>' +
     '<span class="workspace-phase">Founder-managed</span></header>' +
-    '<section class="c workspace-panel"><div class="workspace-header"><h3>Studio at a glance</h3></div>' +
-    '<div class="m workspace-stats"><div><span class="mu">Available funds</span><b>' + $f(state.cash) +
-    '</b></div><div><span class="mu">Employees</span><b>' +
-    departments.reduce((total, department) => total + department.employees.length, 0) +
-    '</b></div><div><span class="mu">Team happiness</span><b>' + happiness + '/100</b></div>' +
-    '<div><span class="mu">Team fatigue</span><b>' + fatigue + '/100</b></div><div><span class="mu">Active project</span><b>' +
-    esc(report.name) + '</b></div></div>' +
-    '<div class="workspace-actions"><button type="button" class="bt on" onclick="' +
-    projectAction + '">Open project planning</button>' +
-    '<button type="button" class="bt" onclick="selectTab(\'market\')">Market intelligence</button>' +
-    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Financial report</button>' +
-    '<button type="button" class="bt" onclick="selectTrainingTab(\'wellbeing\')">Employee wellbeing</button></div></section>' +
-    executiveWorkspace(state) +
-    '<section class="c workspace-panel"><h3>Department overview</h3><div class="workspace-grid">' +
-    departments.map(department => '<div class="config-frame"><h4>' + esc(department.name) +
-      '</h4><p>' + department.employees.length + ' employees · ' +
-      (department.managerId ? 'Manager appointed' : 'CEO-managed') + '</p></div>').join('') +
-    '</div></section>' +
-    '<section class="c workspace-panel"><h3>Management history</h3>' +
-    (history.length ? '<ul>' + history.map(entry => '<li>Week ' + (Math.floor(entry.day / 7) + 1) +
-      ' · ' + esc(entry.summary) + '</li>').join('') + '</ul>' :
-      '<p class="mu">Your deliberate planning and release decisions will appear here as the studio develops.</p>') +
+    '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
+    '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
+      $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
+      employees.length + '</b></div><div><span class="mu">Happiness</span><b>' +
+      (happiness === null ? '—' : happiness + '/100') +
+    '</b></div><div><span class="mu">Fatigue</span><b>' +
+      (fatigue === null ? '—' : fatigue + '/100') +
+    '</b></div><div><span class="mu">Departments</span><b>' +
+      departments.filter(dept => dept.employees.length).length + ' / ' + departments.length +
+    '</b></div><div><span class="mu">Game week</span><b>' + week +
+    '</b></div></div></section>' +
+    '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
+    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +
+    '<h3>' + esc(projectTitle) + '</h3><p class="mu">' + esc(status) +
+    (active?.targetWeek ? ' · Target week ' + active.targetWeek : '') +
+    (approval ? ' · ' + esc(approval) : '') + '</p></div>' +
+    '<span class="research-status">' + (live ? active ? 'Live update' : 'Available to create' :
+      'Original launch') + '</span></div>' +
+    '<p class="mu">Each game or update has its own project tab beside CEO Office. ' +
+    'Manage its content, approvals, QA and release preparation there—not inside department metrics.</p>' +
+    '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
+    (live && !active ? ' ceo-create-update' : '') + '" ' +
+    'onclick="' + projectAction + '">' + esc(projectActionLabel) + '</button>' +
+    (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
+      'Release Planner</button>' : !live ?
+      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'brief\')">' +
+      'CEO Brief</button>' : '') + '</div></section>' +
+    '<section class="c workspace-panel ceo-company-tools"><div class="workspace-header">' +
+    '<h3>Company tools</h3><span class="research-status">Management &amp; reports</span></div>' +
+    '<div class="workspace-actions">' +
+    '<button type="button" class="bt" onclick="selectTab(\'training\')">HR Operations</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'finance\')">Finance Reports</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'research\')">R&amp;D Research</button>' +
+    '<button type="button" class="bt" onclick="selectTab(\'market\')">Market Intelligence</button>' +
+    '<button type="button" class="bt" onclick="selectSocialTab(\'media\')">Social &amp; Community</button>' +
+    '<button type="button" class="bt" onclick="selectDepartment(\'development\')">' +
+    'Department Metrics</button></div></section>' +
+    '<section class="c workspace-panel ceo-management-history"><h3>Recent CEO decisions</h3>' +
+    (history.length ? '<ul>' + history.map(entry =>
+      '<li>Week ' + (Math.floor(entry.day / 7) + 1) + ' · ' +
+      esc(entry.summary) + '</li>').join('') + '</ul>' :
+      '<p class="mu">Approvals and important company decisions will appear here.</p>') +
     '</section>';
 }
 export { ceoOfficeScreen };

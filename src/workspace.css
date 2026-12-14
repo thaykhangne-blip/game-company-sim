@@ -1427,3 +1427,44 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .framework-entry-card>.config-field{min-width:0}
 .framework-entry-card .config-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 .framework-entry-builder .workspace-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+
+/* v0.16.1 — CEO-led project tabs and metrics-only department dashboards. */
+#nav .project-workspace-tab{display:inline-flex;align-items:center;gap:7px;max-width:min(34vw,290px);min-width:0;
+  border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);box-shadow:inset 0 -2px color-mix(in srgb,var(--brand) 27%,transparent)}
+#nav .project-workspace-tab.on{border-color:color-mix(in srgb,var(--brand) 84%,white)}
+#nav .project-workspace-label{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+#nav .department-metrics-link{min-height:44px;justify-content:space-between;cursor:pointer}
+#nav .department-metrics-link small{flex-shrink:0;font-size:11px}
+#nav .company-tool-tab{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.ceo-project-launcher{background:linear-gradient(125deg,color-mix(in srgb,var(--brand) 19%,var(--pn)),var(--pn));
+  border-color:color-mix(in srgb,var(--brand) 33%,var(--pn2))}
+.ceo-project-launcher .workspace-header{align-items:flex-start}
+.ceo-project-launcher h3{font-size:clamp(19px,2vw,26px);margin:4px 0;overflow-wrap:anywhere}
+.ceo-project-launcher>.mu{max-width:78ch}
+.ceo-project-launcher .ceo-create-update{padding:11px 18px;font-weight:750}
+.ceo-company-tools .workspace-actions{margin-top:3px;gap:8px}
+.ceo-management-history ul{margin:0;padding-left:20px;font-size:13px;line-height:1.9;color:var(--mu)}
+.department-metrics-screen .workspace-header{align-items:center}
+.department-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.department-metric{display:flex;flex-direction:column;min-width:0;gap:7px;padding:16px 17px;
+  background:color-mix(in srgb,var(--pn2) 64%,var(--pn));border:1px solid #ffffff15;border-radius:13px}
+.department-metric>span{font-size:12px;color:var(--mu)}
+.department-metric>strong{font-variant-numeric:tabular-nums;font-size:clamp(19px,2vw,26px);font-weight:770;
+  overflow-wrap:anywhere;line-height:1.2;letter-spacing:-.02em}
+.department-metric>small{font-size:11px;line-height:1.5;color:var(--mu)}
+.department-observations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.department-observations>div{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-bottom:1px solid #ffffff14;padding:12px 0;font-size:12px}
+.department-observations>div span{color:var(--mu)}
+.department-observations>div b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.department-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  #nav .project-workspace-tab{max-width:min(50vw,210px)}
+  #nav .company-tool-tab{max-width:160px}
+  .department-metrics-grid{gap:8px}
+  .department-metric{padding:12px}
+  .department-metric>strong{font-size:18px}
+  .department-observations{grid-template-columns:1fr}
+  .ceo-company-overview .workspace-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

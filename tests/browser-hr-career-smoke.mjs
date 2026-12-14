@@ -158,14 +158,17 @@ try {
     true, 'new games open Launch-a-Game in the Development department');
 
   const menu = await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); return {' +
-    ' departments:nav?.querySelectorAll(".department-nav-group").length,' +
+    ' departments:nav?.querySelectorAll(".department-metrics-link").length,' +
     ' ceo:[...document.querySelectorAll("#nav button")].some(button=>button.textContent.includes("CEO Office")),' +
     ' hasQuality:nav?.textContent.includes("Quality Assurance"),' +
-    ' hasResearch:nav?.textContent.includes("Research")}; })()');
+    ' hasResearch:nav?.textContent.includes("R&D Lab")}; })()');
   assert.deepEqual(menu, { departments: 6, ceo: true, hasQuality: true, hasResearch: true });
   await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); nav.open=true;' +
-    ' const group=[...nav.querySelectorAll(".department-nav-group")].find(g=>g.querySelector("summary")?.textContent.includes("Marketing & Community"));' +
-    ' group.open=true;[...group.querySelectorAll("button")].find(b=>b.textContent.includes("Watch")).click(); })()');
+    ' [...nav.querySelectorAll(".department-metrics-link")].find(b=>b.textContent.includes("Marketing & Community")).click(); })()');
+  assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'marketing');
+  assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false);
+  await evaluate('window.selectSocialTab("watch")');
   assert.equal(await evaluate('window.runtime.S.ui.tab'), 'social');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');

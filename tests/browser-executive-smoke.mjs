@@ -159,14 +159,21 @@ try {
     true, 'new games open Launch-a-Game in the Development department');
 
   const menu = await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); return {' +
-    ' departments:nav?.querySelectorAll(".department-nav-group").length,' +
+    ' departments:nav?.querySelectorAll(".department-metrics-link").length,' +
     ' ceo:[...document.querySelectorAll("#nav button")].some(button=>button.textContent.includes("CEO Office")),' +
     ' hasQuality:nav?.textContent.includes("Quality Assurance"),' +
-    ' hasResearch:nav?.textContent.includes("Research")}; })()');
-  assert.deepEqual(menu, { departments: 6, ceo: true, hasQuality: true, hasResearch: true });
+    ' hasResearch:nav?.textContent.includes("R&D Lab"),' +
+    ' project:!!document.querySelector("#nav [data-project-tab=launch]")}; })()');
+  assert.deepEqual(menu, { departments: 6, ceo: true, hasQuality: true, hasResearch: true, project: true });
   await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); nav.open=true;' +
-    ' const group=[...nav.querySelectorAll(".department-nav-group")].find(g=>g.querySelector("summary")?.textContent.includes("Marketing & Community"));' +
-    ' group.open=true;[...group.querySelectorAll("button")].find(b=>b.textContent.includes("Watch")).click(); })()');
+    ' const link=[...nav.querySelectorAll(".department-metrics-link")].find(g=>g.textContent.includes("Marketing & Community"));' +
+    ' link.click(); })()');
+  assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'marketing');
+  assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing]")'), true);
+  assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false,
+    'department dashboards remain metrics-only');
+  await evaluate('window.selectSocialTab("watch")');
   assert.equal(await evaluate('window.runtime.S.ui.tab'), 'social');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
@@ -185,6 +192,9 @@ try {
 
   // A new studio starts under explicit CEO approval, without a hired manager.
   await evaluate('window.selectTab("ceo")');
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-project-launcher]")'), true);
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=launch]")'), false);
+  await evaluate('window.selectDevelopmentTab("brief")');
   const start = await evaluate('({draft:window.runtime.S.executivePlanning?.launch?.status,' +
     'form:!!document.querySelector("[data-ceo-directives=launch]"),' +
     'review:!!document.querySelector("[data-ceo-approval=launch]"),' +
@@ -230,7 +240,7 @@ try {
   assert.equal(await evaluate('window.runtime.S.managementLegacy.entries.some(e=>e.kind==="launch-approval")'),
     true);
   assert.deepEqual(exceptions, []);
-  console.log('CEO executive browser smoke passed: directives, persisted reload, report, approval, once-only launch.');
+  console.log('CEO project browser smoke passed: separate brief, persisted directives, report, approval and once-only launch.');
 
 
 } finally {

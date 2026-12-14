@@ -141,8 +141,8 @@ function executiveWorkspace(state) {
       esc(state.ui.executiveMessage) + '</p>' : '');
   if (state.ph === 3 && !plan)
     return '<section class="c workspace-panel"><h3>Executive Planning</h3>' +
-      '<p class="mu">No update awaits CEO approval. Open Live Operations to plan the next version.</p>' +
-      '<button class="bt" onclick="selectLiveTab(\'releases\')">Release Planner</button></section>' + out;
+      '<p class="mu">There is no active update. Create one from CEO Office to open its dedicated project tab.</p>' +
+      '<button class="bt" onclick="selectTab(\'ceo\')">Go to CEO Office</button></section>' + out;
   if (!auth || auth.status === 'legacy')
     return '<section class="c workspace-panel"><h3>Executive Planning</h3>' +
       '<p class="mu">This project uses the original manual workflow. New updates created from v0.16 onward use CEO approvals.</p></section>' + out;
@@ -180,7 +180,7 @@ function requestCEORevision(id = null) {
 function approveCEOReport(id = null) {
   const result = approveExecutivePlan(runtime.S,id);
   return status(result,id === null ?
-    'Launch plan approved. Choose Review & begin production in Launch-a-Game.' :
+    'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
     'Production brief approved. Department work may begin within the existing game rules.');
 }
 function openLaunchExecutiveReview() {
@@ -194,6 +194,7 @@ function openLaunchExecutiveReview() {
     if (!report.readyToApprove) {
       state.ui ||= {};
       state.ui.executiveError = 'Review the CEO budget and investment plan before authorizing launch production.';
+      if (typeof window !== 'undefined') window.selectDevelopmentTab('brief');
       return status({ok:false,error:state.ui.executiveError},'');
     }
     modal('Confirm launch production', executiveReportView(report, {compact:true}) +
@@ -205,7 +206,7 @@ function openLaunchExecutiveReview() {
         if (!approved.ok) return status(approved,'');
         return beginProd();
       }],['Review CEO directives',()=>{
-        if (typeof window !== 'undefined') window.selectTab('ceo');
+        if (typeof window !== 'undefined') window.selectDevelopmentTab('brief');
       }]], 'design-dialog config-dialog');
     return true;
   }

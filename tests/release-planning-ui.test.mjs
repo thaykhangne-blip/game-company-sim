@@ -111,7 +111,7 @@ test('release planner keeps prelaunch guidance but removes the redundant summary
   content(state, 2, true);
   const before = structuredClone(state);
   const html = releasePlannerScreen();
-  assert.match(html, /Create new update/, 'empty state still lets players create a plan');
+  assert.match(html, /Go to CEO Office/, 'empty state links to CEO project creation');
   assert.doesNotMatch(html, /<h2>Release planner<\/h2>|Active plans|Available content|Ready and unassigned/);
   assert.doesNotMatch(html, /First create a named Hotfix or Major update/);
   assert.match(html, /No active update/);

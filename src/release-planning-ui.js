@@ -178,7 +178,7 @@ function planCard(plan) {
       '<span class="' + (needsApproval ? 'bad' : 'ok') + '">' +
       (needsApproval ? 'CEO decision required' : 'Approved') + '</span></div>' +
       '<button type="button" class="bt ' + (needsApproval ? 'on' : '') + '" ' +
-      'onclick="selectTab(\'ceo\')">' +
+      'onclick="selectLiveTab(\'brief\')">' +
       (needsApproval ? 'Review & approve plan' : 'Review approved directives') +
       '</button>' +
       (needsApproval ? '<p class="mu">Complete the CEO production brief before commissioning. ' +
@@ -285,7 +285,7 @@ function releasePlannerScreen() {
       '<p class="bad release-plan-message" role="alert">' + esc(state.ui.releasePlanError) + '</p>' : '') +
     (state.ui?.releasePlanMessage ?
       '<p class="ok release-plan-message" role="status">' + esc(state.ui.releasePlanMessage) + '</p>' : '') +
-    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><button class="bt on" onclick="openNewLiveUpdate()">Create new update</button></div>') +
+    (active.length ? '<div class="release-plan-grid">' + active.map(planCard).join('') + '</div>' : '<div class="c empty-state"><h3>No active update</h3><p class="mu">Create an update from CEO Office to open its own project workspace.</p><button class="bt on" onclick="selectTab(\'ceo\')">Go to CEO Office</button></div>') +
     (published.length ? '<div class="release-history-shortcut">' +
       '<span class="mu">' + published.length + ' previously published version' +
       (published.length === 1 ? '' : 's') + ' · full notes and ratings live in the App Store</span>' +

@@ -4,6 +4,17 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.16.1 — Dedicated production projects and departmental KPIs
+
+- Separate **CEO Office** (company performance, Create new update, executive shortcuts) from **project workspaces** (production and approvals).
+- Show the original **Launch-a-Game** project tab next to CEO Office during prelaunch. After launch, choosing **Create new update** from CEO Office creates a named live project tab and opens its CEO Brief. Release Planner, Features, Roster, QA, Events, Banners, and other current Live subtabs remain available inside that project.
+- Move editable CEO Directives and Executive Planning Report from the general CEO dashboard into the project's **CEO Brief** subtab, for launch and live updates. Approval gates and amended-scope reapproval remain unchanged.
+- Departments menu now contains only six **read-only performance dashboards**: Game Development & R&D, QA, Live Operations, Marketing & Community, HR and Finance, with metrics taken from existing production, employees, finance, research, marketing and live data.
+- Retain working HR operations, Finance reports, Research, market and community screens via CEO Office shortcuts and contextual tabs. Keep old deep links, project action buttons, saves, settings and pause/attention markers functional.
+- Add route, save and workflow regression checks plus Chromium browser journeys; no simulation, production costs, QA, calendars or payroll rules rewritten.
+
+**Next:** v0.17 manager hiring and mixed CEO/manager proposals, building on the separated department reports and project planning flow.
+
 ## v0.16.0 — CEO directives and executive production approval
 
 - Add a real **CEO Directives** editor to CEO Office: company strategy, quality priority, workforce policy, budget guidance, content targets, and a short written instruction for future department managers.

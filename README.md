@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.16.0-7658ed)
+![Version](https://img.shields.io/badge/version-v0.16.1-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,7 +15,7 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · actively developed |
-| **Application version** | **v0.16.0** |
+| **Application version** | **v0.16.1** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
@@ -26,7 +26,7 @@ The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the a
 
 ## Features
 
-- **R&D Lab:** One dropdown groups **Launch-a-Game** (formerly Development), **Live Operations**, and **Research**. HR now focuses on Recruitment, Staff and Facilities. Saved HR → Research links automatically migrate to the new Research workspace.
+- **CEO and project workspaces (v0.16.1):** CEO Office holds the company overview and **Create new update** action. Creating an update opens a named project tab next to CEO Office; its dedicated CEO Brief, Release Planner and Live Operations subtabs own all production choices. The original Launch-a-Game has its own project tab before launch. **Departments** now show six read-only KPI dashboards rather than duplicating production controls. HR Operations, Finance Reports, R&D Research, Market Intelligence, and Social tools stay accessible from CEO Office; old links and saved routes still work.
 - **Expanded technology tree:** Research includes four specializations and 21 technologies with prerequisite tiers, RP pathway budgets, branch progress, next-up recommendations and projected production/QA savings. Eight new advanced technologies reduce the cost or production workload of future content; ongoing work is never retroactively changed.
 
 

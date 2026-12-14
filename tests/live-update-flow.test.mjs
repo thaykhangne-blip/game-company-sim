@@ -11,6 +11,8 @@ import { mc } from '../src/ui.js';
 import { openNewLiveUpdate, newLiveUpdateOptions, newLiveVersionOptions,
   refreshNewLiveVersionChoices } from '../src/live-update-creation.js';
 import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.js';
+import { selectLiveTab } from '../src/navigation.js';
+import { migrateExecutivePlanning } from '../src/executive-planning.js';
 import { currentGameVersion, nextVersion } from '../src/releases.js';
 import { REQUIREMENTS } from '../src/release-scope.js';
 import { finishReleaseQATest } from '../src/quality.js';
@@ -189,6 +191,7 @@ test('invalid version jumps cannot be assigned to hotfixes or injected into save
 
 test('major-version jump is selectable in Create Update and survives a save', t => {
   const { state, fields } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
   state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.4.0' }];
   state.releaseId = 1;
   assert.equal(openNewLiveUpdate(), true);
@@ -211,6 +214,9 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   assert.equal(state.releasePlans.length, 1);
   assert.equal(state.releasePlans[0].updateKind, 'major');
   assert.equal(state.releasePlans[0].versionBump, 'major');
+  assert.equal(state.ui.liveTab,'brief', 'new updates open their CEO Brief project tab');
+  assert.match(fields.get('#main').innerHTML,/Executive Planning Report/);
+  selectLiveTab('releases');
   assert.match(fields.get('#main').innerHTML, /v2\.0\.0/);
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.releasePlans[0].versionBump, 'major');
@@ -218,8 +224,9 @@ test('major-version jump is selectable in Create Update and survives a save', t 
 
 test('the Overview creation modal only offers feature and major version series', t => {
   const { state, fields } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
   assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.1.0']);
-  assert.match(liveOverview(state), /openNewLiveUpdate\(\)/);
+  assert.match(liveOverview(state), /Create update in CEO Office/);
   assert.equal(openNewLiveUpdate(), true);
   assert.doesNotMatch(fields.get('#md').innerHTML, /Minor bugfix|Small hotfix|v1\.0\.1/);
   assert.match(fields.get('#md').innerHTML, /Feature-series update/);
@@ -237,8 +244,10 @@ test('the Overview creation modal only offers feature and major version series',
   assert.equal(state.releasePlans[0].targetWeek, Math.floor(state.d / 7) + 7);
   assert.equal(state.releasePlans[0].minimumReleaseWeek, Math.floor(state.d / 7) + 7);
   assert.equal(state.releasePlans[0].autoPublish, true);
-  assert.equal(state.ui.liveTab, 'releases');
+  assert.equal(state.ui.liveTab, 'brief');
   assert.equal(state.ui.activeReleasePlanId, state.releasePlans[0].id);
+  assert.match(fields.get('#main').innerHTML, /Executive Planning Report/);
+  selectLiveTab('releases');
   assert.match(fields.get('#main').innerHTML, /data-live-readiness="features"/);
   assert.match(fields.get('#main').innerHTML, /data-live-readiness="qa"/);
   assert.match(fields.get('#main').innerHTML, /v1\.1\.0/);
@@ -263,7 +272,7 @@ test('Overview replaces Create new update with a planning link until the current
   }
   plan.status = 'draft';
   assert.equal(cancelReleasePlan(state, plan.id).ok, true);
-  assert.match(liveOverview(state), /onclick="openNewLiveUpdate\(\)"/);
+  assert.match(liveOverview(state), /Create update in CEO Office/);
   assert.equal(openNewLiveUpdate(), true, 'cancellation unlocks creation');
 });
 

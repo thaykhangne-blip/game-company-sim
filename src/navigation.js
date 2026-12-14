@@ -1,8 +1,9 @@
 import { runtime } from './state.js';
+import { DEPARTMENTS } from './organization-model.js';
 
-const TOP_TABS = ['ceo', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
+const TOP_TABS = ['ceo', 'department', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const DEVELOPMENT_TABS = [
-  ['overview', 'Overview'], ['gameplay', 'Gameplay'], ['story', 'Story'],
+  ['overview', 'Overview'], ['brief', 'CEO Brief'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
   ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
 ];
@@ -10,7 +11,7 @@ const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App
 const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff'], ['facilities', 'Facilities']];
 const HR_TABS = [...TRAINING_TABS, ['wellbeing','Wellbeing'], ['leave','Leave'],
   ['career','Careers'], ['policies','Benefits'], ['cases','HR Cases']];
-const LIVE_TAB_IDS = ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
+const LIVE_TAB_IDS = ['overview', 'brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
@@ -73,7 +74,7 @@ function route(key, state = runtime.S) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
+  if (!state) return { tab: 'dev', devTab: 'overview', departmentId: 'development', socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
   const previous = observedNavigation.get(targetRuntime);
@@ -83,6 +84,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const destination = route(selected === 'training' && state.ui.trainingTab === 'research' ?
     'research' : selected, state);
   state.ui.tab = destination.tab;
+  if (!DEPARTMENTS.some(dept => dept.id === state.ui.departmentId)) state.ui.departmentId = 'development';
   const legacyDevTab = state.ui.devTab;
   state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
@@ -147,6 +149,14 @@ function selectDevelopmentTab(key) {
   selectTab('dev');
 }
 
+function selectDepartment(id) {
+  if (!DEPARTMENTS.some(dept => dept.id === id)) return false;
+  const ui = normalizeNavigation();
+  ui.departmentId = id;
+  selectTab('department');
+  return true;
+}
+
 function selectSocialTab(key) {
   const ui = normalizeNavigation();
   ui.socialTab = key === 'history' ? 'reviews' : SOCIAL_TABS.some(([id]) => id === key) ? key : 'media';
@@ -176,7 +186,7 @@ function selectTrainingTab(key) {
 
 export {
   TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
-  setNavigationRenderer, selectTab, selectDevelopmentTab, selectSocialTab, selectTrainingTab,
+  setNavigationRenderer, selectTab, selectDevelopmentTab, selectDepartment, selectSocialTab, selectTrainingTab,
   selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,
   pendingDesignTabs, hasPendingDesign
 };

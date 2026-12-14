@@ -107,12 +107,12 @@ test('Release QA status and Start QA control live in Release Planner', t => {
 test('readiness remains in Release Planner and Live tabs include End-game and Promotions but exclude QA', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['overview', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
+    ['overview', 'brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
   const noPlan = tab(state, 'releases');
-  assert.match(noPlan, /Create new update/);
+  assert.match(noPlan, /Create an update from CEO Office/);
   assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 11,
     'all eleven Live Operations readiness areas are available without an update');
   const overview = tab(state, 'overview');
-  assert.match(overview, /openNewLiveUpdate\(\)/);
+  assert.match(overview, /Create update in CEO Office/);
   assert.doesNotMatch(overview, /data-live-readiness=/);
 });
