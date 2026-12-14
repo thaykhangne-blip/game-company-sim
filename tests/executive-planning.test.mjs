@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { createUpdatePlan, canCommissionForRelease, pendingReleasePlan, startReleaseQA } from '../src/release-planning.js';
+import { createUpdatePlan, canCommissionForRelease, pendingReleasePlan, saveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { beginProd, planCost } from '../src/development.js';
 import { selectTab } from '../src/navigation.js';
@@ -138,6 +138,36 @@ test('content amendments revoke authorization, preserve existing jobs and requir
   assert.equal(canCommissionForRelease(state, 'feature'), true);
   assert.equal(state.jobs.sample.prog,6);
   assert.equal(validExecutivePlanningState(state), true);
+});
+
+test('editing a real release package triggers a CEO amendment without losing production progress', t => {
+  const { state } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
+  const started = createUpdatePlan(state,'Version 1.2 scope','major','minor',Math.floor(state.d/7)+9);
+  assert.equal(started.ok,true,started.error);
+  const plan = started.plan;
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  state.updates = [{id:41,type:'patch',name:'Quality patch',done:false,
+    commissionPlanId:plan.id,bonus:3}];
+  state.jobs['u:41'] = {need:20,prog:7,lb:'Quality patch',roles:['eng'],releaseManaged:true};
+  const originalCash = state.cash, progressed = state.jobs['u:41'].prog;
+  const result = saveReleasePlan(state,{
+    name:plan.name,notes:plan.notes,contentKeys:['u:41']
+  },plan.id);
+  assert.equal(result.ok,true,result.error);
+  assert.equal(plan.executive.status,'revision');
+  assert.equal(state.jobs['u:41'].prog,progressed);
+  assert.equal(state.cash,originalCash,'reviewing scope does not re-charge commissions');
+  assert.equal(canCommissionForRelease(state),false);
+  assert.equal(pendingDecision(state)?.kind,'executive-approval');
+  assert.equal(startReleaseQA(state,plan.id).ok,false);
+  assert.equal(publishReleasePlan(state,plan.id).ok,false);
+  const approved = approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  assert.equal(plan.executive.approvedReport.sections.development.length,1);
+  assert.equal(plan.executive.approvedReport.sections.development[0].key,'u:41');
+  assert.equal(canCommissionForRelease(state),true);
+  assert.equal(validExecutivePlanningState(state),true);
 });
 
 test('reviewing approved directives requests an explicit revision rather than silently changing production', t => {
