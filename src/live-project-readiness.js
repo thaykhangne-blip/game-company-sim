@@ -3,6 +3,7 @@ import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
+import { videoForPlan } from './watch-model.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
 import { needsExecutiveApproval } from './executive-planning.js';
 
@@ -172,18 +173,27 @@ function liveProjectReadiness(state) {
       if (scopeGaps[requirement.tab]) scopeGaps[requirement.tab].push(requirement);
     }
   }
-  const items = Object.values(groups).flat();
   const bannerSetup = bannerSetupTile(state, focusedPlan, focusedReadiness);
   const ongoingCampaigns = (state.marketingActivities?.history || []).filter(entry =>
     entry.phase === 3 && Number.isSafeInteger(entry.endDay) && entry.endDay > state.d);
   if (ongoingCampaigns.length) {
     for (const entry of ongoingCampaigns) {
       groups.marketing.push({key:'marketing:' + entry.id, id:entry.id,
-        name:entry.type, category:'marketing', percent:state.d >= entry.endDay ? 100 :
+        name:entry.type, category:'marketing', type:'campaign',
+        percent:state.d >= entry.endDay ? 100 :
         Math.max(0,Math.min(99,Math.round(100*(state.d-entry.day)/(entry.endDay-entry.day)))),
         status:state.d >= entry.endDay ? 'Completed' : 'Campaign running',pending:false});
     }
   }
+  const upcomingVideo=focusedPlan ? videoForPlan(state,focusedPlan.id) : null;
+  if(upcomingVideo)groups.marketing.push({
+    key:'watch:'+upcomingVideo.id,id:upcomingVideo.id,
+    name:upcomingVideo.title,type:'livestream',category:'marketing',
+    percent:upcomingVideo.premiered?100:0,
+    status:upcomingVideo.premiered?'Livestream premiered':'Watch livestream scheduled',
+    pending:false
+  });
+  const items = Object.values(groups).flat();
   const unscheduledEvents = focusedReadiness?.qaPassed && !focusedReadiness.eventsReady ?
     focusedReadiness.eventSchedule?.missing.length || 0 : 0;
   const tiles = CATEGORY.map(category => {
@@ -193,9 +203,13 @@ function liveProjectReadiness(state) {
     let status = count ? count + (count === 1 ? ' item' : ' items') +
       (pending ? ' · ' + pending + ' needs approval' : '') : 'No active work';
     if (category.id === 'marketing') {
-      percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
-      status = count ? count + ' ongoing campaign' + (count === 1 ? '' : 's') +
-        ' · ' + percent + '%' : 'Optional · no ongoing campaigns';
+      const campaigns=entries.filter(item=>item.type==='campaign').length;
+      const livestreams=entries.filter(item=>item.type==='livestream');
+      percent=count ? Math.round(entries.reduce((sum,item)=>sum+item.percent,0)/count) : 0;
+      status=campaigns ? campaigns+' ongoing campaign'+(campaigns===1?'':'s') :
+        'Optional · no ongoing campaigns';
+      if(livestreams.length)status += ' · '+(livestreams[0].percent===100 ?
+        'Livestream premiered':'Livestream scheduled');
       pending = 0;
     } else if (category.id === 'promotions') {
       status = focusedPlan ? count ?
