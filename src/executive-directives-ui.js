@@ -305,7 +305,7 @@ function executiveReviewControls(state, plan = null) {
       planCall('approveCEOReport',plan) + '"' +
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
-      '<small class="mu">Approval saves the current direction but does not spend money or bypass QA.</small>' +
+      '<small class="mu">Approval may fund real content commissions by authorized managers. Release QA and budget limits still apply.</small>' +
       '</div>') +
     '</section>';
 }
