@@ -331,8 +331,8 @@ try {
     'document.querySelector("#md .modal-actions button").click()');
   await waitFor(() => evaluate('window.runtime.S.ui.tab==="live" && window.runtime.S.ui.liveTab==="brief"'),
     'new live project and executive brief');
-  assert.equal(await evaluate('/Update \d+\.\d+\.\d+/.test(document.querySelector("#nav [data-project-tab=update]")?.textContent||"")'),true);
-  assert.equal(await evaluate('/^Update \d+\.\d+\.\d+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
+  assert.equal(await evaluate('/Update [0-9]+[.][0-9]+[.][0-9]+/.test(document.querySelector("#nav [data-project-tab=update]")?.textContent||"")'),true);
+  assert.equal(await evaluate('/^Update [0-9]+[.][0-9]+[.][0-9]+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
   assert.equal(await evaluate('!!document.querySelector("#main [data-ceo-approval] .ceo-brief-summary-grid")'),true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);
   await evaluate('window.selectLiveTab("releases")');
