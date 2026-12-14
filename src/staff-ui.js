@@ -1,4 +1,6 @@
 import { runtime } from './state.js';
+import { currentProfile } from './employee-wellbeing.js';
+import { careerAllowance, CAREER_LEVELS } from './hr-careers.js';
 import { departmentRoster } from './organization-model.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
@@ -86,6 +88,11 @@ function trainingHistory(employee) {
 function employeeRows(state, employee) {
   const quote = trainingQuote(state, employee.id), training = employee.training;
   const role = roleOf(employee.role)?.name || employee.role;
+  const hrProfile = currentProfile(state, employee);
+  const grade = CAREER_LEVELS[hrProfile.careerLevel || 0] || CAREER_LEVELS[0];
+  const actualSalary = employee.salary + careerAllowance(hrProfile);
+  const onNotice = hrProfile.noticeUntilWeek !== null && hrProfile.noticeUntilWeek !== undefined;
+  const onboarding = hrProfile.onboardingUntilWeek != null && weekOf(state) < hrProfile.onboardingUntilWeek;
   const status = training ? 'Training' : employee.skill >= 5 ? 'Max skill' : 'Available';
   const trainingContent = training ?
     '<div class="staff-training-summary"><h5>Training in progress</h5>' +
@@ -114,10 +121,13 @@ function employeeRows(state, employee) {
   return '<tr class="staff-employee-row" data-staff-employee-id="' + employee.id + '">' +
     '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong><small>' +
     (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) +
+    ' · ' + esc(grade.label) + (onNotice ? ' · Leaving week ' + hrProfile.noticeUntilWeek :
+      onboarding ? ' · Onboarding' : '') +
     '</small></th>' +
     '<td>' + esc(role) + '</td>' +
     '<td class="staff-skill-cell"><strong>' + employee.skill + '</strong> / 5</td>' +
-    '<td class="staff-money-cell">' + money(employee.salary) + '</td>' +
+    '<td class="staff-money-cell">' + money(actualSalary) +
+    (careerAllowance(hrProfile) ? '<small>Incl. ' + money(careerAllowance(hrProfile)) + ' career pay</small>' : '') + '</td>' +
     '<td class="staff-contribution-cell">' + esc(employeeContribution(employee)) + '</td>' +
     '<td><span class="staff-status' + (training ? ' is-training' :
       employee.skill >= 5 ? ' is-max' : ' is-available') + '">' + status + '</span>' +

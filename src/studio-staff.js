@@ -1,6 +1,7 @@
 import { recordFinance } from './finance-model.js';
 import { migrateOrganizationState } from './organization-model.js';
 import { migrateEmployeeWellbeing, effectiveMultiplier, availableFraction, staffPayMultiplier, currentProfile } from './employee-wellbeing.js';
+import { careerAllowance } from './hr-careers.js';
 
 const STAFF_ROLES = [
   { id: 'des', name: 'Designer', production: true, description: 'Develops gameplay, stories and roster concepts.' },
@@ -170,6 +171,8 @@ function hireProfile(state, preparation, profile, candidateId) {
   state.cash -= feeFor(profile.skill);
   recordFinance(state,-feeFor(profile.skill),'expense','Staff recruitment','Hiring '+profile.name);
   install(state, preparation);
+  if (candidateId !== undefined && state.employeeWellbeing?.employees?.[employee.id])
+    state.employeeWellbeing.employees[employee.id].onboardingUntilWeek = weekOf(state) + 3;
   return { ok: true, employee, cost: feeFor(profile.skill) };
 }
 
@@ -342,7 +345,9 @@ function liveUpdateRoleCapacity(state, role) {
 }
 
 function staffPayroll(state) {
-  return viewStaff(state).employees.reduce((sum, employee) => sum + Math.round(employee.salary * staffPayMultiplier(state, employee)), 0);
+  return viewStaff(state).employees.reduce((sum, employee) => sum +
+    Math.round((employee.salary + careerAllowance(currentProfile(state, employee))) *
+      staffPayMultiplier(state, employee)), 0);
 }
 
 function effectsFor(staff, state) {

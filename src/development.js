@@ -20,6 +20,7 @@ import { news, post, setSpeed } from './simulation.js';
 import { hud, R } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { roleCapacity, staffPayroll, staffEffects, staffSummary, hireBaselineEmployee } from './studio-staff.js';
+import { weeklyBenefitsCost } from './hr-careers.js';
 import { confirmDismissStaff } from './staff-ui.js';
 
 function stagedJob(key,need,lb,progress=0){const stages=ASPECT_STAGES[key].map(([name,role,weight])=>({name,role,need:need*weight/100,baseNeed:need*weight/100}));return {need,prog:Math.min(need,progress),lb,stages,roles:[]};}
@@ -28,7 +29,8 @@ function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
 const planCost=()=>developmentCost(runtime.S, ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0)),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
-const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+effects.facilityUpkeep+
+const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+
+ weeklyBenefitsCost(runtime.S)+effects.facilityUpkeep+
  (runtime.S.ph==3?(runtime.S.mau*C.server * Math.pow(1.13,Math.min(25,Math.floor(runtime.S.d/336))) +
  (runtime.S.d>=336 ? 250 * Math.pow(1.16,Math.min(24,Math.floor(runtime.S.d/336)-1)) : 0) +
  weeklyLiveOperationsCost(runtime.S)) * effects.serverCostMultiplier:0)+weeklyPlatformFees(runtime.S)};

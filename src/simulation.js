@@ -20,7 +20,8 @@ import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
-import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek } from './studio-staff.js';
+import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek, dismissEmployee } from './studio-staff.js';
+import { weeklyBenefitsCost } from './hr-careers.js';
 import { activeWorkRoles, advanceEmployeeWellbeingWeek } from './employee-wellbeing.js';
 import { save } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
@@ -311,12 +312,16 @@ function week(){
  runtime.S.lastProcessedWeek=wk();
  const busyRoles = activeWorkRoles(runtime.S);
  const k=pay(), effects=staffEffects(runtime.S);
- const payroll=staffPayroll(runtime.S), facility=effects.facilityUpkeep;
+ const payroll=staffPayroll(runtime.S), benefits=weeklyBenefitsCost(runtime.S), facility=effects.facilityUpkeep;
  const service=runtime.S.ph===3 ? weeklyLiveOperationsCost(runtime.S)*effects.serverCostMultiplier : 0;
  const platform=weeklyPlatformFees(runtime.S);
- const servers=Math.max(0,k-payroll-facility-service-platform);
+ const servers=Math.max(0,k-payroll-benefits-facility-service-platform);
  runtime.S.cash-=payroll;
- recordFinance(runtime.S,-payroll,'expense','Payroll','Weekly employee salaries');
+ recordFinance(runtime.S,-payroll,'expense','Payroll','Weekly employee salaries and career pay');
+ if(benefits>0){
+   runtime.S.cash-=benefits;
+   recordFinance(runtime.S,-benefits,'expense','Staff benefits','Weekly employee benefit coverage');
+ }
  runtime.S.cash-=facility;
  recordFinance(runtime.S,-facility,'expense','Facilities','Weekly studio facility upkeep');
  runtime.S.cash-=servers;
@@ -339,6 +344,10 @@ function week(){
  const staffWeek=advanceStaffWeek(runtime.S);
  const hrWeek=advanceEmployeeWellbeingWeek(runtime.S, wk(), busyRoles);
  if (hrWeek.casesAdded) news('HR: ' + hrWeek.casesAdded + ' employee concern(s) need attention.');
+ for (const id of hrWeek.departures || []) {
+   const resigned = dismissEmployee(runtime.S, id);
+   if (resigned.ok) news('HR: ' + esc(resigned.employee.name) + ' resigned after their notice period.');
+ }
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');

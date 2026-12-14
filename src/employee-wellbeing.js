@@ -280,7 +280,9 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
       else p.riskWeeks = Math.max(0, (p.riskWeeks || 0) - 2);
       if (p.noticeUntilWeek !== null && p.noticeUntilWeek !== undefined) {
         if (current >= p.noticeUntilWeek) departures.add(employee.id);
-        else addCase(hr, employee, 'resignation', current);
+        else if (!hr.cases.some(item => item.employeeId === employee.id &&
+            item.status === 'resolved' && item.action === 'accept-departure'))
+          addCase(hr, employee, 'resignation', current);
       } else {
         if (p.riskWeeks >= 12) {
           p.noticeUntilWeek = current + 3;
