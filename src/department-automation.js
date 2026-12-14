@@ -12,9 +12,9 @@ import { startMarketingActivity, marketingHype, marketingActivitiesStatus } from
 
 const AUTOMATION_MODES = Object.freeze(['manual', 'assisted', 'supervised', 'autonomous']);
 const DEPARTMENT_PERMISSIONS = Object.freeze({
-  development: ['work-recovery'],
-  qa: ['work-recovery', 'start-qa'],
-  operations: ['work-recovery'],
+  development: ['work-recovery', 'commission-content'],
+  qa: ['work-recovery', 'commission-content', 'start-qa'],
+  operations: ['work-recovery', 'commission-content'],
   marketing: ['work-recovery', 'campaign'],
   hr: ['work-recovery', 'burnout-case', 'leave', 'coaching', 'training', 'hiring'],
   finance: ['work-recovery']
