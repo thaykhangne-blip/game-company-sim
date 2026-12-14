@@ -4,6 +4,7 @@ import { recruitEmployee, refreshCandidates } from './studio-staff.js';
 import { currentProfile, isOnLeave } from './employee-wellbeing.js';
 import { recordFinance } from './finance-model.js';
 import { recordManagementDecision } from './management-legacy.js';
+import { primeManagerPlanningAfterAppointment } from './executive-planning.js';
 
 const weekOf = state => Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
 const clamp = x => Math.max(1, Math.min(5, x));
@@ -48,6 +49,7 @@ function appointManager(state, departmentId, employeeId) {
   recordManagementDecision(state, {kind:'manager-appointment',
     summary:'Promoted ' + employee.name + ' to head of ' + quote.department.name,
     details:{employeeId:employee.id,department:departmentId,fee}});
+  primeManagerPlanningAfterAppointment(state);
   return { ok:true, employee, department:quote.department, fee, allowance:managerWeeklyAllowance(state,employee) };
 }
 function hireManagerCandidate(state, departmentId, candidateId) {
@@ -70,6 +72,7 @@ function hireManagerCandidate(state, departmentId, candidateId) {
   recordManagementDecision(state, {kind:'manager-appointment',
     summary:'Hired ' + hired.employee.name + ' to head ' + dept.name,
     details:{employeeId:hired.employee.id,department:departmentId,fee:hired.cost}});
+  primeManagerPlanningAfterAppointment(state);
   return { ok:true, employee:hired.employee, department:dept, fee:hired.cost,
     allowance:managerWeeklyAllowance(state,hired.employee) };
 }
