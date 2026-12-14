@@ -197,18 +197,33 @@ try {
     ' if (!btn || btn.disabled) return false; btn.click(); return window.runtime.S.employeeWellbeing.benefitPlan==="standard"; })()');
   assert.equal(policyAction, true, 'a real click adopts a recurring benefits policy');
   await evaluate('window.hire("eng",1)');
-  await evaluate('window.selectTrainingTab("career")');
-  const careerPage = await evaluate('({page:!!document.querySelector("#training-career"),' +
+  await evaluate('window.selectTrainingTab("career")'); // Legacy route.
+  const careerPage = await evaluate('(() => {' +
+    'const hr=document.querySelector("#training-staff");' +
+    'const dev=hr?.querySelector("[data-staff-department=development]");' +
+    'const tables=hr?.querySelectorAll(".staff-department-table");' +
+    'return {page:!!hr,selected:window.runtime.S.ui.departmentTab,' +
     ' employeeCount:window.runtime.S.staff?.employees?.length,' +
-    ' hire:!!document.querySelector("#training-career [onclick^=mentorHRStaff]")})');
-  assert.deepEqual(careerPage, { page: true, employeeCount: 1, hire: true });
-  const mentor = await evaluate('(() => { const button=document.querySelector("#training-career [onclick^=mentorHRStaff]");' +
-    ' const id=window.runtime.S.staff.employees[0].id; const before=window.runtime.S.employeeWellbeing.employees[id].happiness;' +
-    ' if (!button || button.disabled) return {clicked:false}; button.click(); return {' +
-    ' clicked:true, happiness:window.runtime.S.employeeWellbeing.employees[id].happiness,' +
-    ' before}; })()');
-  assert.equal(mentor.clicked, true);
-  assert.ok(mentor.happiness > mentor.before, 'mentorship has real wellbeing effects');
+    ' tables:tables?.length||0,' +
+    ' grouped:!!dev?.querySelector("[data-staff-employee-id]"),' +
+    ' career:!!dev?.querySelector("[data-staff-career-id]"),' +
+    ' buttons:!!dev?.querySelector("[onclick^=mentorHRStaff]"),' +
+    ' oldTab:!!document.querySelector("[onclick=\\"selectDepartmentTab(\\x27career\\x27)\\"]")};' +
+    '})()');
+  assert.deepEqual(careerPage, {page:true,selected:'staff',
+    employeeCount:1,tables:6,grouped:true,career:true,buttons:true,oldTab:false},
+  'saved Careers links now open department employee tables with career controls');
+  const mentor = await evaluate('(() => {' +
+    'const id=window.runtime.S.staff.employees[0].id;' +
+    'const detail=document.querySelector("[data-staff-training-id=\\""+id+"\\"] details");' +
+    'detail.open=true;' +
+    'const button=document.querySelector("[data-staff-career-id=\\""+id+"\\"] [onclick^=mentorHRStaff]");' +
+    'const before=window.runtime.S.employeeWellbeing.employees[id].happiness;' +
+    'if (!button || button.disabled) return {clicked:false}; button.click(); return {' +
+    'clicked:true,happiness:window.runtime.S.employeeWellbeing.employees[id].happiness,before};' +
+    '})()');
+  assert.equal(mentor.clicked,true);
+  assert.ok(mentor.happiness>mentor.before,'mentorship has real wellbeing effects');
   await evaluate('window.selectTrainingTab("leave")');
   assert.equal(await evaluate('!!document.querySelector("[aria-label=\\"Leave coverage forecast\\"]")'),
     true, 'HR Leave shows actual future team capacity');
