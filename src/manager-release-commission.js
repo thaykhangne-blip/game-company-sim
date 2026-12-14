@@ -376,11 +376,12 @@ function scopeSignature(state,plan) {
 }
 function reconcileApprovedManagerScope(state) {
   const plan=state?.ph===3 ? (state.releasePlans||[]).find(item=>
-    item.status==='draft' && item.executive?.status==='approved') : null;
+    ['draft','qa','ready'].includes(item.status) && item.executive?.status==='approved') : null;
   if(!plan)return {ok:true,unchanged:true};
   // Older approved saves have unnamed "Update X · Character 1" placeholders.
   // Rename only these manager-created items, never player-named roster members.
   const renamed=renameLegacyManagerRoster(state,plan);
+  if(plan.status!=='draft')return {ok:true,unchanged:renamed===0,renamed,plan};
   if(plan.delegatedScope?.lastAttempt===scopeSignature(state,plan))
     return {ok:true,unchanged:renamed===0,renamed,plan};
   const result=commissionApprovedScope(state,plan);
