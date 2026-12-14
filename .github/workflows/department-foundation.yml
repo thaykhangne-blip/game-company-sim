@@ -1,0 +1,26 @@
+name: Department foundation checks
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - ".github/workflows/department-foundation.yml"
+  workflow_dispatch:
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate department and legacy navigation
+        run: |
+          node --test tests/organization-foundation.test.mjs tests/rnd-lab.test.mjs
+          node --test --test-name-pattern='post-production flags only|Live Operations marks|Development Roster subtab and parent|Launch-shortage subtab warning|Banners circle and subtab|Roster moves into Development' \
+            tests/development-events.test.mjs tests/live-subtab-attention.test.mjs \
+            tests/readiness-roster-warning.test.mjs tests/standard-launch-banner.test.mjs \
+            tests/workspace-navigation.test.mjs
+      - name: Browser smoke
+        run: npm run test:browser
