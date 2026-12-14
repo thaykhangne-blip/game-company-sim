@@ -5,6 +5,7 @@ import { migrateStaffState, staffPayroll } from '../src/studio-staff.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
+import { selectManagerDepartment } from '../src/manager-ui.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { selectTrainingTab, selectTab } from '../src/navigation.js';
@@ -183,27 +184,42 @@ test('approved marketing is committed once through canonical campaign accounting
   assert.equal(state.marketingActivities.history.length,1);
   assert.equal(validDepartmentAutomationState(state),true);
 });
-test('HR manager policies display in HR only while departments stay read-only', t => {
+test('HR manager table shows six rows, one selected editor and no manual request form', t => {
   const {state}=studio(t);
   permit(state,'hr','supervised',['coaching']);
   selectTrainingTab('managers');
   const view=globalThis.document.querySelector('#main').innerHTML;
   assert.match(view,/data-manager-workspace/);
   assert.match(view,/data-management-policies/);
+  assert.match(view,/data-manager-table/);
   assert.match(view,/data-management-audit/);
+  assert.doesNotMatch(view,/data-management-actions|Request a specific action|requestDepartmentRoutine|manager-action-employee/);
+  assert.equal((view.match(/class="manager-table-row/g)||[]).length,6,
+    'exactly one table row for every staffed department');
+  assert.equal((view.match(/data-manager-department=/g)||[]).length,6);
+  assert.equal((view.match(/data-manager-editor=/g)||[]).length,1,
+    'one department editor at a time, instead of six cards');
+  assert.match(view,/data-manager-editor="hr"/);
   assert.match(view,/data-policy-department="hr"/);
   assert.match(view,/Save permissions/);
   assert.doesNotMatch(view,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
   assert.equal((view.match(/class="manager-permission-row"/g)||[]).length,6,
-    'one HR permission control per row');
-  assert.equal((view.match(/data-manager-department=/g)||[]).length,6,
-    'each department appears once rather than in duplicate grids');
-  assert.match(view,/Request a specific action/);
+    'the selected HR department shows one control per permission row');
   assert.match(view,/Recent management activity/);
+  assert.equal(selectManagerDepartment('finance'),true);
+  const finance=globalThis.document.querySelector('#main').innerHTML;
+  assert.match(finance,/data-manager-editor="finance"/);
+  assert.match(finance,/manager-hire-finance/);
+  assert.doesNotMatch(finance,/data-policy-department="hr"/);
+  assert.equal((finance.match(/data-manager-editor=/g)||[]).length,1);
+  assert.equal(state.ui.managerSelectedDepartment,'finance');
+  assert.equal(selectManagerDepartment('not-a-department'),false);
+  assert.equal(state.ui.managerSelectedDepartment,'finance');
+  assert.equal(selectManagerDepartment('hr'),true);
+  assert.match(globalThis.document.querySelector('#main').innerHTML,/data-policy-department="hr"/);
   const hrStats=departmentMetrics(state,'hr');
   assert.ok(hrStats.details.some(row=>row[0]==='Management mode'&&row[1]==='supervised'));
   assert.ok(hrStats.details.some(row=>row[0]==='Enabled manager permissions'&&row[1]===1));
-  assert.ok(!hrStats.details.some(row=>row[0].includes('budget')));
   selectTab('ceo');
   assert.match(globalThis.document.querySelector('#main').innerHTML,/Company at a glance/);
 });
