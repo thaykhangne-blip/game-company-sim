@@ -10,6 +10,11 @@ import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
 import { createUpdatePlan,validReleasePlanningState } from '../src/release-planning.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-model.js';
+import { managerForRing, reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
+import { validEndgameState } from '../src/live-endgame.js';
+import { validatePromotionState } from '../src/live-promotions.js';
+import { validMarketingActivities } from '../src/marketing-activities.js';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 
@@ -69,17 +74,74 @@ test('authorized managers create real and packaged work from CEO approval',t=>{
   assert.equal(validReleasePlanningState(runtime.S),true);
   assert.equal(runtime.S.releasePlans.find(item=>item.id===plan.id).contentKeys.length,before);
 });
-test('manual manager policies do not spend cash or create production on CEO approval',t=>{
+test('CEO-approved manager scope delegates work even if recurring automation is manual',t=>{
   const {state,plan}=project(t);
-  assert.equal(setDepartmentAutomationPolicy(state,'development',
-    {mode:'manual',permissions:['commission-content']}).ok,true);
-  assert.equal(setDepartmentAutomationPolicy(state,'operations',
-    {mode:'manual',permissions:['commission-content']}).ok,true);
-  assert.equal(setDepartmentAutomationPolicy(state,'qa',
-    {mode:'manual',permissions:['commission-content']}).ok,true);
+  for(const dept of ['development','operations','qa'])
+    assert.equal(setDepartmentAutomationPolicy(state,dept,
+      {mode:'manual',permissions:[]}).ok,true);
   const cash=state.cash;
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  assert.ok(state.cash<cash,'CEO authorizing a specific release commissions actual content');
+  assert.ok(plan.contentKeys.length>0);
+});
+
+test('founder studios without department heads keep scope CEO-managed',t=>{
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const created=createUpdatePlan(state,'Founder-led','major','minor',Math.floor(state.d/7)+9);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan,cash=state.cash;
   const approved=approveExecutivePlan(state,plan.id);
   assert.equal(approved.ok,true,approved.error);
   assert.equal(state.cash,cash);
   assert.deepEqual(plan.contentKeys,[]);
+  assert.equal(videoForPlan(state,plan.id),null);
+  assert.equal(managerForRing(state,'marketing'),null);
 });
+
+test('delegated managers commission every eligible optional ring and schedule Watch once',t=>{
+  const {state,plan}=project(t);
+  state.research.unlocked['endgame-operations']=true;
+  const targets={...plan.executive.directives.targets,
+    features:2,patches:1,characters:2,weapons:1,events:2,improvements:1};
+  assert.equal(saveExecutiveDirectives(state,
+    {...plan.executive.directives,targets},plan.id).ok,true);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const board=liveProjectReadiness(state);
+  for(const category of ['cosmetics','endgame','promotions','marketing']){
+    const tile=board.tiles.find(item=>item.id===category);
+    assert.ok(tile.count>0,category+' must show genuine assigned work');
+    assert.ok(managerForRing(state,category)?.name,'show existing manager responsibility');
+  }
+  assert.ok(state.updates.some(row=>row.type==='cosmetic' &&
+    plan.contentKeys.includes('u:'+row.id)));
+  assert.ok(state.jobs['endgame:'+plan.endgameRotationId]);
+  assert.ok(state.livePromotions.some(row=>row.planId===plan.id));
+  assert.ok(state.marketingActivities.history.some(row=>row.planId===plan.id));
+  const stream=videoForPlan(state,plan.id);
+  assert.ok(stream,'manager creates a Watch livestream entry');
+  assert.equal(plan.livestream,true);
+  const window=premiereWindow(state,plan);
+  assert.ok(stream.day>=window.min&&stream.day<=window.max);
+  assert.deepEqual(stream.highlights,plan.contentKeys.slice(0,4));
+  assert.equal(plan.delegatedScope?.optional?.livestream,'planned');
+  assert.equal(validWatchState(state),true);
+  assert.equal(validEndgameState(state),true);
+  assert.equal(validatePromotionState(state),true);
+  assert.equal(validMarketingActivities(state),true);
+  assert.equal(validReleasePlanningState(state),true);
+  const cash=state.cash,contents=[...plan.contentKeys],videoCount=state.watchChannel.videos.length;
+  const promos=state.livePromotions.length,campaigns=state.marketingActivities.history.length;
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,cash,'reopening approved plan must not spend again');
+  assert.deepEqual(plan.contentKeys,contents);
+  assert.equal(state.watchChannel.videos.length,videoCount);
+  assert.equal(state.livePromotions.length,promos);
+  assert.equal(state.marketingActivities.history.length,campaigns);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'new manager scope must load without recovery');
+  assert.equal(validWatchState(runtime.S),true);
+});
+
