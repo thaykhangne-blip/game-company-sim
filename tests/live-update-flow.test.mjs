@@ -12,6 +12,7 @@ import { openNewLiveUpdate, newLiveUpdateOptions, newLiveVersionOptions,
   refreshNewLiveVersionChoices } from '../src/live-update-creation.js';
 import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.js';
 import { selectLiveTab } from '../src/navigation.js';
+import { migrateExecutivePlanning } from '../src/executive-planning.js';
 import { currentGameVersion, nextVersion } from '../src/releases.js';
 import { REQUIREMENTS } from '../src/release-scope.js';
 import { finishReleaseQATest } from '../src/quality.js';
@@ -190,6 +191,7 @@ test('invalid version jumps cannot be assigned to hotfixes or injected into save
 
 test('major-version jump is selectable in Create Update and survives a save', t => {
   const { state, fields } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
   state.releases = [{ id: 1, key: 'launch', type: 'launch', day: 0, version: '1.4.0' }];
   state.releaseId = 1;
   assert.equal(openNewLiveUpdate(), true);
@@ -222,6 +224,7 @@ test('major-version jump is selectable in Create Update and survives a save', t 
 
 test('the Overview creation modal only offers feature and major version series', t => {
   const { state, fields } = gameFixture(t, 3);
+  migrateExecutivePlanning(state);
   assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.1.0']);
   assert.match(liveOverview(state), /Create update in CEO Office/);
   assert.equal(openNewLiveUpdate(), true);
