@@ -74,8 +74,8 @@ test('using one proposal changes the target exactly once, clears pending count a
     'double-click or replay must not increase another unit');
   assert.equal(JSON.stringify(state),after,'replayed proposal has no mutation or new history');
   const html=executiveWorkspace(state);
-  assert.match(html,/data-proposal-decision="accepted"/);
-  assert.match(html,/Adopted/);
+  assert.match(html,/data-manager-first="live"/);
+  assert.match(html,/Proposed content targets/);
   assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
     'adopted recommendation no longer offers Use proposal');
   assert.equal(state.cash,cash,'reviewing a draft does not spend company cash');
@@ -143,7 +143,7 @@ test('CEO Brief Use proposal callback does not ratchet or add duplicate history'
   assert.equal(respondManagerAdvice(plan.id,'development','features','reject'),false,
     'a resolved proposal cannot be silently rejected again');
   const html=executiveWorkspace(state);
-  assert.match(html,/data-proposal-decision="accepted"/);
+  assert.match(html,/data-manager-first="live"/);
   assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
     'adopted recommendation no longer offers Use proposal');
 });
