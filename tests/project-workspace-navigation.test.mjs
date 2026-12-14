@@ -84,7 +84,7 @@ test('CEO Office creates an update that immediately opens its own project tab an
   assert.equal(state.ui.tab,'live');
   assert.equal(state.ui.liveTab,'brief');
   assert.match(fields.get('#nav').innerHTML,/data-project-tab="update"/);
-  assert.match(fields.get('#nav').innerHTML,/data-project-plan-id="' + plan.id + '"/);
+  assert.match(fields.get('#nav').innerHTML,new RegExp('data-project-plan-id="' + plan.id + '"'));
   assert.match(fields.get('#nav').innerHTML,/The Frostbound Cycle/);
   assert.match(fields.get('#main').innerHTML,/CEO Directives/);
   assert.match(fields.get('#main').innerHTML,/Executive Planning Report/);
