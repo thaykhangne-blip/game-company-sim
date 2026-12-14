@@ -54,8 +54,6 @@ function departmentMetrics(state, id) {
       'Current employee average')
   ];
   const basePay = row.employees.reduce((sum, employee) => sum + number(employee.salary), 0);
-  const headcount = ['Department leadership', shared.manager,
-    'Base weekly salary total', money(basePay)];
   if (id === 'development') {
     const production = running.filter(([key]) => /^(a:|r:|i:|u:|gacha)/.test(key));
     const left = production.reduce((sum, [, job]) => sum + Math.max(0, job.need - number(job.prog)), 0);
@@ -117,7 +115,7 @@ function departmentMetrics(state, id) {
       card('Acquisition bonus', '+' + whole((number(staff.effects.marketingMultiplier) - 1) * 100) + '%',
         'Staff marketing effectiveness')];
     shared.details = [['Public mood', state.ph === 3 ? whole(state.sat) + '/100 satisfaction' : 'Before launch'],
-      ['Last campaign', history.length ? 'Day ' + history.at(-1).day : 'None'],
+      ['Last campaign', history.length ? 'Day ' + history[0].day : 'None'],
       ['Department head', shared.manager], ['Assigned payroll, base / week', money(basePay)]];
   } else if (id === 'hr') {
     const employees = staff.employees;
