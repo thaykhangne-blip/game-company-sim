@@ -168,6 +168,9 @@ function commissionOnCopy(state,plan) {
 function commissionApprovedScope(state,plan){
   if(!plan || state.ph!==3 || plan.status!=='draft' ||
     plan.executive?.status!=='approved') return {ok:false,error:'A current CEO-approved release draft is required.'};
+  if(!Object.entries(OWNERS).some(([key,department])=>
+    plan.executive.directives.targets[key]>0 && delegated(state,department)))
+    return {ok:true,spent:0,counts:{},gaps:[],skipped:true};
   // Stage the entire operation against a copy so a failed release-package
   // validation never charges the player or leaves half-created jobs.
   const preview=clone(state),draft=preview.releasePlans.find(row=>row.id===plan.id);
