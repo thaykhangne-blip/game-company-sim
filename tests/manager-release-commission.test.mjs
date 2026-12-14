@@ -234,6 +234,9 @@ test('delegated limited characters and weapons receive unique lore-friendly name
 
 test('existing limited placeholders are renamed without changing a player-defined name or spending again',t=>{
   const {state,plan}=project(t);
+  const directives={...plan.executive.directives,targets:{
+    ...plan.executive.directives.targets,characters:2,weapons:1}};
+  assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   const approved=approveExecutivePlan(state,plan.id);
   assert.equal(approved.ok,true,approved.error);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
