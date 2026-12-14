@@ -151,7 +151,7 @@ function directivesForm(state, plan = null) {
       esc(directives.notes) + '</textarea></label></details>' +
       '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
       planCall('saveCEODirectives',plan) + '">Save direction</button>' +
-      '<small class="mu">Save before approving the plan below.</small></div>') +
+      '<small class="mu">Save a draft now, or approve below to save and authorize the latest choices.</small></div>') +
     '</section>';
 }
 function approvalBlockers(state,plan,report) {
@@ -210,9 +210,9 @@ function executiveReviewControls(state, plan = null) {
       '</div>' :
       '<div class="ceo-brief-approval-actions"><button type="button" class="bt on" onclick="' +
       planCall('approveCEOReport',plan) + '"' +
-      (canApprove?'':' disabled') + '>Approve ' +
+      (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
-      '<small class="mu">Approval authorizes the brief; it does not spend money or bypass QA.</small>' +
+      '<small class="mu">Approval saves the current direction but does not spend money or bypass QA.</small>' +
       '</div>') +
     '</section>';
 }
@@ -267,10 +267,12 @@ function approveCEOReport(id = null) {
   const state=runtime.S;
   const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
   const auth=authorizationFor(state,plan);
-  // Approval must reflect visible edits, not silently authorize the previous
-  // saved snapshot while the CEO has changed unsaved controls.
-  if ($('#ceo-strategy') && auth && JSON.stringify(readDirectives())!==JSON.stringify(auth.directives))
-    return status({ok:false,error:'Save your direction changes before approving the plan.'},'');
+  // A single approval action uses the visible form, not a stale saved copy.
+  // Existing validation and the canonical approval still own all gates.
+  if ($('#ceo-strategy') && auth && JSON.stringify(readDirectives())!==JSON.stringify(auth.directives)) {
+    const saved=saveExecutiveDirectives(state,readDirectives(),id);
+    if(!saved.ok) return status(saved,'');
+  }
   const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
