@@ -183,6 +183,13 @@ function approvedBlueprint(state,plan) {
     '<span><b>Workload</b> '+esc(WORKFORCE_POLICIES[directives.workforce])+'</span>'+
     '<span><b>Budget</b> '+$f(directives.budget)+'</span></div>'+
     '<div class="release-blueprint-targets">'+targetRows+'</div>'+
+    (plan.delegatedScope ? '<p class="mu" data-delegated-production-summary>'+
+      'Managers commissioned '+Object.values(plan.delegatedScope.counts||{}).reduce((sum,count)=>sum+count,0)+
+      ' planned items · '+$f(plan.delegatedScope.spent||0)+' production investment.</p>'+
+      ((plan.delegatedScope.gaps||[]).length ?
+        '<p class="bad" role="status" data-delegated-scope-gaps>'+
+        'Remaining assignments: '+esc(plan.delegatedScope.gaps.join(' · '))+
+        '</p>':''):'')+
     (directives.notes?'<p class="mu">'+esc(directives.notes)+'</p>':'')+
     (editable?'<details class="ceo-brief-expand release-blueprint-edit"><summary>Edit production plan</summary>'+
       '<p class="mu">Changes made here are CEO-authorized and update the production targets. Existing QA and production safeguards still apply.</p>'+
