@@ -12,7 +12,9 @@ import { createUpdatePlan,validReleasePlanningState } from '../src/release-plann
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard } from '../src/live-ui.js';
 import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-model.js';
-import { managerForRing, reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
+import { managerForRing, reconcileApprovedManagerScope, migrateManagerRosterProfiles } from '../src/manager-release-commission.js';
+import { balancedRosterProfile, recentBannerProfiles } from '../src/roster-profile-balance.js';
+import { frameworkIcon } from '../src/roster-framework-icons.js';
 import { continueManagerMarketing } from '../src/manager-marketing-continuity.js';
 import { advanceMarketingActivities, quoteMarketingActivity } from '../src/marketing-activities.js';
 import { validEndgameState } from '../src/live-endgame.js';
@@ -400,4 +402,153 @@ test('missing Feature Laboratory is reported accurately and commissioning resume
   assert.equal(reconcileApprovedManagerScope(state).ok,true);
   assert.equal(state.cash,cash,'a second reconciliation cannot charge twice');
   assert.equal(validReleasePlanningState(state),true);
+});
+
+test('recent banner headliners are not repeated and the current roster determines manager profiles',t=>{
+  const {state,plan}=project(t);
+  state.framework={
+    elements:['Aero','Flame','Glacio'],
+    roles:['Main DPS','Sub DPS','Support'],
+    types:['Broadblade','Sword','Bow'],
+    functions:['Damage','Energy','Healing']
+  };
+  const historical=[
+    {t:'5c',name:'Previous Star',role:'Main DPS',element:'Aero',type:'Broadblade',
+      kind:'limited'},
+    {t:'5w',name:'Previous Armament',role:'Damage',type:'Broadblade',
+      kind:'weapon'}
+  ];
+  const last=new Map();
+  for(const entry of historical){
+    const id=++state.iid;
+    state.items.push({id,t:entry.t,r:5,done:1,n:entry.name,e:'✦',
+      role:entry.role,element:entry.element,type:entry.type,
+      bannerTier:entry.t==='5c'?'limited':undefined,
+      weaponTier:entry.t==='5w'?'limited':undefined});
+    const banner={id:++state.bid,kind:entry.kind,name:entry.name,
+      item:id,pool:[id],s:8,w:2,rate:.8};
+    state.bans.push(banner);
+    last.set(entry.t,state.items.at(-1));
+  }
+  // The banner history excludes future or unscheduled offers and keeps the
+  // most recent featured headliner as the anti-repeat reference.
+  assert.equal(recentBannerProfiles(state,false,plan.id)[0].n,'Previous Star');
+  assert.equal(recentBannerProfiles(state,true,plan.id)[0].n,'Previous Armament');
+  state.cash=5000000;
+  const target={features:0,patches:0,characters:3,weapons:3,events:0,improvements:0};
+  assert.equal(saveExecutiveDirectives(state,
+    {...plan.executive.directives,budget:1500000,targets:target},plan.id).ok,true);
+  const result=approveExecutivePlan(state,plan.id);
+  assert.equal(result.ok,true,result.error);
+  const characters=state.items.filter(item=>
+    item.commissionPlanId===plan.id&&item.t==='5c');
+  const weapons=state.items.filter(item=>
+    item.commissionPlanId===plan.id&&item.t==='5w');
+  assert.equal(characters.length,3);
+  assert.equal(weapons.length,3);
+  for(const char of characters){
+    assert.notDeepEqual([char.role,char.element,char.type],
+      [last.get('5c').role,last.get('5c').element,last.get('5c').type]);
+    assert.equal(char.e,frameworkIcon(state.framework,'elements',char.element));
+    assert.equal(char.managerProfileVersion,2);
+    assert.ok(char.lore.includes(char.n));
+  }
+  for(const weapon of weapons){
+    assert.notDeepEqual([weapon.role,weapon.type],
+      [last.get('5w').role,last.get('5w').type]);
+    assert.equal(weapon.e,frameworkIcon(state.framework,'types',weapon.type));
+    assert.equal(weapon.managerProfileVersion,2);
+    assert.ok(weapon.lore.includes(weapon.n));
+  }
+  assert.ok(new Set(characters.map(item=>item.role)).size>=2);
+  assert.ok(new Set(characters.map(item=>item.element)).size>=2);
+  assert.ok(new Set(weapons.map(item=>item.type)).size>=2);
+  const balanceBefore=state.cash,packageBefore=[...plan.contentKeys];
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,balanceBefore);
+  assert.deepEqual(plan.contentKeys,packageBefore);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'balanced banner-aware commissions should reload');
+});
+
+test('balancer prioritizes roster gaps and relaxes anti-repeat only for single-choice frameworks',()=>{
+  const state={
+    d:70,
+    framework:{roles:['Main DPS','Support'],elements:['Aero','Flame'],
+      types:['Broadblade','Sword'],functions:['Damage','Energy']},
+    items:[
+      ...Array.from({length:9},(_,i)=>({id:i+1,t:'4c',role:'Main DPS',
+        element:'Aero',type:'Broadblade'})),
+      {id:30,t:'5c',role:'Support',element:'Flame',type:'Sword'},
+      {id:31,t:'5w',role:'Damage',type:'Broadblade'}
+    ],
+    bans:[{id:1,kind:'limited',item:30,pool:[30],s:8,w:2},
+      {id:2,kind:'weapon',item:31,pool:[31],s:8,w:2}]
+  };
+  const profile=balancedRosterProfile(state,'5c',()=>0.7);
+  assert.notDeepEqual([profile.role,profile.element,profile.type],
+    ['Support','Flame','Sword'],'latest banner combination must be avoided');
+  assert.ok(['Support','Flame','Sword'].some((value,index)=>
+    profile[['role','element','type'][index]]===value),
+    'underrepresented roster choices should still influence the selection');
+  const weapon=balancedRosterProfile(state,'5w',()=>0.5);
+  assert.notDeepEqual([weapon.role,weapon.type],['Damage','Broadblade']);
+  state.framework={roles:['Main DPS'],elements:['Aero'],types:['Broadblade'],
+    functions:['Damage']};
+  assert.deepEqual(balancedRosterProfile(state,'5c',()=>0),
+    {role:'Main DPS',element:'Aero',type:'Broadblade'});
+  assert.deepEqual(balancedRosterProfile(state,'5w',()=>0),
+    {role:'Damage',type:'Broadblade'});
+});
+
+test('legacy manager-made profiles rebalance once without overriding edited stages',t=>{
+  const {state,plan}=project(t);
+  state.framework={roles:['Main DPS','Support','Healer'],
+    elements:['Aero','Flame','Glacio'],types:['Broadblade','Sword','Bow'],
+    functions:['Damage','Energy','Healing']};
+  state.cash=4500000;
+  assert.equal(saveExecutiveDirectives(state,{
+    ...plan.executive.directives,budget:1000000,
+    targets:{features:0,patches:0,characters:3,weapons:2,events:0,improvements:0}
+  },plan.id).ok,true);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
+  assert.equal(managed.length,5);
+  // Simulate the previous version: all manager commissions use the first
+  // framework entry. One player has deliberately edited a production stage.
+  for(const item of managed){
+    delete item.managerProfileVersion;
+    const weapon=item.t==='5w';
+    item.role=weapon?'Damage':'Main DPS';
+    item.type='Broadblade';
+    if(!weapon)item.element='Aero';
+    item.e='✦';
+    const job=state.jobs['r:'+item.id];
+    job.prog=Math.min(job.need*.10,job.need-0.01);
+  }
+  const manuallyEdited=managed[0];
+  state.jobs['r:'+manuallyEdited.id].stages[0].design={
+    optionId:'personal-origin',priorityId:'balanced'
+  };
+  const cash=state.cash,ids=[...plan.contentKeys],progress=new Map(
+    managed.map(item=>[item.id,state.jobs['r:'+item.id].prog]));
+  const fixed=migrateManagerRosterProfiles(state);
+  assert.ok(fixed>0,'previous default profiles must be rebalanced');
+  assert.equal(manuallyEdited.role,'Main DPS');
+  assert.equal(manuallyEdited.element,'Aero');
+  assert.equal(manuallyEdited.type,'Broadblade');
+  for(const item of managed){
+    assert.equal(state.jobs['r:'+item.id].prog,progress.get(item.id));
+    assert.equal(state.jobs['r:'+item.id].itemId,item.id);
+    if(item===manuallyEdited)continue;
+    assert.equal(item.managerProfileVersion,2);
+    assert.equal(item.e,frameworkIcon(state.framework,
+      item.t==='5w'?'types':'elements',
+      item.t==='5w'?item.type:item.element));
+  }
+  assert.equal(state.cash,cash);
+  assert.deepEqual(plan.contentKeys,ids);
+  assert.equal(migrateManagerRosterProfiles(state),0);
+  assert.equal(load(JSON.stringify(state)),true,
+    runtime.lastLoadError?.message||'migrated profile must not invalidate save');
 });
