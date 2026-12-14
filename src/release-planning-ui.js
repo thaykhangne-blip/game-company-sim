@@ -2,7 +2,6 @@ import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
-import { videoForPlan } from './watch-model.js';
 import { releasePackageEditor } from './release-package-ui.js';
 import { PROMOTION_PRESETS, removePromotion } from './live-promotions.js';
 import { endgameForPlan, endgameProgress, skipEndgameRotation } from './live-endgame.js';
@@ -126,80 +125,36 @@ function productionGroups(content, planId) {
   }).join('');
 }
 
-// CEO authorization is the release blueprint. It populates the planner as
-// approved target quantities, while actual content remains commissioned through
-// each production subtab. Never fabricate jobs or spend cash at approval.
-function approvedBlueprint(state,plan) {
+// Keep the approved scope editable in Release Planner without duplicating
+// CEO Brief or displaying a second approval/target summary.
+function planningParameterEditor(state,plan) {
   const auth=authorizationFor(state,plan);
-  if (!auth || ['legacy','draft'].includes(auth.status)) return '';
+  if (!auth || auth.status!=='approved' || plan.status!=='draft') return '';
   const directives=auth.directives;
-  const premiere=videoForPlan(state,plan.id);
-  const editable=plan.status==='draft' && auth.status==='approved';
-  const packageItems=(plan.contentKeys||[]).map(key=>({
-    key,content:(state.updates||[]).find(item=>'u:'+item.id===key),
-    roster:(state.items||[]).find(item=>'r:'+item.id===key)
-  }));
-  const counts={features:0,patches:0,characters:0,weapons:0,events:0,improvements:0};
-  for(const item of packageItems) {
-    const type=item.content?.type;
-    if(type==='feature') counts.features++;
-    else if(type==='patch') counts.patches++;
-    else if(type==='event') counts.events++;
-    else if(type==='improvement') counts.improvements++;
-    else if(item.roster?.t?.endsWith('c')) counts.characters++;
-    else if(item.roster?.t?.endsWith('w')) counts.weapons++;
-    else if(item.key.startsWith('improvement:')) counts.improvements++;
-  }
-  const targetRows=Object.entries(TARGETS).filter(([key])=>
-    plan.updateKind!=='hotfix'||key==='patches').map(([key,rule])=>
-    '<div class="release-blueprint-target"><span>'+esc(rule.label)+'</span>'+
-    '<strong>'+directives.targets[key]+'</strong>'+
-    '<small class="mu">'+counts[key]+' / '+directives.targets[key]+' in package</small></div>').join('');
   const select=(id,label,choices,value)=>
     '<label class="config-field"><span>'+esc(label)+'</span><select id="bp-'+id+'">'+
     Object.entries(choices).map(([key,name])=>'<option value="'+esc(key)+'"'+
       (key===value?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>';
-  const form='<div class="release-blueprint-editor" data-release-blueprint-editor="'+plan.id+'">'+
+  const targets=Object.entries(TARGETS).filter(([key])=>
+    plan.updateKind!=='hotfix'||key==='patches').map(([key,rule])=>
+    '<label class="config-field"><span>'+esc(rule.label)+'</span>'+
+    '<input id="bp-target-'+key+'" type="number" min="0" max="'+rule.max+
+    '" step="1" value="'+directives.targets[key]+'"></label>').join('');
+  return '<details class="ceo-brief-expand release-blueprint-edit" '+
+    'data-detail-key="release:planning-parameters"><summary>Edit planning parameters</summary>'+
+    '<p class="mu">Adjust the authorized scope here. Remaining assignments are tracked in CEO Brief.</p>'+
+    '<div class="release-blueprint-editor" data-release-blueprint-editor="'+plan.id+'">'+
     '<div class="ceo-brief-core-fields">'+
     select('strategy','Strategy',STRATEGIES,directives.strategy)+
     select('quality','Quality',QUALITY_POLICIES,directives.quality)+
     select('workforce','Workload',WORKFORCE_POLICIES,directives.workforce)+
     '<label class="config-field"><span>Maximum planning budget ($)</span>'+
     '<input type="number" min="1" max="1000000000" step="1" id="bp-budget" value="'+directives.budget+'"></label></div>'+
-    '<h4>Content targets</h4><div class="ceo-brief-target-grid">'+
-    Object.entries(TARGETS).filter(([key])=>plan.updateKind!=='hotfix'||key==='patches')
-    .map(([key,rule])=>'<label class="config-field"><span>'+esc(rule.label)+'</span>'+
-    '<input id="bp-target-'+key+'" type="number" min="0" max="'+rule.max+
-    '" step="1" value="'+directives.targets[key]+'"></label>').join('')+
-    '</div><label class="config-field release-blueprint-notes"><span>Department instructions</span>'+
+    '<h4>Content targets</h4><div class="ceo-brief-target-grid">'+targets+'</div>'+
+    '<label class="config-field release-blueprint-notes"><span>Department instructions</span>'+
     '<textarea id="bp-notes" maxlength="240" rows="3">'+esc(directives.notes)+'</textarea></label>'+
     '<div class="workspace-actions"><button class="bt on" type="button" onclick="saveReleaseBlueprint('+plan.id+')">'+
-    'Save planning changes</button></div></div>';
-  return '<section class="release-blueprint config-frame" data-release-blueprint="'+plan.id+'">'+
-    '<div class="workspace-header"><div><b>Approved production plan</b>'+
-    '<p class="mu">Approved targets and manager-commissioned projects appear here. The CEO can oversee progress or complete any unassigned scope manually.</p></div>'+
-    '<span class="'+(auth.status==='approved'?'ok':'bad')+'">'+
-    (auth.status==='approved'?'CEO approved':'Reapproval required')+'</span></div>'+
-    '<div class="release-blueprint-policies"><span><b>Strategy</b> '+esc(STRATEGIES[directives.strategy])+'</span>'+
-    '<span><b>Quality</b> '+esc(QUALITY_POLICIES[directives.quality])+'</span>'+
-    '<span><b>Workload</b> '+esc(WORKFORCE_POLICIES[directives.workforce])+'</span>'+
-    '<span><b>Budget</b> '+$f(directives.budget)+'</span></div>'+
-    '<div class="release-blueprint-targets">'+targetRows+'</div>'+
-    (plan.delegatedScope ? '<p class="mu" data-delegated-production-summary>'+
-      'Managers commissioned '+Object.values(plan.delegatedScope.counts||{}).reduce((sum,count)=>sum+count,0)+
-      ' planned items · '+$f(plan.delegatedScope.spent||0)+' production investment.</p>'+
-      ((plan.delegatedScope.gaps||[]).length ?
-        '<p class="bad" role="status" data-delegated-scope-gaps>'+
-        'Remaining assignments: '+esc(plan.delegatedScope.gaps.join(' · '))+
-        '</p>':''):'')+
-    (premiere?'<p class="mu" data-automatic-livestream>'+
-      'Watch premiere scheduled · Week '+(Math.floor(premiere.day/7)+1)+
-      ', day '+(premiere.day%7+1)+' · '+esc(premiere.title)+
-      ' <button type="button" class="bt" onclick="selectSocialTab(\'watch\')">Open Watch</button></p>':'')+
-    (directives.notes?'<p class="mu">'+esc(directives.notes)+'</p>':'')+
-    (editable?'<details class="ceo-brief-expand release-blueprint-edit"><summary>Edit production plan</summary>'+
-      '<p class="mu">Changes made here are CEO-authorized and update the production targets. Existing QA and production safeguards still apply.</p>'+
-      form+'</details>':'')+'</section>';
+    'Save planning changes</button></div></div></details>';
 }
 function saveReleaseBlueprint(id) {
   const state=runtime.S;
@@ -281,8 +236,9 @@ function planCard(plan) {
       '</button>' +
       (needsApproval ? '<p class="mu">Complete the CEO production brief before commissioning. ' +
         'After scope amendments, approve the revised report to resume time.</p>' : '') +
+      planningParameterEditor(state,plan) +
       '</section>' : '') +
-    approvedBlueprint(state,plan) +
+
     '<div class="release-plan-meta"><span>' + packageContent.filter(item => item.ready).length + ' / ' + packageContent.length + ' ready</span><span>' +
     work(readiness.remaining) + ' work points left</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
