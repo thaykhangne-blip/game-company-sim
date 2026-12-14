@@ -39,7 +39,8 @@ function employeeCareerControls(state,employee) {
       quote.ok ? 'Next: ' + esc(quote.next.label) + ' · +' +
         money(quote.next.allowance-level.allowance) + '/week · ' +
         money(quote.cost) + ' promotion fee' :
-        'Next: ' + esc(quote.next.label) + ' · ' + esc(quote.error)) + '</p>' +
+        (quote.next ? 'Next: ' + esc(quote.next.label) + ' · ' : '') +
+        esc(quote.error || 'Career records are not available yet.')) + '</p>' +
     '<div class="workspace-actions">' +
     '<button type="button" class="bt on" onclick="promoteHRStaff(' + employee.id +
       ')"' + (quote.ok ? '' : ' disabled') + '>Promote</button>' +
