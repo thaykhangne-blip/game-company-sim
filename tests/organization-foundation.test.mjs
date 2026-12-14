@@ -51,7 +51,7 @@ test('CEO Office and department menu preserve existing destinations and saved na
   assert.match(fields.get('#nav').innerHTML, /Market Research/);
   assert.match(fields.get('#nav').innerHTML, /Social &amp; Community/);
   assert.match(fields.get('#nav').innerHTML, /Quality Assurance/);
-  assert.match(fields.get('#nav').innerHTML, /Marketing & Community/);
+  assert.match(fields.get('#nav').innerHTML, /Marketing &amp; Community/);
   assert.match(fields.get('#nav').innerHTML, /Human Resources/);
   selectTrainingTab('staff');
   assert.match(fields.get('#main').innerHTML, /Department assignments/);
