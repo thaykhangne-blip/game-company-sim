@@ -73,7 +73,7 @@ test('fresh games require a pre-production theme and RPG mechanics before produc
   assert.match(story, /onclick="setGameTheme\('space'\)"/);
   assert.match(story, /Dark Fantasy/);
   assert.doesNotMatch(story, /Core RPG mechanics/);
-  assert.match(overview, /onclick="beginProd\(\)" disabled/);
+  assert.match(overview, /onclick="openLaunchExecutiveReview\(\)" disabled/);
   state.ui.devTab = 'gameplay';
   assert.match(developmentScreen(), /Set up core mechanics|Core RPG mechanics/);
   assert.match(developmentScreen(), /Turn-Based RPG/);

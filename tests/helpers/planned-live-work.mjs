@@ -3,13 +3,23 @@
 import assert from 'node:assert/strict';
 import { createUpdatePlan, pendingReleasePlan, saveReleasePlan, completeReleaseContent, startReleaseQA, completeReleaseQA, setReleaseBannerChoice } from '../../src/release-planning.js';
 import { finishReleaseQATest } from '../../src/quality.js';
+import { approveExecutivePlan } from '../../src/executive-planning.js';
 
 function planBeforeCommission(state, kind = 'patch') {
   if (state?.ph !== 3) return null;
   const existing = pendingReleasePlan(state);
   if (existing) return existing;
-  const result = createUpdatePlan(state, 'Planned live update', kind === 'patch' ? 'hotfix' : 'major');
+  const executive = state.executivePlanning?.version === 1;
+  const targetWeek = executive ? Math.floor(state.d / 7) + 9 : null;
+  const result = createUpdatePlan(state, 'Planned live update',
+    kind === 'patch' ? 'hotfix' : 'major', 'minor', targetWeek);
   assert.equal(result.ok, true, result.error);
+  // This helper commissions real production work. A v0.16 studio must first
+  // approve its brief instead of bypassing the newly enforced game gate.
+  if (result.plan.executive) {
+    const approved = approveExecutivePlan(state, result.plan.id);
+    assert.equal(approved.ok, true, approved.error);
+  }
   return result.plan;
 }
 
