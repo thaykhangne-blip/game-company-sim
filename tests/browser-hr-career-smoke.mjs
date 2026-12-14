@@ -208,7 +208,7 @@ try {
     ' grouped:!!dev?.querySelector("[data-staff-employee-id]"),' +
     ' career:!!dev?.querySelector("[data-staff-career-id]"),' +
     ' buttons:!!dev?.querySelector("[onclick^=mentorHRStaff]"),' +
-    ' oldTab:!!document.querySelector("[onclick=\\"selectDepartmentTab(\\x27career\\x27)\\"]")};' +
+    ' oldTab:[...document.querySelectorAll(".department-workspace-subnav button")].some(b=>b.textContent.trim()==="Careers")};' +
     '})()');
   assert.deepEqual(careerPage, {page:true,selected:'staff',
     employeeCount:1,tables:6,grouped:true,career:true,buttons:true,oldTab:false},
