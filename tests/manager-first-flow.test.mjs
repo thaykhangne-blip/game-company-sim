@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { migrateStaffState } from '../src/studio-staff.js';
+import { migrateOrganizationState } from '../src/organization-model.js';
+import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
+import { appointManager } from '../src/department-managers.js';
+import { managerPlanningAdvice, managerProposalDraft, validManagerProposal } from '../src/manager-proposals.js';
+import { migrateExecutivePlanning, initializeNewExecutivePlanning,
+  collectManagerProposals, decideManagerProposal, approveExecutivePlan,
+  validExecutivePlanningState, manualPlanningReport } from '../src/executive-planning.js';
+import { createUpdatePlan } from '../src/release-planning.js';
+import { executiveWorkspace, applyManagerAlternative, respondManagerAdvice } from '../src/executive-directives-ui.js';
+import { load } from '../src/storage.js';
+import { runtime } from '../src/state.js';
+
+function managed(t,phase=3) {
+  const {state}=gameFixture(t,phase);
+  state.st={des:2,art:1,eng:1,cm:1};
+  migrateStaffState(state);
+  migrateOrganizationState(state);
+  migrateEmployeeWellbeing(state);
+  const lead=state.staff.employees.find(employee=>employee.role==='des');
+  const result=appointManager(state,'development',lead.id);
+  assert.equal(result.ok,true,result.error);
+  return state;
+}
+function create(state,name='Manager-first update') {
+  migrateExecutivePlanning(state);
+  const result=createUpdatePlan(state,name,'major','minor',Math.floor(state.d/7)+9);
+  assert.equal(result.ok,true,result.error);
+  return result.plan;
+}
+
+test('manager-led updates submit owned-scope proposals before optional CEO directions',t=>{
+  const state=managed(t),plan=create(state);
+  const draft=plan.executive.managerPlan;
+  assert.ok(draft?.entries?.length,'available managers propose without a CEO strategy input');
+  assert.equal(validManagerProposal(draft),true);
+  assert.equal(plan.executive.status,'draft');
+  const features=draft.entries.find(row=>row.department==='development'&&row.key==='features');
+  assert.ok(features,'development manager has a stable recommendation');
+  assert.equal(features.baseline,1);
+  assert.equal(features.recommended,2);
+  assert.equal(features.decision,'pending');
+  assert.equal(plan.executive.directives.targets.features,1,'proposal does not silently commission content');
+  const before=JSON.stringify(state);
+  const html=executiveWorkspace(state);
+  assert.equal(JSON.stringify(state),before,'rendering proposals has no game side effects');
+  assert.match(html,/data-manager-first="live"/);
+  assert.match(html,/1 · Department proposals/);
+  assert.match(html,/ceo-brief-manager-recommendations has-proposals/);
+  assert.match(html,/data-manager-proposal="development:features"/);
+  assert.match(html,/0 adopted|1 awaiting decision/);
+  assert.match(html,/data-detail-key="executive:overrides"/);
+  assert.ok(html.indexOf('data-manager-first="live"')<html.indexOf('data-ceo-directives="live"'));
+  assert.ok(html.indexOf('data-ceo-directives="live"')<html.indexOf('data-ceo-approval="'));
+  assert.match(html,/Approve &amp; save update plan/);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+test('using one proposal changes the target exactly once, clears pending count and persists',t=>{
+  const state=managed(t),plan=create(state,'Proposal ratchet regression');
+  const entry=plan.executive.managerPlan.entries.find(row=>row.key==='features');
+  assert.ok(entry);
+  const target=entry.recommended,original=entry.baseline;
+  const cash=state.cash,revision=plan.executive.revision;
+  const accepted=decideManagerProposal(state,plan.id,'development','features','accepted');
+  assert.equal(accepted.ok,true,accepted.error);
+  assert.equal(plan.executive.directives.targets.features,target);
+  assert.equal(plan.executive.revision,revision+1);
+  assert.equal(entry.decision,'accepted');
+  const after=JSON.stringify(state);
+  assert.equal(decideManagerProposal(state,plan.id,'development','features','accepted').ok,false,
+    'double-click or replay must not increase another unit');
+  assert.equal(JSON.stringify(state),after,'replayed proposal has no mutation or new history');
+  const html=executiveWorkspace(state);
+  assert.match(html,/data-proposal-decision="accepted"/);
+  assert.match(html,/Adopted/);
+  assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
+    'adopted recommendation no longer offers Use proposal');
+  assert.equal(state.cash,cash,'reviewing a draft does not spend company cash');
+  assert.equal(validExecutivePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'manager proposal survives existing IndexedDB JSON migration');
+  const restored=runtime.S.releasePlans.find(row=>row.id===plan.id);
+  assert.equal(restored.executive.managerPlan.entries.find(row=>row.key==='features').decision,'accepted');
+  assert.equal(restored.executive.directives.targets.features,target);
+  assert.equal(decideManagerProposal(runtime.S,plan.id,'development','features','accepted').ok,false);
+  assert.equal(runtime.S.releasePlans.find(row=>row.id===plan.id).executive.directives.targets.features,target);
+  assert.equal(approveExecutivePlan(runtime.S,plan.id).ok,true);
+  assert.equal(runtime.S.releasePlans.find(row=>row.id===plan.id).executive.approvedReport.directives.targets.features,target);
+  assert.equal(original,1);
+});
+test('declined proposals remain declined, and previous CEO feedback guides the next update',t=>{
+  const state=managed(t),plan=create(state);
+  const entry=plan.executive.managerPlan.entries.find(row=>row.key==='features');
+  assert.equal(decideManagerProposal(state,plan.id,'development','features','kept').ok,true);
+  assert.equal(plan.executive.directives.targets.features,entry.baseline);
+  assert.equal(entry.decision,'kept');
+  const after=JSON.stringify(state);
+  assert.equal(decideManagerProposal(state,plan.id,'development','features','accepted').ok,false);
+  assert.equal(JSON.stringify(state),after);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  plan.status='published';
+  const subsequent=create(state,'Next version based on previous management choices');
+  const newEntry=subsequent.executive.managerPlan?.entries.find(row=>row.key==='features');
+  assert.ok(newEntry);
+  assert.equal(newEntry.baseline,1);
+  assert.equal(newEntry.recommended,2,'manager submits a fresh per-update quote, not a repeated ratchet');
+});
+test('existing CEO-first saves can request one frozen manager plan after managers are hired',t=>{
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  const plan=create(state,'Old save compatibility');
+  assert.equal(plan.executive.managerPlan,null);
+  state.st={des:2,art:1,eng:1,cm:1};
+  migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);
+  const employee=state.staff.employees.find(item=>item.role==='des');
+  assert.equal(appointManager(state,'development',employee.id).ok,true);
+  const before=structuredClone(plan.executive.directives);
+  assert.match(executiveWorkspace(state),/Request manager proposals/);
+  const collected=collectManagerProposals(state,plan.id);
+  assert.equal(collected.ok,true,collected.error);
+  assert.deepEqual(plan.executive.directives,before,'requesting recommendations is not an implicit approval');
+  assert.equal(collectManagerProposals(state,plan.id).ok,false,'cannot rebase a moving target repeatedly');
+  assert.equal(validExecutivePlanningState(state),true);
+});
+test('CEO Brief Use proposal callback does not ratchet or add duplicate history',t=>{
+  const state=managed(t),plan=create(state,'Use proposal UI regression');
+  state.ui.tab='live';state.ui.liveTab='brief';runtime.tab='live';
+  const originalTarget=plan.executive.directives.targets.features;
+  const row=plan.executive.managerPlan.entries.find(item=>item.key==='features');
+  assert.ok(row);
+  const accepted=applyManagerAlternative(plan.id,'development','features');
+  assert.equal(accepted,true,'the first CEO click adopts the frozen proposal');
+  assert.equal(plan.executive.directives.targets.features,row.recommended);
+  assert.notEqual(originalTarget,row.recommended);
+  const after=JSON.stringify(state.managementLegacy.entries);
+  const revision=plan.executive.revision;
+  assert.equal(applyManagerAlternative(plan.id,'development','features'),false,
+    'stale double click cannot request another unit');
+  assert.equal(plan.executive.directives.targets.features,row.recommended);
+  assert.equal(plan.executive.revision,revision);
+  assert.equal(JSON.stringify(state.managementLegacy.entries),after);
+  assert.equal(respondManagerAdvice(plan.id,'development','features','reject'),false,
+    'a resolved proposal cannot be silently rejected again');
+  const html=executiveWorkspace(state);
+  assert.match(html,/data-proposal-decision="accepted"/);
+  assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
+    'adopted recommendation no longer offers Use proposal');
+});
+
+test('zero-manager founder workflow still has editable directives and normal CEO approval',t=>{
+  const {state}=gameFixture(t,0);
+  state.g.theme='fantasy';state.g.mechanics='action-rpg';
+  initializeNewExecutivePlanning(state);
+  assert.equal(managerProposalDraft(state,state.executivePlanning.launch.directives),null);
+  const html=executiveWorkspace(state);
+  assert.doesNotMatch(html,/data-manager-first/);
+  assert.match(html,/Direction &amp; budget/);
+  assert.match(html,/id="ceo-strategy"/);
+  assert.match(html,/Approve &amp; save launch plan/);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+test('malformed proposal snapshots cannot silently corrupt a saved approval',t=>{
+  const state=managed(t),plan=create(state);
+  assert.equal(validExecutivePlanningState(state),true);
+  plan.executive.managerPlan.entries[0].recommended=-20;
+  assert.equal(validExecutivePlanningState(state),false);
+  plan.executive.managerPlan=null;
+  assert.equal(validExecutivePlanningState(state),true);
+});

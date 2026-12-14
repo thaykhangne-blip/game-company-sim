@@ -5,10 +5,11 @@ import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus } from './release-scope.js';
-import { managerPlanningAdvice, managerTargetFeedback } from './manager-proposals.js';
+import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
+  collectManagerProposals, decideManagerProposal,
   saveExecutiveDirectives, requestExecutiveRevision, approveExecutivePlan
 } from './executive-planning.js';
 
@@ -34,36 +35,76 @@ function field(id, label, value, min = 0, max = 12) {
 }
 // Planning data remains unchanged. This view is intentionally a short
 // executive decision summary; drill-downs expose evidence and recommendations.
+// The initial manager plan is a fixed proposal, not a moving "+1" quote.
+// Accepted or declined targets remain visible with explicit outcomes.
 function managerRecommendations(report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
-  if(!managed.length) return '';
+  const snapshot=report.management?.proposal?.entries;
+  if(!managed.length && !snapshot?.length) return '';
+  if(snapshot?.length) {
+    const pending=snapshot.filter(item=>item.decision==='pending');
+    const rows=snapshot.map(item=>
+      '<div class="ceo-brief-advice-row" data-manager-proposal="' +
+      esc(item.department+':'+item.key) + '" data-proposal-decision="' +
+      esc(item.decision) + '"><div><b>' + esc(item.managerName) +
+      ' · ' + esc(item.department) + '</b><p>' +
+      esc(TARGETS[item.key]?.label||item.key) + ': <strong>' + item.baseline +
+      '</strong> → <strong>' + item.recommended + '</strong></p>' +
+      '<small class="mu">' + esc(item.confidence) + ' confidence · ' +
+      esc(item.explanation) + '</small></div>' +
+      (item.decision==='pending' && report.approvals.status!=='approved' ?
+        '<div class="workspace-actions"><button type="button" class="bt on" onclick="applyManagerAlternative(' +
+        (report.planId??'null') + ',\'' + item.department + '\',\'' +
+        item.key + '\')">Use proposal</button>' +
+        '<button type="button" class="bt" onclick="respondManagerAdvice(' +
+        (report.planId??'null') + ',\'' + item.department + '\',\'' +
+        item.key + '\',\'reject\')">Keep current</button></div>' :
+        '<span class="ceo-proposal-decision is-' + esc(item.decision) +
+        '">' + (item.decision==='accepted'?'Adopted':item.decision==='kept'?
+          'CEO kept original':'Awaiting review') + '</span>') +
+      '</div>').join('');
+    return '<details class="ceo-brief-expand ceo-brief-manager-recommendations' +
+      (pending.length?' has-proposals':'') +
+      '" data-detail-key="executive:managers" open>' +
+      '<summary>Manager recommendations <span class="ceo-brief-manager-count">' +
+      snapshot.length + ' submitted</span><span class="ceo-proposal-count">' +
+      pending.length + ' awaiting decision</span></summary>' +
+      '<div class="ceo-brief-advice-list">' + rows + '</div></details>';
+  }
+  // Old-save reports without a snapshot still show advice as a read-only
+  // preview; the CEO can capture a fixed proposal before accepting it.
   const suggestions=managed.flatMap(section=>Object.values(section.targets||{})
     .filter(item=>item.alternative!=null && item.alternative!==item.current)
     .map(item=>({section,item})));
-  return '<details class="ceo-brief-expand ceo-brief-manager-recommendations' +
-    (suggestions.length && report.approvals.status!=='approved' ? ' has-proposals' : '') +
-    '" data-detail-key="executive:managers">' +
-    '<summary>Manager recommendations <span class="ceo-brief-manager-count">' +
-    managed.length + ' department' + (managed.length===1?'':'s') + '</span>' +
-    (suggestions.length ? '<span class="ceo-proposal-count">' + suggestions.length +
-      ' proposed change' + (suggestions.length===1?'':'s') + '</span>' :
-      '<span class="mu">No changes suggested</span>') + '</summary>' +
+  return '<details class="ceo-brief-expand" data-detail-key="executive:managers">' +
+    '<summary>Manager recommendations · ' + managed.length + ' department' +
+    (managed.length===1?'':'s') + '</summary>' +
     '<div class="ceo-brief-advice-list">' +
     (suggestions.length?suggestions.map(({section,item})=>
-      '<div class="ceo-brief-advice-row"><div><b>' + esc(section.managerName) +
-      ' · ' + esc(section.name) + '</b><p>' + esc(TARGETS[item.key]?.label||item.key) +
-      ': <strong>' + item.current + '</strong> → <strong>' + item.alternative +
-      '</strong></p><small class="mu">' + esc(item.confidence) + ' confidence · ' +
-      esc(item.explanation) + '</small></div>' +
-      (report.approvals.status==='approved'?'':'<div class="workspace-actions">' +
-        '<button type="button" class="bt on" onclick="applyManagerAlternative(' +
-        (report.planId??'null') + ',\'' + section.id + '\',\'' +
-        item.key + '\')">Use proposal</button>' +
-        '<button type="button" class="bt" onclick="respondManagerAdvice(' +
-        (report.planId??'null') + ',\'' + section.id + '\',\'' +
-        item.key + '\',\'reject\')">Keep current</button></div>') +
-      '</div>').join(''):'<p class="mu">Available managers agree with the current CEO targets.</p>') +
+      '<div class="ceo-brief-advice-row"><b>' + esc(section.managerName) +
+      ' · ' + esc(TARGETS[item.key]?.label||item.key) + ' · ' +
+      item.current + ' → ' + item.alternative + '</b></div>').join('') :
+      '<p class="mu">No alternative proposals currently available.</p>') +
     '</div></details>';
+}
+function managerFirstPlan(state,plan,report) {
+  const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
+  if(!managed.length && !report.management?.proposal?.entries?.length) return '';
+  const hasProposal=!!report.management?.proposal?.entries?.length;
+  const potential=!hasProposal && managerProposalDraft(state,report.directives,plan);
+  return '<section class="c workspace-panel ceo-manager-first" data-manager-first="' +
+    (plan?'live':'launch') + '"><div class="workspace-header"><div>' +
+    '<h3>1 · Department proposals</h3>' +
+    '<p class="mu">Managers propose their scope based on the available team and earlier decisions. ' +
+    'Review their recommendations, then approve the consolidated plan.</p></div>' +
+    '<span class="research-status">' +
+    (hasProposal?'Submitted':'Proposal not submitted') + '</span></div>' +
+    (hasProposal ? managerRecommendations(report) :
+      potential ? '<p class="mu">Available managers can submit a stable scope proposal for this plan.</p>' +
+      '<button type="button" class="bt on" onclick="' + planCall('requestManagerProposals',plan) +
+      '">Request manager proposals</button>' :
+      '<p class="mu">Managers propose no scope changes for this plan. You can review and approve the existing targets.</p>') +
+    '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
   const target=report.targetWeek?'Week '+report.targetWeek:'Not scheduled';
@@ -97,7 +138,7 @@ function executiveReportView(report, { compact = false } = {}) {
     (report.financial.withinBudget===false ?
       '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
     (compact?'':
-      managerRecommendations(report) +
+      (report.management?.proposal?.entries?.length ? '' : managerRecommendations(report)) +
       '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
       '<summary>Staffing &amp; production details</summary>' +
       '<div class="ceo-brief-summary-line"><b>Workforce</b><span>' +
@@ -121,6 +162,7 @@ function directivesForm(state, plan = null) {
   const authorization=authorizationFor(state,plan);
   if(!authorization || authorization.status==='legacy') return '';
   const directives=authorization.directives;
+  const managerFirst=!!authorization.managerPlan?.entries?.length;
   const locked=plan?plan.status!=='draft':state.ph!==0;
   const tag=plan?'live':'launch';
   const targets=Object.entries(TARGETS).map(([key,definition])=>{
@@ -130,8 +172,12 @@ function directivesForm(state, plan = null) {
     return field('ceo-target-'+key,definition.label,value,0,definition.max);
   }).join('');
   return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
-    '"><div class="workspace-header"><div><h3>Direction &amp; budget</h3>' +
-    '<p class="mu">Set priorities for this game or update.</p></div>' +
+    '"><div class="workspace-header"><div><h3>' +
+    (managerFirst?'2 · CEO adjustments':'Direction &amp; budget') + '</h3>' +
+    '<p class="mu">' +
+    (managerFirst?'Optional changes to the manager-led plan; the CEO retains final authority.':
+      'Set priorities for this game or update.') +
+    '</p></div>' +
     '<span class="research-status">' +
       (locked?'Locked':authorization.status==='approved'?'Approved':
         authorization.status==='revision'?'Needs reapproval':'Editable') +
@@ -141,6 +187,8 @@ function directivesForm(state, plan = null) {
       esc(QUALITY_POLICIES[directives.quality]) + ' · ' +
       esc(WORKFORCE_POLICIES[directives.workforce]) +
       ' · Budget '+money(directives.budget)+'</span></div>' :
+      (managerFirst?'<details class="ceo-brief-expand ceo-brief-overrides" ' +
+        'data-detail-key="executive:overrides"><summary>Adjust strategy, budget or targets (optional)</summary>' : '') +
       '<div class="ceo-brief-core-fields">' +
       selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy) +
       selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality) +
@@ -155,7 +203,8 @@ function directivesForm(state, plan = null) {
       esc(directives.notes) + '</textarea></label></details>' +
       '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
       planCall('saveCEODirectives',plan) + '">Save direction</button>' +
-      '<small class="mu">Save a draft now, or approve below to save and authorize the latest choices.</small></div>') +
+      '<small class="mu">Save changes now, or approve below to authorize the latest choices.</small></div>' +
+      (managerFirst?'</details>':'')) +
     '</section>';
 }
 function approvalBlockers(state,plan,report) {
@@ -241,9 +290,16 @@ function executiveWorkspace(state) {
   if(!auth || auth.status==='legacy')
     return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
       '<p class="mu">This project uses the original manual planning workflow. No new approval is required.</p></section>' + feedback;
+  const report=manualPlanningReport(state,plan);
+  const managed=report.management?.sections?.some(section=>section.owner==='manager');
+  const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
-    '<p class="mu">Set direction, review the plan, then approve production.</p></div></header>' +
-    feedback + directivesForm(state,plan) + executiveReviewControls(state,plan);
+    '<p class="mu">' + (proposalFirst ?
+      'Department proposal → CEO review → production authorization.' :
+      'CEO-managed planning → review → production authorization.') +
+    '</p></div></header>' +
+    feedback + (proposalFirst?managerFirstPlan(state,plan,report):'') +
+    directivesForm(state,plan) + executiveReviewControls(state,plan);
 }
 function status(result, success) {
   runtime.S.ui ||= {};
@@ -289,27 +345,36 @@ function approveCEOReport(id = null) {
     'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
     'Production brief approved. Department work may begin within the existing game rules.');
 }
+function requestManagerProposals(id = null) {
+  const result=collectManagerProposals(runtime.S,id);
+  return status(result,result.ok ?
+    'Managers submitted their proposals. Review the suggested changes before approving.' : '');
+}
 function respondManagerAdvice(id, department, key, decision) {
-  const result = managerTargetFeedback(runtime.S,id,department,key,decision);
-  return status(result,result.ok ? 'CEO feedback recorded for future manager advice.' : '');
+  const state=runtime.S;
+  const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
+  const auth=authorizationFor(state,plan);
+  const result=auth?.managerPlan ?
+    decideManagerProposal(state,id,department,key,decision==='reject'?'kept':'accepted') :
+    managerTargetFeedback(state,id,department,key,decision);
+  return status(result,result.ok ?
+    'CEO decision recorded for this manager proposal.' : '');
 }
 function applyManagerAlternative(id, department, key) {
   const state=runtime.S;
-  const plan=id === null ? null : (state.releasePlans || []).find(row => row.id === id && row.status === 'draft');
+  const plan=id===null?null:(state.releasePlans||[]).find(row=>row.id===id);
   const auth=authorizationFor(state,plan);
-  if (!auth || (id !== null && !plan))
+  if(!auth || id!==null && !plan)
     return status({ok:false,error:'Planning report is no longer available.'},'');
-  const suggestion=managerPlanningAdvice(state,auth.directives,plan).sections
-    .find(section => section.id === department)?.targets?.[key];
-  if (suggestion?.alternative == null)
-    return status({ok:false,error:'No alternative scope proposal is currently available.'},'');
-  const proposal={...auth.directives,targets:{...auth.directives.targets,
-    [key]:suggestion.alternative}};
-  const update=saveExecutiveDirectives(state,proposal,id);
-  if (!update.ok) return status(update,'');
-  const feedback=managerTargetFeedback(state,id,department,key,'accept',suggestion.alternative);
-  return status(feedback,feedback.ok ?
-    'CEO adopted the manager scope proposal. Review and reapprove the amended production brief.' : '');
+  // Prior saves may predate snapshots. Capture the current manager quote ONCE,
+  // then decide against that fixed value. No further current+1 recalculation.
+  if(!auth.managerPlan) {
+    const collected=collectManagerProposals(state,id);
+    if(!collected.ok) return status(collected,'');
+  }
+  const result=decideManagerProposal(state,id,department,key,'accepted');
+  return status(result,result.ok ?
+    'Adopted the submitted manager target once. CEO approval is still required.' : '');
 }
 function openLaunchExecutiveReview() {
   const state = runtime.S;
@@ -342,4 +407,4 @@ function openLaunchExecutiveReview() {
 }
 export { executiveWorkspace, executiveReportView, directivesForm,
   saveCEODirectives, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
-  respondManagerAdvice, applyManagerAlternative };
+  requestManagerProposals, respondManagerAdvice, applyManagerAlternative };

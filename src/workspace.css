@@ -856,6 +856,32 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .ceo-brief-blockers>b{font-size:13px}
 .ceo-brief-blockers ul{margin:8px 0 0;padding-left:19px}
 
+/* Manager-led briefing: the department proposal comes first; CEO changes are optional. */
+.ceo-manager-first{border-left:3px solid color-mix(in srgb,var(--brand) 70%,#b3a7ff)}
+.ceo-manager-first>.workspace-header{margin-bottom:8px;align-items:flex-start}
+.ceo-manager-first>.workspace-header h3{font-size:clamp(16px,1.25vw,19px);margin:0 0 5px}
+.ceo-manager-first>.workspace-header p{line-height:1.55;margin:0}
+.ceo-manager-first .ceo-brief-expand{margin-top:12px}
+.ceo-manager-first .ceo-brief-advice-row{gap:16px}
+.ceo-proposal-decision{flex:0 0 auto;border:1px solid var(--pn2);
+  border-radius:8px;padding:6px 9px;font-size:12px;font-weight:700}
+.ceo-proposal-decision.is-accepted{color:#9ce6be;border-color:#70c49a66}
+.ceo-proposal-decision.is-kept{color:var(--mu)}
+.ceo-proposal-decision.is-pending{color:#f8dca2;border-color:#e3b97055}
+.ceo-brief-manager-recommendations summary{display:list-item;line-height:1.75}
+.ceo-brief-manager-recommendations:not(.has-proposals) .ceo-proposal-count{
+  border-color:#6bbc9666;background:#6bbc9614;color:#9ce6be}
+.ceo-brief-overrides{margin-top:12px;border:1px solid var(--pn2);
+  border-radius:11px;padding:12px 14px}
+.ceo-brief-overrides>summary{cursor:pointer;font-size:13px;font-weight:750;line-height:1.6}
+.ceo-brief-overrides[open]>summary{margin-bottom:14px}
+.ceo-brief-overrides>.ceo-brief-core-fields{margin-top:12px}
+.ceo-brief-overrides .ceo-brief-save-row{margin-top:14px}
+@media(max-width:600px){
+  .ceo-manager-first>.workspace-header{flex-wrap:wrap}
+  .ceo-proposal-decision{align-self:flex-start}
+}
+
 /* Make the CEO's actual approval obligation visually explicit, without
    treating optional manager suggestions as mandatory production blockers. */
 .ceo-brief-approval[data-approval-state="ready"],

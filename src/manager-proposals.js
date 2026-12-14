@@ -60,6 +60,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
       ({features:['des','eng'],patches:['tester'],characters:['des','art'],
         weapons:['des','art'],events:['ops'],improvements:['des','eng']})[key]?.includes(employee.role));
     const strategyFit =
+      directives.strategy === 'balanced' && ['features','patches','events'].includes(key) ||
       directives.strategy === 'gameplay' && key === 'features' ||
       directives.strategy === 'roster' && ['characters','weapons'].includes(key) ||
       directives.strategy === 'audience' && key === 'events' ||
@@ -102,6 +103,46 @@ function managerPlanningAdvice(state,directives,plan=null) {
   return {version:1,sections:DEPARTMENTS.map(dept =>
     adviceFor(state,dept.id,directives,plan))};
 }
+// A proposal is created only at explicit planning boundaries. Never recompute
+// the "+1" heuristic from a target that was just accepted: this immutable
+// baseline is what the CEO reviews and decisions refer to across save/reload.
+function managerProposalDraft(state,directives,plan=null) {
+  const advice=managerPlanningAdvice(state,directives,plan);
+  const entries=advice.sections.filter(section=>section.owner==='manager')
+    .flatMap(section=>Object.values(section.targets).filter(item=>
+      Number.isSafeInteger(item.alternative) && item.alternative!==item.current &&
+      item.alternative>=0 && item.alternative<=MAX_TARGET[item.key]).map(item=>({
+      department:section.id,key:item.key,managerId:section.managerId,
+      managerName:section.managerName,baseline:item.current,
+      recommended:item.alternative,source:item.source,
+      confidence:item.confidence,explanation:item.explanation,
+      decision:'pending'
+    })));
+  return entries.length ? {version:1,entries} : null;
+}
+function validManagerProposal(value) {
+  if (value===null || value===undefined) return true;
+  if (!value || value.version!==1 || !Array.isArray(value.entries) ||
+      value.entries.length<1 || value.entries.length>Object.keys(MAX_TARGET).length)
+    return false;
+  const keys=new Set();
+  return value.entries.every(item=>{
+    const name=item?.department+':'+item?.key;
+    if (keys.has(name)) return false;
+    keys.add(name);
+    return TARGET_OWNERS[item?.key]===item?.department &&
+      Number.isSafeInteger(item.baseline) && item.baseline>=0 &&
+      Number.isSafeInteger(item.recommended) && item.recommended>=0 &&
+      item.recommended<=MAX_TARGET[item.key] && item.baseline<=MAX_TARGET[item.key] &&
+      item.recommended!==item.baseline &&
+      Number.isSafeInteger(item.managerId) && item.managerId>0 &&
+      typeof item.managerName==='string' && item.managerName.length<=100 &&
+      typeof item.source==='string' && item.source.length<=160 &&
+      typeof item.confidence==='string' && item.confidence.length<=30 &&
+      typeof item.explanation==='string' && item.explanation.length<=260 &&
+      ['pending','accepted','kept'].includes(item.decision);
+  });
+}
 function managerTargetFeedback(state,planId,departmentId,key,decision,value=null) {
   if (!['accept','reject'].includes(decision) || TARGET_OWNERS[key] !== departmentId)
     return {ok:false,error:'Choose a valid planning recommendation.'};
@@ -131,4 +172,5 @@ function managerTargetFeedback(state,planId,departmentId,key,decision,value=null
   return recorded ? {ok:true,decision,section,key} :
     {ok:false,error:'Unable to record executive feedback.'};
 }
-export { TARGET_OWNERS, managerPlanningAdvice, managerTargetFeedback };
+export { TARGET_OWNERS, managerPlanningAdvice, managerProposalDraft,
+  validManagerProposal, managerTargetFeedback };

@@ -52,13 +52,13 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ### One production workflow, regardless of manager staffing
 
-**CEO directive → pre-production decisions → consolidated Executive Planning Report → CEO approval → production → existing QA/post-production/release → results and Management Legacy.**
+**Manager proposals (when hired) → optional CEO adjustments → consolidated CEO Brief → CEO approval → production → existing QA/post-production/release → results and Management Legacy.** Without managers, the original founder-directed plan remains available.
 
 | Phase | No manager hired | Some managers hired | All relevant managers hired |
 |---|---|---|---|
-| Directives | CEO specifies game/update vision, objectives, budget, deadline, quality, overtime policy. | Same CEO directives. | Same CEO directives. |
+| Proposal | CEO chooses the initial strategy, quality, workload, budget and content targets. | Managers submit fixed, historically informed scope proposals for their departments; CEO overrides are optional. Unmanaged departments remain CEO-run. | Available managers propose their owned scope first; CEO reviews the combined proposal with optional overrides. |
 | Detailed planning | CEO chooses content, roster, staffing, marketing, etc. in existing screens. | Managers propose their owned sections; CEO fills gaps. | Managers propose all delegated sections. |
-| Executive report | System summarizes CEO's own selections; avoid a redundant second approval. | One report combines CEO choices and manager proposals, showing authorship. | One report combines manager proposals, costs, forecasts, risks and alternatives. |
+| Executive report | System summarizes the founder's plan. | CEO Brief starts with manager-submitted changes, then shows selected targets, costs, risks and final approval. | Same combined report with explicit manager ownership and accepted/kept proposal outcomes. |
 | Authorization | CEO confirms the actual production commitment. | CEO approves, edits or requests revisions. | CEO approves, edits or requests revisions. |
 | Execution | Current game simulation and manual decisions. | Managers handle approved routine actions; CEO handles unowned work and exceptions. | Managers execute within policy; CEO handles strategy and out-of-policy exceptions. |
 | After release | Record directives, deliberate decisions and outcomes. | Same, plus manager recommendations and CEO feedback. | Same, plus management performance and deviations. |

@@ -7,7 +7,7 @@ import { staffPayroll } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { gameConceptStatus } from './game-concept.js';
-import { managerPlanningAdvice } from './manager-proposals.js';
+import { managerPlanningAdvice, managerProposalDraft, validManagerProposal } from './manager-proposals.js';
 
 const STRATEGIES = Object.freeze({
   balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
@@ -63,7 +63,7 @@ function validApproval(value, state, { allowLegacy = false } = {}) {
   if (!object(value) || value.version !== 1 ||
       !['draft', 'revision', 'approved', ...(allowLegacy ? ['legacy'] : [])].includes(value.status) ||
       !integer(value.revision) || value.revision > 10000 ||
-      !validDirectives(value.directives)) return false;
+      !validDirectives(value.directives) || !validManagerProposal(value.managerPlan)) return false;
   if (value.approvedDay !== null && value.approvedDay !== undefined &&
       (!integer(value.approvedDay) || value.approvedDay > dayOf(state))) return false;
   if (value.approvedRevision !== null && value.approvedRevision !== undefined &&
@@ -107,7 +107,11 @@ function migrateExecutivePlanning(state) {
   return state;
 }
 function initialLiveApproval(state, plan) {
-  return initApproval(state, 'live', plan);
+  const approval=initApproval(state,'live',plan);
+  // New manager-led projects arrive with proposals already submitted. Zero-
+  // manager studios keep the same founder-driven planning workflow.
+  approval.managerPlan=managerProposalDraft(state,approval.directives,plan);
+  return approval;
 }
 function authorizationFor(state, plan = null) {
   return plan ? plan.executive || null : state?.executivePlanning?.launch || null;
@@ -141,6 +145,7 @@ function manualPlanningReport(state, plan = null) {
   const directives = auth?.directives || defaultDirectives(state, plan ? 'live' : 'launch', plan);
   const workforce = workforceForecast(state);
   const management = managerPlanningAdvice(state, directives, plan);
+  management.proposal=auth?.managerPlan ? clone(auth.managerPlan) : null;
   const managers = management.sections.filter(section => section.owner === 'manager').length;
   const mode = managers ? 'mixed' : 'manual';
   if (plan) {
@@ -179,6 +184,59 @@ function manualPlanningReport(state, plan = null) {
     approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },
     readyToApprove: ready && !!auth && !isExecutiveAuthorized(state),
     status: 'planning-preview' };
+}
+function collectManagerProposals(state, planId = null) {
+  const plan=planId===null?null:(state?.releasePlans||[])
+    .find(item=>item.id===planId && active(item));
+  if (planId!==null && !plan) return {ok:false,error:'This update is no longer available.'};
+  if (plan && (state.ph!==3 || plan.status!=='draft') ||
+      !plan && (state.ph!==0 || !state.g))
+    return {ok:false,error:'Manager proposals can only be requested during planning.'};
+  const approval=authorizationFor(state,plan);
+  if (!approval || approval.status==='legacy' || approval.status==='approved')
+    return {ok:false,error:'This brief is not open for manager proposals.'};
+  if (approval.managerPlan?.entries?.length)
+    return {ok:false,error:'The managers already submitted this planning proposal.'};
+  const proposal=managerProposalDraft(state,approval.directives,plan);
+  if (!proposal) return {ok:false,error:'No available department manager has a new proposal.'};
+  approval.managerPlan=proposal;
+  return {ok:true,proposal,plan};
+}
+function decideManagerProposal(state,planId,department,key,decision) {
+  if (!['accepted','kept'].includes(decision))
+    return {ok:false,error:'Choose to use the proposal or keep the current plan.'};
+  const plan=planId===null?null:(state?.releasePlans||[])
+    .find(item=>item.id===planId && active(item));
+  if (planId!==null && !plan) return {ok:false,error:'This update is no longer available.'};
+  if (plan && (state.ph!==3 || plan.status!=='draft') ||
+      !plan && (state.ph!==0 || !state.g))
+    return {ok:false,error:'Manager proposals are locked outside planning.'};
+  const approval=authorizationFor(state,plan);
+  if (!approval || approval.status==='legacy' || approval.status==='approved')
+    return {ok:false,error:'The production brief is not open for changes.'};
+  const entry=approval.managerPlan?.entries?.find(item=>
+    item.department===department && item.key===key);
+  if (!entry) return {ok:false,error:'This manager did not submit that proposal.'};
+  if (entry.decision!=='pending')
+    return {ok:false,error:'This proposal has already been reviewed; it cannot be applied again.'};
+  const before=approval.directives.targets[key];
+  if (decision==='accepted' && before!==entry.recommended) {
+    const directives={...approval.directives,targets:{...approval.directives.targets,
+      [key]:entry.recommended}};
+    const changed=saveExecutiveDirectives(state,directives,planId);
+    if (!changed.ok) return changed;
+  }
+  // The decision is tied to the original submitted value, not a freshly
+  // recalculated "current + 1". Replays are rejected before any mutation.
+  entry.decision=decision;
+  recordManagementDecision(state,{kind:'manager-feedback',planId:plan?.id||null,
+    summary:(decision==='accepted'?'Accepted ':'Declined ')+entry.managerName+
+      ' proposal for '+key,
+    details:{department,target:key,value:entry.recommended,
+      baseline:entry.baseline,decision:decision==='accepted'?'accept':'reject',
+      managerId:entry.managerId,strategy:approval.directives.strategy}});
+  return {ok:true,entry,changed:decision==='accepted' && before!==entry.recommended,
+    plan,approval};
 }
 function saveExecutiveDirectives(state, data, planId = null) {
   const plan = planId === null ? null :
@@ -279,5 +337,6 @@ export { STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   migrateExecutivePlanning, validExecutivePlanningState, validApproval,
   initialLiveApproval, authorizationFor, isExecutiveAuthorized,
   needsExecutiveApproval, investmentForLaunch, manualPlanningReport,
+  collectManagerProposals, decideManagerProposal,
   saveExecutiveDirectives, requestExecutiveRevision, markExecutiveScopeAmendment,
   approveExecutivePlan };
