@@ -245,9 +245,10 @@ function decideManagerProposal(state,planId,department,key,decision) {
   if (entry.decision!=='pending')
     return {ok:false,error:'This proposal has already been reviewed; it cannot be applied again.'};
   const before=approval.directives.targets[key];
-  if (decision==='accepted' && before!==entry.recommended) {
+  const chosen = decision==='accepted' ? entry.recommended : entry.baseline;
+  if (before!==chosen) {
     const directives={...approval.directives,targets:{...approval.directives.targets,
-      [key]:entry.recommended}};
+      [key]:chosen}};
     const changed=saveExecutiveDirectives(state,directives,planId);
     if (!changed.ok) return changed;
   }
@@ -260,7 +261,7 @@ function decideManagerProposal(state,planId,department,key,decision) {
     details:{department,target:key,value:entry.recommended,
       baseline:entry.baseline,decision:decision==='accepted'?'accept':'reject',
       managerId:entry.managerId,strategy:approval.directives.strategy}});
-  return {ok:true,entry,changed:decision==='accepted' && before!==entry.recommended,
+  return {ok:true,entry,changed:before!==chosen,
     plan,approval};
 }
 function saveExecutiveDirectives(state, data, planId = null) {
