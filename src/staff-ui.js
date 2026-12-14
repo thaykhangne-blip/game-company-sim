@@ -22,7 +22,7 @@ function notices(state) {
 }
 
 function unavailableScreen(state, kind) {
-  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to manage your studio</h3><p>Create a game to manage staff.</p>' +
+  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to manage staff</h3>' +
     notices(state || {}) + '<button type="button" class="bt" onclick="setup()">Create game</button></section>';
   if (!validStaffState(state)) return '<section class="c empty-state"><h3>' + kind + ' records need attention</h3><p class="bad" role="alert">The saved staff records are invalid. Load a valid backup in Settings to continue.</p></section>';
   return '';
@@ -197,7 +197,7 @@ function recruitment(state, summary) {
           '<button type="button" class="bt on" onclick="recruitStaff(' + candidate.id + ')" aria-label="Recruit ' + esc(candidate.name) + ' as ' + esc(role.name) + '"' +
           disabled(!problem) + '>Recruit for ' + money(candidate.fee) + '</button></article>';
       }).join('') + '</div></section>';
-    }).join('') : '<p class="mu">No candidates yet. Find new candidates to get started.</p>') + '</section>';
+    }).join('') : '<p class="mu">No candidates available.</p>') + '</section>';
 }
 
 function staffScreen() {
@@ -210,7 +210,7 @@ function staffScreen() {
   const departments=departmentRoster({...state,
     staff:{...(state.staff||{}),employees:summary.employees}});
   return '<header class="workspace-header"><div><h2>Staff &amp; Careers</h2>' +
-    '<p class="mu">Employees are grouped by department. Open a row to manage their career, training and history.</p></div>' +
+    '<p class="mu">Select an employee to manage training and career.</p></div>' +
     '<div class="workspace-actions">' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button>' +
@@ -254,14 +254,13 @@ function facilitiesScreen() {
       return '<article class="c workspace-panel"><div class="workspace-header"><h3>' + esc(facility.name) + '</h3><span class="research-status">Level ' +
         quote.level + ' / ' + facility.maxLevel + '</span></div><p class="mu">' + esc(facility.description) + '</p>' +
         '<div class="config-frame"><h4>Current facility</h4><p>' + facilityBenefit(facility.id, quote.level) + '</p><p>Weekly upkeep: <b>' + money(quote.upkeep) + '</b></p></div>' +
-        (maximum ? '<p class="ok">Maximum facility level reached.</p>' : '<div class="config-frame"><h4>Next upgrade: level ' + quote.nextLevel + '</h4><p>' +
+        (maximum ? '' : '<div class="config-frame"><h4>Next upgrade: level ' + quote.nextLevel + '</h4><p>' +
           facilityBenefit(facility.id, quote.nextLevel) + '</p><p>One-time cost: <b>' + money(quote.cost) + '</b></p><p>Weekly upkeep after upgrade: <b>' + money(quote.upkeepAfter) +
           '</b> (+' + money(quote.upkeepAfter - quote.upkeep) + ' / week)</p></div>') +
         (!quote.available && !maximum ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
         '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + facility.id + '\')" aria-label="Upgrade ' + esc(facility.name) + '"' +
         disabled(quote.available) + '>' + (maximum ? 'Maximum level' : 'Upgrade for ' + money(quote.cost)) + '</button></article>';
-    }).join('') + '</div><section class="c workspace-panel"><h3>Upgrade rules</h3><p>Upgrades take effect immediately and increase upkeep.</p>' +
-    '</section>';
+    }).join('') + '</div>';
 }
 
 function resultNotice(result, message) {

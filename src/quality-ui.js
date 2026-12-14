@@ -15,9 +15,9 @@ function qualityPriorityPreview(job, priorityId) {
   if (job?.qualityManaged !== true) return '';
   const policy = qualityPolicyForPriority(priorityId), bonus = staffEffects(runtime.S).qualityBonus;
   const risk = qualityRiskForPriority(priorityId, { qualityBonus: bonus / 100 });
-  return '<p class="mu"><b>Testing: ' + esc(policy.name) + '</b> · current defect risk <b>' + count(risk * 100, 0) +
-    '%</b> (base ' + count(policy.risk * 100, 0) + '%; QA lab reduction ' + count(bonus, 0) +
-    ' percentage points; 1% minimum). This priority includes the review pass. A failed test can add up to 6 repair work points, with no extra approval charge.</p>';
+  return '<p class="mu"><b>' + esc(policy.name) +
+    '</b> · Current defect risk: <b>' + count(risk * 100, 0) +
+    '%</b>. Failed tests may add repair work.</p>';
 }
 
 function stageQualityFeedback(job, index) {
@@ -29,14 +29,14 @@ function stageQualityFeedback(job, index) {
     const policy = qualityPolicyForPriority(stage.design?.priorityId);
     const risk = qualityRiskForPriority(stage.design?.priorityId, { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
     return '<div class="config-frame"><b>' + esc(policy.name) + '</b><p class="mu">' + esc(policy.description) +
-      ' Current defect risk: ' + count(risk * 100, 0) + '%. Testing starts when work is done. If issues are found, the team fixes them.</p></div>';
+      ' Current defect risk: ' + count(risk * 100, 0) + '%.</p></div>';
   }
   const policy = qualityPolicyForPriority(test.priorityId), repaired = test.status === 'passed' && test.defects > 0;
   return '<div class="config-frame"><div class="workspace-header"><b>' + esc(policy.name) + '</b><span class="' + (test.status === 'rework' ? 'bad' : 'ok') + '">' +
     (test.status === 'rework' ? 'Findings · repairs in progress' : repaired ? 'Repairs verified · passed' : 'Testing passed') + '</span></div>' +
     '<p class="mu">Saved test in week ' + week(test.testedDay) + ' · defect risk at test time: ' + count(test.risk * 100, 1) + '% · findings: ' + count(test.defects, 0) +
     ' · added repair work: ' + count(test.reworkWork, 2) + ' pts.</p>' +
-    (test.status === 'rework' ? '<p class="mu">The team must finish repairs before continuing.</p>' : '') +
+
     (test.history?.length ? '<p class="mu">' + test.history.length + ' earlier approval test' + (test.history.length === 1 ? '' : 's') +
       ' retained · total repair work across revisions: ' + count(test.totalReworkWork, 2) + ' pts.</p>' : '') + '</div>';
 }
@@ -45,7 +45,7 @@ function qualityOverview() {
   const state = runtime.S;
   if (!state?.g) return '';
   const summary = qualitySummary(state), bonus = staffEffects(state).qualityBonus;
-  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing ' + '' + '</h3></div></div>' +
+  return '<section class="c"><div class="workspace-header"><div><h3>Quality and testing</h3></div></div>' +
     '<div class="workspace-stats">' + metric('Managed pipelines', count(summary.managedJobs, 0)) + metric('Retained test reports', count(summary.tested, 0)) +
     metric('Passed tests', count(summary.passed, 0)) + metric('Findings discovered', count(summary.findings, 0)) + metric('Added repair workload', count(summary.rework, 2) + ' pts') + '</div>' +
     '<div class="workspace-grid">' + summary.policies.map(policy => '<article class="config-frame"><h4>' + esc(policy.name) + '</h4><p class="mu">' +
@@ -53,7 +53,7 @@ function qualityOverview() {
     '' +
     (summary.repairs.length ? '<h4>Repairs in progress</h4><div class="workspace-grid">' + summary.repairs.map(repair => '<article class="config-frame"><h4>' +
       esc(repair.name) + '</h4><p>' + esc(repair.stageName) + '</p><p class="bad">' + count(repair.defects, 0) + ' findings · ' + count(repair.remaining, 2) +
-      ' work points remain.</p><p class="mu">' + esc(ROLE[repair.role] || repair.role) + ' is also working on other projects.</p></article>').join('') + '</div>' :
+      ' work points remain.</p></article>').join('') + '</div>' :
       '<p class="mu">No repairs needed.</p>') +
     (summary.history.length ? '<details class="config-frame" data-detail-key="quality:history"><summary>Recent quality reports (' + summary.history.length + ')</summary><p class="mu">Recent ' +
       summary.limit + ' tests, newest first.</p><div class="release-list">' +

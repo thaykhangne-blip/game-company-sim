@@ -40,7 +40,8 @@ function modeCard(state,mode,editable,rotationId) {
     (metrics.satisfaction < 0 ? 'bad' : 'ok') + '">' +
     (metrics.satisfaction > 0 ? '+' : '') + metrics.satisfaction.toFixed(2) + '</strong></div></div>' +
     '<p class="mu"><b>Player feedback:</b> ' + esc(metrics.complaint) + '</p>' +
-    '<p class="mu"><b>Advisor suggestion:</b> ' + esc(metrics.recommendation) + '</p>' +
+    '<details class="endgame-balance-tip"><summary>Balance advice</summary><p class="mu">' +
+      esc(metrics.recommendation) + '</p></details>' +
     (editable && rotationId && state.endgame.rotations.find(row=>row.id===rotationId)?.modes.length>1 ?
       '<button class="bt" onclick="removeEndgameModeUI(\'' + mode.type + '\')">Remove this mode</button>' : '') +
     '</article>';
@@ -60,7 +61,7 @@ function endgameScreen(state=runtime.S) {
   const editable = !!rotation && plan?.status==='draft' && plan?.qa?.status==='idle';
   const prediction = previewEndgame(state,current);
   const overview = '<section class="c endgame-overview"><div class="workspace-header"><div>' +
-    '<h3>End-game Content</h3><p class="mu">Challenges and player feedback</p></div>' +
+    '<h3>End-game Content</h3></div>' +
     '<span class="research-status">' + (active ? 'Live since v' + esc(active.version) : 'No published rotation') + '</span></div>' +
     '<div class="endgame-feedback"><div><small>Active players (est.)</small><strong>' +
     prediction.participation.toLocaleString() + '</strong></div><div><small>Avg. clear rate</small><strong>' +
@@ -68,7 +69,7 @@ function endgameScreen(state=runtime.S) {
     (prediction.satisfactionDelta < 0 ? 'bad' : 'ok') + '">' +
     (prediction.satisfactionDelta > 0 ? '+' : '') + prediction.satisfactionDelta.toFixed(2) +
     '</strong></div></div>' +
-    '<p class="mu">' + esc(prediction.verdict) + '. Adjust difficulty and rewards to keep players engaged.</p></section>';
+    '<p class="mu">' + esc(prediction.verdict) + '.</p></section>';
   const message = state.ui?.endgameMessage ? '<p class="mu" role="status">' + esc(state.ui.endgameMessage) + '</p>' : '';
   const production = progress?.rotation ? '<div class="live-work-list endgame-work-list">' +
     '<div class="live-work-progress-card endgame-production-progress" data-live-work-key="endgame:' +
@@ -85,7 +86,7 @@ function endgameScreen(state=runtime.S) {
       '/' + Math.round(progress.job.need) + ' work points' : '') +
     '</small></div></div></div>' : '';
   const planning = '<section class="c endgame-planning"><div class="workspace-header"><div><h3>Version rotation</h3>' +
-    '<p class="mu">Current challenges stay live until replaced.</p>' +
+    '' +
     '</div><span class="research-status">' + (plan ? 'Update #' + plan.id : 'No active update') + '</span></div>' +
     (!plan ? '<p>Create an update to add new challenges.</p>' +
       '<button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>' :
@@ -95,7 +96,7 @@ function endgameScreen(state=runtime.S) {
         (editable ? '<button class="bt" onclick="skipEndgameRotationUI()">Skip this version</button>' :
           '<span class="mu">Locked for Release QA</span>') + '</div>' +
         production +
-        (editable ? '<p class="mu">Changes cost $6,000 and must finish before QA.</p>' : '') :
+        (editable ? '<p class="mu">Changes: $6,000 · finish before QA.</p>' : '') :
         '<p>No end-game changes planned for this version.</p>' +
         (plan.status==='draft' && plan.qa?.status==='idle' ?
           '<button class="bt on" onclick="beginEndgameRotationUI()">Commission rotation · $40,000</button>' : '')) +
@@ -106,8 +107,8 @@ function endgameScreen(state=runtime.S) {
       mode.icon + ' ' + esc(mode.name) + '</button>').join('') + '</div>' : '';
   const rotationUi = current ? '<section class="endgame-config">' +
     '<div class="workspace-header"><div><h3>' + esc(rotation ? 'Draft challenge lineup' : 'Live challenge lineup') +
-    '</h3><p class="mu">' + current.modes.length + ' challenges · customize difficulty and rewards</p></div></div>' +
-    '<section class="c"><div class="workspace-header"><div><h4>Reward track</h4><p class="mu">Rewards affect accessibility and prestige.</p></div>' +
+    '</h3><p class="mu">' + current.modes.length + ' challenges</p></div></div>' +
+    '<section class="c"><div class="workspace-header"><div><h4>Reward track</h4></div>' +
     '<select onchange="changeEndgameRewards(this.value)"' + (editable ? '' : ' disabled') +
     '>' + choice(REWARD_TIERS,current.rewardTier) + '</select></div></section>' +
     '<div class="endgame-mode-grid">' + current.modes.map(mode=>modeCard(state,mode,editable,rotation?.id)).join('') +
