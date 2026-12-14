@@ -6,6 +6,7 @@ import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus } from './release-scope.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
+import { managerForRing } from './manager-release-commission.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -296,7 +297,7 @@ function executiveReviewControls(state, plan = null) {
       issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
-      '<p class="ok">Plan approved. Your targets are now available in Release Planner, where you can review and edit them.</p>' +
+      '<p class="ok">Plan approved. Review remaining assignments below; monitor production or edit planning parameters in Release Planner.</p>' +
       (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (reviewable&&!plan?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
@@ -309,6 +310,94 @@ function executiveReviewControls(state, plan = null) {
       '</div>') +
     '</section>';
 }
+// Outstanding scope lives with the CEO decision, not as a second summary
+// on the Release Planner. Recalculate from actual packaged work on each render
+// so finished manual assignments disappear without relying on stale snapshots.
+function remainingAssignmentView(state,plan) {
+  if (!plan || authorizationFor(state,plan)?.status!=='approved') return '';
+  const content=new Set(plan.contentKeys||[]);
+  const counts={features:0,patches:0,characters:0,weapons:0,events:0,improvements:0};
+  for(const key of content) {
+    if(key.startsWith('improvement:')){counts.improvements++;continue;}
+    if(key.startsWith('u:')) {
+      const update=(state.updates||[]).find(row=>'u:'+row.id===key);
+      const type=update?.type;
+      if(type==='feature')counts.features++;
+      if(type==='patch')counts.patches++;
+      if(type==='event')counts.events++;
+      if(type==='improvement')counts.improvements++;
+    } else if(key.startsWith('r:')) {
+      const item=(state.items||[]).find(row=>'r:'+row.id===key);
+      if(item?.t?.endsWith('c'))counts.characters++;
+      if(item?.t?.endsWith('w'))counts.weapons++;
+    }
+  }
+  const routes={features:'features',patches:'features',characters:'roster',
+    weapons:'roster',events:'events',improvements:'improvements'};
+  const label=key=>TARGETS[key]?.label||key;
+  const rows=[];
+  const targets=plan.executive.directives.targets;
+  for(const [key,target] of Object.entries(targets||{})) {
+    if(plan.updateKind==='hotfix'&&key!=='patches')continue;
+    if(!Number.isInteger(target)||target<=counts[key])continue;
+    const ring=key==='patches'?'bugfix':routes[key];
+    const manager=managerForRing(state,ring);
+    rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
+      note:manager?'Waiting for '+(target-counts[key])+' assignment'+
+        (target-counts[key]===1?'':'s')+'. Check research, capacity or budget.' :
+        'No available manager. CEO can commission this scope manually.',
+      owner:manager?.name||'CEO-managed',action:"selectLiveTab('"+routes[key]+"')",
+      actionLabel:'Open '+(key==='patches'?'Features':label(key))});
+  }
+  const optional={
+    cosmetics:{title:'Cosmetics',route:'cosmetics',done:()=>
+      [...content].some(key=>(state.updates||[]).some(item=>
+        'u:'+item.id===key&&item.type==='cosmetic'))},
+    'end-game':{title:'End-game',route:'endgame',done:()=>
+      !!plan.endgameRotationId},
+    promotion:{title:'Promotion',route:'promotions',done:()=>
+      (state.livePromotions||[]).some(item=>item.planId===plan.id)||
+      (state.economyPacks?.packs||[]).some(item=>
+        item.source==='live'&&item.createdPlanId===plan.id&&item.enabled!==false)},
+    marketing:{title:'Marketing',route:'marketing',done:()=>
+      (state.marketingActivities?.history||[]).some(item=>item.planId===plan.id)},
+    livestream:{title:'Livestream',route:'watch',done:()=>
+      (state.watchChannel?.videos||[]).some(item=>
+        item.planId===plan.id&&item.type==='livestream')}
+  };
+  for(const raw of plan.delegatedScope?.gaps||[]) {
+    const pos=raw.indexOf(':');
+    if(pos<1)continue;
+    const slug=raw.slice(0,pos).trim().toLowerCase();
+    if(Object.hasOwn(TARGETS,slug))continue; // live target counts already handled
+    const option=optional[slug];
+    if(!option||option.done())continue;
+    const manager=managerForRing(state,option.route==='watch'?'livestream':option.route);
+    rows.push({key:slug,title:option.title,progress:'Not assigned',
+      note:raw.slice(pos+1).trim(),owner:manager?.name||'CEO-managed',
+      action:option.route==='watch'?"selectSocialTab('watch')":
+        "selectLiveTab('"+option.route+"')",
+      actionLabel:'Open '+(option.route==='watch'?'Watch':option.title)});
+  }
+  return '<section class="c workspace-panel ceo-remaining-assignments" '+
+    'data-ceo-remaining-assignments="'+plan.id+'">'+
+    '<div class="workspace-header"><div><h3>Remaining assignments</h3>'+
+    '<p class="mu">Outstanding approved scope. Manage individual projects in their production tabs.</p>'+
+    '</div><span class="research-status">'+
+    (rows.length?rows.length+' area'+(rows.length===1?'':'s')+' pending':'No assignment gaps')+
+    '</span></div>'+
+    (rows.length?'<div class="ceo-assignment-list">'+rows.map(row=>
+      '<div class="ceo-assignment-row" data-assignment-key="'+esc(row.key)+'">'+
+      '<div class="ceo-assignment-info"><strong>'+esc(row.title)+'</strong>'+
+      '<span class="mu">'+esc(row.progress)+' · '+esc(row.owner)+'</span>'+
+      '<p class="mu">'+esc(row.note)+'</p></div>'+
+      '<button type="button" class="bt" onclick="'+row.action+'">'+
+      esc(row.actionLabel)+'</button></div>').join('')+'</div>':
+      '<p class="mu ceo-assignment-clear">All approved content targets are commissioned. '+
+      'Production, QA and release setup continue in Release Planner.</p>')+
+    '</section>';
+}
+
 function executiveWorkspace(state) {
   const plan=currentPlan(state),auth=authorizationFor(state,plan);
   const feedback=(state?.ui?.executiveError?
@@ -332,7 +421,8 @@ function executiveWorkspace(state) {
       'Set your plan and authorize production.') +
     '</p></div></header>' +
     feedback + (proposalFirst?managerFirstPlan(state,plan,report):
-      directivesForm(state,plan)) + executiveReviewControls(state,plan);
+      directivesForm(state,plan)) + executiveReviewControls(state,plan) +
+      remainingAssignmentView(state,plan);
 }
 function status(result, success) {
   runtime.S.ui ||= {};
