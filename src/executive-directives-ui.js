@@ -124,7 +124,6 @@ function managerFirstPlan(state,plan,report) {
   return '<section class="c workspace-panel ceo-manager-first" data-manager-first="'+
     (plan?'live':'launch')+'"><div class="workspace-header"><div>'+
     '<h3>Department proposal</h3>'+
-    
     '</div><span class="research-status">'+(approved?'Approved':'Awaiting CEO approval')+
     '</span></div>'+
     '<p class="ceo-manager-proposers mu">Prepared by '+esc(managerNames.join(', ')||'department management')+'</p>'+
@@ -139,7 +138,6 @@ function managerFirstPlan(state,plan,report) {
       esc(directives.notes)+'</p>':'')+
     (!locked&&!approved?'<details class="ceo-brief-expand ceo-manager-revision" '+
       'data-detail-key="executive:revision"><summary>Request edits</summary>'+
-      
       editForm+'</details>':'')+
     '</section>';
 }
@@ -162,16 +160,18 @@ function executiveReportView(report, { compact = false } = {}) {
       managerCount+' manager-led department'+(managerCount===1?'':'s') :
       'CEO-managed') + '</span></div>' +
     '<div class="ceo-brief-summary-grid">' +
-    detail('Project',projectName) +
-    detail('Target',target,'target') +
-    detail('Budget',money(report.financial.budget),'budget') +
-    detail(estimateLabel,estimate,'forecast') + '</div>' +
-    '<div class="ceo-brief-summary-line ceo-brief-priorities"><b>Direction</b><span>' +
-    '<strong>' + esc(STRATEGIES[report.directives.strategy]) + '</strong> · ' +
-    '<strong>' + esc(QUALITY_POLICIES[report.directives.quality]) + '</strong> · ' +
-    esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
-    '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
-    (scopes || '<span class="mu">No targets yet</span>') + '</div></div>' +
+    (managerCount ?
+      detail('Target',target,'target') + detail(estimateLabel,estimate,'forecast') :
+      detail('Project',projectName) + detail('Target',target,'target') +
+      detail('Budget',money(report.financial.budget),'budget') +
+      detail(estimateLabel,estimate,'forecast')) + '</div>' +
+    (managerCount ? '' :
+      '<div class="ceo-brief-summary-line ceo-brief-priorities"><b>Direction</b><span>' +
+      '<strong>' + esc(STRATEGIES[report.directives.strategy]) + '</strong> · ' +
+      '<strong>' + esc(QUALITY_POLICIES[report.directives.quality]) + '</strong> · ' +
+      esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
+      '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
+      (scopes || '<span class="mu">No targets yet</span>') + '</div></div>') +
     (report.financial.withinBudget===false ?
       '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
     (compact?'':
@@ -185,13 +185,6 @@ function executiveReportView(report, { compact = false } = {}) {
       money(report.workforce.weeklyPayroll) + '</span></div>' +
       '<div class="ceo-brief-summary-line"><b>Available cash</b><span>' +
       money(report.financial.cash) + '</span></div>' +
-      (report.directives.notes?'<p><b>Department instructions:</b> ' +
-        esc(report.directives.notes) + '</p>':'') +
-      ((report.sections.development||[]).length?
-        '<p class="mu">' + report.sections.development.length +
-        ' production decisions included in the current plan.</p>':'') +
-      (report.sections.bugFixIds.length?'<p class="mu">' +
-        report.sections.bugFixIds.length+' bug fixes in package.</p>':'') +
       '</details>') +
     '</section>';
 }
@@ -210,9 +203,7 @@ function directivesForm(state, plan = null) {
   return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
     '"><div class="workspace-header"><div><h3>' +
     'Direction &amp; budget' + '</h3>' +
-    '<p class="mu">' +
-    '' +
-    '</p></div>' +
+    '</div>' +
     '<span class="research-status">' +
       (locked?'Locked':authorization.status==='approved'?'Approved':
         authorization.status==='revision'?'Needs reapproval':'Editable') +
@@ -236,7 +227,7 @@ function directivesForm(state, plan = null) {
       esc(directives.notes) + '</textarea></label></details>' +
       '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
       planCall('saveCEODirectives',plan) + '">Save direction</button>' +
-      '<small class="mu"></small></div>' +
+      '</div>' +
       '') +
     '</section>';
 }
@@ -283,10 +274,7 @@ function executiveReviewControls(state, plan = null) {
   return '<section class="c workspace-panel ceo-brief-approval" data-ceo-approval="' +
     (plan?plan.id:'launch') + '" data-approval-state="' + approvalState + '">' +
     '<div class="workspace-header"><div><h3>Review &amp; approve</h3>' +
-    '<p class="mu">' + (approved?'Authorized for production':
-      issues.length?'Resolve the items below to authorize production.':
-      'Review the targets, budget and recommendations before authorizing production.') +
-    '</p></div>' +
+    '</div>' +
     '<span class="ceo-review-status is-' + approvalState +
     '" role="status"><span aria-hidden="true">' +
     (approved?'✓':'!') + '</span> ' + reviewStatus + '</span></div>' +
@@ -297,7 +285,7 @@ function executiveReviewControls(state, plan = null) {
       issues.map(issue=>'<li>'+esc(issue)+'</li>').join('') +
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
-      '<p class="ok"></p>' +
+
       (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (reviewable&&!plan?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
@@ -382,7 +370,6 @@ function remainingAssignmentView(state,plan) {
   return '<section class="c workspace-panel ceo-remaining-assignments" '+
     'data-ceo-remaining-assignments="'+plan.id+'">'+
     '<div class="workspace-header"><div><h3>Remaining assignments</h3>'+
-    '<p class="mu"></p>'+
     '</div><span class="research-status">'+
     (rows.length?rows.length+' area'+(rows.length===1?'':'s')+' pending':'No assignment gaps')+
     '</span></div>'+
@@ -416,10 +403,7 @@ function executiveWorkspace(state) {
   const managed=report.management?.sections?.some(section=>section.owner==='manager');
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
-    '<p class="mu">' + (proposalFirst ?
-      '' :
-      '') +
-    '</p></div></header>' +
+    '</div></header>' +
     feedback + (proposalFirst?managerFirstPlan(state,plan,report):
       directivesForm(state,plan)) + executiveReviewControls(state,plan) +
       remainingAssignmentView(state,plan);
