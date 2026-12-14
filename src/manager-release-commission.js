@@ -11,6 +11,8 @@ import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
 import { createRosterJob } from './roster-production.js';
 import { generateRosterField } from './roster-random.js';
+import { balancedRosterProfile } from './roster-profile-balance.js';
+import { frameworkIcon } from './roster-framework-icons.js';
 import { saveReleasePlan } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { beginEndgameRotation, endgameForPlan } from './live-endgame.js';
@@ -166,27 +168,86 @@ function migrateManagerRosterNames(state) {
   if(!Array.isArray(state?.releasePlans))return 0;
   return state.releasePlans.reduce((total,plan)=>total+renameLegacyManagerRoster(state,plan),0);
 }
+// Upgrade old manager commissions whose profiles were the framework's first
+// role/element/type, without altering a player-edited stage or released item.
+function migrateManagerRosterProfiles(state) {
+  const plans=new Map((state?.releasePlans||[]).map(plan=>[plan.id,plan]));
+  let changed=0;
+  for(const item of state?.items||[]){
+    if(!['5c','5w'].includes(item?.t)||!Number.isSafeInteger(item.commissionPlanId)||
+      item.managerProfileVersion===2||item.done||item.releasePending)continue;
+    const plan=plans.get(item.commissionPlanId);
+    const job=state.jobs?.['r:'+item.id];
+    if(plan?.status!=='draft'||!job?.releaseManaged||job.itemId!==item.id||
+      !Array.isArray(job.stages)||!job.stages.length||
+      !job.stages.every(stage=>stage.approved===true &&
+        stage.choice==='Delegated manager production' &&
+        !stage.design && !stage.revisions?.length)||
+      (state.bans||[]).some(banner=>banner.item===item.id||
+        banner.pool?.includes(item.id))||
+      (state.ui?.bannerDrafts||[]).some(draft=>draft.item===item.id||
+        draft.pool?.includes(item.id)))continue;
+    const weapon=item.t.endsWith('w'),framework=state.framework;
+    // Any departure from the hard-coded legacy defaults might be intentional.
+    if(item.role!==framework?.[weapon?'functions':'roles']?.[0]||
+       item.type!==framework?.types?.[0]||
+       (!weapon && item.element!==framework?.elements?.[0]))continue;
+    const profile=balancedRosterProfile(state,item.t,
+      managerRosterRandom(state,plan,item.t,item.id),
+      {planId:plan.id,excludeId:item.id});
+    if(!profile)continue;
+    const modified=item.role!==profile.role||item.type!==profile.type||
+      (!weapon && item.element!==profile.element);
+    if(modified){
+      const generatedLore=typeof item.lore==='string' &&
+        (weapon ?
+          (item.lore.startsWith(item.n+' is a ')||
+           item.lore.startsWith(item.n+' was crafted for ')) :
+          (item.lore.startsWith(item.n+' channels ')||
+           item.lore.startsWith(item.n+' fights with ')||
+           item.lore.startsWith(item.n+' serves as ')));
+      item.role=profile.role;
+      item.type=profile.type;
+      if(!weapon)item.element=profile.element;
+      item.e=frameworkIcon(framework,weapon?'types':'elements',
+        weapon?profile.type:profile.element);
+      if(generatedLore){
+        const lore=generateRosterField(state,item.t,'lore',{
+          name:item.n,style:item.style,role:profile.role,element:profile.element,
+          weaponType:profile.type
+        },managerRosterRandom(state,plan,item.t,item.id));
+        if(lore)item.lore=lore.slice(0,300);
+      }
+      changed++;
+    }
+    item.managerProfileVersion=2;
+  }
+  return changed;
+}
+
 function rosterJob(state,plan,kind,remainingBudget) {
   if (!canDevelopLive(state,kind)) return null;
   const framework=state.framework;
   const weapon=kind==='weapon';
-  const choices={
-    role:weapon?framework?.functions?.[0]:framework?.roles?.[0],
-    type:framework?.types?.[0],element:framework?.elements?.[0]
-  };
-  if (!choices.role || !choices.type || (!weapon&&!choices.element)) return null;
   const t=weapon?'5w':'5c',raw=RO[t];
   const quote=researchProductionQuote(state,kind,developmentCost(state,raw[2]),raw[3]);
   if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
   const id=Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
+  const choices=balancedRosterProfile(state,t,
+    managerRosterRandom(state,plan,t,id),{planId:plan.id});
+  if(!choices)return null;
   const identity=managerRosterIdentity(state,plan,t,id,choices);
   if(!identity)return null;
   state.iid=id;
-  const item={id,t,r:raw[1],e:weapon?'⚔️':'✨',n:identity.name,pw:0,done:0,
+  const item={id,t,r:raw[1],
+    e:frameworkIcon(framework,weapon?'types':'elements',
+      weapon?choices.type:choices.element),
+    n:identity.name,pw:0,done:0,
     element:weapon?undefined:choices.element,role:choices.role,type:choices.type,
     style:identity.style,lore:identity.lore.slice(0,300),
     cost:quote.cost,need:quote.need,appeal:0,features:[],complexity:0,
     researchSnapshot:clone(quote),productionCost:quote.cost,commissionPlanId:plan.id,
+    managerProfileVersion:2,
     ...(weapon?{weaponTier:'limited'}:{characterOrigin:'original',bannerTier:'limited'})};
   const job=createRosterJob(item);
   job.qualityManaged=true;job.releaseManaged=true;job.researchSnapshot=clone(quote);
@@ -475,4 +536,5 @@ function commissionApprovedScope(state,plan){
   return result;
 }
 export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope,
-  featureCommissionBlocker, reconcileApprovedManagerScope, migrateManagerRosterNames };
+  featureCommissionBlocker, reconcileApprovedManagerScope, migrateManagerRosterNames,
+  migrateManagerRosterProfiles };
