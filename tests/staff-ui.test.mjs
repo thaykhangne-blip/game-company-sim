@@ -181,7 +181,7 @@ test('weekly candidates stay stable during rendering; recruitment charges one fe
 });
 
 test('recruitment controls explain cash, role and headcount limits and rejected actions preserve the roster', t => {
-  const { state } = fixture(t, { counts: { des: 5, art: 1, eng: 1, cm: 1 } });
+  const { state } = fixture(t, { counts: { des: 8, art: 1, eng: 1, cm: 1 } });
   refreshRecruitment();
   const designer = state.staff.candidates.find(entry => entry.role === 'des');
   let html = recruitmentScreen();
@@ -197,7 +197,7 @@ test('recruitment controls explain cash, role and headcount limits and rejected 
   assert.equal(recruitStaff(artist.id), false);
   assert.deepEqual(economicState(state), before);
   delete state.staff;
-  state.st = { des: 5, art: 5, eng: 5, cm: 5 };
+  state.st = { des: 8, art: 8, eng: 8, cm: 8 };
   state.cash = 100000;
   migrateStaffState(state);
   refreshRecruitment();
