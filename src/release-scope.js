@@ -9,6 +9,19 @@ const REQUIREMENTS = Object.freeze([
   {key:'smallEvents',label:'Smaller events',minimum:6,tab:'events'},
   {key:'promotions',label:'Promotion item or discount',minimum:1,tab:'promotions'}
 ]);
+// Every newly planned non-hotfix update has one headline event. Legacy
+// feature drafts without the marker keep their original QA eligibility.
+const requiresFlagshipEvent=plan=>plan?.updateKind==='major'&&
+  (plan.flagshipRequired===true||plan.versionBump==='major');
+function flagshipPackageStatus(state,plan,keys=plan?.contentKeys||[]) {
+  const selected=new Set(keys);
+  const events=(state?.updates||[]).filter(update=>
+    update?.type==='event'&&update.eventCategory==='flagship'&&
+    selected.has('u:'+update.id));
+  return {required:requiresFlagshipEvent(plan),count:events.length,
+    ready:!requiresFlagshipEvent(plan)||events.length===1,
+    names:events.map(row=>row.name)};
+}
 const validId=id=>Number.isSafeInteger(id)&&id>0;
 const isMajorSeries=plan=>plan?.updateKind==='major'&&plan?.versionBump==='major';
 const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -126,5 +139,6 @@ function majorScopeDecision(state,plan,readiness) {
   return working ? null : readiness.majorScope.missing;
 }
 
-export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,majorScopeStatus,majorPackageDecision,majorScopeDecision,
+export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,requiresFlagshipEvent,flagshipPackageStatus,
+  majorScopeStatus,majorPackageDecision,majorScopeDecision,
   checkpointRequired,checkpointReady,checkpointTargetValid,checkpointPlanValid,checkpointPlanningStatus};
