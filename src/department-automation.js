@@ -6,7 +6,9 @@ import { recordManagementDecision } from './management-legacy.js';
 import { currentProfile, setDepartmentWorkMode, scheduleEmployeeLeave,
   resolveEmployeeCase } from './employee-wellbeing.js';
 import { coachEmployeeCareer } from './employee-wellbeing.js';
-import { recruitEmployee, trainEmployee } from './studio-staff.js';
+import { recruitEmployee, trainEmployee, liveUpdateRoleCapacity } from './studio-staff.js';
+import { TEAM_ROLES, PRODUCTION_ROLES, roleBacklog, hireIntern,
+  setTeamRotation, setOutsourcing, validWorkforce } from './workforce-teams.js';
 import { startReleaseQA, hasPackagedScope, releaseReadiness } from './release-planning.js';
 import { startMarketingActivity, marketingHype, marketingActivitiesStatus } from './marketing-activities.js';
 
@@ -16,7 +18,8 @@ const DEPARTMENT_PERMISSIONS = Object.freeze({
   qa: ['work-recovery', 'commission-content', 'start-qa'],
   operations: ['work-recovery', 'commission-content'],
   marketing: ['work-recovery', 'campaign'],
-  hr: ['work-recovery', 'burnout-case', 'resolve-cases', 'leave', 'coaching', 'training', 'hiring'],
+  hr: ['work-recovery', 'burnout-case', 'resolve-cases', 'leave', 'coaching',
+    'training', 'hiring', 'team-rotation', 'internship', 'outsourcing'],
   finance: ['work-recovery']
 });
 const HR_CASE_ACTIONS = Object.freeze({
@@ -141,9 +144,10 @@ function setDepartmentAutomationPolicy(state,id,settings) {
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
     details:{department:id,mode:next.mode,permissions:next.permissions}});
-  const handled=id==='hr'&&next.permissions.includes('resolve-cases') ?
+  const handled=id==='hr'&&next.permissions.some(p=>p==='resolve-cases'||p==='burnout-case') ?
     processHRCaseBacklog(state) : 0;
-  return {ok:true,changed:true,handled};
+  const workforceActions=id==='hr'&&next.mode!=='manual' ? processHRWorkforce(state) : 0;
+  return {ok:true,changed:true,handled,workforceActions};
 }
 function actionArgsValid(action,p) {
   if (!object(p) || Object.keys(p).length>4 ||
@@ -162,6 +166,12 @@ function actionArgsValid(action,p) {
   if (['coaching','training'].includes(action)) return positive(p.employeeId) &&
     Object.keys(p).length===1;
   if (action==='hiring') return positive(p.candidateId) && Object.keys(p).length===1;
+  if (action==='team-rotation') return ['automatic','all-hands'].includes(p.rotation) &&
+    Object.keys(p).length===1;
+  if (action==='internship') return TEAM_ROLES.includes(p.role) &&
+    Object.keys(p).length===1;
+  if (action==='outsourcing') return ['auto','off'].includes(p.outsourcing) &&
+    Object.keys(p).length===1;
   if (action==='start-qa') return positive(p.planId) && Object.keys(p).length===1;
   if (action==='campaign') return typeof p.activityId==='string' &&
     /^[a-z-]{3,40}$/.test(p.activityId) && Object.keys(p).length===1;
@@ -201,6 +211,15 @@ function applyCanonical(state,dept,action,payload) {
     case 'coaching': return coachEmployeeCareer(state,payload.employeeId);
     case 'training': return trainEmployee(state,payload.employeeId);
     case 'hiring': return recruitEmployee(state,payload.candidateId);
+    case 'team-rotation':
+      if (state.workforce?.rotation===payload.rotation)
+        return fail('This team rotation is already active.');
+      return setTeamRotation(state,payload.rotation);
+    case 'internship': return hireIntern(state,payload.role);
+    case 'outsourcing':
+      if (state.workforce?.outsourcing===payload.outsourcing)
+        return fail('This outsourcing policy is already active.');
+      return setOutsourcing(state,payload.outsourcing);
     case 'start-qa': {
       const plan=(state.releasePlans||[]).find(p=>p.id===payload.planId);
       if (state.ph!==3 || !plan || plan.status!=='draft' ||
@@ -389,6 +408,67 @@ function processHRCaseBacklog(state) {
   }
   return count;
 }
+// HR team delegation only proposes measured changes to the existing workforce.
+// The manager cannot create release scope or hire an endless pool of interns.
+function hrWorkforceCandidates(state) {
+  const policy=policyFor(state,'hr');
+  if (!policy || policy.mode==='manual' || !validWorkforce(state))return [];
+  const actions=policy.permissions;
+  const w=state.workforce;
+  if (!w)return [];
+  const currentWeek=weekOf(state);
+  const activePlan=state.ph===3 ? (state.releasePlans||[])
+    .find(p=>['draft','qa','ready'].includes(p.status)) : null;
+  const weeksLeft=activePlan?.targetWeek ?
+    Math.max(1,activePlan.targetWeek-currentWeek) : 4;
+  const horizon=Math.max(1,Math.min(4,weeksLeft));
+  const candidates=[];
+  if (actions.includes('team-rotation') && w.rotation==='all-hands') {
+    const staff=state.staff?.employees||[];
+    const tired=PRODUCTION_ROLES.some(role=>{
+      const people=staff.filter(e=>e.role===role);
+      return people.length>=2 && people.some(e=>
+        currentProfile(state,e).fatigue>=55);
+    });
+    if(tired)candidates.push({action:'team-rotation',
+      payload:{rotation:'automatic'}});
+  }
+  const overloaded=PRODUCTION_ROLES.map(role=>{
+    const permanent=(state.staff?.employees||[]).filter(e=>e.role===role);
+    const backlog=roleBacklog(state,role);
+    const capacity=liveUpdateRoleCapacity(state,role);
+    return {role,backlog,capacity,
+      pressure:capacity>0 ? backlog/(horizon*capacity) : 0,
+      permanent:permanent.length};
+  }).filter(row=>row.permanent>0 && row.pressure>1.2)
+    .sort((a,b)=>b.pressure-a.pressure||a.role.localeCompare(b.role));
+  if(activePlan && actions.includes('internship') && state.cash>=50000 &&
+      (w.interns||[]).length<Math.min(4,4+2*(state.staff?.facilities?.office||0))) {
+    const queued=new Set((state.departmentAutomation?.requests||[])
+      .filter(req=>req.department==='hr'&&req.action==='internship'&&
+        ['pending','suggested'].includes(req.status))
+      .map(req=>req.payload.role));
+    const target=overloaded.find(row=>!queued.has(row.role) &&
+      !(w.interns||[]).some(i=>i.role===row.role));
+    if(target)candidates.push({action:'internship',payload:{role:target.role}});
+  }
+  // Turning on bounded coverage is a policy decision. Once approved,
+  // the workforce engine continues enforcing its liquidity and workload checks.
+  if(activePlan && actions.includes('outsourcing') &&
+      w.outsourcing==='off' && overloaded.some(row=>row.pressure>1.5) &&
+      state.cash>=50000)
+    candidates.push({action:'outsourcing',payload:{outsourcing:'auto'}});
+  return candidates;
+}
+function processHRWorkforce(state) {
+  if(!managementCoverage(state,'hr').available)return 0;
+  let count=0;
+  for(const candidate of hrWorkforceCandidates(state)){
+    const result=submitManagerAction(state,'hr',candidate.action,candidate.payload);
+    if(result.ok&&!result.duplicate)count++;
+  }
+  return count;
+}
 function routineCandidate(state,dept) {
   const actions=policyFor(state,dept.id)?.permissions||[];
   if (dept.id==='hr') {
@@ -447,7 +527,10 @@ function advanceDepartmentAutomationWeek(state) {
   for (const dept of DEPARTMENTS) {
     if (policyFor(state,dept.id).mode==='manual' ||
         !managementCoverage(state,dept.id).available) continue;
-    if(dept.id==='hr') count+=processHRCaseBacklog(state);
+    if(dept.id==='hr') {
+      count+=processHRCaseBacklog(state);
+      count+=processHRWorkforce(state);
+    }
     const picked=routineCandidate(state,dept);
     if (!picked) continue;
     const result=submitManagerAction(state,dept.id,picked.action,picked.payload);
@@ -459,4 +542,4 @@ export { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, initialDepartmentAutomation,
   migrateDepartmentAutomation, validDepartmentAutomationState, policyFor,
   setDepartmentAutomationPolicy, actionQuote, submitManagerAction,
   pendingManagerRequests, reviewManagerRequest, advanceDepartmentAutomationWeek,
-  processHRCaseBacklog };
+  processHRCaseBacklog, processHRWorkforce };
