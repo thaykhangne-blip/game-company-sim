@@ -17,6 +17,9 @@ const actionLabels = Object.freeze({
   coaching: ['Coach employees', 'Provide mentoring when its cooldown allows.'],
   training: ['Train employees', 'Start an eligible specialist training course.'],
   hiring: ['Hire employees', 'Recruit a candidate through the normal hiring process.'],
+  'team-rotation': ['Rotate functional teams', 'Switch overloaded teams from all-hands work to the alternating recovery schedule.'],
+  internship: ['Recruit interns', 'Hire paid interns in overloaded functions when a permanent mentor and sufficient funds are available.'],
+  outsourcing: ['Manage outsourcing', 'Enable budget-limited outsourcing when approved update work exceeds available team capacity.'],
   'start-qa': ['Start release QA', 'Start testing only after the CEO approves a completed package.'],
   campaign: ['Run marketing', 'Start an available campaign for an approved game or update.']
 });
@@ -112,9 +115,12 @@ function saveDepartmentPolicy(id) {
       !!read('auto-permission-' + id + '-' + action)?.checked)};
   const result=setDepartmentAutomationPolicy(runtime.S,id,settings);
   const handled=result?.handled||0;
-  const note=handled ? 'Manager permissions saved · ' + handled +
-    (settings.mode==='autonomous' ? ' HR case(s) resolved.' :
-      ' HR case(s) submitted for CEO review.') : 'Manager permissions saved.';
+  const note='Manager permissions saved.' +
+    (handled ? ' ' + handled + ' HR case(s) ' +
+      (settings.mode==='autonomous' ? 'resolved.' : 'submitted for review.') : '') +
+    (result?.workforceActions ? ' ' + result.workforceActions +
+      ' team action(s) ' + (settings.mode==='autonomous' ? 'completed.' :
+        'submitted for review.') : '');
   return answer(result,result.ok?note:'');
 }
 function reviewDepartmentAction(id,decision) {
