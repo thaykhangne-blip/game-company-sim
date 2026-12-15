@@ -1643,12 +1643,9 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 @media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ceo-manager-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Editing remains available on demand, without a duplicate approval panel. */
-.release-blueprint-edit{margin-top:12px}
-.release-blueprint-editor .config-field{display:grid;gap:7px;min-width:0}
-.release-blueprint-editor .config-field input,.release-blueprint-editor .config-field select,
-.release-blueprint-editor textarea{width:100%;max-width:100%;min-width:0}
-.release-blueprint-notes{margin-top:13px}
+/* Release Planner links back to CEO Brief for all production parameters. */
+.release-planning-brief-actions{display:flex;justify-content:flex-start;margin:12px 0}
+.release-planning-brief-link{font-weight:650}
 
 /* CEO Brief owns the remaining assignments, based on the live package. */
 .ceo-remaining-assignments>.workspace-header{align-items:center;gap:12px}
