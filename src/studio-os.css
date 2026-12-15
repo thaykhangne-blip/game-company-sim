@@ -51,7 +51,7 @@ body{
 }
 ::selection{background:color-mix(in srgb,var(--brand) 45%,#293c65);color:#fff}
 #wrap{gap:0;padding:0;min-height:0}
-#main{padding:20px clamp(13px,2.1vw,34px) 56px;min-width:0;scroll-padding-top:72px}
+#main{--workspace-inline-pad:clamp(13px,2.1vw,34px);padding:20px var(--workspace-inline-pad) 56px;min-width:0;scroll-padding-top:72px}
 #main> :last-child{margin-bottom:0}
 #main :where(p,li,small){line-height:1.5}
 #main :where(h1,h2,h3,h4){color:var(--tx);text-wrap:pretty}
@@ -247,6 +247,34 @@ body{
   background:#1c2740;
   box-shadow:0 7px 18px #0207122a;
 }
+/* Once the submenu reaches the scrollport top, blur the entire strip,
+ * including both workspace gutters. The pseudo-element ends at the bottom
+ * of the navigation itself; dropdown menus remain above it and interactive.
+ * The direct-child selector leaves unrelated nested navigation untouched. */
+#main > nav.subnav{
+  isolation:isolate;
+}
+#main > nav.subnav::before{
+  content:"";
+  position:absolute;
+  inset-block:0;
+  inset-inline:calc(-1 * var(--workspace-inline-pad,20px));
+  z-index:-1;
+  pointer-events:none;
+  opacity:0;
+  border-bottom:1px solid rgba(190,207,238,.17);
+  background:linear-gradient(180deg,rgba(17,26,44,.81),rgba(17,26,44,.72));
+  -webkit-backdrop-filter:blur(18px) saturate(1.16);
+  backdrop-filter:blur(18px) saturate(1.16);
+  box-shadow:0 9px 22px rgba(2,8,20,.22);
+  transition:opacity var(--motion-standard) var(--motion-ease);
+}
+#main > nav.subnav.is-stuck{
+  background:rgba(27,39,63,.24);
+  border-color:rgba(190,207,238,.20);
+  box-shadow:none;
+}
+#main > nav.subnav.is-stuck::before{opacity:1}
 #main .subnav .bt,#main .subnav-button{
   min-height:39px;
   margin:0;
@@ -578,7 +606,7 @@ body{
   #top{gap:6px}
   #top .st{min-width:80px;padding:5px 9px}
   #top .st b{font-size:15px}
-  #main{padding:17px 17px 44px}
+  #main{--workspace-inline-pad:17px;padding:17px var(--workspace-inline-pad) 44px}
 }
 @media(max-width:750px){
   #top{padding:9px 12px}
@@ -587,7 +615,7 @@ body{
   #top .st b{font-size:14px}
   #nav{padding:9px 12px;gap:6px}
   #nav :is(.bt,.rnd-nav-toggle){min-height:37px;padding:8px 10px;font-size:12px}
-  #main{padding:13px 12px 40px}
+  #main{--workspace-inline-pad:12px;padding:13px var(--workspace-inline-pad) 40px}
   #main :is(.c,.workspace-panel,.workspace-notice){border-radius:14px}
   #main .subnav{gap:4px;padding:5px;border-radius:12px}
   #main .subnav .bt{padding:8px 10px;min-height:36px}
