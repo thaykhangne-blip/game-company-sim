@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.18.0**  
-**Next planned initiative:** v0.19 cross-department coordination, balancing and reliability. v0.18 introduces policy-bound routine delegation while managers and CEO retain a shared execution workflow. Expanded HR workplace disputes and post-release executive reviews remain follow-ups.  
-**Latest update:** Added per-department Manual / Assisted / Supervised / Autonomous policies, spending ceilings, approval requests, audit trails and validated routine actions through the existing engine.  
+**Application version:** **v0.19.0**  
+**Next planned initiative:** Continue v0.19 long-horizon reliability and workforce balancing after the v0.19.0 coordination and post-release review foundation. Staff conflict mediation and deeper manager negotiation remain follow-ups.  
+**Latest update:** v0.19.0 adds a shared-role production capacity and deadline negotiation forecast, manager/CEO trade-off decisions, publication-day CEO review snapshots and HTML-safe proposal roster rendering.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -35,7 +35,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **Cross-department coordination and long-horizon balance (v0.19).** v0.18 adds per-department permissioned execution, approval escalations and bounded audit history; shared resource scheduling and deeper executive reporting remain planned. Current application version: **v0.18.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **Cross-department coordination and long-horizon balance (v0.19).** v0.18 adds per-department permissioned execution, approval escalations and bounded audit history; shared resource scheduling and deeper executive reporting remain planned. Current application version: **v0.19.0**. The game stays a single-title playable alpha until the later multi-title milestone.
 
 ### Planned milestones (in delivery order)
 
@@ -46,7 +46,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | **P1** | **v0.16** | **Initial workflow shipped — final executive reviews pending** | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Implemented | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
 | **P1** | **v0.18** | Implemented | Policy-controlled department automation | Shared validated action path, per-department permissioned modes (without user-configured spending limits), audit log, safe approvals/escalations and repeat-action protection. |
-| **P1** | **v0.19** | Planned | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
+| **P1** | **v0.19** | In progress (v0.19.0 foundation) | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
 | **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
 | **Future v1.0** | Later | Planned | Multi-title studio management | Multiple simultaneous games sharing staff, departments, facilities, budgets, and release schedules; not part of the v0.14–v0.19 scope. |
 
@@ -140,8 +140,8 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 
 #### v0.19 — Coordination, CEO gameplay and proof
 
-- [ ] **15 · Cross-department negotiation and executive oversight.** Share staff/budgets without capacity duplication; managers propose scope/hiring/recovery/date trade-offs when directives conflict. Executive Inbox, departmental reports, objectives versus actuals, and amendments preserve a meaningful CEO strategy loop.
-- [ ] **16 · Balance, usability and reliability sweep.** Compare founder-only, mixed and managed studios over multi-year scenarios; test crunch versus sustainable schedules, good/bad managers, low cash, high leave, resignation, save/reload mid-approval, mandatory extensions, QA, marketing, player sentiment and bankruptcy paths. Tune caps and recovery; clean up duplicated prompts.
+- [x] **15 · Cross-department negotiation and executive oversight (v0.19.0 foundation).** The CEO Brief now shows a deterministic, single-capacity role/workload forecast, departmental conflicts, named manager suggestions, and deliberate CEO recovery/polish versus delivery choices through the existing authorization API. Publication-day executive reviews compare approved targets, delivered content, QA, polish, satisfaction and mandatory delays. Further manager-led conflict mediation and explicit department budget allocation remain open follow-ups.
+- [ ] **16 · Balance, usability and reliability sweep (in progress).** v0.19.0 adds shared-workload/forecast, rendered HTML, published-review and save-compatibility regressions. Remaining: full multi-year founder-only/mixed/autonomous comparisons, staffing crunch/leave/low-cash balance, approval/reload/extension/QA stress cases and wider browser QA.
 
 **v0.19 done when:** Automation saves routine management time without erasing the CEO's role; production and financial outcomes remain plausible and deterministic, and the game is fully playable without managers.
 
