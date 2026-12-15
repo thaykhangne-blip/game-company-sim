@@ -8,6 +8,8 @@ import { majorScopeStatus } from './release-scope.js';
 import { canDevelopLive } from './research.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
 import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
+import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
+import { reportedBugList } from './live-bugfixes.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -89,6 +91,83 @@ function managerRecommendations(report) {
       '<p class="mu">No alternative proposals currently available.</p>') +
     '</div></details>';
 }
+// The CEO reviews the same eleven categories as the Release Planner rings.
+// Proposal quantities remain separate from post-QA scheduling and actual work.
+function departmentUpdateProposalTable(state,plan,directives) {
+  const targets=directives.targets;
+  if(!plan) {
+    const rows=Object.entries(TARGETS).map(([key,definition])=>
+      '<tr data-proposal-target="'+esc(key)+'"><th scope="row">'+
+        esc(definition.label)+'</th><td>'+esc(String(targets[key]||0))+
+        '</td><td>Launch planning</td></tr>').join('');
+    return '<div class="ceo-proposal-table-scroll" tabindex="0">'+
+      '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
+      '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
+      '<th scope="col">Stage</th></tr></thead><tbody>'+rows+
+      '</tbody></table></div>';
+  }
+  const hotfix=plan.updateKind==='hotfix';
+  const approved=plan.executive?.status==='approved';
+  const readiness=approved?liveProjectReadiness(state):null;
+  const tileById=new Map((readiness?.tiles||[]).map(tile=>[tile.id,tile]));
+  const confirmed=reportedBugList(state).filter(issue=>
+    issue.observed && (!issue.planId || issue.planId===plan.id));
+  const bugs=Math.min(3,confirmed.length);
+  const relevant=category=>!hotfix || ['features','bugfix','qa'].includes(category);
+  const owner=id=>managerForRing(state,id);
+  const quantity={
+    features:()=>targets.features+' features · '+targets.patches+' quality patches',
+    roster:()=>targets.characters+' characters · '+targets.weapons+' weapons',
+    improvements:()=>targets.improvements+' improvements',
+    cosmetics:()=>owner('cosmetics')?'1 cosmetic, if eligible':'Optional cosmetic',
+    endgame:()=>owner('endgame')?'1 rotation, if researched':'Optional rotation',
+    events:()=>targets.events+' events',
+    promotions:()=>owner('promotions')?'1 shop offer, if eligible':'Optional shop offers',
+    bugfix:()=>bugs?('Up to '+bugs+' reported bug'+(bugs===1?'':'s')):'As bugs are reported',
+    qa:()=> 'Required release test',
+    banners:()=>plan.bannerRequired||plan.versionBump==='major'?
+      'At least 1 banner after QA':'Banner selection after QA',
+    marketing:()=>owner('marketing')?'Campaigns · Watch livestream':
+      'Optional campaigns · Watch livestream'
+  };
+  const expected={
+    features:targets.features+targets.patches>0,
+    roster:targets.characters+targets.weapons>0,
+    improvements:targets.improvements>0,
+    cosmetics:true,endgame:true,events:targets.events>0,promotions:true,
+    bugfix:bugs>0,qa:true,banners:true,marketing:true
+  };
+  const rows=RELEASE_RINGS.map(category=>{
+    const id=category.id,lead=owner(id),included=relevant(id);
+    const proposal=included?quantity[id]():'Not included';
+    const actual=tileById.get(id);
+    let stage;
+    if(!included) stage='Not applicable';
+    else if(approved) stage=actual?.status||'Awaiting work';
+    else if(id==='qa') stage='After production';
+    else if(id==='banners')stage='After QA';
+    else if(id==='bugfix'&&!bugs)stage='No reported bugs';
+    else if(id==='endgame'&&lead&&!state.research?.unlocked?.['endgame-operations'])
+      stage='Research required';
+    else if(!expected[id])stage='Not planned';
+    else stage=lead?'On approval':'CEO-managed';
+    return '<tr data-proposal-ring="'+esc(id)+'">'+
+      '<th scope="row"><span class="ceo-proposal-ring">'+
+      '<span aria-hidden="true">'+esc(category.icon)+'</span>'+
+      '<span>'+esc(category.label)+'</span></span></th>'+
+      '<td class="ceo-proposal-scope">'+esc(proposal)+'</td>'+
+      '<td class="ceo-proposal-lead">'+esc(lead?.name||'CEO')+'</td>'+
+      '<td class="ceo-proposal-status">'+esc(stage)+'</td>'+
+      '</tr>';
+  }).join('');
+  return '<div class="ceo-proposal-table-scroll" tabindex="0" '+
+    'aria-label="Department update proposal">'+
+    '<table class="ceo-proposal-table" data-proposal-scope="live">'+
+    '<thead><tr><th scope="col">Release area</th><th scope="col">Proposal</th>'+
+    '<th scope="col">Lead</th><th scope="col">Status</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table></div>';
+}
+
 function managerFirstPlan(state,plan,report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
   if (!managed.length && !report.management?.proposal) return '';
@@ -103,9 +182,7 @@ function managerFirstPlan(state,plan,report) {
   const hidden=Object.entries(TARGETS).filter(([key]) =>
     plan?.updateKind==='hotfix'&&key!=='patches').map(([key])=>
     '<input type="hidden" id="ceo-target-'+key+'" value="0">').join('');
-  const rows=targetFields.map(([key,definition])=>
-    '<div class="ceo-manager-parameter"><span class="mu">'+esc(definition.label)+
-    '</span><strong>'+directives.targets[key]+'</strong></div>').join('');
+  const table=departmentUpdateProposalTable(state,plan,directives);
   const managerNames=managed.map(section=>section.managerName).filter(Boolean);
   const editForm='<div class="ceo-manager-edit-fields" data-ceo-directives="'+
     (plan?'live':'launch')+'"><div class="ceo-brief-core-fields">'+
@@ -133,8 +210,9 @@ function managerFirstPlan(state,plan,report) {
     detail('Quality',QUALITY_POLICIES[directives.quality])+
     detail('Workload',WORKFORCE_POLICIES[directives.workforce])+
     detail('Budget',money(directives.budget))+'</div>'+
-    '<h4 class="ceo-brief-scope-heading">Proposed content targets</h4>'+
-    '<div class="ceo-manager-target-grid">'+rows+'</div>'+
+    '<h4 class="ceo-brief-scope-heading">'+
+      (plan?'Proposed update scope':'Proposed content targets')+'</h4>'+
+    table+
     (directives.notes?'<p class="mu ceo-manager-current-notes"><b>Department notes:</b> '+
       esc(directives.notes)+'</p>':'')+
     (!locked&&!approved?'<details class="ceo-brief-expand ceo-manager-revision" '+
