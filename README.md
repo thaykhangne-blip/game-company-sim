@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.19.1-7658ed)
+![Version](https://img.shields.io/badge/version-v0.19.2-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,17 +15,18 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · department automation in development |
-| **Application version** | **v0.19.1** |
+| **Application version** | **v0.19.2** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | IndexedDB autosave with previous-save recovery, automatic legacy migration, JSON export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.19.1).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.19.2).
 
 ## Features
 
+- **Two appearance modes (v0.19.2):** Settings → Appearance now offers **Light mode — Apple-inspired** with bright layered cards, clean system typography, accessible blue controls and subtle frosted menus, or **Dark mode — Current UI** preserving the existing navy Studio OS. This is a visual preference only; it applies immediately across CEO Office, Release Planner, Departments, Finance, Research, App Store, Timeline and Watch, persists in current browser saves, defaults safely to Dark for older saves and survives game reset. Motion accessibility settings continue to work in both appearances.
 - **Studio OS interface refresh (v0.19.1):** A cohesive solid-surface dark management UI updates CEO Office, Release Planner, Departments, HR, Finance, Research and Banner Studio with coordinated typography, spacing, responsive layouts, accessible focus feedback, tables, cards, dialogs, inputs and navigation. Route changes, menus, disclosures and status charts use one restrained motion scale; routine simulation ticks do not replay view entrances. The saved **Reduce motion** setting and OS preference disable decorative animation globally. All game mechanics and save formats are unchanged.
 - **CEO coordination and post-release reviews (v0.19.0):** New CEO Brief coordination panel forecasts shared Design/Art/Engineering/Community throughput, fatigue, deadline pressure and payroll runway using actual commissioned jobs or clearly labeled uncommissioned target estimates. Approved near-deadline work gains a larger share of the same weekly staff capacity, never additional capacity. Department-manager recommendations and CEO-controlled recovery/polish versus timely-delivery trade-offs feed the existing approval path without independently spending, pausing time or bypassing QA. CEO Office now shows frozen after-action release reviews with approved objectives versus delivered items, QA, polish, delays, satisfaction impact and management participation. Older saves display only documented outcomes, never invented prior CEO approvals.
 - **Functional HR teams:** Larger specialist limits, alternating A/B duty and recovery weeks, paid internships, bounded outsourcing for eligible approved Live work and manager delegation permissions. HR staffing and studio payroll keep the existing save and Finance rules.
