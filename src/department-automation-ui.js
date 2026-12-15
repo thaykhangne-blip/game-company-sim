@@ -111,7 +111,11 @@ function saveDepartmentPolicy(id) {
     permissions:(DEPARTMENT_PERMISSIONS[id] || []).filter(action =>
       !!read('auto-permission-' + id + '-' + action)?.checked)};
   const result=setDepartmentAutomationPolicy(runtime.S,id,settings);
-  return answer(result,result.ok?'Manager permissions saved.':'');
+  const handled=result?.handled||0;
+  const note=handled ? 'Manager permissions saved · ' + handled +
+    (settings.mode==='autonomous' ? ' HR case(s) resolved.' :
+      ' HR case(s) submitted for CEO review.') : 'Manager permissions saved.';
+  return answer(result,result.ok?note:'');
 }
 function reviewDepartmentAction(id,decision) {
   const result=reviewManagerRequest(runtime.S,Number(id),decision);
