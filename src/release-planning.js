@@ -9,6 +9,7 @@ import { videoForPlan, moveLivestreamForDelay } from './watch-model.js';
 import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { recordManagementDecision } from './management-legacy.js';
+import { compileExecutiveReleaseReview, validExecutiveReleaseReview } from './executive-release-review.js';
 import { initialLiveApproval, isExecutiveAuthorized, markExecutiveScopeAmendment } from './executive-planning.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
@@ -850,6 +851,10 @@ function publishReleasePlan(state, id, options = {}) {
   if (Array.isArray(state.ui?.bugFixCandidates))
     state.ui.bugFixCandidates = state.ui.bugFixCandidates.filter(id => !fixedIssueIds.includes(id));
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
+  // A saved publication snapshot preserves original CEO objectives and
+  // publication-day outcomes. Historic releases remain read-only and are never
+  // assigned invented CEO approvals.
+  plan.executiveReview=compileExecutiveReleaseReview(state,plan,true);
   recordManagementDecision(state, { kind: 'release-outcome', planId: plan.id,
     summary: 'Published ' + plan.name,
     details: { releaseId: release.id, publishedWeek: plan.publishedWeek,
@@ -1062,7 +1067,8 @@ function validReleasePlanningState(state) {
           2 * (plan.delayCount || 0))) return false;
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
-    if (!validFlagshipPackage(state,plan.id,plan.contentKeys)) return false;
+    if (!validFlagshipPackage(state,plan.id,plan.contentKeys) ||
+        !validExecutiveReleaseReview(plan.executiveReview,plan,state)) return false;
     if(plan.updateKind==='hotfix' && activePlan(plan) &&
       plan.contentKeys.some(key => {
         const source=availableReleaseContent(state).find(item=>item.key===key);
