@@ -226,6 +226,7 @@ try {
     'shadow:getComputedStyle(frost).boxShadow,' +
     'frostMask:getComputedStyle(frost).maskImage||getComputedStyle(frost).webkitMaskImage,' +
     'frostComposite:getComputedStyle(frost).maskComposite,' +
+    'menuBackground:getComputedStyle(menu).backgroundColor,' +
     'left:fr.left,right:fr.right,width:fr.width,windowWidth:innerWidth,' +
     'top:fr.top,bottom:fr.bottom,primaryBottom:nav.getBoundingClientRect().bottom,' +
     'menuBottom:mr.bottom,hintTop:hint.getBoundingClientRect().top,' +
@@ -240,8 +241,8 @@ try {
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
   assert.equal(sticky.edge,'0px','the blur has no horizontal bottom rule');
   assert.equal(sticky.shadow,'none','the frost has no edge shadow beneath the submenu');
-  assert.match(sticky.frostMask,/calc\(100% - 28px\)/,
-    'the bottom edge fades out instead of ending in a straight horizontal line');
+  assert.match(sticky.frostMask,/calc\(100% - 40px\)/,
+    'the blur fades in the extra background below the menu, not across its labels');
   assert.match(sticky.frostMask,/20px/,
     'both side edges also receive a soft fade');
   assert.match(sticky.frostComposite,/^intersect(?:, intersect)*$/,
@@ -250,8 +251,10 @@ try {
     'frost fills both gutters and the entire viewport');
   assert.ok(Math.abs(sticky.top-sticky.primaryBottom)<=2,
     'frost begins directly below the primary menu without a seam');
-  assert.ok(Math.abs(sticky.bottom-sticky.menuBottom)<=2,
-    'frost ends at the sticky submenu bottom');
+  assert.ok(Math.abs(sticky.bottom-sticky.menuBottom-48)<=2,
+    'frost extends 48px below the submenu so the 40px feather is fully outside it');
+  assert.equal(sticky.menuBackground,'rgb(28, 39, 64)',
+    'the sticky menu surface stays solid and sharp without a gradient mask');
   assert.ok(sticky.top<=sticky.hintTop+1 && sticky.bottom>=sticky.hintBottom-1,
     'frost extends behind the whole notification banner');
   assert.ok(sticky.layers[0]<sticky.layers[1] && sticky.layers[1]<sticky.layers[2] &&
