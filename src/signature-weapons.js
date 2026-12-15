@@ -13,6 +13,10 @@ function signatureWeaponTarget(state, weapon) {
   return weapon?.t?.endsWith('w') && Number.isSafeInteger(weapon.signatureCharacterId)
     ? signatureCharacter(state, weapon.signatureCharacterId) : null;
 }
+function signatureWeaponForCharacter(state, characterId) {
+  return (state?.items||[]).find(item=>item?.t?.endsWith('w') &&
+    item.signatureCharacterId===characterId) || null;
+}
 function compatibleSignatureTarget(state, characterId, weaponType) {
   const character = signatureCharacter(state, characterId);
   return character && (!character.type || character.type === weaponType) ? character : null;
@@ -37,4 +41,5 @@ function detachSignatureWeapons(state, characterId) {
   return count;
 }
 export { signatureCharacters, signatureCharacter, signatureWeaponTarget,
+  signatureWeaponForCharacter,
   compatibleSignatureTarget, validSignatureWeapons, detachSignatureWeapons };
