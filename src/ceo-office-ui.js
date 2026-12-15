@@ -5,6 +5,7 @@ import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
 import { executiveAutomationInbox } from './department-automation-ui.js';
 import { liveOverview } from './live-ui.js';
+import { executiveReleaseReviewScreen } from './executive-release-review-ui.js';
 
 function ceoOfficeScreen() {
   const state = runtime.S;
@@ -65,7 +66,7 @@ function ceoOfficeScreen() {
       'CEO Brief</button>' : '') + '</div></section>' +
     executiveAutomationInbox(state) +
     (live ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
-      liveOverview(state) + '</div>' : '') +
+      liveOverview(state) + '</div>' + executiveReleaseReviewScreen(state) : '') +
     '<section class="c workspace-panel ceo-management-history"><h3>Recent CEO decisions</h3>' +
     (history.length ? '<ul>' + history.map(entry =>
       '<li>Week ' + (Math.floor(entry.day / 7) + 1) + ' · ' +
