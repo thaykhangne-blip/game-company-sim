@@ -15,6 +15,8 @@ import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-mode
 import { managerForRing, reconcileApprovedManagerScope, migrateManagerRosterProfiles } from '../src/manager-release-commission.js';
 import { balancedRosterProfile, recentBannerProfiles } from '../src/roster-profile-balance.js';
 import { frameworkIcon } from '../src/roster-framework-icons.js';
+import { managerRosterBlueprint } from '../src/manager-roster-blueprint.js';
+import { validSignatureWeapons } from '../src/signature-weapons.js';
 import { continueManagerMarketing } from '../src/manager-marketing-continuity.js';
 import { advanceMarketingActivities, quoteMarketingActivity } from '../src/marketing-activities.js';
 import { validEndgameState } from '../src/live-endgame.js';
@@ -23,6 +25,7 @@ import { validMarketingActivities } from '../src/marketing-activities.js';
 import { load } from '../src/storage.js';
 import { runtime } from '../src/state.js';
 import { selectLiveTab } from '../src/navigation.js';
+import { executiveWorkspace } from '../src/executive-directives-ui.js';
 
 function project(t){
   const {state}=gameFixture(t,3);
@@ -552,4 +555,92 @@ test('legacy manager-made profiles rebalance once without overriding edited stag
   assert.equal(migrateManagerRosterProfiles(state),0);
   assert.equal(load(JSON.stringify(state)),true,
     runtime.lastLoadError?.message||'migrated profile must not invalidate save');
+});
+
+test('CEO proposed lineup lists a 5-star hero with named signature and optional four-stars before any spending',t=>{
+  const {state,plan}=project(t);
+  state.cash=4000000;
+  const directives={...plan.executive.directives,budget:500000,
+    targets:{features:0,patches:0,characters:1,weapons:1,events:0,improvements:0},
+    rosterExtras:{characters4:true,weapons4:true}};
+  assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
+  const before=JSON.stringify(state);
+  const preview=managerRosterBlueprint(state,plan);
+  assert.equal(preview.valid,true);
+  assert.equal(JSON.stringify(state),before,'the manager proposal must not commission work');
+  const types=preview.entries.map(row=>row.item.t);
+  assert.deepEqual(types,['5c','5w','4c','4w']);
+  const hero=preview.entries[0].item,sig=preview.entries[1].item;
+  assert.equal(sig.signatureCharacterId,hero.id);
+  assert.equal(sig.type,hero.type);
+  assert.notEqual(sig.n,hero.n);
+  assert.equal(sig.weaponTier,'limited');
+  const html=executiveWorkspace(state);
+  assert.match(html,/5★ /);
+  assert.ok(html.includes(hero.n));
+  assert.ok(html.includes('Signature: 5★ '+sig.n));
+  assert.ok(html.includes('4★ Character: '+preview.entries[2].item.n));
+  assert.ok(html.includes('4★ Weapon: '+preview.entries[3].item.n));
+  assert.match(html,/id="ceo-characters4" checked/);
+  assert.match(html,/id="ceo-weapons4" checked/);
+  const accepted=approveExecutivePlan(state,plan.id);
+  assert.equal(accepted.ok,true,accepted.error);
+  const commissioned=preview.entries.map(row=>
+    state.items.find(item=>item.id===row.item.id));
+  for(let i=0;i<preview.entries.length;i++){
+    assert.ok(commissioned[i],'the proposal item was actually commissioned');
+    assert.equal(commissioned[i].n,preview.entries[i].item.n,
+      'production must use the exact names approved by the CEO');
+    assert.ok(plan.contentKeys.includes('r:'+commissioned[i].id));
+    assert.ok(state.jobs['r:'+commissioned[i].id]);
+  }
+  assert.equal(commissioned[1].signatureCharacterId,commissioned[0].id);
+  assert.equal(validSignatureWeapons(state),true);
+  const cash=state.cash,ids=[...plan.contentKeys];
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,cash,'no second charge on reconsidering approved scope');
+  assert.deepEqual(plan.contentKeys,ids);
+  assert.equal(validReleasePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'a 5★+signature+4★ lineup survives reload');
+  assert.equal(validSignatureWeapons(runtime.S),true);
+});
+
+test('underfunded five-star character never commissions without its signature',t=>{
+  const {state,plan}=project(t);
+  state.cash=1500000;
+  const directives={...plan.executive.directives,budget:15000,
+    targets:{features:0,patches:0,characters:1,weapons:1,events:0,improvements:0},
+    rosterExtras:{characters4:false,weapons4:false}};
+  assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  assert.equal(state.items.filter(item=>item.commissionPlanId===plan.id&&item.t==='5c').length,0);
+  assert.equal(state.items.filter(item=>item.commissionPlanId===plan.id&&item.t==='5w').length,0);
+  assert.match(plan.delegatedScope.gaps.join(' '),/signature weapon must fit the approved budget/);
+  assert.equal(validSignatureWeapons(state),true);
+});
+
+test('older unpaired manager-made 5-star weapons are reused as signatures without duplicate charges',t=>{
+  const {state,plan}=project(t);
+  state.cash=3500000;
+  const directives={...plan.executive.directives,budget:400000,
+    targets:{features:0,patches:0,characters:2,weapons:2,events:0,improvements:0}};
+  assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const heroes=state.items.filter(item=>item.commissionPlanId===plan.id&&item.t==='5c');
+  const weapons=state.items.filter(item=>item.commissionPlanId===plan.id&&item.t==='5w');
+  assert.equal(heroes.length,2);
+  assert.equal(weapons.length,2);
+  const template=heroes[0];
+  for(const item of [...heroes,...weapons])item.type=template.type;
+  for(const item of weapons)delete item.signatureCharacterId;
+  plan.delegatedScope.lastAttempt='';
+  const before=state.cash,ids=[...plan.contentKeys];
+  const fixed=reconcileApprovedManagerScope(state);
+  assert.equal(fixed.ok,true,fixed.error);
+  assert.equal(state.cash,before,'linking old work must be free');
+  assert.deepEqual(plan.contentKeys,ids,'linking cannot duplicate work');
+  assert.deepEqual(new Set(weapons.map(item=>item.signatureCharacterId)),
+    new Set(heroes.map(item=>item.id)));
+  assert.equal(validSignatureWeapons(state),true);
 });
