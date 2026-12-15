@@ -204,37 +204,50 @@ try {
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
-  // Sticky nav blur must cover the entire width of #main, including both
-  // gutters, and must end at the menu's bottom rather than cover the content.
-  await delay(450); // let the navigation-only entrance finish
-  assert.equal(await evaluate('document.querySelector("#main > nav.subnav")?.classList.contains("is-stuck")'),false);
-  await evaluate('(() => { const main=document.querySelector("#main");' +
+  // The frost must extend beyond #main's overflow clip, behind the
+  // notification and primary nav, with no side or top seam.
+  await delay(450);
+  await evaluate('document.querySelector("#hint").innerHTML=' +
+    '"<strong>Action required</strong><span> Review staffing before resuming.</span>"');
+  assert.equal(await evaluate('document.querySelector("#sticky-menu-frost").classList.contains("is-active")'),false);
+  await evaluate('(() => {const main=document.querySelector("#main");' +
     'const spacer=document.createElement("div");spacer.style.height="1900px";' +
     'main.appendChild(spacer);main.scrollTop=520;main.dispatchEvent(new Event("scroll"));})()');
   const sticky=await evaluate('(() => {const main=document.querySelector("#main");' +
-    'const nav=main.querySelector(":scope > nav.subnav");' +
-    'const pseudo=getComputedStyle(nav,"::before");return {' +
-    'stuck:nav.classList.contains("is-stuck"),' +
-    'left:parseFloat(pseudo.left),right:parseFloat(pseudo.right),' +
-    'top:parseFloat(pseudo.top),bottom:parseFloat(pseudo.bottom),' +
-    'filter:pseudo.backdropFilter||pseudo.webkitBackdropFilter,' +
-    'width:nav.getBoundingClientRect().width,mainWidth:main.clientWidth,' +
-    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top-' +
-    'parseFloat(getComputedStyle(main).paddingTop))<2,' +
-    'mainTop:main.getBoundingClientRect().top,navTop:nav.getBoundingClientRect().top,' +
-    'scrollTop:main.scrollTop,position:getComputedStyle(nav).position,' +
-    'paddingTop:getComputedStyle(main).paddingTop};})()');
-  assert.equal(sticky.stuck,true,'the blur activates only after the submenu becomes sticky: '+JSON.stringify(sticky));
-  assert.equal(sticky.atTop,true);
-  assert.match(sticky.filter,/blur\(36px\)/);
-  assert.ok(sticky.left<=-12 && sticky.right<=-12,'blur extends across both gutters');
-  assert.ok(sticky.width-sticky.left-sticky.right>=sticky.mainWidth-2,
-    'frosted backdrop fills the entire workspace width');
-  assert.equal(sticky.top,-parseFloat(sticky.paddingTop),
-    'frosted backdrop begins at the top of the scrollport, above the menu padding');
-  assert.equal(sticky.bottom,0,'frosted backdrop stops at the menu bottom');
+    'const menu=main.querySelector(":scope > nav.subnav");' +
+    'const frost=document.querySelector("#sticky-menu-frost");' +
+    'const nav=document.querySelector("#nav"),hint=document.querySelector("#hint");' +
+    'const fr=frost.getBoundingClientRect(),mr=menu.getBoundingClientRect();' +
+    'return {stuck:menu.classList.contains("is-stuck"),' +
+    'active:frost.classList.contains("is-active"),' +
+    'filter:getComputedStyle(frost).backdropFilter||getComputedStyle(frost).webkitBackdropFilter,' +
+    'pointer:getComputedStyle(frost).pointerEvents,' +
+    'left:fr.left,right:fr.right,width:fr.width,windowWidth:innerWidth,' +
+    'top:fr.top,bottom:fr.bottom,primaryBottom:nav.getBoundingClientRect().bottom,' +
+    'menuBottom:mr.bottom,hintTop:hint.getBoundingClientRect().top,' +
+    'hintBottom:hint.getBoundingClientRect().bottom,' +
+    'mainTop:main.getBoundingClientRect().top,menuTop:mr.top,' +
+    'topPadding:parseFloat(getComputedStyle(main).paddingTop),' +
+    'layers:[getComputedStyle(frost).zIndex,getComputedStyle(menu).zIndex,' +
+    'getComputedStyle(hint).zIndex,getComputedStyle(nav).zIndex].map(Number)};})()');
+  assert.equal(sticky.stuck,true,'submenu should stick while workspace content scrolls');
+  assert.equal(sticky.active,true,'global frost follows the sticky state');
+  assert.match(sticky.filter,/blur\\(42px\\)/);
+  assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
+  assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
+    'frost fills both gutters and the entire viewport');
+  assert.ok(Math.abs(sticky.top-sticky.primaryBottom)<=2,
+    'frost begins directly below the primary menu without a seam');
+  assert.ok(Math.abs(sticky.bottom-sticky.menuBottom)<=2,
+    'frost ends at the sticky submenu bottom');
+  assert.ok(sticky.top<=sticky.hintTop+1 && sticky.bottom>=sticky.hintBottom-1,
+    'frost extends behind the whole notification banner');
+  assert.ok(sticky.layers[0]<sticky.layers[1] && sticky.layers[1]<sticky.layers[2] &&
+    sticky.layers[2]<sticky.layers[3], 'frost stays behind all navigation controls and notifications');
+  assert.ok(Math.abs(sticky.menuTop-sticky.mainTop-sticky.topPadding)<2);
   await evaluate('(() => {const main=document.querySelector("#main");' +
     'main.scrollTop=0;main.dispatchEvent(new Event("scroll"));})()');
+  assert.equal(await evaluate('document.querySelector("#sticky-menu-frost").classList.contains("is-active")'),false);
   assert.equal(await evaluate('document.querySelector("#main > nav.subnav")?.classList.contains("is-stuck")'),false);
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
