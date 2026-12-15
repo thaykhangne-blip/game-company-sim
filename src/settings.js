@@ -4,7 +4,10 @@ import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, s
 import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
 
-const DEFAULT_SETTINGS = Object.freeze({ autoSave: true, pauseOnHidden: true, reducedMotion: false });
+const APPEARANCES = Object.freeze(['dark','light']);
+const DEFAULT_SETTINGS = Object.freeze({
+  autoSave: true, pauseOnHidden: true, reducedMotion: false, appearance: 'dark'
+});
 let saveDraft = '';
 const settleSave = (result, finish) =>
   result && typeof result.then === 'function' ? result.then(finish) : finish(result);
@@ -13,7 +16,9 @@ function normalizeSettings(state) {
   const source = state.settings && typeof state.settings === 'object' && !Array.isArray(state.settings)
     ? state.settings : {};
   state.settings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) =>
-    [key, typeof source[key] === 'boolean' ? source[key] : fallback]));
+    [key, key === 'appearance' ?
+      (APPEARANCES.includes(source[key]) ? source[key] : fallback) :
+      typeof source[key] === 'boolean' ? source[key] : fallback]));
   return state.settings;
 }
 
@@ -36,7 +41,9 @@ function settingsScreen() {
   const state = runtime.S;
   const saveError = runtime.saveProtection?.detail || runtime.saveValidationError;
   const preferences = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) =>
-    [key, typeof state.settings?.[key] === 'boolean' ? state.settings[key] : fallback]));
+    [key, key === 'appearance' ?
+      (APPEARANCES.includes(state.settings?.[key]) ? state.settings[key] : fallback) :
+      typeof state.settings?.[key] === 'boolean' ? state.settings[key] : fallback]));
   const controls = [
     ['autoSave', 'Autosave', 'Saves progress automatically. Manual saves and exports remain available.'],
     ['pauseOnHidden', 'Pause when the page is hidden', 'Pauses the game when this tab is hidden.'],
@@ -44,6 +51,21 @@ function settingsScreen() {
   ];
   return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
+    '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
+    '<div class="appearance-choice-group" role="group" aria-label="Interface appearance">' +
+    [['light','Light mode','Apple-inspired','Bright surfaces, airy spacing and understated blue accents.'],
+      ['dark','Dark mode','Current UI','Keep the existing Studio OS look and color palette.']].map(([value,label,style,description]) =>
+      '<button type="button" class="appearance-choice' + (preferences.appearance===value?' is-selected':'') +
+      '" data-appearance-choice="' + value + '" aria-pressed="' +
+      (preferences.appearance===value) + '" onclick="changeAppearance(\'' + value + '\')">' +
+      '<span class="appearance-preview appearance-preview-' + value + '" aria-hidden="true">' +
+      '<span class="appearance-preview-toolbar"><i></i><i></i><i></i></span>' +
+      '<span class="appearance-preview-layout"><i></i><i></i><i></i></span></span>' +
+      '<span class="appearance-choice-copy"><strong>' + label + '</strong>' +
+      '<small class="appearance-choice-style">' + style + '</small>' +
+      '<small>' + description + '</small></span>' +
+      '<span class="appearance-choice-check" aria-hidden="true">✓</span></button>').join('') +
+    '</div></section>' +
     '<div class="workspace-grid"><section class="c workspace-panel"><h3>Preferences</h3><div class="settings-options">' +
     controls.map(([key, label, description]) => '<div class="settings-row"><label class="settings-toggle" for="setting-' + key + '">' +
       '<input id="setting-' + key + '" type="checkbox"' + (preferences[key] ? ' checked' : '') +
@@ -117,17 +139,24 @@ function copySaveDiagnostics() {
   return text;
 }
 function changeSetting(key, value) {
-  if (!Object.hasOwn(DEFAULT_SETTINGS, key) || typeof value !== 'boolean') return false;
+  if (!Object.hasOwn(DEFAULT_SETTINGS, key) ||
+      (key === 'appearance' ? !APPEARANCES.includes(value) : typeof value !== 'boolean'))
+    return false;
   const field = $('#settings-save');
   if (field) setSaveDraft(field.value);
-  normalizeSettings(runtime.S)[key] = value;
+  const settings = normalizeSettings(runtime.S);
+  if (settings[key] === value) return true;
+  settings[key] = value;
+  // Apply and rerender immediately; persistence happens through the existing
+  // validated save pipeline without pausing time or changing game state.
+  R(); hud();
   return settleSave(savePersisted({ force: true }), persisted => {
     settingsMessage(persisted ? 'Preferences saved.' :
       'Preferences changed for this session. Export a backup to keep them.', !persisted);
-    R(); hud();
     return true;
   });
 }
+function changeAppearance(mode) { return changeSetting('appearance',mode); }
 
 function manualSave() {
   if (recoveryStatus()) {
@@ -292,5 +321,6 @@ function confirmResetGame() {
   ], 'config-dialog');
 }
 
-export { DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, copySaveDiagnostics, manualSave, exportSave,
+export { APPEARANCES, DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, changeAppearance,
+  copySaveDiagnostics, manualSave, exportSave,
   importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };
