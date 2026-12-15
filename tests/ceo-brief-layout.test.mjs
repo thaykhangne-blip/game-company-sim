@@ -88,8 +88,8 @@ test('approved update links to CEO Brief for editing without duplicating plannin
   assert.equal(JSON.stringify(state),before,'planner rendering does not commission work');
   assert.doesNotMatch(html,/data-release-blueprint="|Approved production plan|data-delegated-scope-gaps/);
   assert.match(html,/Edit planning parameters/);
-  assert.match(html,/data-edit-ceo-brief="'+plan.id+'"/);
-  assert.match(html,/onclick="reopenReleaseCEOBrief\('+plan.id+'\)"/);
+  assert.ok(html.includes('data-edit-ceo-brief="'+plan.id+'"'));
+  assert.ok(html.includes('onclick="reopenReleaseCEOBrief('+plan.id+')"'));
   assert.doesNotMatch(html,/release:planning-parameters|data-release-blueprint-editor|bp-target-|saveReleaseBlueprint/);
   assert.equal((html.match(/data-edit-ceo-brief="/g)||[]).length,1,
     'a single button should handle returning to CEO Brief');
