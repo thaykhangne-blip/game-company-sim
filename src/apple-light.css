@@ -443,3 +443,172 @@ html[data-appearance="light"] .watch-attention p{color:#9b5d53}
   #main .appearance-choice{transition:none!important}
 }
 html[data-reduced-motion="true"] #main .appearance-choice{transition:none!important}
+
+
+
+/* Finishing touches for specialist management and notification surfaces. */
+html[data-appearance="light"] #main :is(.command-hero,.command-research-banner){
+  background:linear-gradient(115deg,#fff,#f2f7ff);
+  border-color:#dde7f2;
+}
+html[data-appearance="light"] #main :is(.command-stat,.command-department,
+  .command-research-link,.command-research-choice,.command-research-points){
+  color:#1d1d1f;background:#fff;border-color:#e5e5eb;
+  box-shadow:0 2px 9px #1f365011;
+}
+html[data-appearance="light"] #main .command-department:hover{
+  background:#eef6ff;border-color:#bddaf9;
+}
+html[data-appearance="light"] #main .command-progress{background:#e5e9f0}
+html[data-appearance="light"] #main .command-progress i{
+  background:linear-gradient(90deg,#007aff,#6cb7ff);
+}
+html[data-appearance="light"] #main .command-emblem{
+  color:#0059bb;background:linear-gradient(145deg,#eaf5ff,#fff);
+  border-color:#c9e1ff;box-shadow:0 9px 22px #24497212;
+}
+html[data-appearance="light"] #main .command-emblem>span{color:#007aff}
+html[data-appearance="light"] #main .command-research-points{background:#fffaf0}
+html[data-appearance="light"] #main .feature-table th{
+  background:#f3f7fc;color:#4e5360;
+}
+html[data-appearance="light"] #main .feature-table td>strong{color:#1d1d1f}
+html[data-appearance="light"] #main .feature-table td>.feature-recurring-note{color:#956117}
+html[data-appearance="light"] #main .live-event-preset-group[data-event-category=flagship] .feature-group-head h4{
+  color:#936117;
+}
+html[data-appearance="light"] #main .promotion-shop-card{
+  background:linear-gradient(155deg,#fff,#f4f8ff);
+  border:1px solid #dce7f4;
+  box-shadow:0 4px 16px #132c4d12;
+}
+html[data-appearance="light"] #main .promotion-shop-card.is-live-pack{
+  background:linear-gradient(155deg,#fffdf8,#f7f9fe);
+  border-color:#eddab8;
+}
+html[data-appearance="light"] #main .promotion-store-stats span,
+html[data-appearance="light"] #main .promotion-shop-icon,
+html[data-appearance="light"] #main .promotion-shop-badge,
+html[data-appearance="light"] #main .promotion-shop-includes{
+  color:#505660;background:#fff;border-color:#e2e5eb;
+}
+html[data-appearance="light"] #main :is(.promotion-shop-card h4,
+  .promotion-shop-currency b,.promotion-shop-price strong){color:#1d1d1f}
+html[data-appearance="light"] #main .promotion-shop-currency{color:#6e6e73}
+html[data-appearance="light"] #main .promotion-shop-card.is-live-pack .promotion-shop-badge{
+  color:#996019;border-color:#e6cfa9;
+}
+html[data-appearance="light"] .release-result-hero{
+  background:linear-gradient(140deg,#f0f7ff,#fff);
+  border-color:#cce1f9;
+}
+html[data-appearance="light"] .release-result-check,
+html[data-appearance="light"] .release-result-hero small{color:#007aff}
+html[data-appearance="light"] .release-result-hero h3{color:#1d1d1f}
+html[data-appearance="light"] .release-result-stat{
+  background:#f7f8fa;border-color:#e5e5ea;
+}
+html[data-appearance="light"] .release-result-stat strong{color:#1d1d1f}
+html[data-appearance="light"] .release-result-review{color:#3e526d;background:#edf5ff}
+html[data-appearance="light"] #main .banner-demand-row{
+  background:#f7f9fc;border-color:#e5e8ed;
+}
+html[data-appearance="light"] #main .banner-demand-details strong{color:#1d1d1f}
+html[data-appearance="light"] #main .banner-demand-details p{color:#666c76}
+html[data-appearance="light"] #main .banner-demand-count{
+  color:#005ebd;background:#eef5ff;border-color:#c9e1fa;
+}
+html[data-appearance="light"] #main .marketing-hype-score{color:#98631e}
+html[data-appearance="light"] #main .marketing-activity-metrics b{color:#97621b}
+html[data-appearance="light"] #cash-stat .cash-feedback-item{
+  background:#fff;border-color:currentColor;box-shadow:0 4px 15px #162e5124;
+}
+
+/* CEO Chat is part of the operating system and must not stay permanently dark. */
+html[data-appearance="light"] .advisor-chat-fab{
+  background:linear-gradient(150deg,#3298ff,#007aff);
+  border-color:#c3e1ff;box-shadow:0 8px 22px #007aff36;
+  color:#fff;
+}
+html[data-appearance="light"] .advisor-chat-fab.is-open{background:#0068d6}
+html[data-appearance="light"] #advisor-chat-panel{
+  filter:drop-shadow(0 18px 35px #1c365638);
+}
+html[data-appearance="light"] .advisor-chat-shell{
+  color:#1d1d1f;background:#fff;border:1px solid #d9e0e8;
+}
+html[data-appearance="light"] .advisor-chat-head{
+  background:linear-gradient(125deg,#fff,#f0f6ff);
+  border-bottom:1px solid #dde6f0;
+}
+html[data-appearance="light"] .advisor-chat-title strong{color:#1d1d1f}
+html[data-appearance="light"] .advisor-chat-title small{color:#6e6e73}
+html[data-appearance="light"] .advisor-chat-head-avatar{
+  background:#007aff;color:#fff;
+}
+html[data-appearance="light"] .advisor-chat-head-avatar i{border-color:#fff}
+html[data-appearance="light"] .advisor-chat-close{
+  color:#4d5158;border:1px solid #e2e5e9;background:#f5f5f7;
+}
+html[data-appearance="light"] .advisor-chat-close:hover{background:#e8f1ff}
+html[data-appearance="light"] :is(.advisor-chat-channel,.advisor-chat-suggestions,
+  .advisor-chat-recruit,.advisor-chat-compose,.studio-chat-footer,
+  .studio-chat-tabs){color:#1d1d1f;background:#f8f9fb;border-color:#e5e7ec}
+html[data-appearance="light"] .advisor-chat-channel b{border-color:#007aff}
+html[data-appearance="light"] .advisor-chat-channel span{color:#6e6e73}
+html[data-appearance="light"] .advisor-chat-thread{
+  color:#1d1d1f;background:#fff;scrollbar-color:#c5cbd5 transparent;
+}
+html[data-appearance="light"] .advisor-chat-date{
+  color:#6e6e73;background:#f2f3f6;border-color:#e6e7ec;
+}
+html[data-appearance="light"] .advisor-chat-avatar{background:#d9eaff;color:#005ebd}
+html[data-appearance="light"] .advisor-chat-message-meta,
+html[data-appearance="light"] .advisor-chat-message-meta :is(time,small){color:#6e6e73}
+html[data-appearance="light"] .advisor-chat-message-meta strong{color:#30343a}
+html[data-appearance="light"] .advisor-chat-bubble{
+  color:#26282d;background:#f2f4f7;border-color:#e2e6ec;
+}
+html[data-appearance="light"] .advisor-chat-bubble>b{color:#005fbe}
+html[data-appearance="light"] .advisor-chat-bubble .advisor-chat-detail{color:#62666e;border-color:#e0e3ea}
+html[data-appearance="light"] .advisor-chat-steps{border-color:#e0e3ea}
+html[data-appearance="light"] .advisor-chat-steps strong{color:#363c45}
+html[data-appearance="light"] .advisor-research-picks li{
+  color:#235077;background:#eaf4ff;border-color:#c3e0ff;
+}
+html[data-appearance="light"] .advisor-research-picks li::before{color:#fff;background:#007aff}
+html[data-appearance="light"] .advisor-chat-message.is-player .advisor-chat-bubble{
+  color:#fff;background:#007aff;border-color:#007aff;
+}
+html[data-appearance="light"] .advisor-chat-message.is-system .advisor-chat-bubble{
+  color:#646870;background:#f4f5f7;
+}
+html[data-appearance="light"] .advisor-chat-welcome{color:#646870}
+html[data-appearance="light"] .advisor-chat-welcome>span{color:#fff;background:#007aff}
+html[data-appearance="light"] .advisor-chat-welcome small{color:#858990}
+html[data-appearance="light"] .advisor-chat-suggestions button{
+  color:#0061c7;background:#eaf3ff;border:1px solid #c8e1fa;
+}
+html[data-appearance="light"] .advisor-chat-suggestions button:hover{background:#daeaff}
+html[data-appearance="light"] .advisor-chat-compose>label{color:#555b64}
+html[data-appearance="light"] .advisor-chat-input-row{
+  color:#1d1d1f;background:#fff;border-color:#d4d9e2;
+}
+html[data-appearance="light"] .advisor-chat-input-row:focus-within{
+  border-color:#007aff;box-shadow:0 0 0 3px #007aff18;
+}
+html[data-appearance="light"] .advisor-chat-input-row textarea{
+  color:#1d1d1f;background:transparent;
+}
+html[data-appearance="light"] .advisor-chat-input-row textarea::placeholder{color:#8e929a}
+html[data-appearance="light"] .advisor-chat-send{color:#fff;background:#007aff}
+html[data-appearance="light"] .studio-chat-tab{color:#696d75}
+html[data-appearance="light"] .studio-chat-tab:hover{background:#edf5ff;color:#0065cf}
+html[data-appearance="light"] .studio-chat-tab.is-selected{
+  color:#0065cd;background:#eaf3ff;box-shadow:inset 0 -3px #007aff;
+}
+html[data-appearance="light"] .studio-chat-result{color:#5a616b;border-color:#e2e7ee}
+html[data-appearance="light"] .studio-chat-result strong{color:#0c7f50}
+html[data-appearance="light"] .studio-chat-result p{color:#5e646d}
+html[data-appearance="light"] .studio-chat-error{color:#b02e43;background:#fff0f1}
+html[data-appearance="light"] .studio-chat-footer{color:#6e6e73}
