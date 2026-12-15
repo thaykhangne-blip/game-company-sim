@@ -594,6 +594,18 @@ body{
   border-top:1px solid var(--ui-edge);
 }
 #md .modal-actions .bt{margin:0;min-height:40px}
+/* Banner editors should end with only the two action buttons. The shared
+   design-dialog sticky footer used to cover the summary and leave a dark bar
+   across the scroll area. Keep its contents in normal document flow. */
+#md .banner-editor-dialog .modal-actions{
+  position:static;
+  bottom:auto;
+  margin:16px 0 0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
 #main :is(details.c,details.workspace-panel,.dashboard-drawer){
   background:var(--ui-surface);
   border-color:var(--ui-edge);

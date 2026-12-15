@@ -2,6 +2,7 @@ import { enablePostQABanners } from './helpers/planned-live-work.mjs';
 import { setReleaseBannerChoice } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
 import { bannerScreen, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
@@ -160,6 +161,24 @@ test('planning explains production and launch-date gates with a mandatory Standa
   assert.equal((html.match(/onclick="openBannerDraftEditor\(/g) || []).length, 5,
     'four banner types plus the required Standard quick action');
   assert.equal(state.bans.length, 0);
+});
+
+test('banner dialogs end with Save changes and Cancel, not a sticky footer bar', t => {
+  const { modal } = fixture(t);
+  assert.equal(openBannerDraftEditor('limited'), true);
+  assert.match(modal.innerHTML, /class="design-dialog config-dialog banner-editor-dialog"/);
+  const buttons = /<p class="modal-actions"><button class="bt" onclick="mc\(0\)">Save changes<\/button><button class="bt" onclick="mc\(1\)">Cancel<\/button><\/p>/;
+  assert.match(modal.innerHTML, buttons, 'creating a draft shows only Save changes and Cancel');
+  const css = readFileSync(new URL('../src/studio-os.css', import.meta.url), 'utf8');
+  const footer = css.match(/#md \.banner-editor-dialog \.modal-actions\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(footer, /position:\s*static/);
+  assert.match(footer, /background:\s*transparent/);
+  assert.match(footer, /border:\s*0/);
+  assert.match(footer, /padding:\s*0/);
+  assert.match(footer, /margin:\s*16px 0 0/);
+  mclose();
+  assert.equal(openBannerEditor(null, 'limited'), true);
+  assert.match(modal.innerHTML, buttons, 'scheduled banner editor uses the same simple actions');
 });
 
 test('a timed character form filters eligible members, preserves invalid drafts and charges exactly once', t => {

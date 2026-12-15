@@ -673,9 +673,9 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
     '<label id="banner-duration-field" class="config-field" for="bw"' + (type.persistent ? ' hidden' : '') + '><span>Duration in weeks</span><input id="bw" type="number" min="1" max="12" step="1" value="' +
     (draft.w ?? 3) + '" oninput="' + refresh + '"' + (type.persistent ? ' disabled' : '') + '><small>Timed banners run for 1–12 weeks.</small></label></div></fieldset>' +
     '<div id="banner-editor-quote" class="design-quote config-summary" aria-live="polite"></div><p id="banner-editor-error" class="bad" role="alert"></p></div>';
-  modal(banner || draftBeingEdited ? 'Edit banner' : stageDraft ? 'Create banner' : 'Plan a banner', body, [[banner || draftBeingEdited ? 'Save changes' : stageDraft ? 'Create banner' : 'Add banner', session.submit], ['Cancel', () => {
+  modal(banner || draftBeingEdited ? 'Edit banner' : stageDraft ? 'Create banner' : 'Plan a banner', body, [['Save changes', session.submit], ['Cancel', () => {
     if (editorSession === session) editorSession = null;
-  }]], 'design-dialog config-dialog');
+  }]], 'design-dialog config-dialog banner-editor-dialog');
   refreshBannerEditor(session.token);
   return true;
 }
