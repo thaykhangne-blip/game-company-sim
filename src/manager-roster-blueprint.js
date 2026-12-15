@@ -4,6 +4,7 @@
 import { STYLES } from './config.js';
 import { balancedRosterProfile } from './roster-profile-balance.js';
 import { generateRosterField } from './roster-random.js';
+import { pairedRelease,validPairTargets,limitedRosterStatus } from './release-roster-policy.js';
 
 const extrasOf=directives=>({
   characters4:directives?.rosterExtras?.characters4===true,
@@ -26,7 +27,8 @@ function rosterIdentity(state,plan,type,id,profile) {
   return {name,style,lore:lore||'Commissioned for '+plan.name};
 }
 function managerRosterBlueprint(state,plan,directives=plan?.executive?.directives) {
-  if(!plan || !directives?.targets)return {entries:[],valid:false};
+  if(!plan || !directives?.targets ||
+     !validPairTargets(plan,directives.targets))return {entries:[],valid:false};
   const sim={...state,items:(state.items||[]).map(item=>({...item}))};
   const selected=new Set(plan.contentKeys||[]);
   const entries=[];
@@ -82,7 +84,9 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
       available.linkExisting=true;
     }else if(!create('5w',hero))return {entries,valid:false};
   }
-  while(fiveWeapons().length<targetWeapons) {
+  // New releases use exactly one signature for each limited hero. No
+  // independent limited five-star weapon target can create an orphan weapon.
+  if(!pairedRelease(plan))while(fiveWeapons().length<targetWeapons) {
     if(!create('5w'))return {entries,valid:false};
   }
   const extras=extrasOf(directives);
@@ -90,6 +94,7 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
     return {entries,valid:false};
   if(extras.weapons4&&!entries.some(row=>row.item.t==='4w')&&!create('4w'))
     return {entries,valid:false};
-  return {entries,valid:true};
+  const pairing=limitedRosterStatus(sim,plan,entries.map(row=>'r:'+row.item.id));
+  return {entries,valid:pairing.ready};
 }
 export {extrasOf,rosterRandom,rosterIdentity,managerRosterBlueprint};
