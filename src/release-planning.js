@@ -14,7 +14,7 @@ import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
 import { releaseMarketingStatus } from './marketing-activities.js';
 import { cancelPlanPromotions } from './live-promotions.js';
-import { majorScopeStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
+import { majorScopeStatus,flagshipPackageStatus,checkpointRequired,checkpointReady,checkpointPlanValid,
   checkpointTargetValid,checkpointPlanningStatus,isMajorSeries } from './release-scope.js';
 import { issueOf, bugKey, bugFixJob, plannedBugIds } from './live-bugfixes.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
@@ -256,8 +256,9 @@ function releaseReadiness(state, idOrPlan) {
   const bugsReady=bugIds.length===bugJobs.length&&!unavailableBugs.length&&
     bugJobs.every(job=>validJob(job)&&job.prog>=job.need);
   const majorScope=majorScopeStatus(state,plan);
+  const flagship=flagshipPackageStatus(state,plan);
   const planningReady=checkpointReady(plan);
-  const scopeReady=!majorScope.required||majorScope.ready;
+  const scopeReady=(!majorScope.required||majorScope.ready)&&flagship.ready;
   const minorValid=plan.updateKind!=='hotfix'||plan.contentKeys.every(key=>
     catalog.find(item=>item.key===key)?.type==='patch');
   const endgame = endgameProgress(state,plan);
@@ -299,6 +300,7 @@ function releaseReadiness(state, idOrPlan) {
     !endgameReady ? 'Finish the End-game rotation before Release QA.' :
     unavailableBugs.length ? 'A selected bug is no longer open. Remove it from Edit package.' :
     !bugsReady ? 'Finish selected bug fixes in the production queue before QA.' :
+    !flagship.ready ? 'Include exactly one flagship event in this update before Release QA.' :
     !scopeReady ? 'Complete major-version requirements: '+
       majorScope.missing.map(row=>row.label+' '+row.count+'/'+row.minimum).join(' · ') :
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
@@ -317,7 +319,7 @@ function releaseReadiness(state, idOrPlan) {
   return {ready:contentReady&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
     cosmeticDependencies,marketing,marketingReady:marketing.ready,livestreamReady,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
-    majorScope,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
+    majorScope,flagship,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
     remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg)+Math.max(0,(endgame.job?.need||0)-(endgame.job?.prog||0)),qa,reason};
 }
@@ -537,7 +539,9 @@ function saveReleasePlan(state, input, editId) {
     }
   }
   Object.assign(saved, { name: input.name.trim(), notes: input.notes ?? plan?.notes ?? '',
-    livestream, autoPublish, bannerChoice, contentKeys: [...keys], ...(updateKind ? { updateKind } : {}),
+    livestream, autoPublish, bannerChoice, contentKeys: [...keys],
+    ...(!plan && updateKind==='major'?{flagshipRequired:true}:{}),
+    ...(updateKind ? { updateKind } : {}),
     ...(updateKind === 'major' ? { versionBump } : {}), bugFixIds:[...requestedBugs], bannerIds: [...ids],
     bannerOffsets: offsets, targetWeek, editedDay: dayOf(state) });
   // Choosing bugs in Edit package is a real production assignment, not just
@@ -1040,6 +1044,9 @@ function validReleasePlanningState(state) {
         (plan.qa.status === 'passed' && (plan.qa.qualityManaged === true || plan.qa.quality) &&
           !qualityJobReady({ qualityManaged: true, qualityTest: plan.qa.quality })) ||
         (plan.qa.status !== 'idle' && typeof plan.qa.signature !== 'string')) return false;
+    if (plan.flagshipRequired !== undefined &&
+        (typeof plan.flagshipRequired !== 'boolean' ||
+          plan.flagshipRequired && plan.updateKind!=='major')) return false;
     if (plan.marketingRequired !== undefined && typeof plan.marketingRequired !== 'boolean') return false;
     if (plan.bannerRequired !== undefined && typeof plan.bannerRequired !== 'boolean') return false;
     if (plan.createdWeek !== undefined && (!positive(plan.createdWeek) ||
