@@ -270,6 +270,17 @@ body{
   -webkit-backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   box-shadow:none;
+  /* Feather the backdrop itself, not just its tint. Keep the upper edge
+     fully covered behind the notification, and dissolve the final 28px
+     below the sticky submenu. Side edges soften over 20px as well. */
+  -webkit-mask-image:
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 28px),transparent 100%),
+    linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
+  mask-image:
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 28px),transparent 100%),
+    linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
   transition:opacity var(--motion-standard) var(--motion-ease),
     visibility var(--motion-standard);
 }
