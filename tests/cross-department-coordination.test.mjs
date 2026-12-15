@@ -5,7 +5,7 @@ import { migrateStaffState } from '../src/studio-staff.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { migrateWorkforce } from '../src/workforce-teams.js';
-import { remainingByRole, makeNegotiation } from '../src/cross-department-coordination.js';
+import { remainingByRole, makeNegotiation, workPriorityWeight } from '../src/cross-department-coordination.js';
 import { departmentUpdateProposalTable, coordinationPanel } from '../src/executive-directives-ui.js';
 import { executiveReleaseReviewScreen } from '../src/executive-release-review-ui.js';
 import { compileExecutiveReleaseReview, validExecutiveReleaseReview,
@@ -120,4 +120,24 @@ test('historic published releases never manufacture an approved CEO objective',t
   assert.equal(review.approvedBudget,null);
   assert.equal(validExecutiveReleaseReview(undefined,plan,state),true);
   assert.match(executiveReleaseReviewScreen(state),/older update has no recorded CEO objective/);
+});
+
+test('near-deadline release jobs receive more of the same capacity only after CEO approval',t=>{
+  const state=setup(t),plan=draft(state);
+  plan.executive.status='approved';
+  plan.targetWeek=12;
+  state.jobs['u:200']={need:100,prog:0,releaseManaged:true,roles:['eng']};
+  state.jobs['u:201']={need:100,prog:0,releaseManaged:true,roles:['eng']};
+  state.updates=[{id:200,commissionPlanId:plan.id}];
+  assert.equal(workPriorityWeight(state,plan,'u:200'),1.7);
+  assert.equal(workPriorityWeight(state,plan,'u:201'),1);
+  const total=8,w1=workPriorityWeight(state,plan,'u:200');
+  const w2=workPriorityWeight(state,plan,'u:201');
+  assert.equal(total*w1/(w1+w2)+total*w2/(w1+w2),total,
+    'priority redistributes the same weekly capacity');
+  plan.executive.status='draft';
+  assert.equal(workPriorityWeight(state,plan,'u:200'),1);
+  plan.executive.status='approved';
+  plan.targetWeek=25;
+  assert.equal(workPriorityWeight(state,plan,'u:200'),1.08);
 });
