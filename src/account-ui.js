@@ -158,9 +158,9 @@ function form(action,submitLabel,isRegister) {
     (isRegister?'<label>Display name<input name="name" required minlength="2" maxlength="30" autocomplete="nickname"></label>':'') +
     '<label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
     '<label>Password<input name="password" type="password" autocomplete="'+
-      (isRegister?'new-password':'current-password')+'" required minlength="12" maxlength="128"></label>'+
+      (isRegister?'new-password':'current-password')+'" required'+(isRegister?' minlength="8"':'')+' maxlength="128"></label>'+
     '<input type="hidden" name="action" value="'+action+'">' +
-    '<p class="mu">Passwords must contain at least 12 characters.</p>'+
+    (isRegister?'<p class="mu account-password-hint">Use at least 8 characters.</p>':'')+
     '<button class="bt on account-primary" type="submit"'+(busy?' disabled':'')+'>'+
       escape(busy?'Connecting…':submitLabel)+'</button></form>';
 }
@@ -242,7 +242,7 @@ export function renderAccountPanel() {
       '<div class="account-entry-brand"><span class="account-brand-symbol">✦</span> Gacha Tycoon</div>'+
       '<div class="account-entry-content">'+body+
       (message?'<p class="account-error" role="alert">'+escape(message)+'</p>':'')+
-      '</div><footer class="account-entry-footer">Your studio. Your progress. Your choice.</footer>'+
+      '</div>'+
       '</section></div></main>';
   } else {
     el.innerHTML='<div class="account-backdrop" onclick="closeAccountPanel()"></div>'+

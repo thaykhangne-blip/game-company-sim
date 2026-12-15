@@ -10,7 +10,7 @@ export const emailAddress = value => typeof value === 'string' &&
   value.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ?
   value.trim().toLowerCase() : null;
 export function passwordValid(value) {
-  return typeof value === 'string' && value.length >= 12 &&
+  return typeof value === 'string' && value.length >= 8 &&
     Buffer.byteLength(value,'utf8') <= 256;
 }
 function nameValid(value) {
@@ -57,7 +57,7 @@ async function issueSession(user) {
 export async function register(request,input) {
   const email=emailAddress(input.email);
   if (!email || !passwordValid(input.password) || !nameValid(input.name))
-    throw new ApiError(400,'Use a valid email, a 2–30 character name and a password of at least 12 characters.');
+    throw new ApiError(400,'Use a valid email, a 2–30 character name and a password of at least 8 characters.');
   await rateLimit(request,'register',email,5,3600);
   const db=await database();
   const user={email,name:input.name.trim(),passwordHash:await passwordHash(input.password),

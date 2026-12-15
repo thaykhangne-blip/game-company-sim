@@ -9,6 +9,8 @@ test('passwords use a salted non-reversible hash with timing-safe verification',
   assert.equal(emailAddress(' Mixed@Example.COM '),'mixed@example.com');
   assert.equal(emailAddress('invalid'),null);
   assert.equal(passwordValid('short'),false);
+  assert.equal(passwordValid('1234567'),false);
+  assert.equal(passwordValid('12345678'),true,'eight characters are accepted');
   assert.equal(passwordValid('a secure password!'),true);
   const first=await passwordHash('a secure password!');
   const second=await passwordHash('a secure password!');
@@ -42,6 +44,12 @@ test('cloud save endpoints reject unauthenticated access and weak registration',
       name:'A',email:'not-an-email',password:'tiny'
     })}));
   assert.equal(result.status,400);
+  const tooShort=await register(new Request(base+'/api/register',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      name:'Player',email:'player@example.com',password:'1234567'
+    })}));
+  assert.equal(tooShort.status,400);
+  assert.match((await tooShort.json()).error,/at least 8 characters/);
 });
 
 test('JSON input rejects oversized and invalid payloads',async()=>{

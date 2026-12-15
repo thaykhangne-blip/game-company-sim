@@ -586,18 +586,11 @@ body{
   font-weight:800;
   letter-spacing:-.035em;
 }
+/* All dialogs share a single uninterrupted surface. Buttons remain at the
+   end of their content without a sticky, shaded or divided footer. */
 #md .modal-actions{
   display:flex;flex-wrap:wrap;justify-content:flex-end;
   gap:8px;
-  margin-top:20px;
-  padding-top:14px;
-  border-top:1px solid var(--ui-edge);
-}
-#md .modal-actions .bt{margin:0;min-height:40px}
-/* Banner editors should end with only the two action buttons. The shared
-   design-dialog sticky footer used to cover the summary and leave a dark bar
-   across the scroll area. Keep its contents in normal document flow. */
-#md .banner-editor-dialog .modal-actions{
   position:static;
   bottom:auto;
   margin:16px 0 0;
@@ -606,6 +599,7 @@ body{
   background:transparent;
   box-shadow:none;
 }
+#md .modal-actions .bt{margin:0;min-height:40px}
 #main :is(details.c,details.workspace-panel,.dashboard-drawer){
   background:var(--ui-surface);
   border-color:var(--ui-edge);

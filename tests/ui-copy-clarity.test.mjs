@@ -56,3 +56,15 @@ test('Live HUD uses state-based tips instead of constant generic coaching', () =
   assert.doesNotMatch(social,/caption generated automatically/);
   assert.match(social,/Publish post/);
 });
+
+test('Modal actions are unshaded buttons on the same panel, never a sticky footer',()=>{
+  const design=source('design.css');
+  const studio=source('studio-os.css');
+  assert.doesNotMatch(design,/\.design-dialog \.modal-actions\s*\{\s*position:\s*sticky/s);
+  assert.match(design,/\.design-dialog \.modal-actions\s*\{[^}]*position:\s*static/s);
+  assert.match(studio,/#md \.modal-actions\s*\{[^}]*position:static;/s);
+  assert.match(studio,/#md \.modal-actions\s*\{[^}]*background:transparent;/s);
+  assert.match(studio,/#md \.modal-actions\s*\{[^}]*border:0;/s);
+  assert.doesNotMatch(studio,/#md \.banner-editor-dialog \.modal-actions/,
+    'the clean footer is a shared default, not a banner-only override');
+});

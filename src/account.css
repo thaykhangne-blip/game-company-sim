@@ -131,24 +131,24 @@ body.account-gateway #account-root{
   margin:36px 0 0;font-size:10px;letter-spacing:.2em;color:#839fc3;font-weight:750}
 #account-root .account-entry-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
   background:var(--pn);color:var(--tx);
-  padding:clamp(25px,3.4vw,42px) clamp(24px,3.2vw,43px) 24px;}
+  padding:clamp(18px,2.8dvh,30px) clamp(22px,3.2vw,40px);}
 #account-root .account-entry-brand{display:flex;align-items:center;gap:11px;
   font-size:14px;font-weight:730;letter-spacing:-.02em}
 #account-root .account-entry-brand .account-brand-symbol{width:30px;height:30px;
   border-radius:9px;font-size:20px}
 #account-root .account-entry-content{
   display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;
-  padding:clamp(12px,3dvh,30px) 0;gap:0;
-  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  padding:clamp(8px,1.8dvh,18px) 0;gap:0;
+  overflow:hidden;
 }
 #account-root .account-kicker{font-size:10px;letter-spacing:.13em;color:var(--mu);
-  font-weight:780;margin:0 0 12px}
-#account-root .account-entry-content h2{font-size:clamp(26px,2.2vw,34px);
-  font-weight:760;letter-spacing:-.055em;line-height:1.18;margin-bottom:10px}
-#account-root .account-entry-content > .mu{font-size:14px;line-height:1.6;margin:0 0 18px}
+  font-weight:780;margin:0 0 8px}
+#account-root .account-entry-content h2{font-size:clamp(25px,2.2vw,32px);
+  font-weight:760;letter-spacing:-.055em;line-height:1.16;margin-bottom:8px}
+#account-root .account-entry-content > .mu{font-size:13px;line-height:1.5;margin:0 0 clamp(8px,1.6dvh,14px)}
 #account-root .account-entry-actions{margin-top:8px}
 #account-root .account-gateway-screen .account-action{
-  width:100%;min-height:49px;margin:0;padding:12px 18px;
+  width:100%;min-height:44px;margin:0;padding:10px 16px;
   border:1px solid var(--ui-edge-strong);
   border-radius:12px;background:var(--pn2);color:var(--tx);
   font-size:14px;font-weight:675;transition:background-color 180ms ease,border-color 180ms ease,transform 180ms ease;
@@ -163,23 +163,22 @@ body.account-gateway #account-root{
 #account-root .account-gateway-screen .account-form .account-primary:hover{
   background:#0877eb;color:#fff}
 #account-root .account-gateway-screen .account-action:active{transform:scale(.99)}
-#account-root .account-choice-footnote{margin:18px 0 0;
-  font-size:12px;line-height:1.5;color:var(--mu);text-align:center}
-#account-root .account-entry-footer{padding-top:15px;border-top:1px solid var(--ui-edge);
-  font-size:11px;color:var(--mu);text-align:center}
 #account-root .account-local-notice{
   padding:16px 18px;margin:10px 0 20px;border-radius:14px;
   background:var(--ui-quiet);border:1px solid var(--ui-edge-strong);
 }
 #account-root .account-local-notice strong{display:block;margin-bottom:8px;font-size:14px}
 #account-root .account-local-notice p{margin:0;color:var(--mu);font-size:13px;line-height:1.65}
-#account-root .account-gateway-screen .account-form{margin:10px 0 17px;gap:14px}
+#account-root .account-gateway-screen .account-form{margin:8px 0 11px;gap:10px}
 #account-root .account-gateway-screen .account-form input{
-  background:var(--pn2);color:var(--tx);border-color:var(--ui-edge-strong);
+  min-height:42px;background:var(--pn2);color:var(--tx);border-color:var(--ui-edge-strong);
 }
-#account-root .account-gateway-screen .account-form label{font-size:12px}
+#account-root .account-gateway-screen .account-form label{gap:5px;font-size:12px}
+#account-root .account-gateway-screen .account-form .account-password-hint{
+  font-size:12px;line-height:1.35;margin:0;
+}
 #account-root .account-gateway-screen .account-form .account-primary{
-  width:100%;min-height:48px;margin:5px 0 0;border-radius:12px;font-weight:720}
+  width:100%;min-height:44px;margin:0;border-radius:12px;font-weight:720}
 #account-root .account-gateway-screen .account-form input:focus-visible,
 #account-root .account-gateway-screen .account-action:focus-visible{
   outline:2px solid #0a84ff;outline-offset:2px}
@@ -215,10 +214,28 @@ body.account-gateway #account-root{
   #account-root .account-entry-panel{padding-top:clamp(18px,3dvh,29px);
     padding-bottom:clamp(14px,2.4dvh,24px)}
 }
+@media(max-height:720px){
+  #account-root .account-entry-panel{
+    padding-top:clamp(12px,2.6dvh,20px);
+    padding-bottom:clamp(12px,2.6dvh,20px);
+  }
+  #account-root .account-entry-content{padding:8px 0}
+  #account-root .account-gateway-screen .account-form{margin:6px 0 9px;gap:8px}
+  #account-root .account-gateway-screen .account-form input{min-height:39px}
+  #account-root .account-entry-content h2{font-size:clamp(24px,2.3vw,29px);margin-bottom:6px}
+  #account-root .account-entry-content > .mu{margin-bottom:8px}
+  #account-root .account-gateway-screen .account-action{min-height:42px}
+  #account-root .account-gateway-screen .account-form .account-primary{min-height:42px}
+}
 @media(max-height:600px){
   #account-root .account-hero-preview{display:none}
   #account-root .account-entry-content{justify-content:safe center}
   #account-root .account-hero-main{margin:18px 0}
+}
+@media(max-height:480px){
+  /* Extremely short viewports (zoom or an on-screen keyboard) need access to
+     every field; normal desktop and mobile viewports remain scroll-free. */
+  #account-root .account-entry-content{overflow-y:auto;justify-content:safe center}
 }
 @media(max-width:690px){
   #account-root .account-gateway-screen{padding:0;height:100%;min-height:0}

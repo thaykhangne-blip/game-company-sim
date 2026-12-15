@@ -44,6 +44,8 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/Create account/);
   assert.match(root.innerHTML,/Log in/);
   assert.match(root.innerHTML,/Play as guest/);
+  assert.doesNotMatch(root.innerHTML,/Your studio\. Your progress\. Your choice/);
+  assert.doesNotMatch(root.innerHTML,/account-entry-footer/);
   assert.match(root.innerHTML,
     /Create an account to save progress across devices, or play privately on this device\./);
   assert.doesNotMatch(root.innerHTML,/Cloud accounts sync with MongoDB/);
@@ -53,11 +55,15 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/name="name"/);
   assert.match(root.innerHTML,/name="email"/);
   assert.match(root.innerHTML,/name="password"/);
+  assert.match(root.innerHTML,/minlength="8"/);
+  assert.match(root.innerHTML,/Use at least 8 characters/);
   assert.match(root.innerHTML,/value="register"/);
   assert.match(root.innerHTML,/Save your progress across devices/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.equal(accountView('login'),true);
   assert.match(root.innerHTML,/value="login"/);
+  assert.doesNotMatch(root.innerHTML,/minlength="8"/,
+    'logging into an existing account does not apply the registration password minimum');
   assert.match(root.innerHTML,/Log in to access your progress across devices/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.doesNotMatch(root.innerHTML,/name="name"/);
@@ -77,7 +83,8 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(css,/#top:empty\{display:none!important\}/);
   assert.match(css,/body\.account-gateway #account-root\{[^}]*overflow:hidden/s);
   assert.match(css,/#account-root \.account-gateway-layout\{[^}]*height:min\(700px,calc\(100dvh - 48px\)\)/s);
-  assert.match(css,/#account-root \.account-entry-content\{[^}]*overflow-y:auto/s);
+  assert.match(css,/#account-root \.account-entry-content\{[^}]*overflow:hidden/s);
+  assert.match(css,/@media\(max-height:720px\)/);
 });
 
 test('guest choice persists within the same tab, never into saved game state',async t=>{

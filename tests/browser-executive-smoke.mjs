@@ -148,6 +148,20 @@ try {
       'account gateway must never have a page scrollbar: '+JSON.stringify(bounds));
     assert.ok(bounds.docScroll<=bounds.docClient+1,
       'document must not scroll behind the gateway: '+JSON.stringify(bounds));
+    for(const view of ['register','login']){
+      await evaluate('window.accountView("'+view+'")');
+      const content=await evaluate('(() => {const c=document.querySelector(".account-entry-content");' +
+        'const r=c.getBoundingClientRect();const heading=c.querySelector(".account-kicker").getBoundingClientRect();' +
+        'const back=c.querySelector(".account-action").getBoundingClientRect();' +
+        'return {height:c.clientHeight,scroll:c.scrollHeight,top:r.top,bottom:r.bottom,' +
+        'first:heading.top,last:back.bottom,overflow:getComputedStyle(c).overflowY};})()');
+      assert.equal(content.overflow,'hidden',view+' should not have an internal scrollbar');
+      assert.ok(content.scroll<=content.height+2,
+        view+' must fit '+width+'x'+height+' without content overflow: '+JSON.stringify(content));
+      assert.ok(content.first>=content.top-2 && content.last<=content.bottom+2,
+        view+' must keep every control inside the panel: '+JSON.stringify(content));
+    }
+    await evaluate('window.accountView("welcome")');
   }
   await send('Emulation.clearDeviceMetricsOverride',{},sessionId);
   await evaluate('window.accountView("register")');
@@ -200,6 +214,12 @@ try {
   }
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#md>div")).borderRadius'),
     '18px','the actual creation dialog uses the same modern surface radius');
+  const modalFooter=await evaluate('(() => {const actions=document.querySelector("#md .modal-actions");' +
+    'const style=getComputedStyle(actions);return {position:style.position,' +
+    'paddingTop:style.paddingTop,borderTop:style.borderTopWidth,background:style.backgroundColor};})()');
+  assert.deepEqual(modalFooter,{position:'static',paddingTop:'0px',
+    borderTop:'0px',background:'rgba(0, 0, 0, 0)'},
+    'modal buttons belong directly on the panel with no separate footer surface');
   const identityFields = await evaluate('({ company: !!document.querySelector("#studio-name"),' +
     ' ceo: !!document.querySelector("#ceo-name"), game: !!document.querySelector("#gn"),' +
     ' companyLimit: document.querySelector("#studio-name")?.maxLength,' +
