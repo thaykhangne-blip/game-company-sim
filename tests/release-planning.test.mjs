@@ -633,6 +633,73 @@ test('first limited weapon banner can be placed beside an already linked limited
   assert.equal(releaseReadiness(state,plan).bannersReady,true);
 });
 
+test('first weapon banner uses free row when an earlier update still has a weapon banner running', () => {
+  const state=fixture();
+  state.gacha={rate:.8};
+  addUpdate(state);
+  hold(state,'u:1');
+  const plan=draft(state,['u:1'],{targetWeek:5});
+  passQA(state,plan);
+  assert.equal(setReleaseBannerChoice(state,plan.id,true).ok,true);
+  state.items.push(
+    {id:71,t:'5c',r:5,done:1,n:'Hero',bannerTier:'limited'},
+    {id:72,t:'5w',r:5,done:1,n:'Hero signature',weaponTier:'limited',signatureCharacterId:71},
+    {id:73,t:'4c',r:4,done:1,n:'Support A'},
+    {id:74,t:'4c',r:4,done:1,n:'Support B'},
+    {id:75,t:'4c',r:4,done:1,n:'Support C'},
+    {id:91,t:'5w',r:5,done:1,n:'Earlier weapon',weaponTier:'limited'}
+  );
+  // Its release is already published, but the weapon banner continues into
+  // the current plan's release week. The current-update calendar must show it.
+  state.releasePlans.push({id:91,status:'published'});
+  state.bans.push({id:91,kind:'weapon',name:'Earlier blade',pool:[91],item:91,
+    s:4,w:3,slot:0,rate:.8,releasePlanId:91});
+  state.bid=91;
+  const char=createBannerDraft(state,{kind:'limited',name:'Character',pool:[71,73,74,75],w:3});
+  assert.equal(char.ok,true,char.error);
+  const charPlaced=scheduleBannerDraft(state,char.draft.id,5,0);
+  assert.equal(charPlaced.ok,true,charPlaced.error);
+  const weapon=createBannerDraft(state,{kind:'weapon',name:'New signature',pool:[72],w:3});
+  assert.equal(weapon.ok,true,weapon.error);
+  const funds=state.cash;
+  const placed=scheduleBannerDraft(state,weapon.draft.id,5,0);
+  assert.equal(placed.ok,true,placed.error);
+  assert.equal(placed.banner.slot,1,'the first weapon of this update uses the free second lane');
+  assert.equal(placed.banner.releasePlanId,plan.id);
+  assert.equal(state.cash,funds-C.bannerCost);
+  assert.equal(releaseReadiness(state,plan).bannersReady,true);
+  const html=bannerCalendarScreen(state,undefined,'version');
+  assert.match(html,/Earlier update/);
+  assert.match(html,/is-outside-version/);
+  assert.deepEqual(plan.bannerIds,[charPlaced.banner.id,placed.banner.id]);
+});
+
+test('third simultaneous weapon still blocks an unrelated version without paying or losing its draft',()=>{
+  const state=fixture();
+  state.gacha={rate:.8};
+  addUpdate(state);
+  hold(state,'u:1');
+  const plan=draft(state,['u:1'],{targetWeek:5});
+  passQA(state,plan);
+  assert.equal(setReleaseBannerChoice(state,plan.id,true).ok,true);
+  state.releasePlans.push({id:91,status:'published'});
+  state.items.push({id:91,t:'5w',r:5,done:1,n:'Old blade A',weaponTier:'limited'},
+    {id:92,t:'5w',r:5,done:1,n:'Old blade B',weaponTier:'limited'},
+    {id:93,t:'5w',r:5,done:1,n:'New blade',weaponTier:'limited'});
+  state.bans.push({id:91,kind:'weapon',name:'Old A',pool:[91],item:91,
+      s:4,w:3,slot:0,rate:.8,releasePlanId:91},
+    {id:92,kind:'weapon',name:'Old B',pool:[92],item:92,
+      s:4,w:3,slot:1,rate:.8,releasePlanId:91});
+  state.bid=92;
+  const draftCreated=createBannerDraft(state,{kind:'weapon',name:'New blade',pool:[93],w:3});
+  assert.equal(draftCreated.ok,true,draftCreated.error);
+  const before=structuredClone(state);
+  const placed=scheduleBannerDraft(state,draftCreated.draft.id,5,0);
+  assert.equal(placed.ok,false);
+  assert.match(placed.error,/No free Weapon banner row/);
+  assert.deepEqual(state,before,'a blocked slot cannot charge or consume the draft');
+});
+
 test('a failed release association never consumes a draft or charges the studio', () => {
   const state = fixture();
   state.gacha = { rate: .8 };
