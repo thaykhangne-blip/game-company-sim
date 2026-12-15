@@ -1,9 +1,9 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.19.1**  
+**Application version:** **v0.19.2**  
 **Next planned initiative:** Continue v0.19 long-horizon reliability and workforce balancing after the v0.19.0 coordination and post-release review foundation. Staff conflict mediation and deeper manager negotiation remain follow-ups.  
-**Latest update:** v0.19.1 standardizes Studio OS visual design and motion across the app, including navigation, dashboards, release planning, dialogs, tables and mobile layouts. The transition layer respects OS and in-game reduced-motion settings; no game/save logic was rewritten.  
+**Latest update:** v0.19.2 adds an Apple-inspired Light UI and preserves the current Dark UI. The visual preference is saved through Settings, defaults to Dark for older saves and leaves the simulation unchanged.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
