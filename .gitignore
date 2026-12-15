@@ -1,0 +1,16 @@
+# Local backend secrets — NEVER commit Atlas credentials or session keys.
+.env
+.env.*
+!.env.example
+
+# Vercel and Node build artifacts
+.vercel/
+node_modules/
+dist/
+.svelte-kit/
+coverage/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
