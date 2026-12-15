@@ -145,10 +145,12 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
         const featuredName = ['limited', 'weapon'].includes(type.id) ? pool[0]?.n : null;
         const range = type.persistent ? 'Permanent from week ' + banner.s :
           'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
-        const canChange = canEdit(state, banner, scheduling);
-        const canRemove = scheduling.editable && status === 'scheduled';
+        const canChange = !entry.outsideVersion && canEdit(state, banner, scheduling);
+        const canRemove = !entry.outsideVersion &&
+          scheduling.editable && status === 'scheduled';
         return '<div class="banner-timeline-block' +
           (status === 'active' ? ' is-live' : '') +
+          (entry.outsideVersion ? ' is-outside-version' : '') +
           (entry.continuesBefore ? ' continues-before' : '') +
           (entry.continuesAfter ? ' continues-after' : '') +
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
@@ -158,6 +160,7 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
           '" onclick="focusBannerCalendar(' + banner.id + ')">' +
           '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
           (status === 'active' ? '● Live' : '◷ Planned') +
+          (entry.outsideVersion ? ' · Earlier update' : '') +
           (entry.continuesBefore ? ' · continuing' : '') + '</span>' +
           '<strong class="banner-timeline-title">' +
           (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
