@@ -220,7 +220,7 @@ test('delegated limited characters and weapons receive unique lore-friendly name
   assert.equal(approved.ok,true,approved.error);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id &&
     ['5c','5w'].includes(item.t));
-  assert.equal(managed.length,5);
+  assert.equal(managed.length,6,'each 5★ hero must have a 5★ signature');
   assert.equal(new Set(managed.map(item=>item.n.toLowerCase())).size,managed.length);
   for(const item of managed){
     assert.doesNotMatch(item.n,/^Update \d+ [·-] (?:Character|Weapon) \d+/);
@@ -450,14 +450,14 @@ test('recent banner headliners are not repeated and the current roster determine
     assert.notDeepEqual([char.role,char.element,char.type],
       [last.get('5c').role,last.get('5c').element,last.get('5c').type]);
     assert.equal(char.e,frameworkIcon(state.framework,'elements',char.element));
-    assert.equal(char.managerProfileVersion,2);
+    assert.equal(char.managerProfileVersion,3);
     assert.ok(char.lore.includes(char.n));
   }
   for(const weapon of weapons){
     assert.notDeepEqual([weapon.role,weapon.type],
       [last.get('5w').role,last.get('5w').type]);
     assert.equal(weapon.e,frameworkIcon(state.framework,'types',weapon.type));
-    assert.equal(weapon.managerProfileVersion,2);
+    assert.equal(weapon.managerProfileVersion,3);
     assert.ok(weapon.lore.includes(weapon.n));
   }
   assert.ok(new Set(characters.map(item=>item.role)).size>=2);
@@ -513,11 +513,12 @@ test('legacy manager-made profiles rebalance once without overriding edited stag
   },plan.id).ok,true);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
-  assert.equal(managed.length,5);
+  assert.equal(managed.length,6);
   // Simulate the previous version: all manager commissions use the first
   // framework entry. One player has deliberately edited a production stage.
   for(const item of managed){
     delete item.managerProfileVersion;
+    delete item.signatureCharacterId; // older manager commissions had no signature links
     const weapon=item.t==='5w';
     item.role=weapon?'Damage':'Main DPS';
     item.type='Broadblade';
