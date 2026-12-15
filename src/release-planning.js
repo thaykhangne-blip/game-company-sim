@@ -5,7 +5,7 @@ import { releaseSatisfaction } from './release-satisfaction.js';
 import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
-import { videoForPlan } from './watch-model.js';
+import { videoForPlan, moveLivestreamForDelay } from './watch-model.js';
 import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from './banners.js';
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { recordManagementDecision } from './management-legacy.js';
@@ -903,6 +903,9 @@ function acknowledgeReleaseDelay(state, id) {
     if (plan.bannerIds?.includes(banner.id) && positive(banner.s) &&
         !finite(banner.startedDay)) banner.s += 2;
   }
+  // Shift this release's scheduled, unplayed livestream to the week before
+  // its new release date. An already-premiered stream remains in the archive.
+  moveLivestreamForDelay(state, plan.id, nextWeek);
   automaticSocialPost(state, 'release', 'release-delay:' + plan.id + ':' + decision.count,
     'Official update: ' + plan.name + ' has been delayed from Week ' + previousWeek +
     ' to Week ' + nextWeek + ' for additional development and testing. ' +
