@@ -77,7 +77,7 @@ test('interns supply bounded team capacity and are paid once per week, then grad
 });
 test('contractors cover urgent backlogs without repeating expense or adding employees',()=>{
   const state=studio(3),staffCount=state.staff.employees.length;
-  state.jobs.work={need:800,prog:0,roles:['eng']};
+  state.jobs.work={need:800,prog:0,roles:['eng'],releaseManaged:true};
   state.releasePlans=[{status:'draft',targetWeek:3}];
   const amount=state.cash;
   const capacity={eng:{base:10,live:26}};
