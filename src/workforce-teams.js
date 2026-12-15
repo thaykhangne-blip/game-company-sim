@@ -120,6 +120,8 @@ function hireIntern(state,role) {
   migrateWorkforce(state);
   if(!validWorkforce(state))return {ok:false,error:'Team records need recovery.'};
   const w=state.workforce;
+  if(!staffFor(state,role).length)
+    return {ok:false,error:'Hire a permanent specialist in this function to mentor interns first.'};
   if(w.interns.length>=internshipLimit(state))return {ok:false,error:'Internship places are full. Upgrade the studio office.'};
   if(!finite(state.cash)||state.cash<INTERN_FEE+INTERN_STIPEND)return {ok:false,error:'Not enough funds for an intern.'};
   if(!positive(w.nextInternId+1))return {ok:false,error:'Internship IDs exhausted.'};
