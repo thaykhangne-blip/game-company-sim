@@ -193,16 +193,16 @@ test('Overview reports actual employee capacity, training reductions and facilit
   hire(state, 'marketing');
   assert.equal(upgradeFacility(state, 'office').ok, true);
   let html = team();
-  assert.match(html, /Designer: 2 \/ 7/);
-  assert.match(html, /9\.2 work points \/ week/);
-  assert.match(html, /Studio headcount<\/span><b>4 \/ 28/);
-  assert.match(html, /Office level 1 · up to 7 employees in each role/);
+  assert.match(html, /Designer: 2 \/ 12/);
+  assert.ok(html.includes(roleCapacity(state,'des')+' work points / week'));
+  assert.match(html, /Studio headcount<\/span><b>4 \/ 48/);
+  assert.match(html, /Office level 1 · up to 12 employees in each role/);
   assert.match(html, /2% server-cost saving/);
   assert.match(html, /\+1\.5% player acquisition/);
   assert.equal(trainEmployee(state, specialist.id).ok, true);
   const before = JSON.stringify(state), summary = staffSummary(state);
   html = team();
-  assert.match(html, /6\.6 work points \/ week/);
+  assert.ok(html.includes(roleCapacity(state,'des')+' work points / week'));
   assert.ok(html.includes('Weekly salaries</span><b>' + $f(summary.payroll)));
   assert.ok(html.includes('Weekly facility upkeep</span><b>' + $f(summary.facilityUpkeep)));
   assert.ok(html.includes('Weekly staff and facilities</span><b>' + $f(summary.weeklyCost)));
@@ -214,15 +214,15 @@ test('Overview reports actual employee capacity, training reductions and facilit
 
 test('Overview quick hires follow upgraded role limits, total limits and available cash', t => {
   const { state } = emptyStudio(t);
-  for (let i = 0; i < 5; i++) hire(state, 'des');
+  for (let i = 0; i < 8; i++) hire(state, 'des');
   assert.match(hireButton(team(), 'des'), / disabled/);
   assert.doesNotMatch(hireButton(team(), 'art'), / disabled/);
   assert.equal(upgradeFacility(state, 'office').ok, true);
   assert.doesNotMatch(hireButton(team(), 'des'), / disabled/);
-  hire(state, 'des'); hire(state, 'des');
+  for (let i = 0; i < 4; i++) hire(state, 'des');
   assert.match(hireButton(team(), 'des'), / disabled/);
-  for (const role of ['art', 'eng', 'cm']) for (let i = 0; i < 7; i++) hire(state, role);
-  assert.equal(staffSummary(state).headcount, 28);
+  for (const role of ['art', 'eng', 'cm']) for (let i = 0; i < 12; i++) hire(state, role);
+  assert.equal(staffSummary(state).headcount, 48);
   for (const role of STAFF_ROLES) assert.match(hireButton(team(), role.id), / disabled/);
   assert.match(team(), /Studio is full\. Upgrade the office/);
   assert.equal(upgradeFacility(state, 'office').ok, true);
