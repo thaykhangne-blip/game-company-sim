@@ -6,6 +6,7 @@ import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing, validEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
 import { selectManagerDepartment } from '../src/manager-ui.js';
+import { setSpeed } from '../src/simulation.js';
 import { mc } from '../src/ui.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
@@ -393,5 +394,24 @@ test('unaffordable resignation remains open for CEO rather than being auto-accep
   assert.equal(hr.cases[0].status,'open');
   assert.equal(state.cash,100);
   assert.equal(pendingDecision(state).kind,'hr-case');
+  assert.equal(validEmployeeWellbeing(state),true);
+});
+
+test('existing HR cases no longer deadlock the speed control after autonomous permission is enabled',t=>{
+  const {state,manager}=studio(t);
+  const employee=state.staff.employees.find(e=>e.id!==manager.id);
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['resolve-cases']});
+  assert.equal(policy.ok,true,policy.error);
+  const hr=state.employeeWellbeing,week=Math.floor(state.d/7)+1;
+  hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
+    type:'burnout',week,status:'open'});
+  assert.equal(pendingDecision(state)?.kind,'hr-case');
+  const started=setSpeed(1);
+  assert.equal(started,true,'resuming should auto-resolve a permitted HR backlog');
+  assert.equal(hr.cases[0].status,'resolved');
+  assert.equal(hr.cases[0].resolvedBy,'manager');
+  assert.equal(runtime.speed,1);
+  setSpeed(0);
   assert.equal(validEmployeeWellbeing(state),true);
 });
