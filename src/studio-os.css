@@ -264,14 +264,14 @@ body{
   pointer-events:none;
   opacity:0;
   border-bottom:1px solid rgba(190,207,238,.17);
-  background:linear-gradient(180deg,rgba(17,26,44,.81),rgba(17,26,44,.72));
-  -webkit-backdrop-filter:blur(18px) saturate(1.16);
-  backdrop-filter:blur(18px) saturate(1.16);
+  background:linear-gradient(180deg,rgba(17,26,44,.62),rgba(17,26,44,.54));
+  -webkit-backdrop-filter:blur(36px) saturate(1.2);
+  backdrop-filter:blur(36px) saturate(1.2);
   box-shadow:0 9px 22px rgba(2,8,20,.22);
   transition:opacity var(--motion-standard) var(--motion-ease);
 }
 #main > nav.subnav.is-stuck{
-  background:rgba(27,39,63,.24);
+  background:rgba(27,39,63,.12);
   border-color:rgba(190,207,238,.20);
   box-shadow:none;
 }
