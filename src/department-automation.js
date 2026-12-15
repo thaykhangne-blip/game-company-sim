@@ -16,8 +16,15 @@ const DEPARTMENT_PERMISSIONS = Object.freeze({
   qa: ['work-recovery', 'commission-content', 'start-qa'],
   operations: ['work-recovery', 'commission-content'],
   marketing: ['work-recovery', 'campaign'],
-  hr: ['work-recovery', 'burnout-case', 'leave', 'coaching', 'training', 'hiring'],
+  hr: ['work-recovery', 'burnout-case', 'resolve-cases', 'leave', 'coaching', 'training', 'hiring'],
   finance: ['work-recovery']
+});
+const HR_CASE_ACTIONS = Object.freeze({
+  burnout:['recovery','rebalance'],
+  morale:['coaching','bonus','rebalance'],
+  retention:['retention','bonus','coaching','rebalance'],
+  resignation:['retention'],
+  career:['promotion','coaching']
 });
 const MAX_REQUESTS = 90, MAX_AUDIT = 180;
 const safeCost = n => typeof n === 'number' && Number.isFinite(n) &&
@@ -134,7 +141,9 @@ function setDepartmentAutomationPolicy(state,id,settings) {
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
     details:{department:id,mode:next.mode,permissions:next.permissions}});
-  return {ok:true,changed:true};
+  const handled=id==='hr'&&next.mode==='autonomous' ?
+    processHRCaseBacklog(state) : 0;
+  return {ok:true,changed:true,handled};
 }
 function actionArgsValid(action,p) {
   if (!object(p) || Object.keys(p).length>4 ||
@@ -142,6 +151,10 @@ function actionArgsValid(action,p) {
   if (action==='work-recovery') return ['recovery','balanced'].includes(p.mode) &&
     Object.keys(p).length===1;
   if (action==='burnout-case') return positive(p.caseId) && Object.keys(p).length===1;
+  if (action==='resolve-cases') return positive(p.caseId) &&
+    Object.keys(p).length===2 &&
+    typeof p.intervention==='string' &&
+    Object.values(HR_CASE_ACTIONS).some(options=>options.includes(p.intervention));
   if (action==='leave') return positive(p.employeeId) &&
     ['recovery','annual','family','sick'].includes(p.type) &&
     positive(p.startWeek) && positive(p.weeks) && p.weeks<=4 &&
@@ -163,7 +176,24 @@ function applyCanonical(state,dept,action,payload) {
     case 'burnout-case': {
       const item=state.employeeWellbeing?.cases?.find(c=>c.id===payload.caseId && c.status==='open');
       if (item?.type!=='burnout') return fail('Only a documented burnout case qualifies for routine recovery.');
-      return resolveEmployeeCase(state,payload.caseId,'recovery');
+      const result=resolveEmployeeCase(state,payload.caseId,'recovery');
+      if(result.ok){
+        item.resolvedBy='manager';
+        item.resolvedManagerId=state.organization?.managerIds?.hr || undefined;
+      }
+      return result;
+    }
+    case 'resolve-cases': {
+      const item=state.employeeWellbeing?.cases?.find(c=>
+        c.id===payload.caseId&&c.status==='open');
+      if(!item || !HR_CASE_ACTIONS[item.type]?.includes(payload.intervention))
+        return fail('This HR intervention is not permitted for the case.');
+      const result=resolveEmployeeCase(state,payload.caseId,payload.intervention);
+      if(result.ok){
+        item.resolvedBy='manager';
+        item.resolvedManagerId=state.organization?.managerIds?.hr || undefined;
+      }
+      return result;
     }
     case 'leave':
       return scheduleEmployeeLeave(state,payload.employeeId,payload.type,
@@ -304,9 +334,53 @@ function reviewManagerRequest(state,id,decision) {
       requestId:req.id,decision,cost:req.status==='approved'?req.cost:0}});
   return {ok:true,request:req};
 }
+
+function hrCaseCandidate(state) {
+  const cases=(state.employeeWellbeing?.cases||[])
+    .filter(item=>item.status==='open')
+    .sort((a,b)=>{
+      const priority={resignation:0,burnout:1,retention:2,morale:3,career:4};
+      return (priority[a.type]??5)-(priority[b.type]??5)||
+        a.week-b.week||a.id-b.id;
+    });
+  for(const item of cases){
+    for(const intervention of HR_CASE_ACTIONS[item.type]||[]){
+      const payload={caseId:item.id,intervention};
+      if(actionQuote(state,'hr','resolve-cases',payload).ok)
+        return {action:'resolve-cases',payload};
+    }
+  }
+  return null;
+}
+// A newly appointed autonomous HR manager may clear an existing backlog
+// immediately. A weekly batch uses the same validated delegation path.
+function processHRCaseBacklog(state) {
+  const policy=policyFor(state,'hr');
+  if(!policy?.permissions.includes('resolve-cases') ||
+     !managementCoverage(state,'hr').available ||
+     policy.mode==='manual')return 0;
+  const limit=Math.min(40,(state.employeeWellbeing?.cases||[]).length);
+  let count=0;
+  for(let i=0;i<limit;i++){
+    const choice=hrCaseCandidate(state);
+    if(!choice)break;
+    const result=submitManagerAction(state,'hr',choice.action,choice.payload);
+    if(!result.ok||result.duplicate)break;
+    count++;
+    // Assisted/supervised proposals must never imply autonomous consent.
+    // Propose only one per case here; the CEO reviews these separately.
+  }
+  return count;
+}
 function routineCandidate(state,dept) {
   const actions=policyFor(state,dept.id)?.permissions||[];
   if (dept.id==='hr') {
+    if (actions.includes('resolve-cases')) {
+      // Bulk case processing runs before ordinary weekly routine selection.
+      // Keep the old burnout permission as a separate legacy action.
+      if((state.employeeWellbeing?.cases||[]).some(item=>item.status==='open'))
+        return null;
+    }
     if (actions.includes('burnout-case')) {
       const caseItem=(state.employeeWellbeing?.cases||[]).find(c=>c.status==='open' && c.type==='burnout');
       if (caseItem) return {action:'burnout-case',payload:{caseId:caseItem.id}};
@@ -362,6 +436,7 @@ function advanceDepartmentAutomationWeek(state) {
   for (const dept of DEPARTMENTS) {
     if (policyFor(state,dept.id).mode==='manual' ||
         !managementCoverage(state,dept.id).available) continue;
+    if(dept.id==='hr') count+=processHRCaseBacklog(state);
     const picked=routineCandidate(state,dept);
     if (!picked) continue;
     const result=submitManagerAction(state,dept.id,picked.action,picked.payload);
@@ -372,4 +447,5 @@ function advanceDepartmentAutomationWeek(state) {
 export { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, initialDepartmentAutomation,
   migrateDepartmentAutomation, validDepartmentAutomationState, policyFor,
   setDepartmentAutomationPolicy, actionQuote, submitManagerAction,
-  pendingManagerRequests, reviewManagerRequest, advanceDepartmentAutomationWeek };
+  pendingManagerRequests, reviewManagerRequest, advanceDepartmentAutomationWeek,
+  processHRCaseBacklog };
