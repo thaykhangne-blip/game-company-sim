@@ -1011,7 +1011,10 @@ function updateStickyBackdrop() {
     return;
   }
   const top=Math.max(0,Math.floor(mainNav.getBoundingClientRect().bottom)-1);
-  const bottom=Math.max(top,Math.ceil(menuBounds.bottom)+1);
+  // Draw beyond the menu's lower edge before starting the CSS mask fade.
+  // This avoids feathering the menu labels or exposing content behind them.
+  const featherBelowMenu=48;
+  const bottom=Math.max(top,Math.ceil(menuBounds.bottom)+featherBelowMenu);
   frost.style.top=top+'px';
   frost.style.height=(bottom-top)+'px';
   frost.classList.add('is-active');
