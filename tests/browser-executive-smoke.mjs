@@ -224,6 +224,8 @@ try {
     'pointer:getComputedStyle(frost).pointerEvents,' +
     'edge:getComputedStyle(frost).borderBottomWidth,' +
     'shadow:getComputedStyle(frost).boxShadow,' +
+    'frostMask:getComputedStyle(frost).maskImage||getComputedStyle(frost).webkitMaskImage,' +
+    'frostComposite:getComputedStyle(frost).maskComposite,' +
     'left:fr.left,right:fr.right,width:fr.width,windowWidth:innerWidth,' +
     'top:fr.top,bottom:fr.bottom,primaryBottom:nav.getBoundingClientRect().bottom,' +
     'menuBottom:mr.bottom,hintTop:hint.getBoundingClientRect().top,' +
@@ -238,6 +240,12 @@ try {
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
   assert.equal(sticky.edge,'0px','the blur has no horizontal bottom rule');
   assert.equal(sticky.shadow,'none','the frost has no edge shadow beneath the submenu');
+  assert.match(sticky.frostMask,/calc\\(100% - 28px\\)/,
+    'the bottom edge fades out instead of ending in a straight horizontal line');
+  assert.match(sticky.frostMask,/20px/,
+    'both side edges also receive a soft fade');
+  assert.equal(sticky.frostComposite,'intersect',
+    'the horizontal and vertical edge masks must combine');
   assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
     'frost fills both gutters and the entire viewport');
   assert.ok(Math.abs(sticky.top-sticky.primaryBottom)<=2,
