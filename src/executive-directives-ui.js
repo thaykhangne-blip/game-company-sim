@@ -11,6 +11,7 @@ import { managerForRing, featureCommissionBlocker } from './manager-release-comm
 import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { managerRosterBlueprint } from './manager-roster-blueprint.js';
+import { makeNegotiation } from './cross-department-coordination.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -524,6 +525,83 @@ function remainingAssignmentView(state,plan) {
     '</section>';
 }
 
+function coordinationPanel(state,plan) {
+  const forecast=makeNegotiation(state,plan);
+  if(!forecast)return '';
+  const auth=authorizationFor(state,plan);
+  const editable=plan.status==='draft' && auth &&
+    ['draft','revision'].includes(auth.status);
+  const cell=(text)=>'<td>'+esc(String(text))+'</td>';
+  const rows=forecast.rows.map(row=>
+    '<tr data-coordination-role="'+row.role+'" data-coordination-risk="'+row.severity+'">'+
+    '<th scope="row">'+esc(row.label)+'</th>'+
+    cell(row.backlog.toFixed(1)+' pts')+
+    cell(row.capacity.toFixed(1)+' pts/week')+
+    cell(row.requiredWeeks===null?'No coverage':row.requiredWeeks.toFixed(1)+' weeks')+
+    cell(row.fatigue+'%')+
+    '<td><span class="coordination-risk is-'+row.severity+'">'+
+    esc(row.severity==='critical'?'Overloaded':row.severity==='uncovered'?'Unstaffed':
+      row.severity==='tight'?'Tight':row.severity==='fatigued'?'Fatigued':'Covered')+
+    '</span></td></tr>').join('');
+  const route={teams:"selectTrainingTab('teams')",
+    brief:"selectLiveTab('brief')",
+    releases:"selectLiveTab('releases')",
+    finance:"selectTab('finance')"};
+  const recommendations=forecast.recommendations.map(item=>
+    '<div class="ceo-brief-advice-row" data-coordination-department="'+esc(item.department)+'">'+
+    '<div><b>'+esc(item.owner==='manager'?item.managerName+' · '+item.department:
+      'CEO · '+item.department)+'</b>'+
+    '<p>'+esc(item.title)+'</p><small class="mu">'+esc(item.detail)+'</small></div>'+
+    '<button type="button" class="bt" onclick="'+route[item.route]+'">'+
+    'Open</button></div>').join('');
+  const status=forecast.state==='at-risk'?'Capacity at risk':
+    forecast.state==='fatigued'?'Recovery recommended':'On track';
+  return '<section class="c workspace-panel ceo-coordination" data-coordination-plan="'+plan.id+'">'+
+    '<details class="ceo-brief-expand" data-detail-key="executive:coordination"'+
+    (forecast.state!=='on-track'?' open':'')+'>'+
+    '<summary><b>Department coordination</b> · '+status+'</summary>'+
+    '<p class="mu">Shared production capacity · '+
+    (forecast.leadWeeks===null?'Release date not set':
+      forecast.leadWeeks+' weeks until planned release')+' · '+
+    esc(forecast.source)+'</p>'+
+    '<div class="staff-table-scroll" role="region" tabindex="0" '+
+    'aria-label="Shared departmental production capacity">'+
+    '<table class="staff-table"><thead><tr><th>Function</th><th>Work left</th>'+
+    '<th>Weekly capacity</th><th>Minimum effort</th><th>Fatigue</th><th>Coverage</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="ceo-brief-advice-list">'+recommendations+'</div>'+
+    (editable?
+      '<div class="workspace-actions coordination-tradeoffs">'+
+      '<button type="button" class="bt" onclick="chooseCoordinationTradeoff(\'sustainable\')">'+
+      'Prioritize recovery &amp; polish</button>'+
+      '<button type="button" class="bt" onclick="chooseCoordinationTradeoff(\'deadline\')">'+
+      'Prioritize delivery</button></div>'+
+      '<p class="mu">These options revise the CEO brief only. They do not hire, spend or bypass QA; approval is still required.</p>' :
+      '')+
+    '</details></section>';
+}
+function chooseCoordinationTradeoff(choice) {
+  const state=runtime.S,plan=currentPlan(state),auth=authorizationFor(state,plan);
+  if(!plan||plan.status!=='draft'||
+     !auth||!['draft','revision'].includes(auth.status)||
+     !['sustainable','deadline'].includes(choice))
+    return status({ok:false,error:'This update is no longer editable.'},'');
+  const selected=readDirectives();
+  if(!selected)
+    return status({ok:false,error:'Open the CEO planning form before choosing a trade-off.'},'');
+  selected.workforce=choice==='sustainable'?'sustainable':'flexible';
+  selected.quality=choice==='sustainable'?'polish':'speed';
+  if(JSON.stringify(selected)===JSON.stringify(auth.directives))
+    return status({ok:true,changed:false},'Trade-off already selected.');
+  const outcome=saveExecutiveDirectives(state,selected,plan.id);
+  if(outcome.ok&&outcome.changed)
+    recordManagementDecision(state,{kind:'coordination-tradeoff',planId:plan.id,
+      summary:'CEO prioritized '+(choice==='sustainable'?'recovery and polish':'delivery')+
+        ' for '+plan.name,
+      details:{choice,quality:selected.quality,workforce:selected.workforce}});
+  return status(outcome,outcome.ok?
+    'CEO priority updated. Review the revised plan before authorizing production.':'');
+}
 function executiveWorkspace(state) {
   const plan=currentPlan(state),auth=authorizationFor(state,plan);
   const feedback=(state?.ui?.executiveError?
@@ -544,7 +622,8 @@ function executiveWorkspace(state) {
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '</div></header>' +
     feedback + (proposalFirst?managerFirstPlan(state,plan,report):
-      directivesForm(state,plan)) + executiveReviewControls(state,plan) +
+      directivesForm(state,plan)) + coordinationPanel(state,plan) +
+      executiveReviewControls(state,plan) +
       remainingAssignmentView(state,plan);
 }
 function status(result, success) {
@@ -666,4 +745,5 @@ function openLaunchExecutiveReview() {
 }
 export { executiveWorkspace, executiveReportView, directivesForm,
   saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
-  requestManagerProposals, respondManagerAdvice, applyManagerAlternative };
+  requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
+  chooseCoordinationTradeoff, coordinationPanel };
