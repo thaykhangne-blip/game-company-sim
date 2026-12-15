@@ -1,5 +1,7 @@
 // Content commitments for a new x.0 major series. A 1.x feature-series
 // update remains distinct from a 2.0/3.0 expansion.
+import { getEventPreset } from './live-content-catalog.js';
+
 const REQUIREMENTS = Object.freeze([
   {key:'features',label:'New features',minimum:5,tab:'features'},
   {key:'limitedCharacters',label:'Limited characters',minimum:2,tab:'roster'},
@@ -16,7 +18,9 @@ const requiresFlagshipEvent=plan=>plan?.updateKind==='major'&&
 function flagshipPackageStatus(state,plan,keys=plan?.contentKeys||[]) {
   const selected=new Set(keys);
   const events=(state?.updates||[]).filter(update=>
-    update?.type==='event'&&update.eventCategory==='flagship'&&
+    update?.type==='event'&&
+    (update.eventCategory==='flagship'||
+      !update.eventCategory&&getEventPreset(update.presetId)?.category==='flagship')&&
     selected.has('u:'+update.id));
   return {required:requiresFlagshipEvent(plan),count:events.length,
     ready:!requiresFlagshipEvent(plan)||events.length===1,
@@ -73,7 +77,9 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
       if(update.type==='feature')counts.features++;
       if(update.type==='cosmetic')counts.cosmetics++;
       if(update.type==='event') {
-        if(update.eventCategory==='flagship')counts.flagshipEvents++;
+        if(update.eventCategory==='flagship'||
+          !update.eventCategory&&getEventPreset(update.presetId)?.category==='flagship')
+          counts.flagshipEvents++;
         else counts.smallEvents++;
       }
     } else if(/^r:[1-9]\d*$/.test(key)) {
