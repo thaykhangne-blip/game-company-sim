@@ -4,7 +4,7 @@ import { releaseReadiness,hasPackagedScope } from './release-planning.js';
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { videoForPlan } from './watch-model.js';
-import { majorScopeDecision,checkpointRequired,checkpointReady } from './release-scope.js';
+import { majorScopeDecision,checkpointRequired,checkpointReady,requiresFlagshipEvent } from './release-scope.js';
 import { needsExecutiveApproval } from './executive-planning.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
@@ -172,6 +172,11 @@ function liveProjectReadiness(state) {
     for (const requirement of majorScopeDecision(state,plan,readinessById.get(plan.id)) || []) {
       if (scopeGaps[requirement.tab]) scopeGaps[requirement.tab].push(requirement);
     }
+    const readiness=readinessById.get(plan.id);
+    if(readiness?.flagship?.required&&!readiness.flagship.ready&&
+       !readiness.majorScope?.required)
+      scopeGaps.events.push({label:'Flagship event',count:readiness.flagship.count,
+        minimum:1,remaining:1-readiness.flagship.count,tab:'events'});
   }
   const bannerSetup = bannerSetupTile(state, focusedPlan, focusedReadiness);
   const ongoingCampaigns = (state.marketingActivities?.history || []).filter(entry =>
@@ -243,6 +248,9 @@ function liveProjectReadiness(state) {
       pending = bannerSetup.pending;
       percent = bannerSetup.percent;
       status = bannerSetup.status;
+    } else if (category.id === 'events' && focusedReadiness?.flagship?.required &&
+       !focusedReadiness.flagship.ready) {
+      status='Flagship event required · 0/1 packaged';
     } else if (category.id === 'events' && unscheduledEvents) {
       // Fully developed events still require an explicit post-QA calendar date.
       pending += unscheduledEvents;
@@ -258,7 +266,8 @@ function liveProjectReadiness(state) {
         category.id === 'banners' ? bannerSetup.complete === true :
         count > 0 && percent === 100 && pending === 0,
       optional: category.id === 'marketing' ? true :
-        category.id === 'banners' ? bannerSetup.optional === true : count === 0 };
+        category.id === 'banners' ? bannerSetup.optional === true :
+          category.id==='events'&&focusedReadiness?.flagship?.required?false:count===0 };
   });
   return { tiles, groups, active: items.length,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length) : 0,
@@ -315,6 +324,11 @@ function liveAttentionTabs(state) {
       add('releases',name+': complete packaged bug fixes before Release QA');
     if(readiness.majorScope?.required&&!readiness.scopeReady)
       add('releases',name+': major-version content checklist incomplete');
+    if(requiresFlagshipEvent(plan)&&!readiness.flagship?.ready&&
+       !readiness.majorScope?.required){
+      add('events',name+': one flagship event must be commissioned and packaged');
+      add('releases',name+': add a flagship event before Release QA');
+    }
     for(const requirement of majorScopeDecision(state,plan,readiness) || [])
       add(requirement.tab,name+': '+requirement.label+' '+requirement.count+'/'+
         requirement.minimum+' ('+requirement.remaining+' remaining)');
