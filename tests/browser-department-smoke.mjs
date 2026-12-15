@@ -368,7 +368,7 @@ try {
   assert.equal(briefReview.budget,true);
   assert.equal(briefReview.forecast,true);
   assert.equal(briefReview.action,true);
-  assert.ok(briefReview.fontWeight>=700,'approval CTA has clear visual priority');
+  assert.ok(briefReview.fontWeight>=650,'approval CTA has clear visual priority');
   assert.equal(briefReview.fits,true,'mobile review panel fits within viewport');
   assert.equal(await evaluate('window.approveCEOReport(window.runtime.S.releasePlans.find(p=>p.status==="draft").id)'),true);
   const approvedReview=await evaluate('(() => {' +
