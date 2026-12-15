@@ -123,6 +123,14 @@ try {
   assert.equal(splash.navHidden, true, 'workspace tabs must be hidden on the title screen');
   assert.equal(splash.navCount, 0, 'no Development/Live/Finance tabs exist before a game starts');
   assert.match(splash.title, /Gacha Tycoon/);
+  const designTokens=await evaluate('(() => {' +
+    'const root=getComputedStyle(document.documentElement);' +
+    'const sheet=[...document.styleSheets].some(s=>s.href?.endsWith("/src/studio-os.css"));' +
+    'return {sheet,bg:root.getPropertyValue("--bg").trim(),' +
+    'motion:root.getPropertyValue("--motion-standard").trim(),' +
+    'splashRadius:getComputedStyle(document.querySelector(".big")).borderRadius};})()');
+  assert.deepEqual(designTokens,{sheet:true,bg:'#0c1220',motion:'210ms',splashRadius:'15px'},
+    'the shared design layer must load with the game, rather than being a disconnected mockup');
 
   // Confirm the main game can be created using real keyboard activation.
   await evaluate('window.__keyboardTrace = []; const start = document.querySelector("#splash .big");' +
@@ -136,6 +144,8 @@ try {
     throw new Error(error.message + '; keyboard trace: ' +
       JSON.stringify(await evaluate('window.__keyboardTrace')));
   }
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#md>div")).borderRadius'),
+    '18px','the actual creation dialog uses the same modern surface radius');
   const identityFields = await evaluate('({ company: !!document.querySelector("#studio-name"),' +
     ' ceo: !!document.querySelector("#ceo-name"), game: !!document.querySelector("#gn"),' +
     ' companyLimit: document.querySelector("#studio-name")?.maxLength,' +
@@ -158,6 +168,15 @@ try {
   assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("Nova & Aster Studios")'), true);
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#nav .bt")).borderRadius'),
+    '11px', 'workspace tabs use the same control shape');
+  // Saved accessibility settings disable motion everywhere, not just in CEO Brief.
+  await evaluate('window.runtime.S.settings.reducedMotion=true;window.R()');
+  const reduced=await evaluate('({flag:document.documentElement.dataset.reducedMotion,' +
+    'transition:getComputedStyle(document.querySelector("#nav .bt")).transitionDuration})');
+  assert.deepEqual(reduced,{flag:'true',transition:'0s'});
+  await evaluate('window.runtime.S.settings.reducedMotion=false;window.R()');
+  assert.equal(await evaluate('document.documentElement.dataset.reducedMotion'),'false');
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
     true, 'new games open Launch-a-Game in the Development department');
 
