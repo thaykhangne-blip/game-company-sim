@@ -144,7 +144,7 @@ function setDepartmentAutomationPolicy(state,id,settings) {
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
     details:{department:id,mode:next.mode,permissions:next.permissions}});
-  const handled=id==='hr'&&next.permissions.some(p=>p==='resolve-cases'||p==='burnout-case') ?
+  const handled=id==='hr'&&next.permissions.includes('resolve-cases') ?
     processHRCaseBacklog(state) : 0;
   const workforceActions=id==='hr'&&next.mode!=='manual' ? processHRWorkforce(state) : 0;
   return {ok:true,changed:true,handled,workforceActions};
