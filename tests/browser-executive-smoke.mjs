@@ -204,6 +204,33 @@ try {
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
+  // Sticky nav blur must cover the entire width of #main, including both
+  // gutters, and must end at the menu's bottom rather than cover the content.
+  await delay(450); // let the navigation-only entrance finish
+  assert.equal(await evaluate('document.querySelector("#main > nav.subnav")?.classList.contains("is-stuck")'),false);
+  await evaluate('(() => { const main=document.querySelector("#main");' +
+    'const spacer=document.createElement("div");spacer.style.height="1900px";' +
+    'main.appendChild(spacer);main.scrollTop=520;main.dispatchEvent(new Event("scroll"));})()');
+  const sticky=await evaluate('(() => {const main=document.querySelector("#main");' +
+    'const nav=main.querySelector(":scope > nav.subnav");' +
+    'const pseudo=getComputedStyle(nav,"::before");return {' +
+    'stuck:nav.classList.contains("is-stuck"),' +
+    'left:parseFloat(pseudo.left),right:parseFloat(pseudo.right),' +
+    'top:parseFloat(pseudo.top),bottom:parseFloat(pseudo.bottom),' +
+    'filter:pseudo.backdropFilter||pseudo.webkitBackdropFilter,' +
+    'width:nav.getBoundingClientRect().width,mainWidth:main.clientWidth,' +
+    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top)<2};})()');
+  assert.equal(sticky.stuck,true,'the blur activates only after the submenu becomes sticky');
+  assert.equal(sticky.atTop,true);
+  assert.match(sticky.filter,/blur\\(18px\\)/);
+  assert.ok(sticky.left<=-12 && sticky.right<=-12,'blur extends across both gutters');
+  assert.ok(sticky.width-sticky.left-sticky.right>=sticky.mainWidth-2,
+    'frosted backdrop fills the entire workspace width');
+  assert.equal(sticky.top,0);
+  assert.equal(sticky.bottom,0,'frosted backdrop stops at the menu bottom');
+  await evaluate('(() => {const main=document.querySelector("#main");' +
+    'main.scrollTop=0;main.dispatchEvent(new Event("scroll"));})()');
+  assert.equal(await evaluate('document.querySelector("#main > nav.subnav")?.classList.contains("is-stuck")'),false);
   await evaluate('window.selectTab("finance")');
   assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
   await send('Emulation.setDeviceMetricsOverride',
