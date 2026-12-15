@@ -219,7 +219,8 @@ try {
     'top:parseFloat(pseudo.top),bottom:parseFloat(pseudo.bottom),' +
     'filter:pseudo.backdropFilter||pseudo.webkitBackdropFilter,' +
     'width:nav.getBoundingClientRect().width,mainWidth:main.clientWidth,' +
-    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top)<2,' +
+    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top-' +
+    'parseFloat(getComputedStyle(main).paddingTop))<2,' +
     'mainTop:main.getBoundingClientRect().top,navTop:nav.getBoundingClientRect().top,' +
     'scrollTop:main.scrollTop,position:getComputedStyle(nav).position,' +
     'paddingTop:getComputedStyle(main).paddingTop};})()');
@@ -229,7 +230,8 @@ try {
   assert.ok(sticky.left<=-12 && sticky.right<=-12,'blur extends across both gutters');
   assert.ok(sticky.width-sticky.left-sticky.right>=sticky.mainWidth-2,
     'frosted backdrop fills the entire workspace width');
-  assert.equal(sticky.top,0);
+  assert.equal(sticky.top,-parseFloat(sticky.paddingTop),
+    'frosted backdrop begins at the top of the scrollport, above the menu padding');
   assert.equal(sticky.bottom,0,'frosted backdrop stops at the menu bottom');
   await evaluate('(() => {const main=document.querySelector("#main");' +
     'main.scrollTop=0;main.dispatchEvent(new Event("scroll"));})()');
