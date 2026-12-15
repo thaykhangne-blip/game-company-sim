@@ -66,8 +66,9 @@ const adviceFor = (state, departmentId, directives, plan) => {
       directives.strategy === 'audience' && key === 'events' ||
       directives.quality === 'polish' && ['patches','improvements'].includes(key);
     const hasBudgetHeadroom = state.cash >= Math.max(20000, (state?.staff?.employees?.length || 0) * 3500);
-    const majorMinimums = plan?.updateKind === 'major' && plan?.versionBump === 'major' ?
-      {features:5,characters:2,weapons:2,events:7} : {};
+    const majorMinimums = plan?.updateKind === 'major' ?
+      (plan.versionBump === 'major' ?
+        {features:5,characters:2,weapons:2,events:7} : {events:1}) : {};
     const forbidden = plan?.updateKind === 'hotfix' && key !== 'patches';
     const minimum = majorMinimums[key] || 0;
     const historicalValue = historical === null ? null :
@@ -161,6 +162,8 @@ function managerPlanningDraft(state, directives, plan = null) {
   // QA-only updates are never allowed to acquire other content targets.
   const quote = managerProposalDraft(state, proposed, plan);
   for (const entry of quote?.entries || []) proposed.targets[entry.key] = entry.recommended;
+  if(plan?.updateKind==='major')
+    proposed.targets.events=Math.max(1,proposed.targets.events||0);
   return {directives:proposed, proposal:quote || {version:1,entries:[]}};
 }
 
