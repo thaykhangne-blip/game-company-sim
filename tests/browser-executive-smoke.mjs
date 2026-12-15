@@ -219,8 +219,11 @@ try {
     'top:parseFloat(pseudo.top),bottom:parseFloat(pseudo.bottom),' +
     'filter:pseudo.backdropFilter||pseudo.webkitBackdropFilter,' +
     'width:nav.getBoundingClientRect().width,mainWidth:main.clientWidth,' +
-    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top)<2};})()');
-  assert.equal(sticky.stuck,true,'the blur activates only after the submenu becomes sticky');
+    'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top)<2,' +
+    'mainTop:main.getBoundingClientRect().top,navTop:nav.getBoundingClientRect().top,' +
+    'scrollTop:main.scrollTop,position:getComputedStyle(nav).position,' +
+    'paddingTop:getComputedStyle(main).paddingTop};})()');
+  assert.equal(sticky.stuck,true,'the blur activates only after the submenu becomes sticky: '+JSON.stringify(sticky));
   assert.equal(sticky.atTop,true);
   assert.match(sticky.filter,/blur\(18px\)/);
   assert.ok(sticky.left<=-12 && sticky.right<=-12,'blur extends across both gutters');
