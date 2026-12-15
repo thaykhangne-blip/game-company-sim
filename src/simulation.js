@@ -22,6 +22,7 @@ import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
 import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek, dismissEmployee } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
+import { prepareWorkforceWeek } from './workforce-teams.js';
 import { activeWorkRoles, advanceEmployeeWellbeingWeek } from './employee-wellbeing.js';
 import { save } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
@@ -313,6 +314,13 @@ function week(){
  if(runtime.S.lastProcessedWeek>=wk())return false;
  runtime.S.lastProcessedWeek=wk();
  const busyRoles = activeWorkRoles(runtime.S);
+ migrateStaffState(runtime.S);
+ // Plan contractor coverage once per week before production advances.
+ // The baseline already accounts for the rotating squads and paid interns.
+ const roleCapacities=Object.fromEntries(['des','art','eng','cm'].map(role =>
+   [role,{base:roleCapacity(runtime.S,role),live:liveUpdateRoleCapacity(runtime.S,role)}]));
+ const workforceWeek=prepareWorkforceWeek(runtime.S,roleCapacities);
+ if(!workforceWeek.ok){setSpeed(0);return false;}
  const k=pay(), effects=staffEffects(runtime.S);
  const payroll=staffPayroll(runtime.S), benefits=weeklyBenefitsCost(runtime.S), facility=effects.facilityUpkeep;
  const service=runtime.S.ph===3 ? weeklyLiveOperationsCost(runtime.S)*effects.serverCostMultiplier : 0;
