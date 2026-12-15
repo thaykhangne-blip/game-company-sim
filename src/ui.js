@@ -1059,6 +1059,10 @@ function R() {
     [element.dataset.progress, element.querySelector('i')?.getBoundingClientRect().width / (element.getBoundingClientRect().width || 1) * 100]));
   const reducedMotion = !!runtime.S.settings?.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.documentElement.setAttribute?.('data-reduced-motion', String(reducedMotion));
+  const appearance=runtime.S.settings?.appearance==='light'?'light':'dark';
+  document.documentElement.setAttribute?.('data-appearance',appearance);
+  document.querySelector?.('meta[name="theme-color"]')?.setAttribute?.('content',
+    appearance==='light'?'#f5f5f7':'#111b2d');
   document.documentElement.style.setProperty('--brand', runtime.S.g?.col || '#7c5cff');
   save();
   const recoveryNotice = saveRecoveryNotice();
