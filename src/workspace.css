@@ -1675,3 +1675,27 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
   border:1px solid #ffffff14;background:#ffffff07;margin-top:auto}
 .readiness-circle-owner[data-ring-owner]:not([data-ring-owner="ceo"]){
   color:var(--heading-gold,#e8c27f);border-color:#e8c27f26}
+
+/* The CEO's full proposal mirrors the eleven Release Planner rings.
+   Scroll the table on narrower screens without widening the workspace. */
+.ceo-proposal-table-scroll{max-width:100%;overflow-x:auto;margin:10px 0 14px;
+  border:1px solid var(--pn2);border-radius:11px}
+.ceo-proposal-table-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ceo-proposal-table{width:100%;min-width:650px;border-collapse:collapse;
+  text-align:left;font-size:12px;font-variant-numeric:tabular-nums}
+.ceo-proposal-table thead{background:color-mix(in srgb,var(--pn2) 65%,transparent)}
+.ceo-proposal-table th,.ceo-proposal-table td{padding:11px 13px;vertical-align:middle;
+  border-bottom:1px solid #ffffff16;line-height:1.4}
+.ceo-proposal-table tbody tr:last-child th,.ceo-proposal-table tbody tr:last-child td{border-bottom:0}
+.ceo-proposal-table thead th{text-transform:none;white-space:nowrap;
+  font-size:11px;font-weight:650;color:var(--mu)}
+.ceo-proposal-table tbody th{font-weight:700;min-width:168px}
+.ceo-proposal-table tbody tr:hover{background:#ffffff06}
+.ceo-proposal-ring{display:flex;align-items:center;gap:9px;min-width:0}
+.ceo-proposal-ring>span:first-child{flex-shrink:0;font-size:15px}
+.ceo-proposal-scope{min-width:165px}
+.ceo-proposal-lead{min-width:95px}
+.ceo-proposal-status{min-width:130px;color:var(--mu)}
+@media(max-width:600px){
+  .ceo-proposal-table th,.ceo-proposal-table td{padding:10px 11px}
+}
