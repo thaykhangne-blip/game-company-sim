@@ -40,12 +40,14 @@ test('two different limited characters may overlap for one update, never three',
   const three={id:3,kind:'limited',pool:[3],item:3,s:17,w:3,planningPlanId:7};
   state.bans=[one];
   assert.equal(bannerScheduleConflicts(state,two),false,'second limited banner can be concurrent');
+  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),false,
+    'an outgoing update can share a free Limited row with a different headliner');
   state.bans.push(two);
   assert.equal(bannerScheduleConflicts(state,three),true,'third overlapping banner is blocked');
   assert.equal(bannerScheduleConflicts(state,{...two,id:4,pool:[1],item:1}),true,
     'one featured character cannot occupy two concurrent limited banners');
-  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),false,
-    'an outgoing update can share a free Limited row with a different headliner');
+  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),true,
+    'a third banner or repeated headliner stays blocked even across versions');
   assert.equal(bannerScheduleConflicts(state,{...three,id:4,s:21}),false,
     'a subsequent non-overlapping window remains valid');
 });
