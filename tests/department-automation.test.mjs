@@ -174,15 +174,16 @@ test('approved marketing is committed once through canonical campaign accounting
   assert.equal(approved.ok,true,approved.error);
   permit(state,'marketing','autonomous',['campaign']);
   const beforeCash=state.cash;
+  const historyBefore=state.marketingActivities.history.length;
   const first=submitManagerAction(state,'marketing','campaign',{activityId:'dev-diary'});
   assert.equal(first.ok,true,first.error);
   assert.equal(first.executed,true);
   assert.equal(state.cash,beforeCash-5000);
   assert.equal(state.marketingActivities.history[0].type,'dev-diary');
-  assert.equal(state.marketingActivities.history.length,1);
+  assert.equal(state.marketingActivities.history.length,historyBefore+1);
   assert.equal(submitManagerAction(state,'marketing','campaign',{activityId:'dev-diary'}).duplicate,true);
   assert.equal(state.cash,beforeCash-5000);
-  assert.equal(state.marketingActivities.history.length,1);
+  assert.equal(state.marketingActivities.history.length,historyBefore+1);
   assert.equal(validDepartmentAutomationState(state),true);
 });
 test('Manage and Appoint open a manager dialog without inserting an editor below the table', t => {
