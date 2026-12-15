@@ -90,7 +90,9 @@ function teamOf(state, employee) {
 }
 function activeTeam(week){return week%2===0?'A':'B';}
 function teamWorkFraction(state, employee, week=weekOf(state)) {
-  if(state?.workforce?.rotation==='all-hands'||!TEAM_ROLES.includes(employee?.role))return 1;
+  // Unmigrated and frozen legacy previews retain their original throughput.
+  if(!state?.workforce||state.workforce.rotation==='all-hands'||
+     !TEAM_ROLES.includes(employee?.role))return 1;
   const team=teamOf(state,employee);
   if(!team)return 1;
   const peers=staffFor(state,employee.role);
