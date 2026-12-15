@@ -171,7 +171,10 @@ function activeWorkRoles(state) {
 function staffPayMultiplier(state, employee, busyRoles = activeWorkRoles(state)) {
   if (isOnLeave(state, employee)) return currentProfile(state, employee).leave.type === 'unpaid' ? 0 : 1;
   const mode = workModeFor(state, employee);
-  return busyRoles.has(employee.role) ? mode.payrollFactor : 1;
+  // Light-duty reserve staff keep base pay rather than receiving overtime
+  // premiums reserved for the squad doing the full production shift.
+  return busyRoles.has(employee.role) && teamWorkFraction(state,employee)>=1 ?
+    mode.payrollFactor : 1;
 }
 function setDepartmentWorkMode(state, id, mode) {
   migrateEmployeeWellbeing(state);
