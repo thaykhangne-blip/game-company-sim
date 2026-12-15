@@ -51,27 +51,31 @@ html[data-reduced-motion="true"] #account-root .account-dialog{animation:none!im
    surface. Hide all game chrome, including the empty top bar, until a storage
    mode has been chosen. Login never requires an external image or font. */
 #top:empty{display:none!important}
-body.account-gateway{overflow:hidden;min-height:100dvh;background:var(--bg)}
+html:has(body.account-gateway){height:100%;overflow:hidden}
+body.account-gateway{
+  height:100dvh;min-height:0;overflow:hidden;background:var(--bg);
+}
 body.account-gateway :is(#top,#nav,#hint,#wrap,#sticky-menu-frost){display:none!important}
 body.account-gateway #account-root{
-  display:block;position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;
+  display:block;position:fixed;inset:0;overflow:hidden;
   padding:0;z-index:20000;overscroll-behavior:contain;
 }
 #account-root .account-gateway-screen{
-  min-height:100dvh;display:grid;place-items:center;
-  padding:clamp(16px,4.5vw,50px);
+  width:100%;height:100%;min-height:0;display:grid;place-items:center;
+  overflow:hidden;padding:clamp(12px,2.6dvh,28px);
   background:radial-gradient(ellipse 75% 70% at 12% 0%,
     color-mix(in srgb,#0a84ff 11%,transparent),transparent 73%),var(--bg);
 }
 #account-root .account-gateway-layout{
-  width:min(1060px,100%);min-height:min(664px,calc(100dvh - 72px));
+  width:min(1060px,100%);height:min(700px,calc(100dvh - 48px));
+  max-height:100%;min-height:0;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,450px);
   border:1px solid var(--ui-edge-strong);
   border-radius:26px;overflow:hidden;background:var(--pn);
   box-shadow:0 30px 100px rgba(0,0,0,.29);
 }
 #account-root .account-hero{
-  min-width:0;display:flex;flex-direction:column;justify-content:space-between;
+  min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;
   padding:clamp(28px,4vw,52px);overflow:hidden;
   background:
     radial-gradient(circle at 90% 88%,rgba(9,132,255,.18),transparent 47%),
@@ -125,15 +129,18 @@ body.account-gateway #account-root{
   font-size:9px;letter-spacing:.07em;color:#93b2de}
 #account-root .account-hero-footer{
   margin:36px 0 0;font-size:10px;letter-spacing:.2em;color:#839fc3;font-weight:750}
-#account-root .account-entry-panel{display:flex;flex-direction:column;min-width:0;
+#account-root .account-entry-panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
   background:var(--pn);color:var(--tx);
   padding:clamp(25px,3.4vw,42px) clamp(24px,3.2vw,43px) 24px;}
 #account-root .account-entry-brand{display:flex;align-items:center;gap:11px;
   font-size:14px;font-weight:730;letter-spacing:-.02em}
 #account-root .account-entry-brand .account-brand-symbol{width:30px;height:30px;
   border-radius:9px;font-size:20px}
-#account-root .account-entry-content{display:flex;flex:1;flex-direction:column;justify-content:center;
-  padding:30px 0;gap:0;min-height:300px;}
+#account-root .account-entry-content{
+  display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;
+  padding:clamp(12px,3dvh,30px) 0;gap:0;
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
 #account-root .account-kicker{font-size:10px;letter-spacing:.13em;color:var(--mu);
   font-weight:780;margin:0 0 12px}
 #account-root .account-entry-content h2{font-size:clamp(26px,2.2vw,34px);
@@ -195,15 +202,33 @@ body.account-gateway #account-root{
   #account-root .account-hero-preview{padding:16px}
   #account-root .account-hero h2{font-size:36px}
 }
+/* Keep the informational hero readable without forcing the viewport taller
+   than the window. Hide only decorative preview content on short screens. */
+@media(max-height:800px){
+  #account-root .account-hero{padding:clamp(20px,3.8dvh,34px)}
+  #account-root .account-hero-main{margin:22px 0}
+  #account-root .account-hero h2{font-size:clamp(30px,3.4vw,44px)}
+  #account-root .account-hero-main p{margin-top:13px;line-height:1.48}
+  #account-root .account-hero-preview{padding:14px 18px 12px}
+  #account-root .account-preview-bars{height:64px;margin:12px 0}
+  #account-root .account-hero-footer{margin-top:16px}
+  #account-root .account-entry-panel{padding-top:clamp(18px,3dvh,29px);
+    padding-bottom:clamp(14px,2.4dvh,24px)}
+}
+@media(max-height:600px){
+  #account-root .account-hero-preview{display:none}
+  #account-root .account-entry-content{justify-content:safe center}
+  #account-root .account-hero-main{margin:18px 0}
+}
 @media(max-width:690px){
-  #account-root .account-gateway-screen{padding:0;min-height:100dvh}
+  #account-root .account-gateway-screen{padding:0;height:100%;min-height:0}
   #account-root .account-gateway-layout{
     border:0;border-radius:0;box-shadow:none;
-    min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+    height:100%;max-height:100%;min-height:0;grid-template-columns:minmax(0,1fr)}
   #account-root .account-hero{display:none}
-  #account-root .account-entry-panel{min-height:100dvh;padding:24px clamp(24px,6vw,44px)}
+  #account-root .account-entry-panel{height:100%;min-height:0;padding:24px clamp(24px,6vw,44px)}
   #account-root .account-entry-brand{margin-top:6px}
-  #account-root .account-entry-content{justify-content:center;padding:44px 0}
+  #account-root .account-entry-content{justify-content:center;padding:20px 0}
 }
 @media(prefers-reduced-motion:reduce){
   #account-root .account-gateway-screen .account-action{transition:none!important;transform:none!important}

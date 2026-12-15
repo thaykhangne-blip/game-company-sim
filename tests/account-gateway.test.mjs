@@ -44,6 +44,9 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/Create account/);
   assert.match(root.innerHTML,/Log in/);
   assert.match(root.innerHTML,/Play as guest/);
+  assert.match(root.innerHTML,
+    /Create an account to save progress across devices, or play privately on this device\./);
+  assert.doesNotMatch(root.innerHTML,/Cloud accounts sync with MongoDB/);
   assert.doesNotMatch(root.innerHTML,/MAKE A GAME/);
   assert.match(root.innerHTML,/account-hero/);
   assert.equal(accountView('register'),true);
@@ -67,6 +70,9 @@ test('first visit presents account choices before studio setup and removes blank
   const css=readFileSync(new URL('../src/account.css',import.meta.url),'utf8');
   assert.match(css,/body\.account-gateway :is\(#top,#nav,#hint,#wrap,#sticky-menu-frost\)/);
   assert.match(css,/#top:empty\{display:none!important\}/);
+  assert.match(css,/body\.account-gateway #account-root\{[^}]*overflow:hidden/s);
+  assert.match(css,/#account-root \.account-gateway-layout\{[^}]*height:min\(700px,calc\(100dvh - 48px\)\)/s);
+  assert.match(css,/#account-root \.account-entry-content\{[^}]*overflow-y:auto/s);
 });
 
 test('guest choice persists within the same tab, never into saved game state',async t=>{

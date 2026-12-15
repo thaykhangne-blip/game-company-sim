@@ -185,12 +185,11 @@ export function renderAccountPanel() {
   } else {
     body='<p class="account-kicker">YOUR STUDIO STARTS HERE</p>'+
       '<h2>'+ (gateway?'Play your way':'Account access') +'</h2>'+
-      '<p class="mu">Create an account for cloud progress, or play privately on this device.</p>'+
+      '<p class="mu">Create an account to save progress across devices, or play privately on this device.</p>'+
       '<div class="account-buttons account-entry-actions">'+
       cardButton('Create account','accountView(\'register\')',true)+
       cardButton('Log in','accountView(\'login\')')+
-      cardButton('Play as guest','accountView(\'guest-warning\')')+'</div>'+
-      '<p class="account-choice-footnote">Cloud accounts sync with MongoDB. Guest progress remains local.</p>';
+      cardButton('Play as guest','accountView(\'guest-warning\')')+'</div>';
   }
   if(gateway) {
     const hero='<div class="account-hero" aria-hidden="true">'+

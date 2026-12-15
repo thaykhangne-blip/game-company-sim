@@ -124,6 +124,28 @@ try {
   assert.equal(entry.topHidden,true,'the entry screen has no empty header bar');
   assert.equal(entry.navHidden,true,'the game navigation is hidden before access is chosen');
   assert.equal(entry.backgroundVisible,true,'studio creation stays behind the entry gate');
+  // Verify the full entry layout never creates a page scrollbar, even on
+  // shorter desktop and mobile viewports. Login forms can scroll internally
+  // only when constrained by unusually small displays or browser zoom.
+  for(const [width,height] of [[1440,800],[1280,720],[900,600],[390,720]]){
+    await send('Emulation.setDeviceMetricsOverride',
+      {width,height,deviceScaleFactor:1,mobile:width<691},sessionId);
+    const bounds=await evaluate('(() => {const frame=document.querySelector(".account-gateway-layout").getBoundingClientRect();' +
+      'const root=document.querySelector("#account-root");' +
+      'return {top:frame.top,bottom:frame.bottom,left:frame.left,right:frame.right,' +
+      'scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,' +
+      'docScroll:document.documentElement.scrollHeight,docClient:document.documentElement.clientHeight,' +
+      'bodyScroll:document.body.scrollHeight,bodyClient:document.body.clientHeight};})()');
+    assert.ok(bounds.top>=-1 && bounds.bottom<=height+1,
+      'login card must fit viewport height '+height+': '+JSON.stringify(bounds));
+    assert.ok(bounds.left>=-1 && bounds.right<=width+1,
+      'login card must fit viewport width '+width+': '+JSON.stringify(bounds));
+    assert.ok(bounds.scrollHeight<=bounds.clientHeight+1,
+      'account gateway must never have a page scrollbar: '+JSON.stringify(bounds));
+    assert.ok(bounds.docScroll<=bounds.docClient+1,
+      'document must not scroll behind the gateway: '+JSON.stringify(bounds));
+  }
+  await send('Emulation.clearDeviceMetricsOverride',{},sessionId);
   await evaluate('window.accountView("register")');
   assert.equal(await evaluate('!!document.querySelector("#account-root input[name=name]")'),true,
     'Create account opens the registration form');
