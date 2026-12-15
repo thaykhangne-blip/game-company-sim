@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { save, savePersisted } from '../src/storage.js';
 import { bootAccountMode } from '../src/account-ui.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
-  getCloudRevision, retryCloudSave, CLOUD_API, apiRequest } from '../src/cloud-save.js';
+  getCloudRevision, retryCloudSave, flushCloudSave, CLOUD_API, apiRequest } from '../src/cloud-save.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -128,4 +128,42 @@ test('login API uses the canonical non-redirecting Vercel domain',async t=>{
   assert.equal(calls[0].options.method,'POST');
   assert.equal(calls[0].options.mode,'cors');
   assert.equal(calls[0].options.headers['Content-Type'],'application/json');
+});
+
+test('forced import succeeds after an older upload fails and autosave continues',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {calls}=fakeBrowser(t);
+  const priorStored=new Map(stored);
+  let releaseFirst;
+  let serverRevision=0;
+  globalThis.fetch=(url,options)=>{
+    calls.push({url,options});
+    if(calls.length===1)
+      return new Promise(resolve=>{releaseFirst=resolve;});
+    const payload=JSON.parse(options.body);
+    assert.equal(payload.revision,serverRevision,
+      'successful uploads continue from the last accepted revision');
+    serverRevision++;
+    return Promise.resolve(Response.json({ok:true,revision:serverRevision}));
+  };
+  assert.equal(activateCloudSession(TOKEN,USER,0),true);
+  const first=savePersisted({force:true});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof releaseFirst,'function');
+  state.cash+=5000;
+  const imported=savePersisted({force:true,replace:true});
+  releaseFirst(Response.json({error:'Temporary service outage.'},{status:503}));
+  assert.equal(await first,false);
+  assert.equal(await imported,true);
+  assert.equal(getCloudRevision(),1);
+  assert.equal(cloudSyncState().status,'saved');
+  // Earlier failed requests must not keep the autosave latch closed after a
+  // later import has been safely acknowledged by the server.
+  state.cash+=300;
+  assert.equal(save(),true,'autosave remains enabled after a successful import');
+  assert.equal(await flushCloudSave(),true);
+  assert.equal(getCloudRevision(),2);
+  assert.equal(cloudSyncState().status,'saved');
+  assert.equal(runtime.saveValidationError,null);
+  assert.deepEqual([...stored],[...priorStored],'account retries never modify guest data');
 });

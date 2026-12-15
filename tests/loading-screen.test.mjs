@@ -7,6 +7,9 @@ test('The dormant loading overlay is in HTML before the workspace',()=>{
   const html=get('index.html');
   assert.ok(html.indexOf('id="game-loading"') < html.indexOf('id="top"'));
   assert.match(html,/id="game-loading"[^>]+hidden>/);
+  assert.match(html,/id="top-loading" hidden aria-hidden="true"/);
+  assert.match(html,/src\/top-loading\.css/);
+  assert.match(get('src/top-loading.css'),/position:fixed;inset:0 0 auto/);
   assert.match(get('src/loading-screen.css'),/\.game-loading\[hidden\]\{display:none!important\}/);
   assert.match(html,/game-loading-emblem/);
   assert.match(html,/GACHA/);

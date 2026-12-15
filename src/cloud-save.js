@@ -1,6 +1,7 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
 import { runtime } from './state.js';
+import { beginTopLoading } from './top-loading.js';
 import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.js';
 // The previous project alias now sends a 307 redirect to this production
 // domain. Browsers reject redirected CORS preflight requests for login/PUT.
@@ -27,6 +28,7 @@ export class CloudError extends Error {
   constructor(message,status=0) {super(message);this.status=status;}
 }
 export async function apiRequest(path, method='GET', data=null, token=credentials?.token) {
+  const doneLoading = beginTopLoading({ delay:180 });
   const controller = new AbortController();
   const timeout = setTimeout(()=>controller.abort(),TIMEOUT_MS);
   try {
@@ -46,7 +48,10 @@ export async function apiRequest(path, method='GET', data=null, token=credential
     throw new CloudError(error?.name==='AbortError' ?
       'The request took too long. Check your connection and try again.' :
       'Could not connect to your account. Check your connection and try again.');
-  } finally {clearTimeout(timeout);}
+  } finally {
+    clearTimeout(timeout);
+    doneLoading();
+  }
 }
 export function cloudSessionToken() {return rememberedToken();}
 export function isCloudActive() {return active;}
@@ -111,6 +116,9 @@ function dispatchSave() {
       if(atGeneration!==generation || !active)return false;
       currentRevision=result.revision;
       lastUploaded=snapshot;
+      // A newer forced import may have succeeded after an older request failed.
+      // Clear the transient failure latch only after server acknowledgement.
+      failedWrite=false;
       stateStatus('saved');
       return true;
     } catch(error) {

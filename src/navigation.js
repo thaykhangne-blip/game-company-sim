@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { pulseTopLoading } from './top-loading.js';
 import { DEPARTMENTS } from './organization-model.js';
 import { reconcileApprovedManagerScope } from './manager-release-commission.js';
 
@@ -182,6 +183,7 @@ function selectTab(key) {
   if (destination.devTab) ui.devTab = destination.devTab;
   if (destination.liveTab) ui.liveTab = destination.liveTab;
   runtime.tab = ui.tab;
+  if(!runtime.entryPending) pulseTopLoading();
   // Reconcile older, already-approved plans on real navigation, not during
   // render or save-file loading. The manager handoff is idempotent and keeps
   // every job in the canonical production/release package models.

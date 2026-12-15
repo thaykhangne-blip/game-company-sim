@@ -4,6 +4,7 @@ import { $, esc } from './utils.js';
 import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
 import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
+import { trackTopLoading } from './top-loading.js';
 
 const APPEARANCES = Object.freeze(['dark','light']);
 const DEFAULT_SETTINGS = Object.freeze({
@@ -79,7 +80,11 @@ function settingsScreen() {
       ' onchange="changeSetting(\'' + key + '\',this.checked)"><span><strong>' + label + '</strong><small class="mu">' + description + '</small></span></label></div>').join('') +
     '</div></section><section class="c workspace-panel settings-data"><h3>Save data</h3>' +
     (runtime.saveValidationError && !runtime.saveProtection ?
-      '<p class="bad" role="alert">Autosave paused because the in-memory game state did not pass validation. The previous browser snapshot is unchanged. Export a backup before reloading.</p>' : '') +
+      '<p class="bad" role="alert">Autosave paused: '+esc(
+        runtime.saveValidationError.message||'The current game state did not pass validation.')+
+      ' '+(cloud?'Your last saved account progress remains available.' :
+        'Your previous browser save has not been changed.')+
+      ' Export a backup before reloading.</p>' : '') +
     (recoveryStatus() ? '<p class="bad" role="alert">' +
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
       recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
@@ -333,7 +338,8 @@ function performImportSave(backupText) {
   runtime.tab = 'settings';
   runtime.S.ui ||= {};
   runtime.S.ui.tab = 'settings';
-  return settleSave(savePersisted({ force: true, replace: true }), persisted => {
+  const pendingSave = savePersisted({ force: true, replace: true });
+  return settleSave(accountImport ? trackTopLoading(pendingSave, { delay:0 }) : pendingSave, persisted => {
     if (!persisted) {
       const reason = accountImport ? (cloudSyncState().error ||
         runtime.saveValidationError?.message ||

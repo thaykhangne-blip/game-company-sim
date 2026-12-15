@@ -118,6 +118,8 @@ try {
     'account entry screen');
   assert.equal(await evaluate('document.querySelector("#game-loading").hidden'),true,
     'fresh visitors must see account choices before the progress overlay');
+  assert.equal(await evaluate('document.querySelector("#top-loading").hidden'),true,
+    'the top loading bar stays hidden on an idle account entry');
   const entry=await evaluate('({options:[...document.querySelectorAll("#account-root .account-entry-actions button")].map(b=>b.textContent.trim()),' +
     'topHidden:getComputedStyle(document.querySelector("#top")).display===' + "'none'" + ',' +
     'navHidden:getComputedStyle(document.querySelector("#nav")).display===' + "'none'" + ',' +
@@ -241,6 +243,14 @@ try {
   assert.equal(await evaluate('document.documentElement.dataset.appearance'),'dark',
     'the existing dark UI remains the default for current and older saves');
   await evaluate('window.selectTab("settings")');
+  const bar=await evaluate('(() => {const el=document.querySelector("#top-loading");' +
+    'const style=getComputedStyle(el);const rect=el.getBoundingClientRect();' +
+    'return {shown:!el.hidden,position:style.position,top:rect.top,height:rect.height,pointer:style.pointerEvents};})()');
+  assert.equal(bar.shown,true,'navigation opens a short top-edge loading pulse');
+  assert.equal(bar.position,'fixed');
+  assert.ok(bar.top<1 && bar.top>=-1);
+  assert.equal(bar.height,3);
+  assert.equal(bar.pointer,'none','top indicator cannot block clicks');
   const choices=await evaluate('(() => {const items=[...document.querySelectorAll("[data-appearance-choice]")];' +
     'return items.map(item=>[item.dataset.appearanceChoice,item.getAttribute("aria-pressed")])})()');
   assert.deepEqual(choices,[['light','false'],['dark','true']]);

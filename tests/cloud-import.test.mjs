@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { importSave, setSaveDraft } from '../src/settings.js';
-import { save } from '../src/storage.js';
+import { importSave, setSaveDraft, settingsScreen } from '../src/settings.js';
+import { save, savePersisted } from '../src/storage.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
-  getCloudRevision, remoteSaveFor } from '../src/cloud-save.js';
+  getCloudRevision, remoteSaveFor, flushCloudSave } from '../src/cloud-save.js';
 import { prepareCloudSnapshot, unpackCloudSnapshot } from '../src/cloud-save-payload.js';
 import { checkedSavePayload, cloudSaveResponse } from '../api/_lib/save-payload.js';
 
@@ -174,4 +174,57 @@ test('guest imports keep the existing browser-only save path',async t=>{
   assert.equal(runtime.S.g.n,'Original Guest');
   assert.equal(JSON.parse(stored.get(GUEST_KEY)).d,201);
   assert.equal(runtime.storageMode,'localStorage');
+});
+
+test('an imported older game remains valid through subsequent account autosaves',async t=>{
+  const {state,stored}=cloudFixture(t);
+  const oldGuest=structuredClone(state);
+  oldGuest.d=555;
+  oldGuest.g.n='Original company';
+  // Compatibility fields that early local exports did not include.
+  for(const key of ['socialPublicity','marketingActivities','liveHealth',
+    'liveAnalytics','market','salesReports','finance','economyPacks'])delete oldGuest[key];
+  const beforeGuest=new Map(stored);
+  let revision=2, uploads=0;
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(options.method,'PUT');
+    assert.match(url,/\/api\/save$/);
+    const body=JSON.parse(options.body);
+    assert.equal(body.revision,revision);
+    const validated=checkedSavePayload(body);
+    assert.ok(validated.snapshot || validated.snapshotGzip);
+    revision++;
+    uploads++;
+    return Response.json({ok:true,revision});
+  };
+  setSaveDraft(JSON.stringify(oldGuest));
+  assert.equal(importSave(),true);
+  assert.equal(await runtime.MB[1](),true);
+  assert.equal(runtime.S.g.n,'Original company');
+  assert.equal(runtime.saveValidationError,null);
+  assert.equal(await flushCloudSave(),true,
+    'the first automatic save after import also succeeds');
+  runtime.S.d++;
+  runtime.S.cash+=1250;
+  assert.equal(await savePersisted({force:true}),true,
+    'later account autosaves work with migrated legacy state');
+  assert.equal(runtime.saveValidationError,null);
+  assert.equal(cloudSyncState().status,'saved');
+  assert.equal(getCloudRevision(),revision);
+  assert.ok(uploads>=2);
+  assert.doesNotMatch(settingsScreen(),/Autosave paused because/);
+  assert.deepEqual([...stored],[...beforeGuest]);
+});
+
+test('cloud autosave warnings identify the invalid subsystem, not browser storage',t=>{
+  cloudFixture(t);
+  runtime.saveValidationError={
+    operation:'Validate pending cloud save',
+    name:'Error',
+    message:'Live Analytics data failed validation.'
+  };
+  const html=settingsScreen();
+  assert.match(html,/Autosave paused: Live Analytics data failed validation/);
+  assert.match(html,/Your last saved account progress remains available/);
+  assert.doesNotMatch(html,/previous browser snapshot is unchanged/i);
 });

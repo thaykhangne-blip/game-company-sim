@@ -1,0 +1,26 @@
+/* 3px YouTube-like progress line at the actual viewport top. */
+#top-loading{
+  position:fixed;inset:0 0 auto;z-index:2147483000;
+  height:3px;pointer-events:none;overflow:hidden;
+  opacity:1;transition:opacity 180ms ease;
+}
+#top-loading[hidden]{display:none!important}
+#top-loading.is-finishing{opacity:0}
+#top-loading .top-loading-line{
+  display:block;width:100%;height:100%;
+  transform-origin:left center;
+  transform:scaleX(var(--top-loading-progress,0));
+  background:linear-gradient(90deg,#087bfa,#41a7ff);
+  box-shadow:0 0 8px #0a84ff80,0 0 2px #d7edff;
+  transition:transform 400ms cubic-bezier(.22,.72,.2,1);
+  will-change:transform;
+}
+html[data-appearance="light"] #top-loading .top-loading-line{
+  background:linear-gradient(90deg,#006bd7,#0a84ff);
+  box-shadow:0 0 6px #0a84ff60;
+}
+@media(prefers-reduced-motion:reduce){
+  #top-loading,#top-loading .top-loading-line{transition:none!important}
+}
+html[data-reduced-motion="true"] #top-loading,
+html[data-reduced-motion="true"] #top-loading .top-loading-line{transition:none!important}

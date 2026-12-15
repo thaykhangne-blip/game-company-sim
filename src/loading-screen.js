@@ -1,10 +1,14 @@
+import { beginTopLoading } from './top-loading.js';
+
 /* The loading presentation does not touch save state or the simulation.
  * The overlay stays hidden on the account-choice screen, and can be reused
  * for guest access, cloud login and returning sessions. */
 let hideTimer = null;
+let finishActivity = null;
 export function showLoadingScreen(message = 'Loading your studio…') {
   const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
   if (!screen) return false;
+  if (!finishActivity) finishActivity = beginTopLoading({ delay:0 });
   clearTimeout(hideTimer);
   hideTimer = null;
   screen.dataset.finished = 'false';
@@ -20,6 +24,8 @@ export function showLoadingScreen(message = 'Loading your studio…') {
   return true;
 }
 export function finishLoadingScreen() {
+  finishActivity?.();
+  finishActivity = null;
   const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
   if (!screen || screen.hidden || screen.dataset.finished === 'true') return;
   screen.dataset.finished = 'true';
@@ -67,6 +73,9 @@ export function failLoadingScreen(error) {
   // account screen, where normal gameplay loading is intentionally hidden.
   showLoadingScreen();
   screen.classList.add('has-error');
+  // Fatal errors should not leave a progress line running forever.
+  finishActivity?.();
+  finishActivity = null;
   const message = document.getElementById?.('game-loading-message');
   if (message) message.textContent = 'Could not start the game. Existing browser saves were not intentionally modified.';
   const detail = document.getElementById('game-loading-recovery-status');
