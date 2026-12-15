@@ -4,6 +4,14 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.19.1 — Studio OS interface overhaul
+
+- **Shared design language:** New final-load `src/studio-os.css` defines solid, layered navy surfaces, readable information hierarchy, spacing, borders, radii, interactive states, focus rings and color tokens throughout CEO Office, project/Release Planner, Departments, HR, Finance, Market, Research and Banner Studio. Keeps the existing in-game timeline, store and social interfaces; does **not** reintroduce glassmorphism.
+- **Navigation and usability:** More legible top-bar KPIs, active project tabs, department menus, sticky subtabs, buttons, selected states, dialog layouts, selection forms and dense data tables. Preserves dashboard and modal layouts, including wider roster/design editors, and adapts to narrow mobile screens.
+- **Coordinated transitions:** A quick/standard/gentle motion scale unifies button feedback, navigation-only section reveals, menu opens, dialogs, disclosure panels and chart fills. Fewer continuous pulses and slower silver progress highlights avoid distracting from management decisions.
+- **Accessibility and safety:** Strong visible keyboard focus, no background timers or simulation changes, full support for system `prefers-reduced-motion` and the saved **Reduce motion** setting on *all* app screens. Save files, UI navigation routes, release rules and runtime logic are unchanged.
+- **Browser verification:** Chromium startup and mobile checks assert the stylesheet loads, actual computed UI geometry and modal styling, and that switching reduced-motion on disables control transitions while keeping save/load and CEO approval operational.
+
 ## Banner calendar handoff fix
 
 - **Weapon banner scheduling:** First Limited Weapon banner for a new update can run beside an outgoing version's Weapon banner when a second lane is free. An already scheduled Limited Character banner remains independent, so the same release week can include both character and signature weapon banners.
