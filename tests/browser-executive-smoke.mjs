@@ -129,7 +129,7 @@ try {
     'return {sheet,bg:root.getPropertyValue("--bg").trim(),' +
     'motion:root.getPropertyValue("--motion-standard").trim(),' +
     'splashRadius:getComputedStyle(document.querySelector(".big")).borderRadius};})()');
-  assert.deepEqual(designTokens,{sheet:true,bg:'#0c1220',motion:'210ms',splashRadius:'15px'},
+  assert.deepEqual(designTokens,{sheet:true,bg:'#0b0b0d',motion:'210ms',splashRadius:'15px'},
     'the shared design layer must load with the game, rather than being a disconnected mockup');
 
   // Confirm the main game can be created using real keyboard activation.
@@ -288,6 +288,11 @@ try {
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-office-section=overview]")'),true);
+  await evaluate('window.selectCEOTab("decisions")');
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-office-section=decisions]")'),true);
+  await evaluate('window.selectCEOTab("overview")');
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-office-section=overview]")'),true);
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
   // The frost must extend beyond #main's overflow clip, behind the
