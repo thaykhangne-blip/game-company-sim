@@ -17,7 +17,7 @@ const LEAVE_TYPES = Object.freeze({
   family: { label: 'Family leave', paid: true, usesBalance: false },
   unpaid: { label: 'Unpaid leave', paid: false, usesBalance: false }
 });
-const MAX_CASES = 40, MAX_LEAVE_HISTORY = 30;
+const MAX_CASES = 240, MAX_LEAVE_HISTORY = 30;
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const positive = n => Number.isSafeInteger(n) && n > 0;
 const int = n => Number.isSafeInteger(n) && n >= 0;
@@ -59,6 +59,7 @@ function migrateEmployeeWellbeing(state) {
   }
   for (const item of hr.cases || []) if (item.status === 'open' && !existing.has(String(item.employeeId))) {
     item.status = 'resolved'; item.resolvedWeek = weekOf(state); item.action = 'employee-left';
+    item.resolvedBy = 'system';
   }
   return state;
 }
@@ -110,7 +111,12 @@ function validEmployeeWellbeing(state) {
       !positive(item.employeeId) || !['burnout','morale','retention','resignation','career'].includes(item.type) ||
       !['open','resolved'].includes(item.status) || !positive(item.week) || item.week > week ||
       (item.status === 'resolved' && (!positive(item.resolvedWeek) ||
-        item.resolvedWeek < item.week || item.resolvedWeek > week))) return false;
+        item.resolvedWeek < item.week || item.resolvedWeek > week)) ||
+      (item.resolvedBy !== undefined &&
+        (!['ceo','manager','system'].includes(item.resolvedBy) ||
+          item.status!=='resolved')) ||
+      (item.resolvedManagerId !== undefined &&
+        (!positive(item.resolvedManagerId)||item.resolvedBy!=='manager'))) return false;
     ids.add(item.id);
   }
   return hr.leaveHistory.every(item => object(item) && positive(item.employeeId) &&
@@ -222,12 +228,13 @@ function addCase(hr, employee, type, week) {
   if (hr.cases.some(item => item.employeeId === employee.id &&
     (item.status === 'open' || item.type === type && week - (item.resolvedWeek || item.week) < 6))) return;
   if (!Number.isSafeInteger(hr.nextCaseId + 1)) return;
-  hr.cases.push({ id: hr.nextCaseId++, employeeId: employee.id, type, week, status: 'open' });
-  if (hr.cases.length > MAX_CASES) {
-    const doneIndex = hr.cases.findIndex(item => item.status === 'resolved');
-    if (doneIndex >= 0) hr.cases.splice(doneIndex, 1);
-    else hr.cases.shift();
+  if(hr.cases.length>=MAX_CASES){
+    // Retain unresolved concerns; trim only the oldest resolved history.
+    const doneIndex=hr.cases.findIndex(item=>item.status==='resolved');
+    if(doneIndex<0)return;
+    hr.cases.splice(doneIndex,1);
   }
+  hr.cases.push({ id: hr.nextCaseId++, employeeId: employee.id, type, week, status: 'open' });
 }
 function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = activeWorkRoles(state)) {
   migrateEmployeeWellbeing(state);
