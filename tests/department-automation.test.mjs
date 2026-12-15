@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { migrateStaffState, staffPayroll } from '../src/studio-staff.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
-import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
+import { migrateEmployeeWellbeing, validEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
 import { selectManagerDepartment } from '../src/manager-ui.js';
 import { mc } from '../src/ui.js';
@@ -209,7 +209,8 @@ test('Manage and Appoint open a manager dialog without inserting an editor below
   assert.match(md.innerHTML,/data-manager-editor="hr"/);
   assert.match(md.innerHTML,/data-policy-department="hr"/);
   assert.match(md.innerHTML,/Save permissions/);
-  assert.equal((md.innerHTML.match(/class="manager-permission-row"/g)||[]).length,6);
+  assert.equal((md.innerHTML.match(/class="manager-permission-row"/g)||[]).length,7);
+  assert.match(md.innerHTML,/Resolve HR cases/);
   assert.doesNotMatch(md.innerHTML,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
   assert.equal(selectManagerDepartment('finance'),true);
   assert.match(md.innerHTML,/data-manager-editor="finance"/);
@@ -279,4 +280,117 @@ test('only CEO-selected mode and individual permissions are accepted in new poli
     ['mode','permissions']);
   assert.equal(state.departmentAutomation.policies.hr.permissions.length,2);
   assert.equal(validDepartmentAutomationState(state),true);
+});
+
+test('autonomous HR manager resolves all eligible open cases immediately through canonical actions',t=>{
+  const {state,manager}=studio(t);
+  const workers=state.staff.employees.filter(row=>row.id!==manager.id);
+  assert.ok(workers.length>=4);
+  const hr=state.employeeWellbeing,week=Math.floor(state.d/7)+1;
+  const types=['burnout','morale','retention','career'];
+  const originalCash=state.cash;
+  for(let i=0;i<types.length;i++){
+    hr.cases.push({id:hr.nextCaseId++,employeeId:workers[i].id,
+      type:types[i],week,status:'open'});
+    const p=hr.employees[workers[i].id];
+    p.fatigue=types[i]==='burnout'?95:20;
+    p.happiness=types[i]==='morale'?25:types[i]==='retention'?35:48;
+    p.loyalty=types[i]==='retention'?35:65;
+  }
+  assert.equal(validEmployeeWellbeing(state),true);
+  assert.equal(pendingDecision(state)?.kind,'hr-case');
+  const configured=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['resolve-cases']});
+  assert.equal(configured.ok,true,configured.error);
+  assert.equal(configured.handled,types.length);
+  assert.ok(hr.cases.every(item=>item.status==='resolved'));
+  assert.ok(hr.cases.every(item=>item.resolvedBy==='manager' &&
+    item.resolvedManagerId===manager.id));
+  assert.ok(hr.cases.every(item=>item.resolvedWeek===week));
+  assert.equal(hr.employees[workers[0].id].leave.type,'recovery');
+  assert.ok(state.cash<originalCash,'approved manager costs use real HR finance');
+  const audits=state.departmentAutomation.audit.filter(x=>
+    x.action==='resolve-cases'&&x.outcome==='executed');
+  assert.equal(audits.length,types.length);
+  assert.equal(state.departmentAutomation.requests.filter(x=>
+    x.action==='resolve-cases').length,types.length);
+  const after=state.cash;
+  assert.equal(advanceDepartmentAutomationWeek(state).count,0);
+  assert.equal(advanceDepartmentAutomationWeek(state).count,0);
+  assert.equal(state.cash,after,'no second charge on repeated weekly auto run');
+  assert.equal(validEmployeeWellbeing(state),true);
+  assert.equal(validDepartmentAutomationState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'yearly HR case resolutions survive save/load');
+  assert.equal(validEmployeeWellbeing(runtime.S),true);
+  assert.equal(runtime.S.employeeWellbeing.cases.filter(x=>x.status==='resolved').length,types.length);
+});
+
+test('supervised HR case permission proposes all cases without resolving until CEO approval',t=>{
+  const {state,manager}=studio(t);
+  const employees=state.staff.employees.filter(e=>e.id!==manager.id).slice(0,2);
+  const hr=state.employeeWellbeing,week=Math.floor(state.d/7)+1;
+  for(const employee of employees)
+    hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
+      type:'morale',week,status:'open'});
+  const originalCash=state.cash;
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'supervised',permissions:['resolve-cases']});
+  assert.equal(policy.ok,true,policy.error);
+  assert.equal(policy.handled,2);
+  assert.equal(pendingManagerRequests(state).length,2);
+  assert.ok(hr.cases.every(item=>item.status==='open'));
+  assert.equal(state.cash,originalCash);
+  assert.equal(pendingDecision(state).kind,'manager-approval');
+  for(const req of [...pendingManagerRequests(state)]){
+    const reviewed=reviewManagerRequest(state,req.id,'approve');
+    assert.equal(reviewed.ok,true,reviewed.error);
+  }
+  assert.ok(hr.cases.every(item=>item.status==='resolved'));
+  assert.ok(hr.cases.every(item=>item.resolvedBy==='manager'));
+  assert.equal(pendingManagerRequests(state).length,0);
+  assert.equal(validDepartmentAutomationState(state),true);
+  assert.equal(load(JSON.stringify(state)),true);
+});
+
+test('HR manager cannot automatically accept resignation or act without permission',t=>{
+  const {state,manager}=studio(t);
+  const worker=state.staff.employees.find(e=>e.id!==manager.id);
+  const hr=state.employeeWellbeing,week=Math.floor(state.d/7)+1;
+  hr.cases.push({id:hr.nextCaseId++,employeeId:worker.id,
+    type:'resignation',week,status:'open'});
+  const profile=hr.employees[worker.id];
+  profile.noticeUntilWeek=week+3;profile.happiness=20;profile.loyalty=19;
+  const cash=state.cash;
+  assert.equal(submitManagerAction(state,'hr','resolve-cases',{
+    caseId:hr.cases[0].id,intervention:'accept-departure'}).ok,false);
+  const disabled=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'manual',permissions:['resolve-cases']});
+  assert.equal(disabled.ok,true);
+  assert.equal(hr.cases[0].status,'open');
+  assert.equal(state.cash,cash);
+  const autonomous=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['resolve-cases']});
+  assert.equal(autonomous.ok,true,autonomous.error);
+  assert.equal(hr.cases[0].status,'resolved');
+  assert.equal(hr.cases[0].action,'retention','safe retention reverses resignation');
+  assert.equal(profile.noticeUntilWeek,null);
+  assert.ok(state.cash<cash);
+});
+
+test('unaffordable resignation remains open for CEO rather than being auto-accepted',t=>{
+  const {state,manager}=studio(t);
+  const worker=state.staff.employees.find(e=>e.id!==manager.id);
+  const hr=state.employeeWellbeing,week=Math.floor(state.d/7)+1;
+  hr.cases.push({id:hr.nextCaseId++,employeeId:worker.id,
+    type:'resignation',week,status:'open'});
+  hr.employees[worker.id].noticeUntilWeek=week+3;
+  state.cash=100;
+  const approved=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['resolve-cases']});
+  assert.equal(approved.ok,true);
+  assert.equal(approved.handled,0);
+  assert.equal(hr.cases[0].status,'open');
+  assert.equal(state.cash,100);
+  assert.equal(pendingDecision(state).kind,'hr-case');
+  assert.equal(validEmployeeWellbeing(state),true);
 });
