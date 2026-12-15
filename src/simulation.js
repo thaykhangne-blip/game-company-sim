@@ -379,9 +379,16 @@ function showMandatoryReleaseDelay(requestedSpeed = 0) {
   }]], 'release-extension-dialog');
   return true;
 }
-function presentPendingSalesReports() {
+function presentPendingSalesReports(options = {}) {
   const state = runtime.S;
-  if (!state || !hasPendingSalesReports(state) || state.over || runtime.modalOpen) return false;
+  if (!state || !hasPendingSalesReports(state) || state.over) return false;
+  // The pause notice can remain visible after a release-results modal was
+  // closed while its runtime flag became stale. Recover only for a direct
+  // user click and only when the actual modal is hidden.
+  if (runtime.modalOpen && options.userInitiated === true &&
+      document.querySelector('#md')?.hidden === true)
+    runtime.modalOpen = false;
+  if (runtime.modalOpen) return false;
   if (runtime.speed) {
     rememberSalesReportSpeed(state, runtime.speed);
     setSpeed(0);
@@ -392,6 +399,7 @@ function presentPendingSalesReports() {
     save();
     if (acknowledged.more) presentPendingSalesReports();
     else if (acknowledged.resumeSpeed) setSpeed(acknowledged.resumeSpeed);
+    hud();
     return true;
   });
 }
