@@ -222,7 +222,7 @@ try {
     'atTop:Math.abs(nav.getBoundingClientRect().top-main.getBoundingClientRect().top)<2};})()');
   assert.equal(sticky.stuck,true,'the blur activates only after the submenu becomes sticky');
   assert.equal(sticky.atTop,true);
-  assert.match(sticky.filter,/blur\\(18px\\)/);
+  assert.match(sticky.filter,/blur\(18px\)/);
   assert.ok(sticky.left<=-12 && sticky.right<=-12,'blur extends across both gutters');
   assert.ok(sticky.width-sticky.left-sticky.right>=sticky.mainWidth-2,
     'frosted backdrop fills the entire workspace width');
