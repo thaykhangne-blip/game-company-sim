@@ -4,6 +4,13 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.19.2 — Apple-inspired Light and original Dark appearance
+
+- **Appearance setting:** Settings → Appearance offers Light mode (Apple-inspired) and Dark mode (current UI), with immediate preview/selection and persistence through the existing validated game-save preferences.
+- **Light interface:** A separate stylesheet provides neutral white surfaces, system fonts, accessible blue buttons, finely divided tables, dialogs, KPI cards, chart backgrounds and frosted navigation. Timeline, Watch and the fictional App Store also receive light styling without losing their distinctive preview art.
+- **Preserved Dark design:** Dark is the default and keeps the existing Studio OS colors. Older saves normalize safely to Dark, while resets preserve the chosen appearance. Motion preferences and business simulation remain independent.
+- **Checks:** Focused legacy-save/appearance tests and real Chromium checks cover both palettes, real Settings interactions and restored appearance after reload.
+
 ## v0.19.1 — Studio OS interface overhaul
 
 - **Navigation refinement:** Slimmed down the secondary tab bar, made secondary selection a quieter purple underline/tint while retaining solid primary selection, aligned top-bar KPIs with stable label/value rows, and tightened spacing around gameplay content. A longer, multi-stop frosted backdrop now fades smoothly below the sticky submenu without blurring its controls. Market simulation caveats remain accessible in compact expandable notes.
