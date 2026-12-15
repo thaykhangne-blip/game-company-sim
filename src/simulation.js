@@ -23,6 +23,7 @@ import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterCompositio
 import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek, dismissEmployee } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { migrateWorkforce, prepareWorkforceWeek } from './workforce-teams.js';
+import { workPriorityWeight } from './cross-department-coordination.js';
 import { activeWorkRoles, advanceEmployeeWellbeingWeek } from './employee-wellbeing.js';
 import { save } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
@@ -85,7 +86,8 @@ function work() {
     // the release date. Capacity is shared, never invented or duplicated.
     const weeksLeft = plan?.targetWeek ? plan.targetWeek - wk() : Infinity;
     const weights = eligible.map(key => {
-      if (!key.startsWith('bugfix:')) return 1;
+      if (!key.startsWith('bugfix:'))
+        return workPriorityWeight(runtime.S,plan,key);
       const id = Number(key.slice(7));
       const severity = Math.max(1, Math.min(4, issueOf(runtime.S, id)?.severity || 1));
       return 1.55 + severity * .2 + (weeksLeft <= 3 ? .65 : weeksLeft <= 6 ? .3 : 0);
