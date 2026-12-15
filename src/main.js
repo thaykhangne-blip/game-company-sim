@@ -53,7 +53,7 @@ import { toggleFinanceBannerList } from './finance-live-report.js';
 import { marketPeriod } from './market-model.js';
 import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor, startReleasePlanQA,
   openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners, toggleReleaseLivestream,
-  publishReleasePlanNow, cancelReleasePlanDraft, reopenReleaseCEOBrief, saveReleaseBlueprint } from './release-planning-ui.js';
+  publishReleasePlanNow, cancelReleasePlanDraft, reopenReleaseCEOBrief } from './release-planning-ui.js';
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,respondCEOEvent});
