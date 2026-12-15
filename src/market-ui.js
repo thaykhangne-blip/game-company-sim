@@ -8,6 +8,10 @@ import { rivalBanners, marketCompetition } from './market-competition.js';
 const MARKET_TABS = [['ranking', 'Ranking'], ['releases', 'Releases / updates'],
   ['banners', 'Rival banners'], ['trends', 'Consumer trends']];
 const VIEW_OPTIONS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
+// Keep the simulation caveat accessible without making it compete with data.
+const marketContextNote = (label, explanation) =>
+  '<details class="market-context-note"><summary>' + esc(label) +
+  '</summary><p>' + esc(explanation) + '</p></details>';
 const themeName = name => ({
   fantasy: 'Fantasy', space: 'Space', urban: 'Urban', 'dark-fantasy': 'Dark fantasy'
 })[name] || name || 'Not chosen';
@@ -138,9 +142,10 @@ function marketRanking(state) {
         year + ':' + esc(row.name) + '" data-motion-axis="width" style="width:' +
         Math.round(100 * row.revenue / top) + '%"></i></div></div><strong>' +
         $f(row.revenue) + '</strong></article>').join('') + '</div>' +
-    '<p class="market-footnote">Competitor revenue is generated inside this fictional simulation. ' +
-    'The leaderboard uses sales booked during each in-game year; future years remain hidden until they begin.' +
-    (year === currentYear ? ' This year is not finished yet.' : '') + '</p></section>';
+    marketContextNote('About the simulated ranking',
+      'Competitor revenue is generated inside this fictional simulation. ' +
+      'The leaderboard uses sales booked during each in-game year; future years remain hidden until they begin.' +
+      (year === currentYear ? ' This year is not finished yet.' : '')) + '</section>';
 }
 function marketCalendar(state) {
   const view = VIEW_OPTIONS.some(([id]) => id === state.ui?.marketView) ? state.ui.marketView : 'month';
@@ -215,8 +220,9 @@ function marketTrends(state) {
       '<div><h4>Looking ahead</h4><p>Next month’s likely request: <b>' +
       esc(trend.nextContentLabel) + '</b>.</p><button class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Open release planner</button></div></div>' +
-    '<p class="market-footnote">' + esc(trend.confidence) +
-    '. Trends change monthly and do not guarantee sales.</p></section>' +
+    marketContextNote('About these forecasts',
+      trend.confidence + '. Trends change monthly and do not guarantee sales.') +
+    '</section>' +
     marketCompetitionDetails(state);
 }
 function marketScreen(embedded=false) {
