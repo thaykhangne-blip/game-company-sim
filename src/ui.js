@@ -187,7 +187,7 @@ function pauseActionNotice() {
   const target={
     'chat':["openStudioChat()", 'Open CEO chat'],
     'watch':["selectSocialTab('watch');openWatchPlanner('livestream')", 'Plan livestream'],
-    'finance':["presentPendingSalesReports()", 'Review report'],
+    'finance':["presentPendingSalesReports({userInitiated:true})", 'Review report'],
     'marketing':["selectLiveTab('marketing')", 'Open Marketing'],
     'banners':["selectLiveTab('banners')", 'Open Banners'],
     'events':["selectLiveTab('events')", 'Open Events'],
