@@ -26,6 +26,12 @@ function limitedRosterStatus(state, plan, keys = plan?.contentKeys || []) {
   if (characters.length > MAX_LIMITED_PAIRS || weapons.length > MAX_LIMITED_PAIRS)
     return {required,ready:false,characters:characters.length,weapons:weapons.length,
       pairs:[],reason:'Each update can package at most 2 limited 5★ characters and their 2 signature weapons.'};
+  const minimum=plan.versionBump==='major'?2:plan.flagshipRequired===true?1:0;
+  if (characters.length < minimum)
+    return {required,ready:false,characters:characters.length,weapons:weapons.length,
+      pairs:[],reason:'Include at least '+minimum+' limited 5★ character'+
+        (minimum===1?'':'s')+' and matching signature weapon'+
+        (minimum===1?'':'s')+' before Release QA.'};
   const pairs = [];
   for (const character of characters) {
     const matching = weapons.filter(weapon =>
