@@ -201,6 +201,9 @@ try {
     'modalTheme:document.querySelector("meta[name=theme-color]").content,' +
     'selected:document.querySelector("[data-appearance-choice=light]").getAttribute("aria-pressed"),' +
     'font:get("body").fontFamily,' +
+    'displayFont:get("#main h2").fontFamily,' +
+    'buttonFont:get(".appearance-choice").fontFamily,' +
+    'backupFont:get("#settings-save").fontFamily,' +
     'sheet:[...document.styleSheets].some(x=>x.href?.endsWith("/src/apple-light.css"))};})()');
   assert.equal(bright.mode,'light');
   assert.equal(bright.rootColor,'#007aff');
@@ -209,7 +212,13 @@ try {
   assert.equal(bright.modalTheme,'#f5f5f7');
   assert.equal(bright.selected,'true');
   assert.equal(bright.sheet,true);
-  assert.match(bright.font,/-apple-system|BlinkMacSystemFont|SF Pro|Helvetica Neue|Arial/);
+  assert.match(bright.font,/SF Pro Text/,'Apple devices use San Francisco Text');
+  assert.match(bright.font,/Inter/,'Windows and Linux use Inter as a close SF alternative');
+  assert.match(bright.displayFont,/SF Pro Display/,'headings use the display-weight family');
+  assert.match(bright.displayFont,/Inter/,'display typography retains the Inter fallback');
+  assert.match(bright.buttonFont,/SF Pro Text|Inter/,'buttons match the light UI typeface');
+  assert.match(bright.backupFont,/ui-monospace|SFMono-Regular|Consolas/,
+    'save data stays monospaced for readability');
   await evaluate('window.selectDepartment("market-research")');
   const lightMarket=await evaluate('(() => {const tile=document.querySelector(".market-headline-stats>div");' +
     'const table=document.querySelector(".market-ranking-row");return {' +
