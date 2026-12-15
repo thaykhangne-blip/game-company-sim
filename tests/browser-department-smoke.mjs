@@ -267,7 +267,8 @@ try {
     assert.equal(layout.role,'dialog');
     assert.equal(layout.inlineEditors,0);
     assert.equal(layout.editors,1);
-    assert.equal(layout.permissions,6,'one checkbox row for each HR permission');
+    const permissionCount=await evaluate('(async()=>{const module=await import("./src/department-automation.js");return module.DEPARTMENT_PERMISSIONS.hr.length;})()');
+    assert.equal(layout.permissions,permissionCount,'one checkbox row for each HR permission');
     assert.equal(layout.dialogFits,true,'dialog fits desktop and phone viewports');
     assert.equal(layout.hasSave,true);
     assert.equal(layout.hasLimits,false);
