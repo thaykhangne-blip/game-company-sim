@@ -1,4 +1,5 @@
-import { MARKET_STUDIOS, competitorCalendar, marketTrend, rivalDailyRevenue } from './market-model.js';
+import { MARKET_STUDIOS, competitorCalendar, marketTrend, rivalDailyRevenue,
+  rivalGrowthFactor, rivalOffensiveAt, rivalOffensives } from './market-model.js';
 import { activeBanners } from './banners.js';
 
 // Fictional, reproducible rival campaigns. No calls to gameplay RNG or APIs.
@@ -116,6 +117,9 @@ function marketCompetition(state) {
   const day = safeDay(state?.d), position = marketPosition(state);
   const trend = marketTrend(day);
   const { theme, mechanics } = gamePositioning(state?.g);
+  const yearsLive = competitionAge(state, day) / 336;
+  // Rivals improve content quality, marketing reach and conversion with age.
+  const escalation = clamp(1 + yearsLive * .14, 1, 1.85);
   const daysBack = 14;
   const launches = competitorCalendar(Math.max(0, day - daysBack), day, day);
   const campaigns = rivalBanners(Math.max(0, day - 20), day, day)
@@ -131,24 +135,45 @@ function marketCompetition(state) {
   const launchRows = launches.map(event => {
     const studio = MARKET_STUDIOS.find(row => row.id === event.studioId);
     const age = day - event.day;
-    const kindWeight = event.kind === 'major' ? 1.4 : event.kind === 'story' ? 1.0 :
-      event.kind === 'event' ? .9 : .75;
-    // Rival releases outperforming their baseline sales draw more attention.
-    const momentum = clamp(rivalDailyRevenue(studio, day) / studio.base, .7, 1.5);
+    const kindWeight = event.kind === 'major' ? 1.85 : event.kind === 'story' ? 1.25 :
+      event.kind === 'event' ? 1.15 : event.kind === 'feature' ? 1.1 : .75;
+    // Normalize out durable rival growth so momentum measures a *current*
+    // surge, not merely a studio surviving for several years.
+    const momentum = clamp(rivalDailyRevenue(studio, day) /
+      (studio.base * rivalGrowthFactor(studio, day)), .7, 1.5);
     return { ...event, momentum: rounded(momentum),
-      weight: kindWeight * (1 - age / (daysBack + 1)) * affinity(studio) * momentum,
+      weight: kindWeight * (1 - age / (daysBack + 1)) * affinity(studio) *
+        momentum * escalation,
       themeMatch: !!theme && studio.theme === theme,
       mechanicsMatch: !!mechanics && studio.mechanics === mechanics };
   });
   const bannerRows = campaigns.map(campaign => {
     const studio = MARKET_STUDIOS.find(row => row.id === campaign.studioId);
     const age = day - campaign.startDay;
-    const momentum = clamp(rivalDailyRevenue(studio, day) / studio.base, .7, 1.5);
+    const momentum = clamp(rivalDailyRevenue(studio, day) /
+      (studio.base * rivalGrowthFactor(studio, day)), .7, 1.5);
     return { ...campaign, momentum: rounded(momentum),
-      weight: (campaign.kind === 'special' ? .9 : .63) *
-      (1 - Math.min(age, 20) / 48) * affinity(studio) * momentum,
+      weight: (campaign.kind === 'special' ? 1.12 :
+        campaign.kind === 'rerun' ? .72 : .88) *
+      (1 - Math.min(age, 20) / 48) * affinity(studio) * momentum * escalation,
       themeMatch: !!theme && studio.theme === theme };
   });
+  // Periodic rival offensives have distinct economic consequences. Their
+  // schedules and historical revenue are deterministic, but the threat they
+  // pose is targeted to the player's genre and current audience share.
+  const offensives = MARKET_STUDIOS.map(studio => {
+    const campaign = rivalOffensiveAt(studio, day);
+    if (!campaign) return null;
+    const momentum = clamp(rivalDailyRevenue(studio, day) /
+      (studio.base * rivalGrowthFactor(studio, day)), .7, 1.5);
+    return { ...campaign, status:'active', momentum:rounded(momentum),
+      weight:campaign.weight * campaign.intensity * affinity(studio) *
+        momentum * escalation,
+      themeMatch:!!theme && studio.theme === theme,
+      mechanicsMatch:!!mechanics && studio.mechanics === mechanics };
+  }).filter(Boolean);
+  const nextOffensive = rivalOffensives(day + 1, day + 21, day)
+    .filter(row => row.status === 'upcoming')[0] || null;
   const releaseChoices = (state?.releases || [])
     .map(release => ({ release, quality:releaseCompetitiveQuality(state, release, day) }))
     .filter(entry => entry.quality);
@@ -162,22 +187,38 @@ function marketCompetition(state) {
   const response = clamp((bestRelease?.quality.protection || 0) * .67 +
     (newestPlayerRelease && !bestRelease ? .025 : 0) +
     Math.min(.16, ownBanners * .085), 0, .70);
-  const raw = launchRows.reduce((sum, item) => sum + item.weight, 0) +
-    bannerRows.reduce((sum, item) => sum + item.weight, 0);
-  const yearsLive = competitionAge(state, day) / 336;
-  // A persistent rising baseline models a maturing market. New studios still
-  // face campaign pressure; several years later the same update must do more.
-  const structural = clamp(yearsLive * .64, 0, 4);
-  const pressure = state?.ph === 3 ?
-    clamp((raw + structural) * (1 - response) *
-      (1 - Math.min(.12, position.share * .15)), 0, 8) : 0;
-  const strongest = [...launchRows, ...bannerRows].sort((a, b) => b.weight - a.weight)[0] || null;
+  const raw = [...launchRows, ...bannerRows, ...offensives]
+    .reduce((sum, item) => sum + item.weight, 0);
+  // The baseline makes long gaps between rival launches progressively harder.
+  // Successful games also attract retaliation instead of earning immunity
+  // merely because they already hold a large share of the audience.
+  const structural = clamp(yearsLive * .86, 0, 4.3);
+  const retaliation = clamp(Math.max(0, position.share - .06) * 2.8, 0, .75);
+  const competitiveLoad = (raw * (1 + retaliation) + structural) * (1 - response);
+  // Smooth saturation keeps hard days punishing without erasing the benefit
+  // of an update when several rival events overlap at once.
+  const pressure = state?.ph === 3 ? 8 * (1 - Math.exp(-competitiveLoad / 7.25)) : 0;
+  const strongest = [...launchRows, ...bannerRows, ...offensives]
+    .sort((a, b) => b.weight - a.weight)[0] || null;
+  const tacticPressure = kind => state?.ph !== 3 ? 0 :
+    Math.min(3, offensives.filter(row => row.kind === kind)
+      .reduce((sum, row) => sum + row.weight, 0) * (1 - response));
+  const advertising = tacticPressure('advertising');
+  const discounts = tacticPressure('price-war');
+  const exclusives = tacticPressure('exclusive');
+  const expansions = tacticPressure('expansion');
   const recommendation = state?.ph !== 3 ?
     'Launch your game before planning a competitive response.' :
     pressure < .7 ? 'Competitors are relatively quiet. Prepare your next update while demand is available.' :
     bestRelease?.quality.impressive && bestRelease.quality.age < 35 ?
       'Your polished, substantial update is defending sales. Keep delivering varied high-quality content as the market matures.' :
     newestPlayerRelease ? 'A small update offers limited protection. Rivals increasingly require new features, strong polish and worthwhile shop offers.' :
+    strongest?.kind === 'price-war' ?
+      'Rivals are cutting prices. Improve regular pack value and deliver a polished update; repeated discounts alone will not sustain sales.' :
+    strongest?.kind === 'advertising' ?
+      'A rival advertising blitz is drawing in new players. Build hype and plan a stronger update to defend your audience.' :
+    strongest?.kind === 'exclusive' || strongest?.kind === 'expansion' ?
+      'Rivals are promoting exclusive content. A polished, substantial update and fresh roster are your strongest defense.' :
     ownBanners ? 'Your banner is helping retain collectors. Create your next update and add fresh features or events.' :
     strongest?.startDay == null && strongest?.momentum >= 1.12 ?
       'A rival release is outperforming its usual sales. Create a new update, prioritize the current player demand and test it before launch.' :
@@ -188,14 +229,18 @@ function marketCompetition(state) {
   return {
     ...position, day, level: rounded(pressure), rawLevel: rounded(raw),
     response: rounded(response), yearsLive: rounded(yearsLive),
-    maturityPressure: rounded(structural),
+    maturityPressure: rounded(structural), retaliation: rounded(retaliation),
     releaseQuality: bestRelease?.quality || null,
     recentPlayerRelease: newestPlayerRelease?.name || null,
-    ownBanners, launches: launchRows, banners: bannerRows, strongest, recommendation,
-    acquisitionMultiplier: clamp(1 - pressure * .055, .55, 1),
-    churnMultiplier: clamp(1 + pressure * .09, 1, 1.75),
-    demandMultiplier: clamp(1 - pressure * .041, .64, 1),
-    satisfactionPenalty: clamp(pressure * .55, 0, 4.4)
+    ownBanners, launches: launchRows, banners: bannerRows, offensives,
+    nextOffensive, strongest, recommendation,
+    // Advertising challenges acquisition, discount wars challenge spending,
+    // and exclusive content raises churn. These are bounded *once* inside
+    // livePressure, so player transactions and reports remain reconciled.
+    acquisitionMultiplier: clamp(1 - pressure * .074 - advertising * .024, .35, 1),
+    churnMultiplier: clamp(1 + pressure * .132 + exclusives * .045, 1, 2.25),
+    demandMultiplier: clamp(1 - pressure * .056 - discounts * .033, .48, 1),
+    satisfactionPenalty: clamp(pressure * .70 + exclusives * .14 + expansions * .1, 0, 6.4)
   };
 }
 const MARKET_SHARE_HISTORY_LIMIT = 120;

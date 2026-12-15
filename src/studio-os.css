@@ -817,3 +817,30 @@ html[data-reduced-motion="true"] *::after{
   color:var(--mu);
   line-height:1.5;
 }
+
+/* Competitive-tactics snapshot uses the same surface tokens in Apple light
+   and dark appearances; no extra scrolling panel or decorative warning box. */
+#main .market-competition-panel .market-share-stats{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+#main .market-offensive-list{
+  display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;
+}
+#main .market-offensive-list>span{
+  display:inline-block;min-width:0;max-width:100%;
+  padding:7px 10px;border:1px solid var(--ui-edge);
+  border-radius:10px;background:var(--ui-surface-raised);
+  color:var(--tx);font-size:12px;line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#main .market-offensive-list b{font-weight:700}
+@media(max-width:850px){
+  #main .market-competition-panel .market-share-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:390px){
+  #main .market-competition-panel .market-share-stats>div:last-child{
+    grid-column:auto;
+  }
+}

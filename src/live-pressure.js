@@ -165,6 +165,7 @@ function competitorThreat(state) {
     recentReleases: market.launches.length, activeBanners: market.banners.length,
     marketShare: market.sharePercent, response: market.response,
     yearsLive: market.yearsLive, releaseQuality: market.releaseQuality,
+    activeOffensives: market.offensives.length, retaliation: market.retaliation,
     acquisitionMultiplier: market.acquisitionMultiplier,
     churnMultiplier: market.churnMultiplier, demandMultiplier: market.demandMultiplier,
     satisfactionPenalty: market.satisfactionPenalty };
@@ -192,7 +193,8 @@ function livePressure(state) {
     overdueDays: fresh.overdue, stalePenalty: stale,
     bugsOpen: issues.length, bugsReported: observed, bugPenalty, rivalPressure: competition,
     rivalName: rivals.name, rivalReleases: rivals.recentReleases,
-    rivalBanners: rivals.activeBanners, marketShare: rivals.marketShare,
+    rivalBanners: rivals.activeBanners, rivalOffensives: rivals.activeOffensives,
+    rivalRetaliation: rivals.retaliation, marketShare: rivals.marketShare,
     rivalResponse: rivals.response, rivalYearsLive: rivals.yearsLive,
     rivalReleaseQuality: rivals.releaseQuality, marketRevenueMultiplier: rivals.demandMultiplier,
     controversies, backlash,

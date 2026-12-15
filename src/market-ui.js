@@ -30,7 +30,8 @@ function marketSharePanel(state) {
       model.sharePercent.toFixed(2) + '%</strong></div>' +
       '<div><small>Audience rank</small><strong>#' + model.rank + ' of ' + model.rankTotal + '</strong></div>' +
       '<div><small>Competitive pressure</small><strong>' + model.level.toFixed(1) + ' / 8</strong></div></div>' +
-    '<p class="market-footnote">Market maturity: ' + model.yearsLive.toFixed(1) + ' years live. ' +
+    '<p class="market-footnote">Market maturity: ' + model.yearsLive.toFixed(1) + ' years live · ' +
+    model.offensives.length + ' active rival offensives. ' +
     (model.releaseQuality?.impressive ? 'Your recent polished, substantial release is helping defend sales.' :
       'Rivals get tougher over time; small or rushed updates provide little sales protection.') +
     '</p>' +
@@ -88,21 +89,31 @@ function marketBanners(state) {
       '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
       ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
       '\')">Open Live Operations</button></div>' +
-    '<p class="market-footnote">' +
-      'Active rival banners increase competition.</p></section>';
+    '<p class="market-footnote">Rivals also run advertising, discount and exclusive-content offensives. ' +
+      'See Consumer trends for current effects.</p></section>';
 }
 function marketCompetitionDetails(state) {
   const info = marketCompetition(state);
   const percentage = fraction => Math.round((1 - fraction) * 100);
+  const threats = [...info.offensives].sort((a, b) => b.weight - a.weight).slice(0, 4);
   return '<section class="c workspace-panel market-competition-panel"><div class="workspace-header">' +
     '<div><h3>Competitive pressure</h3></div>' +
     '<span class="research-status">' + info.level.toFixed(1) + ' / 8 pressure</span></div>' +
     '<div class="market-share-stats"><div><small>Rival updates (14 days)</small><strong>' + info.launches.length + '</strong></div>' +
     '<div><small>Active rival banners</small><strong>' + info.banners.length + '</strong></div>' +
+    '<div><small>Rival offensives</small><strong>' + info.offensives.length + '</strong></div>' +
     '<div><small>Defensive response</small><strong>' + Math.round(info.response * 100) + '%</strong></div></div>' +
     '<p class="mu">Estimated impact: <strong>' + percentage(info.acquisitionMultiplier) +
-      '% fewer new players</strong> and <strong>' + Math.round((info.churnMultiplier - 1) * 100) +
-      '% more churn</strong> from competition alone, before other satisfaction and marketing effects.</p>' +
+      '% fewer new players</strong>, <strong>' + Math.round((info.churnMultiplier - 1) * 100) +
+      '% more churn</strong> and <strong>' + percentage(info.demandMultiplier) +
+      '% weaker purchase demand</strong> from competition alone.</p>' +
+    (threats.length ? '<div class="market-offensive-list" aria-label="Active rival moves">' +
+      threats.map(row => '<span><b>' + esc(row.studio) + '</b> · ' +
+        esc(row.title) + '</span>').join('') + '</div>' : '') +
+    (info.nextOffensive ? '<p class="mu">Next rival move: <b>' + esc(info.nextOffensive.studio) +
+      '</b> · ' + esc(info.nextOffensive.title) + ' · ' +
+      esc(gameDate(info.nextOffensive.startDay)) + '</p>' : '') +
+    (info.retaliation > 0 ? '<p class="mu">Rival counter-campaigns have intensified as your audience share has grown.</p>' : '') +
     (info.strongest ? '<p class="mu">Largest current competitor: <b>' +
       esc(info.strongest.studio) + '</b> · ' +
       esc(info.strongest.title) + ' · Estimated sales momentum ' +

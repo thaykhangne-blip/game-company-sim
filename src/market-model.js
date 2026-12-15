@@ -11,6 +11,66 @@ const MARKET_STUDIOS = Object.freeze([
   { id: 'horizon', name: 'Horizon Mint', game: 'Solar Expedition', theme: 'space', mechanics: 'action-rpg', base: 24500, cadence: 49, offset: 5 },
   { id: 'pixel', name: 'Pixel Harbor', game: 'Metro Mythos', theme: 'urban', mechanics: 'turn-based-rpg', base: 21800, cadence: 42, offset: 8 }
 ]);
+
+// Rivals reinvest revenue in seasonal advertising, aggressive shop offers and
+// exclusive content. Every offensive is derived from the studio and game day:
+// previews, save reloads and yearly ledger backfills produce the same results.
+const RIVAL_OFFENSIVE_TYPES = Object.freeze([
+  Object.freeze({ id:'advertising', title:'Advertising blitz', duration:12,
+    weight:1.05, revenueLift:.30 }),
+  Object.freeze({ id:'price-war', title:'Discount offensive', duration:14,
+    weight:1.16, revenueLift:.26 }),
+  Object.freeze({ id:'exclusive', title:'Exclusive character event', duration:18,
+    weight:1.2, revenueLift:.33 }),
+  Object.freeze({ id:'expansion', title:'Expansion showcase', duration:10,
+    weight:1.38, revenueLift:.42 })
+]);
+function rivalGrowthFactor(studio, day) {
+  const index = Math.max(0, MARKET_STUDIOS.findIndex(row => row.id === studio?.id));
+  const years = Math.max(0, Number.isFinite(day) ? day : 0) / YEAR_DAYS;
+  // Rivals increase their acquisition budgets and monetization over years;
+  // growth eventually levels off rather than becoming an unbounded exponent.
+  return 1 + Math.min(2.15, years * (.115 + (index % 4) * .012));
+}
+function rivalOffensiveAt(studio, day) {
+  if (!studio || !Number.isSafeInteger(day) || day < 0) return null;
+  const index = MARKET_STUDIOS.findIndex(row => row.id === studio.id);
+  if (index < 0) return null;
+  const cadence = 63 + (index % 3) * 14;
+  const first = studio.offset + 10;
+  if (day < first) return null;
+  const sequence = Math.floor((day - first) / cadence);
+  const startDay = first + sequence * cadence;
+  const tactic = RIVAL_OFFENSIVE_TYPES[(index + sequence) % RIVAL_OFFENSIVE_TYPES.length];
+  const age = day - startDay;
+  if (age >= tactic.duration) return null;
+  return {
+    id: studio.id + ':offensive:' + startDay, studioId:studio.id,
+    studio:studio.name, game:studio.game, theme:studio.theme,
+    mechanics:studio.mechanics, kind:tactic.id, title:tactic.title,
+    startDay, endDay:startDay + tactic.duration - 1, age,
+    duration:tactic.duration, weight:tactic.weight,
+    revenueLift:tactic.revenueLift,
+    intensity:1 - .35 * age / Math.max(1, tactic.duration - 1)
+  };
+}
+function rivalOffensives(fromDay, throughDay, currentDay = throughDay) {
+  const from = Math.max(0, Math.floor(Number.isFinite(fromDay) ? fromDay : 0));
+  const to = Math.max(from, Math.floor(Number.isFinite(throughDay) ? throughDay : from));
+  const today = Math.max(0, Math.floor(Number.isFinite(currentDay) ? currentDay : to));
+  const results = [];
+  MARKET_STUDIOS.forEach((studio, index) => {
+    const cadence = 63 + (index % 3) * 14, first = studio.offset + 10;
+    const firstSequence = Math.max(0, Math.floor((from - first - 18) / cadence));
+    for (let start = first + firstSequence * cadence; start <= to; start += cadence) {
+      const tactic = rivalOffensiveAt(studio, start);
+      if (!tactic || tactic.endDay < from) continue;
+      results.push({ ...tactic, status:today < start ? 'upcoming' :
+        today > tactic.endDay ? 'ended' : 'active' });
+    }
+  });
+  return results.sort((a, b) => a.startDay - b.startDay || a.studio.localeCompare(b.studio));
+}
 const THEMES = [
   ['fantasy', 'Fantasy worlds', 'Exploration, elemental teams and familiar heroes'],
   ['space', 'Space adventures', 'Sci-fi mysteries, interplanetary stories and new worlds'],
@@ -91,14 +151,31 @@ function validMarketState(state) {
     Object.values(studios).every(MONEY));
 }
 function rivalDailyRevenue(studio, day) {
-  const trend = marketTrend(day);
-  const wave = .82 + (hash(studio.id + ':' + Math.floor(day / 7)) % 40) / 100;
-  const fit = studio.theme === trend.theme ? 1.12 : .96;
-  const mechanic = studio.mechanics === trend.mechanics ? 1.07 : 1;
-  const launch = (day - studio.offset) % studio.cadence;
-  const eventBoost = day >= studio.offset && launch >= 0 && launch < 5 ? 1.18 : 1;
-  const slowGrowth = 1 + Math.min(1.1, day / YEAR_DAYS * .035);
-  return Math.round(studio.base * wave * fit * mechanic * eventBoost * slowGrowth);
+  const safe = Number.isSafeInteger(day) && day >= 0 ? day : 0;
+  const trend = marketTrend(safe);
+  const index = Math.max(0, MARKET_STUDIOS.findIndex(row => row.id === studio.id));
+  const wave = .82 + (hash(studio.id + ':' + Math.floor(safe / 7)) % 40) / 100;
+  const fit = studio.theme === trend.theme ? 1.16 : .95;
+  const mechanic = studio.mechanics === trend.mechanics ? 1.1 : 1;
+  const phase = safe - studio.offset;
+  const age = phase >= 0 ? phase % studio.cadence : -1;
+  const sequence = age >= 0 ? Math.floor(phase / studio.cadence) : -1;
+  const kind = sequence >= 0 ? EVENT_NAMES[(sequence + index) % EVENT_NAMES.length][0] : null;
+  const releaseLift = { major:.76, story:.32, event:.28, feature:.25, patch:.12 };
+  // Major rival patches can cause sharp release-day spikes; they cool off
+  // over the next two weeks rather than producing the old identical 5-day bump.
+  const releaseBoost = age >= 0 && age < 14 ?
+    1 + (releaseLift[kind] || 0) * Math.exp(-age / 5) : 1;
+  const bannerCadence = 28 + (index % 3) * 7;
+  const bannerPhase = safe - studio.offset - 6;
+  const bannerAge = bannerPhase >= 0 ? bannerPhase % bannerCadence : -1;
+  const bannerDuration = 14 + (index % 2) * 7;
+  const bannerBoost = bannerAge >= 0 && bannerAge < bannerDuration ?
+    1 + .22 * Math.exp(-bannerAge / 12) : 1;
+  const offensive = rivalOffensiveAt(studio, safe);
+  const offensiveBoost = offensive ? 1 + offensive.revenueLift * offensive.intensity : 1;
+  return Math.round(studio.base * wave * fit * mechanic * releaseBoost *
+    bannerBoost * offensiveBoost * rivalGrowthFactor(studio, safe));
 }
 function migrateMarket(state) {
   if (!RECORD(state.market)) {
@@ -169,5 +246,6 @@ function marketPeriod(view, focusDay) {
     step: MONTH_DAYS };
 }
 export { MARKET_STUDIOS, THEMES, MECHANICS, UPDATE_WANTS, MONTH_NAMES,
+  RIVAL_OFFENSIVE_TYPES, rivalGrowthFactor, rivalOffensiveAt, rivalOffensives,
   marketTrend, initialMarket, migrateMarket, advanceMarket, validMarketState,
   rivalDailyRevenue, studioRankings, competitorCalendar, marketPeriod };
