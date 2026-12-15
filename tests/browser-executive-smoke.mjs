@@ -192,7 +192,14 @@ try {
   const choices=await evaluate('(() => {const items=[...document.querySelectorAll("[data-appearance-choice]")];' +
     'return items.map(item=>[item.dataset.appearanceChoice,item.getAttribute("aria-pressed")])})()');
   assert.deepEqual(choices,[['light','false'],['dark','true']]);
+  const viewTransitionsSupported = await evaluate('typeof document.startViewTransition==="function"');
   assert.equal(await evaluate('window.changeAppearance("light")'),true);
+  if (viewTransitionsSupported) {
+    const fade = await evaluate('(() => ({old:getComputedStyle(document.documentElement,"::view-transition-old(root)").animationName,' +
+      'next:getComputedStyle(document.documentElement,"::view-transition-new(root)").animationName}))()');
+    assert.match(fade.old,/studio-appearance-fade-out/);
+    assert.match(fade.next,/studio-appearance-fade-in/);
+  }
   const bright=await evaluate('(() => {const get=s=>getComputedStyle(document.querySelector(s));' +
     'return {mode:document.documentElement.dataset.appearance,' +
     'rootColor:getComputedStyle(document.documentElement).getPropertyValue("--brand").trim(),' +

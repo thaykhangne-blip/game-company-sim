@@ -153,7 +153,37 @@ function changeSetting(key, value) {
     return true;
   });
 }
-function changeAppearance(mode) { return changeSetting('appearance',mode); }
+// Crossfade the *whole rendered window*, including navigation and panels, instead
+// of only transitioning a few CSS colors. This is presentation-only: the normal
+// settings change still owns rendering, validation and save persistence.
+let activeAppearanceTransition = null;
+let requestedAppearance = null;
+function changeAppearance(mode) {
+  if (!APPEARANCES.includes(mode)) return false;
+  if (requestedAppearance === mode && activeAppearanceTransition)
+    return activeAppearanceTransition.updateCallbackDone.then(() => true);
+  requestedAppearance = mode;
+  // Switching quickly must not allow an older snapshot callback to overwrite
+  // the latest choice. The old animation is skipped; stale callbacks do nothing.
+  activeAppearanceTransition?.skipTransition?.();
+  activeAppearanceTransition = null;
+  if (runtime.S?.settings?.appearance === mode) return true;
+  const apply = () => requestedAppearance === mode ? changeSetting('appearance', mode) : true;
+  const reduced = !!runtime.S?.settings?.reducedMotion ||
+    (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (reduced || typeof document === 'undefined' ||
+      typeof document.startViewTransition !== 'function')
+    return apply();
+  let transition;
+  try { transition = document.startViewTransition(apply); }
+  catch { return apply(); }
+  activeAppearanceTransition = transition;
+  // Finishing / skipping a visual effect must never block the saved setting.
+  Promise.resolve(transition.finished).catch(() => {}).then(() => {
+    if (activeAppearanceTransition === transition) activeAppearanceTransition = null;
+  });
+  return transition.updateCallbackDone.then(() => runtime.S.settings.appearance === mode);
+}
 
 function manualSave() {
   if (recoveryStatus()) {

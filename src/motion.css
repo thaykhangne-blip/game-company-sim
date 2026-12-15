@@ -111,3 +111,21 @@ html[data-reduced-motion="true"] #md:not([hidden])>div,
 html[data-reduced-motion="true"] #main details[open]>*{
   animation:none!important;transition:none!important;transform:none!important
 }
+
+
+/* A snapshot crossfade makes light <-> dark feel continuous across cards,
+   charts, dialogs and navigation, even when the UI rerenders its HTML.
+   Only explicit appearance changes opt in via startViewTransition(). */
+@keyframes studio-appearance-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes studio-appearance-fade-in{from{opacity:0}to{opacity:1}}
+::view-transition-old(root){
+  animation:340ms cubic-bezier(.4,0,.2,1) both studio-appearance-fade-out;
+}
+::view-transition-new(root){
+  animation:340ms cubic-bezier(.4,0,.2,1) both studio-appearance-fade-in;
+}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:0.01ms!important}
+}
+html[data-reduced-motion="true"]::view-transition-old(root),
+html[data-reduced-motion="true"]::view-transition-new(root){animation-duration:0.01ms!important}

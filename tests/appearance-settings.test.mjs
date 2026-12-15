@@ -68,3 +68,64 @@ test('light release polish notices override dark colors with readable values', (
   assert.match(css,/color:#89500c/);
   assert.match(css,/color:#0066cc/);
 });
+
+test('appearance uses a whole-page crossfade without delaying the validated setting',async t=>{
+  const {state}=gameFixture(t,3);
+  globalThis.matchMedia=()=>({matches:false});
+  const doc=globalThis.document;
+  let started=0,skipped=0;
+  doc.startViewTransition=callback=>{
+    started++;
+    const updateCallbackDone=Promise.resolve().then(callback);
+    return {updateCallbackDone,finished:updateCallbackDone,
+      skipTransition(){skipped++;}};
+  };
+  assert.equal(await changeAppearance('light'),true);
+  assert.equal(started,1);
+  assert.equal(state.settings.appearance,'light');
+  assert.equal(await changeAppearance('dark'),true);
+  assert.equal(started,2);
+  assert.equal(state.settings.appearance,'dark');
+  assert.equal(skipped,0);
+  const css=readFileSync(new URL('../src/motion.css',import.meta.url),'utf8');
+  assert.match(css,/::view-transition-old\(root\)/);
+  assert.match(css,/::view-transition-new\(root\)/);
+  assert.match(css,/340ms cubic-bezier\(\.4,0,\.2,1\)/);
+});
+
+test('rapid theme changes cannot apply a stale snapshot',async t=>{
+  const {state}=gameFixture(t,3);
+  globalThis.matchMedia=()=>({matches:false});
+  let skipped=0;
+  globalThis.document.startViewTransition=callback=>{
+    const updateCallbackDone=Promise.resolve().then(callback);
+    return {updateCallbackDone,finished:updateCallbackDone,
+      skipTransition(){skipped++;}};
+  };
+  const first=changeAppearance('light');
+  const last=changeAppearance('dark');
+  assert.equal(await last,true);
+  assert.equal(await first,false,'the cancelled request did not set light mode');
+  assert.equal(state.settings.appearance,'dark');
+  assert.equal(skipped,1);
+});
+
+test('reduced motion and browsers without snapshots update themes immediately',async t=>{
+  const {state}=gameFixture(t,3);
+  globalThis.matchMedia=()=>({matches:false});
+  let starts=0;
+  globalThis.document.startViewTransition=()=>{starts++;throw Error('should be bypassed');};
+  state.settings.reducedMotion=true;
+  assert.equal(await changeAppearance('light'),true);
+  assert.equal(starts,0);
+  assert.equal(state.settings.appearance,'light');
+  state.settings.reducedMotion=false;
+  globalThis.matchMedia=()=>({matches:true});
+  assert.equal(await changeAppearance('dark'),true);
+  assert.equal(starts,0);
+  delete globalThis.document.startViewTransition;
+  globalThis.matchMedia=()=>({matches:false});
+  assert.equal(await changeAppearance('light'),true);
+  assert.equal(state.settings.appearance,'light');
+  assert.equal(starts,0);
+});
