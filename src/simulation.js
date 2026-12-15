@@ -401,6 +401,12 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    return;
  }
  const runningAtStart = runtime.speed;
+ // Autonomous HR managers resolve permitted cases before the global pause gate.
+ if(runtime.speed && runtime.S.employeeWellbeing?.cases?.some(c=>c.status==='open') &&
+    runtime.S.departmentAutomation?.policies?.hr?.mode==='autonomous'){
+   const handled=processHRCaseBacklog(runtime.S);
+   if(handled)save();
+ }
  if (runtime.speed && pendingDecision(runtime.S)) {
    const wasRunning = runtime.speed;
    setSpeed(0);
