@@ -24,7 +24,7 @@ const WORKFORCE_POLICIES = Object.freeze({
 const TARGETS = Object.freeze({
   features: { label: 'Features', max: 16 },
   patches: { label: 'Quality patches', max: 12 },
-  characters: { label: 'Characters', max: 8 },
+  characters: { label: '5★ Characters', max: 8 },
   weapons: { label: 'Weapons', max: 8 },
   events: { label: 'Events', max: 18 },
   improvements: { label: 'Improvements', max: 8 }
