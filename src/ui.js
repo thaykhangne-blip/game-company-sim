@@ -970,6 +970,27 @@ function workspaceScrollKey(tab, ui = {}) {
 }
 let lastMotionView = null;
 let lastScrollView = null;
+// The main element persists while screens rerender. Detect actual sticky state
+// rather than blurring the gutters while the submenu is still in page flow.
+// No timers, saved flags or changes to game ticks are involved.
+let stickyBackdropRoot = null;
+function updateStickyBackdrop() {
+  const root=$('#main');
+  const menu=root?.querySelector(':scope > nav.subnav');
+  if (!menu) return;
+  const stuck=root.scrollTop>0 &&
+    menu.getBoundingClientRect().top<=root.getBoundingClientRect().top+1;
+  menu.classList.toggle('is-stuck',stuck);
+}
+function bindStickyBackdrop() {
+  const root=$('#main');
+  if (!root) return;
+  if (stickyBackdropRoot!==root) {
+    root.addEventListener('scroll',updateStickyBackdrop,{passive:true});
+    stickyBackdropRoot=root;
+  }
+  updateStickyBackdrop();
+}
 function R() {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = workspaceScrollKey(runtime.tab, runtime.S.ui);
@@ -1083,6 +1104,7 @@ function R() {
   if (previousScrollView === scrollView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
   else if (previousScrollView !== null && $('#main')) $('#main').scrollTop = 0;
   lastScrollView = scrollView;
+  bindStickyBackdrop();
   animateChartMotion($('#main'), previousChartBars, reducedMotion);
   if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
     const fill = element.querySelector('i');
