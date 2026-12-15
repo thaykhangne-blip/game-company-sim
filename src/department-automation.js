@@ -418,7 +418,8 @@ function hrWorkforceCandidates(state) {
   if (!w)return [];
   const currentWeek=weekOf(state);
   const activePlan=state.ph===3 ? (state.releasePlans||[])
-    .find(p=>['draft','qa','ready'].includes(p.status)) : null;
+    .find(p=>['draft','qa','ready'].includes(p.status) &&
+      p.executive?.status==='approved') : null;
   const weeksLeft=activePlan?.targetWeek ?
     Math.max(1,activePlan.targetWeek-currentWeek) : 4;
   const horizon=Math.max(1,Math.min(4,weeksLeft));
