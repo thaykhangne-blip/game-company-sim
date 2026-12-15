@@ -218,6 +218,12 @@ try {
   assert.match(lightMarket.tile,/rgb\(249, 250, 252\)|rgb\(255, 255, 255\)/);
   assert.match(lightMarket.ranking,/rgb\(255, 255, 255\)/);
   assert.equal(lightMarket.title,'rgb(29, 29, 31)');
+  await evaluate('window.openStudioChat()');
+  const brightChat=await evaluate('(() => {const shell=document.querySelector(".advisor-chat-shell");' +
+    'return {visible:!!shell,background:shell?getComputedStyle(shell).backgroundColor:null};})()');
+  assert.deepEqual(brightChat,{visible:true,background:'rgb(255, 255, 255)'},
+    'CEO chat should switch with the rest of the light UI');
+  await evaluate('window.closeAdvisorChat()');
   assert.equal(await evaluate('window.manualSave()'),true);
   await send('Page.reload',{ignoreCache:true},sessionId);
   await waitFor(()=>evaluate('window.runtime?.S?.settings?.appearance==="light" && ' +
