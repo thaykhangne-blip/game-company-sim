@@ -218,7 +218,13 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
  '<div style="margin-left:auto">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
- $('#hint').innerHTML=pauseActionNotice() || hint();const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
+ const notice=pauseActionNotice() || hint(), hintEl=$('#hint');
+ const noticeChanged=hintEl.innerHTML!==notice;
+ hintEl.innerHTML=notice;
+ // The notification can change its height without a workspace rerender.
+ if(noticeChanged && $('#sticky-menu-frost')?.classList?.contains?.('is-active'))
+   updateStickyBackdrop();
+ const bannerRevenue=$('#banner-revenue-today');if(bannerRevenue)bannerRevenue.textContent=$f(runtime.S.bannerRevenue||0)}
 const chk=(ok,t)=>'<div>'+(ok?'✅':'⬜')+' '+t+'</div>';
 const bars=(p,m,key='')=>'<div class="bar"'+(key?' data-progress="'+esc(key)+'"':'')+' role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(m?cl(p/m*100):0)+'"><i style="width:'+(m?cl(p/m*100):0)+'%"></i></div>';
 function rosterTotals() {
@@ -974,27 +980,54 @@ let lastScrollView = null;
 // rather than blurring the gutters while the submenu is still in page flow.
 // No timers, saved flags or changes to game ticks are involved.
 let stickyBackdropRoot = null;
+let stickyBackdropResizeBound = false;
 function updateStickyBackdrop() {
-  const root=$('#main');
+  const root=$('#main'), frost=$('#sticky-menu-frost');
   if (!root || typeof root.querySelector!=='function' ||
       typeof root.getBoundingClientRect!=='function') return;
   const menu=root.querySelector(':scope > nav.subnav');
   if (!menu || typeof menu.getBoundingClientRect!=='function' ||
-      typeof menu.classList?.toggle!=='function') return;
-  // Sticky top:0 is inset inside #main's padding box, not at its border.
+      typeof menu.classList?.toggle!=='function') {
+    frost?.classList?.remove?.('is-active');
+    if(frost?.style)frost.style.height='0px';
+    return;
+  }
+  // Sticky top:0 is inset inside #main's padding box, not its border.
+  const mainBounds=root.getBoundingClientRect();
+  const menuBounds=menu.getBoundingClientRect();
   const topPadding=typeof getComputedStyle==='function' ?
     Number.parseFloat(getComputedStyle(root).paddingTop)||0 : 0;
   const stuck=root.scrollTop>0 &&
-    menu.getBoundingClientRect().top<=root.getBoundingClientRect().top+topPadding+1;
+    menuBounds.top<=mainBounds.top+topPadding+1;
   menu.classList.toggle('is-stuck',stuck);
+  // The frost lives outside #main's clipped overflow, covers both gutters,
+  // and runs behind #hint from the primary nav to the sticky submenu.
+  if(!frost?.style || typeof frost.classList?.toggle!=='function')return;
+  const mainNav=$('#nav');
+  if(!stuck || !mainNav ||
+      typeof mainNav.getBoundingClientRect!=='function') {
+    frost.classList.remove('is-active');
+    frost.style.height='0px';
+    return;
+  }
+  const top=Math.max(0,Math.floor(mainNav.getBoundingClientRect().bottom)-1);
+  const bottom=Math.max(top,Math.ceil(menuBounds.bottom)+1);
+  frost.style.top=top+'px';
+  frost.style.height=(bottom-top)+'px';
+  frost.classList.add('is-active');
 }
 function bindStickyBackdrop() {
   const root=$('#main');
-  // Unit-test DOM stubs do not have scroll listeners. This is cosmetic only.
+  // Lightweight test DOMs may lack scroll listeners. This is cosmetic only.
   if (!root || typeof root.addEventListener!=='function') return;
   if (stickyBackdropRoot!==root) {
     root.addEventListener('scroll',updateStickyBackdrop,{passive:true});
     stickyBackdropRoot=root;
+  }
+  if(!stickyBackdropResizeBound && typeof window!=='undefined' &&
+      typeof window.addEventListener==='function') {
+    window.addEventListener('resize',updateStickyBackdrop,{passive:true});
+    stickyBackdropResizeBound=true;
   }
   updateStickyBackdrop();
 }
