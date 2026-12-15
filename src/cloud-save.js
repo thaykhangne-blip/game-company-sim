@@ -12,7 +12,7 @@ let active = false;
 let currentRevision = 0;
 let pending = null, debounce = null, pendingWaiters = [];
 let chain = Promise.resolve(true), lastUploaded = null, generation = 0;
-let conflict = false;
+let conflict = false, failedWrite = false;
 function rememberedToken() {
   try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
 }
@@ -67,7 +67,7 @@ export function activateCloudSession(token,user,revision=0) {
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
   credentials={token,user};
   currentRevision=revision;
-  active=true;conflict=false;lastUploaded=null;chain=Promise.resolve(true);
+  active=true;conflict=false;failedWrite=false;lastUploaded=null;chain=Promise.resolve(true);
   runtime.storageMode='cloud';
   runtime.accountMode='cloud';
   stateStatus('saved');
@@ -78,13 +78,14 @@ export function clearCloudSession() {
   generation++;
   clearTimeout(debounce);debounce=null;
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
-  active=false;conflict=false;credentials=null;currentRevision=0;
+  active=false;conflict=false;failedWrite=false;credentials=null;currentRevision=0;
   lastUploaded=null;chain=Promise.resolve(true);
   rememberToken(null);
   runtime.cloudSync=null;
 }
 function stopForUnsavedCloud(error) {
   conflict ||= error?.status===409;
+  failedWrite = true;
   stateStatus(conflict?'conflict':'error',
     error?.message || 'Your progress was not saved. Retry before closing the game.');
   // Save failures never fall back to IndexedDB, and the game cannot
@@ -121,8 +122,18 @@ function dispatchSave() {
   return chain;
 }
 export function queueCloudSnapshot(snapshot,{force=false}={}) {
-  if(!active || conflict || typeof snapshot!=='string') return null;
-  if(snapshot===lastUploaded && !pending)return Promise.resolve(true);
+  if(!active || conflict || typeof snapshot!=='string' ||
+      (failedWrite && !force)) return null;
+  if(snapshot===lastUploaded && !pending) {
+    if (force && failedWrite) {
+      failedWrite=false;
+      stateStatus('saved');
+    }
+    return Promise.resolve(true);
+  }
+  // A failed write must not be retried by rendering, pagehide, or game ticks.
+  // Explicit Save now, Import backup and Retry remain available.
+  if(force) failedWrite=false;
   return new Promise(resolve=>{
     pending=snapshot;pendingWaiters.push(resolve);
     // Throttle rather than reset the timer on every simulation tick:

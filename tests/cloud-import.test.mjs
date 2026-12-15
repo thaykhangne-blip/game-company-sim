@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { importSave, setSaveDraft } from '../src/settings.js';
+import { save } from '../src/storage.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
   getCloudRevision, remoteSaveFor } from '../src/cloud-save.js';
 import { prepareCloudSnapshot, unpackCloudSnapshot } from '../src/cloud-save-payload.js';
@@ -134,6 +135,8 @@ test('failed account import restores previous state and shows the actual account
   assert.equal(getCloudRevision(),2);
   assert.equal(stored.get(GUEST_KEY),browserSave);
   assert.equal(cloudSyncState().status,'error');
+  assert.equal(save(),false,'unprompted game renders cannot retry a failed upload');
+  assert.equal(cloudSyncState().status,'error','failed imports retain the original error');
   const html=fields.get('#main').innerHTML;
   assert.match(html,/Could not import this backup to your account/);
   assert.match(html,/exceeds your account save limit/);
