@@ -168,6 +168,15 @@ try {
   assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("Nova & Aster Studios")'), true);
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
+  const masthead=await evaluate('(() => {const date=document.querySelector("#top .st[data-stat=date]");' +
+    'const first=document.querySelector("#top .st");return {' +
+    'date:!!date,display:getComputedStyle(first).display,' +
+    'minDate:parseFloat(getComputedStyle(date).minWidth),' +
+    'speed:!!document.querySelector("#top .hud-speed-controls")};})()');
+  assert.equal(masthead.date,true,'date has a stable stat identity for spacing');
+  assert.equal(masthead.display,'grid','top metrics align their labels and values');
+  assert.ok(masthead.minDate>=145,'the date is wide enough for week and day values');
+  assert.equal(masthead.speed,true);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#nav .bt")).borderRadius'),
     '11px', 'workspace tabs use the same control shape');
   // Saved accessibility settings disable motion everywhere, not just in CEO Brief.
@@ -195,6 +204,22 @@ try {
   assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing]")'), true);
   assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false,
     'department dashboards remain metrics-only');
+  await evaluate('(() => {const dropdown=document.querySelector("[data-department-nav]");dropdown.open=true;' +
+    'const market=[...dropdown.querySelectorAll(".department-tool-link")].find(x=>x.textContent.includes("Market Research"));' +
+    'market.click();})()');
+  const refinedNav=await evaluate('(() => {const nav=document.querySelector("#main > nav.subnav");' +
+    'const button=nav.querySelector(".subnav-button");const active=nav.querySelector("[aria-current=page]");' +
+    'const context=document.querySelector(".market-context-note");return {' +
+    'height:nav.getBoundingClientRect().height,buttonHeight:parseFloat(getComputedStyle(button).minHeight),' +
+    'gap:parseFloat(getComputedStyle(nav).marginBottom),' +
+    'activeShadow:getComputedStyle(active).boxShadow,' +
+    'context:!!context,contextOpen:context?.open||false};})()');
+  assert.ok(refinedNav.height<60,'secondary nav should be compact');
+  assert.equal(refinedNav.buttonHeight,34);
+  assert.ok(refinedNav.gap<=12,'content should sit closer to the nav');
+  assert.match(refinedNav.activeShadow,/inset/,'secondary active state uses the same purple accent');
+  assert.equal(refinedNav.context,true,'market caveats remain available contextually');
+  assert.equal(refinedNav.contextOpen,false,'market caveats do not dominate the screen');
   await evaluate('window.selectSocialTab("watch")');
   assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
   assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'social-community');
@@ -241,20 +266,20 @@ try {
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
   assert.equal(sticky.edge,'0px','the blur has no horizontal bottom rule');
   assert.equal(sticky.shadow,'none','the frost has no edge shadow beneath the submenu');
-  assert.match(sticky.frostMask,/calc\(100% - 40px\)/,
-    'the blur fades in the extra background below the menu, not across its labels');
-  assert.match(sticky.frostMask,/20px/,
-    'both side edges also receive a soft fade');
+  assert.match(sticky.frostMask,/calc\(100% - 56px\)/,
+    'the soft frost fades gradually below the menu rather than across its text');
+  assert.match(sticky.frostMask,/24px/,
+    'both side edges also have a gradual fade');
   assert.match(sticky.frostComposite,/^intersect(?:, intersect)*$/,
     'the horizontal and vertical edge masks must combine');
   assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
     'frost fills both gutters and the entire viewport');
   assert.ok(Math.abs(sticky.top-sticky.primaryBottom)<=2,
     'frost begins directly below the primary menu without a seam');
-  assert.ok(Math.abs(sticky.bottom-sticky.menuBottom-48)<=2,
-    'frost extends 48px below the submenu so the 40px feather is fully outside it');
-  assert.equal(sticky.menuBackground,'rgb(28, 39, 64)',
-    'the sticky menu surface stays solid and sharp without a gradient mask');
+  assert.ok(Math.abs(sticky.bottom-sticky.menuBottom-68)<=2,
+    'frost extends 68px below the submenu so the 56px feather is fully outside it');
+  assert.equal(sticky.menuBackground,'rgb(27, 39, 64)',
+    'the sticky menu remains opaque while its background feathers into content');
   assert.ok(sticky.top<=sticky.hintTop+1 && sticky.bottom>=sticky.hintBottom-1,
     'frost extends behind the whole notification banner');
   assert.ok(sticky.layers[0]<sticky.layers[1] && sticky.layers[1]<sticky.layers[2] &&
