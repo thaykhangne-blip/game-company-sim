@@ -23,7 +23,8 @@ function teamRows(summary) {
       '<td>'+row.interns.length+'</td>' +
       '<td>'+(row.outsourced?row.outsourced.toFixed(1)+' pts':'—')+'</td>' +
       '<td><button type="button" class="bt" onclick="hireWorkforceIntern(\''+
-        row.role+'\')"'+(summary.internCount>=summary.internLimit?' disabled':'')+
+        row.role+'\')"'+(summary.internCount>=summary.internLimit||
+          !(row.teams.A.length+row.teams.B.length)?' disabled':'')+
         '>Hire intern</button></td></tr>';
   }).join('');
 }
