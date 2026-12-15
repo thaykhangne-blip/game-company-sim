@@ -141,7 +141,7 @@ function setDepartmentAutomationPolicy(state,id,settings) {
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
     details:{department:id,mode:next.mode,permissions:next.permissions}});
-  const handled=id==='hr'&&next.mode==='autonomous' ?
+  const handled=id==='hr'&&next.permissions.includes('resolve-cases') ?
     processHRCaseBacklog(state) : 0;
   return {ok:true,changed:true,handled};
 }
@@ -343,7 +343,12 @@ function hrCaseCandidate(state) {
       return (priority[a.type]??5)-(priority[b.type]??5)||
         a.week-b.week||a.id-b.id;
     });
+  const queued=new Set((state.departmentAutomation?.requests||[])
+    .filter(req=>req.department==='hr'&&req.action==='resolve-cases'&&
+      ['pending','suggested'].includes(req.status))
+    .map(req=>req.payload.caseId));
   for(const item of cases){
+    if(queued.has(item.id))continue;
     for(const intervention of HR_CASE_ACTIONS[item.type]||[]){
       const payload={caseId:item.id,intervention};
       if(actionQuote(state,'hr','resolve-cases',payload).ok)
@@ -375,13 +380,7 @@ function processHRCaseBacklog(state) {
 function routineCandidate(state,dept) {
   const actions=policyFor(state,dept.id)?.permissions||[];
   if (dept.id==='hr') {
-    if (actions.includes('resolve-cases')) {
-      // Bulk case processing runs before ordinary weekly routine selection.
-      // Keep the old burnout permission as a separate legacy action.
-      if((state.employeeWellbeing?.cases||[]).some(item=>item.status==='open'))
-        return null;
-    }
-    if (actions.includes('burnout-case')) {
+    if (actions.includes('burnout-case') && !actions.includes('resolve-cases')) {
       const caseItem=(state.employeeWellbeing?.cases||[]).find(c=>c.status==='open' && c.type==='burnout');
       if (caseItem) return {action:'burnout-case',payload:{caseId:caseItem.id}};
     }
