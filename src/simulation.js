@@ -345,7 +345,7 @@ function week(){
    runtime.S.cash-=platform;
    recordFinance(runtime.S,-platform,'expense','Platform fees','Blended digital distribution and payment processing on last seven days of game sales');
  }
- recordCashChange(runtime.S,-k,'Payroll, hosting, platform fees and operations');
+ recordCashChange(runtime.S,-k-workforceWeek.cost,'Payroll, interns, contractors, hosting and operations');
  accrueFinanceInterest(runtime.S);
  runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training
