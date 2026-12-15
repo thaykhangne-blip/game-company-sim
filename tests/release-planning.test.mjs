@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASP } from '../src/config.js';
+import { ASP, C } from '../src/config.js';
 import { createRosterJob } from '../src/roster-production.js';
 import { releaseSatisfaction } from '../src/release-satisfaction.js';
 import { stageCatalog } from '../src/design.js';
