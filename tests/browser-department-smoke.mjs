@@ -382,9 +382,10 @@ try {
   assert.match(approvedReview.text,/Approved/);
   await evaluate('window.selectLiveTab("releases")');
   assert.equal(await evaluate('!!document.querySelector("#live-releases")'),true);
-  await evaluate('window.selectTab("ceo")');
+  await evaluate('window.selectTab("ceo");window.selectCEOTab("performance")');
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-live-overview] [data-live-trend=mau]")'),true,
-    'the former Live Overview graphs now render under CEO Office');
+    'former Live Overview graphs now render in CEO Office → Live performance');
+  await evaluate('window.selectCEOTab("overview")');
   assert.equal(await evaluate('!!document.querySelector(".ceo-create-update")'),false,
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
