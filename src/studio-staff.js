@@ -2,6 +2,7 @@ import { recordFinance } from './finance-model.js';
 import { migrateOrganizationState, managerWeeklyAllowance, managerCapacityFraction } from './organization-model.js';
 import { migrateEmployeeWellbeing, effectiveMultiplier, availableFraction, staffPayMultiplier, currentProfile } from './employee-wellbeing.js';
 import { careerAllowance } from './hr-careers.js';
+import { migrateWorkforce, teamWorkFraction, internCapacity, outsourcedCapacity } from './workforce-teams.js';
 
 const STAFF_ROLES = [
   { id: 'des', name: 'Designer', production: true, description: 'Develops gameplay, stories and roster concepts.' },
@@ -20,7 +21,7 @@ const STAFF_ROLES = [
 
 const FACILITIES = [
   { id: 'office', name: 'Studio office', maxLevel: 3, baseCost: 25000, upkeepPerLevel: 750,
-    description: 'Each level adds eight staff places and raises standard role limits by two. The studio can still hire only one Game advisor.' },
+    description: 'Each level adds sixteen staff places and raises standard role limits by four. The studio can still hire only one Game advisor.' },
   { id: 'training', name: 'Training room', maxLevel: 3, baseCost: 18000, upkeepPerLevel: 400,
     description: 'Each level adds one simultaneous employee training slot. The studio starts with one slot.' },
   { id: 'qa', name: 'QA lab', maxLevel: 3, baseCost: 22000, upkeepPerLevel: 600,
@@ -46,9 +47,9 @@ const feeFor = skill => 2000 + 1200 * (skill - 1);
 const rounded = value => Number(value.toFixed(6));
 const error = message => ({ ok: false, error: message });
 const officeLevel = staff => staff.facilities.office;
-const roleLimit = staff => 5 + 2 * officeLevel(staff);
+const roleLimit = staff => 8 + 4 * officeLevel(staff);
 const hiringRoleLimit = (staff, role) => role === 'advisor' ? MAX_GAME_ADVISORS : roleLimit(staff);
-const headcountLimit = staff => 20 + 8 * officeLevel(staff);
+const headcountLimit = staff => 32 + 16 * officeLevel(staff);
 const trainingSlots = staff => 1 + staff.facilities.training;
 const activeTraining = employee => record(employee.training);
 
@@ -125,6 +126,7 @@ function install(state, preparation) {
   syncCounts(state);
   migrateOrganizationState(state);
   migrateEmployeeWellbeing(state);
+  migrateWorkforce(state);
 }
 
 function viewStaff(state) {
@@ -325,8 +327,11 @@ function upgradeFacility(state, id) {
 
 function roleCapacity(state, role) {
   if (!PRODUCTION_ROLES.includes(role)) return 0;
-  return rounded(viewStaff(state).employees.filter(employee => employee.role === role).reduce((sum, employee) =>
-    sum + 4 * (1 + .15 * (employee.skill - 1)) * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee) * managerCapacityFraction(state, employee), 0));
+  const staffCapacity=viewStaff(state).employees.filter(employee => employee.role === role).reduce((sum, employee) =>
+    sum + 4 * (1 + .15 * (employee.skill - 1)) * (activeTraining(employee) ? .5 : 1) *
+      effectiveMultiplier(state, employee) * teamWorkFraction(state,employee) *
+      managerCapacityFraction(state, employee), 0);
+  return rounded(staffCapacity + internCapacity(state,role) + outsourcedCapacity(state,role));
 }
 
 // Live updates are shorter, focused production sprints rather than an entire
@@ -337,10 +342,13 @@ function liveUpdateRoleCapacity(state, role) {
   const base = roleCapacity(state, role);
   if (base <= 0 || state?.ph !== 3) return base;
   const workers = viewStaff(state).employees.filter(employee => employee.role === role);
-  const effective = workers.reduce((sum, employee) => sum + (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee) * managerCapacityFraction(state, employee), 0);
-  if (!effective) return 0;
-  const skill = workers.reduce((sum, employee) =>
-    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee) * managerCapacityFraction(state, employee), 0) / effective;
+  const effective = workers.reduce((sum, employee) => sum +
+    (activeTraining(employee) ? .5 : 1) * availableFraction(state, employee) *
+    managerCapacityFraction(state, employee) * teamWorkFraction(state,employee), 0);
+  const skill = effective ? workers.reduce((sum, employee) =>
+    sum + employee.skill * (activeTraining(employee) ? .5 : 1) *
+    availableFraction(state, employee) * managerCapacityFraction(state, employee) *
+    teamWorkFraction(state,employee), 0) / effective : 1;
   const teamSynergy = 1 + .16 * Math.max(0, Math.min(6, effective) - 1);
   const skillSynergy = 1 + .20 * (skill - 1);
   return rounded(base * Math.min(7.5, 2.8 * teamSynergy * skillSynergy));
@@ -354,7 +362,9 @@ function staffPayroll(state) {
 
 function effectsFor(staff, state) {
   const skills = role => staff.employees.filter(employee => employee.role === role).reduce((sum, employee) =>
-    sum + employee.skill * (activeTraining(employee) ? .5 : 1) * effectiveMultiplier(state, employee) * managerCapacityFraction(state, employee), 0);
+    sum + employee.skill * (activeTraining(employee) ? .5 : 1) *
+      effectiveMultiplier(state, employee) * teamWorkFraction(state,employee) *
+      managerCapacityFraction(state, employee), 0) + .35 * internCapacity(state,role);
   return { serverCostMultiplier: rounded(1 - Math.min(.25, .02 * skills('ops'))),
     marketingMultiplier: rounded(1 + Math.min(.3, .015 * skills('marketing'))),
     qualityBonus: 3 * staff.facilities.qa + Math.min(6, skills('tester') * .65),
@@ -368,11 +378,14 @@ function staffEffects(state) {
 function staffSummary(state) {
   const staff = viewStaff(state), effects = effectsFor(staff, state);
   const payroll = staffPayroll(state);
+  const interns = (state.workforce?.interns || []).filter(intern => intern.endWeek >= weekOf(state));
+  const internStipends = interns.reduce((sum,intern)=>sum+intern.stipend,0);
   return { employees: staff.employees, candidates: staff.candidates, headcount: staff.employees.length,
+    interns, internStipends,
     headcountLimit: headcountLimit(staff), roleLimit: roleLimit(staff),
     counts: Object.fromEntries(STAFF_ROLES.map(role => [role.id, staff.employees.filter(employee => employee.role === role.id).length])),
     trainingCount: staff.employees.filter(activeTraining).length, trainingSlots: trainingSlots(staff),
-    payroll, facilityUpkeep: effects.facilityUpkeep, weeklyCost: payroll + effects.facilityUpkeep,
+    payroll, facilityUpkeep: effects.facilityUpkeep, weeklyCost: payroll + effects.facilityUpkeep + internStipends,
     capacity: Object.fromEntries(PRODUCTION_ROLES.map(role => [role, roleCapacity(state, role)])),
     facilities: { ...staff.facilities }, effects, candidateWeek: staff.candidateWeek,
     canRefreshCandidates: staff.candidateWeek < weekOf(state) };
