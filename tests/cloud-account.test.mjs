@@ -180,7 +180,7 @@ test('invalid imported account state blocks both autosave and manual upload unti
   state.st.eng=-1;
   assert.equal(save(),false);
   assert.equal(cloudSyncState().status,'error');
-  assert.match(cloudSyncState().error,/Core game-state structure failed validation/);
+  assert.match(cloudSyncState().error,/Staff data failed validation/);
   assert.equal(calls.length,0);
   assert.equal(await savePersisted({force:true}),false,
     'manually retrying invalid state must not bypass save validation');
