@@ -173,8 +173,7 @@ function liveOverview(state) {
     '<p class="mu">Version ' + esc(version) + '</p></div>' +
     '<div class="workspace-actions"><span class="live-status">● Live</span>' +
     (planned ? '<span class="mu">Update in planning: ' + esc(planned.name) + '</span>' +
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' :
-      '<button type="button" class="bt on" onclick="openNewLiveUpdate()">Create update</button>') +
+      '<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Continue planned update</button>' : '') +
     '</div></div>' +
     liveOverviewMetrics(state, pressure) +
     '</section>' +
