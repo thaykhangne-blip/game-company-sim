@@ -1709,3 +1709,26 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .ceo-optional-roster legend{padding:0 6px;font-size:12px;font-weight:700}
 .ceo-roster-option{display:inline-flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
 .ceo-roster-option input{accent-color:var(--brand);width:15px;height:15px}
+
+/* HR case archive: in-game years (48 weeks), open work and decisions in tables. */
+.hr-case-year{border:1px solid var(--pn2);border-radius:12px;margin:10px 0;overflow:hidden}
+.hr-case-year>summary{padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:12px}
+.hr-case-year>summary strong{font-size:13px}
+.hr-case-year>summary .mu{margin-left:auto;font-size:12px}
+.hr-case-year[open]>summary{border-bottom:1px solid var(--pn2)}
+.hr-case-table-scroll{border:0;border-radius:0;margin:0}
+.hr-case-table{width:100%;min-width:690px;border-collapse:collapse}
+.hr-case-table th,.hr-case-table td{vertical-align:middle;line-height:1.4}
+.hr-case-table tbody tr[data-hr-case-status="resolved"]{opacity:.8}
+.hr-case-status{display:inline-flex;align-items:center;padding:4px 8px;
+  border:1px solid var(--pn2);border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
+.hr-case-status.is-resolved{color:#91dbab;background:#2a9b5e18;border-color:#2a9b5e40}
+.hr-case-status.is-open{color:#ffd38b;background:#d09a3719;border-color:#d09a3740}
+.hr-case-outcome small{display:block;color:var(--mu);font-size:11px;white-space:nowrap;margin-top:3px}
+.hr-case-actions>summary{cursor:pointer;white-space:nowrap;list-style:none;display:inline-block}
+.hr-case-actions>summary::-webkit-details-marker{display:none}
+.hr-case-actions[open]{min-width:250px}
+.hr-case-actions .workspace-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:450px;
+  margin-top:10px}
+.hr-case-actions .workspace-actions .bt{font-size:11px;padding:7px 9px}
+@media(max-width:720px){.hr-case-year>summary{gap:8px;padding:10px}}
