@@ -141,3 +141,57 @@ test('invalid fatigue and malformed leave are rejected by save guard', t => {
   currentProfile(state, employee).leave.endWeek = 8;
   assert.equal(validEmployeeWellbeing(state), false);
 });
+
+test('HR cases show open and resolved records in separate year tables with audit outcomes',t=>{
+  const {state,employee,fields}=studio(t);
+  state.d=360; // Year 2 begins after 48 game weeks.
+  const hr=state.employeeWellbeing;
+  hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
+    type:'burnout',week:7,status:'resolved',resolvedWeek:12,
+    action:'recovery',resolvedBy:'manager',resolvedManagerId:employee.id});
+  hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
+    type:'morale',week:50,status:'open'});
+  assert.equal(validEmployeeWellbeing(state),true);
+  selectTrainingTab('cases');
+  const html=fields.get('#main').innerHTML;
+  assert.match(html,/data-hr-cases/);
+  assert.equal((html.match(/class="staff-table hr-case-table"/g)||[]).length,2);
+  assert.ok(html.includes('data-hr-case-year="2"'));
+  assert.ok(html.includes('data-hr-case-year="1"'));
+  assert.ok(html.indexOf('data-hr-case-year="2"')<html.indexOf('data-hr-case-year="1"'));
+  assert.match(html,/1 open · 1 resolved/);
+  assert.match(html,/data-hr-case-status="open"/);
+  assert.match(html,/data-hr-case-status="resolved"/);
+  assert.match(html,/Recovery leave/);
+  assert.match(html,/Week 12 · HR manager/);
+  assert.match(html,/Resolve/);
+  assert.equal((html.match(/class="hr-case-actions"/g)||[]).length,1,
+    'resolved cases must not expose action buttons');
+  assert.doesNotMatch(html,/class="workspace-grid">.*HR case/s);
+  const result=resolveEmployeeCase(state,hr.cases[1].id,'rebalance');
+  assert.equal(result.ok,true);
+  selectTrainingTab('cases');
+  const after=fields.get('#main').innerHTML;
+  assert.match(after,/0 open · 2 resolved/);
+  assert.equal((after.match(/class="hr-case-actions"/g)||[]).length,0);
+  assert.equal(validEmployeeWellbeing(state),true);
+});
+
+test('HR case history retains resolved years but never evicts an unresolved concern',t=>{
+  const {state,employee}=studio(t);
+  const hr=state.employeeWellbeing;
+  state.d=336*9+70;
+  const week=Math.floor(state.d/7)+1;
+  for(let i=0;i<240;i++)
+    hr.cases.push({id:hr.nextCaseId++,employeeId:employee.id,
+      type:'burnout',week:Math.max(1,week-i),status:'open'});
+  assert.equal(hr.cases.length,240);
+  const before=JSON.stringify(hr.cases);
+  const roles=new Set(['eng']);
+  state.d+=7;
+  // Existing unhandled concerns remain in place even as new symptoms occur.
+  assert.equal(advanceEmployeeWellbeingWeek(state,Math.floor(state.d/7)+1,roles).ok,true);
+  assert.equal(hr.cases.length,240);
+  assert.equal(JSON.stringify(hr.cases),before);
+  assert.equal(validEmployeeWellbeing(state),true);
+});
