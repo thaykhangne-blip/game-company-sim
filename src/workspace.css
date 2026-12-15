@@ -1732,3 +1732,8 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
   margin-top:10px}
 .hr-case-actions .workspace-actions .bt{font-size:11px;padding:7px 9px}
 @media(max-width:720px){.hr-case-year>summary{gap:8px;padding:10px}}
+
+/* Earlier-version banners occupy real calendar lanes but are read-only while planning another update. */
+.banner-timeline-block.is-outside-version{opacity:.75;border-style:dashed}
+.banner-timeline-block.is-outside-version .banner-timeline-status{color:var(--mu)}
+.banner-timeline-block.is-outside-version .banner-timeline-card-actions{pointer-events:none}
