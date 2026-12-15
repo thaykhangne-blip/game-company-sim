@@ -50,7 +50,7 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.match(html,/data-manager-first="live"/);
   assert.match(html,/<h3>Department proposal<\/h3>/);
   assert.match(html,/ceo-manager-primary-grid/);
-  assert.match(html,/Proposed content targets/);
+  assert.match(html,/Proposed update scope/);
   assert.match(html,/Request edits/);
   assert.match(html,/data-detail-key="executive:revision"/);
   assert.ok(html.indexOf('data-manager-first="live"')<html.indexOf('data-ceo-directives="live"'));
@@ -58,6 +58,49 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.match(html,/Approve &amp; save update plan/);
   assert.equal(validExecutivePlanningState(state),true);
 });
+test('Department proposal table follows all eleven Release Planner rings',t=>{
+  const state=managed(t),plan=create(state,'Full production proposal');
+  const before=JSON.stringify(state);
+  const html=executiveWorkspace(state);
+  assert.equal(JSON.stringify(state),before,'the proposal table is read-only');
+  assert.match(html,/data-proposal-scope="live"/);
+  assert.match(html,/<table class="ceo-proposal-table"/);
+  const ids=[...html.matchAll(/<tr data-proposal-ring="([^"]+)"/g)]
+    .map(match=>match[1]);
+  assert.deepEqual(ids,[
+    'features','roster','improvements','cosmetics','endgame','events',
+    'promotions','bugfix','qa','banners','marketing'
+  ]);
+  assert.match(html,/<th scope="col">Release area<\/th>/);
+  assert.match(html,/<th scope="col">Proposal<\/th>/);
+  assert.match(html,/<th scope="col">Lead<\/th>/);
+  assert.match(html,/<th scope="col">Status<\/th>/);
+  assert.match(html,/Features &amp; Patches/);
+  assert.match(html,/New Characters &amp; Weapons/);
+  assert.match(html,/quality patches/);
+  assert.match(html,/Watch livestream/);
+  assert.match(html,/Required release test/);
+  assert.match(html,/After QA/);
+  assert.match(html,/data-proposal-ring="cosmetics"/);
+  assert.match(html,/data-proposal-ring="endgame"/);
+  assert.match(html,/data-proposal-ring="promotions"/);
+  assert.match(html,/data-proposal-ring="bugfix"/);
+  assert.equal((html.match(/data-proposal-ring="/g)||[]).length,11);
+  assert.equal((html.match(/class="ceo-manager-parameter"/g)||[]).length,0,
+    'the old six-card target grid must not also appear');
+  assert.match(html,/data-detail-key="executive:revision"/);
+  assert.equal(validExecutivePlanningState(state),true);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const balance=state.cash,contents=[...plan.contentKeys];
+  const updated=executiveWorkspace(state);
+  assert.equal(state.cash,balance,'rendering approved table never spends money');
+  assert.deepEqual(plan.contentKeys,contents);
+  assert.equal((updated.match(/data-proposal-ring="/g)||[]).length,11);
+  assert.match(updated,/data-proposal-scope="live"/);
+  assert.equal(validExecutivePlanningState(state),true);
+});
+
 test('using one proposal changes the target exactly once, clears pending count and persists',t=>{
   const state=managed(t),plan=create(state,'Proposal ratchet regression');
   const entry=plan.executive.managerPlan.entries.find(row=>row.key==='features');
@@ -75,7 +118,7 @@ test('using one proposal changes the target exactly once, clears pending count a
   assert.equal(JSON.stringify(state),after,'replayed proposal has no mutation or new history');
   const html=executiveWorkspace(state);
   assert.match(html,/data-manager-first="live"/);
-  assert.match(html,/Proposed content targets/);
+  assert.match(html,/Proposed update scope/);
   assert.doesNotMatch(html,/onclick="applyManagerAlternative\([0-9]+,'development','features'\)"/,
     'adopted recommendation no longer offers Use proposal');
   assert.equal(state.cash,cash,'reviewing a draft does not spend company cash');
