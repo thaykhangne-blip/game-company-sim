@@ -21,6 +21,7 @@ jobs:
         run: |
           node --check src/executive-directives-ui.js
           node --check src/executive-planning.js
+          node --check src/release-roster-policy.js
           node --check src/manager-proposals.js
           node --check src/release-planning-ui.js
           node --check src/loading-screen.js
@@ -28,6 +29,6 @@ jobs:
         run: |
           node --input-type=module -e "import { reopenReleaseCEOBrief } from './src/release-planning-ui.js'; if(typeof reopenReleaseCEOBrief !== 'function') process.exit(1)"
       - name: Save and CEO-plan regression
-        run: node --test tests/ui-copy-clarity.test.mjs tests/manager-first-flow.test.mjs tests/ceo-brief-layout.test.mjs tests/manager-release-commission.test.mjs tests/executive-planning.test.mjs tests/save-recovery.test.mjs tests/department-automation.test.mjs tests/employee-wellbeing.test.mjs
+        run: node --test tests/ui-copy-clarity.test.mjs tests/manager-first-flow.test.mjs tests/ceo-brief-layout.test.mjs tests/manager-release-commission.test.mjs tests/executive-planning.test.mjs tests/release-roster-policy.test.mjs tests/save-recovery.test.mjs tests/department-automation.test.mjs tests/employee-wellbeing.test.mjs
       - name: Browser startup smoke
         run: node tests/browser-executive-smoke.mjs
