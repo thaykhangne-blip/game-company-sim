@@ -10,7 +10,7 @@ const DEVELOPMENT_TABS = [
 ];
 const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff & Careers'], ['facilities', 'Facilities']];
-const HR_TABS = [...TRAINING_TABS, ['wellbeing','Wellbeing'], ['leave','Leave'],
+const HR_TABS = [...TRAINING_TABS, ['teams','Teams'], ['wellbeing','Wellbeing'], ['leave','Leave'],
   ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
 const LIVE_TAB_IDS = ['brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
