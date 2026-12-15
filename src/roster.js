@@ -21,7 +21,7 @@ import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { quoteRosterCommissionPlan } from './roster-commission-plan.js';
 import { rosterCommissionSection, characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
   readRosterCommissionPlan, refreshRosterCommissionExplanations } from './roster-commission-ui.js';
-import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, detachSignatureWeapons } from './signature-weapons.js';
+import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, signatureWeaponForCharacter, detachSignatureWeapons } from './signature-weapons.js';
 import { modal, hud, R, bars, stageView } from './ui.js';
 import { stageReconfigurationSummary } from './design-ui.js';
 
@@ -1143,6 +1143,9 @@ function rosterDetails(id) {
     (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
       esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
     '<p class="roster-concept">' + esc(item.lore || 'No story written yet.') + '</p>' +
+    (item.t?.endsWith('c') && signatureWeaponForCharacter(runtime.S,item.id) ?
+      '<p class="roster-signature-tag">✦ Signature: ' +
+      esc(signatureWeaponForCharacter(runtime.S,item.id).n) + '</p>' : '') +
     (signatureWeaponTarget(runtime.S, item) ? '<p class="roster-signature-tag">✦ Signature weapon for ' +
       esc(signatureWeaponTarget(runtime.S, item).n) + '</p>' : '') +
     '<p class="mu">Features: ' + esc((item.features || []).join(' · ') || 'Standard production scope') + '</p></fieldset>' +
