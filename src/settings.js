@@ -339,6 +339,11 @@ function performImportSave(backupText) {
         runtime.saveValidationError?.message ||
         'Check your connection and try again.') : null;
       restorePreviousSession(previous);
+      // Stay on the import screen with the original company restored, so the
+      // failed upload and preserved pasted backup are visible for retry.
+      runtime.tab = 'settings';
+      runtime.S.ui ||= {};
+      runtime.S.ui.tab = 'settings';
       settingsMessage(accountImport ?
         'Could not import this backup to your account. ' + reason +
         ' Your previous progress has not been replaced. Keep the backup and try again.' :

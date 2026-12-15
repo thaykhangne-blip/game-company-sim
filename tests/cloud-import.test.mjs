@@ -137,6 +137,8 @@ test('failed account import restores previous state and shows the actual account
   assert.equal(cloudSyncState().status,'error');
   assert.equal(save(),false,'unprompted game renders cannot retry a failed upload');
   assert.equal(cloudSyncState().status,'error','failed imports retain the original error');
+  assert.equal(runtime.tab,'settings','failed imports stay on the backup screen');
+  assert.equal(runtime.S.ui.tab,'settings');
   const html=fields.get('#main').innerHTML;
   assert.match(html,/Could not import this backup to your account/);
   assert.match(html,/exceeds your account save limit/);
