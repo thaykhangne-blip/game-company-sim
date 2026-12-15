@@ -7,7 +7,8 @@ const pairedRelease = plan => plan?.updateKind === 'major' &&
 const validPairTargets = (plan, targets) =>
   !pairedRelease(plan) || (
     Number.isSafeInteger(targets?.characters) &&
-    targets.characters >= (plan.flagshipRequired === true ? 1 : 0) &&
+    targets.characters >= (plan.versionBump === 'major' ? 2 :
+      plan.flagshipRequired === true ? 1 : 0) &&
     targets.characters <= MAX_LIMITED_PAIRS &&
     targets.weapons === targets.characters);
 const pairTargetError = 'Feature and major updates allow at most 2 limited 5★ characters, each with one matching 5★ signature weapon. Signature weapon targets must equal character targets.';
