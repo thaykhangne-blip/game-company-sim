@@ -68,6 +68,23 @@ function currentWorkDemand(state,plan){
   }
   return {demand:result,activeJobs};
 }
+// Shared weekly capacity is allocated once in simulation.work(). A time-sensitive
+// approved release can receive a larger *share*, never additional capacity.
+function workPriorityWeight(state,plan,key){
+  if(!plan||!planActive(plan)||plan.executive?.status!=='approved')return 1;
+  const job=state.jobs?.[key];
+  if(!job||job.releaseManaged!==true && key!=='releaseqa:'+plan.id)return 1;
+  const linked=key==='releaseqa:'+plan.id ||
+    (plan.contentKeys||[]).includes(key) ||
+    key.startsWith('u:') && (state.updates||[]).some(row=>
+      row.id===Number(key.slice(2))&&row.commissionPlanId===plan.id) ||
+    key.startsWith('r:') && (state.items||[]).some(row=>
+      row.id===Number(key.slice(2))&&row.commissionPlanId===plan.id) ||
+    key.startsWith('i:') && job.commissionPlanId===plan.id;
+  if(!linked)return 1;
+  const lead=Number.isSafeInteger(plan.targetWeek)?plan.targetWeek-weekOf(state):Infinity;
+  return lead<=3?1.7:lead<=6?1.3:1.08;
+}
 function averageFatigue(state,role){
   const employees=(state.staff?.employees||[]).filter(e=>e.role===role);
   if(!employees.length)return 0;
@@ -146,4 +163,5 @@ function makeNegotiation(state,plan) {
     payroll,runwayPressure,recommendations,
     state:bottlenecks.length?'at-risk':fatigued.length?'fatigued':'on-track'};
 }
-export { ROLES, planningDemand, remainingByRole, currentWorkDemand, makeNegotiation };
+export { ROLES, planningDemand, remainingByRole, currentWorkDemand, makeNegotiation,
+  workPriorityWeight };
