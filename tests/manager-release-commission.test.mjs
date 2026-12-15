@@ -53,7 +53,7 @@ function project(t){
 test('authorized managers create real and packaged work from CEO approval',t=>{
   const {state,plan}=project(t);
   const directives={...plan.executive.directives,targets:{
-    features:2,patches:1,characters:2,weapons:1,events:2,improvements:1}};
+    features:2,patches:1,characters:2,weapons:2,events:2,improvements:1}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   const cash=state.cash;
   const result=approveExecutivePlan(state,plan.id);
@@ -114,7 +114,7 @@ test('delegated managers commission every eligible optional ring and schedule Wa
   const {state,plan}=project(t);
   state.research.unlocked['endgame-operations']=true;
   const targets={...plan.executive.directives.targets,
-    features:2,patches:1,characters:2,weapons:1,events:2,improvements:1};
+    features:2,patches:1,characters:2,weapons:2,events:2,improvements:1};
   assert.equal(saveExecutiveDirectives(state,
     {...plan.executive.directives,targets},plan.id).ok,true);
   const approved=approveExecutivePlan(state,plan.id);
@@ -218,13 +218,13 @@ test('the QA manager selects real reported bugs; rings expose current ownership'
 test('delegated limited characters and weapons receive unique lore-friendly names',t=>{
   const {state,plan}=project(t);
   const requested={...plan.executive.directives,targets:{
-    ...plan.executive.directives.targets,characters:3,weapons:2}};
+    ...plan.executive.directives.targets,characters:2,weapons:2}};
   assert.equal(saveExecutiveDirectives(state,requested,plan.id).ok,true);
   const approved=approveExecutivePlan(state,plan.id);
   assert.equal(approved.ok,true,approved.error);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id &&
     ['5c','5w'].includes(item.t));
-  assert.equal(managed.length,6,'each 5★ hero must have a 5★ signature');
+  assert.equal(managed.length,4,'each limited 5★ hero must have one 5★ signature');
   assert.equal(new Set(managed.map(item=>item.n.toLowerCase())).size,managed.length);
   for(const item of managed){
     assert.doesNotMatch(item.n,/^Update \d+ [·-] (?:Character|Weapon) \d+/);
@@ -241,7 +241,7 @@ test('delegated limited characters and weapons receive unique lore-friendly name
 test('existing limited placeholders are renamed without changing a player-defined name or spending again',t=>{
   const {state,plan}=project(t);
   const directives={...plan.executive.directives,targets:{
-    ...plan.executive.directives.targets,characters:2,weapons:1}};
+    ...plan.executive.directives.targets,characters:2,weapons:2}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   const approved=approveExecutivePlan(state,plan.id);
   assert.equal(approved.ok,true,approved.error);
@@ -270,7 +270,7 @@ test('existing limited placeholders are renamed without changing a player-define
 test('loading an older save upgrades only manager-generated limited placeholder names',t=>{
   const {state,plan}=project(t);
   const directives={...plan.executive.directives,targets:{
-    ...plan.executive.directives.targets,characters:2,weapons:1}};
+    ...plan.executive.directives.targets,characters:2,weapons:2}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
@@ -439,7 +439,7 @@ test('recent banner headliners are not repeated and the current roster determine
   assert.equal(recentBannerProfiles(state,false,plan.id)[0].n,'Previous Star');
   assert.equal(recentBannerProfiles(state,true,plan.id)[0].n,'Previous Armament');
   state.cash=5000000;
-  const target={features:0,patches:0,characters:3,weapons:3,events:1,improvements:0};
+  const target={features:0,patches:0,characters:2,weapons:2,events:1,improvements:0};
   assert.equal(saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1500000,targets:target},plan.id).ok,true);
   const result=approveExecutivePlan(state,plan.id);
@@ -448,8 +448,8 @@ test('recent banner headliners are not repeated and the current roster determine
     item.commissionPlanId===plan.id&&item.t==='5c');
   const weapons=state.items.filter(item=>
     item.commissionPlanId===plan.id&&item.t==='5w');
-  assert.equal(characters.length,3);
-  assert.equal(weapons.length,3);
+  assert.equal(characters.length,2);
+  assert.equal(weapons.length,2);
   for(const char of characters){
     assert.notDeepEqual([char.role,char.element,char.type],
       [last.get('5c').role,last.get('5c').element,last.get('5c').type]);
@@ -511,6 +511,9 @@ test('legacy manager-made profiles rebalance once without overriding edited stag
     elements:['Aero','Flame','Glacio'],types:['Broadblade','Sword','Bow'],
     functions:['Damage','Energy','Healing']};
   state.cash=4500000;
+  // This regression deliberately represents an existing pre-limit save.
+  // Its third hero must stay commissioned and migratable, not be deleted.
+  delete plan.limitedRosterPolicy;
   assert.equal(saveExecutiveDirectives(state,{
     ...plan.executive.directives,budget:1000000,
     targets:{features:0,patches:0,characters:3,weapons:2,events:1,improvements:0}
