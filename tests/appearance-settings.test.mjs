@@ -40,7 +40,7 @@ test('setting a light appearance is saved and supports a dark roundtrip without 
   assert.match(html,/Apple-inspired/);
   assert.match(html,/Dark mode/);
   assert.match(html,/Current UI/);
-  assert.match(html,/changeAppearance\(\\'light\\'\)/);
+  assert.match(html,/onclick="changeAppearance\('light'\)"/);
   assert.equal(await changeAppearance('light'),true);
   assert.equal(state.settings.appearance,'light');
   assert.equal(JSON.parse(JSON.stringify(state)).settings.appearance,'light');
