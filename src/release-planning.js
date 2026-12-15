@@ -295,12 +295,12 @@ function releaseReadiness(state, idOrPlan) {
     plan.updateKind==='hotfix' && plan.contentKeys.some(key=>
     catalog.find(item=>item.key===key)?.type!=='patch') ?
     'Minor updates may only include bug fixes or Quality patches.' :
+    !flagship.ready ? 'Include exactly one flagship event in this update before Release QA.' :
     !plan.contentKeys.length&&!bugIds.length&&!endgame.rotation ?
       'Select bugs to fix, commission a Quality patch or commission End-game content before Release QA.' :
     !endgameReady ? 'Finish the End-game rotation before Release QA.' :
     unavailableBugs.length ? 'A selected bug is no longer open. Remove it from Edit package.' :
     !bugsReady ? 'Finish selected bug fixes in the production queue before QA.' :
-    !flagship.ready ? 'Include exactly one flagship event in this update before Release QA.' :
     !scopeReady ? 'Complete major-version requirements: '+
       majorScope.missing.map(row=>row.label+' '+row.count+'/'+row.minimum).join(' · ') :
     missing.length ? 'Selected content is unavailable. Edit the release package.' :
