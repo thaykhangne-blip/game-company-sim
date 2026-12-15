@@ -44,8 +44,8 @@ test('two different limited characters may overlap for one update, never three',
   assert.equal(bannerScheduleConflicts(state,three),true,'third overlapping banner is blocked');
   assert.equal(bannerScheduleConflicts(state,{...two,id:4,pool:[1],item:1}),true,
     'one featured character cannot occupy two concurrent limited banners');
-  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),true,
-    'banners belonging to different updates cannot overlap');
+  assert.equal(bannerScheduleConflicts(state,{...two,id:4,planningPlanId:8}),false,
+    'an outgoing update can share a free Limited row with a different headliner');
   assert.equal(bannerScheduleConflicts(state,{...three,id:4,s:21}),false,
     'a subsequent non-overlapping window remains valid');
 });
@@ -274,6 +274,8 @@ test('weapon banner overlaps permit a second distinct headline in the same versi
   const two={id:2,kind:'weapon',pool:[42],item:42,s:20,w:3,slot:1,planningPlanId:9};
   state.bans=[one];
   assert.equal(bannerScheduleConflicts(state,two),false);
+  assert.equal(bannerScheduleConflicts(state,{...two,id:9,planningPlanId:10}),false,
+    'a different version may use the free second Weapon lane');
   state.bans.push(two);
   assert.equal(bannerScheduleConflicts(state,{...two,id:3,pool:[43],item:43}),true);
   assert.equal(bannerScheduleConflicts(state,{...two,id:3,pool:[41],item:41}),true);
