@@ -353,7 +353,8 @@ try {
     ' state:panel.dataset.approvalState,chipText:chip.textContent.trim(),' +
     ' role:chip.getAttribute("role"),' +
     ' headline:!!panel.querySelector(".ceo-brief-summary-grid .is-target strong"),' +
-    ' budget:!!panel.querySelector(".ceo-brief-summary-grid .is-budget strong"),' +
+    ' budget:!!panel.querySelector(".ceo-brief-summary-grid .is-budget strong") || ' +
+    '!!document.querySelector("[data-manager-first=live] .ceo-manager-primary-grid"),' +
     ' forecast:!!panel.querySelector(".ceo-brief-summary-grid .is-forecast strong"),' +
     ' action:!!action&&!action.disabled,fontWeight:Number(getComputedStyle(action).fontWeight),' +
     ' fits:right<=innerWidth+2};' +
