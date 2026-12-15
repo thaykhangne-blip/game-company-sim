@@ -218,6 +218,11 @@ try {
   assert.match(lightMarket.tile,/rgb\(249, 250, 252\)|rgb\(255, 255, 255\)/);
   assert.match(lightMarket.ranking,/rgb\(255, 255, 255\)/);
   assert.equal(lightMarket.title,'rgb(29, 29, 31)');
+  assert.equal(await evaluate('window.manualSave()'),true);
+  await send('Page.reload',{ignoreCache:true},sessionId);
+  await waitFor(()=>evaluate('window.runtime?.S?.settings?.appearance==="light" && ' +
+    'document.documentElement.dataset.appearance==="light"'),
+    'light appearance persisted through browser reload');
   await evaluate('window.selectTab("settings")');
   assert.equal(await evaluate('window.changeAppearance("dark")'),true);
   const darkAgain=await evaluate('(() => ({mode:document.documentElement.dataset.appearance,' +
