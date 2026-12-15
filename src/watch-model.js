@@ -33,6 +33,19 @@ function validWatchState(state){
 }
 const videos=state=>state?.watchChannel?.videos||[];
 function videoForPlan(state,id){return videos(state).find(v=>v.type==='livestream'&&v.planId===id)||null;}
+// Keep an unplayed developer livestream in the week immediately preceding
+// its release when a mandatory extension moves that release date.
+function moveLivestreamForDelay(state,planId,newReleaseWeek) {
+  const video=videoForPlan(state,planId);
+  if(!video || video.premiered || state.d>=video.day ||
+     !integer(newReleaseWeek) || newReleaseWeek<2)return null;
+  const weekday=video.day%7;
+  const nextDay=(newReleaseWeek-2)*7+weekday;
+  if(nextDay<=state.d)return null;
+  const previousDay=video.day;
+  video.day=nextDay;
+  return {video,previousDay,nextDay};
+}
 function watchPlanningNeeded(state,plan){
   return !!(state?.ph===3&&plan&&['draft','qa','ready'].includes(plan.status)&&
     plan.livestream===true&&!videoForPlan(state,plan.id));
@@ -157,4 +170,4 @@ function acknowledgePremiere(state,id){
 }
 export {ensureWatch,validWatchState,videos,videoForPlan,watchPlanningNeeded,packageContents,
   premiereWindow,planWatchLivestream,createShowcase,videoStatus,videoMetrics,premiereScenes,
-  advanceWatch,nextWatchPremiere,acknowledgePremiere};
+  advanceWatch,nextWatchPremiere,acknowledgePremiere,moveLivestreamForDelay};
