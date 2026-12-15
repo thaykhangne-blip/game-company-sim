@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Banner calendar handoff fix
+
+- **Weapon banner scheduling:** First Limited Weapon banner for a new update can run beside an outgoing version's Weapon banner when a second lane is free. An already scheduled Limited Character banner remains independent, so the same release week can include both character and signature weapon banners.
+- **Visible occupation:** The current-version calendar shows outgoing banners that still occupy the two Limited / Weapon lanes as read-only entries, instead of showing a seemingly empty row and rejecting placement. A new draft automatically uses the other lane when possible; more than two simultaneous banners or duplicated headliners are still prohibited.
+- **Regression coverage:** Tested a character banner followed by the first weapon banner, outgoing-version overlaps, an occupied two-lane rejection, and no charge or lost draft on failure.
+
 ## v0.19.0 — Cross-department coordination and executive release reviews
 
 - **Shared capacity negotiation:** CEO Brief now shows one deterministic forecast of remaining work per specialist function, effective live capacity, fatigue and time before release. Real in-progress jobs supersede hypothetical pre-commission estimates. Stage work is counted once across departments rather than multiplying specialist capacity. Approved near-deadline work receives a bounded priority share without adding work points.
