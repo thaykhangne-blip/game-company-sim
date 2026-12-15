@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { setTeamRotation } from '../src/workforce-teams.js';
 import assert from 'node:assert/strict';
 import { STAFF_ROLES, FACILITIES, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
   hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
@@ -245,6 +246,8 @@ test('operating roles change server and acquisition factors within caps and shar
       employee.skill = 5; employee.salary = 1600;
     }
   }
+  // The 25% / 30% passive caps assume all specialists are on full duty.
+  assert.equal(setTeamRotation(state,'all-hands').ok,true);
   assert.equal(staffEffects(state).serverCostMultiplier, .75);
   assert.equal(staffEffects(state).marketingMultiplier, 1.3);
   assert.deepEqual(state.st, { des: 0, art: 0, eng: 0, cm: 0 });
