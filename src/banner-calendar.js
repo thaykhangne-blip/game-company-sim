@@ -19,15 +19,23 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
   const current = [], history = [], unavailable = [];
   const plan = scope === 'version' && state.ph === 3 ?
     (state.releasePlans || []).find(plan => ['draft', 'qa', 'ready'].includes(plan.status)) : null;
-  // Previous-version lineups remain on Overview but never appear in the
-  // current version's calendar, even if the old banner is still running.
+  const belongsToCurrent= banner=>!!plan &&
+    (banner.releasePlanId===plan.id || banner.planningPlanId===plan.id ||
+      (plan.bannerIds||[]).includes(banner.id));
+  // Earlier release banners still occupying one of the two Limited/Weapon
+  // lanes must be visible in the current-version calendar. Otherwise the
+  // first Weapon draft can appear to overlap an empty row.
   const banners = scope === 'version' && state.ph === 3 ?
-    (state.bans || []).filter(banner => !!plan &&
-      (banner.releasePlanId === plan.id || banner.planningPlanId === plan.id ||
-        (plan.bannerIds || []).includes(banner.id))) : state?.bans || [];
+    (state.bans || []).filter(banner => !!plan && (
+      belongsToCurrent(banner) ||
+      ['limited','weapon'].includes(kindOf(state,banner)) &&
+      ['scheduled','active'].includes(bannerState(state,banner)) &&
+      banner.s <= endWeek && banner.s + banner.w > startWeek
+    )) : state?.bans || [];
   for (const banner of banners) {
     const status = bannerState(state, banner);
-    const item = { banner, status, kind: kindOf(state, banner) };
+    const item = { banner, status, kind: kindOf(state, banner),
+      outsideVersion: scope==='version' && !belongsToCurrent(banner) };
     if (status === 'ended') history.push(item);
     else if (status === 'active' || status === 'scheduled') current.push(item);
     else unavailable.push(item);
