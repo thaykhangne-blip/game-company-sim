@@ -830,18 +830,21 @@ function addItem(type, editing = null) {
     '</select><small>The weapon type will match the hero you choose. Only heroes already in your roster appear here.</small></div>' +
     (!characters.length ? '<p class="mu">Create a hero first to make a signature weapon for them.</p>' : '') +
     '</fieldset>';
+  const mandatorySignature = !weapon && !isEditing && type==='5c' && runtime.S.ph===3;
   const heroSignatureSection = weapon || isEditing ? '' :
-    '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">6</span> Add a matching signature weapon?</legend>' +
+    '<fieldset class="config-frame roster-signature-section"><legend><span class="config-step">6</span> ' +
+      (mandatorySignature?'Signature weapon · Required':'Add a matching signature weapon?')+'</legend>' +
     '<p class="config-caption">Commission a ' + type[0] + '★ signature weapon together with this ' +
       type[0] + '★ hero. Both productions begin together as separate jobs and their prices are added before confirmation. ' +
       'The weapon uses the hero’s selected weapon type and has its own six pre-approved stages.</p>' +
     '<label class="roster-signature-toggle"><input id="r-add-signature" type="checkbox" ' +
-      (frameworkReady(true) ? '' : 'disabled ') +
+      (mandatorySignature?' checked disabled ':(frameworkReady(true) ? '' : 'disabled ')) +
       'onchange="toggleHeroSignature(\'' + type + '\')">' +
       '<span><b>Also create a matching ' + type[0] + '★ signature weapon</b>' +
       '</span></label>' +
     (frameworkReady(true) ? '' : '<p class="bad">Add weapon functions in the Combat framework to enable this option.</p>') +
-    '<div id="r-hero-signature-details" class="roster-signature-details" hidden>' +
+    '<div id="r-hero-signature-details" class="roster-signature-details"' +
+      (mandatorySignature?'':' hidden')+'>' +
       '<h3>Signature weapon details</h3>' +
       '<div class="config-fields">' +
       '<label class="config-field"><span>Weapon name (optional)</span>' +
@@ -987,7 +990,9 @@ function addItem(type, editing = null) {
     '<p id="roster-commission-error" class="bad" role="alert"></p></div>';
   modal(isEditing ? 'Reconfigure ' + esc(item.n) : 'Create ' + RO[type][0],
     body, [[isEditing ? (editing.job.stages[editing.index].approved ?
-      'Apply reconfiguration' : 'Approve stage') : 'Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
+      'Apply reconfiguration' : 'Approve stage') :
+      mandatorySignature?'Commission hero + signature weapon' :
+      'Create ' + (weapon ? 'weapon' : 'hero'), session.submit],
     ['Cancel', () => { if (rosterDraftSession === session) rosterDraftSession = null; }]],
   'design-dialog config-dialog roster-creation-dialog');
   rosterQuote(type);
@@ -1023,12 +1028,15 @@ function commission(t) {
   const planned = planRequested && quote ? quoteRosterCommissionPlan({
     t, id: nextId, n: name, role, need: quote.need
   }, choices, runtime.S) : null;
+  const signatureMandatory=!weapon && state.ph===3 && t==='5c';
   const paired = !weapon && $('#r-add-signature')?.checked ?
     pairedSignatureDraft(t, name) : null;
   const ownCost = (quote?.cost || 0) + (planned?.extraCost || 0);
   const totalCost = ownCost + (paired?.total || 0);
   let error = '';
-  if (!quote || !frameworkReady(weapon) || !state.framework.types.includes(type) ||
+  if (signatureMandatory && !paired) {
+    error = 'Every new 5★ character needs a matching signature weapon. Complete the signature details.';
+  } else if (!quote || !frameworkReady(weapon) || !state.framework.types.includes(type) ||
       !(weapon ? state.framework.functions : state.framework.roles).includes(role) ||
       (!weapon && !state.framework.elements.includes(element)) || !STYLES.includes(style)) {
     error = 'Choose valid categories, a visual style and a production scope.';
