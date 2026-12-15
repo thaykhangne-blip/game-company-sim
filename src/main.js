@@ -12,6 +12,11 @@ import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate, presentPendingSalesReports } from './simulation.js';
 import { hireWorkforceIntern, endWorkforceIntern, changeWorkforceRotation, changeWorkforceOutsourcing } from './workforce-teams-ui.js';
 import { save, load, startupLoad, dataModal } from './storage.js';
+import { bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
+  accountSubmit, accountOpenCloud, accountUploadGuest, accountCancelLogin,
+  accountContinueGuest, accountRetryStartup, accountRetrySync,
+  accountReloadCloud, accountLogOut, updateAccountIndicator,
+  renderAccountPanel } from './account-ui.js';
 import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
@@ -189,14 +194,17 @@ function resetMarketPeriod() {
 }
 Object.assign(window, { toggleFinanceBannerList, transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
-const loadedAtStartup = await startupLoad();
-if (!loadedAtStartup) init();
+Object.assign(window, {openAccountPanel,closeAccountPanel,accountView,accountSubmit,
+  accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
+  accountRetryStartup,accountRetrySync,accountReloadCloud,accountLogOut,
+  updateAccountIndicator});
+await bootAccountMode();
 normalizeNavigation();
 window.addEventListener('pagehide',save);
 document.addEventListener?.('visibilitychange', () => {
   if (document.hidden) save();
 });
-R();hud();
+R();hud();renderAccountPanel();
 startStatisticAnimations();
 finishLoadingScreen();
 // A saved period-end report must still require acknowledgement after reload.

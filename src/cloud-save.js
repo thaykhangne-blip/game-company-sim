@@ -1,0 +1,145 @@
+// Browser-only cloud transport. Never store access tokens inside game saves.
+// GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
+import { runtime } from './state.js';
+export const CLOUD_API = 'https://game-company-sim-vercel.vercel.app';
+const SESSION_KEY = 'gcs-cloud-session-v1';
+const TIMEOUT_MS = 12000;
+let credentials = null;
+let active = false;
+let currentRevision = 0;
+let pending = null, debounce = null, pendingWaiters = [];
+let chain = Promise.resolve(true), lastUploaded = null, generation = 0;
+let conflict = false;
+function rememberedToken() {
+  try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+function rememberToken(token) {
+  try {
+    if (token) sessionStorage.setItem(SESSION_KEY,token);
+    else sessionStorage.removeItem(SESSION_KEY);
+  } catch {}
+}
+export function clearRememberedSession() { rememberToken(null); }
+export class CloudError extends Error {
+  constructor(message,status=0) {super(message);this.status=status;}
+}
+export async function apiRequest(path, method='GET', data=null, token=credentials?.token) {
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(),TIMEOUT_MS);
+  try {
+    const response = await fetch(CLOUD_API+path,{
+      method,mode:'cors',credentials:'omit',signal:controller.signal,
+      headers:{ ...(data ? {'Content-Type':'application/json'}:{}),
+        ...(token ? {Authorization:'Bearer '+token}:{}) },
+      ...(data ? {body:JSON.stringify(data)}:{})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new CloudError(
+      result.error || (response.status===503?'Cloud service unavailable.':'Cloud request failed.'),
+      response.status);
+    return result;
+  } catch(error) {
+    if(error instanceof CloudError) throw error;
+    throw new CloudError(error?.name==='AbortError' ?
+      'Cloud service timed out. Check your connection.' :
+      'Could not reach the cloud API. Check your connection and Vercel setup.');
+  } finally {clearTimeout(timeout);}
+}
+export function cloudSessionToken() {return rememberedToken();}
+export function isCloudActive() {return active;}
+export function getCloudRevision() {return currentRevision;}
+export function cloudSyncState() {
+  return {active, revision:currentRevision, conflict, pending:!!pending||!!debounce,
+    status:runtime.cloudSync?.status||'idle',error:runtime.cloudSync?.error||''};
+}
+function stateStatus(status,error='') {
+  runtime.cloudSync={status,error};
+  // No game-state mutation and no dependency on the UI module.
+  if(typeof window!=='undefined') window.updateAccountIndicator?.();
+}
+export function activateCloudSession(token,user,revision=0) {
+  if(!token || !user || !Number.isSafeInteger(revision)||revision<0) return false;
+  generation++;
+  clearTimeout(debounce);
+  pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
+  credentials={token,user};
+  currentRevision=revision;
+  active=true;conflict=false;lastUploaded=null;chain=Promise.resolve(true);
+  runtime.storageMode='cloud';
+  runtime.accountMode='cloud';
+  stateStatus('saved');
+  rememberToken(token);
+  return true;
+}
+export function clearCloudSession() {
+  generation++;
+  clearTimeout(debounce);debounce=null;
+  pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
+  active=false;conflict=false;credentials=null;currentRevision=0;
+  lastUploaded=null;chain=Promise.resolve(true);
+  rememberToken(null);
+  runtime.cloudSync=null;
+}
+function stopForUnsavedCloud(error) {
+  conflict ||= error?.status===409;
+  stateStatus(conflict?'conflict':'error',
+    error?.message || 'Cloud save was not completed. Retry before closing the game.');
+  // Save failures never fall back to IndexedDB, and the game cannot
+  // quietly advance through weeks of progress without a safe snapshot.
+  runtime.speed=0;
+  if(runtime.timer!=null)clearInterval(runtime.timer);
+  runtime.timer=null;
+}
+function dispatchSave() {
+  if(!pending) return chain;
+  clearTimeout(debounce);debounce=null;
+  const snapshot=pending,waiters=pendingWaiters,atGeneration=generation;
+  pending=null;pendingWaiters=[];
+  chain=chain.catch(()=>false).then(async()=>{
+    if(!active || atGeneration!==generation) return false;
+    if(conflict) return false;
+    if(snapshot===lastUploaded)return true;
+    try{
+      const result=await apiRequest('/api/save','PUT',{
+        revision:currentRevision,snapshot
+      });
+      if(atGeneration!==generation || !active)return false;
+      currentRevision=result.revision;
+      lastUploaded=snapshot;
+      stateStatus('saved');
+      return true;
+    } catch(error) {
+      if(atGeneration===generation) stopForUnsavedCloud(error);
+      return false;
+    }
+  });
+  chain.then(ok=>waiters.forEach(resolve=>resolve(ok)));
+  return chain;
+}
+export function queueCloudSnapshot(snapshot,{force=false}={}) {
+  if(!active || conflict || typeof snapshot!=='string') return null;
+  if(snapshot===lastUploaded && !pending)return Promise.resolve(true);
+  return new Promise(resolve=>{
+    pending=snapshot;pendingWaiters.push(resolve);
+    clearTimeout(debounce);
+    stateStatus('syncing');
+    if(force) dispatchSave();
+    else debounce=setTimeout(dispatchSave,1600);
+  });
+}
+export async function flushCloudSave() {
+  if(!active)return false;
+  if(pending)await dispatchSave();
+  return chain;
+}
+export async function retryCloudSave(snapshot) {
+  if(!active || conflict) return false;
+  return queueCloudSnapshot(snapshot,{force:true}) || false;
+}
+export async function remoteSaveFor(token) {
+  return apiRequest('/api/save','GET',null,token);
+}
+export async function remoteSessionFor(token) {
+  return apiRequest('/api/session','GET',null,token);
+}
+export function cloudIdentity() { return credentials?.user||null; }

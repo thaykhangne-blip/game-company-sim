@@ -208,7 +208,7 @@ function pauseActionNotice() {
     esc(decision.message)+'</small></span><button type="button" class="bt on" onclick="'+
     target[0]+'">'+esc(target[1])+'</button></div>';
 }
-function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';return}
+function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';if (typeof window !== 'undefined') window.updateAccountIndicator?.();return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['✨','Hype',Math.round(marketingHype(runtime.S))+'/100'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
  const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
@@ -216,8 +216,10 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
  $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
  (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
- '<div class="hud-speed-controls">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
+ '<div class="hud-speed-controls">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>'+
+ '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
+ if (typeof window !== 'undefined') window.updateAccountIndicator?.();
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');
  const noticeChanged=hintEl.innerHTML!==notice;
  hintEl.innerHTML=notice;
@@ -894,7 +896,11 @@ settings:settingsScreen
 };
 
 const TABS={rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button><p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button>'+
+  '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">'+
+  (runtime.accountMode==='cloud'?'☁ Cloud account':'Log in / Create account')+'</button>'+
+  '<small>Guests save in this browser. Accounts save to MongoDB.</small></div>'+
+  '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
     const error=runtime.saveValidationError;

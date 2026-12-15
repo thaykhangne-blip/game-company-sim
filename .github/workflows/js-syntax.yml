@@ -30,6 +30,8 @@ jobs:
         run: |
           node --test tests/banner-calendar.test.mjs tests/banner-drafts.test.mjs
           node --test --test-name-pattern='post-QA banner placement|a failed release association|an older removed banner|old missing banner links|calendar displays banner placement' tests/release-planning.test.mjs
+      - name: Install server dependencies for cloud account tests
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run regression tests
         run: npm test
       - name: Run Chromium browser smoke tests

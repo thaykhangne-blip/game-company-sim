@@ -1,0 +1,47 @@
+/* Account access is presentation-only; credentials and game snapshots
+ * are managed separately from the simulation engine. */
+#account-root[hidden]{display:none!important}
+#account-root{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;
+  color:var(--tx);font-family:var(--ui-font,-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif)}
+#account-root .account-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.58);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#account-root .account-dialog{position:relative;width:min(450px,100%);max-height:min(730px,calc(100dvh - 32px));overflow:auto;
+  background:var(--ui-surface,var(--pn));color:var(--tx);border:1px solid var(--ui-edge-strong,var(--line));
+  box-shadow:0 32px 100px rgba(0,0,0,.38);border-radius:22px}
+#account-root .account-heading{display:flex;align-items:center;gap:10px;padding:20px 22px 14px;
+  border-bottom:1px solid var(--ui-edge,var(--line))}
+#account-root .account-heading strong{flex:1;font-size:14px;letter-spacing:-.02em}
+#account-root .account-mark{display:grid;place-items:center;width:32px;height:32px;
+  color:#fff;background:var(--ui-active-border,#0a84ff);border-radius:11px}
+#account-root .account-close{width:29px;height:29px;border:0;border-radius:9px;
+  background:var(--ui-surface-raised,var(--pn2));color:var(--tx);font-size:20px;cursor:pointer}
+#account-root .account-body{padding:20px 22px 24px}
+#account-root h2{margin:0 0 8px;font-size:24px;line-height:1.2;letter-spacing:-.04em;color:var(--tx)}
+#account-root p{font-size:13px;line-height:1.55;margin:0 0 14px}
+#account-root .mu{color:var(--mu)}
+#account-root .account-buttons{display:grid;gap:9px}
+#account-root .account-action{width:100%;min-height:44px;text-align:center;justify-content:center}
+#account-root .account-form{display:grid;gap:12px;margin:17px 0}
+#account-root .account-form label{display:grid;gap:7px;font-size:12px;font-weight:600;color:var(--tx)}
+#account-root .account-form input{width:100%;min-height:44px;padding:0 12px;color:var(--tx);
+  background:var(--ui-surface-raised,var(--pn2));border:1px solid var(--ui-edge-strong,var(--line));
+  border-radius:10px;font:inherit;font-size:14px}
+#account-root .account-form input:focus-visible{outline:2px solid var(--ui-active-border,#0a84ff);outline-offset:2px}
+#account-root .account-primary{min-height:44px}
+#account-root .account-error{margin:12px 0 0;color:#ed6a69}
+html[data-appearance="light"] #account-root .account-error{color:#a72c2c}
+#account-root .account-sync{font-weight:650}
+#top .account-hud-button{flex:0 0 auto;min-width:95px;white-space:nowrap}
+#main .splash-account{display:grid;justify-items:center;gap:7px;margin:20px 0 4px}
+#main .splash-account small{color:var(--mu);font-size:12px;line-height:1.5;text-align:center}
+#main .splash-account .bt{min-height:40px}
+@media(max-width:750px){
+  #account-root{padding:12px}
+  #account-root .account-dialog{border-radius:18px;max-height:calc(100dvh - 24px)}
+  #top .account-hud-button{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #account-root:not([hidden]) .account-dialog{animation:account-dialog-enter .28s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes account-dialog-enter{from{opacity:0;transform:translateY(8px) scale(.987)}to{opacity:1;transform:none}}
+}
+html[data-reduced-motion="true"] #account-root .account-dialog{animation:none!important}

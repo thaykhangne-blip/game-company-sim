@@ -1,0 +1,46 @@
+name: Cloud account API checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'src/account-ui.js'
+      - 'src/cloud-save.js'
+      - 'src/storage.js'
+      - 'src/main.js'
+      - 'src/ui.js'
+      - 'tests/cloud-*.test.mjs'
+      - 'package.json'
+      - '.github/workflows/cloud-accounts.yml'
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'src/account-ui.js'
+      - 'src/cloud-save.js'
+      - 'src/storage.js'
+      - 'tests/cloud-*.test.mjs'
+      - 'package.json'
+      - '.github/workflows/cloud-accounts.yml'
+  workflow_dispatch:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Node API dependency
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Syntax check client and server
+        run: |
+          node --check src/account-ui.js
+          node --check src/cloud-save.js
+          node --check src/storage.js
+          node --check src/main.js
+          for f in api/*.js api/_lib/*.js; do node --check "$f"; done
+      - name: Verify guest/cloud isolation and API authentication rules
+        run: node --test tests/cloud-account.test.mjs tests/cloud-api.test.mjs
+      - name: Verify legacy browser save compatibility
+        run: node --test tests/save-recovery.test.mjs

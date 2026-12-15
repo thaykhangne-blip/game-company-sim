@@ -1,6 +1,7 @@
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
 import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
+import { queueCloudSnapshot } from './cloud-save.js';
 import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
@@ -327,13 +328,36 @@ function queueIndexedDBSave(options = {}, reset = false) {
   runtime.indexedDBSaveQueue = task;
   return task;
 }
+// Cloud-mode writes use a separate queue and *never* commit to the guest
+// IndexedDB or legacy localStorage keys. The same validator protects both.
+function cloudWrite(options = {}) {
+  if (!runtime.S || (runtime.S.settings?.autoSave===false && options.force!==true) ||
+      (runtime.saveProtection && !options.replace)) return null;
+  let json;
+  try {
+    json=JSON.stringify(runtime.S);
+    const problem=storedValidationError(json);
+    if(problem)throw new Error(problem);
+    runtime.saveValidationError=null;
+  } catch(error) {
+    pauseForInvalidAutosave({operation:'Validate pending cloud save',
+      name:error?.name||'Error',message:error?.message||String(error),stack:''});
+    return null;
+  }
+  return queueCloudSnapshot(json,{force:options.force===true||options.replace===true});
+}
 function savePersisted(options = {}) {
+  if (runtime.storageMode === 'cloud')
+    return cloudWrite(options) || Promise.resolve(false);
+  if (runtime.storageMode === 'account-choice') return Promise.resolve(false);
   if (runtime.storageMode !== 'indexeddb') return save(options);
   const queued = queueIndexedDBSave(options);
   return queued || Promise.resolve(false);
 }
 
 function save(options = {}) {
+  if (runtime.storageMode === 'cloud') return !!cloudWrite(options);
+  if (runtime.storageMode === 'account-choice') return false;
   if (runtime.storageMode === 'indexeddb') return !!queueIndexedDBSave(options);
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options?.force !== true)) return false;
   // A failed startup import is not a new-game decision. R() and pagehide may
@@ -394,6 +418,9 @@ function save(options = {}) {
 // keep the protection flag active even after the player has reset the game.
 // Do not use this for startup, autosave, or an implicit new-game creation.
 function saveResetGame() {
+  if (runtime.storageMode === 'cloud')
+    return cloudWrite({force:true,replace:true}) || Promise.resolve(false);
+  if (runtime.storageMode === 'account-choice') return Promise.resolve(false);
   if (runtime.storageMode === 'indexeddb')
     return queueIndexedDBSave({ force: true, replace: true }, true) || Promise.resolve(false);
   if (!runtime.S) return false;

@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { savePersisted } from '../src/storage.js';
+import { bootAccountMode } from '../src/account-ui.js';
+import { activateCloudSession, clearCloudSession, cloudSyncState,
+  getCloudRevision, retryCloudSave } from '../src/cloud-save.js';
+
+const TOKEN='Z'.repeat(43);
+const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
+function fakeBrowser(t) {
+  const oldFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
+  const oldSession=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const memory=new Map(), calls=[];
+  globalThis.sessionStorage={
+    getItem:key=>memory.get(key)??null,
+    setItem:(key,value)=>memory.set(key,String(value)),
+    removeItem:key=>memory.delete(key)
+  };
+  t.after(()=>{
+    clearCloudSession();
+    if(oldFetch)Object.defineProperty(globalThis,'fetch',oldFetch);else delete globalThis.fetch;
+    if(oldSession)Object.defineProperty(globalThis,'sessionStorage',oldSession);else delete globalThis.sessionStorage;
+  });
+  return {memory,calls};
+}
+
+test('cloud mode writes revisions only to the authenticated API, not guest localStorage',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {calls}=fakeBrowser(t);
+  let revision=0;
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    assert.match(url,/\/api\/save$/);
+    assert.equal(options.method,'PUT');
+    assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
+    const payload=JSON.parse(options.body);
+    assert.equal(payload.revision,revision);
+    assert.equal(JSON.parse(payload.snapshot).g.n,state.g.n);
+    revision++;
+    return Response.json({ok:true,revision,updatedAt:new Date().toISOString()});
+  };
+  assert.equal(activateCloudSession(TOKEN,USER,0),true);
+  const before=new Map(stored);
+  assert.equal(await savePersisted({force:true}),true);
+  assert.equal(getCloudRevision(),1);
+  assert.equal(cloudSyncState().status,'saved');
+  assert.deepEqual([...stored],[...before],'MongoDB account saves never touch the guest browser primary');
+  assert.equal(calls.length,1);
+  assert.equal(runtime.storageMode,'cloud');
+});
+
+test('an existing cloud account restores its own save, not guest browser progress',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {memory,calls}=fakeBrowser(t);
+  const remoteState=structuredClone(state);
+  remoteState.d=345;
+  remoteState.g.n='Cloud Company';
+  stored.set('gachaTycoon080',JSON.stringify(state));
+  memory.set('gcs-cloud-session-v1',TOKEN);
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
+    if(url.endsWith('/api/session'))return Response.json({user:USER});
+    if(url.endsWith('/api/save') && options.method==='GET')
+      return Response.json({revision:3,snapshot:JSON.stringify(remoteState)});
+    throw Error('Unexpected request: '+url);
+  };
+  assert.equal(await bootAccountMode(),'cloud');
+  assert.equal(runtime.storageMode,'cloud');
+  assert.equal(runtime.S.g.n,'Cloud Company');
+  assert.equal(runtime.S.d,345);
+  assert.equal(getCloudRevision(),3);
+  assert.equal(JSON.parse(stored.get('gachaTycoon080')).g.n,state.g.n,
+    'cloud restoration does not overwrite guest progress');
+  assert.deepEqual(calls.map(row=>new URL(row.url).pathname),
+    ['/api/session','/api/save']);
+});
+
+test('concurrent-cloud revision conflicts pause simulation and preserve guest storage',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  fakeBrowser(t);
+  globalThis.fetch=async()=>Response.json({error:'Cloud save changed on another device.'},{status:409});
+  assert.equal(activateCloudSession(TOKEN,USER,12),true);
+  const before=new Map(stored);
+  assert.equal(await savePersisted({force:true}),false);
+  assert.equal(cloudSyncState().status,'conflict');
+  assert.equal(getCloudRevision(),12);
+  assert.equal(runtime.speed,0);
+  assert.deepEqual([...stored],[...before]);
+  assert.equal(await retryCloudSave(JSON.stringify(state)),false,
+    'new writes must not overwrite another device without explicit reload');
+});

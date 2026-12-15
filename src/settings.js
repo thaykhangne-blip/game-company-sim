@@ -87,7 +87,9 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<p class="mu">Saves are stored in this browser. Export a backup.</p>' +
+    '<p class="mu">' + (runtime.storageMode==='cloud' ?
+      'Account mode: MongoDB cloud saves. Export a manual backup for extra protection.' :
+      'Guest mode: saves are stored in this browser using IndexedDB. Export a backup.') + '</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
@@ -191,8 +193,11 @@ function manualSave() {
     return false;
   }
   return settleSave(savePersisted({ force: true }), persisted => {
-    settingsMessage(persisted ? 'Game saved in this browser.' :
-      'Browser storage is unavailable. Export a backup to keep your progress.', !persisted);
+    settingsMessage(persisted ? (runtime.storageMode==='cloud' ?
+        'Game saved to MongoDB.' : 'Game saved in this browser.') :
+      (runtime.storageMode==='cloud' ?
+        'Cloud save did not finish. Check your account connection and retry.' :
+        'Browser storage is unavailable. Export a backup to keep your progress.'), !persisted);
     return persisted;
   });
 }
