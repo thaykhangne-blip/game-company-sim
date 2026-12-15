@@ -10,6 +10,7 @@ import { managerProposalDraft, managerTargetFeedback } from './manager-proposals
 import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
 import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
 import { reportedBugList } from './live-bugfixes.js';
+import { managerRosterBlueprint } from './manager-roster-blueprint.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -93,6 +94,41 @@ function managerRecommendations(report) {
 }
 // The CEO reviews the same eleven categories as the Release Planner rings.
 // Proposal quantities remain separate from post-QA scheduling and actual work.
+function optionalFourStarFields(plan,directives) {
+  if(!plan||plan.updateKind==='hotfix')return '';
+  const extras=directives.rosterExtras||{};
+  const checkbox=(key,label)=>'<label class="ceo-roster-option">'+
+    '<input type="checkbox" id="ceo-'+key+'"'+(extras[key]?' checked':'')+'>'+
+    '<span>'+label+'</span></label>';
+  return '<fieldset class="ceo-optional-roster"><legend>Optional 4★ additions</legend>'+
+    checkbox('characters4','1 four-star character')+
+    checkbox('weapons4','1 four-star weapon')+'</fieldset>';
+}
+function proposedRosterNames(state,plan,directives) {
+  const blueprint=managerRosterBlueprint(state,plan,directives);
+  if(!blueprint.valid)return '<span class="mu">Complete the combat framework first.</span>';
+  const entries=blueprint.entries;
+  if(!entries.length)return '<span class="mu">No roster additions</span>';
+  const heroes=entries.filter(row=>row.item.t==='5c');
+  const weapons=entries.filter(row=>row.item.t==='5w');
+  const names=[];
+  for(const row of heroes) {
+    const item=row.item;
+    const signature=weapons.find(weapon=>weapon.item.signatureCharacterId===item.id);
+    names.push('<div class="ceo-roster-proposed-character" data-proposed-rarity="5">'+
+      '<strong>5★ '+esc(item.n)+'</strong>'+
+      (signature?'<small>↳ Signature: 5★ '+esc(signature.item.n)+'</small>':
+        '<small class="bad">Signature weapon required</small>')+'</div>');
+  }
+  for(const row of weapons.filter(row=>!row.item.signatureCharacterId))
+    names.push('<div class="ceo-roster-proposed-item">5★ Weapon: '+
+      esc(row.item.n)+'</div>');
+  for(const row of entries.filter(row=>row.item.t==='4c'||row.item.t==='4w'))
+    names.push('<div class="ceo-roster-proposed-item" data-proposed-rarity="4">'+
+      '4★ '+(row.item.t==='4c'?'Character':'Weapon')+': '+
+      esc(row.item.n)+(row.existing?'':' · Optional')+'</div>');
+  return '<div class="ceo-roster-proposed-list">'+names.join('')+'</div>';
+}
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
@@ -117,7 +153,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
   const owner=id=>managerForRing(state,id);
   const quantity={
     features:()=>targets.features+' features · '+targets.patches+' quality patches',
-    roster:()=>targets.characters+' characters · '+targets.weapons+' weapons',
+    roster:()=>proposedRosterNames(state,plan,directives),
     improvements:()=>targets.improvements+' improvements',
     cosmetics:()=>owner('cosmetics')?'1 cosmetic, if eligible':'Optional cosmetic',
     endgame:()=>owner('endgame')?'1 rotation, if researched':'Optional rotation',
@@ -132,7 +168,8 @@ function departmentUpdateProposalTable(state,plan,directives) {
   };
   const expected={
     features:targets.features+targets.patches>0,
-    roster:targets.characters+targets.weapons>0,
+    roster:targets.characters+targets.weapons>0||
+      directives.rosterExtras?.characters4||directives.rosterExtras?.weapons4,
     improvements:targets.improvements>0,
     cosmetics:true,endgame:true,events:targets.events>0,promotions:true,
     bugfix:bugs>0,qa:true,banners:true,marketing:true
@@ -192,6 +229,7 @@ function managerFirstPlan(state,plan,report) {
     field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000)+
     '</div><h4 class="ceo-brief-scope-heading">Requested content changes</h4>'+
     '<div class="ceo-brief-target-grid">'+fields+hidden+'</div>'+
+    optionalFourStarFields(plan,directives)+
     '<label class="config-field ceo-manager-edit-notes" for="ceo-notes">'+
     '<span>Instructions to departments (optional)</span>'+
     '<textarea id="ceo-notes" maxlength="240" rows="3">'+esc(directives.notes)+
@@ -299,6 +337,7 @@ function directivesForm(state, plan = null) {
       field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000) +
       '</div><h4 class="ceo-brief-scope-heading">Content targets</h4>' +
       '<div class="ceo-brief-target-grid">' + targets + '</div>' +
+      optionalFourStarFields(plan,directives) +
       '<details class="ceo-brief-expand" data-detail-key="executive:notes"' +
       (directives.notes?' open':'') + '><summary>Optional department instructions</summary>' +
       '<label class="config-field" for="ceo-notes"><span>Instructions (up to 240 characters)</span>' +
@@ -506,7 +545,12 @@ function readDirectives() {
     workforce: $('#ceo-workforce')?.value, budget: Number($('#ceo-budget')?.value),
     notes: $('#ceo-notes')?.value || '',
     targets: Object.fromEntries(Object.keys(TARGETS).map(key =>
-      [key, Number($('#ceo-target-'+key)?.value)]))
+      [key, Number($('#ceo-target-'+key)?.value)])),
+    ...(currentPlan(runtime.S)?.updateKind!=='hotfix' && currentPlan(runtime.S) ?
+      {rosterExtras:{
+        characters4:!!$('#ceo-characters4')?.checked,
+        weapons4:!!$('#ceo-weapons4')?.checked
+      }} : auth.directives.rosterExtras ? {rosterExtras:auth.directives.rosterExtras}:{})
   };
 }
 function saveCEODirectives(id = null) {
