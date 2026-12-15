@@ -215,8 +215,8 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  const label = studio ? studio.name : g.n;
  const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
  $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
- (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
- '<div style="margin-left:auto">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
+ (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+ '<div class="hud-speed-controls">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');
  const noticeChanged=hintEl.innerHTML!==notice;
@@ -1013,7 +1013,7 @@ function updateStickyBackdrop() {
   const top=Math.max(0,Math.floor(mainNav.getBoundingClientRect().bottom)-1);
   // Draw beyond the menu's lower edge before starting the CSS mask fade.
   // This avoids feathering the menu labels or exposing content behind them.
-  const featherBelowMenu=48;
+  const featherBelowMenu=68;
   const bottom=Math.max(top,Math.ceil(menuBounds.bottom)+featherBelowMenu);
   frost.style.top=top+'px';
   frost.style.height=(bottom-top)+'px';
