@@ -74,7 +74,10 @@ html[data-appearance="light"]{
   --ui-shadow-float:0 18px 55px rgba(29,37,57,.16);
   --scroll-track:#f5f5f7;--scroll-thumb:#c1c4cc;--scroll-thumb-hover:#a2a6b2;
   --scroll-thumb-active:#868b9a;--scroll-thumb-border:#fff;
-  --ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  /* Use native San Francisco on Apple devices; Inter is the close,
+     openly available fallback for Windows/Linux. No Apple font is bundled. */
+  --ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;
+  --ui-font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI",system-ui,sans-serif;
   font-family:var(--ui-font);
 }
 html[data-appearance="light"] body{
@@ -84,7 +87,25 @@ html[data-appearance="light"] body{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
+/* Typography mirrors Apple's Text/Display split without private font assets. */
+html[data-appearance="light"] :is(#top,#nav,#main,#md,#advisor-chat-root,
+  .x-shell,.store-shell,.watch-shell){font-family:var(--ui-font)}
+html[data-appearance="light"] :is(#main h1,#main h2,
+  #top .brand-copy strong,#md h1,#md h2,
+  .x-timeline-head h3,.store-hero-copy h2,
+  .watch-studio-heading h1,.watch-channel-profile h1){
+  font-family:var(--ui-font-display);
+  letter-spacing:-.035em;
+}
+html[data-appearance="light"] :is(#top .st b,#main .workspace-stats strong,
+  #main .finance-stat strong,#main .market-headline-stats strong){
+  font-variant-numeric:tabular-nums;
+}
 html[data-appearance="light"] :is(button,input,textarea,select){font-family:inherit}
+/* Backup data should remain monospaced despite the shared form typography. */
+html[data-appearance="light"] #settings-save{
+  font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
 html[data-appearance="light"] ::selection{color:#073d72;background:#c2e1ff}
 html[data-appearance="light"] #main{
   background:
