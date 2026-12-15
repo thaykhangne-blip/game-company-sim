@@ -500,7 +500,8 @@ body{
   overscroll-behavior:contain;
 }
 #md>div{
-  width:min(100%,700px);
+  /* Keep each dialog's original max-width (notably 960px design editors). */
+  width:100%;
   max-height:min(90dvh,920px);
   padding:clamp(18px,2vw,28px);
   background:#1a253c;
