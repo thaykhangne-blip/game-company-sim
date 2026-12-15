@@ -176,7 +176,7 @@ function migrateManagerRosterProfiles(state) {
   let changed=0;
   for(const item of state?.items||[]){
     if(!['5c','5w'].includes(item?.t)||!Number.isSafeInteger(item.commissionPlanId)||
-      item.managerProfileVersion===2||item.done||item.releasePending)continue;
+      item.managerProfileVersion>=2||item.done||item.releasePending)continue;
     const plan=plans.get(item.commissionPlanId);
     const job=state.jobs?.['r:'+item.id];
     if(plan?.status!=='draft'||!job?.releaseManaged||job.itemId!==item.id||
