@@ -226,8 +226,10 @@ function prepareWorkforceWeek(state,capacities={}) {
     if((week-intern.startWeek)>0&&(week-intern.startWeek)%4===0)
       intern.skill=Math.min(2,intern.skill+1);
   }
-  const completed=w.interns.filter(i=>i.endWeek<=week);
-  w.interns=w.interns.filter(i=>i.endWeek>week);
+  // Interns contribute through their final contracted week. Their records
+  // move to completed only when the next weekly production cycle begins.
+  const completed=w.interns.filter(i=>i.endWeek<week);
+  w.interns=w.interns.filter(i=>i.endWeek>=week);
   w.completedInternships+=completed.length;
   w.lastWeek=week;
   w.lastOutsourcing={week,cost,capacity};
