@@ -602,6 +602,37 @@ test('post-QA banner placement auto-links at the release week and unscheduling r
   assert.equal(releaseReadiness(state,plan).bannersReady,true);
 });
 
+test('first limited weapon banner can be placed beside an already linked limited character banner', () => {
+  const state=fixture();
+  state.gacha={rate:.8};
+  addUpdate(state);
+  hold(state,'u:1');
+  const plan=draft(state,['u:1'],{targetWeek:5});
+  passQA(state,plan);
+  assert.equal(setReleaseBannerChoice(state,plan.id,true).ok,true);
+  state.items.push(
+    {id:71,t:'5c',r:5,done:1,n:'Hero',bannerTier:'limited'},
+    {id:72,t:'5w',r:5,done:1,n:'Hero signature',weaponTier:'limited',signatureCharacterId:71},
+    {id:73,t:'4c',r:4,done:1,n:'Support A'},
+    {id:74,t:'4c',r:4,done:1,n:'Support B'},
+    {id:75,t:'4c',r:4,done:1,n:'Support C'}
+  );
+  const character=createBannerDraft(state,{kind:'limited',name:'Character',pool:[71,73,74,75],w:3});
+  assert.equal(character.ok,true,character.error);
+  const charPlaced=scheduleBannerDraft(state,character.draft.id,5,0);
+  assert.equal(charPlaced.ok,true,charPlaced.error);
+  const weapon=createBannerDraft(state,{kind:'weapon',name:'Signature',pool:[72],w:3});
+  assert.equal(weapon.ok,true,weapon.error);
+  const before=state.cash;
+  const placed=scheduleBannerDraft(state,weapon.draft.id,5,0);
+  assert.equal(placed.ok,true,placed.error);
+  assert.equal(state.cash,before-C.bannerCost);
+  assert.deepEqual(plan.bannerIds,[charPlaced.banner.id,placed.banner.id]);
+  assert.equal(placed.banner.kind,'weapon');
+  assert.equal(placed.banner.releasePlanId,plan.id);
+  assert.equal(releaseReadiness(state,plan).bannersReady,true);
+});
+
 test('a failed release association never consumes a draft or charges the studio', () => {
   const state = fixture();
   state.gacha = { rate: .8 };
