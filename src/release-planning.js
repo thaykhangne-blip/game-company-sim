@@ -628,8 +628,8 @@ function setMajorCheckpointTarget(state,id,key,quantity) {
   if(state?.ph!==3||!plan||!activePlan(plan)||plan.status!=='draft'||
       !checkpointRequired(plan)||checkpointReady(plan))
     return fail('This major-version checkpoint plan is already locked or unavailable.');
-  if (!checkpointTargetValid(key,quantity))
-    return fail('Choose a valid quantity for this required checkpoint.');
+  if (!checkpointTargetValid(key,quantity,plan))
+    return fail('Choose a valid quantity for this required checkpoint (maximum 2 limited characters and 2 signature weapons).');
   plan.majorCheckpointPlan.targets[key]=quantity;
   return {ok:true,plan,progress:checkpointPlanningStatus(plan).progress};
 }
