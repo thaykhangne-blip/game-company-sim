@@ -4,7 +4,7 @@ import { modal, R, hud } from './ui.js';
 import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
-import { majorScopeStatus } from './release-scope.js';
+import { majorScopeStatus, requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
 import { canDevelopLive } from './research.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
 import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
@@ -157,7 +157,11 @@ function departmentUpdateProposalTable(state,plan,directives) {
     improvements:()=>targets.improvements+' improvements',
     cosmetics:()=>owner('cosmetics')?'1 cosmetic, if eligible':'Optional cosmetic',
     endgame:()=>owner('endgame')?'1 rotation, if researched':'Optional rotation',
-    events:()=>targets.events+' events',
+    events:()=>requiresFlagshipEvent(plan) ?
+      '1 flagship event (required) · '+Math.max(0,(targets.events||0)-1)+
+        ' smaller events'+(flagshipPackageStatus(state,plan).names.length ?
+          ' · '+flagshipPackageStatus(state,plan).names[0] : '') :
+      targets.events+' events',
     promotions:()=>owner('promotions')?'1 shop offer, if eligible':'Optional shop offers',
     bugfix:()=>bugs?('Up to '+bugs+' reported bug'+(bugs===1?'':'s')):'As bugs are reported',
     qa:()=> 'Required release test',
@@ -215,7 +219,8 @@ function managerFirstPlan(state,plan,report) {
   const targetFields=Object.entries(TARGETS).filter(([key]) =>
     plan?.updateKind!=='hotfix'||key==='patches');
   const fields=targetFields.map(([key,definition])=>
-    field('ceo-target-'+key,definition.label,directives.targets[key],0,definition.max)).join('');
+    field('ceo-target-'+key,definition.label,directives.targets[key],
+      key==='events'&&requiresFlagshipEvent(plan)?1:0,definition.max)).join('');
   const hidden=Object.entries(TARGETS).filter(([key]) =>
     plan?.updateKind==='hotfix'&&key!=='patches').map(([key])=>
     '<input type="hidden" id="ceo-target-'+key+'" value="0">').join('');
@@ -315,7 +320,8 @@ function directivesForm(state, plan = null) {
     const value=directives.targets[key];
     if(plan?.updateKind==='hotfix' && key!=='patches')
       return '<input type="hidden" id="ceo-target-'+key+'" value="'+value+'">';
-    return field('ceo-target-'+key,definition.label,value,0,definition.max);
+    return field('ceo-target-'+key,definition.label,value,
+      key==='events'&&requiresFlagshipEvent(plan)?1:0,definition.max);
   }).join('');
   return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
     '"><div class="workspace-header"><div><h3>' +
@@ -488,6 +494,14 @@ function remainingAssignmentView(state,plan) {
       action:option.route==='watch'?"selectSocialTab('watch')":
         "selectLiveTab('"+option.route+"')",
       actionLabel:'Open '+(option.route==='watch'?'Watch':option.title)});
+  }
+  if(requiresFlagshipEvent(plan)) {
+    const flagship=flagshipPackageStatus(state,plan);
+    if(!flagship.ready)rows.push({key:'flagship',title:'Flagship event',
+      progress:'0 / 1 packaged',
+      owner:managerForRing(state,'events')?.name||'CEO-managed',
+      note:'Commission and include one flagship event before Release QA.',
+      action:"selectLiveTab('events')",actionLabel:'Open Events'});
   }
   return '<section class="c workspace-panel ceo-remaining-assignments" '+
     'data-ceo-remaining-assignments="'+plan.id+'">'+
