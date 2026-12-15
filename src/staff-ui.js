@@ -1,5 +1,6 @@
 import { runtime } from './state.js';
 import { currentProfile } from './employee-wellbeing.js';
+import { teamOf, teamWorkFraction } from './workforce-teams.js';
 import { careerAllowance, CAREER_LEVELS } from './hr-careers.js';
 import { departmentRoster, managerWeeklyAllowance } from './organization-model.js';
 import { employeeCareerControls, careerFeedbackNotice } from './hr-career-ui.js';
@@ -31,7 +32,8 @@ function unavailableScreen(state, kind) {
 function staffOverview(state, summary) {
   return '<section class="c workspace-panel"><div class="workspace-stats">' +
     metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
-    metric('Weekly salaries', money(summary.payroll)) + metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
+    metric('Weekly salaries', money(summary.payroll)) + metric('Intern stipends', money(summary.internStipends||0)) +
+    metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
     '<p class="mu staff-training-note">Training reduces availability.</p>' + notices(state) + '</section>';
@@ -96,6 +98,8 @@ function employeeRows(state, employee) {
   const onNotice = hrProfile.noticeUntilWeek !== null && hrProfile.noticeUntilWeek !== undefined;
   const onboarding = hrProfile.onboardingUntilWeek != null && weekOf(state) < hrProfile.onboardingUntilWeek;
   const status = training ? 'Training' : employee.skill >= 5 ? 'Max skill' : 'Available';
+  const team=teamOf(state,employee);
+  const duty=team ? (teamWorkFraction(state,employee)<1?'Light duty':'Active') : '—';
   const trainingContent = training ?
     '<div class="staff-training-summary"><h5>Training in progress</h5>' +
     '<p>Skill ' + training.fromSkill + ' → ' + training.toSkill + ' · finishes in week ' +
@@ -127,6 +131,7 @@ function employeeRows(state, employee) {
       onboarding ? ' · Onboarding' : '') +
     '</small></th>' +
     '<td>' + esc(role) + '</td>' +
+    '<td>' + (team?'Team '+team+'<small>'+duty+'</small>':'—') + '</td>' +
     '<td class="staff-skill-cell"><strong>' + employee.skill + '</strong> / 5</td>' +
     '<td class="staff-career-cell"><strong>' + esc(grade.label) + '</strong></td>' +
     '<td class="staff-money-cell">' + money(actualSalary) +
@@ -141,7 +146,7 @@ function employeeRows(state, employee) {
       employee.id + ')" aria-label="Dismiss ' + esc(employee.name) + '">Dismiss</button>' +
     '</div></td></tr>' +
     '<tr class="staff-training-row" data-staff-training-id="' + employee.id +
-    '"><td colspan="8"><details data-detail-key="staff-training:' + employee.id +
+    '"><td colspan="9"><details data-detail-key="staff-training:' + employee.id +
     '" class="staff-training-details"><summary>Career &amp; training · ' +
       esc(employee.name) + '</summary><div class="staff-training-body">' +
       employeeCareerControls(state,employee) +
@@ -150,7 +155,8 @@ function employeeRows(state, employee) {
 }
 
 function employeesTable(state, department) {
-  const employees=department.employees;
+  const employees=[...department.employees].sort((a,b)=>a.role.localeCompare(b.role)||
+    String(teamOf(state,a)||'').localeCompare(String(teamOf(state,b)||''))||a.id-b.id);
   return '<section class="c workspace-panel staff-department-section" data-staff-department="' +
     department.id + '">' +
     '<div class="workspace-header"><div><h3>' + esc(department.name) + '</h3>' +
@@ -161,12 +167,12 @@ function employeesTable(state, department) {
     '<div class="staff-table-scroll" id="staff-department-scroll-' + department.id +
     '" role="region" aria-label="' + esc(department.name) + ' employee table" tabindex="0">' +
     '<table class="staff-table staff-department-table">' +
-    '<thead><tr><th scope="col">Employee</th><th scope="col">Role</th>' +
+    '<thead><tr><th scope="col">Employee</th><th scope="col">Role</th><th scope="col">Team</th>' +
     '<th scope="col">Skill</th><th scope="col">Career grade</th>' +
     '<th scope="col">Weekly salary</th><th scope="col">Contribution</th>' +
     '<th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>' +
     (employees.length ? employees.map(employee=>employeeRows(state,employee)).join('') :
-      '<tr class="staff-department-empty"><td colspan="8" class="mu">' +
+      '<tr class="staff-department-empty"><td colspan="9" class="mu">' +
       'No employees assigned to this department.</td></tr>') +
     '</tbody></table></div></section>';
 }
@@ -213,6 +219,7 @@ function staffScreen() {
     '<p class="mu">Select an employee to manage training and career.</p></div>' +
     '<div class="workspace-actions">' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'teams\')">Manage teams</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button>' +
     '</div></header>' +
     staffOverview(state,summary) + careerFeedbackNotice(state) +
@@ -238,7 +245,7 @@ function recruitmentScreen() {
 }
 
 function facilityBenefit(id, level) {
-  if (id === 'office') return (20 + 8 * level) + ' total staff places · ' + (5 + 2 * level) + ' per standard role · 1 Game advisor';
+  if (id === 'office') return (32 + 16 * level) + ' total staff places · ' + (8 + 4 * level) + ' per standard role · 1 Game advisor';
   if (id === 'training') return (1 + level) + ' simultaneous training slot' + (level ? 's' : '');
   return (3 * level) + ' percentage point reduction in test failure risk';
 }
