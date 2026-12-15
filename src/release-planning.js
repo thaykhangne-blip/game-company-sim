@@ -10,6 +10,7 @@ import { BANNER_TYPES, bannerPool, bannerState, bannerScheduleConflicts } from '
 import { validFlagshipPackage, releaseEventScheduleStatus } from './live-event-calendar.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { compileExecutiveReleaseReview, validExecutiveReleaseReview } from './executive-release-review.js';
+import { limitedRosterStatus, pairedRelease, MAX_LIMITED_PAIRS } from './release-roster-policy.js';
 import { initialLiveApproval, isExecutiveAuthorized, markExecutiveScopeAmendment } from './executive-planning.js';
 import { qualityJobReady } from './quality.js';
 import { automaticSocialPost } from './social-model.js';
@@ -258,8 +259,10 @@ function releaseReadiness(state, idOrPlan) {
     bugJobs.every(job=>validJob(job)&&job.prog>=job.need);
   const majorScope=majorScopeStatus(state,plan);
   const flagship=flagshipPackageStatus(state,plan);
+  const limitedRoster=limitedRosterStatus(state,plan);
   const planningReady=checkpointReady(plan);
-  const scopeReady=(!majorScope.required||majorScope.ready)&&flagship.ready;
+  const scopeReady=(!majorScope.required||majorScope.ready)&&
+    flagship.ready&&limitedRoster.ready;
   const minorValid=plan.updateKind!=='hotfix'||plan.contentKeys.every(key=>
     catalog.find(item=>item.key===key)?.type==='patch');
   const endgame = endgameProgress(state,plan);
@@ -297,6 +300,7 @@ function releaseReadiness(state, idOrPlan) {
     catalog.find(item=>item.key===key)?.type!=='patch') ?
     'Minor updates may only include bug fixes or Quality patches.' :
     !flagship.ready ? 'Include exactly one flagship event in this update before Release QA.' :
+    !limitedRoster.ready ? limitedRoster.reason :
     !plan.contentKeys.length&&!bugIds.length&&!endgame.rotation ?
       'Select bugs to fix, commission a Quality patch or commission End-game content before Release QA.' :
     !endgameReady ? 'Finish the End-game rotation before Release QA.' :
@@ -320,7 +324,7 @@ function releaseReadiness(state, idOrPlan) {
   return {ready:contentReady&&livestreamReady&&qaPassed&&bannersReady&&eventsReady&&due,contentReady,qaPassed,
     cosmeticDependencies,marketing,marketingReady:marketing.ready,livestreamReady,
     bannersReady,bannerChoice,bannerIssues,eventsReady,eventSchedule,due,missing,unfinished,content,
-    majorScope,flagship,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
+    majorScope,flagship,limitedRoster,scopeReady,planningReady,bugIds,unavailableBugs,bugsReady,bugWork,bugProg,endgame,endgameReady,
     need:need+bugWork+(endgame.job?.need||0),prog:prog+bugProg+(endgame.job?.prog||0),
     remaining:Math.max(0,need-prog)+Math.max(0,bugWork-bugProg)+Math.max(0,(endgame.job?.need||0)-(endgame.job?.prog||0)),qa,reason};
 }
@@ -421,6 +425,13 @@ function saveReleasePlan(state, input, editId) {
     return fail('Select at least one unique content pipeline.');
   if (!validFlagshipPackage(state,plan?.id,keys))
     return fail('Only one flagship event can be included in each update version.');
+  // Enforce the cap immediately in Edit package. Incomplete pairs can be
+  // assembled in either order, but cannot enter Release QA until complete.
+  if (pairedRelease(plan)) {
+    const roster=limitedRosterStatus(state,plan,keys);
+    if (roster.characters>MAX_LIMITED_PAIRS||roster.weapons>MAX_LIMITED_PAIRS)
+      return fail(roster.reason);
+  }
   if(updateKind==='hotfix'&&keys.some(key=>
     availableReleaseContent(state).find(item=>item.key===key)?.type!=='patch'))
     return fail('Minor updates only allow bug fixes or Quality patches.');
@@ -532,7 +543,7 @@ function saveReleasePlan(state, input, editId) {
   migrateReleasePlanning(state);
   state.jobs ||= {};
   const saved = plan || { id: ++state.releasePlanId, createdDay: dayOf(state), status: 'draft',
-    bannerChoice: null };
+    bannerChoice: null, ...(updateKind==='major'?{limitedRosterPolicy:1}:{}) };
   for (const id of saved.bannerIds || []) {
     if (!ids.includes(id)) {
       const banner = state.bans?.find(banner => banner.id === id);
@@ -997,6 +1008,8 @@ function validReleasePlanningState(state) {
     if (!record(plan) || !positive(plan.id) || typeof plan.name !== 'string' || !plan.name.trim() || plan.name.length > 80 ||
         typeof plan.notes !== 'string' || plan.notes.length > 1200 ||
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
+        (plan.limitedRosterPolicy !== undefined &&
+          (plan.limitedRosterPolicy !== 1 || plan.updateKind !== 'major')) ||
         !checkpointPlanValid(plan,state.d) ||
         (checkpointRequired(plan) && !checkpointReady(plan) &&
           (plan.status === 'published' || plan.status === 'qa' || plan.status === 'ready' ||
@@ -1068,7 +1081,8 @@ function validReleasePlanningState(state) {
     for (const key of ['editedDay', 'cancelledDay', 'publishedDay']) if (plan[key] !== undefined && !integer(plan[key])) return false;
     if (plan.publishedWeek !== undefined && !positive(plan.publishedWeek)) return false;
     if (!validFlagshipPackage(state,plan.id,plan.contentKeys) ||
-        !validExecutiveReleaseReview(plan.executiveReview,plan,state)) return false;
+        !validExecutiveReleaseReview(plan.executiveReview,plan,state) ||
+        (plan.status==='published'&& !limitedRosterStatus(state,plan).ready)) return false;
     if(plan.updateKind==='hotfix' && activePlan(plan) &&
       plan.contentKeys.some(key => {
         const source=availableReleaseContent(state).find(item=>item.key===key);
