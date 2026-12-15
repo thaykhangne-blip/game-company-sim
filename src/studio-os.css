@@ -24,6 +24,7 @@
   --ui-edge-strong:rgba(189,204,233,.25);
   --ui-quiet:rgba(181,202,242,.05);
   --ui-active:color-mix(in srgb,var(--brand) 16%,var(--pn));
+  --ui-active-soft:color-mix(in srgb,var(--brand) 14%,#202c45);
   --ui-active-border:color-mix(in srgb,var(--brand) 65%,#8fa2c0);
   --ui-radius:17px;
   --ui-radius-sm:11px;
@@ -51,7 +52,7 @@ body{
 }
 ::selection{background:color-mix(in srgb,var(--brand) 45%,#293c65);color:#fff}
 #wrap{gap:0;padding:0;min-height:0}
-#main{--workspace-inline-pad:clamp(13px,2.1vw,34px);--workspace-top-pad:20px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 56px;min-width:0;scroll-padding-top:72px}
+#main{--workspace-inline-pad:clamp(13px,2.1vw,34px);--workspace-top-pad:15px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 56px;min-width:0;scroll-padding-top:58px}
 #main> :last-child{margin-bottom:0}
 #main :where(p,li,small){line-height:1.5}
 #main :where(h1,h2,h3,h4){color:var(--tx);text-wrap:pretty}
@@ -64,9 +65,9 @@ body{
 /* 02 · Shell / dashboard masthead */
 #top{
   position:relative;
-  gap:7px 9px;
-  min-height:67px;
-  padding:11px clamp(12px,1.7vw,28px);
+  gap:6px 8px;
+  min-height:66px;
+  padding:9px clamp(12px,1.7vw,28px);
   background:linear-gradient(95deg,#121b2e,#11182a 64%,#151b32);
   border-bottom:1px solid var(--ui-edge);
   box-shadow:0 4px 20px #02071216;
@@ -85,38 +86,49 @@ body{
 .brand-copy strong{font-size:18px;font-weight:790;letter-spacing:-.038em}
 .brand-copy small{color:var(--mu);font-size:10px;letter-spacing:.01em}
 #top .st{
+  position:relative;
   min-height:46px;
-  display:flex;flex-direction:column;justify-content:center;
-  min-width:96px;padding:5px 12px;
+  display:grid;grid-template-rows:14px 21px;align-content:center;
+  row-gap:2px;
+  flex:0 1 auto;
+  min-width:105px;padding:5px 11px;
   border:1px solid transparent;
-  border-radius:11px;
-  background:#ffffff05;
+  border-radius:10px;
+  background:rgba(255,255,255,.022);
   transition:background-color var(--motion-standard) var(--motion-ease),
     border-color var(--motion-standard) var(--motion-ease);
 }
+#top .st[data-stat="date"]{min-width:150px}
+#top .st[data-stat="satisfaction"]{min-width:120px}
 #top .st:hover{background:#ffffff09;border-color:var(--ui-edge)}
-#top .st span{color:#a0aecb;font-size:11px;line-height:1.35}
-#top .st b{color:#f6f6ff;font-size:16px;font-weight:780;letter-spacing:-.035em;line-height:1.2}
+#top .st>span:first-child{color:#aab8d2;font-size:11px;line-height:14px;white-space:nowrap}
+#top .st>b{
+  color:#f6f6ff;font-size:16px;font-weight:780;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.03em;line-height:21px;white-space:nowrap;
+}
+#top .hud-speed-controls{display:flex;gap:6px;align-items:center;margin-left:auto}
+#top .hud-speed-controls .bt{min-width:43px;min-height:37px;margin:0;padding:7px 11px}
 #nav{
   position:relative;
   z-index:8;
   align-items:center;
   flex-shrink:0;
-  gap:8px;
-  min-height:59px;
-  padding:8px clamp(12px,1.7vw,28px) 10px;
+  gap:7px;
+  min-height:53px;
+  padding:6px clamp(12px,1.7vw,28px) 7px;
   background:#121a2d;
   border-bottom:1px solid var(--ui-edge);
 }
 #nav[hidden]{display:none}
 #nav :is(.bt,.rnd-nav-toggle){
-  min-height:40px;
+  min-height:38px;
   margin:0;
-  border-radius:11px;
+  border-radius:10px;
   border:1px solid var(--ui-edge);
   color:#c8d2e7;
   background:#1c2740;
-  padding:9px 14px;
+  padding:8px 13px;
   font-size:13px;
   font-weight:690;
   box-shadow:inset 0 1px #ffffff09;
@@ -162,7 +174,7 @@ body{
 }
 
 /* 03 · Section hierarchy and surfaces */
-.workspace-header{gap:16px;margin:3px 0 19px}
+.workspace-header{gap:14px;margin:1px 0 13px}
 .workspace-header h2{font-size:clamp(23px,2vw,30px);font-weight:820;line-height:1.15}
 .workspace-header h3{font-size:clamp(16px,1.4vw,19px);font-weight:760}
 .workspace-header p{color:var(--mu)}
@@ -239,13 +251,13 @@ body{
   position:sticky;
   top:0;
   z-index:6;
-  gap:6px;
-  padding:7px;
-  margin-bottom:17px;
-  border:1px solid var(--ui-edge);
-  border-radius:14px;
-  background:#1c2740;
-  box-shadow:0 7px 18px #0207122a;
+  gap:5px;
+  padding:5px;
+  margin-bottom:11px;
+  border:1px solid rgba(177,194,226,.11);
+  border-radius:12px;
+  background:#1b2740;
+  box-shadow:0 3px 12px rgba(2,8,20,.12);
 }
 /* The global frost lives outside #main: a sticky pseudo-element is
  * clipped by #main's overflow and leaves a gap beneath the notification.
@@ -265,19 +277,27 @@ body{
      into the page beneath the submenu instead of drawing a horizontal line. */
   border:0;
   background:
-    linear-gradient(180deg,rgba(21,32,55,.25),rgba(12,22,42,.39)),
-    radial-gradient(120% 140% at 55% 0%,rgba(169,174,235,.08),transparent 75%);
+    linear-gradient(180deg,rgba(21,32,55,.20),rgba(12,22,42,.32)),
+    radial-gradient(120% 140% at 55% 0%,rgba(169,174,235,.07),transparent 75%);
   -webkit-backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   box-shadow:none;
-  /* This separate frost layer extends 48px BELOW the menu. Its bottom
-     40px fade entirely outside the menu, keeping all menu labels sharp. */
+  /* The mask feathers only the overflow below the menu. Several opacity
+     steps create a gradual falloff without fading text or active controls. */
   -webkit-mask-image:
-    linear-gradient(to bottom,#000 0%,#000 calc(100% - 40px),transparent 100%),
-    linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 56px),
+      rgba(0,0,0,.94) calc(100% - 48px),
+      rgba(0,0,0,.72) calc(100% - 35px),
+      rgba(0,0,0,.3) calc(100% - 16px),transparent 100%),
+    linear-gradient(to right,transparent 0%,rgba(0,0,0,.75) 12px,#000 24px,
+      #000 calc(100% - 24px),rgba(0,0,0,.75) calc(100% - 12px),transparent 100%);
   mask-image:
-    linear-gradient(to bottom,#000 0%,#000 calc(100% - 40px),transparent 100%),
-    linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 56px),
+      rgba(0,0,0,.94) calc(100% - 48px),
+      rgba(0,0,0,.72) calc(100% - 35px),
+      rgba(0,0,0,.3) calc(100% - 16px),transparent 100%),
+    linear-gradient(to right,transparent 0%,rgba(0,0,0,.75) 12px,#000 24px,
+      #000 calc(100% - 24px),rgba(0,0,0,.75) calc(100% - 12px),transparent 100%);
   -webkit-mask-composite:source-in;
   mask-composite:intersect;
   transition:opacity var(--motion-standard) var(--motion-ease),
@@ -287,10 +307,9 @@ body{
 #hint:not(:empty){position:relative;z-index:7}
 #main > nav.subnav{isolation:isolate}
 #main > nav.subnav.is-stuck{
-  /* The MENU remains solid and crisp. Only the independent backdrop below
-     it feathers into the scrolling content. */
-  background:#1c2740;
-  border-color:rgba(190,207,238,.22);
+  /* Keep the text/buttons opaque; only the separate background below feathers. */
+  background:#1b2740;
+  border-color:rgba(190,207,238,.14);
   border-bottom-color:transparent;
   box-shadow:none;
 }
@@ -298,27 +317,28 @@ body{
   #sticky-menu-frost{background:rgba(15,24,42,.94)}
 }
 #main .subnav .bt,#main .subnav-button{
-  min-height:39px;
+  min-height:34px;
   margin:0;
-  padding:9px 13px;
+  padding:7px 11px;
   font-size:12px;
-  font-weight:700;
+  font-weight:670;
   color:#c3cde1;
   border:1px solid transparent;
   background:transparent;
-  border-radius:10px;
+  border-radius:9px;
 }
 #main .subnav :is(.on,[aria-current="page"]){
-  border-color:color-mix(in srgb,var(--brand) 55%,transparent);
-  color:#fff;
-  background:var(--ui-active);
-  box-shadow:inset 0 -2px color-mix(in srgb,var(--brand) 75%,transparent);
+  border-color:transparent;
+  color:#f7f3ff;
+  background:var(--ui-active-soft);
+  box-shadow:inset 0 -2px color-mix(in srgb,var(--brand) 86%,#dad0ff);
+  font-weight:760;
 }
 #main .subnav :is(.bt,.subnav-button):hover:not(:disabled):not(.on){
   color:#fff;
   background:#ffffff0d;
 }
-#main :is(.release-studio-nav,.department-workspace-subnav){scroll-margin-top:70px}
+#main :is(.release-studio-nav,.department-workspace-subnav){scroll-margin-top:55px}
 #main :is(.banner-studio-step,.research-lab-branch,.live-release-step){
   background:#1c2941;
   border-color:var(--ui-edge);
@@ -626,9 +646,9 @@ body{
 /* 11 · Adaptive viewport. Never hide actionable UI behind the shell. */
 @media(max-width:1150px){
   #top{gap:6px}
-  #top .st{min-width:80px;padding:5px 9px}
+  #top .st{min-width:87px;padding:5px 9px}
   #top .st b{font-size:15px}
-  #main{--workspace-inline-pad:17px;--workspace-top-pad:17px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 44px}
+  #main{--workspace-inline-pad:17px;--workspace-top-pad:13px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 44px}
 }
 @media(max-width:750px){
   #top{padding:9px 12px}
@@ -637,15 +657,15 @@ body{
   #top .st b{font-size:14px}
   #nav{padding:9px 12px;gap:6px}
   #nav :is(.bt,.rnd-nav-toggle){min-height:37px;padding:8px 10px;font-size:12px}
-  #main{--workspace-inline-pad:12px;--workspace-top-pad:13px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 40px}
+  #main{--workspace-inline-pad:12px;--workspace-top-pad:11px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 40px}
   #main :is(.c,.workspace-panel,.workspace-notice){border-radius:14px}
-  #main .subnav{gap:4px;padding:5px;border-radius:12px}
-  #main .subnav .bt{padding:8px 10px;min-height:36px}
+  #main .subnav{gap:4px;padding:4px;border-radius:11px}
+  #main .subnav .bt{padding:7px 10px;min-height:34px}
   #main .workspace-header h2{font-size:23px}
   #md>div{border-radius:15px;padding:16px}
 }
 @media(max-width:480px){
-  #top .st{flex:1 1 76px}
+  #top .st{flex:1 1 80px}
   #top .st span{font-size:10px}
   #top .st b{font-size:13px}
   #main .live-viz-hero-tile{padding:14px}
@@ -748,3 +768,40 @@ html[data-reduced-motion="true"] *::after{
   opacity:.65;
 }
 #main .live-status{animation:none}
+
+/* Quiet secondary navigation leaves room for the actual gameplay. */
+#main > nav.subnav + :is(.department-workspace-content,.market-screen,.development-content){
+  margin-top:0;
+  padding-top:0;
+}
+#main .department-workspace-content > :first-child,
+#main .market-screen > :first-child{margin-top:0}
+
+/* Compact disclosure for simulated-market caveats. It stays discoverable
+   without reading like a second headline above the ranking and trend data. */
+#main .market-context-note{
+  margin:10px 0 2px;
+  border:1px solid var(--ui-edge);
+  background:rgba(255,255,255,.018);
+  border-radius:9px;
+  padding:7px 10px;
+  color:var(--mu);
+  font-size:11px;
+}
+#main .market-context-note > summary{
+  display:list-item;
+  width:fit-content;
+  padding:0;
+  color:#b8c6df;
+  font-weight:640;
+  cursor:pointer;
+  transition:color var(--motion-quick) ease;
+}
+#main .market-context-note > summary:hover{color:var(--tx)}
+#main .market-context-note > p{
+  max-width:90ch;
+  padding:7px 0 0;
+  margin:0;
+  color:var(--mu);
+  line-height:1.5;
+}
