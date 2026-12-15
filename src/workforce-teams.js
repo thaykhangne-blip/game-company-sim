@@ -165,6 +165,7 @@ function roleBacklog(state,role) {
     if(key==='qa'&&state.ph<2)continue;
     if(key.startsWith('i:')&&state.ph!==3)continue;
     if(key.startsWith('u:')&&state.ph!==3&&job.launchEvent!==true)continue;
+    if(job.releaseManaged!==true && !key.startsWith('bugfix:'))continue;
     if(Array.isArray(job.stages)&&job.stages.length){
       let end=0;
       for(const stage of job.stages){
@@ -188,9 +189,11 @@ function prepareWorkforceWeek(state,capacities={}) {
   let cost=0,outsourced=0;
   const capacity={};
   // Contractors supplement only a demonstrated bottleneck, never unapproved work.
-  if(w.outsourcing==='auto'&&state.ph>=1){
-    const plan=(state.releasePlans||[]).find(p=>['draft','qa','ready'].includes(p.status));
-    const weeksLeft=plan?.targetWeek?Math.max(1,plan.targetWeek-week):4;
+  // Only committed Live update work can trigger paid outsourcing.
+  // An unrelated launch/legacy job must not silently purchase contractors.
+  const plan=(state.releasePlans||[]).find(p=>['draft','qa','ready'].includes(p.status));
+  if(w.outsourcing==='auto'&&state.ph===3&&plan){
+    const weeksLeft=plan.targetWeek?Math.max(1,plan.targetWeek-week):4;
     const horizon=Math.max(1,Math.min(4,weeksLeft));
     for(const role of PRODUCTION_ROLES){
       const backlog=roleBacklog(state,role);
