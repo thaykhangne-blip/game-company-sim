@@ -1696,3 +1696,16 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 @media(max-width:600px){
   .ceo-proposal-table th,.ceo-proposal-table td{padding:10px 11px}
 }
+
+/* A proposed roster is explicit: 5★ heroes, their signature weapons, and
+   independently optional 4★ character and weapon commissions. */
+.ceo-roster-proposed-list{display:grid;gap:7px;font-size:12px;line-height:1.45}
+.ceo-roster-proposed-character{display:grid;gap:3px;padding:3px 0}
+.ceo-roster-proposed-character strong{font-weight:700;color:var(--tx)}
+.ceo-roster-proposed-character small{font-size:11px;color:var(--mu);padding-left:11px}
+.ceo-roster-proposed-item{color:var(--tx);padding:3px 0}
+.ceo-optional-roster{display:flex;flex-wrap:wrap;gap:12px 20px;
+  margin:12px 0;border:1px solid var(--pn2);border-radius:10px;padding:12px}
+.ceo-optional-roster legend{padding:0 6px;font-size:12px;font-weight:700}
+.ceo-roster-option{display:inline-flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+.ceo-roster-option input{accent-color:var(--brand);width:15px;height:15px}
