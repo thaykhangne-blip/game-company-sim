@@ -8,7 +8,8 @@ import { appointManager } from '../src/department-managers.js';
 import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
   validExecutivePlanningState } from '../src/executive-planning.js';
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
-import { createUpdatePlan,validReleasePlanningState } from '../src/release-planning.js';
+import { createUpdatePlan,saveReleasePlan,releaseReadiness,startReleaseQA,validReleasePlanningState } from '../src/release-planning.js';
+import { requiresFlagshipEvent,flagshipPackageStatus } from '../src/release-scope.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard } from '../src/live-ui.js';
 import { videoForPlan, premiereWindow, validWatchState } from '../src/watch-model.js';
@@ -643,4 +644,85 @@ test('older unpaired manager-made 5-star weapons are reused as signatures withou
   assert.deepEqual(new Set(weapons.map(item=>item.signatureCharacterId)),
     new Set(heroes.map(item=>item.id)));
   assert.equal(validSignatureWeapons(state),true);
+});
+
+test('feature-series update includes a manager-commissioned flagship as the first event',t=>{
+  const {state,plan}=project(t);
+  assert.equal(plan.versionBump,'minor');
+  assert.equal(plan.flagshipRequired,true);
+  assert.equal(requiresFlagshipEvent(plan),true);
+  assert.equal(plan.executive.directives.targets.events>=1,true,
+    'the initial feature proposal must include a mandatory headline');
+  assert.equal(saveExecutiveDirectives(state,{
+    ...plan.executive.directives,targets:{
+      ...plan.executive.directives.targets,events:0}
+  },plan.id).ok,false,'the CEO cannot remove the required event target');
+  const scope={...plan.executive.directives,
+    targets:{features:1,patches:0,characters:1,weapons:1,events:1,improvements:0}};
+  assert.equal(saveExecutiveDirectives(state,scope,plan.id).ok,true);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const flagship=flagshipPackageStatus(state,plan);
+  assert.equal(flagship.required,true);
+  assert.equal(flagship.count,1);
+  assert.equal(flagship.ready,true);
+  const events=state.updates.filter(row=>plan.contentKeys.includes('u:'+row.id)&&
+    row.type==='event');
+  assert.equal(events.length,1);
+  assert.equal(events[0].eventCategory,'flagship');
+  assert.ok(events[0].name);
+  const before=state.cash,contents=[...plan.contentKeys];
+  assert.equal(reconcileApprovedManagerScope(state).ok,true);
+  assert.equal(state.cash,before,'no duplicate event commission');
+  assert.deepEqual(plan.contentKeys,contents);
+  assert.equal(validReleasePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'feature update with flagship must reload');
+});
+
+test('major series retains one flagship with six smaller events',t=>{
+  const {state}=gameFixture(t,3);
+  migrateExecutivePlanning(state);
+  state.st={des:2,art:1,eng:2,cm:1};
+  migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);
+  migrateDepartmentAutomation(state);
+  const operations=state.staff.employees.find(e=>e.role==='cm');
+  if(operations){
+    state.organization.assignments[operations.id]='operations';
+    assert.equal(appointManager(state,'operations',operations.id).ok,true);
+  }
+  state.research.unlocked.events=true;
+  const result=createUpdatePlan(state,'Next expansion','major','major',Math.floor(state.d/7)+10);
+  assert.equal(result.ok,true,result.error);
+  const plan=result.plan;
+  assert.equal(requiresFlagshipEvent(plan),true);
+  assert.equal(plan.executive.directives.targets.events,7);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const events=state.updates.filter(row=>plan.contentKeys.includes('u:'+row.id)&&
+    row.type==='event');
+  assert.equal(events.filter(row=>row.eventCategory==='flagship').length,1);
+  assert.equal(events.filter(row=>row.eventCategory==='general').length,6);
+  assert.equal(flagshipPackageStatus(state,plan).count,1);
+  assert.equal(validReleasePlanningState(state),true);
+});
+
+test('missing flagship blocks QA for new feature updates while older feature saves remain valid',t=>{
+  const {state,plan}=project(t);
+  assert.equal(requiresFlagshipEvent(plan),true);
+  assert.equal(releaseReadiness(state,plan.id).flagship.ready,false);
+  assert.match(releaseReadiness(state,plan.id).reason,/flagship event/i);
+  assert.equal(startReleaseQA(state,plan.id).ok,false);
+  delete plan.flagshipRequired;
+  assert.equal(requiresFlagshipEvent(plan),false);
+  assert.equal(releaseReadiness(state,plan.id).flagship.ready,true);
+  assert.equal(validReleasePlanningState(state),true,'grandfathered feature draft is valid');
+});
+
+test('hotfix releases never require or commission a flagship',t=>{
+  const {state}=gameFixture(t,3);
+  const result=createUpdatePlan(state,'Quick QA repair','hotfix','minor',Math.floor(state.d/7)+8);
+  assert.equal(result.ok,true,result.error);
+  const plan=result.plan;
+  assert.equal(requiresFlagshipEvent(plan),false);
+  assert.equal(flagshipPackageStatus(state,plan).ready,true);
+  assert.equal(plan.flagshipRequired,undefined);
 });
