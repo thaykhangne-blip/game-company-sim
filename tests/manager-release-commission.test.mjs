@@ -348,7 +348,7 @@ test('marketing stays within the CEO budget and stops after the approved update 
 test('manager commissions all five genuine features using shared production defaults',t=>{
   const {state,plan}=project(t);
   state.cash=4000000;
-  const targets={features:5,patches:2,characters:0,weapons:0,events:1,improvements:0};
+  const targets={features:5,patches:2,characters:1,weapons:1,events:1,improvements:0};
   const result=saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1000000,targets},plan.id);
   assert.equal(result.ok,true,result.error);
@@ -383,7 +383,7 @@ test('missing Feature Laboratory is reported accurately and commissioning resume
   const {state,plan}=project(t);
   delete state.research.unlocked['feature-lab'];
   state.cash=4000000;
-  const targets={features:5,patches:2,characters:0,weapons:0,events:1,improvements:0};
+  const targets={features:5,patches:2,characters:1,weapons:1,events:1,improvements:0};
   assert.equal(saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1000000,targets},plan.id).ok,true);
   const approval=approveExecutivePlan(state,plan.id);
