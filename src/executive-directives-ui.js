@@ -196,7 +196,10 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<th scope="row"><span class="ceo-proposal-ring">'+
       '<span aria-hidden="true">'+esc(category.icon)+'</span>'+
       '<span>'+esc(category.label)+'</span></span></th>'+
-      '<td class="ceo-proposal-scope">'+esc(proposal)+'</td>'+
+      // Roster scope is safely composed HTML; item names are escaped inside
+      // proposedRosterNames(). Escaping it again prints literal HTML tags.
+      '<td class="ceo-proposal-scope">'+
+      (id==='roster' && included ? proposal : esc(proposal))+'</td>'+
       '<td class="ceo-proposal-lead">'+esc(included?(lead?.name||'CEO'):'—')+'</td>'+
       '<td class="ceo-proposal-status">'+esc(stage)+'</td>'+
       '</tr>';
