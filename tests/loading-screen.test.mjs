@@ -14,7 +14,7 @@ test('The loading screen is in HTML before the workspace, with a native Gacha Ty
 });
 test('Startup dismisses loading only after save recovery and first render',()=>{
   const main=get('src/main.js');
-  const load=main.lastIndexOf('await startupLoad()');
+  const load=main.lastIndexOf('await bootAccountMode()');
   const render=main.lastIndexOf('R();hud();');
   const done=main.lastIndexOf('finishLoadingScreen();');
   assert.ok(load>=0 && render>load && done>render);
