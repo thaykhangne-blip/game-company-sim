@@ -10,7 +10,7 @@ import { trainingScreen } from '../src/training-ui.js';
 import { team, developmentOverview, rosterCtl, mc } from '../src/ui.js';
 import { load } from '../src/storage.js';
 import { STAFF_ROLES, migrateStaffState, staffSummary, hireBaselineEmployee, refreshCandidates,
-  recruitEmployee, trainEmployee, upgradeFacility } from '../src/studio-staff.js';
+  recruitEmployee, trainEmployee, upgradeFacility, roleCapacity } from '../src/studio-staff.js';
 import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility, staffScreen } from '../src/staff-ui.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
