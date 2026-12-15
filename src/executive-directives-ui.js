@@ -12,6 +12,7 @@ import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-
 import { reportedBugList } from './live-bugfixes.js';
 import { managerRosterBlueprint } from './manager-roster-blueprint.js';
 import { makeNegotiation } from './cross-department-coordination.js';
+import { pairedRelease,MAX_LIMITED_PAIRS,validPairTargets } from './release-roster-policy.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
   manualPlanningReport, authorizationFor, isExecutiveAuthorized,
@@ -95,6 +96,20 @@ function managerRecommendations(report) {
 }
 // The CEO reviews the same eleven categories as the Release Planner rings.
 // Proposal quantities remain separate from post-QA scheduling and actual work.
+// Signature weapons are a 1:1 part of the limited-character commitment.
+function releaseRosterTargetField(plan,directives,key,definition) {
+  if (pairedRelease(plan) && key==='weapons')
+    return '<div class="config-field ceo-paired-signatures" data-signature-target>'+
+      '<span>5★ signature weapons</span><strong>1 per limited character</strong>'+
+      '<small class="mu">Automatically paired with the selected characters.</small></div>';
+  return field('ceo-target-'+key,
+    pairedRelease(plan)&&key==='characters'?'Limited 5★ characters':definition.label,
+    directives.targets[key],
+    pairedRelease(plan)&&key==='characters'?
+      (plan.versionBump==='major'?2:1):
+      key==='events'&&requiresFlagshipEvent(plan)?1:0,
+    pairedRelease(plan)&&key==='characters'?MAX_LIMITED_PAIRS:definition.max);
+}
 function optionalFourStarFields(plan,directives) {
   if(!plan||plan.updateKind==='hotfix')return '';
   const extras=directives.rosterExtras||{};
@@ -223,8 +238,7 @@ function managerFirstPlan(state,plan,report) {
   const targetFields=Object.entries(TARGETS).filter(([key]) =>
     plan?.updateKind!=='hotfix'||key==='patches');
   const fields=targetFields.map(([key,definition])=>
-    field('ceo-target-'+key,definition.label,directives.targets[key],
-      key==='events'&&requiresFlagshipEvent(plan)?1:0,definition.max)).join('');
+    releaseRosterTargetField(plan,directives,key,definition)).join('');
   const hidden=Object.entries(TARGETS).filter(([key]) =>
     plan?.updateKind==='hotfix'&&key!=='patches').map(([key])=>
     '<input type="hidden" id="ceo-target-'+key+'" value="0">').join('');
@@ -324,8 +338,7 @@ function directivesForm(state, plan = null) {
     const value=directives.targets[key];
     if(plan?.updateKind==='hotfix' && key!=='patches')
       return '<input type="hidden" id="ceo-target-'+key+'" value="'+value+'">';
-    return field('ceo-target-'+key,definition.label,value,
-      key==='events'&&requiresFlagshipEvent(plan)?1:0,definition.max);
+    return releaseRosterTargetField(plan,directives,key,definition);
   }).join('');
   return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
     '"><div class="workspace-header"><div><h3>' +
@@ -368,6 +381,8 @@ function approvalBlockers(state,plan,report) {
     const scope=Object.values(report.directives.targets).some(n=>n>0) ||
       (plan.contentKeys||[]).length || (plan.bugFixIds||[]).length;
     if(!scope) issues.push('Set at least one content target or planned bug fix.');
+    if(!validPairTargets(plan,report.directives.targets))
+      issues.push('Plan 1–2 limited 5★ characters, each with a matching signature 5★ weapon (2 required for major-series updates).');
     if(plan.updateKind==='hotfix' && ['features','characters','weapons','events','improvements']
       .some(key=>report.directives.targets[key]>0))
       issues.push('Hotfixes can target quality patches and bug fixes only.');
@@ -641,7 +656,8 @@ function readDirectives() {
     workforce: $('#ceo-workforce')?.value, budget: Number($('#ceo-budget')?.value),
     notes: $('#ceo-notes')?.value || '',
     targets: Object.fromEntries(Object.keys(TARGETS).map(key =>
-      [key, Number($('#ceo-target-'+key)?.value)])),
+      [key, Number(pairedRelease(currentPlan(runtime.S))&&key==='weapons' ?
+        $('#ceo-target-characters')?.value : $('#ceo-target-'+key)?.value)])),
     ...(currentPlan(runtime.S)?.updateKind!=='hotfix' && currentPlan(runtime.S) ?
       {rosterExtras:{
         characters4:!!$('#ceo-characters4')?.checked,
