@@ -1,5 +1,6 @@
 import { DEPARTMENTS, departmentForRole, managerWeeklyAllowance } from './organization-model.js';
 import { recordFinance } from './finance-model.js';
+import { teamWorkFraction } from './workforce-teams.js';
 import { CAREER_LEVELS, BENEFIT_PLANS, currentBenefitPlan, careerAllowance,
   employeeProgress, promoteEmployee, coachEmployee, retentionOffer, setBenefitPlan } from './hr-careers.js';
 
@@ -256,9 +257,17 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
       const mode = workModeFor(state, employee);
       const leading = managerWeeklyAllowance(state, employee) > 0;
       const working = !away && (busyRoles.has(employee.role) || leading);
+      const lightRotation = working && busyRoles.has(employee.role) &&
+        teamWorkFraction(state,employee,current) < 1;
       if (away) {
         p.fatigue = clamp(p.fatigue - (leave.type === 'sick' ? 12 : 25) - benefits.weeklyRest);
         p.happiness = clamp(p.happiness + (leave.type === 'unpaid' ? 0 : 4) + benefits.morale);
+        p.workStreak = 0;
+      } else if (lightRotation) {
+        // A reserve squad still supports hand-offs at reduced throughput,
+        // but receives a meaningful recovery week even during crunch.
+        p.fatigue = clamp(p.fatigue - 12 - benefits.weeklyRest);
+        p.happiness = clamp(p.happiness + 2 + benefits.morale);
         p.workStreak = 0;
       } else if (working) {
         p.fatigue = clamp(p.fatigue + mode.fatigue + (leading ? 1 : 0) - benefits.weeklyRest);
