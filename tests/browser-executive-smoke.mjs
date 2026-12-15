@@ -222,6 +222,8 @@ try {
     'active:frost.classList.contains("is-active"),' +
     'filter:getComputedStyle(frost).backdropFilter||getComputedStyle(frost).webkitBackdropFilter,' +
     'pointer:getComputedStyle(frost).pointerEvents,' +
+    'edge:getComputedStyle(frost).borderBottomWidth,' +
+    'shadow:getComputedStyle(frost).boxShadow,' +
     'left:fr.left,right:fr.right,width:fr.width,windowWidth:innerWidth,' +
     'top:fr.top,bottom:fr.bottom,primaryBottom:nav.getBoundingClientRect().bottom,' +
     'menuBottom:mr.bottom,hintTop:hint.getBoundingClientRect().top,' +
@@ -234,6 +236,8 @@ try {
   assert.equal(sticky.active,true,'global frost follows the sticky state');
   assert.match(sticky.filter,/blur\(42px\)/);
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
+  assert.equal(sticky.edge,'0px','the blur has no horizontal bottom rule');
+  assert.equal(sticky.shadow,'none','the frost has no edge shadow beneath the submenu');
   assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
     'frost fills both gutters and the entire viewport');
   assert.ok(Math.abs(sticky.top-sticky.primaryBottom)<=2,
