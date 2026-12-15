@@ -1,6 +1,6 @@
 # 🎮 Gacha Tycoon Reborn
 
-![Version](https://img.shields.io/badge/version-v0.18.0-7658ed)
+![Version](https://img.shields.io/badge/version-v0.19.0-7658ed)
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
@@ -15,16 +15,19 @@
 | | Current state |
 |---|---|
 | **Development** | Playable alpha · department automation in development |
-| **Application version** | **v0.18.0** |
+| **Application version** | **v0.19.0** |
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
 | **Saves** | IndexedDB autosave with previous-save recovery, automatic legacy migration, JSON export/import |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
-The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.13.0).
+The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.19.0).
 
 ## Features
+
+- **CEO coordination and post-release reviews (v0.19.0):** New CEO Brief coordination panel forecasts shared Design/Art/Engineering/Community throughput, fatigue, deadline pressure and payroll runway using actual commissioned jobs or clearly labeled uncommissioned target estimates. Department-manager recommendations and CEO-controlled recovery/polish versus timely-delivery trade-offs feed the existing approval path without independently spending, pausing time or bypassing QA. CEO Office now shows frozen after-action release reviews with approved objectives versus delivered items, QA, polish, delays, satisfaction impact and management participation. Older saves display only documented outcomes, never invented prior CEO approvals.
+- **Functional HR teams:** Larger specialist limits, alternating A/B duty and recovery weeks, paid internships, bounded outsourcing for eligible approved Live work and manager delegation permissions. HR staffing and studio payroll keep the existing save and Finance rules.
 
 - **CEO, projects and Departments (v0.18.0):** CEO Office now includes company health, live game performance/charts/calendar after launch, **Create new update**, and executive approvals. Launch-a-Game and each live update keep their dedicated project tabs for production; active update tabs are titled by their actual version, e.g. **Update 2.4.0**, instead of Live Operations or a custom project name. The **Departments** menu includes R&D Lab (**Overview / Research**), HR (**Overview / Recruitment / Staff & Careers / Facilities / Wellbeing / Leave / Managers / Benefits / HR Cases**), Finance (**Overview / Finance Reports / Live Report / Analytics / Transactions / Annual reports**), plus new **Market Research** (rankings, releases, banners, trends) and **Social & Community** (Timeline, Watch, App Store, Metacritic). QA, Live Operations and Marketing continue to show read-only KPI overviews. The six simulated staffing departments and existing engine remain unchanged. Company Tools are removed from CEO Office; old links and saved routes now open the appropriate departmental subtab. HR → Managers uses a compact department table and opens appointments/permissions in a modal; Staff & Careers groups employees in department tables with career and training controls. HR managers retain one permission per row and use Manual / Assisted / Supervised / Autonomous modes; per-action and weekly spending thresholds are removed while real company affordability and CEO production gates remain.
 - **Expanded technology tree:** Research includes four specializations and 21 technologies with prerequisite tiers, RP pathway budgets, branch progress, next-up recommendations and projected production/QA savings. Eight new advanced technologies reduce the cost or production workload of future content; ongoing work is never retroactively changed.
