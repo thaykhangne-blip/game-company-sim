@@ -641,7 +641,9 @@ test('older unpaired manager-made 5-star weapons are reused as signatures withou
   assert.equal(fixed.ok,true,fixed.error);
   assert.equal(state.cash,before,'linking old work must be free');
   assert.deepEqual(plan.contentKeys,ids,'linking cannot duplicate work');
-  assert.deepEqual(new Set(weapons.map(item=>item.signatureCharacterId)),
+  const refreshed=state.items.filter(item=>
+    item.commissionPlanId===plan.id&&item.t==='5w');
+  assert.deepEqual(new Set(refreshed.map(item=>item.signatureCharacterId)),
     new Set(heroes.map(item=>item.id)));
   assert.equal(validSignatureWeapons(state),true);
 });
