@@ -178,7 +178,7 @@ try {
   assert.ok(masthead.minDate>=145,'the date is wide enough for week and day values');
   assert.equal(masthead.speed,true);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#nav .bt")).borderRadius'),
-    '10px', 'primary tabs use the unified compact control shape');
+    '11px', 'primary tabs use the unified Apple dark control shape');
   // Saved accessibility settings disable motion everywhere, not just in CEO Brief.
   await evaluate('window.runtime.S.settings.reducedMotion=true;window.R()');
   const reduced=await evaluate('({flag:document.documentElement.dataset.reducedMotion,' +
@@ -244,8 +244,8 @@ try {
     'bg:getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),' +
     'panel:getComputedStyle(document.querySelector(".settings-appearance")).backgroundColor,' +
     'selected:document.querySelector("[data-appearance-choice=dark]").getAttribute("aria-pressed")}))()');
-  assert.deepEqual(darkAgain,{mode:'dark',bg:'#0c1220',panel:'rgb(23, 33, 54)',selected:'true'},
-    'switching back restores the original dark palette, not a light recoloring');
+  assert.deepEqual(darkAgain,{mode:'dark',bg:'#0b0b0d',panel:'rgb(28, 28, 30)',selected:'true'},
+    'switching back restores the Apple-inspired dark palette, not a light recoloring');
   await evaluate('window.selectTab("dev")');
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
     true, 'new games open Launch-a-Game in the Development department');
@@ -344,8 +344,8 @@ try {
     'frost begins directly below the primary menu without a seam');
   assert.ok(Math.abs(sticky.bottom-sticky.menuBottom-68)<=2,
     'frost extends 68px below the submenu so the 56px feather is fully outside it');
-  assert.equal(sticky.menuBackground,'rgb(27, 39, 64)',
-    'the sticky menu remains opaque while its background feathers into content');
+  assert.equal(sticky.menuBackground,'rgb(28, 28, 30)',
+    'the Apple dark sticky menu remains opaque while its background feathers into content');
   assert.ok(sticky.top<=sticky.hintTop+1 && sticky.bottom>=sticky.hintBottom-1,
     'frost extends behind the whole notification banner');
   assert.ok(sticky.layers[0]<sticky.layers[1] && sticky.layers[1]<sticky.layers[2] &&
