@@ -114,33 +114,73 @@ function leaveScreen() {
           ')"' + (week >= l.startWeek ? ' disabled' : '') + '>Cancel upcoming leave</button></div>';
       }).join('') + '</div>' : '<p class="mu">No upcoming leave.</p>') + '</section>' + coverageForecastScreen(state);
 }
+const HR_CASE_TITLES = Object.freeze({
+  burnout:'Burnout',morale:'Low morale',retention:'Retention risk',
+  resignation:'Resignation',career:'Career development'
+});
+const HR_CASE_RESOLUTIONS = Object.freeze({
+  recovery:'Recovery leave',rebalance:'Workload reduced',
+  bonus:'Bonus paid',coaching:'Mentorship',promotion:'Promotion',
+  retention:'Retention offer','accept-departure':'Departure accepted',
+  'employee-left':'Employee left'
+});
+const hrCaseYear=week=>Math.floor((week-1)/48)+1;
 function hrCasesScreen() {
-  const state = runtime.S, blocked = available(state);
-  if (blocked) return blocked;
-  const cases = (state.employeeWellbeing?.cases || []).filter(item => item.status === 'open');
-  const descriptions = {
-    burnout: 'Fatigue is threatening this employee’s ability to keep working.',
-    morale: 'Low happiness is affecting motivation and performance.',
-    retention: 'Happiness and loyalty indicate a growing risk of resignation.',
-    resignation: 'This employee is on notice. A meaningful offer may reverse the decision.',
-    career: 'An experienced employee needs a clearer career path.'
-  };
-  return '<section class="c workspace-panel"><div class="workspace-header"><h3>HR cases</h3>' +
-    '<span class="research-status">' + cases.length + ' open</span></div>' + message(state) +
-    (cases.length ? '<div class="workspace-grid">' + cases.map(item => {
-      const employee = state.staff?.employees?.find(e => e.id === item.employeeId);
-      if (!employee) return '';
-      const profile = currentProfile(state, employee);
-      return '<article class="config-frame"><h4>' + esc(employee.name) + '</h4>' +
-        '<p>' + esc(descriptions[item.type] || 'Employee wellbeing concern') +
-        ' · Reported week ' + item.week + '</p>' +
-        '<p class="mu">Happiness ' + percent(profile.happiness) +
-        ' · Fatigue ' + percent(profile.fatigue) +
-        ' · Loyalty ' + percent(profile.loyalty) +
-        (profile.noticeUntilWeek != null ? ' · Leaving week ' + profile.noticeUntilWeek : '') +
-        '</p>' + hrCaseOptions(state, item, employee) + '</article>';
-    }).join('') + '</div>' :
-      '<p class="mu">No employee cases need attention.</p>') + '</section>';
+  const state=runtime.S,blocked=available(state);
+  if(blocked)return blocked;
+  const cases=[...(state.employeeWellbeing?.cases||[])]
+    .sort((a,b)=>b.week-a.week||b.id-a.id);
+  const open=cases.filter(row=>row.status==='open').length;
+  const resolved=cases.length-open;
+  const currentYear=hrCaseYear(weekOf(state));
+  const years=new Map();
+  for(const item of cases){
+    const year=hrCaseYear(item.week);
+    if(!years.has(year))years.set(year,[]);
+    years.get(year).push(item);
+  }
+  const yearTables=[...years.entries()].sort(([a],[b])=>b-a).map(([year,items])=>{
+    const openCount=items.filter(item=>item.status==='open').length;
+    const resolvedCount=items.length-openCount;
+    const rows=items.map(item=>{
+      const employee=state.staff?.employees?.find(row=>row.id===item.employeeId);
+      const done=item.status==='resolved';
+      const action=HR_CASE_RESOLUTIONS[item.action]||item.action||'—';
+      const source=item.resolvedBy==='manager'?' · HR manager':
+        item.resolvedBy==='ceo'?' · CEO':'';
+      const resolvedNote=done?esc(action)+
+        '<small>Week '+item.resolvedWeek+esc(source)+'</small>':'—';
+      return '<tr data-hr-case-id="'+item.id+'" data-hr-case-status="'+
+        esc(item.status)+'">'+
+        '<th scope="row" title="'+esc(HR_CASE_TITLES[item.type]||item.type)+'">'+
+          esc(HR_CASE_TITLES[item.type]||item.type)+'</th>'+
+        '<td>'+esc(employee?.name||nameOf(state,item.employeeId))+'</td>'+
+        '<td>Week '+item.week+'</td>'+
+        '<td><span class="hr-case-status '+(done?'is-resolved':'is-open')+
+          '">'+(done?'Resolved':'Open')+'</span></td>'+
+        '<td class="hr-case-outcome">'+resolvedNote+'</td>'+
+        '<td>'+(done?'—':employee?
+          '<details class="hr-case-actions"><summary class="bt">Resolve</summary>'+
+          hrCaseOptions(state,item,employee)+'</details>':
+          '<span class="mu">Unavailable</span>')+'</td></tr>';
+    }).join('');
+    return '<details class="hr-case-year" data-hr-case-year="'+year+'"'+
+      (year===currentYear||openCount>0?' open':'')+'>'+
+      '<summary><strong>Year '+year+'</strong><span class="mu">'+
+      openCount+' open · '+resolvedCount+' resolved</span></summary>'+
+      '<div class="staff-table-scroll hr-case-table-scroll" role="region" '+
+      'aria-label="HR cases for year '+year+'" tabindex="0">'+
+      '<table class="staff-table hr-case-table"><thead><tr>'+
+      '<th scope="col">Case</th><th scope="col">Employee</th>'+
+      '<th scope="col">Reported</th><th scope="col">Status</th>'+
+      '<th scope="col">Resolution</th><th scope="col">Action</th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+  }).join('');
+  return '<section class="c workspace-panel" data-hr-cases>'+
+    '<div class="workspace-header"><h3>HR cases</h3>'+
+    '<span class="research-status">'+open+' open · '+resolved+' resolved</span></div>'+
+    message(state)+
+    (yearTables||'<p class="mu">No HR cases recorded.</p>')+'</section>';
 }
 function setHRWorkMode(department, mode) {
   migrateStaffState(runtime.S);
@@ -175,6 +215,10 @@ function giveHRBonus(id) {
 }
 function resolveHRCase(id, action) {
   const result = resolveEmployeeCase(runtime.S, Number(id), action);
+  if (result.ok){
+    const item=runtime.S.employeeWellbeing?.cases?.find(c=>c.id===Number(id));
+    if(item)item.resolvedBy='ceo';
+  }
   if (result.ok) recordManagementDecision(runtime.S, { kind: 'hr-case',
     summary: 'Resolved ' + result.type + ' case for ' + result.employee.name,
     details: { employeeId: result.employee.id, action } });
