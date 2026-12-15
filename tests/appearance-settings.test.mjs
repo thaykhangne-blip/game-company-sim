@@ -51,5 +51,5 @@ test('setting a light appearance is saved and supports a dark roundtrip without 
   assert.equal(runtime.S.settings.appearance,'dark');
   assert.deepEqual({day:runtime.S.d,cash:runtime.S.cash,phase:runtime.S.ph,
     studio:JSON.stringify(runtime.S.g)},before);
-  assert.match(fields.get('#main').innerHTML,/Appearance|Settings/);
+  assert.match(settingsScreen(),/data-appearance-choice="dark" aria-pressed="true"/);
 });
