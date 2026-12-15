@@ -844,3 +844,87 @@ html[data-reduced-motion="true"] *::after{
     grid-column:auto;
   }
 }
+
+
+/* CEO Office: each view occupies its own subtab, without stacking unrelated
+   reports on the company overview. The shared navigation style is reused. */
+#main .ceo-office-content{min-width:0}
+#main .ceo-office-subnav .pending-design-mark{margin-left:4px}
+#main .ceo-office-content> :last-child{margin-bottom:0}
+
+/* Post-release review: one continuous themed card surface. Generic staff-table
+   styles used to create a hard black rectangle in the middle of a dark review.
+   Scope these overrides to CEO reviews; HR tables retain their own styling. */
+#main .ceo-office-content .ceo-release-reviews .ceo-release-review{
+  margin-top:12px;padding:0;overflow:hidden;
+  border:1px solid var(--ui-edge-strong);
+  border-radius:14px;background:var(--ui-surface-raised);
+  color:var(--tx);box-shadow:none;
+}
+#main .ceo-office-content .ceo-release-reviews .ceo-release-review>summary{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+  padding:14px 16px;min-height:49px;cursor:pointer;
+  color:var(--tx);background:transparent;border:0;border-radius:0;
+  font-size:13px;font-weight:640;list-style:none;
+}
+#main .ceo-office-content .ceo-release-review>summary::-webkit-details-marker{display:none}
+#main .ceo-office-content .ceo-release-review>summary::before{
+  content:'›';display:inline-grid;place-items:center;flex:0 0 14px;
+  font-size:20px;line-height:1;color:var(--mu);
+  transition:transform var(--motion-standard) var(--motion-ease);
+}
+#main .ceo-office-content .ceo-release-review[open]>summary::before{transform:rotate(90deg)}
+#main .ceo-office-content .ceo-release-review[open]>summary{
+  border-bottom:1px solid var(--ui-edge);color:var(--tx);
+}
+#main .ceo-office-content .ceo-release-reviews .ceo-release-review-body{
+  display:grid;gap:12px;min-width:0;
+  padding:14px 16px 16px;background:transparent;color:var(--tx);
+}
+#main .ceo-office-content .ceo-release-review-body .ceo-brief-summary-grid{
+  gap:10px;margin:0;
+}
+#main .ceo-office-content .ceo-release-review-body .ceo-brief-fact{
+  color:var(--tx);background:var(--pn2);border:1px solid var(--ui-edge);
+  box-shadow:none;
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table-scroll{
+  width:100%;max-height:none;margin:0;
+  background:var(--ui-surface-raised);
+  border:1px solid var(--ui-edge);border-radius:11px;
+  overflow-x:auto;overflow-y:visible;
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table{
+  background:transparent;color:var(--tx);
+  width:100%;min-width:580px;
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table thead th{
+  background:var(--pn2);color:var(--mu);
+  border-bottom:1px solid var(--ui-edge);font-weight:730;
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table tbody tr,
+#main .ceo-office-content .ceo-release-review-body .staff-table tbody :is(th,td){
+  background:transparent;color:var(--tx);
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table tbody tr:not(:last-child)>:is(th,td){
+  border-bottom:1px solid var(--ui-edge);
+}
+#main .ceo-office-content .ceo-release-review-body .staff-table tbody tr:hover{
+  background:var(--ui-quiet);
+}
+#main .ceo-office-content .ceo-release-review-body .ceo-release-meta{
+  color:var(--mu);padding:3px 0;
+}
+#main .ceo-office-content .ceo-release-review-body .ceo-release-meta b,
+#main .ceo-office-content .ceo-release-review-body .ceo-review-lesson b{color:var(--tx)}
+@media(max-width:640px){
+  #main .ceo-office-content .ceo-release-reviews .ceo-release-review-body{
+    padding:12px;
+  }
+  #main .ceo-office-content .ceo-release-reviews .ceo-release-review>summary{
+    padding:13px 12px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #main .ceo-office-content .ceo-release-review>summary::before{transition:none}
+}

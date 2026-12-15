@@ -4,6 +4,8 @@ import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
 import { currentProfile } from './employee-wellbeing.js';
 import { executiveAutomationInbox } from './department-automation-ui.js';
+import { pendingManagerRequests } from './department-automation.js';
+import { CEO_TABS } from './navigation.js';
 import { liveOverview } from './live-ui.js';
 import { executiveReleaseReviewScreen } from './executive-release-review-ui.js';
 
@@ -35,10 +37,14 @@ function ceoOfficeScreen() {
       state.executivePlanning.launch.status === 'approved' ? 'Launch plan approved' :
         state.executivePlanning.launch.status === 'legacy' ? 'Original production workflow' :
         'Launch plan awaiting approval' : '';
-  return '<header class="workspace-header"><div><h2>CEO Office</h2>' +
+
+  const tabs = CEO_TABS.filter(([id]) => live || !['performance','reviews'].includes(id));
+  const selected = tabs.some(([id]) => id === state.ui?.ceoTab) ? state.ui.ceoTab : 'overview';
+  const approvals = pendingManagerRequests(state).length;
+  const header = '<header class="workspace-header"><div><h2>CEO Office</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>' +
-    '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
+    '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>';
+  const overview = '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
     '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
       $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
       employees.length + '</b></div><div><span class="mu">Happiness</span><b>' +
@@ -63,15 +69,30 @@ function ceoOfficeScreen() {
     (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Release Planner</button>' : !live ?
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'brief\')">' +
-      'CEO Brief</button>' : '') + '</div></section>' +
+      'CEO Brief</button>' : '') + '</div></section>';
+  const nav = '<nav class="subnav ceo-office-subnav" aria-label="CEO Office sections">' +
+    tabs.map(([id,label]) => '<button type="button" class="bt subnav-button ' +
+      (id===selected?'on':'') + '" onclick="selectCEOTab(\'' + id + '\')"' +
+      (id===selected?' aria-current="page"':'') +
+      (id==='decisions' && approvals ? ' aria-label="Decisions: ' +
+        approvals + ' manager approval' + (approvals===1?'':'s') + ' pending"' : '') + '>' +
+      esc(label) + (id==='decisions' && approvals ?
+        '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
+      '</button>').join('') + '</nav>';
+  const content = selected==='overview' ? overview :
+    selected==='performance' ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
+      liveOverview(state) + '</div>' :
+    selected==='reviews' ? executiveReleaseReviewScreen(state) ||
+      '<section class="c workspace-panel ceo-release-reviews"><h3>Post-release reviews</h3>' +
+      '<p class="mu">Published updates will appear here after release.</p></section>' :
     executiveAutomationInbox(state) +
-    (live ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
-      liveOverview(state) + '</div>' + executiveReleaseReviewScreen(state) : '') +
     '<section class="c workspace-panel ceo-management-history"><h3>Recent CEO decisions</h3>' +
     (history.length ? '<ul>' + history.map(entry =>
       '<li>Week ' + (Math.floor(entry.day / 7) + 1) + ' · ' +
       esc(entry.summary) + '</li>').join('') + '</ul>' :
       '<p class="mu">No decisions yet.</p>') +
     '</section>';
+  return header + nav + '<div class="ceo-office-content" id="ceo-' + selected +
+    '" data-ceo-office-section="' + selected + '">' + content + '</div>';
 }
 export { ceoOfficeScreen };

@@ -9,7 +9,7 @@ import { liveAttentionTabs } from '../src/live-project-readiness.js';
 import { R } from '../src/ui.js';
 import { executiveWorkspace, executiveReportView } from '../src/executive-directives-ui.js';
 import { createUpdatePlan, previewReleaseVersion } from '../src/release-planning.js';
-import { selectLiveTab, selectTab, normalizeNavigation } from '../src/navigation.js';
+import { selectLiveTab, selectTab, selectCEOTab, normalizeNavigation } from '../src/navigation.js';
 import { projectTab } from '../src/department-navigation.js';
 import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
 import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
@@ -218,26 +218,40 @@ test('prelaunch CEO Brief signals pending authorization without marking a finish
   assert.match(executiveWorkspace(state),/data-approval-state="approved"/);
 });
 
-test('live performance and events calendar live under CEO Office, not the Update tab', t => {
+test('CEO Office separates live performance, reviews and decisions into subtabs', t => {
   const {state}=gameFixture(t,3);
   state.hist=[{mau:1200,rev:10000,sat:73},{mau:1300,rev:11000,sat:75}];
   const before=JSON.stringify(state);
-  const html=ceoOfficeScreen();
+  const overview=ceoOfficeScreen();
   assert.equal(JSON.stringify(state),before,'company dashboard must not change the simulation');
+  assert.match(overview,/data-ceo-office-section="overview"/);
+  assert.match(overview,/Company at a glance/);
+  assert.match(overview,/ceo-project-launcher/);
+  assert.match(overview,/Post-release reviews/);
+  assert.doesNotMatch(overview,/data-ceo-live-overview|Recent CEO decisions|data-executive-release-reviews/,
+    'other panels should only be mounted in their respective subtabs');
+  assert.equal(selectCEOTab('performance'),true);
+  const html=ceoOfficeScreen();
+  assert.match(html,/data-ceo-office-section="performance"/);
   assert.match(html,/data-ceo-live-overview/);
   assert.match(html,/Live performance/);
   assert.match(html,/data-live-trend="mau"/);
   assert.match(html,/data-live-trend="rev"/);
   assert.match(html,/data-live-trend="sat"/);
   assert.match(html,/aria-label="Combined live events and banners calendar"/);
-  assert.match(html,/ceo-project-launcher/);
-  assert.match(html,/Recent CEO decisions/);
+  assert.doesNotMatch(html,/ceo-project-launcher|Recent CEO decisions/);
   assert.doesNotMatch(liveScreen(),/data-live-trend="mau"|Combined live events and banners calendar/);
-  const noOverview=ceoOfficeScreen();
-  assert.equal((noOverview.match(/data-ceo-live-overview/g)||[]).length,1,
+  assert.equal((html.match(/data-ceo-live-overview/g)||[]).length,1,
     'the old dashboard is mounted only once');
+  assert.equal(selectCEOTab('reviews'),true);
+  assert.match(ceoOfficeScreen(),/data-ceo-office-section="reviews"/);
+  assert.match(ceoOfficeScreen(),/Published updates will appear here after release/);
+  assert.equal(selectCEOTab('decisions'),true);
+  assert.match(ceoOfficeScreen(),/Recent CEO decisions/);
+  assert.doesNotMatch(ceoOfficeScreen(),/data-ceo-live-overview|ceo-project-launcher/);
   selectLiveTab('overview');
   assert.equal(state.ui.tab,'ceo','legacy Overview button opens CEO Office');
+  assert.equal(state.ui.ceoTab,'performance','legacy Overview route opens the live performance subtab');
 });
 
 test('older saved Live Overview route migrates into CEO Office and keeps update preferences', t => {
@@ -247,6 +261,7 @@ test('older saved Live Overview route migrates into CEO Office and keeps update 
   assert.equal(load(snapshot),true);
   assert.equal(runtime.S.ui.tab,'ceo');
   assert.equal(runtime.S.ui.liveTab,'brief');
+  assert.equal(runtime.S.ui.ceoTab,'performance');
   assert.equal(runtime.S.ui.financeTab,'analytics');
   assert.equal(normalizeNavigation(runtime.S).tab,'ceo');
   selectLiveTab('releases');

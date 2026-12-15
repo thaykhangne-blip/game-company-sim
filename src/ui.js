@@ -968,7 +968,7 @@ function restoreWorkspaceScroll(root, snapshot) {
 }
 function workspaceScrollKey(tab, ui = {}) {
   if (tab==='department') return 'department:'+(ui.departmentId||'development')+':'+(ui.departmentTab||'metrics');
-  const field = { dev:'devTab', live:'liveTab', finance:'financeTab',
+  const field = { ceo:'ceoTab', dev:'devTab', live:'liveTab', finance:'financeTab',
     market:'marketTab', social:'socialTab', training:'trainingTab' }[tab];
   // Unlike motionViewKey, filters such as daily/monthly finance charts do not
   // count as navigation; changing them should never jump the page.

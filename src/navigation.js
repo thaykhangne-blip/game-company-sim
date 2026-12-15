@@ -3,6 +3,8 @@ import { DEPARTMENTS } from './organization-model.js';
 import { reconcileApprovedManagerScope } from './manager-release-commission.js';
 
 const TOP_TABS = ['ceo', 'department', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
+const CEO_TABS = [['overview','Overview'],['performance','Live performance'],
+  ['reviews','Post-release reviews'],['decisions','Decisions']];
 const DEVELOPMENT_TABS = [
   ['overview', 'Overview'], ['brief', 'CEO Brief'], ['gameplay', 'Gameplay'], ['story', 'Story'],
   ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
@@ -104,7 +106,7 @@ function route(key, state = runtime.S) {
 // Restore a saved destination when state is loaded, while accepting old callers
 // that still assign runtime.tab before asking the workspace to render.
 function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
-  if (!state) return { tab: 'dev', devTab: 'overview', departmentId: 'development',
+  if (!state) return { tab: 'dev', ceoTab:'overview', devTab: 'overview', departmentId: 'development',
     socialTab: 'media', trainingTab: 'recruitment',
     liveTab: 'brief', financeTab: 'overview', marketTab: 'ranking' };
   if (!state.ui || typeof state.ui !== 'object' || Array.isArray(state.ui)) state.ui = {};
@@ -113,6 +115,9 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (state.ui.trainingTab === 'career') state.ui.trainingTab = 'staff';
   if (state.ui.departmentId === 'hr' && state.ui.departmentTab === 'career')
     state.ui.departmentTab = 'staff';
+  if (!CEO_TABS.some(([id]) => id === state.ui.ceoTab) ||
+      (state.ph !== 3 && ['performance','reviews'].includes(state.ui.ceoTab)))
+    state.ui.ceoTab = 'overview';
   const previous = observedNavigation.get(targetRuntime);
   const runtimeChanged = previous?.state === state && targetRuntime.tab !== previous.tab;
   const selected = runtimeChanged ? targetRuntime.tab : state.ui.tab ?? targetRuntime.tab;
@@ -136,8 +141,10 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   const savedLiveTab = legacyLiveTab(state.ui.liveTab);
   // The former Live Operations Overview now belongs to CEO Office.
   // Old saves keep their other settings, but move the current destination.
-  if (state.ph === 3 && state.ui.tab === 'live' && savedLiveTab === 'overview')
+  if (state.ph === 3 && state.ui.tab === 'live' && savedLiveTab === 'overview') {
     state.ui.tab = 'ceo';
+    state.ui.ceoTab = 'performance';
+  }
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'brief');
   if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
   if (state.ui.financeRevenueView != null && !['day', 'month', 'year'].includes(state.ui.financeRevenueView)) delete state.ui.financeRevenueView;
@@ -185,6 +192,15 @@ function selectTab(key) {
   }
   if (runtime.S) observedNavigation.set(runtime, { state: runtime.S, tab: runtime.tab });
   renderNavigation();
+}
+
+function selectCEOTab(key) {
+  if (!CEO_TABS.some(([id]) => id === key) ||
+      (runtime.S?.ph !== 3 && ['performance','reviews'].includes(key))) return false;
+  const ui = normalizeNavigation();
+  ui.ceoTab = key;
+  selectTab('ceo');
+  return true;
 }
 
 function selectDevelopmentTab(key) {
@@ -236,7 +252,7 @@ function selectSocialTab(key) {
 function selectLiveTab(key) {
   const ui = normalizeNavigation();
   const next = legacyLiveTab(key);
-  if (next === 'overview') return selectTab('ceo');
+  if (next === 'overview') return selectCEOTab('performance');
   ui.liveTab = LIVE_TAB_IDS.includes(next) ? next : 'brief';
   selectTab('live');
 }
@@ -262,8 +278,8 @@ function selectTrainingTab(key) {
 }
 
 export {
-  TOP_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
-  setNavigationRenderer, selectTab, selectDevelopmentTab, selectDepartment,
+  TOP_TABS, CEO_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
+  setNavigationRenderer, selectTab, selectCEOTab, selectDevelopmentTab, selectDepartment,
   selectDepartmentTab, DEPARTMENT_WORKSPACES, DEPARTMENT_SUBTABS,
   selectSocialTab, selectTrainingTab,
   selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,

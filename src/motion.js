@@ -3,7 +3,7 @@ const CHART_SELECTOR = '[data-motion-chart]';
 const CHART_AXES = new Set(['width', 'height']);
 
 function motionViewKey(tab, ui = {}) {
-  const field = { dev: 'devTab', live: 'liveTab', finance: 'financeTab',
+  const field = { ceo:'ceoTab', dev: 'devTab', live: 'liveTab', finance: 'financeTab',
     market: 'marketTab', social: 'socialTab', training: 'trainingTab' }[tab];
   return String(tab || 'dev') + ':' + (field ? String(ui?.[field] || '') : '') +
     (tab === 'finance' && ui?.financeTab === 'live' ? ':' + (ui?.financeRevenueView || 'day') : '');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { DEPARTMENTS } from '../src/organization-model.js';
-import { selectTab, selectDepartment, selectDepartmentTab, selectDevelopmentTab, selectLiveTab,
+import { selectTab, selectCEOTab, selectDepartment, selectDepartmentTab, selectDevelopmentTab, selectLiveTab,
   selectTrainingTab, selectFinanceTab, selectMarketTab, selectSocialTab, normalizeNavigation } from '../src/navigation.js';
 import { currentDestination, projectTab, departmentNavigationBar } from '../src/department-navigation.js';
 import { departmentMetrics, departmentDashboard } from '../src/department-dashboard.js';
@@ -18,14 +18,18 @@ const weekOf = state => Math.floor(state.d / 7) + 1;
 test('CEO Office contains company snapshot, project and decisions but no Company Tools', t => {
   const { state, fields } = gameFixture(t, 0);
   for (const phase of [0,3]) {
-    state.ph=phase; selectTab('ceo');
+    state.ph=phase; selectTab('ceo'); selectCEOTab('overview');
     const html=fields.get('#main').innerHTML;
     const overview=html.indexOf('ceo-company-overview');
     const project=html.indexOf('data-ceo-project-launcher');
     assert.ok(overview>=0 && project>overview);
     assert.doesNotMatch(html,/ceo-company-tools|>Company tools</);
     assert.match(html,/ACTIVE PROJECT/);
-    assert.match(html,/Recent CEO decisions/);
+    assert.match(html,/aria-label="CEO Office sections"/);
+    assert.doesNotMatch(html,/Recent CEO decisions/);
+    assert.equal(selectCEOTab('decisions'),true);
+    assert.match(fields.get('#main').innerHTML,/Recent CEO decisions/);
+    assert.doesNotMatch(fields.get('#main').innerHTML,/ceo-project-launcher/);
   }
 });
 
