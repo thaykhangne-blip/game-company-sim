@@ -232,7 +232,7 @@ try {
     'getComputedStyle(hint).zIndex,getComputedStyle(nav).zIndex].map(Number)};})()');
   assert.equal(sticky.stuck,true,'submenu should stick while workspace content scrolls');
   assert.equal(sticky.active,true,'global frost follows the sticky state');
-  assert.match(sticky.filter,/blur\\(42px\\)/);
+  assert.match(sticky.filter,/blur\(42px\)/);
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
   assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
     'frost fills both gutters and the entire viewport');
