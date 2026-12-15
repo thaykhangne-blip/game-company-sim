@@ -30,6 +30,18 @@ const modeLabels = Object.freeze({
   autonomous:'Autonomous — Manager acts'
 });
 const actionName = key => actionLabels[key]?.[0] || key;
+const internshipRoles = {des:'Design',art:'Art',eng:'Engineering',cm:'Community',
+  tester:'QA',ops:'Live Operations',marketing:'Marketing'};
+function actionDetail(row) {
+  if (row.action==='internship')
+    return (internshipRoles[row.payload?.role]||'Specialist')+' · 12-week internship';
+  if (row.action==='team-rotation')
+    return row.payload?.rotation==='automatic'?'Alternate A/B teams':'All hands';
+  if (row.action==='outsourcing')
+    return row.payload?.outsourcing==='auto'?'Enable weekly overflow contracts':
+      'Disable overflow contracts';
+  return '';
+}
 
 function reviewRows(state,limit=14) {
   const rows=(state.departmentAutomation?.requests||[]).filter(row =>
@@ -41,6 +53,7 @@ function reviewRows(state,limit=14) {
     rows.map(row => '<tr data-manager-request="' + row.id + '"><td>' + esc(row.department) +
       '</td><td><b>' + esc(actionName(row.action)) + '</b><small>Week ' +
       (Math.floor(row.day/7)+1) + ' · ' + esc(row.status) +
+      (actionDetail(row) ? ' · ' + esc(actionDetail(row)) : '') +
       '</small></td><td>' + money(row.cost) + '</td><td><div class="workspace-actions">' +
       '<button type="button" class="bt on" onclick="reviewDepartmentAction(' +
       row.id + ',\'approve\')">Approve</button>' +
