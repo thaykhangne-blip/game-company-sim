@@ -288,8 +288,11 @@ body{
 #hint:not(:empty){position:relative;z-index:7}
 #main > nav.subnav{isolation:isolate}
 #main > nav.subnav.is-stuck{
-  background:rgba(27,39,63,.15);
+  /* The menu surface must fade too; an opaque bottom border would recreate
+     the horizontal horizon even when the backdrop itself is feathered. */
+  background:linear-gradient(180deg,rgba(27,39,63,.19),rgba(27,39,63,.11) 62%,transparent);
   border-color:rgba(190,207,238,.22);
+  border-bottom-color:transparent;
   box-shadow:none;
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
