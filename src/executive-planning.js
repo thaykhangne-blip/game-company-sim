@@ -10,6 +10,7 @@ import { gameConceptStatus } from './game-concept.js';
 import { managerPlanningAdvice, managerProposalDraft, managerPlanningDraft, validManagerProposal } from './manager-proposals.js';
 import { commissionApprovedScope } from './manager-release-commission.js';
 import { requiresFlagshipEvent } from './release-scope.js';
+import { pairedRelease, validPairTargets, pairTargetError } from './release-roster-policy.js';
 
 const STRATEGIES = Object.freeze({
   balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
@@ -254,9 +255,13 @@ function decideManagerProposal(state,planId,department,key,decision) {
     return {ok:false,error:'This proposal has already been reviewed; it cannot be applied again.'};
   const before=approval.directives.targets[key];
   const chosen = decision==='accepted' ? entry.recommended : entry.baseline;
+  // Signature weapons are derived from the limited-character count. A manager
+  // recommendation for a new update may change the pair count, not one side.
+  if (pairedRelease(plan) && key==='weapons')
+    return {ok:false,error:'Signature weapon quantity follows the limited-character target.'};
   if (before!==chosen) {
     const directives={...approval.directives,targets:{...approval.directives.targets,
-      [key]:chosen}};
+      [key]:chosen, ...(pairedRelease(plan)&&key==='characters'?{weapons:chosen}:{})}};
     const changed=saveExecutiveDirectives(state,directives,planId);
     if (!changed.ok) return changed;
   }
@@ -284,6 +289,8 @@ function saveExecutiveDirectives(state, data, planId = null) {
   if (plan && plan.status !== 'draft')
     return { ok: false, error: 'Production directives are locked after release QA begins.' };
   if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
+  if (!validPairTargets(plan,data.targets))
+    return {ok:false,error:pairTargetError};
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
     return {ok:false,error:'Every feature or major update needs one flagship event. Include at least one event.'};
   if (plan?.flagshipRequired===true &&
@@ -369,6 +376,8 @@ function approveExecutivePlan(state, planId = null) {
     if (!positive(plan.targetWeek) || plan.targetWeek < weekOf(state) ||
         !validDirectives(auth.directives))
       return { ok: false, error: 'Set a valid release date and CEO directives before approval.' };
+    if (!validPairTargets(plan,auth.directives.targets))
+      return {ok:false,error:pairTargetError};
     if (!Object.values(auth.directives.targets).some(n => n > 0) &&
         !(plan.bugFixIds || []).length && !(plan.contentKeys || []).length)
       return { ok: false, error: 'Choose at least one intended content priority.' };
