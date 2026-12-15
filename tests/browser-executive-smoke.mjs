@@ -178,7 +178,7 @@ try {
   assert.ok(masthead.minDate>=145,'the date is wide enough for week and day values');
   assert.equal(masthead.speed,true);
   assert.equal(await evaluate('getComputedStyle(document.querySelector("#nav .bt")).borderRadius'),
-    '11px', 'workspace tabs use the same control shape');
+    '10px', 'primary tabs use the unified compact control shape');
   // Saved accessibility settings disable motion everywhere, not just in CEO Brief.
   await evaluate('window.runtime.S.settings.reducedMotion=true;window.R()');
   const reduced=await evaluate('({flag:document.documentElement.dataset.reducedMotion,' +
