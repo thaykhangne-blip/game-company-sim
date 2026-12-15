@@ -326,6 +326,19 @@ function reviewManagerRequest(state,id,decision) {
   const a=state?.departmentAutomation, req=a?.requests.find(r=>r.id===id);
   if (!req || !['pending','suggested'].includes(req.status))
     return fail('This request has already been handled or is unavailable.');
+  // A pending contractor, internship or rotation request must not survive a
+  // revoked HR permission, a move to manual mode, or a manager's departure.
+  if(decision==='approve' && req.department==='hr' &&
+      ['team-rotation','internship','outsourcing'].includes(req.action)){
+    const policy=policyFor(state,'hr'),coverage=managementCoverage(state,'hr');
+    if(policy?.mode==='manual' || !policy?.permissions.includes(req.action) ||
+       !coverage.available || coverage.head.employee.id!==req.managerId){
+      req.status='expired';req.finishedDay=state.d||0;
+      req.reason='HR delegation is no longer authorized.';
+      writeAudit(state,'hr',req.action,'expired',0,req.key,req.id);
+      return fail(req.reason);
+    }
+  }
   if (decision==='reject'){
     req.status='rejected';req.finishedDay=state.d||0;
     writeAudit(state,req.department,req.action,'rejected',0,req.key,req.id);
