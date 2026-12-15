@@ -1,6 +1,7 @@
 // Content commitments for a new x.0 major series. A 1.x feature-series
 // update remains distinct from a 2.0/3.0 expansion.
 import { getEventPreset } from './live-content-catalog.js';
+import { MAX_LIMITED_PAIRS,pairedRelease } from './release-roster-policy.js';
 
 const REQUIREMENTS = Object.freeze([
   {key:'features',label:'New features',minimum:5,tab:'features'},
@@ -40,9 +41,11 @@ const CHECKPOINT_LIMITS=Object.freeze({
 const checkpointRequired=plan=>isMajorSeries(plan)&&
   plan?.planningRequired===true&&plan?.majorCheckpointPlan?.confirmed===true;
 const checkpointReady=plan=>!checkpointRequired(plan)||plan.majorCheckpointPlan?.confirmed===true;
-function checkpointTargetValid(key,value) {
+function checkpointTargetValid(key,value,plan=null) {
   const rule=REQUIREMENTS.find(item=>item.key===key);
-  return !!rule&&Number.isSafeInteger(value)&&value>=rule.minimum&&value<=CHECKPOINT_LIMITS[key];
+  const capped=pairedRelease(plan)&&['limitedCharacters','limitedWeapons'].includes(key);
+  const maximum=capped?MAX_LIMITED_PAIRS:CHECKPOINT_LIMITS[key];
+  return !!rule&&Number.isSafeInteger(value)&&value>=rule.minimum&&value<=maximum;
 }
 function checkpointPlanValid(plan,day=Infinity) {
   if (plan?.planningRequired===undefined&&plan?.majorCheckpointPlan===undefined)return true;
@@ -50,8 +53,8 @@ function checkpointPlanValid(plan,day=Infinity) {
       !record(plan.majorCheckpointPlan))return false;
   const saved=plan.majorCheckpointPlan;
   if (typeof saved.confirmed!=='boolean'||!record(saved.targets)||
-      Object.keys(saved.targets).some(key=>!checkpointTargetValid(key,saved.targets[key])))return false;
-  if (saved.confirmed&&REQUIREMENTS.some(rule=>!checkpointTargetValid(rule.key,saved.targets[rule.key])))
+      Object.keys(saved.targets).some(key=>!checkpointTargetValid(key,saved.targets[key],plan)))return false;
+  if (saved.confirmed&&REQUIREMENTS.some(rule=>!checkpointTargetValid(rule.key,saved.targets[rule.key],plan)))
     return false;
   if (saved.confirmedDay!==undefined&&(!Number.isSafeInteger(saved.confirmedDay)||
       saved.confirmedDay<plan.createdDay||saved.confirmedDay>day||!saved.confirmed))
@@ -61,8 +64,10 @@ function checkpointPlanValid(plan,day=Infinity) {
 function checkpointPlanningStatus(plan) {
   const required=checkpointRequired(plan),ready=checkpointReady(plan);
   const saved=plan?.majorCheckpointPlan?.targets||{};
-  const requirements=REQUIREMENTS.map(rule=>({...rule,maximum:CHECKPOINT_LIMITS[rule.key],
-    target:checkpointTargetValid(rule.key,saved[rule.key])?saved[rule.key]:null}));
+  const requirements=REQUIREMENTS.map(rule=>({...rule,
+    maximum:pairedRelease(plan)&&['limitedCharacters','limitedWeapons'].includes(rule.key)?
+      MAX_LIMITED_PAIRS:CHECKPOINT_LIMITS[rule.key],
+    target:checkpointTargetValid(rule.key,saved[rule.key],plan)?saved[rule.key]:null}));
   return {required,ready,confirmed:required&&ready,requirements,
     progress:requirements.filter(rule=>rule.target!==null).length,
     total:requirements.length};
@@ -102,7 +107,7 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
   const targets=plan?.majorCheckpointPlan?.confirmed===true?
     plan.majorCheckpointPlan.targets:null;
   const requirements=REQUIREMENTS.map(rule=>{
-    const minimum=checkpointTargetValid(rule.key,targets?.[rule.key])?targets[rule.key]:rule.minimum;
+    const minimum=checkpointTargetValid(rule.key,targets?.[rule.key],plan)?targets[rule.key]:rule.minimum;
     return {...rule,minimum,count:counts[rule.key],
       remaining:Math.max(0,minimum-counts[rule.key]),ready:counts[rule.key]>=minimum};
   });
