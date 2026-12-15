@@ -904,7 +904,7 @@ function splash(){
     '<p>Starting capital <b>'+$f(C.cash)+'</b></p>'+
     '<button class="big" onclick="setup()">CREATE YOUR STUDIO</button>'+
     '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
-    '<small>'+(runtime.accountMode==='cloud'?'Cloud saves enabled':'Guest progress stays on this browser')+'</small></div>'+
+    '<small>'+(runtime.accountMode==='cloud'?'Progress saved across devices':'Progress saved locally in this browser')+'</small></div>'+
     '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>';
 }
 function saveRecoveryNotice() {

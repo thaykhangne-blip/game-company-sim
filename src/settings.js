@@ -56,8 +56,8 @@ function settingsScreen() {
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
     '<div><h3>Account</h3><p class="mu">'+(cloud
-      ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+'. Progress is stored in MongoDB.'
-      :'Playing as guest · Progress is saved locally in this browser.')+'</p></div>'+
+      ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+'. Progress saved across devices.'
+      :'Playing as guest · Progress saved locally in this browser.')+'</p></div>'+
     (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut()">Log out</button>'
       :'<button type="button" class="bt" onclick="openAccountPanel()">Log in or create account</button>')+
     '</div></section>' +
@@ -97,9 +97,6 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<p class="mu">' + (runtime.storageMode==='cloud' ?
-      'Account mode: MongoDB cloud saves. Export a manual backup for extra protection.' :
-      'Guest mode: saves are stored in this browser using IndexedDB. Export a backup.') + '</p>' +
     '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
@@ -204,9 +201,9 @@ function manualSave() {
   }
   return settleSave(savePersisted({ force: true }), persisted => {
     settingsMessage(persisted ? (runtime.storageMode==='cloud' ?
-        'Game saved to MongoDB.' : 'Game saved in this browser.') :
+        'Progress saved across devices.' : 'Progress saved locally in this browser.') :
       (runtime.storageMode==='cloud' ?
-        'Cloud save did not finish. Check your account connection and retry.' :
+        'Could not save progress to your account. Check your connection and retry.' :
         'Browser storage is unavailable. Export a backup to keep your progress.'), !persisted);
     return persisted;
   });

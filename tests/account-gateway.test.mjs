@@ -5,7 +5,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { settingsScreen } from '../src/settings.js';
 import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
-import { bootAccountMode, renderAccountPanel, accountView, accountContinueGuest,
+import { bootAccountMode, renderAccountPanel, openAccountPanel, accountView, accountContinueGuest,
   accountLogOut } from '../src/account-ui.js';
 
 const TOKEN='Z'.repeat(43);
@@ -54,13 +54,18 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/name="email"/);
   assert.match(root.innerHTML,/name="password"/);
   assert.match(root.innerHTML,/value="register"/);
+  assert.match(root.innerHTML,/Save your progress across devices/);
+  assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.equal(accountView('login'),true);
   assert.match(root.innerHTML,/value="login"/);
+  assert.match(root.innerHTML,/Log in to access your progress across devices/);
+  assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.doesNotMatch(root.innerHTML,/name="name"/);
   assert.equal(accountView('guest-warning'),true);
   assert.match(root.innerHTML,/role="alert"/);
-  assert.match(root.innerHTML,/browser.s IndexedDB/);
-  assert.match(root.innerHTML,/clea[r] site data/);
+  assert.match(root.innerHTML,/Your progress is saved locally in this browser/);
+  assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
+  assert.match(root.innerHTML,/Continue as guest/);
   assert.equal(await accountContinueGuest(),true);
   assert.equal(runtime.accountMode,'guest');
   assert.equal(runtime.entryPending,false);
@@ -98,7 +103,22 @@ test('Settings exposes a direct Log out control only for cloud accounts',t=>{
   const html=settingsScreen();
   assert.match(html,/onclick="accountLogOut\(\)"/);
   assert.match(html,/player@example\.com/);
-  assert.match(html,/Progress is stored in MongoDB/);
+  assert.match(html,/Progress saved across devices/);
+  assert.doesNotMatch(html,/MongoDB|IndexedDB/);
+});
+
+test('Account dialog uses saved-progress language without technical storage names',t=>{
+  gameFixture(t,3);
+  const {root}=browser(t);
+  activateCloudSession(TOKEN,USER,1);
+  assert.equal(openAccountPanel(),true);
+  assert.match(root.innerHTML,/Progress saved across devices/);
+  assert.match(root.innerHTML,/Log out/);
+  assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB|cloud saves are separate/i);
+  runtime.cloudSync={status:'syncing',error:''};
+  renderAccountPanel();
+  assert.match(root.innerHTML,/Saving progress/);
+  assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
 });
 
 test('logging out returns to account choices, without overwriting guest progress',async t=>{

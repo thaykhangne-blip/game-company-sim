@@ -156,7 +156,7 @@ try {
     'Log in opens the sign-in form');
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /browser.s IndexedDB/);
+    /progress is saved locally in this browser/i);
   const guestTransition=await evaluate(`(async()=>{
     const going=window.accountContinueGuest();
     const overlay=document.querySelector('#game-loading');

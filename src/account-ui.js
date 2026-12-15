@@ -62,7 +62,7 @@ export async function bootAccountMode() {
       const remote=await remoteSaveFor(token);
       init();
       if(remote.snapshot && !load(remote.snapshot))
-        throw new Error('Cloud save failed validation. Existing cloud data was not overwritten.');
+        throw new Error('Your account progress could not be opened. Your saved data was not changed.');
       activateCloudSession(token,session.user,remote.revision);
       rememberGuest(false);
       entryGate(false);
@@ -91,7 +91,7 @@ export async function bootAccountMode() {
   return 'entry';
 }
 export function accountDisplayName() {
-  if(isCloudActive())return cloudIdentity()?.name||'Cloud account';
+  if(isCloudActive())return cloudIdentity()?.name||'Your account';
   return 'Guest';
 }
 export function updateAccountIndicator() {
@@ -100,9 +100,9 @@ export function updateAccountIndicator() {
   if(!button)return;
   const sync=cloudSyncState();
   const offline=sync.active && (sync.status==='error'||sync.status==='conflict');
-  button.textContent=isCloudActive() ? (offline?'⚠ Cloud sync':'☁ '+accountDisplayName()) : 'Guest · Log in';
+  button.textContent=isCloudActive() ? (offline?'⚠ Save issue':'☁ '+accountDisplayName()) : 'Guest · Log in';
   button.setAttribute('aria-label',isCloudActive() ?
-    'Account and cloud save' : 'Guest session, sign in');
+    'Account and saved progress' : 'Guest session, sign in');
 }
 export function openAccountPanel() {
   if(busy)return false;
@@ -147,50 +147,46 @@ export function renderAccountPanel() {
   if(!visible){el.innerHTML='';updateAccountIndicator();return;}
   let body='';
   if(view==='blocked') {
-    body='<p class="account-kicker">CONNECTION</p><h2>Cloud account unavailable</h2><p>We could not restore your account securely. '+
-      'The cloud save has not been replaced.</p><p class="account-error" role="alert">'+escape(warning)+'</p>'+
-      '<div class="account-buttons">'+cardButton('Retry cloud connection','accountRetryStartup()',true)+
-      cardButton('Use guest save instead','accountContinueGuest()')+'</div>';
+    body='<p class="account-kicker">ACCOUNT</p><h2>Could not open your account</h2>'+
+      '<p>Your saved progress has not been changed.</p>'+
+      '<p class="account-error" role="alert">'+escape(warning)+'</p>'+
+      '<div class="account-buttons">'+cardButton('Try again','accountRetryStartup()',true)+
+      cardButton('Play as guest','accountContinueGuest()')+'</div>';
   } else if(view==='login'||view==='register') {
-    body='<p class="account-kicker">CLOUD ACCOUNT</p><h2>'+(view==='register'?'Create your account':'Welcome back')+'</h2>'+
+    body='<p class="account-kicker">ACCOUNT</p><h2>'+(view==='register'?'Create your account':'Welcome back')+'</h2>'+
       '<p class="mu">'+(view==='register'
-        ?'Create an account to keep your company on MongoDB and continue on another device.'
-        :'Sign in to continue managing your studio.')+'</p>'+
+        ?'Save your progress across devices.'
+        :'Log in to access your progress across devices.')+'</p>'+
       form(view,view==='register'?'Create account':'Log in',view==='register')+
       cardButton('Back to options','accountView(\'welcome\')');
   } else if(view==='guest-warning') {
     body='<p class="account-kicker">GUEST ACCESS</p><h2>Play as guest</h2>'+
-      '<div class="account-local-notice" role="alert"><strong>Progress stays on this device</strong>'+
-      '<p>Guest data is saved in your browser\'s IndexedDB. It will not sync to other devices and may be lost if you clear site data, use private browsing, or reset your browser.</p></div>'+
-      '<p class="mu">You can export a backup or create an account later.</p>'+
+      '<div class="account-local-notice" role="alert"><strong>Your progress is saved locally in this browser.</strong></div>'+
       '<div class="account-buttons">'+
       cardButton('Continue as guest','accountContinueGuest()',true)+
       cardButton('Back to options','accountView(\'welcome\')')+'</div>';
   } else if(view==='choose-save' && choice) {
     const hasCloud=!!choice.remote.snapshot,hasGuest=!!choice.guestSnapshot;
-    body='<h2>Choose your save</h2><p class="mu">Signed in as '+escape(choice.user.name)+
-      '. Cloud and guest progress are kept separate.</p>'+
+    body='<h2>Choose your progress</h2><p class="mu">Signed in as '+escape(choice.user.name)+'.</p>'+
       '<div class="account-buttons">'+
-      cardButton(hasCloud?'Open cloud company':'Start a new cloud company','accountOpenCloud()',true)+
-      (hasGuest ? cardButton(hasCloud?'Replace cloud with guest save':'Copy guest company to cloud','accountUploadGuest()'):'')+
-      cardButton('Cancel','accountCancelLogin()')+'</div>'+
-      (hasCloud && hasGuest?'<p class="mu">Replacing a cloud save requires confirmation. MongoDB retains the previous cloud snapshot.</p>':'');
+      cardButton(hasCloud?'Continue with account progress':'Start a new company','accountOpenCloud()',true)+
+      (hasGuest ? cardButton(hasCloud?'Use browser progress instead':'Use progress from this browser','accountUploadGuest()'):'')+
+      cardButton('Cancel','accountCancelLogin()')+'</div>';
   } else if(view==='confirm-overwrite') {
-    body='<h2>Replace your cloud save?</h2><p>This will replace your account\'s latest save with the guest company currently on this browser. The previous cloud save is retained for recovery.</p>'+
+    body='<h2>Replace account progress?</h2><p>Your progress from this browser will replace your account\'s saved progress. The previous version will remain available for recovery.</p>'+
       '<div class="account-buttons">'+cardButton('Confirm replacement','accountUploadGuest(true)',true)+
       cardButton('Back','accountView(\'choose-save\')')+'</div>';
   } else if(isCloudActive()) {
     const sync=cloudSyncState();
     body='<h2>'+escape(accountDisplayName())+'</h2><p class="mu">'+
       escape(cloudIdentity()?.email||'')+'</p><p class="account-sync">'+
-      (sync.status==='saved'?'✓ Cloud save connected':sync.status==='syncing'?'Syncing to MongoDB…':
-        sync.status==='conflict'?'⚠ Cloud save changed on another device':
-        '⚠ Cloud sync is unavailable')+'</p>'+
-      '<p class="mu">Cloud saves are separate from guest IndexedDB data.</p>'+
+      (sync.status==='saved'?'✓ Progress saved across devices':sync.status==='syncing'?'Saving progress…':
+        sync.status==='conflict'?'⚠ Newer progress found on another device':
+        '⚠ Could not save progress')+'</p>'+
       '<div class="account-buttons">'+
-      (sync.status==='error'?cardButton('Retry cloud sync','accountRetrySync()',true):'')+
-      (sync.status==='conflict'?cardButton('Reload cloud save','accountReloadCloud()',true):'')+
-      cardButton('Log out and return to guest','accountLogOut()')+
+      (sync.status==='error'?cardButton('Retry saving','accountRetrySync()',true):'')+
+      (sync.status==='conflict'?cardButton('Reload account progress','accountReloadCloud()',true):'')+
+      cardButton('Log out','accountLogOut()')+
       cardButton('Close','closeAccountPanel()')+'</div>';
   } else {
     body='<p class="account-kicker">YOUR STUDIO STARTS HERE</p>'+
@@ -263,13 +259,13 @@ export function accountCancelLogin() {
   renderAccountPanel();return true;
 }
 async function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
-  showLoadingScreen('Opening your cloud company…');
+  showLoadingScreen('Opening your saved company…');
   await allowLoadingPaint();
   try {
     // Validate before switching storage modes so a malformed remote snapshot
     // cannot replace the guest's active in-memory company.
     if(snapshot && !load(snapshot)) {
-      message='The cloud save could not be validated. Neither save was overwritten.';
+      message='Your saved progress could not be opened. Neither version was replaced.';
       renderAccountPanel();return false;
     }
     if(!snapshot)init();
@@ -351,20 +347,20 @@ export async function accountRetrySync() {
   busy=true;renderAccountPanel();
   const ok=await retryCloudSave(JSON.stringify(runtime.S));
   busy=false;
-  if(!ok)message='Cloud sync failed. Keep this tab open or export a backup.';
+  if(!ok)message='Could not save progress. Retry or export a backup before closing this tab.';
   renderAccountPanel();return !!ok;
 }
 export async function accountReloadCloud() {
   if(!isCloudActive()||busy)return false;
   if(typeof window!=='undefined' && !window.confirm(
-    'Discard unsynced changes on this device and load the latest cloud save?'))return false;
+    'Discard unsaved changes on this device and load your account progress?'))return false;
   busy=true;renderAccountPanel();
   try {
     const token=cloudSessionToken();
     const remote=await remoteSaveFor(token);
     const session={token,user:cloudIdentity(),remote};
     busy=false;
-    if(!remote.snapshot)throw Error('There is no cloud save to reload.');
+    if(!remote.snapshot)throw Error('No saved account progress was found.');
     return enterCloudSession(session,remote.snapshot);
   } catch(error) {busy=false;message=error.message;renderAccountPanel();return false;}
 }
@@ -374,7 +370,7 @@ export async function accountLogOut() {
   busy=true;renderAccountPanel();
   const synced=await flushCloudSave();
   if(!synced || cloudSyncState().status!=='saved'){
-    busy=false;message='Cloud progress has not synced. Retry sync or export a backup before logging out.';
+    busy=false;message='Your latest progress has not been saved to your account. Retry or export a backup before logging out.';
     renderAccountPanel();return false;
   }
   try {await apiRequest('/api/logout','POST',{},cloudSessionToken());}

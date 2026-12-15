@@ -37,14 +37,14 @@ export async function apiRequest(path, method='GET', data=null, token=credential
     });
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new CloudError(
-      result.error || (response.status===503?'Cloud service unavailable.':'Cloud request failed.'),
+      result.error || (response.status===503?'Saving is temporarily unavailable.':'Could not complete your request.'),
       response.status);
     return result;
   } catch(error) {
     if(error instanceof CloudError) throw error;
     throw new CloudError(error?.name==='AbortError' ?
-      'Cloud service timed out. Check your connection.' :
-      'Could not reach the cloud API. Check your connection and Vercel setup.');
+      'The request took too long. Check your connection and try again.' :
+      'Could not connect to your account. Check your connection and try again.');
   } finally {clearTimeout(timeout);}
 }
 export function cloudSessionToken() {return rememberedToken();}
@@ -85,7 +85,7 @@ export function clearCloudSession() {
 function stopForUnsavedCloud(error) {
   conflict ||= error?.status===409;
   stateStatus(conflict?'conflict':'error',
-    error?.message || 'Cloud save was not completed. Retry before closing the game.');
+    error?.message || 'Your progress was not saved. Retry before closing the game.');
   // Save failures never fall back to IndexedDB, and the game cannot
   // quietly advance through weeks of progress without a safe snapshot.
   runtime.speed=0;

@@ -128,7 +128,7 @@ try {
     'Log in opens the sign-in form');
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /browser.s IndexedDB/);
+    /progress is saved locally in this browser/i);
   await evaluate('window.accountContinueGuest()');
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed local guest access');
