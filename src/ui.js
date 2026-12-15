@@ -976,15 +976,19 @@ let lastScrollView = null;
 let stickyBackdropRoot = null;
 function updateStickyBackdrop() {
   const root=$('#main');
-  const menu=root?.querySelector(':scope > nav.subnav');
-  if (!menu) return;
+  if (!root || typeof root.querySelector!=='function' ||
+      typeof root.getBoundingClientRect!=='function') return;
+  const menu=root.querySelector(':scope > nav.subnav');
+  if (!menu || typeof menu.getBoundingClientRect!=='function' ||
+      typeof menu.classList?.toggle!=='function') return;
   const stuck=root.scrollTop>0 &&
     menu.getBoundingClientRect().top<=root.getBoundingClientRect().top+1;
   menu.classList.toggle('is-stuck',stuck);
 }
 function bindStickyBackdrop() {
   const root=$('#main');
-  if (!root) return;
+  // Unit-test DOM stubs do not have scroll listeners. This is cosmetic only.
+  if (!root || typeof root.addEventListener!=='function') return;
   if (stickyBackdropRoot!==root) {
     root.addEventListener('scroll',updateStickyBackdrop,{passive:true});
     stickyBackdropRoot=root;
