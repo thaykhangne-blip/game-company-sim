@@ -12,6 +12,7 @@ const actionLabels = Object.freeze({
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
   'commission-content': ['Commission approved update scope', 'After CEO Brief approval, create and package production work for this department within the approved budget.'],
   'burnout-case': ['Handle burnout', 'Schedule recovery for an employee with an open burnout case.'],
+  'resolve-cases': ['Resolve HR cases', 'Handle eligible burnout, morale, retention and career concerns. Autonomous mode acts automatically; sensitive departures still need CEO review.'],
   leave: ['Approve leave', 'Schedule an eligible employee leave request.'],
   coaching: ['Coach employees', 'Provide mentoring when its cooldown allows.'],
   training: ['Train employees', 'Start an eligible specialist training course.'],
