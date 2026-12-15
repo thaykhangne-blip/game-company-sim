@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { migrateStaffState, staffPayroll } from '../src/studio-staff.js';
+import { migrateWorkforce, validWorkforce, setTeamRotation, setOutsourcing } from '../src/workforce-teams.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing, validEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
@@ -211,8 +212,11 @@ test('Manage and Appoint open a manager dialog without inserting an editor below
   assert.match(md.innerHTML,/data-manager-editor="hr"/);
   assert.match(md.innerHTML,/data-policy-department="hr"/);
   assert.match(md.innerHTML,/Save permissions/);
-  assert.equal((md.innerHTML.match(/class="manager-permission-row"/g)||[]).length,7);
+  assert.equal((md.innerHTML.match(/class="manager-permission-row"/g)||[]).length,10);
   assert.match(md.innerHTML,/Resolve HR cases/);
+  assert.match(md.innerHTML,/Rotate functional teams/);
+  assert.match(md.innerHTML,/Recruit interns/);
+  assert.match(md.innerHTML,/Manage outsourcing/);
   assert.doesNotMatch(md.innerHTML,/Weekly spending ceiling|Single action ceiling|auto-week-|auto-action-/);
   assert.equal(selectManagerDepartment('finance'),true);
   assert.match(md.innerHTML,/data-manager-editor="finance"/);
@@ -414,4 +418,105 @@ test('existing HR cases no longer deadlock the speed control after autonomous pe
   assert.equal(runtime.speed,1);
   setSpeed(0);
   assert.equal(validEmployeeWellbeing(state),true);
+});
+
+
+test('autonomous HR manager rotates tired squads only with explicit team permission',t=>{
+  const {state}=studio(t);
+  migrateWorkforce(state);
+  assert.equal(setTeamRotation(state,'all-hands').ok,true);
+  const worker=state.staff.employees.find(e=>e.role==='des');
+  state.employeeWellbeing.employees[worker.id].fatigue=78;
+  const cash=state.cash;
+  assert.equal(state.workforce.rotation,'all-hands');
+  assert.equal(submitManagerAction(state,'hr','team-rotation',{rotation:'automatic'}).ok,false);
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['team-rotation']
+  });
+  assert.equal(policy.ok,true,policy.error);
+  assert.equal(policy.workforceActions,1);
+  assert.equal(state.workforce.rotation,'automatic');
+  assert.equal(state.cash,cash);
+  assert.equal(state.departmentAutomation.requests.at(-1).status,'approved');
+  assert.equal(validWorkforce(state),true);
+  assert.equal(validDepartmentAutomationState(state),true);
+  assert.equal(load(JSON.stringify(state)),true,'team permissions and decisions remain save-compatible');
+  assert.equal(runtime.S.workforce.rotation,'automatic');
+  assert.deepEqual(runtime.S.departmentAutomation.policies.hr.permissions,['team-rotation']);
+});
+
+test('supervised HR team actions require CEO approval and never prepay contractor work',t=>{
+  const {state}=studio(t);
+  migrateWorkforce(state);
+  assert.equal(setOutsourcing(state,'off').ok,true);
+  const week=Math.floor(state.d/7)+1;
+  // A real heavy, release-managed workload attached to an approved CEO brief.
+  state.releasePlans=[{id:701,status:'draft',targetWeek:week+3,
+    executive:{status:'approved'}}];
+  state.jobs['u:701']={need:1500,prog:0,roles:['des'],releaseManaged:true};
+  const cash=state.cash;
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'supervised',permissions:['internship','outsourcing']
+  });
+  assert.equal(policy.ok,true,policy.error);
+  assert.equal(policy.workforceActions,2);
+  const requests=pendingManagerRequests(state).filter(r=>
+    ['internship','outsourcing'].includes(r.action));
+  assert.equal(requests.length,2);
+  assert.ok(requests.every(r=>r.status==='pending'));
+  assert.equal(state.workforce.interns.length,0);
+  assert.equal(state.workforce.outsourcing,'off');
+  assert.equal(state.cash,cash);
+  assert.equal(pendingDecision(state).kind,'manager-approval');
+  assert.equal(advanceDepartmentAutomationWeek(state).count,0,
+    'submitted proposals cannot be duplicated by the weekly manager tick');
+  for(const req of requests){
+    const result=reviewManagerRequest(state,req.id,'approve');
+    assert.equal(result.ok,true,result.error);
+  }
+  assert.equal(state.workforce.interns.length,1);
+  assert.equal(state.workforce.interns[0].role,'des');
+  assert.equal(state.workforce.outsourcing,'auto');
+  assert.equal(state.cash,cash-600,'only the intern recruitment fee is charged at approval');
+  assert.equal(pendingManagerRequests(state).length,0);
+  assert.equal(validWorkforce(state),true);
+  assert.equal(validDepartmentAutomationState(state),true);
+});
+
+test('HR internship and outsourcing proposals require an approved production brief',t=>{
+  const {state}=studio(t);
+  migrateWorkforce(state);
+  assert.equal(setOutsourcing(state,'off').ok,true);
+  const week=Math.floor(state.d/7)+1;
+  state.releasePlans=[{id:702,status:'draft',targetWeek:week+3,
+    executive:{status:'pending'}}];
+  state.jobs['u:702']={need:1500,prog:0,roles:['des'],releaseManaged:true};
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'autonomous',permissions:['internship','outsourcing']
+  });
+  assert.equal(policy.ok,true,policy.error);
+  assert.equal(policy.workforceActions,0);
+  assert.equal(state.workforce.interns.length,0);
+  assert.equal(state.workforce.outsourcing,'off');
+  assert.equal(state.departmentAutomation.requests.length,0);
+  assert.equal(validDepartmentAutomationState(state),true);
+});
+
+test('revoking HR delegation expires prior supervised workforce requests',t=>{
+  const {state}=studio(t);
+  migrateWorkforce(state);
+  assert.equal(setTeamRotation(state,'all-hands').ok,true);
+  const policy=setDepartmentAutomationPolicy(state,'hr',{
+    mode:'supervised',permissions:['team-rotation']
+  });
+  assert.equal(policy.ok,true,policy.error);
+  const asked=submitManagerAction(state,'hr','team-rotation',{rotation:'automatic'});
+  assert.equal(asked.ok,true,asked.error);
+  assert.equal(asked.request.status,'pending');
+  assert.equal(setDepartmentAutomationPolicy(state,'hr',{mode:'manual',permissions:[]}).ok,true);
+  assert.equal(reviewManagerRequest(state,asked.request.id,'approve').ok,false);
+  assert.equal(asked.request.status,'expired');
+  assert.equal(state.workforce.rotation,'all-hands');
+  assert.equal(pendingManagerRequests(state).length,0);
+  assert.equal(validDepartmentAutomationState(state),true);
 });
