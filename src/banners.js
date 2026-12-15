@@ -144,9 +144,10 @@ function intervalEnd(state, banner) {
   return typeOf(kindOf(state, banner))?.persistent ? Infinity : banner.s + banner.w;
 }
 
-// A version can run two concurrent Limited character banners AND two Weapon
-// banners, with distinct headliners in separate slots. Different versions
-// cannot overlap the same banner type.
+// Two concurrent Limited character and two concurrent Weapon banners can use
+// separate calendar lanes, including an outgoing version's active banner.
+// A version still links no more than two of each kind. Cross-version banners
+// must feature different headliners, never a third simultaneous banner.
 function limitedBannerOwner(banner) {
   return banner?.releasePlanId || banner?.planningPlanId || null;
 }
@@ -175,9 +176,10 @@ function bannerScheduleConflicts(state, candidate, existingId, proposed = banner
     candidate.s < intervalEnd(state, banner) && banner.s < end);
   if (!overlaps.length) return false;
   if (!['limited', 'weapon'].includes(kind) || ![2,3].includes(state?.ph)) return true;
-  if (overlaps.some(banner => limitedBannerOwner(banner) !== limitedBannerOwner(candidate) ||
-      poolIds(banner)[0] === poolIds(candidate)[0] ||
-      (candidate.slot===0||candidate.slot===1) && candidate.slot===banner.slot)) return true;
+  if (overlaps.some(banner => poolIds(banner)[0] === poolIds(candidate)[0] ||
+      // Old scheduled banners predate slot storage and use the first lane.
+      (candidate.slot===0||candidate.slot===1) &&
+      candidate.slot===(banner.slot===0||banner.slot===1 ? banner.slot : 0))) return true;
   // Check actual concurrent weeks, not simply the count of partially
   // overlapping intervals; sequential overlaps may still be valid.
   for (let week = candidate.s; week < end; week++) {
@@ -277,10 +279,21 @@ function saveBanner(state, input, editId, excludeDraftId = null) {
     return saveError('Each update supports at most two ' +
       (kind === 'weapon' ? 'Weapon' : 'Limited character') + ' banners. The second is optional.');
   }
+  // The current-update calendar may have hidden an outgoing version's banner.
+  // Automatically use the second lane if the chosen row is occupied instead
+  // of rejecting the first Weapon banner of this new version.
+  if (twoLaneKind) {
+    const preferred=candidate.slot===1?1:0;
+    if (!bannerScheduleConflicts(state,{...candidate,slot:preferred},existing?.id))
+      candidate.slot=preferred;
+    else if (!bannerScheduleConflicts(state,{...candidate,slot:1-preferred},existing?.id))
+      candidate.slot=1-preferred;
+  }
   if (bannerScheduleConflicts(state, candidate, existing?.id)) {
-    return saveError(twoLaneKind && state.ph === 3 ?
-      'A release supports up to two concurrent ' + (kind === 'weapon' ? 'Weapon' : 'Limited character') +
-      ' banners, each featuring a different item. Other updates cannot overlap.' :
+    return saveError(twoLaneKind ?
+      'No free ' + (kind==='weapon'?'Weapon':'Limited character') +
+      ' banner row for these weeks. Another banner may be running from an earlier update; ' +
+      'only two can overlap, with different featured items. Try another week.' :
       'This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
   }
   const cost = existing ? 0 : C.bannerCost;
