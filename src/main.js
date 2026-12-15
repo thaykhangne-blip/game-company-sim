@@ -1,5 +1,6 @@
 import { runtime, init } from './state.js';
 import { showLoadingScreen, finishLoadingScreen } from './loading-screen.js';
+import { isCloudActive, flushCloudSave } from './cloud-save.js';
 import { startStatisticAnimations } from './statistics-motion.js';
 import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
@@ -202,9 +203,16 @@ const resumingAccount = hasStoredAccountChoice();
 if(resumingAccount)showLoadingScreen('Restoring your studio…');
 await bootAccountMode();
 normalizeNavigation();
-window.addEventListener('pagehide',save);
+// Drain the 30-second autosave queue when the tab becomes hidden or closes.
+ // Browsers may cancel in-flight requests during unload; the last confirmed
+ // account save remains protected if an immediate flush cannot finish.
+function saveBeforeLeaving() {
+  save();
+  if(isCloudActive())void flushCloudSave();
+}
+window.addEventListener('pagehide',saveBeforeLeaving);
 document.addEventListener?.('visibilitychange', () => {
-  if (document.hidden) save();
+  if (document.hidden) saveBeforeLeaving();
 });
 R();hud();renderAccountPanel();
 startStatisticAnimations();

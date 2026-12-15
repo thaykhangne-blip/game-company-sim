@@ -94,15 +94,42 @@ export function accountDisplayName() {
   if(isCloudActive())return cloudIdentity()?.name||'Your account';
   return 'Guest';
 }
+// Use vector icons instead of swapping an emoji for text. The sync arrows
+// preserve their rotation phase across periodic HUD redraws.
+const accountCloudIcon='<svg class="account-button-icon" viewBox="0 0 24 24" fill="none" '+
+  'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<path d="M20 16.6A4.6 4.6 0 0 0 18 7.9 6.6 6.6 0 0 0 5.4 10a4.2 4.2 0 0 0 1 8.2H18a4.6 4.6 0 0 0 2-1.6Z"/></svg>';
+const accountSyncIcon='<svg class="account-button-icon account-button-sync-icon" viewBox="0 0 24 24" '+
+  'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" '+
+  'aria-hidden="true">'+
+  '<path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/>'+
+  '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/></svg>';
 export function updateAccountIndicator() {
   if(typeof document==='undefined')return;
   const button=document.getElementById?.('account-indicator');
   if(!button)return;
+  if(!isCloudActive()) {
+    button.textContent='Guest · Log in';
+    button.setAttribute('aria-label','Guest session, sign in');
+    button.removeAttribute?.('aria-busy');
+    return;
+  }
   const sync=cloudSyncState();
-  const offline=sync.active && (sync.status==='error'||sync.status==='conflict');
-  button.textContent=isCloudActive() ? (offline?'⚠ Save issue':'☁ '+accountDisplayName()) : 'Guest · Log in';
-  button.setAttribute('aria-label',isCloudActive() ?
-    'Account and saved progress' : 'Guest session, sign in');
+  const saving=sync.status==='syncing';
+  const offline=sync.status==='error'||sync.status==='conflict';
+  const icon=saving?accountSyncIcon:offline?
+    '<span class="account-button-alert" aria-hidden="true">⚠</span>':accountCloudIcon;
+  const name=offline?'Save issue':accountDisplayName();
+  button.innerHTML=icon+'<span class="account-button-name">'+escape(name)+'</span>';
+  button.classList?.toggle?.('is-syncing',saving);
+  // HUD markup is refreshed on simulation ticks. A negative offset keeps the
+  // spinner rotating smoothly when its SVG is recreated.
+  if(saving)button.style?.setProperty?.('--account-spin-offset','-'+(Date.now()%1200)+'ms');
+  else button.style?.removeProperty?.('--account-spin-offset');
+  button.setAttribute('aria-busy',saving?'true':'false');
+  button.setAttribute('aria-label',saving?'Saving progress for '+accountDisplayName():
+    sync.status==='queued'?'Changes waiting to save for '+accountDisplayName():
+    offline?'Save issue. Open account for details.':'Account and saved progress');
 }
 export function openAccountPanel() {
   if(busy)return false;
@@ -181,6 +208,7 @@ export function renderAccountPanel() {
     body='<h2>'+escape(accountDisplayName())+'</h2><p class="mu">'+
       escape(cloudIdentity()?.email||'')+'</p><p class="account-sync">'+
       (sync.status==='saved'?'✓ Progress saved across devices':sync.status==='syncing'?'Saving progress…':
+        sync.status==='queued'?'Changes waiting to save…':
         sync.status==='conflict'?'⚠ Newer progress found on another device':
         '⚠ Could not save progress')+'</p>'+
       '<div class="account-buttons">'+

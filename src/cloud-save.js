@@ -8,12 +8,15 @@ import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.
 export const CLOUD_API = 'https://gachasim.vercel.app';
 const SESSION_KEY = 'gcs-cloud-session-v1';
 const TIMEOUT_MS = 12000;
+// Coalesce frequent simulation renders into one account upload per interval.
+// Manual saves/imports and tab-hide flushes bypass this timer.
+export const CLOUD_AUTOSAVE_INTERVAL_MS = 30_000;
 let credentials = null;
 let active = false;
 let currentRevision = 0;
 let pending = null, debounce = null, pendingWaiters = [];
 let chain = Promise.resolve(true), lastUploaded = null, generation = 0;
-let conflict = false, failedWrite = false;
+let conflict = false, failedWrite = false, uploading = false;
 function rememberedToken() {
   try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
 }
@@ -57,7 +60,8 @@ export function cloudSessionToken() {return rememberedToken();}
 export function isCloudActive() {return active;}
 export function getCloudRevision() {return currentRevision;}
 export function cloudSyncState() {
-  return {active, revision:currentRevision, conflict, pending:!!pending||!!debounce,
+  return {active, revision:currentRevision, conflict,
+    pending:!!pending||!!debounce||uploading,
     status:runtime.cloudSync?.status||'idle',error:runtime.cloudSync?.error||''};
 }
 function stateStatus(status,error='') {
@@ -72,7 +76,8 @@ export function activateCloudSession(token,user,revision=0) {
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
   credentials={token,user};
   currentRevision=revision;
-  active=true;conflict=false;failedWrite=false;lastUploaded=null;chain=Promise.resolve(true);
+  active=true;conflict=false;failedWrite=false;uploading=false;
+  lastUploaded=null;chain=Promise.resolve(true);
   runtime.storageMode='cloud';
   runtime.accountMode='cloud';
   stateStatus('saved');
@@ -83,7 +88,8 @@ export function clearCloudSession() {
   generation++;
   clearTimeout(debounce);debounce=null;
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
-  active=false;conflict=false;failedWrite=false;credentials=null;currentRevision=0;
+  active=false;conflict=false;failedWrite=false;uploading=false;
+  credentials=null;currentRevision=0;
   lastUploaded=null;chain=Promise.resolve(true);
   rememberToken(null);
   runtime.cloudSync=null;
@@ -113,7 +119,12 @@ function dispatchSave() {
   chain=chain.catch(()=>false).then(async()=>{
     if(!active || atGeneration!==generation) return false;
     if(conflict) return false;
-    if(snapshot===lastUploaded)return true;
+    if(snapshot===lastUploaded) {
+      stateStatus(pending?'queued':'saved');
+      return true;
+    }
+    uploading=true;
+    stateStatus('syncing');
     try{
       const payload=await prepareCloudSnapshot(snapshot);
       const result=await apiRequest('/api/save','PUT',{
@@ -125,11 +136,15 @@ function dispatchSave() {
       // A newer forced import may have succeeded after an older request failed.
       // Clear the transient failure latch only after server acknowledgement.
       failedWrite=false;
-      stateStatus('saved');
+      stateStatus(pending?'queued':'saved');
       return true;
     } catch(error) {
       if(atGeneration===generation) stopForUnsavedCloud(error);
       return false;
+    } finally {
+      // A session switch invalidates old uploads; never modify the new
+      // session's status from a stale request.
+      if(atGeneration===generation) uploading=false;
     }
   });
   chain.then(ok=>waiters.forEach(resolve=>resolve(ok)));
@@ -150,13 +165,15 @@ export function queueCloudSnapshot(snapshot,{force=false}={}) {
   if(force) failedWrite=false;
   return new Promise(resolve=>{
     pending=snapshot;pendingWaiters.push(resolve);
-    // Throttle rather than reset the timer on every simulation tick:
-    // continuous 1x/3x play must still reach MongoDB regularly.
-    stateStatus('syncing');
+    // Keep just the newest dirty snapshot. Frequent ticks never move this
+    // deadline, so continuous play is saved at a predictable interval.
+    // The spinner starts in dispatchSave, not while changes are queued.
+    if(!uploading)stateStatus('queued');
     if(force) {
       clearTimeout(debounce);
       dispatchSave();
-    } else if(debounce===null) debounce=setTimeout(dispatchSave,1400);
+    } else if(debounce===null)
+      debounce=setTimeout(dispatchSave,CLOUD_AUTOSAVE_INTERVAL_MS);
   });
 }
 export async function flushCloudSave() {

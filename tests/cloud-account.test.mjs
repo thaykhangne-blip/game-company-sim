@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { save, savePersisted } from '../src/storage.js';
-import { bootAccountMode } from '../src/account-ui.js';
+import { bootAccountMode, updateAccountIndicator } from '../src/account-ui.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
-  getCloudRevision, retryCloudSave, flushCloudSave, CLOUD_API, apiRequest } from '../src/cloud-save.js';
+  getCloudRevision, retryCloudSave, flushCloudSave, CLOUD_API,
+  CLOUD_AUTOSAVE_INTERVAL_MS, apiRequest } from '../src/cloud-save.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -94,23 +95,58 @@ test('concurrent-cloud revision conflicts pause simulation and preserve guest st
 });
 
 
-test('continuous simulation ticks still upload the latest snapshot at bounded intervals',async t=>{
+test('continuous simulation ticks coalesce to one upload every 30 seconds',async t=>{
   const {state}=gameFixture(t,3);
   const {calls}=fakeBrowser(t);
+  const actualSetTimeout=globalThis.setTimeout,actualClearTimeout=globalThis.clearTimeout;
+  const scheduled=new Map();
+  let nextId=0;
+  globalThis.setTimeout=(fn,ms,...args)=>{
+    if(ms===CLOUD_AUTOSAVE_INTERVAL_MS){
+      const id='cloud-autosave-'+(++nextId);
+      scheduled.set(id,()=>fn(...args));
+      return id;
+    }
+    return actualSetTimeout(fn,ms,...args);
+  };
+  globalThis.clearTimeout=id=>{
+    if(typeof id==='string' && id.startsWith('cloud-autosave-')) {
+      scheduled.delete(id);
+      return;
+    }
+    return actualClearTimeout(id);
+  };
+  t.after(()=>{
+    globalThis.setTimeout=actualSetTimeout;
+    globalThis.clearTimeout=actualClearTimeout;
+  });
   globalThis.fetch=async(url,options)=>{
     calls.push({url,options});
     return Response.json({ok:true,revision:calls.length,updatedAt:new Date().toISOString()});
   };
+  assert.equal(CLOUD_AUTOSAVE_INTERVAL_MS,30000);
   assert.equal(activateCloudSession(TOKEN,USER,0),true);
   for(let tick=0;tick<12;tick++){
-    state.d+=1;
+    state.d++;
     assert.equal(save(),true);
   }
-  await new Promise(resolve=>setTimeout(resolve,1580));
-  assert.equal(calls.length,1,
-    'autosave cannot be postponed indefinitely by frequent game ticks');
+  assert.equal(calls.length,0,'no network request is sent on every simulation tick');
+  assert.equal(scheduled.size,1,'ticks never restart the autosave deadline');
+  assert.equal(cloudSyncState().status,'queued','waiting to save is not shown as an active upload');
+  scheduled.values().next().value();
+  assert.equal(await flushCloudSave(),true);
+  assert.equal(calls.length,1);
   const snapshot=JSON.parse(JSON.parse(calls[0].options.body).snapshot);
-  assert.equal(snapshot.d,state.d,'the newest progress is sent');
+  assert.equal(snapshot.d,state.d,'the latest company state is uploaded');
+  assert.equal(cloudSyncState().status,'saved');
+  state.d++;
+  assert.equal(save(),true);
+  assert.equal(scheduled.size,1);
+  assert.equal(await savePersisted({force:true}),true,
+    'manual Save now bypasses the interval');
+  assert.equal(scheduled.size,0,'the outstanding autosave timer was cancelled');
+  assert.equal(calls.length,2);
+  assert.equal(getCloudRevision(),2);
 });
 
 test('login API uses the canonical non-redirecting Vercel domain',async t=>{
@@ -192,4 +228,55 @@ test('invalid imported account state blocks both autosave and manual upload unti
   assert.equal(runtime.saveValidationError,null);
   assert.equal(calls.length,1);
   assert.deepEqual([...stored],[...guestSnapshot]);
+});
+
+test('account button rotates sync arrows only during an actual upload',async t=>{
+  gameFixture(t,3);
+  fakeBrowser(t);
+  let release;
+  const attrs=new Map(),styles=new Map();
+  const classes=new Set();
+  const button={
+    innerHTML:'',
+    textContent:'',
+    setAttribute:(key,value)=>attrs.set(key,String(value)),
+    removeAttribute:key=>attrs.delete(key),
+    classList:{toggle:(key,value)=>value?classes.add(key):classes.delete(key)},
+    style:{
+      setProperty:(key,value)=>styles.set(key,String(value)),
+      removeProperty:key=>styles.delete(key)
+    }
+  };
+  document.getElementById=id=>id==='account-indicator'?button:null;
+  activateCloudSession(TOKEN,USER,0);
+  updateAccountIndicator();
+  assert.match(button.innerHTML,/account-button-icon/);
+  assert.doesNotMatch(button.innerHTML,/account-button-sync-icon/);
+  assert.match(button.innerHTML,/Player/);
+  assert.equal(attrs.get('aria-busy'),'false');
+  globalThis.fetch=()=>new Promise(resolve=>{release=resolve;});
+  // One queued autosave is not an active network operation.
+  assert.equal(save(),true);
+  updateAccountIndicator();
+  assert.equal(cloudSyncState().status,'queued');
+  assert.doesNotMatch(button.innerHTML,/account-button-sync-icon/);
+  const forced=savePersisted({force:true});
+  await new Promise(resolve=>setImmediate(resolve));
+  updateAccountIndicator();
+  assert.equal(cloudSyncState().status,'syncing');
+  assert.match(button.innerHTML,/account-button-sync-icon/);
+  assert.equal(attrs.get('aria-busy'),'true');
+  assert.equal(classes.has('is-syncing'),true);
+  assert.match(styles.get('--account-spin-offset'),/^-\d+ms$/);
+  release(Response.json({ok:true,revision:1}));
+  assert.equal(await forced,true);
+  updateAccountIndicator();
+  assert.equal(cloudSyncState().status,'saved');
+  assert.doesNotMatch(button.innerHTML,/account-button-sync-icon/);
+  assert.equal(attrs.get('aria-busy'),'false');
+  const css=(await import('node:fs')).readFileSync(
+    new URL('../src/account.css',import.meta.url),'utf8');
+  assert.match(css,/@keyframes account-sync-rolling/);
+  assert.match(css,/account-button-sync-icon\{[^}]*animation:/s);
+  assert.match(css,/prefers-reduced-motion:reduce/);
 });

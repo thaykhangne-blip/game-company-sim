@@ -234,3 +234,27 @@ body.account-gateway #account-root{
   #account-root .account-gateway-screen .account-action{transition:none!important;transform:none!important}
 }
 html[data-reduced-motion="true"] #account-root .account-gateway-screen .account-action{transition:none!important;transform:none!important}
+
+
+/* Cloud account action: still cloud at rest, two rotating arrows only while
+   a network upload is underway. Keeps the label width stable on HUD redraw. */
+#account-indicator:is(.account-hud-button,.account-entry){
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+#account-indicator .account-button-icon{
+  width:16px;height:16px;flex:0 0 16px;display:block;
+}
+#account-indicator .account-button-sync-icon{
+  transform-origin:50% 50%;
+  animation:account-sync-rolling 1.2s linear infinite;
+  animation-delay:var(--account-spin-offset,0ms);
+}
+#account-indicator .account-button-alert{flex:0 0 auto;}
+#account-indicator .account-button-name{min-width:0;white-space:nowrap;}
+@keyframes account-sync-rolling{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  #account-indicator .account-button-sync-icon{animation:none!important}
+}
+html[data-reduced-motion="true"] #account-indicator .account-button-sync-icon{
+  animation:none!important;
+}
