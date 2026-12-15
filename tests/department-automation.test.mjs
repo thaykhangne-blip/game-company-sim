@@ -11,7 +11,7 @@ import { setSpeed } from '../src/simulation.js';
 import { mc } from '../src/ui.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { createUpdatePlan } from '../src/release-planning.js';
-import { selectTrainingTab, selectTab } from '../src/navigation.js';
+import { selectTrainingTab, selectTab, selectCEOTab } from '../src/navigation.js';
 import { departmentMetrics } from '../src/department-dashboard.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { load } from '../src/storage.js';
@@ -244,10 +244,17 @@ test('a supervised request appears in CEO Office without replacing project plann
   permit(state,'hr','supervised',['coaching']);
   assert.equal(submitManagerAction(state,'hr','coaching',{employeeId:manager.id}).ok,true);
   selectTab('ceo');
+  const overview=globalThis.document.querySelector('#main').innerHTML;
+  assert.match(overview,/Active project/i);
+  assert.match(overview,/Decisions: 1 manager approval pending/);
+  assert.doesNotMatch(overview,/data-ceo-manager-approvals/,
+    'the pending request is signaled on Overview, not duplicated in it');
+  assert.equal(selectCEOTab('decisions'),true);
   const html=globalThis.document.querySelector('#main').innerHTML;
   assert.match(html,/data-ceo-manager-approvals/);
   assert.match(html,/reviewDepartmentAction/);
-  assert.match(html,/Active project/i);
+  assert.doesNotMatch(html,/ceo-project-launcher/,
+    'project planning stays in the separate Overview subtab');
   assert.equal(pendingDecision(state).kind,'manager-approval');
 });
 

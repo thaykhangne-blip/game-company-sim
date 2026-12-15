@@ -28,7 +28,7 @@ test('CEO subtabs stay within their allowed phase and old saves default to Overv
 test('CEO subtab navigation survives save/load and animates as a separate workspace',t=>{
   const {state}=gameFixture(t,3);
   selectTab('ceo');
-  const snapshot=JSON.stringify(state);
+  const before={cash:state.cash,day:state.d,satisfaction:state.sat};
   assert.equal(selectCEOTab('reviews'),true);
   assert.equal(state.ui.ceoTab,'reviews');
   assert.notEqual(motionViewKey('ceo',{ceoTab:'overview'}),motionViewKey('ceo',state.ui));
@@ -39,8 +39,8 @@ test('CEO subtab navigation survives save/load and animates as a separate worksp
   assert.equal(runtime.S.ui.ceoTab,'overview');
   assert.equal(selectCEOTab('not-a-tab'),false);
   assert.equal(runtime.S.ui.ceoTab,'overview');
-  assert.notEqual(JSON.stringify(runtime.S),snapshot,
-    'only the selected UI tab is persisted; simulation state is not re-created');
+  assert.deepEqual({cash:runtime.S.cash,day:runtime.S.d,satisfaction:runtime.S.sat},before,
+    'changing CEO subtabs never modifies the simulation');
 });
 
 test('manager approvals remain discoverable in the CEO Decisions tab',t=>{
