@@ -981,8 +981,11 @@ function updateStickyBackdrop() {
   const menu=root.querySelector(':scope > nav.subnav');
   if (!menu || typeof menu.getBoundingClientRect!=='function' ||
       typeof menu.classList?.toggle!=='function') return;
+  // Sticky top:0 is inset inside #main's padding box, not at its border.
+  const topPadding=typeof getComputedStyle==='function' ?
+    Number.parseFloat(getComputedStyle(root).paddingTop)||0 : 0;
   const stuck=root.scrollTop>0 &&
-    menu.getBoundingClientRect().top<=root.getBoundingClientRect().top+1;
+    menu.getBoundingClientRect().top<=root.getBoundingClientRect().top+topPadding+1;
   menu.classList.toggle('is-stuck',stuck);
 }
 function bindStickyBackdrop() {
