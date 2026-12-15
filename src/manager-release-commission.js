@@ -211,8 +211,6 @@ function migrateManagerRosterProfiles(state) {
       item.role=profile.role;
       item.type=profile.type;
       if(!weapon)item.element=profile.element;
-      item.e=frameworkIcon(framework,weapon?'types':'elements',
-        weapon?profile.type:profile.element);
       if(generatedLore){
         const lore=generateRosterField(state,item.t,'lore',{
           name:item.n,style:item.style,role:profile.role,element:profile.element,
@@ -221,6 +219,14 @@ function migrateManagerRosterProfiles(state) {
         if(lore)item.lore=lore.slice(0,300);
       }
       changed++;
+    }
+    // Even when the balanced choice matches the old category values, the
+    // placeholder icon must be replaced with its proper framework icon.
+    const icon=frameworkIcon(framework,weapon?'types':'elements',
+      weapon?profile.type:profile.element);
+    if(item.e!==icon){
+      item.e=icon;
+      if(!modified)changed++;
     }
     item.managerProfileVersion=2;
   }
