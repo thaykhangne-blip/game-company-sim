@@ -208,7 +208,9 @@ function manualSave() {
     settingsMessage(persisted ? (runtime.storageMode==='cloud' ?
         'Progress saved across devices.' : 'Progress saved locally in this browser.') :
       (runtime.storageMode==='cloud' ?
-        'Could not save progress to your account. Check your connection and retry.' :
+        ('Could not save progress to your account. ' +
+          (runtime.saveValidationError?.message || cloudSyncState().error ||
+          'Check your connection and retry.')) :
         'Browser storage is unavailable. Export a backup to keep your progress.'), !persisted);
     return persisted;
   });

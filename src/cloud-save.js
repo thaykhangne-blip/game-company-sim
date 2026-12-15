@@ -88,6 +88,12 @@ export function clearCloudSession() {
   rememberToken(null);
   runtime.cloudSync=null;
 }
+// Validation is performed before a save enters the upload queue. A failed
+// validation must also invalidate the account's displayed sync status.
+export function markCloudValidationFailure(reason) {
+  failedWrite = true;
+  stateStatus('error', reason || 'Progress could not be validated.');
+}
 function stopForUnsavedCloud(error) {
   conflict ||= error?.status===409;
   failedWrite = true;

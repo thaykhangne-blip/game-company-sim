@@ -1,7 +1,7 @@
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
 import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
-import { queueCloudSnapshot } from './cloud-save.js';
+import { queueCloudSnapshot, markCloudValidationFailure } from './cloud-save.js';
 import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
@@ -340,8 +340,10 @@ function cloudWrite(options = {}) {
     if(problem)throw new Error(problem);
     runtime.saveValidationError=null;
   } catch(error) {
+    const reason=error?.message||String(error);
     pauseForInvalidAutosave({operation:'Validate pending cloud save',
-      name:error?.name||'Error',message:error?.message||String(error),stack:''});
+      name:error?.name||'Error',message:reason,stack:''});
+    markCloudValidationFailure(reason);
     return null;
   }
   return queueCloudSnapshot(json,{force:options.force===true||options.replace===true});

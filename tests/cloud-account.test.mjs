@@ -167,3 +167,29 @@ test('forced import succeeds after an older upload fails and autosave continues'
   assert.equal(runtime.saveValidationError,null);
   assert.deepEqual([...stored],[...priorStored],'account retries never modify guest data');
 });
+
+test('invalid imported account state blocks both autosave and manual upload until repaired',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {calls}=fakeBrowser(t);
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({ok:true,revision:calls.length});
+  };
+  assert.equal(activateCloudSession(TOKEN,USER,0),true);
+  const guestSnapshot=new Map(stored);
+  state.st.eng=-1;
+  assert.equal(save(),false);
+  assert.equal(cloudSyncState().status,'error');
+  assert.match(cloudSyncState().error,/Core game-state structure failed validation/);
+  assert.equal(calls.length,0);
+  assert.equal(await savePersisted({force:true}),false,
+    'manually retrying invalid state must not bypass save validation');
+  assert.equal(calls.length,0,'no invalid snapshot is sent to the server');
+  state.st.eng=5;
+  assert.equal(await savePersisted({force:true}),true,
+    'repairing the game state allows a safe, validated upload');
+  assert.equal(cloudSyncState().status,'saved');
+  assert.equal(runtime.saveValidationError,null);
+  assert.equal(calls.length,1);
+  assert.deepEqual([...stored],[...guestSnapshot]);
+});

@@ -9,7 +9,7 @@ import { setSpeed, presentPendingSalesReports } from './simulation.js';
 import { showLoadingScreen, finishLoadingScreen, failLoadingScreen } from './loading-screen.js';
 import { apiRequest, remoteSessionFor, remoteSaveFor, cloudSessionToken,
   clearRememberedSession, activateCloudSession, clearCloudSession, cloudIdentity,
-  isCloudActive, cloudSyncState, flushCloudSave, retryCloudSave } from './cloud-save.js';
+  isCloudActive, cloudSyncState, flushCloudSave } from './cloud-save.js';
 
 let paneOpen=false, view='welcome', busy=false, message='', choice=null, warning='';
 const GUEST_SESSION_KEY = 'gcs-guest-entry-v1';
@@ -345,7 +345,9 @@ export async function accountRetryStartup() {
 export async function accountRetrySync() {
   if(busy || !isCloudActive())return false;
   busy=true;renderAccountPanel();
-  const ok=await retryCloudSave(JSON.stringify(runtime.S));
+  // Retry through the *validated* persistence path. Sending raw JSON directly
+  // here could upload a broken game after an autosave validation warning.
+  const ok=await savePersisted({force:true});
   busy=false;
   if(!ok)message='Could not save progress. Retry or export a backup before closing this tab.';
   renderAccountPanel();return !!ok;
