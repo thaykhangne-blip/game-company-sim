@@ -79,7 +79,7 @@ test('approved update links to CEO Brief for editing without duplicating plannin
   assert.equal(created.ok,true,created.error);
   const plan=created.plan;
   const planned={...plan.executive.directives,targets:{
-    ...plan.executive.directives.targets,features:4,characters:2,events:3}};
+    ...plan.executive.directives.targets,features:4,characters:2,weapons:2,events:3}};
   assert.equal(saveExecutiveDirectives(state,planned,plan.id).ok,true);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   state.ui.tab='live';state.ui.liveTab='releases';
