@@ -1,5 +1,6 @@
 // Only these endpoints run on Vercel. The game itself stays static on GitHub Pages.
 const DEFAULT_ORIGINS = ['https://thaykhangne-blip.github.io',
+  'https://gachasim.vercel.app',
   'https://game-company-sim-vercel.vercel.app'];
 export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }

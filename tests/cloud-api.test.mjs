@@ -52,3 +52,14 @@ test('JSON input rejects oversized and invalid payloads',async()=>{
     headers:{'Content-Type':'text/plain'},body:'{}'})),
   error=>error.status===415);
 });
+
+test('the public Vercel production origin is allowed on API responses',async()=>{
+  const url='https://gachasim.vercel.app/api/login';
+  const request=new Request(url,{method:'OPTIONS',
+    headers:{Origin:'https://gachasim.vercel.app'}});
+  const preflight=OPTIONS(request);
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),
+    'https://gachasim.vercel.app');
+  assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/POST/);
+});

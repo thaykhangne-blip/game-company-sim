@@ -1,7 +1,9 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
 import { runtime } from './state.js';
-export const CLOUD_API = 'https://game-company-sim-vercel.vercel.app';
+// The previous project alias now sends a 307 redirect to this production
+// domain. Browsers reject redirected CORS preflight requests for login/PUT.
+export const CLOUD_API = 'https://gachasim.vercel.app';
 const SESSION_KEY = 'gcs-cloud-session-v1';
 const TIMEOUT_MS = 12000;
 let credentials = null;

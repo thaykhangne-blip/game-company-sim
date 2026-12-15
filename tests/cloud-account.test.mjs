@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { save, savePersisted } from '../src/storage.js';
 import { bootAccountMode } from '../src/account-ui.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
-  getCloudRevision, retryCloudSave } from '../src/cloud-save.js';
+  getCloudRevision, retryCloudSave, CLOUD_API, apiRequest } from '../src/cloud-save.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -111,4 +111,21 @@ test('continuous simulation ticks still upload the latest snapshot at bounded in
     'autosave cannot be postponed indefinitely by frequent game ticks');
   const snapshot=JSON.parse(JSON.parse(calls[0].options.body).snapshot);
   assert.equal(snapshot.d,state.d,'the newest progress is sent');
+});
+
+test('login API uses the canonical non-redirecting Vercel domain',async t=>{
+  const {calls}=fakeBrowser(t);
+  assert.equal(CLOUD_API,'https://gachasim.vercel.app');
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({ok:true});
+  };
+  assert.deepEqual(await apiRequest('/api/login','POST',{
+    email:'player@example.com',password:'a long password'
+  },null),{ok:true});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url,'https://gachasim.vercel.app/api/login');
+  assert.equal(calls[0].options.method,'POST');
+  assert.equal(calls[0].options.mode,'cors');
+  assert.equal(calls[0].options.headers['Content-Type'],'application/json');
 });

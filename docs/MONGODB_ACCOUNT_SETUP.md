@@ -22,7 +22,7 @@ accessed from the browser**.
 4. Verify Vercel is linked to the original `game-company-sim` repository and
    that its **Root Directory** is the repository root.
 5. **Redeploy after setting environment variables**.
-6. Visit `https://game-company-sim-vercel.vercel.app/api/health` — it should
+6. Visit `https://gachasim.vercel.app/api/health` — it should
    return `{"ok":true,"database":"ready"}` after the connection is configured.
 
 **Never commit the connection URI** to the repository, GitHub Pages, build
@@ -58,6 +58,12 @@ environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
 | `/api/logout` | POST | Revoke bearer token |
 | `/api/save` | GET | Read authenticated cloud snapshot |
 | `/api/save` | PUT | Save with revision / conflict prevention |
+
+The game uses `https://gachasim.vercel.app` as the canonical API origin.
+Do **not** call `https://game-company-sim-vercel.vercel.app` from the
+browser: Vercel redirects that domain (HTTP 307) and preflighted login and
+cloud-save requests will fail. When the project domain changes, update
+`CLOUD_API` in `src/cloud-save.js` and the allowed origins together.
 
 Only exact configured CORS origins can call the browser API. Passwords use
 salted, memory-hard scrypt hashes; database and session credentials are
