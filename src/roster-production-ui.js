@@ -10,7 +10,7 @@ import {
 } from './roster-production.js';
 import { stageReconfigurationSummary } from './design-ui.js';
 import { rosterStageBrief, friendlyRosterOption, friendlyRosterPriority, rosterQuickOptions } from './roster-language.js';
-import { signatureWeaponTarget } from './signature-weapons.js';
+import { signatureWeaponTarget, signatureWeaponForCharacter } from './signature-weapons.js';
 import { modal, hud, R, bars } from './ui.js';
 import { qualityPriorityPreview, stageQualityFeedback } from './quality-ui.js';
 
@@ -239,6 +239,9 @@ function rosterCard(item) {
     (item.t?.[1] === 'w' ? 'Weapon' : 'Character') + '</span></div></div>' +
     '<p class="roster-profile">' + [item.t?.[1] === 'w' ? '' : frameworkIconLabel(runtime.S.framework,'elements',item.element), frameworkIconLabel(runtime.S.framework,'types',item.type)].filter(Boolean).map(esc).join(' · ') + '</p>' +
     roleDescription(item) +
+    (item.t?.endsWith('c') && signatureWeaponForCharacter(runtime.S,item.id) ?
+      '<p class="roster-signature-tag">✦ Signature: ' +
+      esc(signatureWeaponForCharacter(runtime.S,item.id).n) + '</p>' : '') +
     (signatureWeaponTarget(runtime.S, item) ? '<p class="roster-signature-tag">✦ Signature weapon for ' +
       esc(signatureWeaponTarget(runtime.S, item).n) + '</p>' : '') +
     '<div class="roster-card-status"><b class="' + (item.done ? 'ok' : !active?.approved ? 'roster-waiting' : '') + '">' + esc(status) +
