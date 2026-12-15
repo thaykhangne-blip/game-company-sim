@@ -347,7 +347,7 @@ test('marketing stays within the CEO budget and stops after the approved update 
 test('manager commissions all five genuine features using shared production defaults',t=>{
   const {state,plan}=project(t);
   state.cash=4000000;
-  const targets={features:5,patches:2,characters:0,weapons:0,events:0,improvements:0};
+  const targets={features:5,patches:2,characters:0,weapons:0,events:1,improvements:0};
   const result=saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1000000,targets},plan.id);
   assert.equal(result.ok,true,result.error);
@@ -382,7 +382,7 @@ test('missing Feature Laboratory is reported accurately and commissioning resume
   const {state,plan}=project(t);
   delete state.research.unlocked['feature-lab'];
   state.cash=4000000;
-  const targets={features:5,patches:2,characters:0,weapons:0,events:0,improvements:0};
+  const targets={features:5,patches:2,characters:0,weapons:0,events:1,improvements:0};
   assert.equal(saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1000000,targets},plan.id).ok,true);
   const approval=approveExecutivePlan(state,plan.id);
@@ -438,7 +438,7 @@ test('recent banner headliners are not repeated and the current roster determine
   assert.equal(recentBannerProfiles(state,false,plan.id)[0].n,'Previous Star');
   assert.equal(recentBannerProfiles(state,true,plan.id)[0].n,'Previous Armament');
   state.cash=5000000;
-  const target={features:0,patches:0,characters:3,weapons:3,events:0,improvements:0};
+  const target={features:0,patches:0,characters:3,weapons:3,events:1,improvements:0};
   assert.equal(saveExecutiveDirectives(state,
     {...plan.executive.directives,budget:1500000,targets:target},plan.id).ok,true);
   const result=approveExecutivePlan(state,plan.id);
@@ -512,7 +512,7 @@ test('legacy manager-made profiles rebalance once without overriding edited stag
   state.cash=4500000;
   assert.equal(saveExecutiveDirectives(state,{
     ...plan.executive.directives,budget:1000000,
-    targets:{features:0,patches:0,characters:3,weapons:2,events:0,improvements:0}
+    targets:{features:0,patches:0,characters:3,weapons:2,events:1,improvements:0}
   },plan.id).ok,true);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   const managed=state.items.filter(item=>item.commissionPlanId===plan.id);
@@ -561,7 +561,7 @@ test('CEO proposed lineup lists a 5-star hero with named signature and optional 
   const {state,plan}=project(t);
   state.cash=4000000;
   const directives={...plan.executive.directives,budget:500000,
-    targets:{features:0,patches:0,characters:1,weapons:1,events:0,improvements:0},
+    targets:{features:0,patches:0,characters:1,weapons:1,events:1,improvements:0},
     rosterExtras:{characters4:true,weapons4:true}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   const before=JSON.stringify(state);
@@ -609,7 +609,7 @@ test('underfunded five-star character never commissions without its signature',t
   const {state,plan}=project(t);
   state.cash=1500000;
   const directives={...plan.executive.directives,budget:15000,
-    targets:{features:0,patches:0,characters:1,weapons:1,events:0,improvements:0},
+    targets:{features:0,patches:0,characters:1,weapons:1,events:1,improvements:0},
     rosterExtras:{characters4:false,weapons4:false}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   const approved=approveExecutivePlan(state,plan.id);
@@ -624,7 +624,7 @@ test('older unpaired manager-made 5-star weapons are reused as signatures withou
   const {state,plan}=project(t);
   state.cash=3500000;
   const directives={...plan.executive.directives,budget:400000,
-    targets:{features:0,patches:0,characters:2,weapons:2,events:0,improvements:0}};
+    targets:{features:0,patches:0,characters:2,weapons:2,events:1,improvements:0}};
   assert.equal(saveExecutiveDirectives(state,directives,plan.id).ok,true);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   const heroes=state.items.filter(item=>item.commissionPlanId===plan.id&&item.t==='5c');
