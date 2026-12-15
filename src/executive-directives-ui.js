@@ -746,4 +746,4 @@ function openLaunchExecutiveReview() {
 export { executiveWorkspace, executiveReportView, directivesForm,
   saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
   requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
-  chooseCoordinationTradeoff, coordinationPanel };
+  chooseCoordinationTradeoff, coordinationPanel, departmentUpdateProposalTable };
