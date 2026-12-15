@@ -51,7 +51,7 @@ body{
 }
 ::selection{background:color-mix(in srgb,var(--brand) 45%,#293c65);color:#fff}
 #wrap{gap:0;padding:0;min-height:0}
-#main{--workspace-inline-pad:clamp(13px,2.1vw,34px);padding:20px var(--workspace-inline-pad) 56px;min-width:0;scroll-padding-top:72px}
+#main{--workspace-inline-pad:clamp(13px,2.1vw,34px);--workspace-top-pad:20px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 56px;min-width:0;scroll-padding-top:72px}
 #main> :last-child{margin-bottom:0}
 #main :where(p,li,small){line-height:1.5}
 #main :where(h1,h2,h3,h4){color:var(--tx);text-wrap:pretty}
@@ -257,7 +257,8 @@ body{
 #main > nav.subnav::before{
   content:"";
   position:absolute;
-  inset-block:0;
+  inset-block-start:calc(-1 * var(--workspace-top-pad,20px));
+  inset-block-end:0;
   inset-inline:calc(-1 * var(--workspace-inline-pad,20px));
   z-index:-1;
   pointer-events:none;
@@ -606,7 +607,7 @@ body{
   #top{gap:6px}
   #top .st{min-width:80px;padding:5px 9px}
   #top .st b{font-size:15px}
-  #main{--workspace-inline-pad:17px;padding:17px var(--workspace-inline-pad) 44px}
+  #main{--workspace-inline-pad:17px;--workspace-top-pad:17px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 44px}
 }
 @media(max-width:750px){
   #top{padding:9px 12px}
@@ -615,7 +616,7 @@ body{
   #top .st b{font-size:14px}
   #nav{padding:9px 12px;gap:6px}
   #nav :is(.bt,.rnd-nav-toggle){min-height:37px;padding:8px 10px;font-size:12px}
-  #main{--workspace-inline-pad:12px;padding:13px var(--workspace-inline-pad) 40px}
+  #main{--workspace-inline-pad:12px;--workspace-top-pad:13px;padding:var(--workspace-top-pad) var(--workspace-inline-pad) 40px}
   #main :is(.c,.workspace-panel,.workspace-notice){border-radius:14px}
   #main .subnav{gap:4px;padding:5px;border-radius:12px}
   #main .subnav .bt{padding:8px 10px;min-height:36px}
