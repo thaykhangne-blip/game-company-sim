@@ -156,7 +156,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<span aria-hidden="true">'+esc(category.icon)+'</span>'+
       '<span>'+esc(category.label)+'</span></span></th>'+
       '<td class="ceo-proposal-scope">'+esc(proposal)+'</td>'+
-      '<td class="ceo-proposal-lead">'+esc(lead?.name||'CEO')+'</td>'+
+      '<td class="ceo-proposal-lead">'+esc(included?(lead?.name||'CEO'):'—')+'</td>'+
       '<td class="ceo-proposal-status">'+esc(stage)+'</td>'+
       '</tr>';
   }).join('');
