@@ -9,6 +9,7 @@ import { work, week, tick, live } from '../src/simulation.js';
 import { save, load } from '../src/storage.js';
 import { mc } from '../src/ui.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
+import { setTeamRotation } from '../src/workforce-teams.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from '../src/live-operations-balance.js';
 import { migrateStaffState, validStaffState, refreshCandidates, recruitEmployee, hireBaselineEmployee,
   dismissEmployee, trainEmployee, upgradeFacility, roleCapacity, liveUpdateRoleCapacity, staffPayroll, staffEffects, staffSummary } from '../src/studio-staff.js';
@@ -92,6 +93,8 @@ test('legacy save migration preserves exact payroll, work capacity and money bef
   assert.ok(restored.staff.employees.every(employee => employee.skill === 1 && employee.salary === 800));
   assert.deepEqual(restored.staff.candidates, []);
   assert.equal(restored.staff.lastWeek, 4);
+  // The legacy throughput assertion describes the explicit all-hands option.
+  assert.equal(setTeamRotation(restored,'all-hands').ok,true);
   work();
   assert.equal(restored.jobs['a:gameplay'].prog, job.prog);
   const profiles = structuredClone(restored.staff);
@@ -125,20 +128,22 @@ test('legacy hire controls create paid individual employees and confirm named di
   assert.equal(state.st.des, 0);
   assert.equal(pay(), 0);
   assert.equal(state.cash, beforeDismiss);
-  for (let index = 0; index < 5; index++) assert.equal(hire('des', 1), true);
+  for (let index = 0; index < 8; index++) assert.equal(hire('des', 1), true);
   const capped = state.cash;
   assert.equal(hire('des', 1), false);
   assert.equal(state.cash, capped);
   assert.equal(upgradeFacility(state, 'office').ok, true);
   assert.equal(hire('des', 1), true);
-  assert.equal(state.st.des, 6);
-  assert.equal(pay(), 6 * C.sal + 750);
+  assert.equal(state.st.des, 9);
+  assert.equal(pay(), 9 * C.sal + 750);
 });
 
 test('real staged work shares skill-adjusted weekly capacity once and halves only the training employee', t => {
   const { state } = fixture(t);
   const expert = skilled(state, 'des');
   baseline(state, 'des');
+  // Validate original skill/training math independently of rotating work shifts.
+  assert.equal(setTeamRotation(state,'all-hands').ok,true);
   const first = approvedJob(state), second = approvedJob(state, 'story');
   close(roleCapacity(state, 'des'), 9.2);
   work();
@@ -319,6 +324,8 @@ test('live update capacity scales strongly with headcount and each employee skil
   close(liveUpdateRoleCapacity(state, 'des'), 11.2);
   const first = liveUpdateRoleCapacity(state, 'des');
   const second = baseline(state, 'des');
+  // Collaboration synergy is measured with both specialists on full duty.
+  assert.equal(setTeamRotation(state,'all-hands').ok,true);
   assert.ok(liveUpdateRoleCapacity(state, 'des') > first * 2,
     'a second team member contributes capacity and collaboration synergy');
   second.skill = 5; second.salary = 1600;
