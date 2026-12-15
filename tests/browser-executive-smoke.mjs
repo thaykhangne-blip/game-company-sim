@@ -116,6 +116,8 @@ try {
   console.log('Startup diagnostics', JSON.stringify(bootDiagnostics), 'Browser exceptions:', JSON.stringify(exceptions));
   await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#account-root .account-gateway-screen")'),
     'account entry screen');
+  assert.equal(await evaluate('document.querySelector("#game-loading").hidden'),true,
+    'fresh visitors must see account choices before the progress overlay');
   const entry=await evaluate('({options:[...document.querySelectorAll("#account-root .account-entry-actions button")].map(b=>b.textContent.trim()),' +
     'topHidden:getComputedStyle(document.querySelector("#top")).display===' + "'none'" + ',' +
     'navHidden:getComputedStyle(document.querySelector("#nav")).display===' + "'none'" + ',' +
@@ -155,7 +157,15 @@ try {
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
     /browser.s IndexedDB/);
-  await evaluate('window.accountContinueGuest()');
+  const guestTransition=await evaluate(`(async()=>{
+    const going=window.accountContinueGuest();
+    const overlay=document.querySelector('#game-loading');
+    const shown=!overlay.hidden && overlay.getAttribute('aria-hidden')==='false';
+    await going;
+    return {shown,finished:overlay.dataset.finished==='true'};
+  })()`);
+  assert.deepEqual(guestTransition,{shown:true,finished:true},
+    'progress bar is shown only after guest consent and completes after startup');
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed local guest access');
   await send('Page.bringToFront', {}, sessionId);

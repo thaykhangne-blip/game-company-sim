@@ -1,14 +1,39 @@
-/* The loading presentation does not touch save state or the simulation. */
+/* The loading presentation does not touch save state or the simulation.
+ * The overlay stays hidden on the account-choice screen, and can be reused
+ * for guest access, cloud login and returning sessions. */
+let hideTimer = null;
+export function showLoadingScreen(message = 'Loading your studio…') {
+  const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
+  if (!screen) return false;
+  clearTimeout(hideTimer);
+  hideTimer = null;
+  screen.dataset.finished = 'false';
+  screen.hidden = false;
+  screen.classList.remove('is-finished', 'has-error');
+  screen.setAttribute('aria-hidden', 'false');
+  const label = document.getElementById?.('game-loading-message');
+  if (label) label.textContent = message;
+  const retry = document.getElementById?.('game-loading-retry');
+  const recovery = document.getElementById?.('game-loading-recovery');
+  if (retry) retry.hidden = true;
+  if (recovery) recovery.hidden = true;
+  return true;
+}
 export function finishLoadingScreen() {
-  const screen = document.getElementById?.('game-loading');
-  if (!screen || screen.dataset.finished === 'true') return;
+  const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
+  if (!screen || screen.hidden || screen.dataset.finished === 'true') return;
   screen.dataset.finished = 'true';
   screen.classList.add('is-finished');
   screen.setAttribute('aria-hidden', 'true');
-  // Never block play waiting for CSS animation events (e.g. reduced motion).
-  const remove = () => screen.remove();
-  screen.addEventListener('transitionend', remove, { once:true });
-  setTimeout(remove, 650);
+  // Keep the node for the next account switch, but do not block gameplay.
+  // Never depend solely on transitionend (including reduced-motion users).
+  const hide = () => {
+    if (screen.dataset.finished !== 'true') return;
+    screen.hidden = true;
+    hideTimer = null;
+  };
+  screen.addEventListener('transitionend', hide, { once:true });
+  hideTimer = setTimeout(hide, 650);
 }
 
 // Independent, read-only recovery entry point. It runs even when the main
@@ -36,8 +61,11 @@ async function exportStartupSnapshot(slot = 'current') {
   }
 }
 export function failLoadingScreen(error) {
-  const screen = document.getElementById?.('game-loading');
-  if (!screen || screen.dataset.finished === 'true') return;
+  const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
+  if (!screen) return;
+  // Unexpected module errors must still be visible even on the initial
+  // account screen, where normal gameplay loading is intentionally hidden.
+  showLoadingScreen();
   screen.classList.add('has-error');
   const message = document.getElementById?.('game-loading-message');
   if (message) message.textContent = 'Could not start the game. Existing browser saves were not intentionally modified.';

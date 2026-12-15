@@ -5,7 +5,8 @@ import { runtime, init } from './state.js';
 import { startupLoad, load, savePersisted } from './storage.js';
 import { R, hud } from './ui.js';
 import { normalizeNavigation } from './navigation.js';
-import { setSpeed } from './simulation.js';
+import { setSpeed, presentPendingSalesReports } from './simulation.js';
+import { showLoadingScreen, finishLoadingScreen, failLoadingScreen } from './loading-screen.js';
 import { apiRequest, remoteSessionFor, remoteSaveFor, cloudSessionToken,
   clearRememberedSession, activateCloudSession, clearCloudSession, cloudIdentity,
   isCloudActive, cloudSyncState, flushCloudSave, retryCloudSave } from './cloud-save.js';
@@ -15,6 +16,15 @@ const GUEST_SESSION_KEY = 'gcs-guest-entry-v1';
 function guestRemembered() {
   try { return sessionStorage.getItem(GUEST_SESSION_KEY)==='yes'; }
   catch { return false; }
+}
+// A returning account resumes immediately; new visitors see the account
+// choice first, with no loading bar obscuring it.
+export function hasStoredAccountChoice() {
+  return !!cloudSessionToken() || guestRemembered();
+}
+async function allowLoadingPaint() {
+  if(typeof requestAnimationFrame==='function')
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 }
 function rememberGuest(enabled) {
   try {
@@ -252,24 +262,29 @@ export function accountCancelLogin() {
   if(token)void apiRequest('/api/logout','POST',{},token).catch(()=>{});
   renderAccountPanel();return true;
 }
-function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
-  // Validate before switching storage modes so a malformed remote snapshot
-  // cannot replace the guest's active in-memory company.
-  if(snapshot && !load(snapshot)) {
-    message='The cloud save could not be validated. Neither save was overwritten.';
-    renderAccountPanel();return false;
-  }
-  if(!snapshot)init();
-  if(!activateCloudSession(session.token,session.user,revision))return false;
-  runtime.mem=null;runtime.saveProtection=null;
-  runtime.accountMode='cloud';
-  rememberGuest(false);
-  entryGate(false);
-  choice=null;paneOpen=false;message='';
-  normalizeNavigation();
-  R();hud();renderAccountPanel();
-  if(!snapshot)void savePersisted({force:true});
-  return true;
+async function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
+  showLoadingScreen('Opening your cloud company…');
+  await allowLoadingPaint();
+  try {
+    // Validate before switching storage modes so a malformed remote snapshot
+    // cannot replace the guest's active in-memory company.
+    if(snapshot && !load(snapshot)) {
+      message='The cloud save could not be validated. Neither save was overwritten.';
+      renderAccountPanel();return false;
+    }
+    if(!snapshot)init();
+    if(!activateCloudSession(session.token,session.user,revision))return false;
+    runtime.mem=null;runtime.saveProtection=null;
+    runtime.accountMode='cloud';
+    rememberGuest(false);
+    entryGate(false);
+    choice=null;paneOpen=false;message='';
+    normalizeNavigation();
+    R();hud();renderAccountPanel();
+    if(!snapshot)void savePersisted({force:true});
+    presentPendingSalesReports();
+    return true;
+  } finally { finishLoadingScreen(); }
 }
 export function accountOpenCloud() {
   if(!choice || busy)return false;
@@ -298,13 +313,24 @@ export async function accountContinueGuest() {
   if(runtime.accountMode==='guest' && !runtime.entryPending)
     return closeAccountPanel();
   busy=true;
-  clearCloudSession();choice=null;
-  await useGuestSave();
-  rememberGuest(true);
-  entryGate(false);
-  busy=false;paneOpen=false;view='welcome';message='';
-  R();hud();renderAccountPanel();
-  return true;
+  showLoadingScreen('Opening your guest studio…');
+  await allowLoadingPaint();
+  try {
+    clearCloudSession();choice=null;
+    await useGuestSave();
+    rememberGuest(true);
+    entryGate(false);
+    busy=false;paneOpen=false;view='welcome';message='';
+    R();hud();renderAccountPanel();
+    presentPendingSalesReports();
+    return true;
+  } catch(error) {
+    busy=false;
+    failLoadingScreen(error);
+    return false;
+  } finally {
+    if(!busy && !runtime.entryPending)finishLoadingScreen();
+  }
 }
 export async function accountRetryStartup() {
   if(busy)return false;

@@ -5,6 +5,8 @@
   -webkit-font-smoothing:antialiased;
   opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease;
 }
+.game-loading[hidden]{display:none!important}
+body.account-gateway .game-loading:not([hidden]){z-index:20001}
 .game-loading.is-finished{opacity:0;visibility:hidden;pointer-events:none}
 .game-loading-aurora{
   position:absolute;inset:-30%;pointer-events:none;

@@ -3,22 +3,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const get = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-test('The loading screen is in HTML before the workspace, with a native Gacha Tycoon logo',()=>{
+test('The dormant loading overlay is in HTML before the workspace',()=>{
   const html=get('index.html');
   assert.ok(html.indexOf('id="game-loading"') < html.indexOf('id="top"'));
+  assert.match(html,/id="game-loading"[^>]+hidden>/);
+  assert.match(get('src/loading-screen.css'),/\.game-loading\[hidden\]\{display:none!important\}/);
   assert.match(html,/game-loading-emblem/);
   assert.match(html,/GACHA/);
   assert.match(html,/TYCOON/);
   assert.match(html,/src\/loading-screen\.css/);
   assert.match(html,/src\/main\.js/);
 });
-test('Startup dismisses loading only after save recovery and first render',()=>{
+test('Loading starts only after account choice or on an already selected session',()=>{
   const main=get('src/main.js');
-  const load=main.lastIndexOf('await bootAccountMode()');
+  const account=get('src/account-ui.js');
+  const restore=main.lastIndexOf('await bootAccountMode()');
   const render=main.lastIndexOf('R();hud();');
-  const done=main.lastIndexOf('finishLoadingScreen();');
-  assert.ok(load>=0 && render>load && done>render);
-  assert.match(get('src/loading-screen.js'),/setTimeout\(remove, 650\)/);
+  const done=main.lastIndexOf('if(resumingAccount)finishLoadingScreen();');
+  assert.ok(restore>=0 && render>restore && done>render);
+  assert.match(main,/if\(resumingAccount\)showLoadingScreen\('Restoring your studio/);
+  assert.match(account,/showLoadingScreen\('Opening your guest studio/);
+  assert.match(account,/showLoadingScreen\('Opening your cloud company/);
+  assert.match(get('src/loading-screen.js'),/setTimeout\(hide, 650\)/);
   assert.match(get('src/loading-screen.css'),/prefers-reduced-motion:reduce/);
 });
 

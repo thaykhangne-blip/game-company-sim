@@ -1,5 +1,5 @@
 import { runtime, init } from './state.js';
-import { finishLoadingScreen } from './loading-screen.js';
+import { showLoadingScreen, finishLoadingScreen } from './loading-screen.js';
 import { startStatisticAnimations } from './statistics-motion.js';
 import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
@@ -12,7 +12,7 @@ import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate, presentPendingSalesReports } from './simulation.js';
 import { hireWorkforceIntern, endWorkforceIntern, changeWorkforceRotation, changeWorkforceOutsourcing } from './workforce-teams-ui.js';
 import { save, load, startupLoad, dataModal } from './storage.js';
-import { bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
+import { hasStoredAccountChoice, bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
   accountSubmit, accountOpenCloud, accountUploadGuest, accountCancelLogin,
   accountContinueGuest, accountRetryStartup, accountRetrySync,
   accountReloadCloud, accountLogOut, updateAccountIndicator,
@@ -198,6 +198,8 @@ Object.assign(window, {openAccountPanel,closeAccountPanel,accountView,accountSub
   accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
   accountRetryStartup,accountRetrySync,accountReloadCloud,accountLogOut,
   updateAccountIndicator});
+const resumingAccount = hasStoredAccountChoice();
+if(resumingAccount)showLoadingScreen('Restoring your studio…');
 await bootAccountMode();
 normalizeNavigation();
 window.addEventListener('pagehide',save);
@@ -206,6 +208,7 @@ document.addEventListener?.('visibilitychange', () => {
 });
 R();hud();renderAccountPanel();
 startStatisticAnimations();
-finishLoadingScreen();
-// A saved period-end report must still require acknowledgement after reload.
-presentPendingSalesReports();
+if(resumingAccount)finishLoadingScreen();
+// A saved period-end report must still require acknowledgement, but an
+// unselected guest snapshot must never open game UI before login/guest consent.
+if(!runtime.entryPending)presentPendingSalesReports();
