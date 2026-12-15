@@ -1,5 +1,5 @@
 import { runtime, init } from './state.js';
-import { cloudIdentity } from './cloud-save.js';
+import { cloudIdentity, cloudSyncState } from './cloud-save.js';
 import { $, esc } from './utils.js';
 import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
 import { R, hud, modal } from './ui.js';
@@ -294,7 +294,8 @@ function restoreStoredBackup() {
 function restorePreviousSession(previous) {
   runtime.S = previous.state;
   runtime.tab = previous.tab;
-  runtime.saveProtection = runtime.saveProtection || previous.protection || null;
+  runtime.saveProtection = previous.protection || null;
+  runtime.saveValidationError = previous.validationError || null;
   runtime.mem = previous.mem || null;
 }
 
@@ -305,25 +306,49 @@ function importSave() {
     settingsMessage('Paste a save backup before importing.', true);
     return false;
   }
+  const backupText = saveDraft;
+  if (runtime.storageMode === 'cloud') {
+    // Account imports replace the account's snapshot, never the guest save.
+    // Keep the decision explicit and retain the pasted backup if upload fails.
+    modal('Import backup into your account?',
+      '<p>This replaces the progress saved to your account with the backup you pasted. ' +
+      'Your guest progress in this browser will not be changed.</p>' +
+      '<p>The previous account save will be kept for recovery.</p>', [
+        ['Cancel', () => {}],
+        ['Import backup', () => performImportSave(backupText)]
+      ], 'config-dialog');
+    return true;
+  }
+  return performImportSave(backupText);
+}
+function performImportSave(backupText) {
+  const accountImport = runtime.storageMode === 'cloud';
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
-    mem: runtime.mem };
-  if (!load(saveDraft)) {
+    validationError:runtime.saveValidationError, mem: runtime.mem };
+  if (!load(backupText)) {
     settingsMessage('This backup is not a valid game save. Check the text and try again; your current game is unchanged.', true);
     return false;
   }
-  // Loading is validated before the running game is paused or its view changes.
   setSpeed(0);
   runtime.tab = 'settings';
   runtime.S.ui ||= {};
   runtime.S.ui.tab = 'settings';
   return settleSave(savePersisted({ force: true, replace: true }), persisted => {
     if (!persisted) {
+      const reason = accountImport ? (cloudSyncState().error ||
+        runtime.saveValidationError?.message ||
+        'Check your connection and try again.') : null;
       restorePreviousSession(previous);
-      settingsMessage('Import failed: browser storage could not safely preserve the original. The previous game remains active; keep your backup text and check site storage.', true);
+      settingsMessage(accountImport ?
+        'Could not import this backup to your account. ' + reason +
+        ' Your previous progress has not been replaced. Keep the backup and try again.' :
+        'Import failed: browser storage could not safely preserve the original. The previous game remains active; keep your backup text and check site storage.', true);
       R(); hud();
       return false;
     }
-    settingsMessage('Backup imported. The simulation is paused; choose a speed when you are ready.');
+    settingsMessage(accountImport ?
+      'Backup imported to your account. The game is paused.' :
+      'Backup imported. The simulation is paused; choose a speed when you are ready.');
     R(); hud();
     return true;
   });

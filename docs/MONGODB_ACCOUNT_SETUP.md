@@ -35,8 +35,9 @@ environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
 - **Account** — creates a session in MongoDB and saves snapshots via Vercel
   `/api/save`; it does **not** also write cloud progress into guest IndexedDB.
 - **Switching** — upon login, the player can open the account's existing save,
-  start fresh, or explicitly upload the guest company. Uploading over an existing
-  cloud save needs confirmation; the server stores `previousSnapshot`.
+  start fresh, or explicitly upload the guest company. Account imports from
+  Settings also ask for confirmation and never touch guest browser saves.
+  Uploading over an existing account save retains its previous snapshot.
 - **Multi-device** — every upload supplies the last seen revision, and the server
   rejects conflicting writes with HTTP 409. Players must reload before saving.
 - **Offline** — guest continues normally; cloud mode pauses the clock if a save
@@ -44,8 +45,11 @@ environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
 - **Session** — a randomly generated bearer token is stored in per-tab
   `sessionStorage`, never in the game snapshot. Closing the tab may require
   signing in again. Tokens are hashed in MongoDB and expire in 7 days.
-- **Size** — cloud snapshots currently have a 3 MiB limit. Large saves can be
-  exported locally and should be compressed before any production expansion.
+- **Size** — saves under 768 KiB are transferred as ordinary JSON. Larger
+  saves are compressed with gzip in the browser and stored compressed, supporting
+  up to 24 MiB of uncompressed game data with a 3 MiB transfer cap. Older
+  uncompressed account saves remain readable. Browsers without native gzip
+  support can still upload uncompressed saves up to 3 MiB.
 
 ## API
 
@@ -56,7 +60,7 @@ environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
 | `/api/login` | POST | Authenticate |
 | `/api/session` | GET | Verify bearer token |
 | `/api/logout` | POST | Revoke bearer token |
-| `/api/save` | GET | Read authenticated cloud snapshot |
+| `/api/save?format=gzip` | GET | Read account snapshot, including compressed saves |
 | `/api/save` | PUT | Save with revision / conflict prevention |
 
 The game uses `https://gachasim.vercel.app` as the canonical API origin.
@@ -78,3 +82,22 @@ monitoring and backups, and stronger per-IP rate limiting before public release.
 
 Because Vercel Hobby has usage and noncommercial restrictions, check eligibility
 before distributing or monetizing the service.
+
+## Importing older local backups into an account
+
+1. Sign in and open **Settings → Save data**.
+2. Paste your exported game-save text and select **Import backup**.
+3. Confirm that your account progress should be replaced. The imported company
+   is validated and uploaded using the last known account revision.
+4. A successful upload keeps your guest browser saves separate. On failure,
+   the previous in-memory company remains active and the exported backup text
+   stays available to retry. The UI displays the account upload error rather
+   than a misleading browser-storage error.
+5. If a different device updated this account, a revision conflict prevents
+   accidental replacement; reload the account's latest progress first.
+
+The server stores `snapshot` for older plain saves or `snapshotGzip` for
+compressed saves. The matching previous-format field (`previousSnapshot`
+or `previousSnapshotGzip`) is retained on each successful replacement.
+Old game clients cannot silently interpret a compressed save as an empty one:
+they get an update-required error instead.

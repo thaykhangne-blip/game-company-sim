@@ -1,6 +1,7 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
 import { runtime } from './state.js';
+import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.js';
 // The previous project alias now sends a 307 redirect to this production
 // domain. Browsers reject redirected CORS preflight requests for login/PUT.
 export const CLOUD_API = 'https://gachasim.vercel.app';
@@ -102,8 +103,9 @@ function dispatchSave() {
     if(conflict) return false;
     if(snapshot===lastUploaded)return true;
     try{
+      const payload=await prepareCloudSnapshot(snapshot);
       const result=await apiRequest('/api/save','PUT',{
-        revision:currentRevision,snapshot
+        revision:currentRevision,...payload
       });
       if(atGeneration!==generation || !active)return false;
       currentRevision=result.revision;
@@ -142,7 +144,12 @@ export async function retryCloudSave(snapshot) {
   return queueCloudSnapshot(snapshot,{force:true}) || false;
 }
 export async function remoteSaveFor(token) {
-  return apiRequest('/api/save','GET',null,token);
+  const save=await apiRequest('/api/save?format=gzip','GET',null,token);
+  if (save.snapshotGzip != null) {
+    save.snapshot=await unpackCloudSnapshot(save.snapshotGzip);
+    delete save.snapshotGzip;
+  }
+  return save;
 }
 export async function remoteSessionFor(token) {
   return apiRequest('/api/session','GET',null,token);

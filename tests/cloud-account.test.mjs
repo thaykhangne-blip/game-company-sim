@@ -63,7 +63,7 @@ test('an existing cloud account restores its own save, not guest browser progres
     calls.push({url,options});
     assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
     if(url.endsWith('/api/session'))return Response.json({user:USER});
-    if(url.endsWith('/api/save') && options.method==='GET')
+    if(new URL(url).pathname==='/api/save' && options.method==='GET')
       return Response.json({revision:3,snapshot:JSON.stringify(remoteState)});
     throw Error('Unexpected request: '+url);
   };
