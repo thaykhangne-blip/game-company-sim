@@ -1077,6 +1077,9 @@ function R() {
     markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
     lastMotionView = motionView;
     lastScrollView = scrollView;
+    // Clear the global frosted layer if the player returns to the splash
+    // screen, even though this render path exits before the usual binding.
+    updateStickyBackdrop();
     renderAdvisorChat();
     return;
   }
