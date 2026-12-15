@@ -20,7 +20,7 @@ import {
 import { bars, modal, mclose, R, hud } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { stageQualityFeedback } from './quality-ui.js';
-import { authorizationFor, isExecutiveAuthorized, STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS, saveExecutiveDirectives, approveExecutivePlan, returnReleaseToCEOBrief } from './executive-planning.js';
+import { authorizationFor, isExecutiveAuthorized, returnReleaseToCEOBrief } from './executive-planning.js';
 import { releasePolish, productionWindow, gameWeek } from './update-timing.js';
 import { checkpointPlanningStatus,checkpointReady,majorScopeStatus } from './release-scope.js';
 
@@ -125,57 +125,15 @@ function productionGroups(content, planId) {
   }).join('');
 }
 
-// Keep the approved scope editable in Release Planner without duplicating
-// CEO Brief or displaying a second approval/target summary.
-function planningParameterEditor(state,plan) {
+// CEO planning remains in CEO Brief. Reopening an approved draft
+// preserves existing production jobs and returns authorization to revision.
+function planningParameterButton(state,plan) {
   const auth=authorizationFor(state,plan);
-  if (!auth || auth.status!=='approved' || plan.status!=='draft') return '';
-  const directives=auth.directives;
-  const select=(id,label,choices,value)=>
-    '<label class="config-field"><span>'+esc(label)+'</span><select id="bp-'+id+'">'+
-    Object.entries(choices).map(([key,name])=>'<option value="'+esc(key)+'"'+
-      (key===value?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>';
-  const targets=Object.entries(TARGETS).filter(([key])=>
-    plan.updateKind!=='hotfix'||key==='patches').map(([key,rule])=>
-    '<label class="config-field"><span>'+esc(rule.label)+'</span>'+
-    '<input id="bp-target-'+key+'" type="number" min="0" max="'+rule.max+
-    '" step="1" value="'+directives.targets[key]+'"></label>').join('');
-  return '<details class="ceo-brief-expand release-blueprint-edit" '+
-    'data-detail-key="release:planning-parameters"><summary>Edit planning parameters</summary>'+
-    
-    '<div class="release-blueprint-editor" data-release-blueprint-editor="'+plan.id+'">'+
-    '<div class="ceo-brief-core-fields">'+
-    select('strategy','Strategy',STRATEGIES,directives.strategy)+
-    select('quality','Quality',QUALITY_POLICIES,directives.quality)+
-    select('workforce','Workload',WORKFORCE_POLICIES,directives.workforce)+
-    '<label class="config-field"><span>Maximum planning budget ($)</span>'+
-    '<input type="number" min="1" max="1000000000" step="1" id="bp-budget" value="'+directives.budget+'"></label></div>'+
-    '<h4>Content targets</h4><div class="ceo-brief-target-grid">'+targets+'</div>'+
-    '<label class="config-field release-blueprint-notes"><span>Department instructions</span>'+
-    '<textarea id="bp-notes" maxlength="240" rows="3">'+esc(directives.notes)+'</textarea></label>'+
-    '<div class="workspace-actions"><button class="bt on" type="button" onclick="saveReleaseBlueprint('+plan.id+')">'+
-    'Save planning changes</button></div></div></details>';
-}
-function saveReleaseBlueprint(id) {
-  const state=runtime.S;
-  const plan=plansOf(state).find(row=>row.id===id&&row.status==='draft');
-  const auth=plan&&authorizationFor(state,plan);
-  if(!plan||auth?.status!=='approved')
-    return planFeedback({ok:false,error:'Only an approved draft may be edited here. Review CEO Brief if authorization is pending.'},'');
-  const targets=Object.fromEntries(Object.keys(TARGETS).map(key=>[
-    key,plan.updateKind==='hotfix'&&key!=='patches'?0:
-      Number($('#bp-target-'+key)?.value)
-  ]));
-  const data={strategy:$('#bp-strategy')?.value,quality:$('#bp-quality')?.value,
-    workforce:$('#bp-workforce')?.value,budget:Number($('#bp-budget')?.value),
-    notes:$('#bp-notes')?.value||'',targets};
-  if(JSON.stringify(data)===JSON.stringify(auth.directives))
-    return planFeedback({ok:true},'No production planning changes.');
-  const saved=saveExecutiveDirectives(state,data,id);
-  if(!saved.ok)return planFeedback(saved,'');
-  const approved=approveExecutivePlan(state,id);
-  return planFeedback(approved,approved.ok?
-    'Planning changes approved and applied to Release Planner.':'');
+  if(auth?.status!=='approved'||plan.status!=='draft')return '';
+  return '<div class="release-planning-brief-actions">'+
+    '<button type="button" class="bt release-planning-brief-link" '+
+    'data-edit-ceo-brief="'+plan.id+'" onclick="reopenReleaseCEOBrief('+plan.id+')">'+
+    'Edit planning parameters</button></div>';
 }
 
 function planCard(plan) {
@@ -230,7 +188,7 @@ function planCard(plan) {
       '<section class="config-frame" data-release-executive="' + plan.id + '">' +
       '<div class="workspace-header"><b>CEO approval required</b></div>' +
       '<button type="button" class="bt on" onclick="selectLiveTab(\'brief\')">Open CEO Brief</button>' +
-      '</section>' : executive ? planningParameterEditor(state,plan) : '') +
+      '</section>' : executive ? planningParameterButton(state,plan) : '') +
     '<div class="release-plan-meta"><span>' + packageContent.filter(item => item.ready).length + ' / ' + packageContent.length + ' ready</span><span>' +
     work(readiness.remaining) + ' work points left</span><span>' + (scheduled ?
       'Release week ' + plan.targetWeek + (plan.autoPublish === true ? ' · Automatic' : ' · Manual') :
@@ -318,9 +276,6 @@ function planCard(plan) {
     (delayed ? '<span class="release-auto-locked" role="status">Auto-release · Week ' + plan.targetWeek + '</span>' :
       '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
       (canPublish ? '' : ' disabled') + '>Publish release</button>') +
-    (executive && plan.status==='draft' ?
-      '<button class="bt" data-return-ceo-brief="'+plan.id+'" onclick="reopenReleaseCEOBrief(' +
-      plan.id + ')">Cancel approval · Back to CEO Brief</button>' : '') +
     '<button class="bt" onclick="cancelReleasePlanDraft(' + plan.id + ')">Discard update entirely · keep work</button></div>' +
     '</article>';
 }
@@ -683,4 +638,4 @@ export { setMajorCheckpointChoice, approveMajorCheckpointPlan,
   releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft,
-  reopenReleaseCEOBrief, saveReleaseBlueprint };
+  reopenReleaseCEOBrief };
