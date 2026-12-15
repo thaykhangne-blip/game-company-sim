@@ -286,6 +286,9 @@ function saveExecutiveDirectives(state, data, planId = null) {
   if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
     return {ok:false,error:'Every feature or major update needs one flagship event. Include at least one event.'};
+  if (plan?.flagshipRequired===true &&
+      (data.targets.characters<1||data.targets.weapons<1))
+    return {ok:false,error:'Every update needs at least one 5★ character and one 5★ weapon (the character\'s signature counts).'};
   if (plan?.updateKind === 'hotfix' &&
       (data.targets.features || data.targets.characters || data.targets.weapons ||
        data.targets.events || data.targets.improvements))
@@ -371,6 +374,9 @@ function approveExecutivePlan(state, planId = null) {
       return { ok: false, error: 'Choose at least one intended content priority.' };
     if (requiresFlagshipEvent(plan) && auth.directives.targets.events<1)
       return {ok:false,error:'Every feature or major update needs a flagship event.'};
+    if (plan.flagshipRequired===true &&
+        (auth.directives.targets.characters<1||auth.directives.targets.weapons<1))
+      return {ok:false,error:'Add at least one 5★ character and its 5★ signature weapon.'};
     if (plan.updateKind === 'hotfix' &&
         (auth.directives.targets.features || auth.directives.targets.characters ||
           auth.directives.targets.weapons || auth.directives.targets.events ||
