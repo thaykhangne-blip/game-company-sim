@@ -630,3 +630,12 @@ html[data-reduced-motion="true"] :is(#main.motion-view-enter *,#main.motion-view
 html[data-reduced-motion="true"] :is(.bt,.big,.market-ranking-row,.banner-draft-card,.research-lab-branch):hover{
   transform:none!important;
 }
+
+/* The saved preference applies to every screen, not just the CEO workspace. */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after{
+  animation:none!important;
+  transition:none!important;
+  scroll-behavior:auto!important;
+}
