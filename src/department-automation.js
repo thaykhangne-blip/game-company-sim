@@ -364,7 +364,8 @@ function processHRCaseBacklog(state) {
   if(!policy?.permissions.includes('resolve-cases') ||
      !managementCoverage(state,'hr').available ||
      policy.mode==='manual')return 0;
-  const limit=Math.min(40,(state.employeeWellbeing?.cases||[]).length);
+  const limit=Math.min(240,(state.employeeWellbeing?.cases||[])
+    .filter(item=>item.status==='open').length);
   let count=0;
   for(let i=0;i<limit;i++){
     const choice=hrCaseCandidate(state);
