@@ -53,17 +53,14 @@ function settingsScreen() {
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
     '<div class="appearance-choice-group" role="group" aria-label="Interface appearance">' +
-    [['light','Light mode','Apple-inspired','Bright surfaces, airy spacing and understated blue accents.'],
-      ['dark','Dark mode','Current UI','Keep the existing Studio OS look and color palette.']].map(([value,label,style,description]) =>
+    [['light','Light mode'],['dark','Dark mode']].map(([value,label]) =>
       '<button type="button" class="appearance-choice' + (preferences.appearance===value?' is-selected':'') +
       '" data-appearance-choice="' + value + '" aria-pressed="' +
       (preferences.appearance===value) + '" onclick="changeAppearance(\'' + value + '\')">' +
       '<span class="appearance-preview appearance-preview-' + value + '" aria-hidden="true">' +
       '<span class="appearance-preview-toolbar"><i></i><i></i><i></i></span>' +
       '<span class="appearance-preview-layout"><i></i><i></i><i></i></span></span>' +
-      '<span class="appearance-choice-copy"><strong>' + label + '</strong>' +
-      '<small class="appearance-choice-style">' + style + '</small>' +
-      '<small>' + description + '</small></span>' +
+      '<span class="appearance-choice-copy"><strong>' + label + '</strong></span>' +
       '<span class="appearance-choice-check" aria-hidden="true">✓</span></button>').join('') +
     '</div></section>' +
     '<div class="workspace-grid"><section class="c workspace-panel"><h3>Preferences</h3><div class="settings-options">' +

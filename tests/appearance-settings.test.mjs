@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
@@ -37,9 +38,12 @@ test('setting a light appearance is saved and supports a dark roundtrip without 
   const before={day:state.d,cash:state.cash,phase:state.ph,studio:JSON.stringify(state.g)};
   const html=settingsScreen();
   assert.match(html,/Light mode/);
-  assert.match(html,/Apple-inspired/);
+  assert.doesNotMatch(html,/Apple-inspired/);
   assert.match(html,/Dark mode/);
-  assert.match(html,/Current UI/);
+  assert.doesNotMatch(html,/Current UI/);
+  assert.doesNotMatch(html,/Bright surfaces, airy spacing/);
+  assert.doesNotMatch(html,/Keep the existing Studio OS look/);
+  assert.doesNotMatch(html,/appearance-choice-style/);
   assert.match(html,/onclick="changeAppearance\('light'\)"/);
   assert.equal(await changeAppearance('light'),true);
   assert.equal(state.settings.appearance,'light');
@@ -52,4 +56,15 @@ test('setting a light appearance is saved and supports a dark roundtrip without 
   assert.deepEqual({day:runtime.S.d,cash:runtime.S.cash,phase:runtime.S.ph,
     studio:JSON.stringify(runtime.S.g)},before);
   assert.match(settingsScreen(),/data-appearance-choice="dark" aria-pressed="true"/);
+});
+
+test('light release polish notices override dark colors with readable values', () => {
+  const css = readFileSync(new URL('../src/apple-light.css', import.meta.url), 'utf8');
+  for (const selector of ['.release-plan-polish strong','.release-plan-polish small',
+    '.release-scope-overload strong','.release-scope-overload b']) {
+    assert.ok(css.includes('html[data-appearance="light"] #main ' + selector),
+      selector + ' needs a legible light appearance override');
+  }
+  assert.match(css,/color:#89500c/);
+  assert.match(css,/color:#0066cc/);
 });

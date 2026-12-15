@@ -1,7 +1,7 @@
 /*
  * Studio OS / Apple-inspired light appearance.
  * Original visual treatment, drawing on macOS/iOS materials rather than copying
- * Apple logos or UI artwork. Dark appearance never touches these overrides.
+ * Apple logos or UI artwork. Dark theme overrides live in apple-dark.css.
  * Keep all game/save/layout logic independent of appearance.
  */
 
@@ -11,7 +11,7 @@
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px;
 }
 #main .appearance-choice{
-  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;
   min-width:0;padding:12px;text-align:left;cursor:pointer;
   border:1px solid var(--ui-edge-strong);
   border-radius:16px;background:var(--pn2);color:var(--tx);
@@ -33,26 +33,24 @@
   box-shadow:inset 0 1px 4px #ffffffb0;
 }
 #main .appearance-preview-dark{
-  background:#111a2d;border-color:#3a4561;
+  background:#141416;border-color:#3f3f43;
   box-shadow:inset 0 1px 4px #ffffff0a;
 }
 #main .appearance-preview-toolbar{height:20px;display:flex;align-items:center;gap:5px;border-radius:7px;padding:4px 7px}
 #main .appearance-preview-light .appearance-preview-toolbar{background:#fff;border:1px solid #e6e6eb}
-#main .appearance-preview-dark .appearance-preview-toolbar{background:#24314a;border:1px solid #34415b}
+#main .appearance-preview-dark .appearance-preview-toolbar{background:#2c2c2e;border:1px solid #414145}
 #main .appearance-preview-toolbar i{display:block;width:6px;height:6px;border-radius:50%;background:#ff9d96}
 #main .appearance-preview-toolbar i:nth-child(2){background:#f8d28b}
 #main .appearance-preview-toolbar i:nth-child(3){background:#7edbb0}
 #main .appearance-preview-layout{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:7px;flex:1}
 #main .appearance-preview-layout i{border-radius:7px}
 #main .appearance-preview-light .appearance-preview-layout i{background:#fff;border:1px solid #e5e5e8;box-shadow:0 2px 5px #13131a0a}
-#main .appearance-preview-dark .appearance-preview-layout i{background:#23304b;border:1px solid #394661}
+#main .appearance-preview-dark .appearance-preview-layout i{background:#2c2c2e;border:1px solid #444448}
 #main .appearance-preview-layout i:first-child{background-image:linear-gradient(0deg,transparent 65%,#007aff16 65%)}
-#main .appearance-choice-copy{display:grid;grid-template-columns:1fr auto;gap:2px 12px;min-width:0}
-#main .appearance-choice-copy strong{font-size:14px;line-height:1.3}
-#main .appearance-choice-copy small{font-size:11px;line-height:1.5;color:var(--mu);grid-column:1/-1}
-#main .appearance-choice-copy .appearance-choice-style{font-size:12px;font-weight:650;color:var(--tx)}
-#main .appearance-choice-check{align-self:flex-end;justify-self:end;width:23px;height:23px;display:grid;place-items:center;
-  border-radius:50%;font-size:12px;background:var(--brand);color:#fff;opacity:0;margin-top:-30px}
+#main .appearance-choice-copy{min-width:0;padding-right:30px}
+#main .appearance-choice-copy strong{display:block;font-size:14px;line-height:1.3}
+#main .appearance-choice-check{position:absolute;right:12px;bottom:12px;width:23px;height:23px;display:grid;place-items:center;
+  border-radius:50%;font-size:12px;background:var(--brand);color:#fff;opacity:0}
 #main .appearance-choice.is-selected .appearance-choice-check{opacity:1}
 @media(max-width:630px){#main .appearance-choice-group{grid-template-columns:minmax(0,1fr)}#main .appearance-preview{min-height:85px}}
 
@@ -633,3 +631,29 @@ html[data-appearance="light"] .studio-chat-result strong{color:#0c7f50}
 html[data-appearance="light"] .studio-chat-result p{color:#5e646d}
 html[data-appearance="light"] .studio-chat-error{color:#b02e43;background:#fff0f1}
 html[data-appearance="light"] .studio-chat-footer{color:#6e6e73}
+
+/* Release planning: dark-theme warning colors must not wash out on white.
+   Scope alerts retain their meaning while meeting light-mode contrast. */
+html[data-appearance="light"] #main .release-plan-polish{
+  color:#1d1d1f;background:#fff;border:1px solid #d8dce5;
+}
+html[data-appearance="light"] #main .release-plan-polish strong{
+  color:#0066cc;opacity:1;
+}
+html[data-appearance="light"] #main .release-plan-polish small{
+  color:#52565f;opacity:1;
+}
+html[data-appearance="light"] #main .release-polish-breakdown,
+html[data-appearance="light"] #main .release-polish-breakdown summary{
+  color:#343840;
+}
+html[data-appearance="light"] #main .release-scope-overload{
+  color:#6c3e0c;background:#fff4e5;border:1px solid #e8bf80;
+}
+html[data-appearance="light"] #main .release-scope-overload strong,
+html[data-appearance="light"] #main .release-scope-overload b{
+  color:#89500c;
+}
+html[data-appearance="light"] #main .release-scope-overload p{
+  color:#694515;
+}

@@ -255,14 +255,14 @@ try {
     ' h3: getComputedStyle(document.querySelector("#main h3")).color,' +
     ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
     ' resources: document.querySelector("#main")?.textContent.includes("CEO Jordan Vale") })');
-  assert.equal(headings.colorToken, '#ffda81');
-  assert.equal(headings.h3, 'rgb(255, 218, 129)', 'h3 section headings use bright gold');
-  assert.notEqual(headings.h2, headings.h3, 'page headings remain visually distinct');
+  assert.equal(headings.colorToken, '#f5f5f7');
+  assert.equal(headings.h3, 'rgb(245, 245, 247)', 'dark section headings use accessible system text');
+  assert.equal(headings.h2, headings.h3, 'Apple dark headings share a neutral text palette');
   assert.equal(headings.resources, true, 'Development overview displays the CEO identity');
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const studioScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
-  await writeFile('artifacts/browser-smoke/desktop-studio-gold-headings.png',
+  await writeFile('artifacts/browser-smoke/desktop-studio-apple-dark-headings.png',
     Buffer.from(studioScreenshot.data, 'base64'));
   const wideWorkspaces = await evaluate(`(() => {
     const tabs = ['dev', 'live', 'finance', 'market', 'social', 'training', 'settings'];

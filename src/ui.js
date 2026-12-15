@@ -1062,7 +1062,7 @@ function R() {
   const appearance=runtime.S.settings?.appearance==='light'?'light':'dark';
   document.documentElement.setAttribute?.('data-appearance',appearance);
   document.querySelector?.('meta[name="theme-color"]')?.setAttribute?.('content',
-    appearance==='light'?'#f5f5f7':'#111b2d');
+    appearance==='light'?'#f5f5f7':'#0b0b0d');
   document.documentElement.style.setProperty('--brand', runtime.S.g?.col || '#7c5cff');
   save();
   const recoveryNotice = saveRecoveryNotice();
