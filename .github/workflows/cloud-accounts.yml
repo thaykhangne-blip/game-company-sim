@@ -10,6 +10,7 @@ on:
       - 'src/main.js'
       - 'src/ui.js'
       - 'tests/cloud-*.test.mjs'
+      - 'tests/account-gateway.test.mjs'
       - 'package.json'
       - '.github/workflows/cloud-accounts.yml'
   pull_request:
@@ -41,6 +42,6 @@ jobs:
           node --check src/main.js
           for f in api/*.js api/_lib/*.js; do node --check "$f"; done
       - name: Verify guest/cloud isolation and API authentication rules
-        run: node --test tests/cloud-account.test.mjs tests/cloud-api.test.mjs
+        run: node --test tests/cloud-account.test.mjs tests/cloud-api.test.mjs tests/account-gateway.test.mjs
       - name: Verify legacy browser save compatibility
         run: node --test tests/save-recovery.test.mjs

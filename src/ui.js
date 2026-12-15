@@ -896,11 +896,17 @@ settings:settingsScreen
 };
 
 const TABS={rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',social:'📱 Social',training:'👥 HR',settings:'⚙ Settings'};
-function splash(){return'<div id="splash"><h1>Gacha Tycoon</h1><p>Create your own game studio</p><p>Plan, build, launch and run your own gacha game.</p><p>Start your studio with <b>'+$f(C.cash)+'</b>.</p><button class="big" onclick="setup()">MAKE A GAME</button>'+
-  '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">'+
-  (runtime.accountMode==='cloud'?'☁ Cloud account':'Log in / Create account')+'</button>'+
-  '<small>Guests save in this browser. Accounts save to MongoDB.</small></div>'+
-  '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>'}
+function splash(){
+  return '<div id="splash" class="studio-onboarding">'+
+    '<span class="studio-onboarding-kicker">STUDIO SETUP</span>'+
+    '<h1>Gacha Tycoon</h1><p>Every great game starts with a studio.</p>'+
+    '<p>Choose your identity, build your team, and shape your first release.</p>'+
+    '<p>Starting capital <b>'+$f(C.cash)+'</b></p>'+
+    '<button class="big" onclick="setup()">CREATE YOUR STUDIO</button>'+
+    '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
+    '<small>'+(runtime.accountMode==='cloud'?'Cloud saves enabled':'Guest progress stays on this browser')+'</small></div>'+
+    '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>';
+}
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
     const error=runtime.saveValidationError;

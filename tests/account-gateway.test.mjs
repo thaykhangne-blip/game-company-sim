@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { settingsScreen } from '../src/settings.js';
+import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
+import { bootAccountMode, renderAccountPanel, accountView, accountContinueGuest,
+  accountLogOut } from '../src/account-ui.js';
+
+const TOKEN='Z'.repeat(43);
+const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
+function browser(t) {
+  const old=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  const values=new Map(),root={hidden:true,innerHTML:''},classes=new Set();
+  globalThis.sessionStorage={
+    getItem:key=>values.get(key)??null,
+    setItem:(key,value)=>values.set(key,String(value)),
+    removeItem:key=>values.delete(key)
+  };
+  globalThis.document.getElementById=id=>id==='account-root'?root:null;
+  globalThis.document.body={classList:{
+    toggle(key,enabled){enabled?classes.add(key):classes.delete(key);},
+    contains:key=>classes.has(key)
+  }};
+  t.after(()=>{
+    clearCloudSession();
+    if(old)Object.defineProperty(globalThis,'sessionStorage',old);
+    else delete globalThis.sessionStorage;
+  });
+  return {root,classes,values};
+}
+
+test('first visit presents account choices before studio setup and removes blank chrome',async t=>{
+  gameFixture(t,0);
+  const {root,classes,values}=browser(t);
+  assert.equal(await bootAccountMode(),'entry');
+  assert.equal(runtime.storageMode,'account-choice');
+  assert.equal(runtime.accountMode,'entry');
+  assert.equal(runtime.entryPending,true);
+  renderAccountPanel();
+  assert.equal(root.hidden,false);
+  assert.ok(classes.has('account-gateway'));
+  assert.match(root.innerHTML,/Create account/);
+  assert.match(root.innerHTML,/Log in/);
+  assert.match(root.innerHTML,/Play as guest/);
+  assert.doesNotMatch(root.innerHTML,/MAKE A GAME/);
+  assert.match(root.innerHTML,/account-hero/);
+  assert.equal(accountView('register'),true);
+  assert.match(root.innerHTML,/name="name"/);
+  assert.match(root.innerHTML,/name="email"/);
+  assert.match(root.innerHTML,/name="password"/);
+  assert.match(root.innerHTML,/value="register"/);
+  assert.equal(accountView('login'),true);
+  assert.match(root.innerHTML,/value="login"/);
+  assert.doesNotMatch(root.innerHTML,/name="name"/);
+  assert.equal(accountView('guest-warning'),true);
+  assert.match(root.innerHTML,/role="alert"/);
+  assert.match(root.innerHTML,/browser.s IndexedDB/);
+  assert.match(root.innerHTML,/clea[r] site data/);
+  assert.equal(await accountContinueGuest(),true);
+  assert.equal(runtime.accountMode,'guest');
+  assert.equal(runtime.entryPending,false);
+  assert.equal(values.get('gcs-guest-entry-v1'),'yes');
+  assert.equal(classes.has('account-gateway'),false);
+  assert.equal(root.hidden,true);
+  const css=readFileSync(new URL('../src/account.css',import.meta.url),'utf8');
+  assert.match(css,/body\.account-gateway :is\(#top,#nav,#hint,#wrap,#sticky-menu-frost\)/);
+  assert.match(css,/#top:empty\{display:none!important\}/);
+});
+
+test('guest choice persists within the same tab, never into saved game state',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {values}=browser(t);
+  values.set('gcs-guest-entry-v1','yes');
+  const guest=JSON.stringify(state);
+  stored.set('gachaTycoon080',guest);
+  assert.equal(await bootAccountMode(),'guest');
+  assert.equal(runtime.entryPending,false);
+  assert.equal(runtime.accountMode,'guest');
+  assert.equal(runtime.S.g.n,state.g.n);
+  assert.equal(stored.get('gachaTycoon080'),guest);
+  assert.equal(JSON.parse(guest).accountMode,undefined,
+    'the entry decision is transient, not injected into legacy saves');
+});
+
+test('Settings exposes a direct Log out control only for cloud accounts',t=>{
+  gameFixture(t,3);
+  browser(t);
+  assert.doesNotMatch(settingsScreen(),/onclick="accountLogOut\(\)"/);
+  activateCloudSession(TOKEN,USER,1);
+  const html=settingsScreen();
+  assert.match(html,/onclick="accountLogOut\(\)"/);
+  assert.match(html,/player@example\.com/);
+  assert.match(html,/Progress is stored in MongoDB/);
+});
+
+test('logging out returns to account choices, without overwriting guest progress',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {values,root,classes}=browser(t);
+  stored.set('gachaTycoon080',JSON.stringify(state));
+  values.set('gcs-guest-entry-v1','yes');
+  activateCloudSession(TOKEN,USER,3);
+  const oldFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
+  globalThis.fetch=async(url,options)=>{
+    assert.match(url,/\/api\/logout$/);
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
+    return Response.json({ok:true});
+  };
+  t.after(()=>{
+    if(oldFetch)Object.defineProperty(globalThis,'fetch',oldFetch);
+    else delete globalThis.fetch;
+  });
+  const original=stored.get('gachaTycoon080');
+  assert.equal(await accountLogOut(),true);
+  assert.equal(runtime.accountMode,'entry');
+  assert.equal(runtime.storageMode,'account-choice');
+  assert.equal(runtime.entryPending,true);
+  assert.ok(classes.has('account-gateway'));
+  assert.equal(values.has('gcs-guest-entry-v1'),false);
+  assert.equal(values.has('gcs-cloud-session-v1'),false);
+  assert.equal(stored.get('gachaTycoon080'),original);
+  assert.match(root.innerHTML,/Create account/);
+  assert.match(root.innerHTML,/Play as guest/);
+});

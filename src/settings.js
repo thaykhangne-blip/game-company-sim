@@ -1,4 +1,5 @@
 import { runtime, init } from './state.js';
+import { cloudIdentity } from './cloud-save.js';
 import { $, esc } from './utils.js';
 import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
 import { R, hud, modal } from './ui.js';
@@ -49,8 +50,17 @@ function settingsScreen() {
     ['pauseOnHidden', 'Pause when the page is hidden', 'Pauses the game when this tab is hidden.'],
     ['reducedMotion', 'Reduce motion', 'Reduces animations and transitions.']
   ];
+  const cloud=runtime.storageMode==='cloud';
+  const account=cloudIdentity();
   return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
+    '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
+    '<div><h3>Account</h3><p class="mu">'+(cloud
+      ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+'. Progress is stored in MongoDB.'
+      :'Playing as guest · Progress is saved locally in this browser.')+'</p></div>'+
+    (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut()">Log out</button>'
+      :'<button type="button" class="bt" onclick="openAccountPanel()">Log in or create account</button>')+
+    '</div></section>' +
     '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
     '<div class="appearance-choice-group" role="group" aria-label="Interface appearance">' +
     [['light','Light mode'],['dark','Dark mode']].map(([value,label]) =>

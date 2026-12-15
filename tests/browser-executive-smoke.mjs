@@ -112,10 +112,30 @@ try {
   const origin = 'http://127.0.0.1:' + port + '/';
   await send('Page.navigate', { url: origin }, sessionId);
   await delay(1200);
-  const bootDiagnostics = await evaluate('({ready:document.readyState, loading:document.querySelector("#game-loading-message")?.textContent, detail:document.querySelector("#game-loading-recovery-status")?.textContent, splash:!!document.querySelector("#splash"), main:!!window.runtime})');
+  const bootDiagnostics = await evaluate('({ready:document.readyState, loading:document.querySelector("#game-loading-message")?.textContent, detail:document.querySelector("#game-loading-recovery-status")?.textContent, gateway:!!document.querySelector("#account-root .account-gateway-screen"), main:!!window.runtime})');
   console.log('Startup diagnostics', JSON.stringify(bootDiagnostics), 'Browser exceptions:', JSON.stringify(exceptions));
-  await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#splash .big")'),
-    'fresh game splash');
+  await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#account-root .account-gateway-screen")'),
+    'account entry screen');
+  const entry=await evaluate('({options:[...document.querySelectorAll("#account-root .account-entry-actions button")].map(b=>b.textContent.trim()),' +
+    'topHidden:getComputedStyle(document.querySelector("#top")).display===' + "'none'" + ',' +
+    'navHidden:getComputedStyle(document.querySelector("#nav")).display===' + "'none'" + ',' +
+    'backgroundVisible:!!document.querySelector("#splash .big")})');
+  assert.deepEqual(entry.options,['Create account','Log in','Play as guest']);
+  assert.equal(entry.topHidden,true,'the entry screen has no empty header bar');
+  assert.equal(entry.navHidden,true,'the game navigation is hidden before access is chosen');
+  assert.equal(entry.backgroundVisible,true,'studio creation stays behind the entry gate');
+  await evaluate('window.accountView("register")');
+  assert.equal(await evaluate('!!document.querySelector("#account-root input[name=name]")'),true,
+    'Create account opens the registration form');
+  await evaluate('window.accountView("login")');
+  assert.equal(await evaluate('!!document.querySelector("#account-root input[name=email]")'),true,
+    'Log in opens the sign-in form');
+  await evaluate('window.accountView("guest-warning")');
+  assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
+    /browser.s IndexedDB/);
+  await evaluate('window.accountContinueGuest()');
+  await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
+    'confirmed local guest access');
   await send('Page.bringToFront', {}, sessionId);
   const splash = await evaluate('({ navHidden: document.querySelector("#nav").hidden,' +
     ' navCount: document.querySelectorAll("#nav button").length,' +
