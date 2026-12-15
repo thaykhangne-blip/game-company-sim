@@ -85,17 +85,23 @@ function pendingDecision(state) {
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {
     const [area, count] = waiting[0];
+    const title = ({tech:'Technology',comm:'Community',qa:'QA & Polish',
+      economy:'Economy',roster:'Roster'})[area] ||
+      area.slice(0,1).toUpperCase()+area.slice(1);
     return { kind: 'design', area, count: waiting.reduce((sum, [, n]) => sum + n, 0),
-      message: area === 'economy' && !state.gacha ? 'Set up Gacha in Economy to continue.' :
-        'Make a choice for the ' + area + ' stage to continue.' };
+      message: area === 'economy' && !state.gacha ?
+        'Configure Gacha in Launch-a-Game → Economy to continue.' :
+        'Review the pending ' + title + ' decision in Launch-a-Game → ' + title + '.' };
   }
   if (state.ph === 1 && state.gacha && !state.jobs.gacha &&
       !Object.keys(state.jobs || {}).some(key => key.startsWith('a:')) &&
       state.items?.length && state.items.every(item => item.done))
-    return { kind: 'milestone', area: 'overview', message: 'Production finished. Move to post-production.' };
+    return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Overview.' };
   if (state.ph === 2 && state.qa && !state.jobs.qa) {
-    if (state.mk == null) return { kind: 'launch', area: 'overview', message: 'Choose pre-launch marketing.' };
-    if (!state.lw) return { kind: 'launch', area: 'overview', message: 'Schedule a launch week.' };
+    if (state.mk == null) return { kind: 'launch', area: 'marketing',
+      message: 'Choose the launch campaign in Launch-a-Game → Marketing.' };
+    if (!state.lw) return { kind: 'launch', area: 'overview',
+      message: 'Set a launch date in Launch-a-Game → Overview.' };
   }
   if (state.ph === 3) {
     const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];

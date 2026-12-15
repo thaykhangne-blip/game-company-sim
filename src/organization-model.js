@@ -5,7 +5,7 @@ const DEPARTMENTS = Object.freeze([
   { id: 'qa', name: 'Quality Assurance', roles: ['tester'] },
   { id: 'operations', name: 'Live Operations', roles: ['ops'] },
   { id: 'marketing', name: 'Marketing & Community', roles: ['cm', 'marketing'] },
-  { id: 'hr', name: 'Human Resources', roles: [] },
+  { id: 'hr', name: 'Human Resources', roles: ['hr'] },
   { id: 'finance', name: 'Finance', roles: [] }
 ]);
 const ids = new Set(DEPARTMENTS.map(department => department.id));

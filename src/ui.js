@@ -166,17 +166,54 @@ function setup() {
 function setGameTheme(id){if(!chooseGameTheme(runtime.S,id))return false;R();hud();return true}
 function setGameMechanics(id){if(!chooseGameMechanics(runtime.S,id))return false;R();hud();return true}
 function feedModal(){selectTab('social')}
-function hint(){const ms=missing();let t;
- const waiting=Object.entries(runtime.S.jobs).filter(([key,job])=>{const active=job.stages?currentStage(job):null;return active&&(key.startsWith('r:')?rosterCatalog(job,active.index):stageCatalog(key,job,active.index))&&!active.stage.approved;}).length;
- if(runtime.S.ph==0)t=!(gameConceptStatus(runtime.S).theme || gameConceptStatus(runtime.S).legacy)?'Choose a world theme in Development → Story.':!(gameConceptStatus(runtime.S).mechanics || gameConceptStatus(runtime.S).legacy)?'Choose core RPG mechanics in Development → Gameplay.':ms.length?'Hire at least: '+ms.map(r=>ROLE[r]).join(', ')+'. You need them to start your game.':!invSet()?'Set a budget for each part of your game.':runtime.S.cash<planCost()?'Not enough funds. Lower your budget.':'Ready to start production.';
- else if(runtime.S.ph==1)t=!runtime.S.items.length?'Create your characters and weapons in Roster.':prodDone()&&!launchRosterReady()?'Finish 3 five-star and 5 four-star characters before post-production.':prodDone()?'Production finished. Move to post-production.':runtime.speed==0?'Select 1x or 3x to start time.':'';
- else if(runtime.S.ph==2)t=!launchRosterReady()?'Launch roster incomplete: '+launchRosterSummary(launchRosterStatus(runtime.S))+'. You cannot add more characters now.':!runtime.S.qa?'Your engineers are finishing QA.':runtime.S.mk==null?'Choose your launch campaign in Development → Marketing.':!runtime.S.lw?'Set your launch week, then choose banners.':(!launchStandardBannerStatus(runtime.S).ready?'Choose at least one Standard banner for launch.':'Launching in week '+runtime.S.lw+'. Your Standard banner is ready.');
- else{const w=ASP.map(a=>[a,(runtime.S.q[a[0]]||0)]).sort((x,y)=>x[1]-y[1])[0];
-   t=w[1]<3?'Players report low '+w[0][1]+' quality. Prioritize an improvement.':
-     runtime.S.bans.some(b=>b.kind==='standard'||b.s+b.w>wk())?'':'No active banner. Review Banners.';}
-
- if(waiting&&runtime.S.ph>=1)t='Configure '+waiting+' waiting development stage'+(waiting===1?'':'s')+' to continue. ';
- return t?'💡 '+t:''}
+// Legacy hint copy pointed to retired Development and production screens.
+// Only surface the next actionable step in the current Launch-a-Game flow.
+function hint(){
+  const state=runtime.S;
+  if(!state?.g)return '';
+  if(state.ph===3){
+    const quality=ASP.map(a=>[a,state.q[a[0]]||0]).sort((x,y)=>x[1]-y[1])[0];
+    const active=state.bans.some(b=>b.kind==='standard'||b.s+b.w>wk());
+    const text=quality[1]<3 ? 'Player feedback points to weak '+quality[0][1]+' quality. Plan an improvement.' :
+      active?'':'No active banner. Review Live Operations → Banners.';
+    return text?'💡 '+text:'';
+  }
+  const next=Object.entries(pendingDesignTabs(state)).find(([,n])=>n>0);
+  const label=id=>DEVELOPMENT_TABS.find(([key])=>key===id)?.[1] || id;
+  const prefix='Launch-a-Game → ';
+  let text='';
+  if(state.ph===0){
+    const concept=gameConceptStatus(state),needStaff=missing();
+    if(!(concept.theme||concept.legacy))text='Choose a world theme in '+prefix+'Story.';
+    else if(!(concept.mechanics||concept.legacy))text='Choose gameplay mechanics in '+prefix+'Gameplay.';
+    else if(needStaff.length)text='Recruit '+needStaff.map(role=>ROLE[role]).join(', ')+
+      ' in Departments → Human Resources → Recruitment.';
+    else if(!invSet())text='Review the launch budget in '+prefix+'CEO Brief.';
+    else if(state.cash<planCost())text='Your current plan exceeds available funds. Review the budget in '+prefix+'CEO Brief.';
+    else if(needsExecutiveApproval(state))text='Review and approve the launch proposal in '+prefix+'CEO Brief.';
+    else text='Pre-production is ready. Start production from '+prefix+'Overview.';
+  }else if(next){
+    const [area,count]=next;
+    text='Review '+count+' pending '+label(area)+' decision'+(count===1?'':'s')+
+      ' in '+prefix+label(area)+'.';
+  }else if(state.ph===1){
+    if(!state.items.length)text='Build the launch roster in '+prefix+'Roster.';
+    else if(prodDone()&&!launchRosterReady())
+      text='Complete the required launch characters in '+prefix+'Roster.';
+    else if(prodDone())text='Production complete. Continue to post-production from '+prefix+'Overview.';
+    else text=runtime.speed===0?'Production is paused. Resume time when ready.':'';
+  }else if(state.ph===2){
+    const attention=postProductionAttention(state);
+    if(!state.qa)text=state.jobs?.qa ? 'Final launch QA is running.' :
+      'Complete launch testing in '+prefix+'QA & Polish.';
+    else if(attention.roster)text=attention.roster+'. Review '+prefix+'Roster.';
+    else if(attention.banners)text='Complete the standard launch banner in '+prefix+'Banners.';
+    else if(attention.events)text='Schedule commissioned launch events in '+prefix+'Events.';
+    else if(state.mk==null)text='Choose the launch campaign in '+prefix+'Marketing.';
+    else if(!state.lw)text='Set the launch date in '+prefix+'Overview.';
+  }
+  return text?'💡 '+text:'';
+}
 function pauseActionNotice() {
   if (!runtime.S?.g || runtime.speed!==0 || runtime.modalOpen) return '';
   const hasReport=runtime.S.salesReports?.pending?.length>0;
@@ -184,24 +221,44 @@ function pauseActionNotice() {
     message:'Review your completed sales report to resume time.'} :
     pendingDecision(runtime.S);
   if(!decision)return '';
-  const target={
-    'chat':["openStudioChat()", 'Open CEO chat'],
-    'watch':["selectSocialTab('watch');openWatchPlanner('livestream')", 'Plan livestream'],
-    'finance':["presentPendingSalesReports({userInitiated:true})", 'Review report'],
-    'marketing':["selectLiveTab('marketing')", 'Open Marketing'],
-    'banners':["selectLiveTab('banners')", 'Open Banners'],
-    'events':["selectLiveTab('events')", 'Open Events'],
-    'bugfix':["selectLiveTab('bugfix')", 'Open Bug Fixing'],
-    'roster':["selectLiveTab('roster')", 'Open Roster'],
-    'releases':["selectLiveTab('releases')", 'Open Release Planner'],
-    'brief':["selectLiveTab('brief')", 'Review CEO brief'],
-    'qa':["selectLiveTab('releases')", 'Open Release Planner'],
-    'settings':["selectTab('settings')", 'Open Settings'],
-    'ceo':["selectTab('ceo')", 'Open CEO Office'],
-    'training':["selectTrainingTab('cases')", 'Review HR cases']
-  }[decision.area] || (runtime.S.ph===3 ?
-    ["selectTab('live')",'Open Live Operations'] :
-    ["selectTab('dev')",'Open Development']);
+  const isLaunch=runtime.S.ph!==3;
+  const target=isLaunch && decision.kind!=='sales-report' ?
+    ({
+      'brief':["selectDevelopmentTab('brief')",'Open CEO Brief'],
+      'overview':["selectDevelopmentTab('overview')",'Open Launch Overview'],
+      'story':["selectDevelopmentTab('story')",'Open Story'],
+      'gameplay':["selectDevelopmentTab('gameplay')",'Open Gameplay'],
+      'art':["selectDevelopmentTab('art')",'Open Art'],
+      'audio':["selectDevelopmentTab('audio')",'Open Audio'],
+      'tech':["selectDevelopmentTab('tech')",'Open Technology'],
+      'comm':["selectDevelopmentTab('comm')",'Open Community'],
+      'economy':["selectDevelopmentTab('economy')",'Open Economy'],
+      'roster':["selectDevelopmentTab('roster')",'Open Roster'],
+      'marketing':["selectDevelopmentTab('marketing')",'Open Marketing'],
+      'banners':["selectDevelopmentTab('banners')",'Open Banners'],
+      'events':["selectDevelopmentTab('events')",'Open Events'],
+      'qa':["selectDevelopmentTab('qa')",'Open QA & Polish'],
+      'training':[decision.kind==='manager-approval'?"selectTrainingTab('managers')":"selectTrainingTab('cases')",
+        decision.kind==='manager-approval'?'Review managers':'Review HR cases'],
+      'chat':["openStudioChat()",'Open CEO chat']
+    }[decision.area] || ["selectTab('dev')",'Open Launch-a-Game']) :
+    ({
+      'chat':["openStudioChat()", 'Open CEO chat'],
+      'watch':["selectSocialTab('watch');openWatchPlanner('livestream')", 'Plan livestream'],
+      'finance':["presentPendingSalesReports({userInitiated:true})", 'Review report'],
+      'marketing':["selectLiveTab('marketing')", 'Open Marketing'],
+      'banners':["selectLiveTab('banners')", 'Open Banners'],
+      'events':["selectLiveTab('events')", 'Open Events'],
+      'bugfix':["selectLiveTab('bugfix')", 'Open Bug Fixing'],
+      'roster':["selectLiveTab('roster')", 'Open Roster'],
+      'releases':["selectLiveTab('releases')", 'Open Release Planner'],
+      'brief':["selectLiveTab('brief')", 'Review CEO Brief'],
+      'qa':["selectLiveTab('releases')", 'Open Release Planner'],
+      'settings':["selectTab('settings')", 'Open Settings'],
+      'ceo':["selectTab('ceo')", 'Open CEO Office'],
+      'training':[decision.kind==='manager-approval'?"selectTrainingTab('managers')":"selectTrainingTab('cases')",
+        decision.kind==='manager-approval'?'Review managers':'Review HR cases']
+    }[decision.area] || ["selectTab('live')",'Open Live Operations']);
   return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
     esc(decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">⏸</span>'+
     '<span class="time-pause-copy"><b>Time paused · Action required</b><small>'+

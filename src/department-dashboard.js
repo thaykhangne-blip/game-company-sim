@@ -3,7 +3,7 @@
 // game state, allocate resources or duplicate the original workspaces.
 import { DEPARTMENTS, departmentRoster } from './organization-model.js';
 import { staffSummary } from './studio-staff.js';
-import { currentProfile } from './employee-wellbeing.js';
+import { currentProfile, hrTeamSupport } from './employee-wellbeing.js';
 import { marketingHype } from './marketing-activities.js';
 import { financeYear, dayYear } from './finance-model.js';
 import { pendingReleasePlan } from './release-planning.js';
@@ -134,7 +134,11 @@ function departmentMetrics(state, id) {
         'Studio-wide employee average'),
       card('Open HR cases', count(open), 'Require a decision in HR Operations'),
       card('Employees on leave', count(leaves), 'Currently unavailable staff'),
-      card('In training', count(staff.trainingCount), 'Of ' + staff.trainingSlots + ' training slots')];
+      card('In training', count(staff.trainingCount), 'Of ' + staff.trainingSlots + ' training slots'),
+      card('HR specialists', count(row.employees.filter(e => e.role === 'hr').length),
+        'Dedicated employee wellbeing team'),
+      card('HR team support', '-' + hrTeamSupport(state).fatigueRecovery + ' fatigue / week',
+        'Additional staff recovery from your HR team')];
     shared.details = [['Workforce utilization', staff.headcount + ' / ' + staff.headcountLimit],
       ['Weekly payroll', money(staff.payroll)], ['Weekly facilities', money(staff.facilityUpkeep)],
       ['Department head', shared.manager]];

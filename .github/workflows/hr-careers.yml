@@ -1,5 +1,16 @@
 name: HR careers and retention checks
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/studio-staff.js'
+      - 'src/organization-model.js'
+      - 'src/employee-wellbeing.js'
+      - 'src/staff-ui.js'
+      - 'src/department-managers.js'
+      - 'src/manager-ui.js'
+      - 'tests/hr-staff-hiring.test.mjs'
+      - '.github/workflows/hr-careers.yml'
   pull_request:
     paths:
       - 'src/**'
@@ -19,6 +30,6 @@ jobs:
           node --check src/hr-careers.js
           node --check src/employee-wellbeing.js
           node --check src/hr-career-ui.js
-          node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs
+          node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs tests/hr-staff-hiring.test.mjs tests/studio-staff.test.mjs tests/staff-ui.test.mjs
       - name: Chromium HR decisions and persisted save
         run: node tests/browser-hr-career-smoke.mjs

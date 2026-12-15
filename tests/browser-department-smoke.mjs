@@ -209,7 +209,7 @@ try {
     " const {refreshCandidates}=await import('./src/studio-staff.js');" +
     " const {hireManagerCandidate}=await import('./src/department-managers.js');" +
     " const state=window.runtime.S; refreshCandidates(state);" +
-    " const candidate=state.staff.candidates.find(c=>c.role!=='advisor');" +
+    " const candidate=state.staff.candidates.find(c=>c.role==='hr');" +
     " return candidate ? hireManagerCandidate(state,'hr',candidate.id).ok : false;" +
     "})()");
   assert.equal(hiredManager,true,'an HR head can be hired from real applicants');

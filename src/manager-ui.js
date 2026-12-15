@@ -30,7 +30,8 @@ function managerAppointment(state, dept, employees, candidates) {
     '<span>Hire a candidate</span><select id="manager-hire-' + dept.id + '">' +
     (candidates.length ? candidates.map(candidate =>
       '<option value="' + candidate.id + '">' + esc(candidate.name) +
-      ' · ' + esc(candidate.role) + ' · ' + dollar(candidate.fee) + '</option>').join('') :
+      ' · ' + esc(candidate.role === 'hr' ? 'HR specialist' : candidate.role) +
+      ' · ' + dollar(candidate.fee) + '</option>').join('') :
       '<option value="">No applicants available</option>') +
     '</select></label><button type="button" class="bt" onclick="hireDepartmentHead(\'' +
     dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>Hire</button></div>' +
@@ -136,7 +137,8 @@ function showManagerDialog(id,refresh=false) {
   const expanded=Array.from(previous?.querySelectorAll?.('details[data-detail-key][open]')||[])
     .map(detail=>detail.dataset.detailKey);
   const employees=state.staff?.employees||[];
-  const candidates=(state.staff?.candidates||[]).filter(item=>item.role!=='advisor');
+  const candidates=(state.staff?.candidates||[]).filter(item=>
+    item.role!=='advisor' && (department.id!=='hr' || item.role==='hr'));
   const isHead=!!department.managerId;
   modal((isHead ? 'Manage ' : 'Appoint manager · ') + esc(department.name),
     managerDetails(state,department,employees,candidates),

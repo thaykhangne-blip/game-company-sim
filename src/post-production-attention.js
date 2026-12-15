@@ -17,8 +17,9 @@ function postProductionAttention(state) {
     banners: launchStandardBannerNeedsAttention(state) ? 'Standard launch banner required: ' + launchStandardBannerSummary(standard) : '',
     events: unscheduled.length ? unscheduled.length + ' commissioned launch event' +
       (unscheduled.length === 1 ? '' : 's') + ' still need a calendar date' : '',
-    overview: [state.mk == null ? 'Choose a launch marketing campaign' : '',
-      !Number.isSafeInteger(state.lw) || state.lw < 1 ? 'Set a launch date' : ''].filter(Boolean).join(' · ')
+    overview: [state.mk == null ? 'Choose a launch campaign in Launch-a-Game → Marketing' : '',
+      !Number.isSafeInteger(state.lw) || state.lw < 1 ?
+        'Set the launch date in Launch-a-Game → Overview' : ''].filter(Boolean).join(' · ')
   };
 }
 

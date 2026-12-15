@@ -58,6 +58,8 @@ function hireManagerCandidate(state, departmentId, candidateId) {
   if (!dept) return fail('Unknown department.');
   if (managerOf(state, departmentId)) return fail('This department already has a head.');
   if (!candidate || candidate.role === 'advisor') return fail('Choose a current non-advisor applicant.');
+  if (departmentId === 'hr' && candidate.role !== 'hr')
+    return fail('Hire an HR specialist to manage Human Resources.');
   // Recruiting through the canonical staff API performs all headcount, role, fee and finance checks.
   // A separate fee is unnecessary: the weekly leadership allowance is the recurring cost.
   const hired = recruitEmployee(state, candidateId);

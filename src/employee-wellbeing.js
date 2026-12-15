@@ -240,6 +240,22 @@ function addCase(hr, employee, type, week) {
   }
   hr.cases.push({ id: hr.nextCaseId++, employeeId: employee.id, type, week, status: 'open' });
 }
+// HR specialists contribute actual work to studio wellbeing. The bonus is
+// intentionally capped so HR hiring cannot make burnout/retention irrelevant.
+function hrTeamSupport(state, week = weekOf(state)) {
+  const points=(state.staff?.employees || []).filter(employee =>
+    employee.role === 'hr' && departmentId(state,employee) === 'hr' &&
+    !isOnLeave(state,employee,week)).reduce((sum, employee) =>
+      sum + employee.skill * (employee.training ? .5 : 1) *
+        (managerWeeklyAllowance(state,employee) ? .78 : 1), 0);
+  const managerId=state.organization?.managerIds?.hr;
+  const manager=managerId ? state.staff?.employees?.find(e=>e.id===managerId) : null;
+  const lead=manager?.role === 'hr' && !isOnLeave(state,manager,week) ?
+    Math.max(0,(state.organization?.managerProfiles?.[managerId]?.management||1)-1)*.6 : 0;
+  const capacity=points+lead;
+  return {capacity, fatigueRecovery:Math.min(3,Math.ceil(capacity/2)),
+    moraleBonus:Math.min(2,Math.floor(capacity/4))};
+}
 function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = activeWorkRoles(state)) {
   migrateEmployeeWellbeing(state);
   if (!validEmployeeWellbeing(state) || !positive(week) || week > weekOf(state))
@@ -249,6 +265,7 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
   const previousCount = hr.cases.length, departures = new Set();
   const benefits = currentBenefitPlan(state);
   for (let current = hr.lastWeek + 1; current <= week; current++) {
+    const support=hrTeamSupport(state,current);
     for (const employee of state.staff.employees) {
       const p = hr.employees[employee.id];
       const year = Math.floor((current - 1) / 48);
@@ -281,6 +298,10 @@ function advanceEmployeeWellbeingWeek(state, week = weekOf(state), busyRoles = a
       } else {
         p.fatigue = clamp(p.fatigue - 6 - benefits.weeklyRest);
         p.happiness = clamp(p.happiness + 1 + benefits.morale); p.workStreak = 0;
+      }
+      if(support.capacity > 0){
+        p.fatigue=clamp(p.fatigue-support.fatigueRecovery);
+        p.happiness=clamp(p.happiness+support.moraleBonus);
       }
       p.loyalty = clamp(p.loyalty + benefits.loyalty + (p.happiness >= 80 && p.fatigue < 55 ? 1 :
         p.happiness <= 35 ? -1 : 0));
@@ -366,7 +387,7 @@ export { WORK_MODES, LEAVE_TYPES, profileDefaults, initialEmployeeWellbeing,
   migrateEmployeeWellbeing, validEmployeeWellbeing, currentProfile, workModeFor,
   isOnLeave, availableFraction, effectiveMultiplier, activeWorkRoles, staffPayMultiplier,
   setDepartmentWorkMode, scheduleEmployeeLeave, cancelEmployeeLeave, grantEmployeeBonus,
-  advanceEmployeeWellbeingWeek, resolveEmployeeCase };
+  advanceEmployeeWellbeingWeek, resolveEmployeeCase, hrTeamSupport };
 
 // Preview only. No staff changes, work charges or game-time progression.
 function leaveCoverageForecast(state, horizon = 4) {

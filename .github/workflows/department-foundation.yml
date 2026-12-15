@@ -1,5 +1,16 @@
 name: Department foundation checks
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/ui.js"
+      - "src/pending-decision.js"
+      - "src/post-production-attention.js"
+      - "src/manager-ui.js"
+      - "src/organization-model.js"
+      - "tests/launch-notifications.test.mjs"
+      - "tests/browser-department-smoke.mjs"
+      - ".github/workflows/department-foundation.yml"
   pull_request:
     paths:
       - "src/**"
@@ -17,7 +28,7 @@ jobs:
           node-version: 22
       - name: Validate department and legacy navigation
         run: |
-          node --test tests/organization-foundation.test.mjs tests/rnd-lab.test.mjs
+          node --test tests/organization-foundation.test.mjs tests/rnd-lab.test.mjs tests/launch-notifications.test.mjs
           node --test --test-name-pattern='post-production flags only|Live Operations marks|Development Roster subtab and parent|Launch-shortage subtab warning|Banners circle and subtab|Roster moves into Development' \
             tests/development-events.test.mjs tests/live-subtab-attention.test.mjs \
             tests/readiness-roster-warning.test.mjs tests/standard-launch-banner.test.mjs \

@@ -55,6 +55,7 @@ function roleCards(summary) {
         role.id === 'advisor' ? (employed ?
           'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
           ' / 5 · train for better judgement' : 'Hire to unlock design and strategy recommendations') :
+        role.id === 'hr' ? 'Employee wellbeing · supports recovery and morale' :
         '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition (30% cap)';
       return '<article class="role-capacity-card" aria-label="' + esc(role.name) + ': ' + employed + ' of ' + limit +
         ' employees, ' + fill + '% filled">' +
@@ -77,6 +78,8 @@ function employeeContribution(employee) {
   if (employee.role === 'tester') return 'QA skill ' + employee.skill + '/5 · improves test success and release polish';
   if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
     (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');
+  if (employee.role === 'hr')
+    return 'HR skill ' + employee.skill + '/5 · supports team wellbeing and recovery';
   return '+' + count(1.5 * employee.skill * factor, 2) + '% player acquisition before team cap';
 }
 

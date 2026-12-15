@@ -15,6 +15,8 @@ const STAFF_ROLES = [
     description: 'Reduces live server costs by 2% per skill point, up to a 25% total saving.' },
   { id: 'marketing', name: 'Marketing specialist', production: false,
     description: 'Improves player acquisition by 1.5% per skill point, up to a 30% total bonus.' },
+  { id: 'hr', name: 'HR specialist', production: false,
+    description: 'Supports employee wellbeing, reducing fatigue and improving morale as your HR team grows.' },
   { id: 'advisor', name: 'Game advisor', production: false,
     description: 'Only one may be hired at a time. Offers recommendations on design, roster, economy, launch and updates; training improves judgement.' }
 ];
@@ -109,10 +111,32 @@ function migrateStaffState(state) {
     state.staff = { version: 1, nextEmployeeId: id, nextCandidateId: 1, employees, candidates: [],
       candidateWeek: 0, lastWeek: weekOf(state), facilities: { office: 0, training: 0, qa: 0 } };
   }
-  if (record(state.staff) && state.staff.version === 1 && Array.isArray(state.staff.employees)) syncCounts(state);
+  // An existing weekly candidate board should gain only the new HR positions,
+  // once, while preserving already-generated applicants and their IDs.
+  if (record(state.staff) && state.staff.version === 1 && Array.isArray(state.staff.employees)) {
+    backfillHRApplicants(state);
+    syncCounts(state);
+  }
   return state;
 }
 
+function backfillHRApplicants(state) {
+  const staff = state.staff, week = weekOf(state);
+  if(!Array.isArray(staff?.candidates) || !staff.candidates.length ||
+      staff.candidateWeek !== week ||
+      staff.candidates.some(candidate => candidate.role === 'hr') ||
+      !Number.isSafeInteger(staff.nextCandidateId + 3)) return;
+  const used = new Set([...staff.employees,...staff.candidates]
+    .map(profile => profile.name.toLowerCase()));
+  const random = seedRandom((state.g?.n || 'studio') + ':hr:' + week + ':' +
+    staff.nextCandidateId);
+  const next = [1,2,3].map(skill => ({
+    id:staff.nextCandidateId++,
+    name:uniqueName(random,used,staff.nextCandidateId-1),
+    role:'hr',skill,salary:salaryFor(skill),fee:feeFor(skill),week
+  }));
+  staff.candidates.push(...next);
+}
 function prepared(state) {
   if (!validStaffState(state)) return null;
   if (state.staff !== undefined) return { staff: state.staff, migrated: false };
