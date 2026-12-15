@@ -186,6 +186,47 @@ try {
   assert.deepEqual(reduced,{flag:'true',transition:'0s'});
   await evaluate('window.runtime.S.settings.reducedMotion=false;window.R()');
   assert.equal(await evaluate('document.documentElement.dataset.reducedMotion'),'false');
+  assert.equal(await evaluate('document.documentElement.dataset.appearance'),'dark',
+    'the existing dark UI remains the default for current and older saves');
+  await evaluate('window.selectTab("settings")');
+  const choices=await evaluate('(() => {const items=[...document.querySelectorAll("[data-appearance-choice]")];' +
+    'return items.map(item=>[item.dataset.appearanceChoice,item.getAttribute("aria-pressed")])})()');
+  assert.deepEqual(choices,[['light','false'],['dark','true']]);
+  assert.equal(await evaluate('window.changeAppearance("light")'),true);
+  const bright=await evaluate('(() => {const get=s=>getComputedStyle(document.querySelector(s));' +
+    'return {mode:document.documentElement.dataset.appearance,' +
+    'rootColor:getComputedStyle(document.documentElement).getPropertyValue("--brand").trim(),' +
+    'body:get("body").backgroundColor,nav:get("#nav").backgroundColor,' +
+    'panel:get(".settings-appearance").backgroundColor,' +
+    'modalTheme:document.querySelector("meta[name=theme-color]").content,' +
+    'selected:document.querySelector("[data-appearance-choice=light]").getAttribute("aria-pressed"),' +
+    'font:get("body").fontFamily,' +
+    'sheet:[...document.styleSheets].some(x=>x.href?.endsWith("/src/apple-light.css"))};})()');
+  assert.equal(bright.mode,'light');
+  assert.equal(bright.rootColor,'#007aff');
+  assert.equal(bright.body,'rgb(245, 245, 247)');
+  assert.equal(bright.panel,'rgb(255, 255, 255)');
+  assert.equal(bright.modalTheme,'#f5f5f7');
+  assert.equal(bright.selected,'true');
+  assert.equal(bright.sheet,true);
+  assert.match(bright.font,/-apple-system|BlinkMacSystemFont|SF Pro|Helvetica Neue|Arial/);
+  await evaluate('window.selectDepartment("market-research")');
+  const lightMarket=await evaluate('(() => {const tile=document.querySelector(".market-headline-stats>div");' +
+    'const table=document.querySelector(".market-ranking-row");return {' +
+    'tile:getComputedStyle(tile).backgroundColor,ranking:getComputedStyle(table).backgroundColor,' +
+    'title:getComputedStyle(document.querySelector("#main h2")).color};})()');
+  assert.match(lightMarket.tile,/rgb\(249, 250, 252\)|rgb\(255, 255, 255\)/);
+  assert.match(lightMarket.ranking,/rgb\(255, 255, 255\)/);
+  assert.equal(lightMarket.title,'rgb(29, 29, 31)');
+  await evaluate('window.selectTab("settings")');
+  assert.equal(await evaluate('window.changeAppearance("dark")'),true);
+  const darkAgain=await evaluate('(() => ({mode:document.documentElement.dataset.appearance,' +
+    'bg:getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),' +
+    'panel:getComputedStyle(document.querySelector(".settings-appearance")).backgroundColor,' +
+    'selected:document.querySelector("[data-appearance-choice=dark]").getAttribute("aria-pressed")}))()');
+  assert.deepEqual(darkAgain,{mode:'dark',bg:'#0c1220',panel:'rgb(23, 33, 54)',selected:'true'},
+    'switching back restores the original dark palette, not a light recoloring');
+  await evaluate('window.selectTab("dev")');
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
     true, 'new games open Launch-a-Game in the Development department');
 
