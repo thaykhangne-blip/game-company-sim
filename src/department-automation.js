@@ -361,20 +361,31 @@ function hrCaseCandidate(state) {
 // immediately. A weekly batch uses the same validated delegation path.
 function processHRCaseBacklog(state) {
   const policy=policyFor(state,'hr');
-  if(!policy?.permissions.includes('resolve-cases') ||
+  const canResolve=policy?.permissions.includes('resolve-cases');
+  const canHandleBurnout=policy?.permissions.includes('burnout-case');
+  if((!canResolve && !canHandleBurnout) ||
      !managementCoverage(state,'hr').available ||
      policy.mode==='manual')return 0;
   const limit=Math.min(240,(state.employeeWellbeing?.cases||[])
     .filter(item=>item.status==='open').length);
   let count=0;
   for(let i=0;i<limit;i++){
-    const choice=hrCaseCandidate(state);
+    // The narrower burnout permission must work without broad case authority.
+    // In autonomous mode actions execute immediately; supervised requests still
+    // require CEO approval and assisted actions remain suggestions.
+    const choice=canResolve ? hrCaseCandidate(state) :
+      (state.employeeWellbeing?.cases||[])
+        .filter(item=>item.status==='open' && item.type==='burnout')
+        .map(item=>({action:'burnout-case',payload:{caseId:item.id}}))
+        .find(candidate=>actionQuote(state,'hr',candidate.action,candidate.payload).ok &&
+          !(state.departmentAutomation?.requests||[]).some(req=>
+            req.department==='hr' && req.action==='burnout-case' &&
+            req.payload.caseId===candidate.payload.caseId &&
+            ['pending','suggested'].includes(req.status)));
     if(!choice)break;
     const result=submitManagerAction(state,'hr',choice.action,choice.payload);
     if(!result.ok||result.duplicate)break;
     count++;
-    // Assisted/supervised proposals must never imply autonomous consent.
-    // Propose only one per case here; the CEO reviews these separately.
   }
   return count;
 }
