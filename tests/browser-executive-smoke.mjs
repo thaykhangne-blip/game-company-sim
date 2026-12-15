@@ -244,7 +244,7 @@ try {
     'the bottom edge fades out instead of ending in a straight horizontal line');
   assert.match(sticky.frostMask,/20px/,
     'both side edges also receive a soft fade');
-  assert.equal(sticky.frostComposite,'intersect',
+  assert.match(sticky.frostComposite,/^intersect(?:, intersect)*$/,
     'the horizontal and vertical edge masks must combine');
   assert.ok(Math.abs(sticky.left)<1 && Math.abs(sticky.right-sticky.windowWidth)<1,
     'frost fills both gutters and the entire viewport');
