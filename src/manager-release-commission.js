@@ -12,6 +12,7 @@ import { recordFinance } from './finance-model.js';
 import { createRosterJob } from './roster-production.js';
 import { generateRosterField } from './roster-random.js';
 import { managerRosterBlueprint } from './manager-roster-blueprint.js';
+import { requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
 import { balancedRosterProfile } from './roster-profile-balance.js';
 import { frameworkIcon } from './roster-framework-icons.js';
 import { saveReleasePlan } from './release-planning.js';
@@ -307,9 +308,18 @@ function commissionOnCopy(state,plan) {
   const locked=key=>['planned','existing'].includes(optional[key]);
   const remaining=()=>maxSpend-spent;
   for(const [key,department] of Object.entries(OWNERS)){
-    const target=targets[key]||0;
+    const flagshipRequired=key==='events'&&requiresFlagshipEvent(plan);
+    const target=flagshipRequired?Math.max(1,targets[key]||0):(targets[key]||0);
     if (!target)continue;
-    const assigned=(plan.contentKeys||[]).filter(contentKey=>{
+    // Link an already commissioned headline event before selecting more work.
+    // A reapproved old draft can have real, unassigned event production jobs.
+    if(flagshipRequired&&!flagshipPackageStatus(state,plan,keys).ready) {
+      const prior=state.updates.find(row=>row.type==='event'&&
+        row.eventCategory==='flagship'&&row.commissionPlanId===plan.id&&
+        !keys.includes('u:'+row.id));
+      if(prior){keys.push('u:'+prior.id);changed=true;}
+    }
+    const assigned=keys.filter(contentKey=>{
       const update=state.updates.find(row=>'u:'+row.id===contentKey);
       const item=state.items.find(row=>'r:'+row.id===contentKey);
       if(key==='features')return update?.type==='feature';
@@ -326,6 +336,8 @@ function commissionOnCopy(state,plan) {
     if (!delegated(state,department,plan)) {
       if(assigned<target) gaps.push(key+': '+assigned+'/'+target+
         ' commissioned — no available department manager; CEO can commission this scope manually');
+      if(flagshipRequired&&!flagshipPackageStatus(state,plan,keys).ready)
+        gaps.push('Flagship event: commission and package one in Events before Release QA.');
       continue;
     }
     counts[key]=assigned;
@@ -342,17 +354,25 @@ function commissionOnCopy(state,plan) {
       }else if(key==='patches'){
         created=updateJob(state,plan,'patch',null,budget);
       }else if(key==='events'){
-        const flagship=plan.versionBump==='major' && !state.updates.some(row=>
-          row.type==='event' && row.eventCategory==='flagship' &&
-          row.commissionPlanId===plan.id);
+        const flagship=flagshipRequired&&!flagshipPackageStatus(state,plan,keys).ready;
         const options=LIVE_EVENT_PRESETS.filter(row=>row.category===(flagship?'flagship':'general'));
-        if(options.length) created=updateJob(state,plan,'event',options[i%options.length],budget);
+        if(options.length)created=updateJob(state,plan,'event',
+          options[flagship?plan.id%options.length:i%options.length],budget);
       }else if(key==='improvements'){
         created=improvementJob(state,plan,budget);
       }
       if(!created)break;
       spent+=created.cost;counts[key]++;
       keys.push(created.key);
+    }
+    if(key==='events'&&flagshipRequired&&!flagshipPackageStatus(state,plan,keys).ready){
+      // A studio that already filled its numerical event target with smaller
+      // events still needs one headline, added as a real extra commission.
+      const headline=LIVE_EVENT_PRESETS.filter(row=>row.category==='flagship');
+      const created=headline.length ? updateJob(state,plan,'event',
+        headline[plan.id%headline.length],remaining()) : null;
+      if(created){keys.push(created.key);spent+=created.cost;counts[key]++;changed=true;}
+      else gaps.push('Flagship event: select one headline event and fund its production before QA.');
     }
     if(counts[key]<target) gaps.push(key+': '+counts[key]+'/'+target+
       ' commissioned — '+(key==='features' ?
@@ -558,7 +578,7 @@ function scopeSignature(state,plan) {
   const budgetLeft=Math.max(0,(plan.executive?.directives?.budget||0)-
     (plan.delegatedScope?.spent||0));
   return JSON.stringify({
-    commissionRules:3,
+    commissionRules:4,
     rosterExtras:plan.executive?.directives?.rosterExtras,
     revision:plan.executive?.revision,
     targets:plan.executive?.directives?.targets,
