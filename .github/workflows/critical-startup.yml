@@ -30,5 +30,8 @@ jobs:
           node --input-type=module -e "import { reopenReleaseCEOBrief } from './src/release-planning-ui.js'; if(typeof reopenReleaseCEOBrief !== 'function') process.exit(1)"
       - name: Save and CEO-plan regression
         run: node --test tests/ui-copy-clarity.test.mjs tests/manager-first-flow.test.mjs tests/ceo-brief-layout.test.mjs tests/manager-release-commission.test.mjs tests/executive-planning.test.mjs tests/release-roster-policy.test.mjs tests/save-recovery.test.mjs tests/department-automation.test.mjs tests/employee-wellbeing.test.mjs
+      - name: Banner handoff and independent weapon lanes
+        run: |
+          node --test --test-name-pattern='first limited weapon banner can be placed beside|first weapon banner uses free row|third simultaneous weapon still blocks' tests/release-planning.test.mjs
       - name: Browser startup smoke
         run: node tests/browser-executive-smoke.mjs
