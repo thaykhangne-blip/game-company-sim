@@ -270,14 +270,13 @@ body{
   -webkit-backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   backdrop-filter:blur(42px) saturate(1.45) contrast(1.08);
   box-shadow:none;
-  /* Feather the backdrop itself, not just its tint. Keep the upper edge
-     fully covered behind the notification, and dissolve the final 28px
-     below the sticky submenu. Side edges soften over 20px as well. */
+  /* This separate frost layer extends 48px BELOW the menu. Its bottom
+     40px fade entirely outside the menu, keeping all menu labels sharp. */
   -webkit-mask-image:
-    linear-gradient(to bottom,#000 0%,#000 calc(100% - 28px),transparent 100%),
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 40px),transparent 100%),
     linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
   mask-image:
-    linear-gradient(to bottom,#000 0%,#000 calc(100% - 28px),transparent 100%),
+    linear-gradient(to bottom,#000 0%,#000 calc(100% - 40px),transparent 100%),
     linear-gradient(to right,transparent 0%,#000 20px,#000 calc(100% - 20px),transparent 100%);
   -webkit-mask-composite:source-in;
   mask-composite:intersect;
@@ -288,9 +287,9 @@ body{
 #hint:not(:empty){position:relative;z-index:7}
 #main > nav.subnav{isolation:isolate}
 #main > nav.subnav.is-stuck{
-  /* The menu surface must fade too; an opaque bottom border would recreate
-     the horizontal horizon even when the backdrop itself is feathered. */
-  background:linear-gradient(180deg,rgba(27,39,63,.19),rgba(27,39,63,.11) 62%,transparent);
+  /* The MENU remains solid and crisp. Only the independent backdrop below
+     it feathers into the scrolling content. */
+  background:#1c2740;
   border-color:rgba(190,207,238,.22);
   border-bottom-color:transparent;
   box-shadow:none;
