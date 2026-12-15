@@ -4,6 +4,14 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.19.0 — Cross-department coordination and executive release reviews
+
+- **Shared capacity negotiation:** CEO Brief now shows one deterministic forecast of remaining work per specialist function, effective live capacity, fatigue and time before release. Real in-progress jobs supersede hypothetical pre-commission estimates. Stage work is counted once across departments rather than multiplying specialist capacity.
+- **Meaningful CEO trade-offs:** Available department managers recommend recovery, production scope, budget or testing priorities when staffing/lead-time forecasts conflict. The CEO may explicitly choose recovery and polish or delivery focus using the existing directives/reapproval path. These choices do not spend cash or bypass mandatory QA, banner scheduling, or forced release extensions.
+- **Post-release report:** On publication, freeze an optional validated executive snapshot comparing documented approved content targets with shipped features, patches, 5-star roster, events and improvements. Show QA, polish, satisfaction effect, original versus actual dates, forced extensions, manager participation, banners, fixed bugs and publication cash. Older published plans display only genuinely recorded results and never invent an approval.
+- **Department proposal HTML fix:** Render the already-escaped roster markup inside the proposal table instead of displaying literal HTML tags; player-created item names remain escaped.
+- **Reliability:** Added focused regressions for role-sharing, forecast purity, proposed-roster HTML and historic release snapshots. Existing IndexedDB save keys, manager permission rules and manual no-manager flow are preserved. Broader multi-year balancing remains in the roadmap.
+
 ## Manager-first CEO Brief workflow and stable proposals
 
 - Available managers now submit department-owned content scope proposals as soon as a new update is created, before any CEO directive input is required. CEO Brief shows the submitted proposal first, with optional CEO strategy/budget/content overrides and the existing final authorization. Founder-run departments retain the manual planning path.
