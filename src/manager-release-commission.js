@@ -11,6 +11,7 @@ import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
 import { createRosterJob } from './roster-production.js';
 import { generateRosterField } from './roster-random.js';
+import { managerRosterBlueprint } from './manager-roster-blueprint.js';
 import { balancedRosterProfile } from './roster-profile-balance.js';
 import { frameworkIcon } from './roster-framework-icons.js';
 import { saveReleasePlan } from './release-planning.js';
@@ -225,39 +226,50 @@ function migrateManagerRosterProfiles(state) {
   return changed;
 }
 
-function rosterJob(state,plan,kind,remainingBudget) {
-  if (!canDevelopLive(state,kind)) return null;
-  const framework=state.framework;
-  const weapon=kind==='weapon';
-  const t=weapon?'5w':'5c',raw=RO[t];
-  const quote=researchProductionQuote(state,kind,developmentCost(state,raw[2]),raw[3]);
-  if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
-  const id=Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
-  const choices=balancedRosterProfile(state,t,
-    managerRosterRandom(state,plan,t,id),{planId:plan.id});
+function rosterQuote(state,type) {
+  const kind=type.endsWith('w')?'weapon':'character';
+  const raw=RO[type];
+  return raw && canDevelopLive(state,kind) ? researchProductionQuote(state,
+    kind,developmentCost(state,raw[2]),raw[3]) : null;
+}
+function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
+  const type=proposed?.t||(kind==='weapon'?'5w':'5c');
+  const weapon=type.endsWith('w'),raw=RO[type],quote=rosterQuote(state,type);
+  if(!quote || quote.cost>remainingBudget || quote.cost>state.cash)return null;
+  const id=proposed?.id ??
+    Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
+  if(state.items.some(item=>item.id===id))return null;
+  const choices=proposed || balancedRosterProfile(state,type,
+    managerRosterRandom(state,plan,type,id),{planId:plan.id});
   if(!choices)return null;
-  const identity=managerRosterIdentity(state,plan,t,id,choices);
+  const identity=proposed ? {name:proposed.n,style:proposed.style,lore:proposed.lore} :
+    managerRosterIdentity(state,plan,type,id,choices);
   if(!identity)return null;
-  state.iid=id;
-  const item={id,t,r:raw[1],
-    e:frameworkIcon(framework,weapon?'types':'elements',
+  const item={id,t:type,r:raw[1],
+    e:frameworkIcon(state.framework,weapon?'types':'elements',
       weapon?choices.type:choices.element),
     n:identity.name,pw:0,done:0,
     element:weapon?undefined:choices.element,role:choices.role,type:choices.type,
     style:identity.style,lore:identity.lore.slice(0,300),
     cost:quote.cost,need:quote.need,appeal:0,features:[],complexity:0,
     researchSnapshot:clone(quote),productionCost:quote.cost,commissionPlanId:plan.id,
-    managerProfileVersion:2,
-    ...(weapon?{weaponTier:'limited'}:{characterOrigin:'original',bannerTier:'limited'})};
+    managerProfileVersion:3,
+    ...(proposed?.signatureCharacterId?{signatureCharacterId:proposed.signatureCharacterId}:{}),
+    ...(weapon?{weaponTier:type==='5w'?'limited':'standard'}:
+      {characterOrigin:'original',bannerTier:type==='5c'?'limited':'standard'})};
+  // The source blueprint is a pure preview. Never commit an orphan signature.
+  if(item.signatureCharacterId && !(state.items||[]).some(char=>
+    char.id===item.signatureCharacterId && char.t==='5c' && char.type===item.type))
+    return null;
   const job=createRosterJob(item);
   job.qualityManaged=true;job.releaseManaged=true;job.researchSnapshot=clone(quote);
-  // The manager owns production choices. QA tests are still mandatory at each
-  // milestone; this does not mark work as completed or pre-pass quality tests.
   for(const stage of job.stages){stage.approved=true;stage.choice='Delegated manager production';}
   state.items.push(item);state.jobs['r:'+id]=job;
+  state.iid=Math.max(state.iid||0,id);
   state.cash-=quote.cost;
-  recordFinance(state,-quote.cost,'expense','Roster production','CEO-authorized manager commission for '+plan.name);
-  return {key:'r:'+id,cost:quote.cost};
+  recordFinance(state,-quote.cost,'expense','Roster production',
+    'CEO-authorized manager commission for '+plan.name);
+  return {key:'r:'+id,cost:quote.cost,item};
 }
 function improvementJob(state,plan,remainingBudget) {
   const selected=ASP.find(([aspect])=>
@@ -307,6 +319,10 @@ function commissionOnCopy(state,plan) {
       if(key==='weapons')return item?.t?.endsWith('w')===true;
       return key==='improvements' && contentKey.startsWith('improvement:');
     }).length;
+    // Rarity-specific roster jobs are commissioned together below. Each
+    // new five-star character must have an actual signature weapon, rather
+    // than leaving an ordinary five-star weapon with no relationship.
+    if(key==='characters'||key==='weapons')continue;
     if (!delegated(state,department,plan)) {
       if(assigned<target) gaps.push(key+': '+assigned+'/'+target+
         ' commissioned — no available department manager; CEO can commission this scope manually');
@@ -331,8 +347,6 @@ function commissionOnCopy(state,plan) {
           row.commissionPlanId===plan.id);
         const options=LIVE_EVENT_PRESETS.filter(row=>row.category===(flagship?'flagship':'general'));
         if(options.length) created=updateJob(state,plan,'event',options[i%options.length],budget);
-      }else if(key==='characters'||key==='weapons'){
-        created=rosterJob(state,plan,key==='characters'?'character':'weapon',budget);
       }else if(key==='improvements'){
         created=improvementJob(state,plan,budget);
       }
@@ -344,6 +358,87 @@ function commissionOnCopy(state,plan) {
       ' commissioned — '+(key==='features' ?
         featureCommissionBlocker(state,plan,remaining()) :
         'Review the project catalog and approved budget.'));
+  }
+  if(plan.updateKind!=='hotfix') {
+    const blueprint=managerRosterBlueprint(state,plan);
+    if(!blueprint.valid){
+      gaps.push('Roster: choose valid character and weapon framework categories.');
+    } else {
+      const assigned=new Set(keys);
+      const development=delegated(state,'development',plan);
+      const newRows=blueprint.entries.filter(row=>!row.existing);
+      const signatures=new Map(newRows.filter(row=>row.item.t==='5w' &&
+        Number.isSafeInteger(row.item.signatureCharacterId)).map(row=>
+          [row.item.signatureCharacterId,row]));
+      const consumed=new Set();
+      for(const row of blueprint.entries.filter(row=>row.existing && row.linkExisting)){
+        // Preserve manually created names, work and budgets; only link older
+        // unassigned manager weapons when their types already match.
+        if(!development)continue;
+        const existingWeapon=state.items.find(item=>item.id===row.item.id);
+        if(existingWeapon && !existingWeapon.signatureCharacterId &&
+           existingWeapon.type===row.item.type){
+          existingWeapon.signatureCharacterId=row.item.signatureCharacterId;
+          changed=true;
+        }
+      }
+      const commit=(spec,budget)=>{
+        const created=rosterJob(state,plan,
+          spec.t.endsWith('w')?'weapon':'character',budget,spec);
+        if(created){keys.push(created.key);assigned.add(created.key);
+          spent+=created.cost;changed=true;}
+        return created;
+      };
+      for(const row of newRows.filter(row=>row.item.t==='5c')){
+        const sig=signatures.get(row.item.id);
+        if(!development)break;
+        const heroQuote=rosterQuote(state,'5c');
+        const weaponQuote=sig&&rosterQuote(state,'5w');
+        // Never charge the studio for a five-star hero alone when its
+        // required signature cannot be commissioned with the remaining funds.
+        if(!sig||!heroQuote||!weaponQuote ||
+           heroQuote.cost+weaponQuote.cost>remaining() ||
+           heroQuote.cost+weaponQuote.cost>state.cash){
+          gaps.push('Characters: a 5★ hero and signature weapon must fit the approved budget.');
+          break;
+        }
+        if(!commit(row.item,remaining())||!commit(sig.item,remaining()))
+          throw Error('Character and signature must be commissioned together.');
+        consumed.add(sig.item.id);
+      }
+      for(const row of newRows){
+        if(consumed.has(row.item.id)||row.item.t==='5c')continue;
+        if(!development)break;
+        if(row.item.signatureCharacterId &&
+           !state.items.some(hero=>hero.id===row.item.signatureCharacterId))
+          continue;
+        const q=rosterQuote(state,row.item.t);
+        if(!q||q.cost>remaining()||q.cost>state.cash){
+          gaps.push('Roster: not enough approved funds for '+row.item.t[0]+'★ '+row.item.n+'.');
+          continue;
+        }
+        if(!commit(row.item,remaining()))
+          throw Error('Could not commission the approved roster slot '+row.item.n+'.');
+      }
+      for(const kind of ['characters','weapons']){
+        const type=kind==='characters'?'5c':'5w',target=targets[kind]||0;
+        const assignedCount=keys.filter(key=>state.items.some(item=>
+          'r:'+item.id===key&&item.t===type)).length;
+        counts[kind]=assignedCount;
+        if(assignedCount<target)gaps.push(kind+': '+assignedCount+'/'+target+
+          ' 5★ commissioned — '+(development ?
+            'Check the approved budget or research.' :
+            'Assign a Development manager or commission manually.'));
+      }
+      for(const [kind,type] of [['characters4','4c'],['weapons4','4w']]){
+        if(plan.executive.directives.rosterExtras?.[kind]===true){
+          const count=keys.filter(key=>state.items.some(item=>
+            'r:'+item.id===key&&item.t===type)).length;
+          counts[kind]=count;
+          if(count<1)gaps.push(kind+': optional 4★ roster item still unassigned.');
+        }
+      }
+    }
   }
   // Cosmetics are full production pipelines, not decorative ring counts.
   // Choose a safe, untargeted design so an unproduced hero is never required.
@@ -463,7 +558,8 @@ function scopeSignature(state,plan) {
   const budgetLeft=Math.max(0,(plan.executive?.directives?.budget||0)-
     (plan.delegatedScope?.spent||0));
   return JSON.stringify({
-    commissionRules:2,
+    commissionRules:3,
+    rosterExtras:plan.executive?.directives?.rosterExtras,
     revision:plan.executive?.revision,
     targets:plan.executive?.directives?.targets,
     managers,
