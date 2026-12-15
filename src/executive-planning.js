@@ -9,6 +9,7 @@ import { recordManagementDecision } from './management-legacy.js';
 import { gameConceptStatus } from './game-concept.js';
 import { managerPlanningAdvice, managerProposalDraft, managerPlanningDraft, validManagerProposal } from './manager-proposals.js';
 import { commissionApprovedScope } from './manager-release-commission.js';
+import { requiresFlagshipEvent } from './release-scope.js';
 
 const STRATEGIES = Object.freeze({
   balanced: 'Balanced growth', gameplay: 'Gameplay innovation',
@@ -49,7 +50,7 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
       { features: 0, patches: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
-      { features: 1, patches: 0, characters: 1, weapons: 1, events: 0, improvements: 0 } };
+      { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
 }
 function validDirectives(d) {
   return object(d) && Object.hasOwn(STRATEGIES, d.strategy) &&
@@ -283,6 +284,8 @@ function saveExecutiveDirectives(state, data, planId = null) {
   if (plan && plan.status !== 'draft')
     return { ok: false, error: 'Production directives are locked after release QA begins.' };
   if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
+  if (requiresFlagshipEvent(plan) && data.targets.events < 1)
+    return {ok:false,error:'Every feature or major update needs one flagship event. Include at least one event.'};
   if (plan?.updateKind === 'hotfix' &&
       (data.targets.features || data.targets.characters || data.targets.weapons ||
        data.targets.events || data.targets.improvements))
@@ -366,6 +369,8 @@ function approveExecutivePlan(state, planId = null) {
     if (!Object.values(auth.directives.targets).some(n => n > 0) &&
         !(plan.bugFixIds || []).length && !(plan.contentKeys || []).length)
       return { ok: false, error: 'Choose at least one intended content priority.' };
+    if (requiresFlagshipEvent(plan) && auth.directives.targets.events<1)
+      return {ok:false,error:'Every feature or major update needs a flagship event.'};
     if (plan.updateKind === 'hotfix' &&
         (auth.directives.targets.features || auth.directives.targets.characters ||
           auth.directives.targets.weapons || auth.directives.targets.events ||
