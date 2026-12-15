@@ -44,11 +44,12 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
   const majorSeries = plan?.updateKind === 'major' && plan?.versionBump === 'major';
   return { strategy: 'balanced', quality: 'balanced', workforce: 'sustainable',
     budget: defaultBudget(state), notes: '',
+    ...(kind==='live'?{rosterExtras:{characters4:false,weapons4:false}}:{}),
     targets: kind === 'launch' ?
       { features: 0, patches: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
-      { features: 1, patches: 0, characters: 0, weapons: 0, events: 0, improvements: 0 } };
+      { features: 1, patches: 0, characters: 1, weapons: 1, events: 0, improvements: 0 } };
 }
 function validDirectives(d) {
   return object(d) && Object.hasOwn(STRATEGIES, d.strategy) &&
@@ -56,6 +57,11 @@ function validDirectives(d) {
     Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
     positive(d.budget) && d.budget <= MAX_BUDGET &&
     typeof d.notes === 'string' && d.notes.length <= 240 &&
+    (d.rosterExtras===undefined ||
+      (object(d.rosterExtras) &&
+       Object.keys(d.rosterExtras).length===2 &&
+       typeof d.rosterExtras.characters4==='boolean' &&
+       typeof d.rosterExtras.weapons4==='boolean')) &&
     object(d.targets) && Object.keys(d.targets).length === Object.keys(TARGETS).length &&
     Object.entries(TARGETS).every(([key, definition]) =>
       integer(d.targets[key]) && d.targets[key] <= definition.max);
@@ -281,6 +287,9 @@ function saveExecutiveDirectives(state, data, planId = null) {
       (data.targets.features || data.targets.characters || data.targets.weapons ||
        data.targets.events || data.targets.improvements))
     return { ok: false, error: 'Bug-fix-only plans cannot request features, roster, events or improvements.' };
+  if (plan?.updateKind==='hotfix' && (data.rosterExtras?.characters4 ||
+      data.rosterExtras?.weapons4))
+    return {ok:false,error:'Hotfixes cannot add characters or weapons.'};
   const changed = JSON.stringify(data) !== JSON.stringify(auth.directives);
   if (!changed) return { ok: true, changed: false, plan, approval: auth };
   auth.directives = clone(data);
@@ -360,8 +369,15 @@ function approveExecutivePlan(state, planId = null) {
     if (plan.updateKind === 'hotfix' &&
         (auth.directives.targets.features || auth.directives.targets.characters ||
           auth.directives.targets.weapons || auth.directives.targets.events ||
-          auth.directives.targets.improvements))
+          auth.directives.targets.improvements ||
+          auth.directives.rosterExtras?.characters4 ||
+          auth.directives.rosterExtras?.weapons4))
       return { ok: false, error: 'Bug-fix plans can target quality patches and bug fixes only.' };
+    if (auth.directives.rosterExtras?.characters4 &&
+        auth.directives.targets.characters<1 ||
+        auth.directives.rosterExtras?.weapons4 &&
+        auth.directives.targets.weapons<1)
+      return {ok:false,error:'Optional 4★ characters and weapons require their 5★ counterparts.'};
   }
   // Approval resolves the consolidated proposal once, including any values
   // the CEO changed in the inline request-edit form.
