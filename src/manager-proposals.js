@@ -3,6 +3,7 @@
 import { DEPARTMENTS, managerHeadFor, departmentRoster } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
 import { recordManagementDecision } from './management-legacy.js';
+import { MAX_LIMITED_PAIRS, pairedRelease } from './release-roster-policy.js';
 
 const TARGET_OWNERS = Object.freeze({
   features: 'development', patches: 'qa', characters: 'development',
@@ -27,6 +28,8 @@ const adviceFor = (state, departmentId, directives, plan) => {
   const weighted = {};
   for (const key of targets) {
     const current = directives.targets[key] || 0;
+    const max = pairedRelease(plan) && ['characters','weapons'].includes(key) ?
+      MAX_LIMITED_PAIRS : MAX_TARGET[key];
     let confidence = 0, sum = 0, total = 0;
     for (const entry of history.slice(-40)) {
       if (entry.kind === 'manager-feedback' && entry.details?.department !== departmentId) continue;
@@ -72,11 +75,12 @@ const adviceFor = (state, departmentId, directives, plan) => {
     const forbidden = plan?.updateKind === 'hotfix' && key !== 'patches';
     const minimum = majorMinimums[key] || 0;
     const historicalValue = historical === null ? null :
-      Math.max(minimum,Math.min(MAX_TARGET[key],historical));
+      Math.max(minimum,Math.min(max,historical));
     const heuristic = strategyFit && qualified && hasBudgetHeadroom && !forbidden ?
-      Math.max(minimum,Math.min(MAX_TARGET[key],current + 1)) : null;
-    const alternative = forbidden ? null : historicalValue !== null &&
-      historicalValue !== current ? historicalValue : heuristic !== current ? heuristic : null;
+      Math.max(minimum,Math.min(max,current + 1)) : null;
+    const alternative = forbidden || pairedRelease(plan) && key==='weapons' ? null :
+      historicalValue !== null && historicalValue !== current ?
+      historicalValue : heuristic !== current ? heuristic : null;
     const source = historicalValue !== null && historicalValue !== current ?
       'Recorded matching-strategy CEO choices and successful releases' :
       alternative !== null ? 'Directive-led staffing estimate' : 'CEO directive';
@@ -162,6 +166,8 @@ function managerPlanningDraft(state, directives, plan = null) {
   // QA-only updates are never allowed to acquire other content targets.
   const quote = managerProposalDraft(state, proposed, plan);
   for (const entry of quote?.entries || []) proposed.targets[entry.key] = entry.recommended;
+  if(pairedRelease(plan))
+    proposed.targets.weapons=proposed.targets.characters;
   if(plan?.updateKind==='major')
     proposed.targets.events=Math.max(1,proposed.targets.events||0);
   return {directives:proposed, proposal:quote || {version:1,entries:[]}};
