@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { savePersisted } from '../src/storage.js';
+import { save, savePersisted } from '../src/storage.js';
 import { bootAccountMode } from '../src/account-ui.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
   getCloudRevision, retryCloudSave } from '../src/cloud-save.js';
@@ -91,4 +91,24 @@ test('concurrent-cloud revision conflicts pause simulation and preserve guest st
   assert.deepEqual([...stored],[...before]);
   assert.equal(await retryCloudSave(JSON.stringify(state)),false,
     'new writes must not overwrite another device without explicit reload');
+});
+
+
+test('continuous simulation ticks still upload the latest snapshot at bounded intervals',async t=>{
+  const {state}=gameFixture(t,3);
+  const {calls}=fakeBrowser(t);
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({ok:true,revision:calls.length,updatedAt:new Date().toISOString()});
+  };
+  assert.equal(activateCloudSession(TOKEN,USER,0),true);
+  for(let tick=0;tick<12;tick++){
+    state.d+=1;
+    assert.equal(save(),true);
+  }
+  await new Promise(resolve=>setTimeout(resolve,1580));
+  assert.equal(calls.length,1,
+    'autosave cannot be postponed indefinitely by frequent game ticks');
+  const snapshot=JSON.parse(JSON.parse(calls[0].options.body).snapshot);
+  assert.equal(snapshot.d,state.d,'the newest progress is sent');
 });

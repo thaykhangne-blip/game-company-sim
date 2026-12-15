@@ -121,10 +121,13 @@ export function queueCloudSnapshot(snapshot,{force=false}={}) {
   if(snapshot===lastUploaded && !pending)return Promise.resolve(true);
   return new Promise(resolve=>{
     pending=snapshot;pendingWaiters.push(resolve);
-    clearTimeout(debounce);
+    // Throttle rather than reset the timer on every simulation tick:
+    // continuous 1x/3x play must still reach MongoDB regularly.
     stateStatus('syncing');
-    if(force) dispatchSave();
-    else debounce=setTimeout(dispatchSave,1600);
+    if(force) {
+      clearTimeout(debounce);
+      dispatchSave();
+    } else if(debounce===null) debounce=setTimeout(dispatchSave,1400);
   });
 }
 export async function flushCloudSave() {
