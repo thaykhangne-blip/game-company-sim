@@ -24,6 +24,7 @@ import { validMarketingActivities, migrateMarketingActivities } from './marketin
 import { migrateStaffState, validStaffState } from './studio-staff.js';
 import { validOrganizationState, migrateOrganizationState } from './organization-model.js';
 import { validEmployeeWellbeing, migrateEmployeeWellbeing } from './employee-wellbeing.js';
+import { validWorkforce, migrateWorkforce } from './workforce-teams.js';
 import { validManagementLegacy, migrateManagementLegacy } from './management-legacy.js';
 import { validExecutivePlanningState, migrateExecutivePlanning } from './executive-planning.js';
 import { migrateManagerRosterNames, migrateManagerRosterProfiles } from './manager-release-commission.js';
@@ -196,7 +197,7 @@ function validCoreState(state) {
       optional(update.cosmeticTargetId, value => integer(value) && value > 0) &&
       optional(update.cosmeticTargetName, value => typeof value === 'string' && value.length <= 40)))) return false;
   return validReleasePlanningState(state) && validatePlayerEconomyState(state) && validEconomyPacksState(state) && validateGachaPullsState(state) &&
-    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validManagementLegacy(state) && validEmployeeWellbeing(state) && validDepartmentAutomationState(state) &&
+    validateQualityState(state) && validateMarketingState(state) && validMarketingActivities(state) && validateEventCalendarState(state) && validatePromotionState(state) && validStaffState(state) && validOrganizationState(state) && validWorkforce(state) && validManagementLegacy(state) && validEmployeeWellbeing(state) && validDepartmentAutomationState(state) &&
     validExecutivePlanningState(state) &&
     validAdvisorChat(state) && validCEOEvents(state) && validEndgameState(state) &&
     validLiveAnalyticsState(state) && validWatchState(state);
@@ -228,6 +229,7 @@ function describeInvalidGameState(state) {
     ['Staff', validStaffState],
     ['Organization', validOrganizationState],
     ['Employee Wellbeing', validEmployeeWellbeing],
+    ['Functional Teams', validWorkforce],
     ['Management Legacy', validManagementLegacy],
     ['Department Automation', validDepartmentAutomationState],
     ['Executive Planning', validExecutivePlanningState],
@@ -549,6 +551,7 @@ function load(json) {
     migrateStaffState(state);
     migrateOrganizationState(state);
     migrateEmployeeWellbeing(state);
+    migrateWorkforce(state);
     migrateManagementLegacy(state);
     migrateExecutivePlanning(state);
     migrateManagerRosterNames(state);
