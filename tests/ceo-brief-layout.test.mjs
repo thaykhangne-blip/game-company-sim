@@ -72,7 +72,7 @@ test('live project labels show calculated version, not Live Operations or a cust
   assert.equal(LIVE_TABS.some(([id])=>id==='overview'),false);
 });
 
-test('approved targets remain editable in Release Planner while remaining assignments live in CEO Brief',t=>{
+test('approved update links to CEO Brief for editing without duplicating planning fields',t=>{
   const {state}=gameFixture(t,3);
   migrateExecutivePlanning(state);
   const created=createUpdatePlan(state,'Approved scope handoff','major','minor',Math.floor(state.d/7)+9);
@@ -88,11 +88,11 @@ test('approved targets remain editable in Release Planner while remaining assign
   assert.equal(JSON.stringify(state),before,'planner rendering does not commission work');
   assert.doesNotMatch(html,/data-release-blueprint="|Approved production plan|data-delegated-scope-gaps/);
   assert.match(html,/Edit planning parameters/);
-  assert.match(html,/data-detail-key="release:planning-parameters"/);
-  assert.match(html,/id="bp-target-features"[^>]*value="4"/);
-  assert.match(html,/id="bp-target-characters"[^>]*value="2"/);
-  assert.match(html,/id="bp-target-events"[^>]*value="3"/);
-  assert.match(html,/saveReleaseBlueprint\(/);
+  assert.match(html,/data-edit-ceo-brief="'+plan.id+'"/);
+  assert.match(html,/onclick="reopenReleaseCEOBrief\('+plan.id+'\)"/);
+  assert.doesNotMatch(html,/release:planning-parameters|data-release-blueprint-editor|bp-target-|saveReleaseBlueprint/);
+  assert.equal((html.match(/data-edit-ceo-brief="/g)||[]).length,1,
+    'a single button should handle returning to CEO Brief');
   assert.deepEqual(plan.contentKeys,[],'approved quantities are targets, not fictional jobs');
   const initialState=JSON.stringify(state);
   const brief=executiveWorkspace(state);
@@ -120,11 +120,12 @@ test('Release Planner offers returning approved drafts to CEO Brief before QA',t
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   state.ui.tab='live';state.ui.liveTab='releases';
   const html=liveScreen();
-  assert.match(html,/data-return-ceo-brief="/);
-  assert.match(html,/Cancel approval · Back to CEO Brief/);
+  assert.match(html,/data-edit-ceo-brief="/);
+  assert.match(html,/Edit planning parameters/);
   assert.match(html,/reopenReleaseCEOBrief\(/);
+  assert.doesNotMatch(html,/data-return-ceo-brief=|Cancel approval · Back to CEO Brief/);
   plan.status='qa';
-  assert.doesNotMatch(liveScreen(),/data-return-ceo-brief="/);
+  assert.doesNotMatch(liveScreen(),/data-edit-ceo-brief="/);
 });
 
 test('pending CEO approval shows a red ! on the Brief tab and clears only on approval', t => {
