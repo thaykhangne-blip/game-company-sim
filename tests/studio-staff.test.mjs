@@ -104,17 +104,17 @@ test('recruitment retains the selected profile, charges once and changes only it
 
 test('hiring validates fees and separate role/headcount limits atomically, with office expansion restoring room', () => {
   const state = fixture();
-  for (let i = 0; i < 5; i++) baseline(state, 'des');
+  for (let i = 0; i < 8; i++) baseline(state, 'des');
   const fullRole = JSON.stringify(state);
   for (const role of ['des', 'unknown', new String('eng'), null]) {
     assert.equal(hireBaselineEmployee(state, role).ok, false); assert.equal(JSON.stringify(state), fullRole);
   }
   const upgrade = upgradeFacility(state, 'office');
   assert.equal(upgrade.ok, true); assert.equal(upgrade.cost, 25000);
-  assert.equal(staffSummary(state).headcountLimit, 28); assert.equal(staffSummary(state).roleLimit, 7);
-  baseline(state, 'des'); baseline(state, 'des');
+  assert.equal(staffSummary(state).headcountLimit, 48); assert.equal(staffSummary(state).roleLimit, 12);
+  for (let i = 0; i < 4; i++) baseline(state, 'des');
   assert.equal(hireBaselineEmployee(state, 'des').ok, false);
-  const full = fixture({ des: 5, art: 5, eng: 5, cm: 5 });
+  const full = fixture({ des: 8, art: 8, eng: 8, cm: 8 });
   const allFull = JSON.stringify(full);
   assert.equal(hireBaselineEmployee(full, 'ops').ok, false);
   assert.equal(JSON.stringify(full), allFull);
@@ -219,7 +219,7 @@ test('facilities apply their exact price, upkeep and bounded effects while exist
   }
   assert.equal(state.cash, opening - spent);
   const summary = staffSummary(state);
-  assert.equal(summary.headcountLimit, 44); assert.equal(summary.roleLimit, 11); assert.equal(summary.trainingSlots, 4);
+  assert.equal(summary.headcountLimit, 80); assert.equal(summary.roleLimit, 20); assert.equal(summary.trainingSlots, 4);
   assert.equal(summary.facilityUpkeep, (750 + 400 + 600) * 3);
   assert.equal(summary.weeklyCost, 5250); assert.equal(staffPayroll(state), 0);
   assert.equal(staffEffects(state).qualityBonus, 9);
