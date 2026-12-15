@@ -3,7 +3,7 @@
 **Project state:** Playable alpha · active development  
 **Application version:** **v0.19.0**  
 **Next planned initiative:** Continue v0.19 long-horizon reliability and workforce balancing after the v0.19.0 coordination and post-release review foundation. Staff conflict mediation and deeper manager negotiation remain follow-ups.  
-**Latest update:** v0.19.0 adds a shared-role production capacity and deadline negotiation forecast, manager/CEO trade-off decisions, publication-day CEO review snapshots and HTML-safe proposal roster rendering.  
+**Latest update:** v0.19.0 adds a shared-role production capacity and deadline negotiation forecast, manager/CEO trade-off decisions, publication-day CEO review snapshots, bounded scheduling priority for approved deadline work and HTML-safe proposal roster rendering.  
 **Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
