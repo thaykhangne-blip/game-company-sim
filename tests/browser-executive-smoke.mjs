@@ -240,7 +240,7 @@ try {
   assert.equal(sticky.pointer,'none','frost cannot block banner or menu interactions');
   assert.equal(sticky.edge,'0px','the blur has no horizontal bottom rule');
   assert.equal(sticky.shadow,'none','the frost has no edge shadow beneath the submenu');
-  assert.match(sticky.frostMask,/calc\\(100% - 28px\\)/,
+  assert.match(sticky.frostMask,/calc\(100% - 28px\)/,
     'the bottom edge fades out instead of ending in a straight horizontal line');
   assert.match(sticky.frostMask,/20px/,
     'both side edges also receive a soft fade');
