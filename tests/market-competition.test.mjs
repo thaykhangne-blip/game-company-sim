@@ -165,6 +165,9 @@ test('Market screens expose audience share, named rival banners and actionable r
   assert.match(html, /Your market position/);
   assert.match(html, /Audience share/);
   assert.match(html, /market-share-chart/);
+  assert.match(html, /<details class="market-context-note">/);
+  assert.match(html, /About the simulated ranking/);
+  assert.match(html, /Competitor revenue is generated inside this fictional simulation/);
   state.ui.marketTab = 'banners';
   html = marketScreen();
   assert.match(html, /Competing banner schedules/);
@@ -177,6 +180,8 @@ test('Market screens expose audience share, named rival banners and actionable r
   html = marketTrends(state);
   assert.match(html, /Competitive pressure/);
   assert.match(html, /Recommended response/);
+  assert.match(html, /About these forecasts/);
+  assert.match(html, /Trends change monthly and do not guarantee sales/);
   assert.doesNotMatch(html, /selectLiveTab\('projects'\)/,
     'market decisions should link to the new release-first Live Operations screen');
   state.ui.marketTab = 'ranking';
