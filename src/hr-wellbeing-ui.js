@@ -145,6 +145,10 @@ function hrCasesScreen() {
     const rows=items.map(item=>{
       const employee=state.staff?.employees?.find(row=>row.id===item.employeeId);
       const done=item.status==='resolved';
+      const profile=employee?currentProfile(state,employee):null;
+      const signals=!done && profile ?
+        'H '+Math.round(profile.happiness)+' · F '+Math.round(profile.fatigue)+
+        ' · L '+Math.round(profile.loyalty) : '—';
       const action=HR_CASE_RESOLUTIONS[item.action]||item.action||'—';
       const source=item.resolvedBy==='manager'?' · HR manager':
         item.resolvedBy==='ceo'?' · CEO':'';
@@ -156,6 +160,8 @@ function hrCasesScreen() {
           esc(HR_CASE_TITLES[item.type]||item.type)+'</th>'+
         '<td>'+esc(employee?.name||nameOf(state,item.employeeId))+'</td>'+
         '<td>Week '+item.week+'</td>'+
+        '<td class="hr-case-signals" title="Happiness · Fatigue · Loyalty">'+
+          esc(signals)+'</td>'+
         '<td><span class="hr-case-status '+(done?'is-resolved':'is-open')+
           '">'+(done?'Resolved':'Open')+'</span></td>'+
         '<td class="hr-case-outcome">'+resolvedNote+'</td>'+
@@ -172,7 +178,8 @@ function hrCasesScreen() {
       'aria-label="HR cases for year '+year+'" tabindex="0">'+
       '<table class="staff-table hr-case-table"><thead><tr>'+
       '<th scope="col">Case</th><th scope="col">Employee</th>'+
-      '<th scope="col">Reported</th><th scope="col">Status</th>'+
+      '<th scope="col">Reported</th><th scope="col">Wellbeing</th>'+
+      '<th scope="col">Status</th>'+
       '<th scope="col">Resolution</th><th scope="col">Action</th>'+
       '</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   }).join('');
