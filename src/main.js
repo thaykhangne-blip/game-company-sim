@@ -1,6 +1,6 @@
 import { runtime, init } from './state.js';
 import { showLoadingScreen, finishLoadingScreen } from './loading-screen.js';
-import { isCloudActive, flushCloudSave } from './cloud-save.js';
+import { isCloudActive } from './cloud-save.js';
 import { startStatisticAnimations } from './statistics-motion.js';
 import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
@@ -12,7 +12,7 @@ import { frameworkEditor, loadFrameworkPackage, addFrameworkEntry, updateFramewo
 import { gachaConfig, schedBan, cancelBan } from './gacha.js';
 import { setSpeed, commissionUpdate, presentPendingSalesReports } from './simulation.js';
 import { hireWorkforceIntern, endWorkforceIntern, changeWorkforceRotation, changeWorkforceOutsourcing } from './workforce-teams-ui.js';
-import { save, load, startupLoad, dataModal } from './storage.js';
+import { save, savePersisted, load, startupLoad, dataModal } from './storage.js';
 import { hasStoredAccountChoice, bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
   accountSubmit, accountOpenCloud, accountUploadGuest, accountCancelLogin,
   accountContinueGuest, accountRetryStartup, accountRetrySync,
@@ -203,12 +203,14 @@ const resumingAccount = hasStoredAccountChoice();
 if(resumingAccount)showLoadingScreen('Restoring your studio…');
 await bootAccountMode();
 normalizeNavigation();
-// Drain the 30-second autosave queue when the tab becomes hidden or closes.
- // Browsers may cancel in-flight requests during unload; the last confirmed
- // account save remains protected if an immediate flush cannot finish.
+// Periodic cloud writes are simulation-driven. On tab hide, attempt a final
+// validated upload only if it differs from the last confirmed snapshot.
+ // Browsers can cancel in-flight unload requests; manual Save now is still
+ // recommended before closing after important decisions.
 function saveBeforeLeaving() {
-  save();
-  if(isCloudActive())void flushCloudSave();
+  if(isCloudActive()) {
+    if(runtime.S?.settings?.autoSave!==false)void savePersisted({force:true});
+  } else save();
 }
 window.addEventListener('pagehide',saveBeforeLeaving);
 document.addEventListener?.('visibilitychange', () => {

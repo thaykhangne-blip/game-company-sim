@@ -63,7 +63,8 @@ export async function bootAccountMode() {
       init();
       if(remote.snapshot && !load(remote.snapshot))
         throw new Error('Your account progress could not be opened. Your saved data was not changed.');
-      activateCloudSession(token,session.user,remote.revision);
+      activateCloudSession(token,session.user,remote.revision,
+        remote.snapshot?JSON.stringify(runtime.S):null);
       rememberGuest(false);
       entryGate(false);
       return 'cloud';
@@ -297,7 +298,8 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
       renderAccountPanel();return false;
     }
     if(!snapshot)init();
-    if(!activateCloudSession(session.token,session.user,revision))return false;
+    if(!activateCloudSession(session.token,session.user,revision,
+      snapshot?JSON.stringify(runtime.S):null))return false;
     runtime.mem=null;runtime.saveProtection=null;
     runtime.accountMode='cloud';
     rememberGuest(false);
@@ -398,7 +400,10 @@ export async function accountLogOut() {
   if(busy||!isCloudActive())return false;
   paneOpen=true;view='welcome';message='';
   busy=true;renderAccountPanel();
-  const synced=await flushCloudSave();
+  // The user may have changed options while paused. Save those changes
+  // before revoking the session; never switch to guest with unsynced data.
+  const saved=await savePersisted({force:true});
+  const synced=saved && await flushCloudSave();
   if(!synced || cloudSyncState().status!=='saved'){
     busy=false;message='Your latest progress has not been saved to your account. Retry or export a backup before logging out.';
     renderAccountPanel();return false;

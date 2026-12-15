@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { save, savePersisted } from '../src/storage.js';
+import { save, savePersisted, autosaveAfterSimulation } from '../src/storage.js';
 import { bootAccountMode, updateAccountIndicator } from '../src/account-ui.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
   getCloudRevision, retryCloudSave, flushCloudSave, CLOUD_API,
@@ -73,6 +74,8 @@ test('an existing cloud account restores its own save, not guest browser progres
   assert.equal(runtime.S.g.n,'Cloud Company');
   assert.equal(runtime.S.d,345);
   assert.equal(getCloudRevision(),3);
+  assert.equal(await savePersisted({force:true}),true,
+    'unchanged restored progress must never create another server revision');
   assert.equal(JSON.parse(stored.get('gachaTycoon080')).g.n,state.g.n,
     'cloud restoration does not overwrite guest progress');
   assert.deepEqual(calls.map(row=>new URL(row.url).pathname),
@@ -95,58 +98,125 @@ test('concurrent-cloud revision conflicts pause simulation and preserve guest st
 });
 
 
-test('continuous simulation ticks coalesce to one upload every 30 seconds',async t=>{
-  const {state}=gameFixture(t,3);
+test('idle time never saves; completed simulation ticks may save at most every 90 seconds',async t=>{
+  const {state,stored}=gameFixture(t,3);
   const {calls}=fakeBrowser(t);
-  const actualSetTimeout=globalThis.setTimeout,actualClearTimeout=globalThis.clearTimeout;
-  const scheduled=new Map();
-  let nextId=0;
-  globalThis.setTimeout=(fn,ms,...args)=>{
-    if(ms===CLOUD_AUTOSAVE_INTERVAL_MS){
-      const id='cloud-autosave-'+(++nextId);
-      scheduled.set(id,()=>fn(...args));
-      return id;
-    }
-    return actualSetTimeout(fn,ms,...args);
-  };
-  globalThis.clearTimeout=id=>{
-    if(typeof id==='string' && id.startsWith('cloud-autosave-')) {
-      scheduled.delete(id);
-      return;
-    }
-    return actualClearTimeout(id);
-  };
-  t.after(()=>{
-    globalThis.setTimeout=actualSetTimeout;
-    globalThis.clearTimeout=actualClearTimeout;
-  });
+  const before=new Map(stored),realNow=Date.now;
+  let now=1_000_000;
+  Date.now=()=>now;
+  t.after(()=>{Date.now=realNow;});
   globalThis.fetch=async(url,options)=>{
     calls.push({url,options});
-    return Response.json({ok:true,revision:calls.length,updatedAt:new Date().toISOString()});
+    return Response.json({ok:true,revision:2+calls.length});
   };
-  assert.equal(CLOUD_AUTOSAVE_INTERVAL_MS,30000);
-  assert.equal(activateCloudSession(TOKEN,USER,0),true);
-  for(let tick=0;tick<12;tick++){
-    state.d++;
-    assert.equal(save(),true);
-  }
-  assert.equal(calls.length,0,'no network request is sent on every simulation tick');
-  assert.equal(scheduled.size,1,'ticks never restart the autosave deadline');
-  assert.equal(cloudSyncState().status,'queued','waiting to save is not shown as an active upload');
-  scheduled.values().next().value();
-  assert.equal(await flushCloudSave(),true);
-  assert.equal(calls.length,1);
-  const snapshot=JSON.parse(JSON.parse(calls[0].options.body).snapshot);
-  assert.equal(snapshot.d,state.d,'the latest company state is uploaded');
+  assert.equal(CLOUD_AUTOSAVE_INTERVAL_MS,90_000);
+  const original=JSON.stringify(state);
+  assert.equal(activateCloudSession(TOKEN,USER,2,original),true);
+  // Even when several UI screens call save(), idle time alone cannot start
+  // a request or create an autosave timer.
+  for(let idle=0;idle<30;idle++) assert.equal(save(),true);
+  now+=10*CLOUD_AUTOSAVE_INTERVAL_MS;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,0,'no requests merely because real time passed');
   assert.equal(cloudSyncState().status,'saved');
+  state.d++; // completed simulation step
+  const first=autosaveAfterSimulation();
+  assert.equal(await first,true);
+  assert.equal(calls.length,1);
+  assert.equal(JSON.parse(JSON.parse(calls[0].options.body).snapshot).d,state.d);
+  assert.equal(getCloudRevision(),3); // account started at revision 2
+  assert.deepEqual([...stored],[...before],'guest saves stay separate');
+
+  state.d++;
+  assert.equal(autosaveAfterSimulation(),null,'completed steps inside the cooldown are coalesced');
+  assert.equal(cloudSyncState().status,'queued',
+    'account status shows unsaved simulation progress without a request');
+  now+=CLOUD_AUTOSAVE_INTERVAL_MS-1;
+  assert.equal(autosaveAfterSimulation(),null,'time boundary is enforced exactly');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,1);
+  now++;
+  const second=autosaveAfterSimulation();
+  assert.equal(await second,true);
+  assert.equal(calls.length,2);
+  assert.equal(JSON.parse(JSON.parse(calls[1].options.body).snapshot).d,state.d);
+
+  now+=CLOUD_AUTOSAVE_INTERVAL_MS;
+  assert.equal(await autosaveAfterSimulation(),true,
+    'unchanged state safely completes without another upload');
+  assert.equal(calls.length,2,'identical snapshots do not consume revisions');
   state.d++;
   assert.equal(save(),true);
-  assert.equal(scheduled.size,1);
   assert.equal(await savePersisted({force:true}),true,
-    'manual Save now bypasses the interval');
-  assert.equal(scheduled.size,0,'the outstanding autosave timer was cancelled');
-  assert.equal(calls.length,2);
-  assert.equal(getCloudRevision(),2);
+    'Save now bypasses time and requires no further sim tick');
+  assert.equal(calls.length,3);
+  assert.equal(getCloudRevision(),5);
+  assert.equal(cloudSyncState().status,'saved');
+});
+
+test('simulation invokes autosave only after a completed tick',()=>{
+  const source=readFileSync(new URL('../src/simulation.js',import.meta.url),'utf8');
+  const position=source.indexOf('if(runningAtStart>0)void autosaveAfterSimulation();');
+  assert.ok(position>source.indexOf('presentPendingSalesReports();',source.indexOf('function tick()')),
+    'periodic save follows all simulation operations, not early returns');
+  assert.equal(position>0,true);
+  const transport=readFileSync(new URL('../src/cloud-save.js',import.meta.url),'utf8');
+  assert.doesNotMatch(transport,/setTimeout\(dispatchSave,CLOUD_AUTOSAVE_INTERVAL_MS\)/);
+});
+
+
+test('simulation changes during an active upload remain marked unsaved',async t=>{
+  const {state}=gameFixture(t,3);
+  fakeBrowser(t);
+  const realNow=Date.now;
+  let now=1_000_000,release,calls=0;
+  Date.now=()=>now;
+  t.after(()=>{Date.now=realNow;});
+  globalThis.fetch=async()=>{
+    calls++;
+    if(calls===1)return new Promise(resolve=>{release=resolve;});
+    return Response.json({ok:true,revision:calls});
+  };
+  activateCloudSession(TOKEN,USER,0,JSON.stringify(state));
+  now+=CLOUD_AUTOSAVE_INTERVAL_MS;
+  state.d++;
+  const first=autosaveAfterSimulation();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(cloudSyncState().status,'syncing');
+  state.d++;
+  assert.equal(autosaveAfterSimulation(),null);
+  assert.equal(calls,1);
+  release(Response.json({ok:true,revision:1}));
+  assert.equal(await first,true);
+  assert.equal(cloudSyncState().status,'queued',
+    'first request did not include newer simulation changes');
+  now+=CLOUD_AUTOSAVE_INTERVAL_MS;
+  assert.equal(await autosaveAfterSimulation(),true);
+  assert.equal(calls,2);
+  assert.equal(cloudSyncState().status,'saved');
+});
+
+test('disabled autosave never uploads during completed simulation steps',async t=>{
+  const {state}=gameFixture(t,3);
+  const {calls}=fakeBrowser(t);
+  const realNow=Date.now;
+  let now=1_000_000;
+  Date.now=()=>now;
+  t.after(()=>{Date.now=realNow;});
+  globalThis.fetch=async(url,options)=>{
+    calls.push({url,options});
+    return Response.json({ok:true,revision:calls.length});
+  };
+  activateCloudSession(TOKEN,USER,0,JSON.stringify(state));
+  state.settings.autoSave=false;
+  now+=CLOUD_AUTOSAVE_INTERVAL_MS*3;
+  state.d++;
+  assert.equal(autosaveAfterSimulation(),null);
+  assert.equal(calls.length,0);
+  assert.equal(cloudSyncState().status,'saved');
+  assert.equal(await savePersisted({force:true}),true,
+    'manual Save now still works with automatic saving disabled');
+  assert.equal(calls.length,1);
 });
 
 test('login API uses the canonical non-redirecting Vercel domain',async t=>{
@@ -196,8 +266,11 @@ test('forced import succeeds after an older upload fails and autosave continues'
   // Earlier failed requests must not keep the autosave latch closed after a
   // later import has been safely acknowledged by the server.
   state.cash+=300;
-  assert.equal(save(),true,'autosave remains enabled after a successful import');
+  assert.equal(save(),true,'idle UI saves do not upload new progress');
   assert.equal(await flushCloudSave(),true);
+  assert.equal(getCloudRevision(),1,'idle time does not create a new revision');
+  assert.equal(await savePersisted({force:true}),true,
+    'manual save after a completed import still works');
   assert.equal(getCloudRevision(),2);
   assert.equal(cloudSyncState().status,'saved');
   assert.equal(runtime.saveValidationError,null);
@@ -214,7 +287,8 @@ test('invalid imported account state blocks both autosave and manual upload unti
   assert.equal(activateCloudSession(TOKEN,USER,0),true);
   const guestSnapshot=new Map(stored);
   state.st.eng=-1;
-  assert.equal(save(),false);
+  assert.equal(save(),true,'an idle render never tries to upload');
+  assert.equal(await savePersisted({force:true}),false);
   assert.equal(cloudSyncState().status,'error');
   assert.match(cloudSyncState().error,/Staff data failed validation/);
   assert.equal(calls.length,0);
@@ -255,10 +329,10 @@ test('account button rotates sync arrows only during an actual upload',async t=>
   assert.match(button.innerHTML,/Player/);
   assert.equal(attrs.get('aria-busy'),'false');
   globalThis.fetch=()=>new Promise(resolve=>{release=resolve;});
-  // One queued autosave is not an active network operation.
+  // Rendering an idle account never starts a request or spinner.
   assert.equal(save(),true);
   updateAccountIndicator();
-  assert.equal(cloudSyncState().status,'queued');
+  assert.equal(cloudSyncState().status,'saved');
   assert.doesNotMatch(button.innerHTML,/account-button-sync-icon/);
   const forced=savePersisted({force:true});
   await new Promise(resolve=>setImmediate(resolve));

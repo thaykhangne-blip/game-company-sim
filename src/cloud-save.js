@@ -8,15 +8,17 @@ import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.
 export const CLOUD_API = 'https://gachasim.vercel.app';
 const SESSION_KEY = 'gcs-cloud-session-v1';
 const TIMEOUT_MS = 12000;
-// Coalesce frequent simulation renders into one account upload per interval.
-// Manual saves/imports and tab-hide flushes bypass this timer.
-export const CLOUD_AUTOSAVE_INTERVAL_MS = 30_000;
+// Autosave is triggered only after completed simulation steps, never by a
+// background timer. Manual saves, imports and tab-hide flushes bypass this.
+export const CLOUD_AUTOSAVE_INTERVAL_MS = 90_000;
 let credentials = null;
 let active = false;
 let currentRevision = 0;
-let pending = null, debounce = null, pendingWaiters = [];
+let pending = null, pendingWaiters = [];
 let chain = Promise.resolve(true), lastUploaded = null, generation = 0;
 let conflict = false, failedWrite = false, uploading = false;
+let lastUploadAttemptAt = 0;
+let simulationVersion = 0;
 function rememberedToken() {
   try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
 }
@@ -61,7 +63,7 @@ export function isCloudActive() {return active;}
 export function getCloudRevision() {return currentRevision;}
 export function cloudSyncState() {
   return {active, revision:currentRevision, conflict,
-    pending:!!pending||!!debounce||uploading,
+    pending:!!pending||uploading||runtime.cloudSync?.status==='queued',
     status:runtime.cloudSync?.status||'idle',error:runtime.cloudSync?.error||''};
 }
 function stateStatus(status,error='') {
@@ -69,15 +71,17 @@ function stateStatus(status,error='') {
   // No game-state mutation and no dependency on the UI module.
   if(typeof window!=='undefined') window.updateAccountIndicator?.();
 }
-export function activateCloudSession(token,user,revision=0) {
+// A normalized, already-loaded snapshot avoids any upload when an account
+// simply reloads or stays idle.
+export function activateCloudSession(token,user,revision=0,confirmedSnapshot=null) {
   if(!token || !user || !Number.isSafeInteger(revision)||revision<0) return false;
   generation++;
-  clearTimeout(debounce);
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
   credentials={token,user};
   currentRevision=revision;
   active=true;conflict=false;failedWrite=false;uploading=false;
-  lastUploaded=null;chain=Promise.resolve(true);
+  lastUploaded=typeof confirmedSnapshot==='string'?confirmedSnapshot:null;
+  lastUploadAttemptAt=Date.now();simulationVersion=0;chain=Promise.resolve(true);
   runtime.storageMode='cloud';
   runtime.accountMode='cloud';
   stateStatus('saved');
@@ -86,11 +90,10 @@ export function activateCloudSession(token,user,revision=0) {
 }
 export function clearCloudSession() {
   generation++;
-  clearTimeout(debounce);debounce=null;
   pending=null;pendingWaiters.forEach(resolve=>resolve(false));pendingWaiters=[];
   active=false;conflict=false;failedWrite=false;uploading=false;
   credentials=null;currentRevision=0;
-  lastUploaded=null;chain=Promise.resolve(true);
+  lastUploaded=null;lastUploadAttemptAt=0;simulationVersion=0;chain=Promise.resolve(true);
   rememberToken(null);
   runtime.cloudSync=null;
 }
@@ -99,6 +102,20 @@ export function clearCloudSession() {
 export function markCloudValidationFailure(reason) {
   failedWrite = true;
   stateStatus('error', reason || 'Progress could not be validated.');
+}
+// Mark unsaved simulation progress without serializing the game or starting
+// a request. This keeps the account label accurate while the user plays.
+export function markCompletedSimulationChange() {
+  if(!active || conflict || failedWrite)return;
+  simulationVersion++;
+  if(!uploading && runtime.cloudSync?.status!=='queued')stateStatus('queued');
+}
+// Called after a completed in-game day, never from an idle browser timer.
+export function reserveCloudAutosaveAfterSimulation() {
+  if(!active || conflict || failedWrite || pending || uploading ||
+      Date.now()-lastUploadAttemptAt<CLOUD_AUTOSAVE_INTERVAL_MS) return false;
+  lastUploadAttemptAt=Date.now();
+  return true;
 }
 function stopForUnsavedCloud(error) {
   conflict ||= error?.status===409;
@@ -113,14 +130,14 @@ function stopForUnsavedCloud(error) {
 }
 function dispatchSave() {
   if(!pending) return chain;
-  clearTimeout(debounce);debounce=null;
   const snapshot=pending,waiters=pendingWaiters,atGeneration=generation;
+  const snapshotVersion=simulationVersion;
   pending=null;pendingWaiters=[];
   chain=chain.catch(()=>false).then(async()=>{
     if(!active || atGeneration!==generation) return false;
     if(conflict) return false;
     if(snapshot===lastUploaded) {
-      stateStatus(pending?'queued':'saved');
+      stateStatus(pending || simulationVersion>snapshotVersion?'queued':'saved');
       return true;
     }
     uploading=true;
@@ -136,7 +153,7 @@ function dispatchSave() {
       // A newer forced import may have succeeded after an older request failed.
       // Clear the transient failure latch only after server acknowledgement.
       failedWrite=false;
-      stateStatus(pending?'queued':'saved');
+      stateStatus(pending || simulationVersion>snapshotVersion?'queued':'saved');
       return true;
     } catch(error) {
       if(atGeneration===generation) stopForUnsavedCloud(error);
@@ -151,29 +168,21 @@ function dispatchSave() {
   return chain;
 }
 export function queueCloudSnapshot(snapshot,{force=false}={}) {
-  if(!active || conflict || typeof snapshot!=='string' ||
-      (failedWrite && !force)) return null;
-  if(snapshot===lastUploaded && !pending) {
-    if (force && failedWrite) {
-      failedWrite=false;
-      stateStatus('saved');
-    }
+  if(!active || conflict || typeof snapshot!=='string')return null;
+  // Normal UI renders cannot initiate cloud uploads. Only validated
+  // explicit writes and simulation-completion calls reach this queue.
+  if(!force)return null;
+  if(snapshot===lastUploaded && !pending && !uploading) {
+    failedWrite=false;
+    stateStatus('saved');
     return Promise.resolve(true);
   }
-  // A failed write must not be retried by rendering, pagehide, or game ticks.
-  // Explicit Save now, Import backup and Retry remain available.
-  if(force) failedWrite=false;
+  failedWrite=false;
+  lastUploadAttemptAt=Date.now();
   return new Promise(resolve=>{
     pending=snapshot;pendingWaiters.push(resolve);
-    // Keep just the newest dirty snapshot. Frequent ticks never move this
-    // deadline, so continuous play is saved at a predictable interval.
-    // The spinner starts in dispatchSave, not while changes are queued.
     if(!uploading)stateStatus('queued');
-    if(force) {
-      clearTimeout(debounce);
-      dispatchSave();
-    } else if(debounce===null)
-      debounce=setTimeout(dispatchSave,CLOUD_AUTOSAVE_INTERVAL_MS);
+    dispatchSave();
   });
 }
 export async function flushCloudSave() {

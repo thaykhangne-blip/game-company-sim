@@ -40,6 +40,11 @@ environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
   Uploading over an existing account save retains its previous snapshot.
 - **Multi-device** — every upload supplies the last seen revision, and the server
   rejects conflicting writes with HTTP 409. Players must reload before saving.
+- **Autosave** — account progress is checked for upload only after a completed
+  simulation day, and at least 90 seconds after the previous cloud save attempt.
+  Paused/idle UI renders never start a periodic upload. Identical snapshots are
+  deduplicated. Manual saves, imports, logout and tab-hide/exit protection may
+  send a save immediately when progress has changed.
 - **Offline** — guest continues normally; cloud mode pauses the clock if a save
   cannot be confirmed. It never silently falls back to overwriting guest data.
 - **Session** — a randomly generated bearer token is stored in per-tab

@@ -126,7 +126,7 @@ test('logging out returns to account choices, without overwriting guest progress
   const {values,root,classes}=browser(t);
   stored.set('gachaTycoon080',JSON.stringify(state));
   values.set('gcs-guest-entry-v1','yes');
-  activateCloudSession(TOKEN,USER,3);
+  activateCloudSession(TOKEN,USER,3,JSON.stringify(runtime.S));
   const oldFetch=Object.getOwnPropertyDescriptor(globalThis,'fetch');
   globalThis.fetch=async(url,options)=>{
     assert.match(url,/\/api\/logout$/);

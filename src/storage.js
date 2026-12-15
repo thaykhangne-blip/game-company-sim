@@ -1,7 +1,8 @@
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
 import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
-import { queueCloudSnapshot, markCloudValidationFailure } from './cloud-save.js';
+import { queueCloudSnapshot, markCloudValidationFailure,
+  markCompletedSimulationChange, reserveCloudAutosaveAfterSimulation } from './cloud-save.js';
 import { ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
 import { migrateDesignState } from './design.js';
@@ -333,6 +334,9 @@ function queueIndexedDBSave(options = {}, reset = false) {
 function cloudWrite(options = {}) {
   if (!runtime.S || (runtime.S.settings?.autoSave===false && options.force!==true) ||
       (runtime.saveProtection && !options.replace)) return null;
+  // R(), HUD and other UI renders call save() even without mutations.
+  // In cloud mode these calls must never serialize or schedule an upload.
+  if(options.force!==true && options.replace!==true) return Promise.resolve(true);
   let json;
   try {
     json=JSON.stringify(runtime.S);
@@ -346,7 +350,14 @@ function cloudWrite(options = {}) {
     markCloudValidationFailure(reason);
     return null;
   }
-  return queueCloudSnapshot(json,{force:options.force===true||options.replace===true});
+  return queueCloudSnapshot(json,{force:true});
+}
+// Only the tail of a completed simulation tick calls this function.
+function autosaveAfterSimulation() {
+  if(runtime.storageMode!=='cloud' || runtime.S?.settings?.autoSave===false)return null;
+  markCompletedSimulationChange();
+  if(!reserveCloudAutosaveAfterSimulation())return null;
+  return cloudWrite({force:true});
 }
 function savePersisted(options = {}) {
   if (runtime.storageMode === 'cloud')
@@ -608,5 +619,5 @@ function load(json) {
 // Keep the old entry point for saves/bookmarks while the controls live in Settings.
 function dataModal(){selectTab('settings')}
 
-export { save, savePersisted, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
+export { save, savePersisted, autosaveAfterSimulation, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
   hasStoredBackup, recoveryStatus, dataModal, describeInvalidGameState };

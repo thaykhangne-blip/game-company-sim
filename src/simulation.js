@@ -25,7 +25,7 @@ import { weeklyBenefitsCost } from './hr-careers.js';
 import { migrateWorkforce, prepareWorkforceWeek } from './workforce-teams.js';
 import { workPriorityWeight } from './cross-department-coordination.js';
 import { activeWorkRoles, advanceEmployeeWellbeingWeek } from './employee-wellbeing.js';
-import { save } from './storage.js';
+import { save, autosaveAfterSimulation } from './storage.js';
 import { advanceSocialActivity } from './social-model.js';
 import { refreshSocialTimeline } from './social-ui.js';
 import { decaySocialPublicity, liveSocialAcquisition } from './social-publicity.js';
@@ -530,6 +530,9 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
        'watch-premiere-dialog');
    }
  }
+ // Only a completed in-game day may trigger periodic account autosave.
+ // Idle time, hidden tabs and early exits never reach this hook.
+ if(runningAtStart>0)void autosaveAfterSimulation();
 }
 function setSpeed(s){if(![0,1,2].includes(s))return false;
  if (s>0 && hasPendingSalesReports(runtime.S)) {
