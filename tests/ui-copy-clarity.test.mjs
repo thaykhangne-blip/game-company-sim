@@ -51,7 +51,7 @@ test('Live HUD uses state-based tips instead of constant generic coaching', () =
   const ui=source('ui.js');
   assert.doesNotMatch(ui,/Keep players happy and plan your next update/);
   assert.doesNotMatch(ui,/Your team is working on the game/);
-  assert.match(ui,/return t\?'💡 '\+t:''/);
+  assert.match(ui,/return text\?'💡 '\+text:''/);
   const social=source('social-timeline-ui.js');
   assert.doesNotMatch(social,/caption generated automatically/);
   assert.match(social,/Publish post/);

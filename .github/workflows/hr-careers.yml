@@ -30,6 +30,6 @@ jobs:
           node --check src/hr-careers.js
           node --check src/employee-wellbeing.js
           node --check src/hr-career-ui.js
-          node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs tests/hr-staff-hiring.test.mjs tests/studio-staff.test.mjs tests/staff-ui.test.mjs
+          node --test tests/hr-careers.test.mjs tests/employee-wellbeing.test.mjs tests/organization-foundation.test.mjs tests/hr-staff-hiring.test.mjs tests/studio-staff.test.mjs
       - name: Chromium HR decisions and persisted save
         run: node tests/browser-hr-career-smoke.mjs

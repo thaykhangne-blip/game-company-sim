@@ -110,8 +110,14 @@ try {
   };
   const origin = 'http://127.0.0.1:' + port + '/';
   await send('Page.navigate', { url: origin }, sessionId);
-  await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#splash .big")'),
-    'fresh game splash');
+  await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#account-root .account-gateway-screen")'),
+    'account entry screen');
+  await evaluate('window.accountView("guest-warning")');
+  assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
+    /progress is saved locally in this browser/i);
+  assert.equal(await evaluate('window.accountContinueGuest()'),true);
+  await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
+    'confirmed guest access');
   await send('Page.bringToFront', {}, sessionId);
   const splash = await evaluate('({ navHidden: document.querySelector("#nav").hidden,' +
     ' navCount: document.querySelectorAll("#nav button").length,' +
