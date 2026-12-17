@@ -3,7 +3,7 @@ import { UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
-import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { cosmeticTargetAvailable } from './release-planning.js';
@@ -22,7 +22,7 @@ const UPDATE_DESCRIPTIONS = {
 
 function researchRequirement(type) {
   const topic = RESEARCH.find(item => item.id === requiredResearch(type));
-  return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + topic.cost +
+  return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + researchStatus(runtime.S,topic.id).cost +
     ' RP. <button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></p>' : '';
 }
 

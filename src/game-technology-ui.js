@@ -47,7 +47,7 @@ function tierProgress(state,group){
     '</span><button type="button" class="bt" onclick="openTechnologyResearch(\''+group.branch+'\')">Open lab</button></div>'+
     '<ol>'+technologyTiers.map(topic=>{
       const status=researchStatus(state,topic.id);
-      const price=topic.cost+' RP';
+      const price=status.cost+' RP';
       const title=tierName(topic);
       const action=status.unlocked?'<b>✓ Unlocked</b>':
         '<button type="button" class="bt'+(status.available?' on':'')+'" data-research-tech="'+topic.id+
@@ -74,7 +74,7 @@ function techOption(ctx,item){
   const disabled=locked || gated || (!level && shipped) || missing || (level && (active || item.cost<floor.cost));
   const cost=item.cost-(floor?.cost||0),work=item.work-(floor?.work||0);
   const caption=shipped?'In game':gated?
-    (ctx.live?tierName(topic)+' · '+topic.cost+' RP':'After launch · '+tierName(topic)):missing?'Requires DLSS':cost>0?quoteLabel(state,cost,work):'Included';
+    (ctx.live?tierName(topic)+' · '+researchStatus(state,topic.id).cost+' RP':'After launch · '+tierName(topic)):missing?'Requires DLSS':cost>0?quoteLabel(state,cost,work):'Included';
   const label=section==='text'?'Text':section==='voice'?'Voice':item.label;
   const accessible=label===item.label?label:item.label+' '+label.toLowerCase();
   return '<button type="button" class="bt tech-option" data-tech-option="'+id+'" aria-label="'+esc(accessible)+

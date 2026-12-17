@@ -51,7 +51,7 @@ function researchCommand(state) {
   const ready = available.filter(entry=>entry.status.available);
   const next = (ready.length ? ready : available.filter(entry=>!entry.status.missing.length).length ?
     available.filter(entry=>!entry.status.missing.length) : available)
-    .sort((a,b)=>a.status.missing.length-b.status.missing.length || a.topic.cost-b.topic.cost).slice(0,3);
+    .sort((a,b)=>a.status.missing.length-b.status.missing.length || a.status.cost-b.status.cost).slice(0,3);
   const links = [
     ['✦','Launch-a-Game','Original development','dev'],
     ['◈','Live Operations','Current release work','live'],
@@ -67,7 +67,7 @@ function researchCommand(state) {
     '<div class="command-research-choices">'+(next.length ? next.map(({topic,status},i)=>
       '<div class="command-research-choice"><span class="command-choice-index">0'+(i+1)+'</span><div><b>'+esc(topic.name)+'</b>'+
       '<small>'+esc((topic.description||'').slice(0,160))+'</small></div>'+
-      '<span class="command-choice-price">'+topic.cost+' RP</span><span class="command-choice-state">'+
+      '<span class="command-choice-price">'+status.cost+' RP</span><span class="command-choice-state">'+
       (status.available?'Ready':status.missing.length?'Prerequisites needed':live?'Earn more RP':'After launch')+'</span></div>').join('') :
       '<p class="mu">All available research technologies have been completed.</p>')+'</div></section>';
 }

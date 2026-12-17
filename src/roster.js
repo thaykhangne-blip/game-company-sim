@@ -7,7 +7,7 @@ import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
 import { resetRosterForFramework } from './roster-framework.js';
 import { MAX_FRAMEWORK_ENTRIES, validFrameworkEntries, normalizeFrameworkEntries, frameworkEntryOptions } from './roster-framework-entries.js';
 import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
-import { canDevelopLive } from './research.js';
+import { canDevelopLive, requiredResearch, RESEARCH, researchStatus } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recordFinance } from './finance-model.js';
@@ -757,7 +757,9 @@ function addItem(type, editing = null) {
   }
   const weapon = type[1] === 'w';
   if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
-    modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research (20 RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
+    const topic = RESEARCH.find(entry => entry.id === requiredResearch('roster'));
+    const cost = topic ? researchStatus(runtime.S,topic.id).cost : 20;
+    modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research ('+cost+' RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
       [['Open HR Research', () => selectTrainingTab('research')], ['Close', () => {}]]);
     return;
   }

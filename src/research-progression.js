@@ -1,6 +1,7 @@
 // Research is still purchased by research.js. This module only describes the
 // additional branches and the bounded effects captured when new work starts.
 import { tiersFor, featureTopic } from './technology-research.js';
+import { completedResearchUpgrades, RESEARCH_COST_STEP, researchBaseCost } from './research-pricing.js';
 const RESEARCH_BRANCHES = [
   { id: 'production', name: 'Production methods',
     description: 'Improve the workload of future production and release testing.',
@@ -195,7 +196,7 @@ function researchBranch(topicId) {
 function researchUnlockBudget(state, id, topics) {
   const points = pointsOf(state);
   const invalid = reason => ({ ok: false, id, points, unlocked: false, cost: 0, prerequisiteCost: 0,
-    totalCost: 0, shortfall: 0, path: [], missing: [], affordable: false, reason });
+    totalCost: 0, shortfall: 0, path: [], pathCosts: [], missing: [], affordable: false, reason });
   if (typeof id !== 'string' || !Array.isArray(topics) || !topics.every(topic => record(topic) &&
       typeof topic.id === 'string' && topic.id.length > 0 && Number.isSafeInteger(topic.cost) && topic.cost >= 0 &&
       Array.isArray(topic.requires) && topic.requires.every(required => typeof required === 'string')) ||
@@ -209,8 +210,6 @@ function researchUnlockBudget(state, id, topics) {
   };
   const completedTopic = entry => !!entry && (unlocked(state,entry.id) ||
     Array.isArray(entry.levelCosts) && levelOf(entry) >= entry.levelCosts.length);
-  const nextCost = entry => completedTopic(entry) ? 0 :
-    Array.isArray(entry.levelCosts) ? entry.levelCosts[levelOf(entry)] : entry.cost;
   const path = [], visiting = new Set(), visited = new Set();
   const visit = key => {
     if (completedTopic(catalog.get(key)) || visited.has(key)) return true;
@@ -222,8 +221,15 @@ function researchUnlockBudget(state, id, topics) {
     return true;
   };
   if (!visit(id)) return invalid('A research prerequisite is missing or circular.');
-  const completed = completedTopic(topic), cost = nextCost(topic);
-  const totalCost = path.reduce((sum, key) => sum + nextCost(catalog.get(key)), 0);
+  const completed = completedTopic(topic);
+  let projected = completedResearchUpgrades(state, topics), totalCost = 0;
+  const pathCosts = path.map(key => {
+    const cost = researchBaseCost(catalog.get(key), state) + projected * RESEARCH_COST_STEP;
+    totalCost += cost;
+    projected++;
+    return { id: key, cost };
+  });
+  const cost = pathCosts.find(entry => entry.id === id)?.cost || 0;
   if (!Number.isSafeInteger(totalCost)) return invalid('The research budget is too large.');
   const shortfall = Math.max(0, totalCost - points), missing = path.filter(key => key !== id);
   const affordable = state?.ph === 3 && !completed && shortfall === 0;
@@ -231,7 +237,7 @@ function researchUnlockBudget(state, id, topics) {
     shortfall > 0 ? 'Earn ' + shortfall + ' more RP to fund this topic and its remaining prerequisites.' :
       missing.length ? 'You can afford this path. Complete its prerequisites in order.' : 'This research is affordable now.';
   return { ok: true, id, points, unlocked: completed, cost, prerequisiteCost: totalCost - cost,
-    totalCost, shortfall, path, missing, affordable, reason };
+    totalCost, shortfall, path, pathCosts, missing, affordable, reason };
 }
 
 export { RESEARCH_BRANCHES, ADVANCED_RESEARCH, ADVANCED_FEATURES, researchProductionModifiers,

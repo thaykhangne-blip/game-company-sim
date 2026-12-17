@@ -47,7 +47,7 @@ import { marketScreen } from './market-ui.js';
 import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
 import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
-import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
@@ -431,6 +431,7 @@ function rosterCtl(kind = null) {
   if (state.ph === 2) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
+  const researchCost = research ? researchStatus(state,research.id).cost : 20;
   const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
     plan.planningRequired===true&&!plan.majorCheckpointPlan?.confirmed);
   const notice = activeMajorPlan ?
@@ -438,7 +439,7 @@ function rosterCtl(kind = null) {
     !canCommissionForRelease(state,'roster') ?
     '<div class="workspace-notice"><b>Plan an update first</b><p>Create an update in Overview first.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
-    ' required</b><p>Unlock roster expansion in Research for ' + (research?.cost || 20) +
+    ' required</b><p>Unlock roster expansion in Research for ' + researchCost +
     ' research points.</p><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></div>' : '';
   return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&

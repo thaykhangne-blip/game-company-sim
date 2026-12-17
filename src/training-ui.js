@@ -105,8 +105,8 @@ function researchCard(state, topic) {
       ' RP' + (budget.shortfall ? ' · ' + n(budget.shortfall) + ' RP short' : '') +
       '</p><ol>' + budget.path.map(id => {
         const required = RESEARCH.find(item => item.id === id);
-        return '<li>' + esc(required?.name || id) + ' · ' +
-          (id === topic.id ? status.cost : researchStatus(state,id).cost) + ' RP</li>';
+        const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
+        return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
     (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
       '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
@@ -138,10 +138,11 @@ function researchScreen(embedded=false) {
   const statuses = visibleTopics.map(topic => ({ topic, status: researchStatus(state, topic.id) }));
   const completed = statuses.filter(entry => entry.status.unlocked).map(entry => entry.topic);
   const ready = statuses.filter(entry => entry.status.available).map(entry => entry.topic)
-    .sort((a,b) => topicTier(a)-topicTier(b) || a.cost-b.cost);
+    .sort((a,b) => topicTier(a)-topicTier(b) ||
+      researchStatus(state,a.id).cost-researchStatus(state,b.id).cost);
   const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
-      topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
+      topicTier(a.topic)-topicTier(b.topic) || a.status.cost - b.status.cost).map(entry => entry.topic);
   return (embedded ? '' : '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
     '</div>' +
     '<span class="workspace-phase">Active laboratory</span></header>') +
@@ -153,6 +154,7 @@ function researchScreen(embedded=false) {
       '<span><b>' + n(invested) + '</b> RP invested</span>' +
       '<span><b>' + n(earned) + '</b> RP earned</span>' +
       '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
+    '<p class="mu research-cost-rule">Each completed research purchase raises the cost of all remaining research by 5 RP.</p>' +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +

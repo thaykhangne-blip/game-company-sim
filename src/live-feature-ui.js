@@ -7,7 +7,7 @@ import { $, esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
-import { canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopFeature, requiredResearch, researchStatus } from './research.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 import { canPickFeatures, featureBlocker, featureHistory, featurePriority, featureSelectionQuote,
   liveFeatureById, liveFeatureQuote, packagedFeatures, toggleFeaturePick } from './live-feature-plan.js';
@@ -50,8 +50,9 @@ function featureRow(context,feature) {
   const researchLocked=!canDevelopFeature(state,id) && (!parent || upgrade);
   const topic=isFeature && state.research?.unlocked?.['feature-lab'] ? feature.research : requiredResearch(type);
   const tech=featureTopic(id);
-  const blocker=researchLocked && !topic && tech ? tech.name+' · '+tech.cost+' RP' :
-    researchLocked ? 'Research: '+RESEARCH.find(item=>item.id===topic)?.name :
+  const researchId=topic || tech?.id;
+  const unlock=researchId ? researchStatus(state,researchId) : null;
+  const blocker=researchLocked && unlock?.topic ? unlock.topic.name+' · '+unlock.cost+' RP' :
     isFeature ? featureBlocker(state,plan,feature,history) : '';
   const status=chosen?'Selected':included?'In package':existing?
     (existing.ready?'Ready for release':'In development'):

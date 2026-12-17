@@ -163,6 +163,8 @@ function validCoreState(state) {
   if (!record(state) || !Number.isInteger(state.ph) || state.ph < 0 || state.ph > 3 ||
       !finite(state.cash) || !Number.isSafeInteger(state.rs) || !integer(state.d) ||
       !nonnegative(state.mau) || !finite(state.sat) || state.sat < 0 || state.sat > 100) return false;
+  if (state.research?.upgradesCompleted !== undefined &&
+      (!integer(state.research.upgradesCompleted) || state.research.upgradesCompleted > 1000)) return false;
   if (!['st', 'inv', 'jobs', 'q', 'cmp'].every(key => record(state[key])) ||
       !['items', 'bans', 'hist', 'posts'].every(key => Array.isArray(state[key]))) return false;
   if (!Object.keys(ROLE).every(role => integer(state.st[role])) ||

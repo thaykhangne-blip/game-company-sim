@@ -7,7 +7,7 @@ import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
 import { MARKET_STUDIOS, marketTrend } from './market-model.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign } from './marketing.js';
 import { ASP, INV, UPDATE_TYPES, PACKAGES } from './config.js';
-import { requiredResearch, canDevelopLive, RESEARCH } from './research.js';
+import { requiredResearch, canDevelopLive, researchStatus, RESEARCH } from './research.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { BANNER_TYPES } from './banners.js';
@@ -215,7 +215,7 @@ function recommendUpdate(state) {
     active ? 'Continue your existing update: ' + active.name + '.' :
       'Open Live Operations → Overview and create a new update.',
     ...(!researched && topic ? ['Open HR → Research and unlock ' + topic.name +
-      ' (' + topic.cost + ' RP).'] : []),
+      ' (' + researchStatus(state,topic.id).cost + ' RP).'] : []),
     ...(cash < quote.cost ? ['Set aside ' + Math.ceil(quote.cost - cash) +
       ' more cash before commissioning.'] : []),
     'Open Live Operations → ' + (id === 'event' ? 'Events' : 'Features') +

@@ -1,5 +1,5 @@
-// Research buys studio capabilities. Production still pays for the actual
-// settings that ship. Together the four paths cost the old 15 / 30 / 50 RP.
+// These are base prices. Completed research purchases add a shared RP increase
+// through research-pricing.js. Production still pays for settings that ship.
 const numerals = ['', 'I', 'II', 'III'];
 function path(id, label, levels, branch = id) {
   return levels.map(([cost, description, options, features = []], index) => ({

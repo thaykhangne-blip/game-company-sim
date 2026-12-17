@@ -3,6 +3,7 @@ import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
 import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
   polishResearchLevel, polishResearchBonus } from './polish-research.js';
+import { completedResearchUpgrades, researchPrice } from './research-pricing.js';
 
 // One-time research unlocks. The balance values belong to the simulation.
 const RESEARCH = [
@@ -43,6 +44,8 @@ function migrateResearchState(state) {
   research.points = nonnegative(research.points);
   research.earned = Math.max(research.points, nonnegative(research.earned));
   if (!research.unlocked || typeof research.unlocked !== 'object' || Array.isArray(research.unlocked)) research.unlocked = {};
+  if (!Number.isSafeInteger(research.upgradesCompleted) || research.upgradesCompleted < 0)
+    research.upgradesCompleted = completedResearchUpgrades(state, RESEARCH);
   migrateTechnologyTiers(research.unlocked);
   // Old saves did not store research levels. Leave them untouched until the
   // first level is purchased; reading or migrating a legacy save is idempotent.
@@ -69,7 +72,7 @@ function researchStatus(state, id) {
   if (!topic) return { id, topic: null, unlocked: false, available: false, cost: 0, missing: [], points, reason: 'Unknown research topic.' };
   const level = topic.maxLevel ? polishResearchLevel(state) : 0;
   const unlocked = topic.maxLevel ? level >= topic.maxLevel : unlockedTopics(state)[id] === true;
-  const cost = topic.maxLevel ? (topic.levelCosts[level] || 0) : topic.cost;
+  const cost = researchPrice(state, topic, 0, RESEARCH);
   const missing = topic.requires.filter(required => unlockedTopics(state)[required] !== true);
   const available = state?.ph === 3 && !unlocked && !missing.length && points >= cost;
   const reason = unlocked ? 'Research completed.' : state?.ph !== 3 ? 'Research unlocks after the game goes live.' :
@@ -84,6 +87,7 @@ function unlockResearch(state, id) {
   // Validation is complete before spending. Retrying an unlocked topic cannot charge twice.
   const research = migrateResearchState(state);
   research.points -= status.cost;
+  research.upgradesCompleted++;
   if (status.topic.maxLevel) {
     research.levels ||= {};
     research.levels[id] = status.nextLevel;
