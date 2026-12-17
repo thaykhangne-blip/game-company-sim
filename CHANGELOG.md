@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## CEO Brief and release planning
+
+- Use Edit above the proposed scope table to adjust launch or update targets in place. Save keeps the revised plan available for approval.
+- Change the version name in CEO Brief. CEO Brief and Release Planner both show the release week and remaining time at the top.
+- Managers follow the saved scope when commissioning work. Required checks and existing commitments stay in place.
+
 ## Project workspaces and account startup
 
 - Account entry uses the studio illustration and the selected theme. The pressed button shows spinning arrows while the server responds. Loading and recovery share the top progress bar.

@@ -278,7 +278,7 @@ test('CEO Office remains a company overview; launch brief owns editable planning
   assert.match(html,/Direction &amp; budget/);
   assert.match(html,/Plan summary/);
   assert.match(html,/Approve &amp; save launch plan/);
-  assert.match(html,/Save direction/);
+  assert.match(html,/toggleCEOProposal\(this,null\)">Edit/);
   assert.match(html,/ceo-target-features/);
   assert.equal(state.executivePlanning.launch.status,'draft');
 });

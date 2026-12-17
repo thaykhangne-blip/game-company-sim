@@ -27,13 +27,13 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/Direction &amp; budget/);
   assert.match(html,/Content targets/);
   assert.match(html,/Optional department instructions/);
-  assert.match(html,/data-detail-key="executive:notes"/);
+  assert.match(html,/data-proposal-scope="launch"/);
   assert.match(html,/id="ceo-strategy"/);
   assert.match(html,/id="ceo-quality"/);
   assert.match(html,/id="ceo-workforce"/);
   assert.match(html,/id="ceo-budget"/);
   assert.equal((html.match(/id="ceo-target-/g)||[]).length,6);
-  assert.match(html,/Save direction/);
+  assert.match(html,/toggleCEOProposal\(this,null\)">Edit/);
   assert.match(html,/Review &amp; approve/);
   assert.match(html,/Plan summary/);
   assert.match(html,/data-executive-report="launch"/);

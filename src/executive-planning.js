@@ -1,3 +1,4 @@
+import { validGoals } from './proposal-goals.js';
 // A single CEO-owned planning contract for founder studios and future managers.
 // Drafts and reports are pure previews. Explicit CEO approval may commission
 // manager-owned scope only with the relevant delegated production permissions.
@@ -54,7 +55,7 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
       { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
 }
 function validDirectives(d) {
-  return object(d) && Object.hasOwn(STRATEGIES, d.strategy) &&
+  return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
     Object.hasOwn(QUALITY_POLICIES, d.quality) &&
     Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
     positive(d.budget) && d.budget <= MAX_BUDGET &&
@@ -89,10 +90,10 @@ function validApproval(value, state, { allowLegacy = false } = {}) {
 function validExecutivePlanningState(state) {
   if (state?.executivePlanning === undefined) return true;
   const p = state.executivePlanning;
-  if (!object(p) || p.version !== 1 || !validApproval(p.launch, state, { allowLegacy: true }))
+  if (!object(p) || p.version !== 1 || !validApproval(p.launch, state, { allowLegacy: true }) || !validGoals(p.launch.directives.goals,null))
     return false;
   return (state.releasePlans || []).every(plan =>
-    plan.executive === undefined || validApproval(plan.executive, state));
+    plan.executive === undefined || (validApproval(plan.executive, state) && validGoals(plan.executive.directives.goals,plan)));
 }
 function initApproval(state, kind = 'launch', plan = null) {
   const defaults=defaultDirectives(state,kind,plan);
@@ -277,7 +278,7 @@ function decideManagerProposal(state,planId,department,key,decision) {
   return {ok:true,entry,changed:before!==chosen,
     plan,approval};
 }
-function saveExecutiveDirectives(state, data, planId = null) {
+function saveExecutiveDirectives(state, data, planId = null, versionName) {
   const plan = planId === null ? null :
     (state?.releasePlans || []).find(row => row.id === planId && active(row));
   if (planId !== null && !plan) return { ok: false, error: 'This update is not available.' };
@@ -288,7 +289,10 @@ function saveExecutiveDirectives(state, data, planId = null) {
     return { ok: false, error: 'This older plan follows its original production workflow.' };
   if (plan && plan.status !== 'draft')
     return { ok: false, error: 'Production directives are locked after release QA begins.' };
-  if (!validDirectives(data)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
+  if (versionName!==undefined && (!plan || typeof versionName!=='string' ||
+      !versionName.trim() || versionName.trim().length>80))
+    return {ok:false,error:'Enter a version name of 1–80 characters.'};
+  if (!validDirectives(data) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
   if (!validPairTargets(plan,data.targets))
     return {ok:false,error:pairTargetError};
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
@@ -303,8 +307,10 @@ function saveExecutiveDirectives(state, data, planId = null) {
   if (plan?.updateKind==='hotfix' && (data.rosterExtras?.characters4 ||
       data.rosterExtras?.weapons4))
     return {ok:false,error:'Hotfixes cannot add characters or weapons.'};
-  const changed = JSON.stringify(data) !== JSON.stringify(auth.directives);
+  const renamed=versionName!==undefined && plan.name!==versionName.trim();
+  const changed = renamed || JSON.stringify(data) !== JSON.stringify(auth.directives);
   if (!changed) return { ok: true, changed: false, plan, approval: auth };
+  if(renamed)plan.name=versionName.trim();
   auth.directives = clone(data);
   auth.revision += 1;
   if (auth.status === 'approved') auth.status = 'revision';
@@ -400,7 +406,7 @@ function approveExecutivePlan(state, planId = null) {
       return {ok:false,error:'Optional 4★ characters and weapons require their 5★ counterparts.'};
   }
   // Approval resolves the consolidated proposal once, including any values
-  // the CEO changed in the inline request-edit form.
+  // the CEO saved in the proposal table.
   for (const entry of auth.managerPlan?.entries || []) {
     if (entry.decision === 'pending')
       entry.decision = auth.directives.targets[entry.key] === entry.recommended ?

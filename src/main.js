@@ -53,7 +53,7 @@ import { setHRWorkMode, scheduleHRLeaveFromForm, cancelHRLeave, giveHRBonus, res
 import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from './hr-career-ui.js';
 import { selectManagerDepartment, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
 import { saveDepartmentPolicy, reviewDepartmentAction } from './department-automation-ui.js';
-import { saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport,
+import { toggleCEOProposal, saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport,
   openLaunchExecutiveReview, requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
   chooseCoordinationTradeoff } from './executive-directives-ui.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -89,7 +89,7 @@ Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startSta
   selectManagerDepartment,promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
   saveDepartmentPolicy,reviewDepartmentAction,
   requestManagerProposals,respondManagerAdvice,applyManagerAlternative,chooseCoordinationTradeoff,
-  saveCEODirectives,submitCEOManagerEdits,requestCEORevision,approveCEOReport,openLaunchExecutiveReview});
+  toggleCEOProposal,saveCEODirectives,submitCEOManagerEdits,requestCEORevision,approveCEOReport,openLaunchExecutiveReview});
 function reactSocialPost(id, action) { const ok = reactToPost(runtime.S, id, action); if (ok) R(); return ok; }
 function toggleSocialThread(id) { const ok = toggleSocialReplies(runtime.S, id); if (ok) R(); return ok; }
 function setSocialFeed(mode) { const ok = socialFeedSelection(runtime.S, mode); if (ok) R(); return ok; }

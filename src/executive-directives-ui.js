@@ -1,3 +1,6 @@
+import { setSpeed } from './simulation.js';
+import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
+import { releaseTiming } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { esc, $f, $ } from './utils.js';
 import { modal, R, hud } from './ui.js';
@@ -20,8 +23,11 @@ import {
   saveExecutiveDirectives, requestExecutiveRevision, approveExecutivePlan
 } from './executive-planning.js';
 
-const currentPlan = state => (state?.releasePlans || []).find(plan =>
-  ['draft','qa','ready'].includes(plan.status)) || null;
+function currentPlan(state) {
+  if(state.ph!==3)return null;
+  const active=(state.releasePlans||[]).filter(row=>['draft','qa','ready'].includes(row.status));
+  return active.find(row=>row.id===state.ui?.activeReleasePlanId) || active[0] || null;
+}
 const planId = plan => plan?.id ?? null;
 const detail = (label, text, emphasis = '') => '<div class="ceo-brief-fact' +
   (emphasis ? ' is-' + emphasis : '') + '"><span class="mu">' + esc(label) +
@@ -38,7 +44,7 @@ function selectField(id, label, choices, value) {
 function field(id, label, value, min = 0, max = 12) {
   return '<label class="config-field" for="' + id + '"><span>' + esc(label) +
     '</span><input type="number" id="' + id + '" value="' + value +
-    '" min="' + min + '" max="' + max + '" step="1"></label>';
+    '" min="' + min + '" max="' + max + '" step="1" required></label>';
 }
 // Planning data remains unchanged. This view is intentionally a short
 // executive decision summary; drill-downs expose evidence and recommendations.
@@ -145,12 +151,45 @@ function proposedRosterNames(state,plan,directives) {
       esc(row.item.n)+(row.existing?'':' · Optional')+'</div>');
   return '<div class="ceo-roster-proposed-list">'+names.join('')+'</div>';
 }
+function inlineValue(display,editor) {
+  return '<div class="ceo-read-value">'+display+'</div>'+
+    '<div class="ceo-edit-value">'+editor+'</div>';
+}
+function scopeEditor(plan,directives,ring) {
+  const goals=directives.goals || {};
+  const target=key=>releaseRosterTargetField(plan,directives,key,TARGETS[key]);
+  const choice=(key,label)=>{
+    const required=requiredGoal(plan,key);
+    return selectField('ceo-goal-'+key,label,required?{'1':'Required'}:
+      {auto:'Manager decides','1':'Include','0':'Skip'},
+      String(goals[key]??(required?1:'auto')));
+  };
+  switch(ring) {
+    case 'features':return (plan.updateKind==='hotfix'?'':target('features'))+target('patches');
+    case 'roster':return target('characters')+target('weapons')+optionalFourStarFields(plan,directives);
+    case 'improvements':return target('improvements');
+    case 'cosmetics':return choice(ring,'Cosmetic');
+    case 'endgame':return choice(ring,'Rotation');
+    case 'events':return target('events')+(requiresFlagshipEvent(plan)?
+      '<small class="mu">Includes one flagship event.</small>':'');
+    case 'promotions':return choice(ring,'Shop offer');
+    case 'bugfix':return field('ceo-goal-bugfix','Reported bugs, up to',goals.bugfix??3,0,3);
+    case 'qa':return selectField('ceo-quality','QA priority',QUALITY_POLICIES,directives.quality);
+    case 'banners':{
+      const min=Number(requiredGoal(plan,ring));
+      return field('ceo-goal-banners','Planned banners',goals.banners??min,min,GOAL_LIMITS.banners);
+    }
+    case 'marketing':return choice('marketing','Campaign')+choice('livestream','Watch livestream');
+    default:return '';
+  }
+}
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
     const rows=Object.entries(TARGETS).map(([key,definition])=>
       '<tr data-proposal-target="'+esc(key)+'"><th scope="row">'+
-        esc(definition.label)+'</th><td>'+esc(String(targets[key]||0))+
+        esc(definition.label)+'</th><td>'+inlineValue(esc(String(targets[key]||0)),
+          releaseRosterTargetField(null,directives,key,definition))+
         '</td><td>Launch planning</td></tr>').join('');
     return '<div class="ceo-proposal-table-scroll" tabindex="0">'+
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
@@ -164,27 +203,32 @@ function departmentUpdateProposalTable(state,plan,directives) {
   const tileById=new Map((readiness?.tiles||[]).map(tile=>[tile.id,tile]));
   const confirmed=reportedBugList(state).filter(issue=>
     issue.observed && (!issue.planId || issue.planId===plan.id));
-  const bugs=Math.min(3,confirmed.length);
+  const goals=directives.goals||{};
+  const bugs=Math.min(goals.bugfix??3,confirmed.length);
+  const goal=(id,yes,fallback)=>goals[id]===0?'Not planned':goals[id]===1 ||
+    requiredGoal(plan,id) || owner(id) ? yes : fallback;
   const relevant=category=>!hotfix || ['features','bugfix','qa'].includes(category);
   const owner=id=>managerForRing(state,id);
   const quantity={
     features:()=>targets.features+' features · '+targets.patches+' quality patches',
     roster:()=>proposedRosterNames(state,plan,directives),
     improvements:()=>targets.improvements+' improvements',
-    cosmetics:()=>owner('cosmetics')?'1 cosmetic, if eligible':'Optional cosmetic',
-    endgame:()=>owner('endgame')?'1 rotation, if researched':'Optional rotation',
+    cosmetics:()=>goal('cosmetics','1 cosmetic','Optional cosmetic'),
+    endgame:()=>goal('endgame','1 rotation','Optional rotation'),
     events:()=>requiresFlagshipEvent(plan) ?
       '1 flagship event (required) · '+Math.max(0,(targets.events||0)-1)+
         ' smaller events'+(flagshipPackageStatus(state,plan).names.length ?
           ' · '+flagshipPackageStatus(state,plan).names[0] : '') :
       targets.events+' events',
-    promotions:()=>owner('promotions')?'1 shop offer, if eligible':'Optional shop offers',
-    bugfix:()=>bugs?('Up to '+bugs+' reported bug'+(bugs===1?'':'s')):'As bugs are reported',
-    qa:()=> 'Required release test',
-    banners:()=>plan.bannerRequired||plan.versionBump==='major'?
-      'At least 1 banner after QA':'Banner selection after QA',
-    marketing:()=>owner('marketing')?'Campaigns · Watch livestream':
-      'Optional campaigns · Watch livestream'
+    promotions:()=>goal('promotions','1 shop offer','Optional shop offer'),
+    bugfix:()=>goals.bugfix===0?'Not planned':'Up to '+(goals.bugfix??3)+' reported bugs · '+confirmed.length+' available',
+    qa:()=> 'Required release test · '+QUALITY_POLICIES[directives.quality],
+    banners:()=>goals.banners!=null?goals.banners+' planned after QA':
+      requiredGoal(plan,'banners')?'At least 1 banner after QA':'Banner selection after QA',
+    marketing:()=>[
+      goals.marketing===0?'':goal('marketing','1 campaign','Optional campaign'),
+      goals.livestream===0?'':'Watch livestream'
+    ].filter(Boolean).join(' · ')||'Not planned'
   };
   const expected={
     features:targets.features+targets.patches>0,
@@ -201,6 +245,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
     let stage;
     if(!included) stage='Not applicable';
     else if(approved) stage=actual?.status||'Awaiting work';
+    else if(proposal==='Not planned')stage='Not planned';
     else if(id==='qa') stage='After production';
     else if(id==='banners')stage='After QA';
     else if(id==='bugfix'&&!bugs)stage='No reported bugs';
@@ -215,7 +260,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       // Roster scope is safely composed HTML; item names are escaped inside
       // proposedRosterNames(). Escaping it again prints literal HTML tags.
       '<td class="ceo-proposal-scope">'+
-      (id==='roster' && included ? proposal : esc(proposal))+'</td>'+
+      (included?inlineValue(id==='roster'?proposal:esc(proposal),scopeEditor(plan,directives,id)):esc(proposal))+'</td>'+
       '<td class="ceo-proposal-lead">'+esc(included?(lead?.name||'CEO'):'—')+'</td>'+
       '<td class="ceo-proposal-status">'+esc(stage)+'</td>'+
       '</tr>';
@@ -228,57 +273,54 @@ function departmentUpdateProposalTable(state,plan,directives) {
     '<tbody>'+rows+'</tbody></table></div>';
 }
 
-function managerFirstPlan(state,plan,report) {
-  const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
-  if (!managed.length && !report.management?.proposal) return '';
+function versionField(plan) {
+  if(!plan)return '';
+  return '<div class="ceo-version-name">'+inlineValue(
+    '<span class="mu">Version name</span> <strong>'+esc(plan.name)+'</strong>',
+    '<label class="config-field"><span>Version name</span>'+
+      '<input id="ceo-version-name" required maxlength="80" value="'+esc(plan.name)+'"></label>')+'</div>';
+}
+function proposalButton(plan) {
+  return '<button type="button" class="bt ceo-scope-toggle" aria-pressed="false" '+
+    'onclick="toggleCEOProposal(this,'+planId(plan)+')">'+
+    (plan && plan.status!=='draft'?'Edit name':'Edit')+'</button>';
+}
+function proposalPanel(state,plan,report,managed) {
   const authorization=authorizationFor(state,plan);
   const locked=plan?plan.status!=='draft':state.ph!==0;
-  const approved=authorization?.status==='approved';
+  const approved=authorization.status==='approved';
   const directives=report.directives;
-  const targetFields=Object.entries(TARGETS).filter(([key]) =>
-    plan?.updateKind!=='hotfix'||key==='patches');
-  const fields=targetFields.map(([key,definition])=>
-    releaseRosterTargetField(plan,directives,key,definition)).join('');
-  const hidden=Object.entries(TARGETS).filter(([key]) =>
-    plan?.updateKind==='hotfix'&&key!=='patches').map(([key])=>
-    '<input type="hidden" id="ceo-target-'+key+'" value="0">').join('');
-  const table=departmentUpdateProposalTable(state,plan,directives);
-  const managerNames=managed.map(section=>section.managerName).filter(Boolean);
-  const editForm='<div class="ceo-manager-edit-fields" data-ceo-directives="'+
-    (plan?'live':'launch')+'"><div class="ceo-brief-core-fields">'+
-    selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy)+
-    selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality)+
-    selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce)+
-    field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000)+
-    '</div><h4 class="ceo-brief-scope-heading">Requested content changes</h4>'+
-    '<div class="ceo-brief-target-grid">'+fields+hidden+'</div>'+
-    optionalFourStarFields(plan,directives)+
-    '<label class="config-field ceo-manager-edit-notes" for="ceo-notes">'+
-    '<span>Instructions to departments (optional)</span>'+
-    '<textarea id="ceo-notes" maxlength="240" rows="3">'+esc(directives.notes)+
-    '</textarea></label><div class="workspace-actions">'+
-    '<button type="button" class="bt on" onclick="'+
-    planCall('submitCEOManagerEdits',plan)+'">Submit requested edits</button>'+
-    '</div></div>';
-  return '<section class="c workspace-panel ceo-manager-first" data-manager-first="'+
-    (plan?'live':'launch')+'"><div class="workspace-header"><div>'+
-    '<h3>Department proposal</h3>'+
-    '</div><span class="research-status">'+(approved?'Approved':'Awaiting CEO approval')+
-    '</span></div>'+
-    '<p class="ceo-manager-proposers mu">Prepared by '+esc(managerNames.join(', ')||'department management')+'</p>'+
-    '<div class="ceo-manager-primary-grid">'+
+  const tag=plan?'live':'launch';
+  const names=report.management.sections.filter(section=>section.owner==='manager')
+    .map(section=>section.managerName).filter(Boolean);
+  const overview='<div class="ceo-manager-primary-grid">'+
     detail('Strategy',STRATEGIES[directives.strategy])+
     detail('Quality',QUALITY_POLICIES[directives.quality])+
     detail('Workload',WORKFORCE_POLICIES[directives.workforce])+
-    detail('Budget',money(directives.budget))+'</div>'+
-    '<h4 class="ceo-brief-scope-heading">'+
-      (plan?'Proposed update scope':'Proposed content targets')+'</h4>'+
-    table+
-    (directives.notes?'<p class="mu ceo-manager-current-notes"><b>Department notes:</b> '+
-      esc(directives.notes)+'</p>':'')+
-    (!locked&&!approved?'<details class="ceo-brief-expand ceo-manager-revision" '+
-      'data-detail-key="executive:revision"><summary>Request edits</summary>'+
-      editForm+'</details>':'')+
+    detail('Budget',money(directives.budget))+'</div>';
+  const direction='<div class="ceo-brief-core-fields">'+
+    selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy)+
+    (!plan?selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality):'')+
+    selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce)+
+    field('ceo-budget','Maximum budget ($)',directives.budget,1,1000000000)+'</div>';
+  return '<section class="c workspace-panel '+(managed?'ceo-manager-first" data-manager-first="'+tag:
+    'ceo-brief-directives')+'" data-ceo-directives="'+tag+
+    '" data-proposal-editor data-editing="false" data-revision="'+authorization.revision+'">'+
+    '<div class="workspace-header"><h3>'+(managed?'Department proposal':'Direction &amp; budget')+
+    '</h3><span class="research-status">'+(locked?'Locked':approved?'Approved':
+      authorization.status==='revision'?'Needs reapproval':'Awaiting CEO approval')+'</span></div>'+
+    (names.length?'<p class="ceo-manager-proposers mu">Prepared by '+esc(names.join(', '))+'</p>':'')+
+    '<div class="ceo-brief-parameters">'+versionField(plan)+inlineValue(overview,direction)+'</div>'+
+    '<div class="workspace-header ceo-scope-heading"><h4 class="ceo-brief-scope-heading">'+
+    (plan?'Proposed update scope':'Proposed launch scope')+'</h4>'+
+    (!locked || plan ? proposalButton(plan) : '')+'</div>'+
+    '<p class="bad" role="alert" data-proposal-error hidden></p>'+
+    departmentUpdateProposalTable(state,plan,directives)+
+    inlineValue(directives.notes?'<p class="mu ceo-manager-current-notes"><b>Department notes</b> '+
+      esc(directives.notes)+'</p>':'',
+      '<label class="config-field ceo-manager-edit-notes" for="ceo-notes">'+
+      '<span>Optional department instructions</span>'+
+      '<textarea id="ceo-notes" maxlength="240" rows="3">'+esc(directives.notes)+'</textarea></label>')+
     '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
@@ -328,49 +370,10 @@ function executiveReportView(report, { compact = false } = {}) {
       '</details>') +
     '</section>';
 }
-function directivesForm(state, plan = null) {
-  const authorization=authorizationFor(state,plan);
-  if(!authorization || authorization.status==='legacy') return '';
-  const directives=authorization.directives;
-  const locked=plan?plan.status!=='draft':state.ph!==0;
-  const tag=plan?'live':'launch';
-  const targets=Object.entries(TARGETS).map(([key,definition])=>{
-    const value=directives.targets[key];
-    if(plan?.updateKind==='hotfix' && key!=='patches')
-      return '<input type="hidden" id="ceo-target-'+key+'" value="'+value+'">';
-    return releaseRosterTargetField(plan,directives,key,definition);
-  }).join('');
-  return '<section class="c workspace-panel ceo-brief-directives" data-ceo-directives="' + tag +
-    '"><div class="workspace-header"><div><h3>' +
-    'Direction &amp; budget' + '</h3>' +
-    '</div>' +
-    '<span class="research-status">' +
-      (locked?'Locked':authorization.status==='approved'?'Approved':
-        authorization.status==='revision'?'Needs reapproval':'Editable') +
-    '</span></div>' +
-    (locked?'<div class="ceo-brief-locked"><b>' +
-      esc(STRATEGIES[directives.strategy]) + '</b><span> · ' +
-      esc(QUALITY_POLICIES[directives.quality]) + ' · ' +
-      esc(WORKFORCE_POLICIES[directives.workforce]) +
-      ' · Budget '+money(directives.budget)+'</span></div>' :
-        '<div class="ceo-brief-core-fields">' +
-      selectField('ceo-strategy','Strategy',STRATEGIES,directives.strategy) +
-      selectField('ceo-quality','Quality',QUALITY_POLICIES,directives.quality) +
-      selectField('ceo-workforce','Workload',WORKFORCE_POLICIES,directives.workforce) +
-      field('ceo-budget','Maximum planning budget ($)',directives.budget,1,1000000000) +
-      '</div><h4 class="ceo-brief-scope-heading">Content targets</h4>' +
-      '<div class="ceo-brief-target-grid">' + targets + '</div>' +
-      optionalFourStarFields(plan,directives) +
-      '<details class="ceo-brief-expand" data-detail-key="executive:notes"' +
-      (directives.notes?' open':'') + '><summary>Optional department instructions</summary>' +
-      '<label class="config-field" for="ceo-notes"><span>Instructions (up to 240 characters)</span>' +
-      '<textarea id="ceo-notes" maxlength="240" rows="3">' +
-      esc(directives.notes) + '</textarea></label></details>' +
-      '<div class="workspace-actions ceo-brief-save-row"><button type="button" class="bt on" onclick="' +
-      planCall('saveCEODirectives',plan) + '">Save direction</button>' +
-      '</div>' +
-      '') +
-    '</section>';
+function directivesForm(state,plan=null) {
+  const auth=authorizationFor(state,plan);
+  if(!auth || auth.status==='legacy')return '';
+  return proposalPanel(state,plan,manualPlanningReport(state,plan),false);
 }
 function approvalBlockers(state,plan,report) {
   const issues=[];
@@ -501,13 +504,20 @@ function remainingAssignmentView(state,plan) {
       (state.watchChannel?.videos||[]).some(item=>
         item.planId===plan.id&&item.type==='livestream')}
   };
-  for(const raw of plan.delegatedScope?.gaps||[]) {
+  const goals=plan.executive.directives.goals||{};
+  const gaps=[...(plan.delegatedScope?.gaps||[])];
+  for(const [key,option] of Object.entries(optional)) {
+    const goal=option.route==='watch'?'livestream':option.route;
+    if(goals[goal]!==1 || gaps.some(message=>message.toLowerCase().startsWith(key+':')))continue;
+    gaps.push(key+': Included in the approved brief.');
+  }
+  for(const raw of gaps) {
     const pos=raw.indexOf(':');
     if(pos<1)continue;
     const slug=raw.slice(0,pos).trim().toLowerCase();
     if(Object.hasOwn(TARGETS,slug))continue; // live target counts already handled
     const option=optional[slug];
-    if(!option||option.done())continue;
+    if(!option || goals[option.route==='watch'?'livestream':option.route]===0 || option.done())continue;
     const manager=managerForRing(state,option.route==='watch'?'livestream':option.route);
     rows.push({key:slug,title:option.title,progress:'Not assigned',
       note:raw.slice(pos+1).trim(),owner:manager?.name||'CEO-managed',
@@ -609,7 +619,7 @@ function chooseCoordinationTradeoff(choice) {
   selected.quality=choice==='sustainable'?'polish':'speed';
   if(JSON.stringify(selected)===JSON.stringify(auth.directives))
     return status({ok:true,changed:false},'Trade-off already selected.');
-  const outcome=saveExecutiveDirectives(state,selected,plan.id);
+  const outcome=saveExecutiveDirectives(state,selected,plan.id,$('#ceo-version-name')?.value);
   if(outcome.ok&&outcome.changed)
     recordManagementDecision(state,{kind:'coordination-tradeoff',planId:plan.id,
       summary:'CEO prioritized '+(choice==='sustainable'?'recovery and polish':'delivery')+
@@ -630,20 +640,22 @@ function executiveWorkspace(state) {
       '<p class="mu">Start an update in CEO Office.</p>' +
       '<button type="button" class="bt" onclick="selectTab(\'ceo\')">CEO Office</button></section>' + feedback;
   if(!auth || auth.status==='legacy')
-    return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
+    return '<section class="c workspace-panel" data-proposal-editor data-editing="false">'+
+      '<div class="workspace-header"><h3>CEO Brief</h3>'+releaseTiming(state,plan)+'</div>'+
+      (plan?versionField(plan)+proposalButton(plan):'')+
+      '<p class="bad" role="alert" data-proposal-error hidden></p>'+
       '<p class="mu">Manual planning · No approval needed.</p>' +
       (!plan ? '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'releases\')">Open Release Planner</button>' : '') + '</section>' + feedback;
   const report=manualPlanningReport(state,plan);
   const managed=report.management?.sections?.some(section=>section.owner==='manager');
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
-    '</div></header>' +
+    '</div>' + releaseTiming(state,plan) + '</header>' +
     feedback + (!plan && state.ph === 0 && !gameConceptStatus(state).ready ?
       '<section class="c workspace-panel"><h3>Game concept</h3><div class="workspace-actions">' +
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'story\')">World theme</button>' +
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'gameplay\')">RPG mechanics</button></div></section>' : '') +
-    (proposalFirst?managerFirstPlan(state,plan,report):
-      directivesForm(state,plan)) + coordinationPanel(state,plan) +
+    proposalPanel(state,plan,report,proposalFirst) + coordinationPanel(state,plan) +
       executiveReviewControls(state,plan) +
       remainingAssignmentView(state,plan);
 }
@@ -655,36 +667,83 @@ function status(result, success) {
   return result?.ok === true;
 }
 function readDirectives() {
-  const auth = authorizationFor(runtime.S, currentPlan(runtime.S));
-  if (!auth) return null;
-  return {
-    strategy: $('#ceo-strategy')?.value, quality: $('#ceo-quality')?.value,
-    workforce: $('#ceo-workforce')?.value, budget: Number($('#ceo-budget')?.value),
-    notes: $('#ceo-notes')?.value || '',
-    targets: Object.fromEntries(Object.keys(TARGETS).map(key =>
-      [key, Number(pairedRelease(currentPlan(runtime.S))&&key==='weapons' ?
-        $('#ceo-target-characters')?.value : $('#ceo-target-'+key)?.value)])),
-    ...(currentPlan(runtime.S)?.updateKind!=='hotfix' && currentPlan(runtime.S) ?
-      {rosterExtras:{
-        characters4:!!$('#ceo-characters4')?.checked,
-        weapons4:!!$('#ceo-weapons4')?.checked
-      }} : auth.directives.rosterExtras ? {rosterExtras:auth.directives.rosterExtras}:{})
-  };
+  const plan=currentPlan(runtime.S);
+  const previous=authorizationFor(runtime.S,plan)?.directives;
+  if(!previous || !$('#ceo-strategy'))return null;
+  const targets={...previous.targets};
+  for(const key of Object.keys(TARGETS)) {
+    const input=$('#ceo-target-'+key);
+    if(input)targets[key]=Number(input.value);
+  }
+  if(pairedRelease(plan))targets.weapons=targets.characters;
+  const result={...previous,targets,
+    strategy:$('#ceo-strategy').value,quality:$('#ceo-quality')?.value,
+    workforce:$('#ceo-workforce')?.value,budget:Number($('#ceo-budget')?.value),
+    notes:$('#ceo-notes')?.value||''};
+  if(plan && plan.updateKind!=='hotfix') {
+    result.rosterExtras={characters4:!!$('#ceo-characters4')?.checked,
+      weapons4:!!$('#ceo-weapons4')?.checked};
+  }
+  if(plan) {
+    const goals={...previous.goals};
+    for(const key of Object.keys(GOAL_LIMITS)) {
+      const input=$('#ceo-goal-'+key);
+      if(!input)continue;
+      const automatic=key==='bugfix'?3:key==='banners'?Number(requiredGoal(plan,key)):null;
+      if(input.value==='auto' || Number(input.value)===automatic ||
+          (GOAL_LIMITS[key]===1 && requiredGoal(plan,key)))delete goals[key];
+      else goals[key]=Number(input.value);
+    }
+    if(Object.keys(goals).length)result.goals=goals;
+    else delete result.goals;
+  }
+  return result;
 }
-function saveCEODirectives(id = null) {
-  const state = runtime.S, data = readDirectives();
-  const result = saveExecutiveDirectives(state, data, id);
-  return status(result,result.changed ?
-    'Brief saved. Review the proposal.' :
-    'No changes.');
+function saveProposal(id,editor) {
+  const state=runtime.S,plan=currentPlan(state);
+  const auth=authorizationFor(state,plan);
+  if(planId(plan)!==id || (editor?.dataset.revision!==undefined &&
+      String(auth?.revision)!==editor.dataset.revision))
+    return {ok:false,error:'This brief changed. Reopen it to see the latest proposal.'};
+  const name=plan?$('#ceo-version-name')?.value:undefined;
+  // Renaming an active legacy or post-production plan is metadata-only.
+  // Leave the approved snapshot, scheduled week, package and QA intact.
+  if(plan && (!auth || plan.status!=='draft')) {
+    if(!name?.trim() || name.trim().length>80)
+      return {ok:false,error:'Enter a version name of 1–80 characters.'};
+    const changed=plan.name!==name.trim();
+    plan.name=name.trim();
+    return {ok:true,changed};
+  }
+  return saveExecutiveDirectives(state,readDirectives(),id,name);
 }
-function submitCEOManagerEdits(id = null) {
-  const data=readDirectives();
-  if (!data) return status({ok:false,error:'Open Request edits to enter changes.'},'');
-  const result=saveExecutiveDirectives(runtime.S,data,id);
-  return status(result,result.changed ?
-    'Edits saved. Review the revised proposal.' :
-    'No changes to the proposal.');
+function toggleCEOProposal(button,id=null) {
+  const editor=button?.closest?.('[data-proposal-editor]');
+  if(!editor || !editor.isConnected || planId(currentPlan(runtime.S))!==id)return false;
+  if(editor.dataset.editing!=='false')return submitCEOManagerEdits(id,editor);
+  if(runtime.speed)setSpeed(0);
+  const plan=currentPlan(runtime.S);
+  editor.dataset.editing=plan && plan.status!=='draft'?'name':'true';
+  button.textContent='Save';
+  button.setAttribute('aria-pressed','true');
+  button.classList.add('on');
+  return true;
+}
+function submitCEOManagerEdits(id=null,editor=$('[data-proposal-editor]')) {
+  const selector=editor?.dataset.editing==='name'?'#ceo-version-name':'input,select,textarea';
+  for(const field of editor?.querySelectorAll?.(selector) || [])
+    if(!field.reportValidity())return false;
+  const result=saveProposal(id,editor);
+  const error=editor?.querySelector?.('[data-proposal-error]');
+  if(!result.ok && error) {
+    error.hidden=false;
+    error.textContent=result.error;
+    return false;
+  }
+  return status(result,result.changed?'Brief saved.':'');
+}
+function saveCEODirectives(id=null) {
+  return submitCEOManagerEdits(id);
 }
 function requestCEORevision(id = null) {
   const result = requestExecutiveRevision(runtime.S,id);
@@ -696,10 +755,8 @@ function approveCEOReport(id = null) {
   const auth=authorizationFor(state,plan);
   // A single approval action uses the visible form, not a stale saved copy.
   // Existing validation and the canonical approval still own all gates.
-  if ($('#ceo-strategy') && auth && JSON.stringify(readDirectives())!==JSON.stringify(auth.directives)) {
-    const saved=saveExecutiveDirectives(state,readDirectives(),id);
-    if(!saved.ok) return status(saved,'');
-  }
+  const editor=$('[data-proposal-editor]');
+  if (editor?.dataset.editing==='true' && auth && !submitCEOManagerEdits(id,editor))return false;
   const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
     'Launch plan approved. Start production in Release Planner.' :
@@ -765,7 +822,7 @@ function openLaunchExecutiveReview() {
   }
   return beginProd();
 }
-export { executiveWorkspace, executiveReportView, directivesForm,
+export { toggleCEOProposal, executiveWorkspace, executiveReportView, directivesForm,
   saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport, openLaunchExecutiveReview,
   requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
   chooseCoordinationTradeoff, coordinationPanel, departmentUpdateProposalTable };

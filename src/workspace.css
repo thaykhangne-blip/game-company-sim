@@ -1635,9 +1635,6 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .ceo-manager-target-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ceo-manager-parameter strong{font-size:20px}
 .ceo-manager-current-notes{margin-top:13px}
-.ceo-manager-revision{margin-top:18px;border-color:color-mix(in srgb,var(--brand) 35%,var(--pn2))}
-.ceo-manager-revision>summary{font-weight:750}
-.ceo-manager-edit-fields{padding-top:3px}
 .ceo-manager-edit-notes{display:grid;gap:8px;margin-top:14px}
 .ceo-manager-edit-notes textarea{width:100%;max-width:100%}
 @media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1744,3 +1741,47 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
   overscroll-behavior-inline:contain;scrollbar-width:thin;padding:2px 0 5px}
 .launch-release-readiness .readiness-circle-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .launch-release-readiness .readiness-circle-grid{grid-template-columns:repeat(var(--launch-ring-count,11),minmax(123px,1fr))}
+
+/* A single proposal switches between its summary and editable table cells. */
+#main [data-proposal-editor][data-editing="false"] .ceo-edit-value,
+#main [data-proposal-editor][data-editing="true"] .ceo-read-value,
+#main [data-proposal-error][hidden]{display:none!important}
+#main .ceo-scope-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px}
+#main .ceo-scope-heading h4{margin:0;font-size:15px}
+#main .ceo-scope-toggle{margin:0;min-width:84px}
+#main .ceo-version-name{margin:12px 0;font-size:14px;overflow-wrap:anywhere}
+#main .ceo-version-name strong{margin-left:6px}
+#main .ceo-version-name input{width:min(100%,520px)}
+#main .ceo-proposal-table .ceo-edit-value{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#main .ceo-proposal-table .config-field{margin:0;display:grid;gap:5px;font-size:12px;min-width:92px}
+#main .ceo-proposal-table input[type=number]{width:94px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+#main .ceo-proposal-table select{margin:0;width:auto;max-width:100%;font-size:14px}
+#main .ceo-proposal-table .ceo-optional-roster{flex-basis:100%;margin:0}
+#main .ceo-proposal-table[data-proposal-scope="launch"]{min-width:400px}
+#main .ceo-proposal-table[data-proposal-scope="launch"] .config-field span{position:absolute;clip-path:inset(100%)}
+#main .project-release-week{
+  display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%;
+  padding:10px 14px;border-radius:13px;color:var(--tx);font-size:13px;
+  border:1px solid color-mix(in srgb,#218fff 36%,transparent);
+  background:color-mix(in srgb,#218fff 11%,transparent);font-variant-numeric:tabular-nums}
+#main .project-release-week svg{color:var(--ui-active-border,#1686ef)}
+#main .project-release-week strong{font-size:17px;font-weight:730;letter-spacing:-.025em}
+#main .project-release-week span{font-size:12px;color:var(--mu)}
+#main .project-release-week[data-release-week=""]{background:var(--pn2);border-color:var(--line)}
+@media(max-width:680px){
+  #main .project-release-week{flex-basis:100%;gap:7px;padding:9px 11px}
+  #main .project-release-week strong{font-size:15px}
+  #main .project-release-week span{margin-left:auto}
+}
+#main [data-editing="name"] .ceo-version-name .ceo-read-value,
+#main [data-editing="name"] :is(.ceo-brief-parameters>.ceo-edit-value,.ceo-proposal-table .ceo-edit-value),
+#main [data-editing="name"]>.ceo-edit-value{display:none!important}
+@media(min-width:960px){
+  #main [data-editing="true"] .ceo-brief-parameters{display:flex;align-items:end;gap:15px;margin:16px 0 18px}
+  #main [data-editing="true"] .ceo-brief-parameters>.ceo-edit-value{flex:1;min-width:0}
+  #main [data-editing="true"] .ceo-brief-parameters .ceo-version-name{flex:0 0 27%;margin:0}
+  #main [data-editing="true"] .ceo-brief-parameters .ceo-brief-core-fields{
+    grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+  #main [data-editing="true"] .ceo-version-name+.ceo-read-value+.ceo-edit-value .ceo-brief-core-fields{
+    grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -30,7 +30,7 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-import { LIVE_TABS, projectWorkspaceNav } from './project-workspace-nav.js';
+import { LIVE_TABS, projectWorkspaceNav, releaseTiming } from './project-workspace-nav.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
@@ -275,7 +275,8 @@ function liveProjectDashboard(state) {
     '<div class="workspace-header readiness-heading"><div><small class="live-next-eyebrow">' +
     (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
     '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
-    '</div><div class="readiness-overall"><strong>' + board.active +
+    '</div>' + (plan?releaseTiming(state,plan):'') +
+    '<div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
       (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +

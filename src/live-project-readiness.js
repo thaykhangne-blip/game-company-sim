@@ -63,10 +63,13 @@ function bannerSetupTile(state, plan, readiness) {
   };
   const invalid = new Set(readiness.bannerIssues || []);
   const valid = ids.filter(id => !invalid.has('banner:' + id)).length;
+  const target=plan.executive?.directives?.goals?.banners;
   return {
     percent: readiness.bannersReady ? 100 : ids.length ? Math.floor(valid / ids.length * 100) : 0,
     pending: readiness.qaPassed && !readiness.bannersReady ? 1 : 0,
-    status: readiness.bannersReady ? valid + ' linked · Lineup ready' :
+    status: target ? valid+'/'+target+' planned banners linked' +
+      (invalid.size?' · Review lineup':readiness.bannersReady?' · Lineup ready':'') :
+      readiness.bannersReady ? valid + ' linked · Lineup ready' :
       ids.length ? valid + '/' + ids.length + ' banners valid' : 'Link at least one banner',
     complete: readiness.bannersReady
   };

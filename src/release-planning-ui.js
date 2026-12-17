@@ -183,7 +183,7 @@ function planCard(plan) {
   const statusClass = readiness.qaPassed ? scheduled && !readiness.due ? 'is-scheduled' : 'is-ready' : '';
   const banners = (Array.isArray(state.bans) ? state.bans : []).filter(banner => plan.bannerIds?.includes(banner.id));
   return '<article class="c release-plan-card"><div class="workspace-header"><div><h3>' + esc(plan.name) + '</h3><p class="mu">Update #' + plan.id +
-    ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : 'Major update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
+    ' · v' + esc(plannedVersion) + (plan.updateKind ? ' · ' + (plan.updateKind === 'hotfix' ? 'Small hotfix' : plan.versionBump==='major'?'Major update':'Feature update') : '') + '</p></div><span class="release-plan-status ' + statusClass + '">' + label + '</span></div>' +
     (executive && needsApproval ?
       '<section class="config-frame" data-release-executive="' + plan.id + '">' +
       '<div class="workspace-header"><b>CEO approval required</b></div>' +
@@ -343,7 +343,8 @@ function editablePlan(id) {
 }
 
 function readPlanDraft(session) {
-  const name = $('#rp-name')?.value, notes = $('#rp-notes')?.value;
+  // The package never owns the title. Read the current name at submission.
+  const name = session.plan?.name || 'Next content update', notes = $('#rp-notes')?.value;
   if (typeof name !== 'string' || typeof notes !== 'string') return null;
   return { name, notes, livestream: session.plan?.updateKind === 'hotfix' ? false :
     $('#rp-livestream')?.checked === true,

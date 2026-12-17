@@ -64,3 +64,17 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
 }
 
 export { LAUNCH_TABS, LIVE_TABS, PROJECT_GROUPS, projectWorkspaceNav };
+
+// Both planning surfaces use the committed schedule, including extensions.
+export function releaseTiming(state,plan=null) {
+  const week=plan ? plan.targetWeek : state.lw;
+  const scheduled=Number.isSafeInteger(week) && week>0;
+  const remaining=scheduled?week-(Math.floor(state.d/7)+1):null;
+  const detail=!scheduled?(plan?'Not scheduled':'Set after production'):
+    remaining===0?'This week':remaining<0?'Overdue':
+      remaining+(remaining===1?' week left':' weeks left');
+  return '<div class="project-release-week" data-release-week="'+(scheduled?week:'')+'">'+
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h3"/></svg>'+
+    '<strong>Release week '+(scheduled?week:'—')+'</strong><span>'+detail+'</span></div>';
+}

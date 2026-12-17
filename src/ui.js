@@ -1,5 +1,5 @@
 import { developmentCost, developmentYear } from './development-costs.js';
-import { projectWorkspaceNav } from './project-workspace-nav.js';
+import { projectWorkspaceNav, releaseTiming } from './project-workspace-nav.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
@@ -626,6 +626,7 @@ function readinessBoard() {
   return '<section class="c readiness-dashboard launch-release-readiness" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
     '</div>' +
+    releaseTiming(runtime.S) +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
     '<small>' + summary.ready + ' / ' + summary.required + ' ready' +

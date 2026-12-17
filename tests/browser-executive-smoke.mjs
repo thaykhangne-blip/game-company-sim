@@ -488,15 +488,25 @@ try {
     'saved:document.querySelector("#ceo-strategy")?.value})');
   assert.deepEqual(start, { draft:'draft',form:true,review:true,saved:'balanced' });
   const brief=await evaluate('({direction:!!document.querySelector(".ceo-brief-core-fields"),' +
-    ' targets:document.querySelectorAll(".ceo-brief-target-grid input").length,' +
+    ' targets:document.querySelectorAll(".ceo-proposal-table input[type=number]").length,' +
     ' summary:!!document.querySelector(".ceo-brief-summary-grid"),' +
     ' extras:[...document.querySelectorAll("details[data-detail-key]")].some(d=>d.dataset.detailKey==="executive:forecast"),' +
     ' managerCards:document.querySelectorAll(".executive-manager-grid").length})');
   assert.deepEqual(brief,{direction:true,targets:6,summary:true,extras:true,managerCards:0});
+  const mode=await evaluate(`(()=>{
+    const button=document.querySelector('.ceo-scope-toggle');
+    const visible=()=>document.querySelector('#ceo-target-features').getClientRects().length>0;
+    const initial=visible();
+    button.click();
+    return {initial,editing:visible(),label:button.textContent};
+  })()`);
+  assert.deepEqual(mode,{initial:false,editing:true,label:'Save'});
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
     ' document.querySelector("#ceo-quality").value="polish";' +
     ' document.querySelector("#ceo-budget").value="950000";' +
     ' document.querySelector("#ceo-notes").value="Prioritize long-term characters and quality."; })()');
+  await evaluate('document.querySelector(".ceo-scope-toggle").click()');
+  assert.equal(await evaluate('document.querySelector(".ceo-scope-toggle").textContent'),'Edit');
   assert.equal(await evaluate('window.approveCEOReport(null)'),false,
     'the incomplete launch concept must block approval after saving the visible edits');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.strategy'),'roster',

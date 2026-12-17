@@ -304,7 +304,7 @@ function commissionOnCopy(state,plan) {
   state.updates ||= [];
   state.items ||= [];
   state.jobs ||= {};
-  const targets=plan.executive.directives.targets;
+  const {targets,goals={}}=plan.executive.directives;
   const maxSpend=Math.max(0,Math.min(plan.executive.directives.budget-(plan.delegatedScope?.spent||0),state.cash));
   let spent=0;
   const keys=[...plan.contentKeys], counts={},gaps=[];
@@ -468,7 +468,7 @@ function commissionOnCopy(state,plan) {
   }
   // Cosmetics are full production pipelines, not decorative ring counts.
   // Choose a safe, untargeted design so an unproduced hero is never required.
-  if(plan.updateKind!=='hotfix' && !locked('cosmetics')){
+  if(plan.updateKind!=='hotfix' && goals.cosmetics!==0 && !locked('cosmetics')){
     const existing=keys.some(key=>state.updates.some(update=>
       'u:'+update.id===key && update.type==='cosmetic'));
     if(existing){optional.cosmetics='existing';}
@@ -482,12 +482,12 @@ function commissionOnCopy(state,plan) {
   }
   // Assign only genuinely observed player issues. The canonical package
   // editor creates real Engineering repair jobs for selected bug IDs.
-  if(!locked('bugfix')){
+  if(goals.bugfix!==0 && !locked('bugfix')){
     const reported=reportedBugList(state).filter(issue=>issue.observed &&
       (!issue.planId || issue.planId===plan.id));
     if(bugIds.length){optional.bugfix='existing';}
     else if(reported.length && managerForRing(state,'bugfix')){
-      for(const issue of reported.slice(0,3))
+      for(const issue of reported.slice(0,goals.bugfix??3))
         if(!bugIds.includes(issue.id))bugIds.push(issue.id);
       if(bugIds.length){optional.bugfix='planned';changed=true;}
     }
@@ -499,7 +499,7 @@ function commissionOnCopy(state,plan) {
     changed=true;
   }
   // End-game has its own genuine progression job. Never bypass Research.
-  if(plan.updateKind!=='hotfix' && !locked('endgame')){
+  if(plan.updateKind!=='hotfix' && goals.endgame!==0 && !locked('endgame')){
     if(endgameForPlan(state,plan))optional.endgame='existing';
     else if(managerForRing(state,'endgame')){
       if(state.research?.unlocked?.['endgame-operations']!==true)
@@ -514,7 +514,7 @@ function commissionOnCopy(state,plan) {
     }
   }
   // Commercial promotions are real scheduled offers (not made-up discounts).
-  if(plan.updateKind!=='hotfix' && !locked('promotions')){
+  if(plan.updateKind!=='hotfix' && goals.promotions!==0 && !locked('promotions')){
     if((state.livePromotions||[]).some(row=>row.planId===plan.id))
       optional.promotions='existing';
     else {
@@ -530,7 +530,7 @@ function commissionOnCopy(state,plan) {
     }
   }
   // Campaigns generate hype over actual in-game days rather than instantly.
-  if(plan.updateKind!=='hotfix' && !locked('marketing')){
+  if(plan.updateKind!=='hotfix' && goals.marketing!==0 && !locked('marketing')){
     if((state.marketingActivities?.history||[]).some(row=>row.planId===plan.id))
       optional.marketing='existing';
     else if(managerForRing(state,'marketing')){
@@ -546,7 +546,7 @@ function commissionOnCopy(state,plan) {
   }
   // The Watch premiere is a future calendar booking, not an immediate stream.
   // QA must still pass before release and the $8k broadcast fee is paid later.
-  if(plan.updateKind!=='hotfix' && !locked('livestream')){
+  if(plan.updateKind!=='hotfix' && goals.livestream!==0 && !locked('livestream')){
     if(videoForPlan(state,plan.id))optional.livestream='existing';
     else if(managerForRing(state,'livestream')){
       if(!keys.length && !bugIds.length && !plan.endgameRotationId)
@@ -588,6 +588,7 @@ function scopeSignature(state,plan) {
     rosterExtras:plan.executive?.directives?.rosterExtras,
     revision:plan.executive?.revision,
     targets:plan.executive?.directives?.targets,
+    goals:plan.executive?.directives?.goals,
     managers,
     research:Object.keys(state.research?.unlocked||{}).filter(key=>
       state.research.unlocked[key]===true).sort(),

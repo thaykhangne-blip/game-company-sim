@@ -28,10 +28,7 @@ function releasePackageEditor({
       '<div class="release-auto-version"><small>Version</small>' +
       '<strong id="rp-auto-version">v' + esc(version) + '</strong>' +
       '</div>' +
-      '<div class="config-fields"><label class="config-field config-field-wide" for="rp-name">' +
-      '<span>Update name</span><input id="rp-name" maxlength="80" value="' +
-      esc(plan?.name || 'Next content update') + '" oninput="' + refresh + '">' +
-      '</label>' +
+      '<div class="config-fields">' +
       '<label class="config-field config-field-wide" for="rp-notes"><span>Release notes</span>' +
       '<textarea id="rp-notes" rows="3" maxlength="1200" oninput="' + refresh + '">' +
       esc(plan?.notes || '') + '</textarea>' +

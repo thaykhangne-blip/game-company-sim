@@ -51,8 +51,8 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.match(html,/<h3>Department proposal<\/h3>/);
   assert.match(html,/ceo-manager-primary-grid/);
   assert.match(html,/Proposed update scope/);
-  assert.match(html,/Request edits/);
-  assert.match(html,/data-detail-key="executive:revision"/);
+  assert.doesNotMatch(html,/Request edits|ceo-manager-revision/);
+  assert.match(html,/class="bt ceo-scope-toggle"[^>]*>Edit<\/button>/);
   assert.ok(html.indexOf('data-manager-first="live"')<html.indexOf('data-ceo-directives="live"'));
   assert.ok(html.indexOf('data-ceo-directives="live"')<html.indexOf('data-ceo-approval="'));
   assert.match(html,/Approve &amp; save update plan/);
@@ -88,7 +88,7 @@ test('Department proposal table follows all eleven Release Planner rings',t=>{
   assert.equal((html.match(/data-proposal-ring="/g)||[]).length,11);
   assert.equal((html.match(/class="ceo-manager-parameter"/g)||[]).length,0,
     'the old six-card target grid must not also appear');
-  assert.match(html,/data-detail-key="executive:revision"/);
+  assert.match(html,/class="bt ceo-scope-toggle"[^>]*>Edit<\/button>/);
   assert.equal(validExecutivePlanningState(state),true);
   const approved=approveExecutivePlan(state,plan.id);
   assert.equal(approved.ok,true,approved.error);
@@ -212,8 +212,8 @@ test('manager brief has one proposal, no numbered heading or standalone CEO dire
   assert.doesNotMatch(html,/ceo-brief-directives/);
   assert.match(html,/ceo-manager-primary-grid/);
   assert.match(html,/id="ceo-strategy"/);
-  assert.match(html,/Request edits/);
-  assert.match(html,/submitCEOManagerEdits\(/);
+  assert.doesNotMatch(html,/Request edits|ceo-manager-revision/);
+  assert.match(html,/toggleCEOProposal\(this,/);
   assert.equal(plan.executive.status,'draft');
   const expected=structuredClone(plan.executive.directives);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
@@ -241,4 +241,57 @@ test('malformed proposal snapshots cannot silently corrupt a saved approval',t=>
   assert.equal(validExecutivePlanningState(state),false);
   plan.executive.managerPlan=null;
   assert.equal(validExecutivePlanningState(state),true);
+});
+
+test('inline scope edits cover every release area and the title, then survive approval and reload',t=>{
+  const state=managed(t),plan=create(state);
+  const html=executiveWorkspace(state);
+  assert.match(html,/data-release-week="19"/);
+  assert.match(html,/id="ceo-version-name"/);
+  const rows=[...html.matchAll(/<tr data-proposal-ring="([^"]+)">([\s\S]*?)<\/tr>/g)];
+  assert.equal(rows.length,11);
+  for(const [,id,row] of rows)assert.match(row,/<input|<select/,id+' has an inline control');
+  const before=JSON.stringify(state),auth=plan.executive;
+  const goals={cosmetics:0,endgame:0,promotions:0,marketing:0,livestream:0,bugfix:0,banners:3};
+  const draft={...auth.directives,goals};
+  assert.equal(saveExecutiveDirectives(state,draft,plan.id,'   ').ok,false);
+  assert.equal(saveExecutiveDirectives(state,{...draft,goals:{banners:0}},plan.id,'Bad').ok,false);
+  assert.equal(saveExecutiveDirectives(state,{...draft,goals:{bugfix:99}},plan.id,'Bad').ok,false);
+  assert.equal(JSON.stringify(state),before);
+  const funds=state.cash;
+  assert.equal(saveExecutiveDirectives(state,draft,plan.id,'  Moon <light>  ').ok,true);
+  assert.equal(plan.name,'Moon <light>');
+  assert.equal(state.cash,funds);
+  assert.equal(plan.status,'draft');
+  assert.equal(plan.targetWeek,19);
+  assert.match(executiveWorkspace(state),/Moon &lt;light&gt;/);
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  assert.equal(plan.executive.approvedReport.name,plan.name);
+  assert.deepEqual(plan.executive.approvedReport.directives.goals,goals);
+  assert.equal((state.updates||[]).some(update=>update.type==='cosmetic'),false);
+  assert.equal(state.marketingActivities?.history?.length||0,0);
+  assert.equal((state.livePromotions||[]).length,0);
+  assert.notEqual(plan.livestream,true);
+  assert.equal(validExecutivePlanningState(state),true);
+  assert.equal(load(JSON.stringify(state)),true);
+  const restored=runtime.S.releasePlans.find(row=>row.id===plan.id);
+  assert.equal(restored.name,plan.name);
+  assert.deepEqual(restored.executive.directives.goals,goals);
+});
+
+test('launch and update briefs share a single Edit control and preserve required choices',t=>{
+  const state=managed(t,0);
+  initializeNewExecutivePlanning(state);
+  const html=executiveWorkspace(state);
+  assert.match(html,/Proposed launch scope/);
+  assert.doesNotMatch(html,/Request edits|Submit requested edits/);
+  assert.equal((html.match(/class="bt ceo-scope-toggle"/g)||[]).length,1);
+  for(const key of Object.keys(state.executivePlanning.launch.directives.targets)){
+    const row=html.split('data-proposal-target="'+key+'"')[1]?.split('</tr>')[0];
+    assert.ok(row?.includes('id="ceo-target-'+key+'"'),key+' is editable in its table row');
+  }
+  assert.match(html,/data-release-week=""/);
+  state.ph=1;
+  assert.doesNotMatch(executiveWorkspace(state),/class="bt ceo-scope-toggle"/);
 });
