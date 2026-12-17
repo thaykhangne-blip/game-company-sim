@@ -21,7 +21,7 @@ test('CEO review does not repeat the full manager proposal in its approval summa
   assert.match(brief,/Department proposal/);
   assert.match(brief,/Review &amp; approve/);
   assert.match(brief,/Remaining assignments/);
-  assert.match(brief,/managerCount \? ''/);
+  assert.match(brief,/const scopes=compact &&/);
   assert.doesNotMatch(brief,/Review the managers’ plan and authorize production/);
   assert.doesNotMatch(brief,/Save changes now, or approve below/);
   const release=source('release-planning-ui.js');

@@ -188,7 +188,9 @@ function scopeEditor(plan,directives,ring) {
   }
 }
 function proposedFeatures(state,plan,targets,managed) {
-  const summary=targets.features+' features · '+targets.patches+' quality patches';
+  const patches=targets.patches+(targets.patches===1?' quality patch':' quality patches');
+  const summary=plan.updateKind==='hotfix'?patches:
+    targets.features+(targets.features===1?' feature':' features')+' · '+patches;
   if(plan.updateKind==='hotfix')return summary;
   const quote=featureSelectionQuote(state,plan);
   const packaged=packagedFeatures(state,plan);
@@ -201,9 +203,7 @@ function proposedFeatures(state,plan,targets,managed) {
     (quote.selected.length?'<strong>'+names(quote.selected)+'</strong><span>'+
       $f(quote.cost)+' · '+Number(quote.work.toFixed(2))+' WP on approval</span>':'')+
     (suggested.length?'<span>Manager picks · '+names(suggested)+'</span>':'')+
-    '<button type="button" class="bt" onclick="selectLiveTab(\'features\')">'+
-    (plan.status!=='draft'?'View features':quote.selected.length?'Edit features':'Choose features')+
-    '</button></div>';
+    '</div>';
 }
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
@@ -211,16 +211,15 @@ function departmentUpdateProposalTable(state,plan,directives) {
     const rows=Object.entries(TARGETS).filter(([key])=>launchTarget(key)).map(([key,definition])=>
       key==='features' ?
         '<tr data-proposal-target="features"><th scope="row">Features</th><td>'+targets.features+
-        ' selected</td><td><button type="button" class="bt" onclick="selectDevelopmentTab(\'features\')">'+
-        (state.ph===0?'Open catalog':'View features')+'</button></td></tr>' :
+        ' selected</td></tr>' :
       '<tr data-proposal-target="'+esc(key)+'"><th scope="row">'+
         esc(definition.label)+'</th><td>'+inlineValue(esc(String(targets[key]||0)),
           releaseRosterTargetField(null,directives,key,definition))+
-        '</td><td>Launch planning</td></tr>').join('');
-    return '<div class="ceo-proposal-table-scroll" tabindex="0">'+
+        '</td></tr>').join('');
+    return '<div class="ceo-proposal-table-scroll">'+
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
-      '<th scope="col">Stage</th></tr></thead><tbody>'+rows+
+      '</tr></thead><tbody>'+rows+
       '</tbody></table></div>';
   }
   const hotfix=plan.updateKind==='hotfix';
@@ -238,14 +237,14 @@ function departmentUpdateProposalTable(state,plan,directives) {
   const quantity={
     features:()=>proposedFeatures(state,plan,targets,!!owner('features')),
     roster:()=>proposedRosterNames(state,plan,directives),
-    improvements:()=>targets.improvements+' improvements',
+    improvements:()=>targets.improvements+(targets.improvements===1?' improvement':' improvements'),
     cosmetics:()=>goal('cosmetics','1 cosmetic','Optional cosmetic'),
     endgame:()=>goal('endgame','1 rotation','Optional rotation'),
     events:()=>requiresFlagshipEvent(plan) ?
-      '1 flagship event (required) · '+Math.max(0,(targets.events||0)-1)+
-        ' smaller events'+(flagshipPackageStatus(state,plan).names.length ?
+      '1 flagship event (required)'+(targets.events>1?' · '+(targets.events-1)+
+        (targets.events===2?' smaller event':' smaller events'):'')+(flagshipPackageStatus(state,plan).names.length ?
           ' · '+flagshipPackageStatus(state,plan).names[0] : '') :
-      targets.events+' events',
+      targets.events+(targets.events===1?' event':' events'),
     promotions:()=>goal('promotions','1 shop offer','Optional shop offer'),
     bugfix:()=>goals.bugfix===0?'Not planned':'Up to '+(goals.bugfix??3)+' reported bugs · '+confirmed.length+' available',
     qa:()=> 'Required release test · '+QUALITY_POLICIES[directives.quality],
@@ -349,7 +348,7 @@ function executiveReportView(report, { compact = false } = {}) {
     report.financial.leadWeeks==null?'Not calculated':
       money(report.financial.illustrativePayroll);
   const estimateLabel=report.kind==='launch'?'Production cost':'Payroll until release';
-  const scopes=Object.entries(report.directives.targets)
+  const scopes=compact && Object.entries(report.directives.targets)
     .filter(([key,count])=>count>0 && (report.kind!=='launch'||launchTarget(key))).map(([key,count])=>
       '<span class="ceo-brief-scope-tag">' + esc(TARGETS[key]?.label||key) +
       ' <b>' + count + '</b></span>').join('');
@@ -366,7 +365,7 @@ function executiveReportView(report, { compact = false } = {}) {
       detail('Project',projectName) + detail('Target',target,'target') +
       detail('Budget',money(report.financial.budget),'budget') +
       detail(estimateLabel,estimate,'forecast')) + '</div>' +
-    (managerCount ? '' :
+    (!compact ? '' :
       '<div class="ceo-brief-summary-line ceo-brief-priorities"><b>Direction</b><span>' +
       '<strong>' + esc(STRATEGIES[report.directives.strategy]) + '</strong> · ' +
       '<strong>' + esc(QUALITY_POLICIES[report.directives.quality]) + '</strong> · ' +
@@ -416,7 +415,7 @@ function approvalBlockers(state,plan,report) {
     if(!gameConceptStatus(state).ready)
       issues.push('Choose your game theme and mechanics in Game concept.');
     if(report.financial.plannedInvestment===null)
-      issues.push('Choose at least one launch feature in Features.');
+      issues.push('Choose at least one feature in Release Planner.');
     else{
       if(report.financial.plannedInvestment>report.financial.cash)
         issues.push('The selected features cost more than your available cash.');
@@ -428,10 +427,9 @@ function approvalBlockers(state,plan,report) {
     issues.push('Finish the remaining project planning requirements.');
   return issues;
 }
-function executiveReviewControls(state, plan = null) {
+function executiveReviewControls(state, plan, report) {
   const authorization=authorizationFor(state,plan);
   if(!authorization || authorization.status==='legacy') return '';
-  const report=manualPlanningReport(state,plan);
   const reviewable=plan?plan.status==='draft':state.ph===0;
   const approved=isExecutiveAuthorized(state,plan);
   const issues=approved?[]:approvalBlockers(state,plan,report);
@@ -464,7 +462,9 @@ function executiveReviewControls(state, plan = null) {
       planCall('approveCEOReport',plan) + '"' +
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
-      '<small class="mu">Approval may commission paid work.</small>' +
+      (plan?'<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
+      '<small class="mu">'+(plan?'Approval starts selected work and charges its cost.':
+        'You pay when production starts in Release Planner.')+'</small>' +
       '</div>') +
     '</section>';
 }
@@ -501,15 +501,16 @@ function remainingAssignmentView(state,plan) {
     const ring=key==='patches'?'bugfix':routes[key];
     const manager=managerForRing(state,ring);
     const requiresFeatureResearch=key==='features' && !canDevelopLive(state,'feature');
+    const viaPlanner=routes[key]==='features';
     rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
       note:manager ? key==='features' ? featureCommissionBlocker(state,plan) :
         'Review unfinished assignments and available budget.' :
         'No available manager. CEO can commission this scope manually.',
       owner:manager?.name||'CEO-managed',
       action:requiresFeatureResearch ? "selectTab('research')" :
-        "selectLiveTab('"+routes[key]+"')",
+        "selectLiveTab('"+(viaPlanner?'releases':routes[key])+"')",
       actionLabel:requiresFeatureResearch?'Open Research' :
-        'Open '+(key==='patches'?'Features':label(key))});
+        'Open '+(viaPlanner?'Release Planner':label(key))});
   }
   const optional={
     cosmetics:{title:'Cosmetics',route:'cosmetics',done:()=>
@@ -677,7 +678,7 @@ function executiveWorkspace(state) {
     '</div>' + releaseTiming(state,plan) + '</header>' +
     feedback + launchBriefSections(state) +
     proposalPanel(state,plan,report,proposalFirst) + coordinationPanel(state,plan) +
-      executiveReviewControls(state,plan) +
+      executiveReviewControls(state,plan,report) +
       remainingAssignmentView(state,plan);
 }
 function status(result, success) {

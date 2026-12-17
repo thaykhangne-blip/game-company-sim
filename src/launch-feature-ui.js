@@ -53,9 +53,8 @@ function featureCatalog(state) {
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
     '</section>'+technologyPanel(state,null,{areas})+'<div class="launch-feature-grid">'+areas.map(category).join('')+'</div>';
 }
-function launchFeatureBreakdown(state) {
+function launchFeatureBreakdown(state,quote=launchQuote(state)) {
   if(state.ph>0 && !state.launchFeatures)return '';
-  const quote=launchQuote(state);
   if(!quote.count)return '';
   const rows=quote.areas.filter(area=>area.selected.length).map(area=>{
     const job=state.jobs?.['a:'+area.key];

@@ -6,7 +6,7 @@ import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { endgameProgress } from './live-endgame.js';
 import { videoForPlan } from './watch-model.js';
 import { majorScopeDecision,checkpointRequired,checkpointReady,requiresFlagshipEvent } from './release-scope.js';
-import { needsExecutiveApproval } from './executive-planning.js';
+import { isExecutiveAuthorized, needsExecutiveApproval } from './executive-planning.js';
 
 // The Release Planner rings are navigational shortcuts to actual Live tabs.
 // This is a view of in-progress work; no game state is modified here.
@@ -74,6 +74,12 @@ function bannerSetupTile(state, plan, readiness) {
       ids.length ? valid + '/' + ids.length + ' banners valid' : 'Link at least one banner',
     complete: readiness.bannersReady
   };
+}
+
+// A new proposal has no production package yet. Existing commissions
+// stay visible if a CEO reopens a plan for revision.
+export function awaitingPackageApproval(state,plan) {
+  return plan?.status==='draft' && !isExecutiveAuthorized(state,plan) && !hasPackagedScope(plan);
 }
 
 function liveProjectReadiness(state) {
@@ -154,6 +160,7 @@ function liveProjectReadiness(state) {
       pending: !job || !issue });
   }
   for (const plan of activePlans) {
+    if(awaitingPackageApproval(state,plan))continue;
     const readiness = readinessById.get(plan.id);
     groups.qa.push({ key: 'qa:' + plan.id, id: plan.id,
       name: 'v' + (plan.version || 'next') + ' · ' + plan.name, category: 'qa',
@@ -173,6 +180,7 @@ function liveProjectReadiness(state) {
   }
   const scopeGaps=Object.fromEntries(CATEGORY.map(category => [category.id,[]]));
   for (const plan of activePlans) {
+    if(awaitingPackageApproval(state,plan))continue;
     for (const requirement of majorScopeDecision(state,plan,readinessById.get(plan.id)) || []) {
       if (scopeGaps[requirement.tab]) scopeGaps[requirement.tab].push(requirement);
     }
@@ -205,6 +213,8 @@ function liveProjectReadiness(state) {
   const items = Object.values(groups).flat();
   const unscheduledEvents = focusedReadiness?.qaPassed && !focusedReadiness.eventsReady ?
     focusedReadiness.eventSchedule?.missing.length || 0 : 0;
+  const drafting=awaitingPackageApproval(state,focusedPlan);
+  const picks=focusedPlan?.featurePicks?.length?featureSelectionQuote(state,focusedPlan):null;
   const tiles = CATEGORY.map(category => {
     const entries = groups[category.id];
     let count = entries.length;
@@ -220,7 +230,6 @@ function liveProjectReadiness(state) {
         selected.has('u:'+row.id));
       const featureCount=focusedPlan ? packaged.filter(row=>row.type==='feature').length :
         entries.filter(row=>row.type==='feature').length;
-      const picks=focusedPlan?.featurePicks?.length?featureSelectionQuote(state,focusedPlan):null;
       count+=picks?.selected.length||0;
       // Draft selections have a workload but earn no progress until approved.
       // Historic jobs without a stored estimate keep the old percentage fallback.
@@ -263,16 +272,18 @@ function liveProjectReadiness(state) {
     } else if (category.id === 'banners') {
       pending = bannerSetup.pending;
       percent = bannerSetup.percent;
-      status = bannerSetup.status;
+      status = drafting && !focusedPlan.bannerIds?.length && focusedPlan.updateKind!=='hotfix' ? 'After QA' : bannerSetup.status;
     } else if (category.id === 'events' && focusedReadiness?.flagship?.required &&
        !focusedReadiness.flagship.ready) {
-      status='Flagship event required · 0/1 packaged';
+      status=drafting?'Flagship event required':'Flagship event required · 0/1 packaged';
     } else if (category.id === 'events' && unscheduledEvents) {
       // Fully developed events still require an explicit post-QA calendar date.
       pending += unscheduledEvents;
       percent = Math.min(percent, 90);
       status = unscheduledEvents + ' event' + (unscheduledEvents === 1 ? '' : 's') +
         ' need calendar dates';
+    } else if (category.id === 'qa' && drafting && !count) {
+      status='After production';
     } else if (category.id === 'qa' && count === 1) {
       status = entries[0].status;
     }
@@ -285,7 +296,7 @@ function liveProjectReadiness(state) {
         category.id === 'banners' ? bannerSetup.optional === true :
           category.id==='events'&&focusedReadiness?.flagship?.required?false:count===0 };
   });
-  return { tiles, groups, active: items.length,
+  return { tiles, groups, active: items.length, featureQuote:picks,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length) : 0,
     pending: tiles.reduce((total,tile) => total + tile.pending, 0),
     actions: tiles.filter(tile => tile.pending || tile.scopeMissing.length).length };
@@ -294,7 +305,7 @@ function liveProjectReadiness(state) {
 // Only actionable work is flagged in Live navigation. Work in progress and
 // an empty studio do not produce permanent red warnings. Each nav marker is
 // deduplicated per tab, with specific reasons exposed through tooltips/ARIA.
-function liveAttentionTabs(state) {
+function liveAttentionTabs(state,board) {
   const messages = {};
   if (state?.ph !== 3) return messages;
   const add = (id, message) => {
@@ -307,7 +318,7 @@ function liveAttentionTabs(state) {
     executivePlan.executive?.status==='revision' ?
       'CEO reapproval required for amended production plan' :
       'CEO approval required before production');
-  for (const tile of liveProjectReadiness(state).tiles) {
+  for (const tile of (board||liveProjectReadiness(state)).tiles) {
     if (!tile.pending) continue;
     if (tile.id === 'marketing') add('marketing', tile.status);
     else if (tile.id === 'banners') add('banners', tile.status);
@@ -328,6 +339,7 @@ function liveAttentionTabs(state) {
     add('releases','Shortlisted bug fixes are ready to include in Edit package');
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
+    if(awaitingPackageApproval(state,plan))continue;
     const readiness = releaseReadiness(state, plan);
     const name = plan.name || 'Upcoming update';
     if(checkpointRequired(plan)&&!checkpointReady(plan))

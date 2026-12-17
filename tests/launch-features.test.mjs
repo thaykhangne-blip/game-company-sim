@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { launchQuote, setLaunchSelection, validLaunchFeatures } from '../src/launch-features.js';
 import { launchPlannerSnapshot } from '../src/readiness-dashboard.js';
-import { applyFeatureCount, toggleLaunchFeature } from '../src/ui.js';
+import { applyFeatureCount, developmentScreen, toggleLaunchFeature } from '../src/ui.js';
 import { approveExecutivePlan, initializeNewExecutivePlanning, manualPlanningReport,
   validExecutivePlanningState } from '../src/executive-planning.js';
 import { beginProd, planCost } from '../src/development.js';
@@ -20,6 +20,29 @@ function fresh(t) {
   initializeNewExecutivePlanning(state);
   return state;
 }
+
+test('launch planner owns catalog access and checks CEO budget before production',t=>{
+  const state=fresh(t);
+  state.ui.devTab='overview';
+  assert.match(developmentScreen(),/data-open-catalog="launch"[^>]*>Open catalog/);
+  assert.match(executiveWorkspace(state),/Choose at least one feature in Release Planner/);
+  assert.ok(setLaunchSelection(state,['bosses','journal']));
+  const cost=launchQuote(state).cost;
+  assert.ok(state.cash>cost);
+  const directives=state.executivePlanning.launch.directives;
+  directives.budget=cost-1000;
+  const html=developmentScreen();
+  assert.match(html,/CEO budget · .* over/);
+  assert.match(html,/onclick="openLaunchExecutiveReview\(\)" disabled/);
+  assert.doesNotMatch(html,/>Open Features<|1 \/ 1 ready/);
+  directives.budget=cost;
+  assert.match(developmentScreen(),/5 \/ 6 ready/);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.match(developmentScreen(),/6 \/ 6 ready/);
+  assert.doesNotMatch(executiveWorkspace(state),/selectDevelopmentTab\('features'\)/);
+  assert.equal(beginProd(),true);
+  assert.match(developmentScreen(),/data-open-catalog="launch"[^>]*>View features/);
+});
 
 test('the six launch categories quote all 18 choices and charge only the approved selection',t=>{
   const state=fresh(t), before=state.cash;

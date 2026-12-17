@@ -155,7 +155,7 @@ function readinessSnapshot(state, pending = pendingDesignTabs(state), launchAtte
 }
 // The release planner uses the same underlying readiness data as older
 // launch dashboards, plus the engagement requirements of this release.
-function launchPlannerSnapshot(state) {
+function launchPlannerSnapshot(state,quote=launchQuote(state)) {
   const phase = state.ph;
   const attention = postProductionAttention(state);
   const pending = pendingDesignTabs(state);
@@ -189,13 +189,12 @@ function launchPlannerSnapshot(state) {
     pending: 0, alert: campaignRequired && state.mk == null,
     warningMessage: 'Launch campaign required'
   };
-  const quote=launchQuote(state);
   const {total,done}=launchWork(state,quote.areas);
   const featurePending=quote.areas.reduce((n,area)=>n+(pending[area.key]||0),0);
   const active=quote.areas.some(area=>state.jobs?.['a:'+area.key]);
   const features={
     id:'features',label:'Features',icon:'🎮',required:true,count:quote.count,pending:featurePending,
-    percent:phase===0 ? (quote.count?100:0) : phase>=2 || !active ? 100 : Math.min(99,fraction(done,total)),
+    percent:phase===0 ? 0 : phase>=2 || !active ? 100 : Math.min(99,fraction(done,total)),
     status:phase===0 ? (quote.count ? 'Planned · '+quote.work+' WP' : 'Choose launch features') :
       active ? Math.floor(done)+' / '+Math.ceil(total)+' WP' : 'Production complete',
     alert:phase===0 && !quote.count,warningMessage:'Choose launch features'

@@ -73,6 +73,18 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
 
 export { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination, PROJECT_GROUPS, projectWorkspaceNav };
 
+// Keep the same handoff above the readiness rings in both workspaces.
+export function plannerActions({mode, title, detail, editable, primary, brief, catalog=true}) {
+  const handler=mode==='launch'?'selectDevelopmentTab':'selectLiveTab';
+  return '<div class="planner-actions" data-planner-actions="'+mode+'">'+
+    '<div class="planner-scope"><strong>'+esc(title)+'</strong>'+
+    (detail?'<span>'+esc(detail)+'</span>':'')+'</div>'+
+    '<div class="workspace-actions">'+
+    (catalog?'<button type="button" class="bt'+(primary?' on':'')+'" data-open-catalog="'+mode+
+      '" onclick="'+handler+'(\'features\')">'+(editable?'Open catalog':'View features')+'</button>':'')+
+    brief+'</div></div>';
+}
+
 // Both planning surfaces use the committed schedule, including extensions.
 export function releaseTiming(state,plan=null) {
   const week=plan ? plan.targetWeek : state.lw;

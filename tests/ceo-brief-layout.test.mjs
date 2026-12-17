@@ -25,7 +25,9 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/<h2>CEO Brief<\/h2>/);
   assert.match(html,/data-ceo-directives="launch"/);
   assert.match(html,/Direction &amp; budget/);
-  assert.match(html,/Content targets/);
+  assert.match(html,/Proposed launch scope/);
+  assert.doesNotMatch(html,/Content targets|selectDevelopmentTab\('features'\)|Open catalog/);
+  assert.match(html,/selectDevelopmentTab\('releases'\)/);
   assert.doesNotMatch(html,/Optional department instructions|ceo-notes|Department notes/);
   assert.match(html,/data-proposal-scope="launch"/);
   assert.match(html,/id="ceo-strategy"/);
@@ -46,6 +48,7 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(ready,/Approve &amp; save launch plan/);
   assert.doesNotMatch(ready,/onclick="approveCEOReport\(null\)" disabled>Approve &amp; save launch plan/);
   assert.match(executiveReportView(manualPlanningReport(state),{compact:true}),/Plan summary/);
+  assert.match(executiveReportView(manualPlanningReport(state),{compact:true}),/Content targets/);
   assert.doesNotMatch(executiveReportView(manualPlanningReport(state),{compact:true}),
     /Staffing &amp; production details/);
 });
@@ -101,6 +104,7 @@ test('approved update links to CEO Brief for editing without duplicating plannin
   assert.match(brief,/data-ceo-remaining-assignments="/);
   assert.match(brief,/Remaining assignments/);
   assert.match(brief,/data-assignment-key="features"/);
+  assert.doesNotMatch(brief,/selectLiveTab\('features'\)|Open catalog/);
   assert.match(brief,/data-assignment-key="characters"/);
   assert.match(brief,/data-assignment-key="events"/);
   assert.match(brief,/0 \/ 4 commissioned/);
@@ -127,6 +131,7 @@ test('Release Planner offers returning approved drafts to CEO Brief before QA',t
   assert.doesNotMatch(html,/data-return-ceo-brief=|Cancel approval · Back to CEO Brief/);
   plan.status='qa';
   assert.doesNotMatch(liveScreen(),/data-edit-ceo-brief="/);
+  assert.match(liveScreen(),/data-open-catalog="live"[^>]*>View features/);
 });
 
 test('pending CEO approval shows a red ! on the Brief tab and clears only on approval', t => {

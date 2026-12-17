@@ -1787,7 +1787,7 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 #main .ceo-proposal-table input[type=number]{width:94px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}
 #main .ceo-proposal-table select{margin:0;width:auto;max-width:100%;font-size:14px}
 #main .ceo-proposal-table .ceo-optional-roster{flex-basis:100%;margin:0}
-#main .ceo-proposal-table[data-proposal-scope="launch"]{min-width:400px}
+#main .ceo-proposal-table[data-proposal-scope="launch"]{min-width:0}
 #main .ceo-proposal-table[data-proposal-scope="launch"] .config-field span{position:absolute;clip-path:inset(100%)}
 #main .project-release-week{
   display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%;
@@ -2003,3 +2003,99 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
   #main .tech-research li .bt,#main .tech-research li b{grid-row:1;grid-column:2;justify-self:end;margin:0}
   #main .tech-research li.is-done small{display:none}
 }
+
+/* Release Planner uses the same actions, above the rings, at either stage. */
+#main .planner-actions{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;
+  padding:12px 0;margin-bottom:12px;border-block:1px solid var(--ui-edge)}
+#main .planner-scope{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#main .planner-scope strong{font-size:17px}
+#main .planner-scope span,#main .planner-picks{color:var(--mu);font-size:14px;font-variant-numeric:tabular-nums}
+#main .planner-actions .workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+#main .planner-actions .bt{margin:0}
+#main .planner-actions .bt[data-open-catalog]:not(.on){
+  border-color:color-mix(in srgb,var(--ui-active-border,#1686ef) 68%,var(--ui-edge))}
+#main .ceo-proposal-table[data-proposal-scope="launch"] tbody th{width:48%;min-width:0}
+#main .ceo-feature-summary:empty{display:none}
+#hint .time-pause-notice{background:none;border:0;padding:0}
+@media(max-width:760px){
+  /* Preserve all four columns for screen readers and stack the live proposal on phones. */
+  #main .ceo-proposal-table[data-proposal-scope="live"]{display:block;min-width:0}
+  #main .ceo-proposal-table[data-proposal-scope="live"] thead{
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #main .ceo-proposal-table[data-proposal-scope="live"] tbody{display:block}
+  #main .ceo-proposal-table tr[data-proposal-ring]{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding:12px}
+  #main .ceo-proposal-table tr[data-proposal-ring]+tr{border-top:1px solid var(--ui-edge)}
+  #main .ceo-proposal-table tr[data-proposal-ring] :is(th,td){
+    padding:0;min-width:0;white-space:normal;overflow-wrap:anywhere;border:0}
+  #main .ceo-proposal-table tr[data-proposal-ring] :is(th,.ceo-proposal-scope){grid-column:1/-1}
+  #main .ceo-proposal-table tr[data-proposal-ring] :is(.ceo-proposal-lead,.ceo-proposal-status){
+    font-size:12px;color:var(--mu)}
+  #main .ceo-proposal-lead::before{content:"Lead · "}
+  #main .ceo-proposal-status{text-align:right}
+  #main .ceo-proposal-table .config-field{max-width:100%;min-width:0}
+  #main .ceo-proposal-table .ceo-edit-value{gap:8px}
+  #main .ceo-proposal-table[data-proposal-scope="launch"] :is(th,td){white-space:normal}
+}
+@media(max-width:600px){
+  #main .planner-actions .workspace-actions{width:100%}
+  #main .planner-actions .bt{flex:1 1 120px;min-width:0;white-space:normal;padding-inline:8px}
+  #main .readiness-heading{gap:10px;margin-bottom:10px}
+  #main .readiness-heading .readiness-overall{flex-direction:row;align-items:center;gap:6px 10px;flex-wrap:wrap}
+  #main .readiness-heading .readiness-overall strong{font-size:16px}
+  #hint .time-pause-notice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px}
+  #hint .time-pause-notice .bt{grid-column:2;margin:0;justify-self:start;white-space:normal}
+  #main .project-release-week{flex-wrap:wrap}
+}
+
+/* Fit the full update row on a laptop and keep narrow screens swipeable. */
+@media(min-width:1280px) and (max-width:1500px){
+  #main .live-release-readiness .readiness-circle-grid{
+    min-width:0;grid-template-columns:repeat(11,minmax(0,1fr));gap:7px}
+  #main .live-release-readiness .readiness-circle-tile{padding-inline:4px}
+  #main .live-release-readiness .readiness-circle-name{font-size:13px;overflow-wrap:anywhere}
+  #main .live-release-readiness .readiness-circle-ring{width:76px;height:76px}
+  #main .live-release-readiness .readiness-circle-inner{width:63px;height:63px}
+}
+#main [data-overview-section="planning-controls"] .readiness-check-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1400px){
+  #main [data-overview-section="planning-controls"] .readiness-check-grid{
+    grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  #main [data-overview-section="planning-controls"] .readiness-check-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main [data-overview-section="planning-controls"] .readiness-check{
+    padding:9px;gap:6px;align-items:flex-start;overflow-wrap:anywhere}
+  #main .readiness-circle-scroll{scroll-snap-type:x proximity}
+  #main .readiness-circle-tile{scroll-snap-align:start}
+}
+
+/* Leave room to read and edit while the project header stays pinned. */
+@media(max-width:600px){
+  body:has(#main .grouped-subnav) #top:not(:empty){
+    display:grid;grid-template-columns:1fr 1.2fr .95fr 1.1fr;gap:5px;
+    padding:7px 10px;align-items:stretch}
+  body:has(#main .grouped-subnav) #top .brand{
+    grid-column:span 2;min-width:0;margin:0;gap:6px}
+  body:has(#main .grouped-subnav) #top .brand strong{font-size:15px}
+  body:has(#main .grouped-subnav) #top .hud-speed-controls{
+    grid-row:1;grid-column:3/-1;gap:4px}
+  body:has(#main .grouped-subnav) #top .hud-speed-controls .bt{min-width:40px;padding-inline:7px}
+  body:has(#main .grouped-subnav) #top .st{
+    padding:4px 5px;min-width:0;min-height:40px;grid-template-rows:auto auto;gap:3px}
+  body:has(#main .grouped-subnav) #top .st :is(b,span:first-child){
+    white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  body:has(#main .grouped-subnav) #top .st b{font-size:12px;text-wrap:balance}
+  body:has(#main .grouped-subnav) #top:not(:has([data-stat="research"])) [data-stat="date"]{
+    grid-column:span 2}
+  body:has(#main .grouped-subnav) #top #account-indicator{
+    min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding:4px;margin:0}
+  body:has(#main .grouped-subnav) #nav{padding-block:5px}
+}
+
+/* Inherit the notice's theme color. Keep empty progress tracks visible on white. */
+#hint .time-pause-copy :is(b,small){color:inherit}
+html[data-appearance="light"] #main .readiness-circle-tile{--readiness-ring-track:#e3e7ee}

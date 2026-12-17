@@ -7,7 +7,7 @@ import { activeBanners, bannerState } from './banners.js';
 import { currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
-import { releasePlannerScreen } from './release-planning-ui.js';
+import { livePlannerActions, releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { rerunDemandSignals } from './banner-demand.js';
 import { qualityOverview } from './quality-ui.js';
@@ -241,33 +241,33 @@ function playerHealth(state) {
     '<button class="bt" onclick="openLiveProject(\'commission\',0,\'patch\')">Develop a quality patch</button></div></section>' +
     qualityOverview();
 }
-function liveProjectDashboard(state) {
+function liveProjectDashboard(state,board=liveProjectReadiness(state)) {
   const plans = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
   const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
   const plan = focused || plans[0];
-  const board = liveProjectReadiness(state);
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
   const rings = board.tiles.map(tile => {
     const needsAction = !!(tile.pending || tile.scopeMissing?.length);
+    const label=LIVE_TABS.find(([key])=>key===tile.id)?.[1] || tile.label;
+    const waitingQA=tile.id==='qa' && plan && !tile.count;
     const percent = Math.max(0, Math.min(100, tile.percent));
     const owner = plan ? managerForRing(state,tile.id) : null;
-    const assigned = owner ? 'Assigned · ' + owner.name : 'CEO oversight';
     return '<button type="button" class="readiness-circle-tile' +
       (needsAction ? ' has-pending' : tile.complete ? ' is-complete' : tile.optional ? ' is-optional' : '') +
       '" style="--readiness-progress:' + percent + '%" data-live-readiness="' + tile.id +
-      '" data-readiness-percent="' + percent + '" onclick="' +
+      '" data-readiness-percent="' + percent + '" '+(waitingQA?'disabled ':'')+'onclick="' +
       (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') +
       '" aria-label="' + esc(tile.label + ': ' + percent + '% ready. ' + tile.status +
         (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
           rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
-        '. Open ' + tile.label) + '">' +
+        (waitingQA?'':'. Open ' + label)) + '">' +
       '<span class="readiness-circle-ring" aria-hidden="true"><span class="readiness-circle-inner"><b>' +
       tile.count + '</b><small class="readiness-circle-pct">' + percent + '%</small></span></span>' +
-      '<span class="readiness-circle-name">' + tile.icon + ' ' + esc(tile.label) + '</span>' +
+      '<span class="readiness-circle-name">' + tile.icon + ' ' + esc(label) + '</span>' +
       '<span class="readiness-circle-status">' + esc(tile.status) +
       (tile.scopeMissing?.length ? ' · Requirements missing' : '') + '</span>' +
-      '<small class="readiness-circle-owner" data-ring-owner="' +
-      esc(owner?.department||'ceo') + '">' + esc(assigned) + '</small>' +
+      (owner?'<small class="readiness-circle-owner" data-ring-owner="' +
+      esc(owner.department) + '">Assigned · ' + esc(owner.name) + '</small>':'') +
       (needsAction ? '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
       '</button>';
   }).join('');
@@ -276,11 +276,12 @@ function liveProjectDashboard(state) {
     (plan ? 'NEXT VERSION' : 'LIVE OPERATIONS') + '</small>' +
     '<h3>Production readiness' + (plan ? ' · v' + esc(version) : '') + '</h3>' +
     '</div>' + (plan?releaseTiming(state,plan):'') +
-    '<div class="readiness-overall"><strong>' + board.active +
+    (board.active || board.actions ? '<div class="readiness-overall"><strong>' + board.active +
     '</strong><small>active item' + (board.active === 1 ? '' : 's') + '</small>' +
     (board.actions ? '<small class="bad">' + board.actions + ' area' +
-      (board.actions === 1 ? '' : 's') + ' needs action</small>' : '') +
-    '</div></div><div class="readiness-circle-scroll" tabindex="0" role="region" ' +
+      (board.actions === 1 ? ' needs' : 's need') + ' action</small>' : '') +
+    '</div>':'')+'</div>'+(plans.length===1?livePlannerActions(state,plan,board.featureQuote):'')+
+    '<div class="readiness-circle-scroll" tabindex="0" role="region" ' +
     'aria-label="Production readiness categories; scroll horizontally to view all">' +
     '<div class="readiness-circle-grid">' + rings + '</div></div>' +
     '</section>';
@@ -496,7 +497,8 @@ function openLiveProject(action, id = 0, type = '') {
 function liveScreen() {
   const state = runtime.S, selected = LIVE_TABS.some(([id]) => id === state.ui?.liveTab) ?
     state.ui.liveTab : 'brief';
-  const attention = liveAttentionTabs(state);
+  const board = selected==='releases' ? liveProjectReadiness(state) : null;
+  const attention = liveAttentionTabs(state,board);
   const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
   const nav = projectWorkspaceNav('live', selected, attention, { rerunRequests });
   const active = pendingReleasePlan(state);
@@ -509,7 +511,7 @@ function liveScreen() {
     '<section class="c empty-state"><h3>Live Operations opens at launch</h3>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
   const body = selected === 'brief' ? executiveWorkspace(state) :
-    selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
+    selected === 'releases' ? liveProjectDashboard(state,board) + releasePlannerScreen({dashboard:board}) :
     selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :

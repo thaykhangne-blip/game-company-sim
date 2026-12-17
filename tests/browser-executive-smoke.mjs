@@ -561,6 +561,8 @@ try {
   assert.equal(await evaluate('window.runtime.S.g.theme'), 'fantasy');
   assert.equal(await evaluate('window.runtime.S.g.mechanics'), 'action-rpg');
   await evaluate('document.querySelector(".launch-brief-features button").click()');
+  assert.equal(await evaluate('document.querySelectorAll("[data-open-catalog=launch]").length'),1);
+  await evaluate('document.querySelector("[data-open-catalog=launch]").click()');
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
   for (const [key] of ASP) {
     await evaluate(`document.querySelector('[data-feature-area="${key}"] .launch-feature-option').click()`);

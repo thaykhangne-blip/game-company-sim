@@ -295,7 +295,8 @@ test('launch and update briefs share a single Edit control and preserve required
   assert.doesNotMatch(html,/Request edits|Submit requested edits/);
   checkHeaderEdit(html);
   assert.doesNotMatch(html,/Quality patches|Improvements|ceo-target-(patches|improvements|features)/i);
-  assert.match(html,/data-proposal-target="features"[^]*?Open catalog/);
+  assert.match(html,/data-proposal-target="features"[^]*? selected<\/td><\/tr>/);
+  assert.doesNotMatch(html,/Open catalog|selectDevelopmentTab\('features'\)|Launch planning/);
   for(const key of ['characters','weapons','events']){
     const row=html.split('data-proposal-target="'+key+'"')[1]?.split('</tr>')[0];
     assert.ok(row?.includes('id="ceo-target-'+key+'"'),key+' is editable in its table row');

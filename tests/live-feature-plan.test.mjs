@@ -11,7 +11,8 @@ import { createUpdatePlan, validReleasePlanningState, completeReleaseContent,
 import { finishStageTest, finishReleaseQATest } from '../src/quality.js';
 import { reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
 import { executiveWorkspace } from '../src/executive-directives-ui.js';
-import { liveProjectReadiness } from '../src/live-project-readiness.js';
+import { liveAttentionTabs, liveProjectReadiness } from '../src/live-project-readiness.js';
+import { liveScreen } from '../src/live-ui.js';
 import { featureCards } from '../src/updates-ui.js';
 import { commissionUpdate } from '../src/simulation.js';
 import { load } from '../src/storage.js';
@@ -30,6 +31,33 @@ function studio(t,launch=['bosses','voices'],kind='major'){
   const approve=()=>approveExecutivePlan(state,plan.id);
   return {state,plan,pick,approve};
 }
+
+test('update draft shows picks in Release Planner and waits for approval before scoring the package',t=>{
+  const {state,plan,pick,approve}=studio(t);
+  state.ui.liveTab='releases';
+  assert.equal(pick('boss-rematches').ok,true);
+  const before=JSON.stringify(state);
+  const brief=executiveWorkspace(state);
+  assert.match(brief,/Boss rematches/);
+  assert.doesNotMatch(brief,/selectLiveTab\('features'\)|Open catalog|Edit features/);
+  assert.match(brief,/selectLiveTab\('releases'\)/);
+  const planner=liveScreen();
+  assert.equal((planner.match(/data-open-catalog="live"/g)||[]).length,1);
+  assert.match(planner,/Open catalog/);
+  assert.match(planner,/Boss rematches/);
+  assert.ok(planner.includes(featureSelectionQuote(state,plan).work+' WP on approval'));
+  assert.doesNotMatch(planner,/0 \/ 0 ready|Projected Polish|Too little content|Publish release|Start release QA/);
+  assert.equal(liveProjectReadiness(state).groups.qa.length,0);
+  assert.deepEqual(Object.keys(liveAttentionTabs(state)),['brief']);
+  assert.equal(JSON.stringify(state),before);
+  assert.equal(approve().ok,true);
+  const approved=liveScreen();
+  assert.match(approved,/Projected Polish/);
+  assert.match(approved,/data-release-plan-qa=/);
+  assert.match(approved,/data-edit-ceo-brief=/);
+  assert.doesNotMatch(approved,/data-release-draft=/);
+  assert.ok(liveAttentionTabs(state).events);
+});
 
 test('every launch choice has a single live identity, a next step and a matching category',t=>{
   const {state,plan}=studio(t,[]);

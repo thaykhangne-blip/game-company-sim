@@ -25,8 +25,8 @@ function launchBriefSections(state) {
     conceptGroup('Core RPG mechanics',RPG_TYPES,state.g.mechanics,'setGameMechanics','mechanics')+
     '<div class="launch-brief-features"><strong>'+count+(count===1?' feature':' features')+'</strong>'+
     '<span>'+$f(cost)+' · '+work+' WP</span>'+
-    '<button type="button" class="bt '+(count?'':'on')+'" onclick="selectDevelopmentTab(\'features\')">'+
-    (count?'Edit features':'Choose features')+'</button></div>'+
+    '<button type="button" class="bt '+(count?'':'on')+'" onclick="selectDevelopmentTab(\'releases\')">'+
+    'Open Release Planner</button></div>'+
     (state.launchTechnology?.length?'<p class="tech-brief">'+esc(technologySummary(state.launchTechnology))+'</p>':'')+'</section>';
 }
 export { launchBriefSections };
