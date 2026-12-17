@@ -94,10 +94,9 @@ test('Banners displays only the active version while Overview keeps existing liv
   state.ui.liveTab = 'banners';
   const html = bannerScreen();
   assert.doesNotMatch(html, /Old Banner/);
-  assert.equal(jumpToNextBanner(), true, 'a future banner is reachable through the calendar');
-  const future = bannerScreen();
-  assert.match(future, /Version Banner/);
-  assert.doesNotMatch(future, /Old Banner/);
+  assert.equal(version.startWeek, plan.targetWeek);
+  assert.match(html, /Version Banner/);
+  assert.equal(jumpToNextBanner(), false, 'the release banner is already on the first page');
   state.ui.liveTab = 'overview';
   const overview = liveOverview(state);
   assert.match(overview, /Old Banner/);

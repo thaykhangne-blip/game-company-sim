@@ -1,3 +1,4 @@
+import { resetSchedulePage } from './schedule-calendar.js';
 import { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { pulseTopLoading } from './top-loading.js';
@@ -177,6 +178,7 @@ function setNavigationRenderer(renderer) {
 }
 
 function selectTab(key) {
+  resetSchedulePage(runtime.S);
   const ui = normalizeNavigation();
   const destination = route(key);
   ui.tab = destination.tab;

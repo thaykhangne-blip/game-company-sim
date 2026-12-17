@@ -1,3 +1,5 @@
+import { scheduleWindow } from './schedule-calendar.js';
+import { pendingReleasePlan } from './release-planning.js';
 import { BANNER_TYPES, bannerState } from './banners.js';
 
 // Six adjacent in-game weeks mirror the reference calendar's column layout.
@@ -12,13 +14,17 @@ function kindOf(state, banner) {
   return featured?.t?.[1] === 'w' ? 'weapon' : 'limited';
 }
 
-function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all') {
+export function bannerCalendarPlan(state, scope) {
+  if (state.ph === 2) return { id: 0, targetWeek: state.lw };
+  return state.ph === 3 && scope === 'version' ? pendingReleasePlan(state) : null;
+}
+
+function bannerTimeline(state, requestedWeek, scope = 'all', plan = bannerCalendarPlan(state, scope)) {
   const now = currentWeek(state);
-  const startWeek = Number.isSafeInteger(requestedWeek) && requestedWeek >= now ? requestedWeek : now;
+  const range = scheduleWindow(now, plan, requestedWeek);
+  const { startWeek } = range;
   const endWeek = startWeek + TIMELINE_WEEKS - 1;
   const current = [], history = [], unavailable = [];
-  const plan = scope === 'version' && state.ph === 3 ?
-    (state.releasePlans || []).find(plan => ['draft', 'qa', 'ready'].includes(plan.status)) : null;
   const belongsToCurrent= banner=>!!plan &&
     (banner.releasePlanId===plan.id || banner.planningPlanId===plan.id ||
       (plan.bannerIds||[]).includes(banner.id));
@@ -78,8 +84,8 @@ function bannerTimeline(state, requestedWeek = currentWeek(state), scope = 'all'
   const nextScheduledWeek = current.filter(item => item.banner.s > endWeek)
     .reduce((minimum, item) => Math.min(minimum, item.banner.s), Infinity);
   return {
-    currentWeek: now, startWeek, endWeek, rows, current, history, unavailable,
-    hasPrevious: startWeek > now, hasNext: lastRelevantWeek > endWeek,
+    currentWeek: now, ...range, endWeek, rows, current, history, unavailable,
+    hasNext: lastRelevantWeek > endWeek,
     nextScheduledWeek: Number.isFinite(nextScheduledWeek) ? nextScheduledWeek : null,
     weekNumbers: Array.from({ length: TIMELINE_WEEKS }, (_, index) => startWeek + index)
   };

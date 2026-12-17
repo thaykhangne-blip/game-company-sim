@@ -522,7 +522,8 @@ html[data-reduced-motion="true"] .live-work-bar>i{transition:none}
 .banner-timeline-week.is-current{background:color-mix(in srgb,var(--brand) 17%,var(--pn2))}
 .banner-timeline-week.is-current small{color:var(--tx)}
 .banner-timeline-week.is-release{background:color-mix(in srgb,var(--g) 12%,var(--pn2));box-shadow:inset 0 -3px var(--g)}
-.banner-timeline-week.is-release small{color:var(--g);font-weight:700}
+.event-calendar-toolbar>div{flex-wrap:wrap}
+.banner-timeline-week.is-release small,.event-calendar-week-heading small.is-release{color:var(--g);font-weight:700}
 .banner-calendar-feedback{margin:10px 0 0;line-height:1.45}
 .banner-timeline-lane{min-height:89px;align-items:stretch;isolation:isolate;
   --lane-accent:var(--brand);border-top:1px solid var(--pn2)}

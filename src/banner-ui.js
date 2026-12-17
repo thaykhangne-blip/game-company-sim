@@ -7,11 +7,12 @@ import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBann
 import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
-import { releaseReadiness, setReleaseBannerLinked, pendingReleasePlan } from './release-planning.js';
+import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
 import { pendingDecision } from './pending-decision.js';
 import { selectLiveTab } from './navigation.js';
 import { modal, mclose, R, hud } from './ui.js';
-import { bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
+import { schedulePage } from './schedule-calendar.js';
+import { bannerCalendarPlan, bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel, characterBannerTier } from './character-banner-tier.js';
 import { financeBannerSales } from './finance-live-report.js';
 import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
@@ -23,7 +24,6 @@ let draftSelection = null;
 const typeFor = kind => BANNER_TYPES.find(type => type.id === kind);
 const statusLabel = { scheduled: 'Scheduled', active: 'Live', ended: 'Ended', invalid: 'Unavailable' };
 const signed = value => (value > 0 ? '+' : '') + value;
-const calendarWindow = new WeakMap();
 
 function bannerType(state, banner) {
   return typeFor(banner.kind) || typeFor(state.items.find(item => item.id === banner.item)?.t?.[1] === 'w' ? 'weapon' : 'limited');
@@ -95,21 +95,23 @@ function bannerCalendarScope(state) {
   return state.ph === 3 && state.ui?.liveTab === 'banners' ? 'version' : 'all';
 }
 function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
-  return bannerTimeline(state, calendarWindow.get(state), mode);
+  const plan = bannerCalendarPlan(state, mode);
+  const page = schedulePage(state, 'banners:' + mode, plan);
+  return { ...bannerTimeline(state, page.week, mode, plan), page };
 }
 
-function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
-  const view = bannerTimelineView(state, mode), visible = view.current.length;
+function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
+  const visible = view.current.length;
   const scheduling = bannerPlanningStatus(state), drafts = bannerDrafts(state);
-  const releaseWeek = state.ph === 3 && mode === 'version' ?
-    pendingReleasePlan(state)?.targetWeek : null;
+  const { releaseWeek } = view;
+  const firstLabel = !releaseWeek ? 'Current week' : state.ph === 2 ? 'Launch week' : 'Release week';
   const header = '<div class="banner-timeline-head">' +
     '<div class="banner-timeline-corner">BANNERS<span>In-game schedule</span></div>' +
     view.weekNumbers.map(week => '<div class="banner-timeline-week' +
       (week === view.currentWeek ? ' is-current' : '') +
       (week === releaseWeek ? ' is-release' : '') +
       '"><b>WEEK ' + week +
-      '</b><small>' + (week === releaseWeek ? 'Release week' :
+      '</b><small>' + (week === releaseWeek ? firstLabel :
         week === view.currentWeek ? 'Current week' :
         week < view.currentWeek + 6 ? 'Upcoming' : 'Future') +
       '</small></div>').join('') + '</div>';
@@ -187,13 +189,13 @@ function bannerCalendarGrid(state, mode = bannerCalendarScope(state)) {
     '<div class="banner-timeline-actions">' +
     '<button type="button" class="bt" onclick="moveBannerCalendar(-1)"' +
     (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">← Earlier</button>' +
-    (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">Current week</button>' : '') +
+    (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">' + firstLabel + '</button>' : '') +
     '<button type="button" class="bt" onclick="moveBannerCalendar(1)"' +
     (view.hasNext || drafts.length && view.endWeek < Math.max(view.currentWeek, scheduling.minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later →</button>' +
     (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
       '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
       view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
-    '<div class="banner-timeline-scroll" tabindex="0" aria-label="Banner timeline, scroll horizontally to see each week">' +
+    '<div class="banner-timeline-scroll" id="banner-weeks-' + view.startWeek + '" tabindex="0" aria-label="Banner timeline, scroll horizontally to see each week">' +
     '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
     header + lanes + '</div></div>' +
     '<p class="mu banner-timeline-footnote">' +
@@ -209,9 +211,8 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
   const unavailable = view.unavailable.map(item => item.banner);
   return '<span id="banner-schedule" class="banner-studio-anchor" aria-hidden="true"></span><section class="c banner-calendar" aria-label="Banner calendar">' +
     '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner onto a week, or select + Place.' +
-    (mode === 'version' && Number.isSafeInteger(pendingReleasePlan(state)?.targetWeek) ?
-      ' Release week: ' + pendingReleasePlan(state).targetWeek + '.' : '') +
-    '</p></div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, mode) + '</div>' +
+    (view.releaseWeek ? (state.ph === 2 ? ' Launch week: ' : ' Release week: ') + view.releaseWeek + '.' : '') +
+    '</p></div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, view) + '</div>' +
     (mode === 'version' && state.ui?.bannerError ?
       '<p class="bad banner-calendar-feedback" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '</section>' + queue +
@@ -234,7 +235,7 @@ function moveBannerCalendar(direction) {
   const state = runtime.S, view = bannerTimelineView(state);
   if (direction === -1 && !view.hasPrevious || direction === 1 && !view.hasNext &&
       !(bannerDrafts(state).length && view.endWeek < Math.max(view.currentWeek, bannerPlanningStatus(state).minWeek || 0) + 52)) return false;
-  calendarWindow.set(state, Math.max(view.currentWeek, view.startWeek + direction * TIMELINE_WEEKS));
+  view.page.week = Math.max(view.firstWeek, view.startWeek + direction * TIMELINE_WEEKS);
   const target = document.querySelector?.('#banner-timeline-view');
   if (target) target.innerHTML = bannerCalendarGrid(state);
   else R();
@@ -244,7 +245,7 @@ function moveBannerCalendar(direction) {
 function resetBannerCalendar() {
   const state = runtime.S, view = bannerTimelineView(state);
   if (!view.hasPrevious) return false;
-  calendarWindow.delete(state);
+  view.page.week = null;
   const target = document.querySelector?.('#banner-timeline-view');
   if (target) target.innerHTML = bannerCalendarGrid(state);
   else R();
@@ -254,7 +255,7 @@ function resetBannerCalendar() {
 function jumpToNextBanner() {
   const state = runtime.S, view = bannerTimelineView(state);
   if (view.nextScheduledWeek === null) return false;
-  calendarWindow.set(state, view.nextScheduledWeek);
+  view.page.week = view.nextScheduledWeek;
   const target = document.querySelector?.('#banner-timeline-view');
   if (target) target.innerHTML = bannerCalendarGrid(state);
   else R();

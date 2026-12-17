@@ -1,3 +1,4 @@
+import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { runtime } from './state.js';
 import { R, hud } from './ui.js';
 import { esc } from './utils.js';
@@ -5,13 +6,16 @@ import { advisorStatus } from './advisor-engine.js';
 import { CALENDAR_WEEKS, currentWeek, eventPlanningPlan, eventRows, eventSchedule,
   setEventWeek, clearEventWeek, eventSchedulingPermission, proposeAdvisorEventSchedule, applyAdvisorEventSchedule } from './live-event-calendar.js';
 
-let selection = null;
-let viewWeek = null;
-let sessionState = null, sessionMode = null;
-function scope(state, mode) {
-  if (sessionState !== state || sessionMode !== mode) {
-    sessionState = state; sessionMode = mode; selection = null; viewWeek = null;
+let sessionMode = 'version';
+let selection = null, activePage = null;
+function eventPage(state, mode = sessionMode) {
+  const active = mode === 'overview' ? null : eventPlanningPlan(state);
+  const page = schedulePage(state, 'events:' + mode, active);
+  if (page !== activePage) {
+    activePage = page;
+    selection = null;
   }
+  return { page, active, ...scheduleWindow(currentWeek(state), active, page.week) };
 }
 // The editor is scoped strictly to the active package. Published events and
 // launch events live on the read-only Overview calendar, not in current work.
@@ -24,16 +28,13 @@ function calendarEventRows(state, mode = 'version') {
   });
   return eventRows(state).filter(({ plan }) => plan.id === active?.id);
 }
-function calendarWeekStart(state) {
-  const first = currentWeek(state);
-  return Number.isSafeInteger(viewWeek) && viewWeek >= first ? viewWeek : first;
-}
 function eventCalendarScreen(state, mode = 'version') {
-  scope(state, mode);
+  sessionMode = mode;
   const readOnly = mode === 'overview';
-  const now = currentWeek(state), start = calendarWeekStart(state);
+  const now = currentWeek(state);
+  const { active, startWeek: start, hasPrevious, releaseWeek } = eventPage(state, mode);
+  const firstLabel = !releaseWeek ? 'Current week' : state.ph === 3 ? 'Release week' : 'Launch week';
   const rows = calendarEventRows(state, mode);
-  const active = readOnly ? null : eventPlanningPlan(state);
   const advisor = advisorStatus(state), prelaunch = state.ph !== 3;
   const gate = eventSchedulingPermission(state, active), canSchedule = !readOnly && gate.ok;
   const activeRows = rows.filter(row => row.plan.id === active?.id);
@@ -69,18 +70,19 @@ function eventCalendarScreen(state, mode = 'version') {
     '>✦ Ask advisor to arrange</button></div>') + '</div>' +
     (readOnly ? '' : active ? '<p class="mu">Planning for <b>' + esc(active.name) + '</b>' +
       (active.targetWeek ? (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek :
-        prelaunch ? ' · Choose a launch week in Development → Overview' :
+        prelaunch ? ' · Choose a launch week in Release Planner' :
           ' · Set release week in Release Planner after QA') + '</p>' :
-      '<p class="mu">Create an update in Overview to add events.</p>') +
+      '<p class="mu">Create an update in CEO Office to add events.</p>') +
     (!readOnly && !canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
        esc(gate.error) + '</p>' : '') +
     (!readOnly && notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
     '<div class="event-calendar-toolbar"><strong>Weeks ' + start + '–' + (start + CALENDAR_WEEKS - 1) + '</strong>' +
     '<div><button type="button" class="bt" onclick="moveLiveEventCalendar(-8)"' +
-    (start <= now ? ' disabled' : '') + '>Previous</button>' +
+    (hasPrevious ? '' : ' disabled') + '>Previous</button>' +
+    (hasPrevious ? '<button type="button" class="bt" onclick="moveLiveEventCalendar(0)">' + firstLabel + '</button>' : '') +
     '<button type="button" class="bt" onclick="moveLiveEventCalendar(8)">Next 8 weeks</button></div></div>' +
-    '<div class="event-calendar-scroll"><div class="event-calendar-grid" role="grid" aria-label="Drag and drop event calendar">' +
+    '<div class="event-calendar-scroll" id="event-weeks-' + start + '"><div class="event-calendar-grid" role="grid" aria-label="Drag and drop event calendar">' +
     weeks.map(week => '<div class="event-calendar-week" data-event-calendar-week="' + week +
       (readOnly ? '" role="gridcell">' :
         '" ondragover="allowLiveEventDrop(event)" ondrop="dropLiveEvent(event,' + week +
@@ -89,7 +91,8 @@ function eventCalendarScreen(state, mode = 'version') {
           '" onkeydown="if(event.target===event.currentTarget&&(event.keyCode===13||event.keyCode===32)){event.preventDefault();placeLiveEvent(' +
           week + ')}"' : '') + '>') +
       '<div class="event-calendar-week-heading"><b>Week ' + week + '</b>' +
-      (week === now ? '<small>Current</small>' : '') + '</div>' +
+      (week === releaseWeek ? '<small class="is-release">' + firstLabel + '</small>' :
+        week === now ? '<small>Current</small>' : '') + '</div>' +
       '<div class="event-calendar-week-items" role="list">' +
       scheduled.filter(row => {
         const startWeek = eventSchedule(state,row.update.id).start;
@@ -121,8 +124,10 @@ function selectLiveEvent(id) {
   return true;
 }
 function moveLiveEventCalendar(offset) {
-  if (![-8,8].includes(offset)) return false;
-  viewWeek = Math.max(currentWeek(runtime.S), calendarWeekStart(runtime.S) + offset);
+  if (![-CALENDAR_WEEKS, 0, CALENDAR_WEEKS].includes(offset)) return false;
+  const { page, startWeek, firstWeek, hasPrevious } = eventPage(runtime.S);
+  if (offset <= 0 && !hasPrevious) return false;
+  page.week = offset === 0 ? null : Math.max(firstWeek, startWeek + offset);
   R(); return true;
 }
 function placeLiveEvent(week) {
