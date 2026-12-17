@@ -4,7 +4,6 @@
 ![Game status](https://img.shields.io/badge/game%20status-playable%20alpha-f59e0b)
 ![Platform](https://img.shields.io/badge/platform-web-2563eb)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-5b7f6b)
-[![JavaScript checks](https://github.com/thaykhangne-blip/game-company-sim/actions/workflows/js-syntax.yml/badge.svg?branch=main)](https://github.com/thaykhangne-blip/game-company-sim/actions/workflows/js-syntax.yml)
 
 **A browser-based gacha game company simulator.** Create a studio, develop a game, commission characters and weapons, run banners, and manage your live-service business.
 
