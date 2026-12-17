@@ -144,7 +144,6 @@ body{
   color:var(--tx);
 }
 #nav .rnd-nav-current{color:inherit;opacity:.83;font-weight:550}
-#nav .rnd-nav-chevron{opacity:.9}
 #nav :is(.rnd-nav-list,.department-nav-list){
   background:#1d2840;
   border:1px solid var(--ui-edge-strong);

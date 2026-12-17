@@ -5,9 +5,9 @@
   white-space:nowrap;min-height:36px}
 #nav .rnd-nav-toggle::-webkit-details-marker{display:none}
 #nav .rnd-nav-current{font-size:11px;font-weight:650;opacity:.78;white-space:nowrap}
-#nav .rnd-nav-chevron{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
-  transform:translateY(-2px) rotate(45deg);margin:0 3px 0 2px;transition:transform .18s ease;opacity:.8}
-#nav .rnd-nav-dropdown[open] .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
+.rnd-nav-chevron{flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);margin:0 3px 0 2px;transition:transform .18s ease;opacity:.9}
+details[open]>summary .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
 #nav .rnd-nav-list{position:absolute;z-index:70;top:calc(100% + 7px);left:2px;width:248px;display:grid;gap:4px;
   padding:7px;border:1px solid color-mix(in srgb,var(--brand) 36%,var(--pn2));
   border-radius:15px;background:var(--pn);box-shadow:0 14px 34px #050312b5}
@@ -57,7 +57,7 @@
   .research-lab-impact-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){
-  #nav .rnd-nav-chevron,.research-lab-branch{transition:none}
+  .rnd-nav-chevron,.research-lab-branch{transition:none}
 }
 
 /* Department-first navigation: works with the existing renderers and legacy routes. */
@@ -70,8 +70,6 @@
 #nav .department-nav-heading::-webkit-details-marker{display:none}
 #nav .department-nav-heading:hover,#nav .department-nav-heading:focus-visible,
 #nav .department-nav-heading.is-active{background:color-mix(in srgb,var(--brand) 14%,var(--pn))}
-#nav .department-nav-heading .rnd-nav-chevron{flex-shrink:0}
-#nav .department-nav-group[open] .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
 #nav .department-nav-items{padding:0 5px 6px;display:grid;gap:2px}
 #nav .department-nav-group:not([open]) .department-nav-items{display:none}
 #nav .department-nav-items .rnd-nav-item{font-size:12px;padding:9px 12px}
@@ -80,6 +78,3 @@
 @media(max-width:700px){
   #nav .department-nav-list{left:auto;right:-2px;width:min(340px,calc(100vw - 24px));max-height:65vh}
 }
-
-#nav .department-nav-group:not([open]) > .department-nav-heading .rnd-nav-chevron{
-  transform:translateY(-2px) rotate(45deg)}

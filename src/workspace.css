@@ -1913,9 +1913,8 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
   padding:16px 19px;cursor:pointer;min-width:0}
 #main .tech-panel>summary::-webkit-details-marker{display:none}
 #main .tech-panel>summary strong{color:var(--tx);font-size:16px}
-#main .tech-panel>summary b{white-space:nowrap;color:var(--tech-ink);font-size:14px}
-#main .tech-panel>summary b span{display:inline-block;line-height:1;font-size:18px}
-#main .tech-panel[open]>summary b span{transform:rotate(180deg)}
+#main .tech-panel>summary b{display:inline-flex;align-items:center;gap:9px;
+  white-space:nowrap;color:var(--tech-ink);font-size:14px}
 #main .tech-panel small{display:block;color:var(--mu);font-size:13px;font-weight:450;line-height:1.45;margin-top:4px}
 #main .tech-panel>summary:hover strong,#main .tech-panel[open]>summary strong{color:var(--tech-ink)}
 #main .tech-panel .tech-nav{

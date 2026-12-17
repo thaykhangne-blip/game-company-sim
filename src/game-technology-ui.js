@@ -162,7 +162,7 @@ function technologyPanel(state,plan=null,{history=null,areas=null}={}){
     effect.satisfaction?'+'+effect.satisfaction+' satisfaction':''].filter(Boolean);
   return '<details class="c tech-panel" data-detail-key="tech:'+(plan?.id||'launch')+'">'+
     '<summary><span><strong>Graphics, sound &amp; languages</strong><small>'+summary.join(' · ')+'</small></span>'+
-    '<b>'+(editing?'Configure':'View')+' <span aria-hidden="true">⌄</span></b></summary>'+
+    '<b>'+(editing?'Configure':'View')+'<span class="rnd-nav-chevron" aria-hidden="true"></span></b></summary>'+
     (live && editing?tierProgress(state):'')+
     '<div class="tech-nav" role="group" aria-label="Technology">'+technologyGroups.map(group=>
       '<button type="button" class="bt" data-tech-tab="'+group.id+'" aria-pressed="'+(area===group.id)+
