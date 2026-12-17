@@ -1,3 +1,4 @@
+import { incrementalImpact, shippedTechnology, technologyAudience, technologySummary } from './game-technology.js';
 import { validFeaturePicks } from './live-feature-plan.js';
 import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
@@ -805,6 +806,10 @@ function publishReleasePlan(state, id, options = {}) {
   const rewards=entries.reduce((total,entry)=>total+RELEASE_REWARDS[entry.type],0)+
     Math.min(20,fixedIssueIds.length*4);
   const type = entries.find(entry => !['patch', 'improvement'].includes(entry.type))?.type || 'patch';
+  const selected=new Set(plan.contentKeys);
+  const technology=(state.updates||[]).filter(row=>row.technology?.length && selected.has('u:'+row.id))
+    .flatMap(row=>row.technology);
+  const previousTechnology=technology.length?shippedTechnology(state):[];
   const delivered = [];
   for (const entry of entries) {
     delivered.push(applyCompletedContent(state, entry.jobKey, entry.job, { record: false }));
@@ -816,12 +821,19 @@ function publishReleasePlan(state, id, options = {}) {
   // determine one capped gain per publication (not per individual job).
   const polish = Number.isSafeInteger(plan.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
     releasePolish(state, plan, plan.targetWeek) : null;
-  const reception = releaseSatisfaction(state, plan, entries);
+  const currentTechnology=technology.length?shippedTechnology(state):[];
+  const effect=incrementalImpact(previousTechnology,currentTechnology);
+  if(effect.reach)state.mau=technologyAudience(state.mau,previousTechnology,currentTechnology);
+  const reception = releaseSatisfaction(state, plan, entries, effect.satisfaction);
   state.sat = Math.max(0, Math.min(100, Number((state.sat + reception.gain).toFixed(2))));
   state.updateBoost = Math.max(state.updateBoost || 0, reception.potential);
   // The history ledger stores at most 300 characters per note. Keep the whole
   // 1,200-character editor value by splitting it into bounded ledger entries.
   const notes = plan.notes.trim() ? plan.notes.match(/[\s\S]{1,300}/g) : delivered.map(item => item.name);
+  if(technology.length){
+    const details=technologySummary(technology).match(/[\s\S]{1,300}/g);
+    notes.splice(Math.min(notes.length,12-details.length),0,...details);
+  }
   const release = recordRelease(state, { key: 'plan:' + id, type, name: plan.name, notes,
     updateKind: plan.updateKind || undefined,
     ...(plan.updateKind === 'major' ? { versionBump: plan.versionBump || 'minor' } : {}),
@@ -1011,7 +1023,7 @@ function validReleasePlanningState(state) {
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
         (plan.limitedRosterPolicy !== undefined &&
           (plan.limitedRosterPolicy !== 1 || plan.updateKind !== 'major')) ||
-        !validFeaturePicks(plan) || !checkpointPlanValid(plan,state.d) ||
+        !validFeaturePicks(plan,state) || !checkpointPlanValid(plan,state.d) ||
         (checkpointRequired(plan) && !checkpointReady(plan) &&
           (plan.status === 'published' || plan.status === 'qa' || plan.status === 'ready' ||
             plan.contentKeys?.length || plannedBugIds(plan).length || plan.endgameRotationId)) ||
@@ -1037,7 +1049,7 @@ function validReleasePlanningState(state) {
         (plan.recommendedWeeks !== undefined && (!integer(plan.recommendedWeeks) || plan.recommendedWeeks < 6 || plan.recommendedWeeks > 52)) ||
         (plan.satisfactionFactors !== undefined && (!record(plan.satisfactionFactors) ||
           Object.keys(plan.satisfactionFactors).some(key =>
-            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience', 'scope', 'bugs'].includes(key) ||
+            !['content', 'aspects', 'decisions', 'roster', 'qa', 'variety', 'polish', 'patience', 'scope', 'bugs', 'technology'].includes(key) ||
             !finite(plan.satisfactionFactors[key]) || Math.abs(plan.satisfactionFactors[key]) > 12))) ||
         !['draft', 'qa', 'ready', 'published', 'cancelled'].includes(plan.status) ||
         (plan.updateKind !== undefined && plan.updateKind !== null && !['hotfix', 'major'].includes(plan.updateKind)) ||

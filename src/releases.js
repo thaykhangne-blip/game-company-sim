@@ -369,7 +369,8 @@ function recordRelease(state, options = {}) {
 
 function initialLaunchRelease(state) {
   const features=state.launchFeatures ? launchQuote(state).areas.filter(area=>area.selected.length)
-    .map(area=>area.name+': '+area.selected.map(item=>item.label).join(', ')) : [];
+    .flatMap(area=>[area.name+': '+area.selected.map(item=>item.label).join(', '),
+      ...(area.technology.match(/[\s\S]{1,300}/g)||[])]) : [];
   return recordRelease(state, { key: 'launch', type: 'launch', name: state.g?.n || 'Initial release',
     notes: ['Initial game launch.', `${(Array.isArray(state.items) ? state.items : []).filter(item => item?.done).length} roster members available at launch.`,...features] });
 }

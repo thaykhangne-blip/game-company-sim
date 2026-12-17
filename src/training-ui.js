@@ -32,7 +32,7 @@ function researchFocus(state) {
   return RESEARCH_FOCUS.includes(value) ? value : 'all';
 }
 function setResearchFocus(value) {
-  if (!RESEARCH_FOCUS.includes(value) || !runtime.S?.ui) return false;
+  if (runtime.S?.ph!==3 || !RESEARCH_FOCUS.includes(value) || !runtime.S.ui) return false;
   runtime.S.ui.researchFocus = value;
   R();
   return true;
@@ -83,7 +83,7 @@ function researchCard(state, topic) {
     .map(id => UNLOCK_LABELS[id]).join(' · ') || topic.description;
   const missing = status.missing.map(id => RESEARCH.find(item => item.id === id)?.name || id);
   const mode = status.unlocked ? 'done' : status.available ? 'ready' : 'locked';
-  const reason = status.unlocked ? 'Research complete' : state.ph !== 3 ? 'Available after launch' :
+  const reason = status.unlocked ? 'Research complete' :
     missing.length ? 'Requires ' + missing.join(' + ') :
       status.points < status.cost ? 'Need ' + n(status.cost - status.points) + ' more RP' : 'Ready to research';
   const levelDisplay = topic.maxLevel ? '<strong class="research-compact-level" data-research-level="' +
@@ -124,7 +124,10 @@ function researchSection(id, title, note, entries, state) {
 }
 
 function researchScreen(embedded=false) {
-  const state = runtime.S, live = state.ph === 3, balance = points(state.research?.points);
+  const state = runtime.S;
+  if(state.ph!==3)return '<section class="c empty-state"><h3>Available after launch</h3>'+
+    '<p>Earn '+RELEASE_REWARDS.launch+' RP when your game goes live.</p></section>';
+  const balance = points(state.research?.points);
   const focus = researchFocus(state);
   const completedTotal = RESEARCH.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
   const earned = points(state.research?.earned);
@@ -140,7 +143,7 @@ function researchScreen(embedded=false) {
       topicTier(a.topic)-topicTier(b.topic) || a.topic.cost - b.topic.cost).map(entry => entry.topic);
   return (embedded ? '' : '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + (live ? 'Active laboratory' : 'Unlocks after launch') + '</span></header>') +
+    '<span class="workspace-phase">Active laboratory</span></header>') +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
     '<div><h3>Technology portfolio</h3></div>' +
     '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
@@ -149,14 +152,12 @@ function researchScreen(embedded=false) {
       '<span><b>' + n(invested) + '</b> RP invested</span>' +
       '<span><b>' + n(earned) + '</b> RP earned</span>' +
       '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
-    (!live ? '<p class="research-compact-note">Unlocks after launch · +' +
-      RELEASE_REWARDS.launch + ' RP at launch.</p>' : '') +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +
     projectedEfficiency(state) + inlineAdvisor('research') +
     researchSection('research-ready', 'Ready to research', '', ready, state) +
-    researchSection('research-upcoming', live ? 'Technology roadmap' : 'Available after launch',
+    researchSection('research-upcoming', 'Technology roadmap',
       '', next, state) +
     researchSection('research-complete', 'Completed', '', completed, state);
 }

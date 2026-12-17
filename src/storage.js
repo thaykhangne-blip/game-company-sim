@@ -1,3 +1,4 @@
+import { validTechnology } from './game-technology.js';
 import { validLaunchFeatures } from './launch-features.js';
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
@@ -198,6 +199,8 @@ function validCoreState(state) {
   if (!optional(state.updates, updates => Array.isArray(updates) && updates.every(update =>
       record(update) && integer(update.id) && update.id > 0 && Object.hasOwn(UPDATE_TYPES, update.type || '') &&
       typeof update.name === 'string' && optional(update.bonus, nonnegative) &&
+      (update.technology===undefined || (update.type==='feature' &&
+        validTechnology(update.technology,[update.featureId]))) &&
       optional(update.done, flag) && validProduction(update.production) &&
       optional(update.researchSnapshot, validResearchProductionSnapshot) &&
       // Patch and chapter commissions now remember their originating release.

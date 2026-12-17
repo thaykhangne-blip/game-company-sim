@@ -1,5 +1,5 @@
 import { featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
-import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget } from './launch-features.js';
+import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget, validLaunchFeatures } from './launch-features.js';
 import { validGoals } from './proposal-goals.js';
 // A single CEO-owned planning contract for founder studios and future managers.
 // Drafts and reports are pure previews. Explicit CEO approval may commission
@@ -187,7 +187,7 @@ function manualPlanningReport(state, plan = null) {
   if(management.proposal)
     management.proposal.entries=management.proposal.entries.filter(row=>launchTarget(row.key));
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
-    gameConceptStatus(state).ready && state.cash >= cost &&
+    gameConceptStatus(state).ready && validLaunchFeatures(state) && state.cash >= cost &&
     cost <= directives.budget;
   return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
@@ -195,7 +195,7 @@ function manualPlanningReport(state, plan = null) {
     workforce, financial: { cash: round(state.cash), budget: directives.budget,
       plannedInvestment: cost, workPoints:quote.work, withinBudget: cost === null ? null : cost <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
-    sections: { features:[...selectedLaunchFeatures(state)], development: Object.entries(state?.inv || {}).map(([key, value]) =>
+    sections: { features:[...selectedLaunchFeatures(state)], technology:[...(state.launchTechnology||[])], development: Object.entries(state?.inv || {}).map(([key, value]) =>
       ({ key, level: value })), bugFixIds: [],
       marketing: [], qa: [], operations: [], hr: [], finance: [] },
     approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },

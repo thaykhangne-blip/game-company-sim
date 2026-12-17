@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Game technology and live research
+
+- Choose graphics settings, sound options, text languages and voice tracks in **Production → Features**. The CEO Brief and Release Planner use the same costs and work points.
+- Research opens when the game goes live. Spend 15, 30 and 50 RP in sequence to unlock three technology tiers, including eight advanced feature upgrades. Launch planning shows which options open later.
+- Shipped settings persist across updates. New production pays for additions and upgrades. Published improvements affect player satisfaction and audience reach.
+
 ## Live feature catalog and guest sign-in
 
 - Live updates use the six launch categories. All 18 launch choices carry over, and skipped basics remain available. The catalog includes 19 new upgrades and shows which released feature unlocks each one.

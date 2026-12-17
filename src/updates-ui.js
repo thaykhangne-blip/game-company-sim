@@ -127,9 +127,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   const state = runtime.S;
   const header = '<header class="workspace-header"><div><h2>Live updates</h2></div></header>';
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
-    '<p>Launching gives you ' + RELEASE_REWARDS.launch + ' research points to unlock new content in Research.</p>' +
-    '<p>You can start quality improvements right after launch.</p>' +
-    '<button class="bt" onclick="selectTab(\'research\')">Preview research</button></section>';
+    '<p>Earn ' + RELEASE_REWARDS.launch + ' RP at launch to start researching new features.</p></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
   const rosterResearchAllowed = canDevelopLive(state, 'roster');

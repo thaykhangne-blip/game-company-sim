@@ -23,7 +23,7 @@ const ASPECTS = {
 // Two updates with similar production volume can perform differently because
 // of aspect quality, decisions, roster polish, QA and content variety. The
 // square-root content term prevents farming large bonuses via trivial jobs.
-function releaseSatisfaction(state, plan, entries) {
+function releaseSatisfaction(state, plan, entries, technology=0) {
   let weight = 0, aspectTotal = 0, aspectCount = 0;
   let choiceTotal = 0, choiceCount = 0, rosterTotal = 0, rosterCount = 0;
   let testTotal = 0, testCount = 0;
@@ -63,6 +63,7 @@ function releaseSatisfaction(state, plan, entries) {
   const polish = Number.isSafeInteger(plan?.createdWeek) ? releasePolish(state, plan) : null;
   const major = majorScopeStatus(state,plan);
   const factors = {
+    ...(technology?{technology}:{}),
     content: round((plan?.updateKind === 'major' ? .8 : .55) + 1.4 * Math.sqrt(weight)),
     aspects: round(aspectCount ? clamp((aspectTotal / aspectCount - 3) * .45, -.9, .9) : 0),
     decisions: round(choiceCount ? clamp(choiceTotal / choiceCount * .85, -1.35, 1.5) : 0),

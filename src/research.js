@@ -1,3 +1,4 @@
+import { technologyTiers, featureTopic, hasTechnology } from './technology-research.js';
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
 import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
@@ -25,7 +26,9 @@ const RESEARCH = [
   { id: 'endgame-operations', name: 'End-game operations', cost: 55, requires: ['events'],
     description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
     unlocks: ['endgame'] },
-  ...ADVANCED_RESEARCH
+  ...ADVANCED_RESEARCH,
+  ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+' Also unlocks '+
+    topic.features.map(id=>LIVE_FEATURES.find(item=>item.id===id).name).join(', ')+'.'}))
 ];
 
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -101,7 +104,7 @@ function canDevelopFeature(state, featureId) {
   // Recurring catalog rows inherit the original patch/chapter research gates,
   // not the one-time Feature laboratory requirement.
   return !!feature && (feature.recurring ? canDevelopLive(state, feature.updateType) :
-    canDevelopLive(state, 'feature') &&
+    canDevelopLive(state, 'feature') && hasTechnology(state,featureTopic(featureId)) &&
       (feature.requires || []).every(id => unlockedTopics(state)[id] === true));
 }
 

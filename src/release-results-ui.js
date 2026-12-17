@@ -1,3 +1,4 @@
+import { technologySummary } from './game-technology.js';
 import { runtime } from './state.js';
 import { modal } from './ui.js';
 import { esc } from './utils.js';
@@ -20,6 +21,9 @@ function releaseResultMarkup(state, result) {
   const fixed = Array.isArray(plan?.fixedIssueIds) ? plan.fixedIssueIds.length : 0;
   const quality = ASP.reduce((total, [key]) =>
     total + Math.max(0, Math.min(5, num(state?.q?.[key]))), 0) / ASP.length;
+  const technology=launching ? state?.launchTechnology||[] :
+    (state?.updates||[]).filter(row=>row.technology && plan.contentKeys?.includes('u:'+row.id))
+      .flatMap(row=>row.technology);
   const startingRoster = (state?.items || []).filter(item => item?.done && !item.releasePending).length;
   const startingBanners = (state?.bans || []).filter(banner =>
     banner?.s === release.week && ['standard', 'limited', 'weapon', 'beginner'].includes(banner.kind)).length;
@@ -54,6 +58,8 @@ function releaseResultMarkup(state, result) {
     '<div class="release-result-stats">' +
     numbers.map(([label, value]) => '<div class="release-result-stat"><small>' + esc(label) +
       '</small><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
+    (technology.length?'<p class="release-result-review"><b>Technology</b> · '+
+      esc(technologySummary(technology))+'</p>':'')+
     (rating ? '<p class="release-result-review">First player reviews: <b>' + rating + '/5 ★</b> (' +
       reviews.length + ' reviews)</p>' : '') +
     (release.livestream ? '<p class="release-result-review">Livestream audience: <b>' +

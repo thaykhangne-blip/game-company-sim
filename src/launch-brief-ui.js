@@ -1,3 +1,4 @@
+import { technologySummary } from './game-technology.js';
 import { launchQuote } from './launch-features.js';
 import { GAME_THEMES, RPG_TYPES, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { inlineAdvisor } from './advisor-ui.js';
@@ -25,6 +26,7 @@ function launchBriefSections(state) {
     '<div class="launch-brief-features"><strong>'+count+(count===1?' feature':' features')+'</strong>'+
     '<span>'+$f(cost)+' · '+work+' WP</span>'+
     '<button type="button" class="bt '+(count?'':'on')+'" onclick="selectDevelopmentTab(\'features\')">'+
-    (count?'Edit features':'Choose features')+'</button></div></section>';
+    (count?'Edit features':'Choose features')+'</button></div>'+
+    (state.launchTechnology?.length?'<p class="tech-brief">'+esc(technologySummary(state.launchTechnology))+'</p>':'')+'</section>';
 }
 export { launchBriefSections };

@@ -1,3 +1,4 @@
+import { technologySummary } from './game-technology.js';
 import { featureSelectionQuote, managerFeatureChoices, packagedFeatures } from './live-feature-plan.js';
 import { launchTarget } from './launch-features.js';
 import { setSpeed } from './simulation.js';
@@ -193,7 +194,8 @@ function proposedFeatures(state,plan,targets,managed) {
   const packaged=packagedFeatures(state,plan);
   const suggested=managed && plan.status==='draft'?managerFeatureChoices(state,plan,
     targets.features-packaged.length-quote.selected.length,quote.limit-quote.cost):[];
-  const names=rows=>rows.map(item=>esc(item.name)).join(' · ');
+  const names=rows=>rows.map(item=>esc(item.name)+(item.technology?.length ?
+    ' ('+esc(technologySummary(item.technology))+')':'')).join(' · ');
   return summary+'<div class="ceo-feature-summary">'+
     (packaged.length?'<span>In package · '+names(packaged)+'</span>':'')+
     (quote.selected.length?'<strong>'+names(quote.selected)+'</strong><span>'+

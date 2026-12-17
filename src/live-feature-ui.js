@@ -1,3 +1,5 @@
+import { featureTopic, tierName } from './technology-research.js';
+import { technologyPanel } from './game-technology-ui.js';
 import { LIVE_FEATURES, LIVE_FEATURE_GROUPS, UPDATE_TYPES } from './config.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
@@ -43,7 +45,8 @@ function toggleLiveFeature(planId,id) {
 }
 
 function featureRow(context,feature) {
-  const {state,plan,history,picks,editing}=context;
+  const {state,plan,history,picks,editing,configured}=context;
+  feature=configured.get(feature.id)||feature;
   const {id,recurring,buildsOn}=feature, type=feature.updateType||'feature';
   const isFeature=type==='feature', chosen=picks.has(id);
   const quote=liveFeatureQuote(state,feature);
@@ -55,7 +58,9 @@ function featureRow(context,feature) {
   const pick=editing && isFeature;
   const researchLocked=!canDevelopFeature(state,id) && (!parent || upgrade);
   const topic=isFeature && state.research?.unlocked?.['feature-lab'] ? feature.research : requiredResearch(type);
-  const blocker=researchLocked ? 'Research: '+RESEARCH.find(item=>item.id===topic)?.name :
+  const tech=featureTopic(id);
+  const blocker=researchLocked && !topic && tech ? tierName(tech)+' · '+tech.cost+' RP' :
+    researchLocked ? 'Research: '+RESEARCH.find(item=>item.id===topic)?.name :
     isFeature ? featureBlocker(state,plan,feature,history) : '';
   const status=chosen?'Selected':included?'In package':existing?
     (existing.ready?'Ready for release':'In development'):
@@ -82,7 +87,7 @@ function featureRow(context,feature) {
     (chosen?' class="is-picked"':'')+'><td><strong>'+esc(feature.name)+'</strong><small>'+
     esc(feature.description)+'</small>'+
     (upgrade?'<small class="feature-source">Builds on '+esc(parent.name)+'</small>':'')+
-    (next.length && !blocker?'<small>Unlocks '+next.map(item=>esc(item.name)).join(' · ')+'</small>':'')+
+    (next.length && !blocker?'<small>Leads to '+next.map(item=>esc(item.name)).join(' · ')+'</small>':'')+
     (recurring?'<small class="feature-recurring-note">↻ Recurring every version · +'+
       RELEASE_REWARDS[type]+' RP per release</small>':'')+'</td>'+
     '<td class="feature-table-cost">'+(existing?'Commissioned':$f(quote.cost)+
@@ -125,7 +130,7 @@ function featureCards(active=[]) {
   const picks=new Set(plan?.featurePicks||[]);
   const area=plan?.updateKind==='hotfix'?'tech':
     LIVE_FEATURE_GROUPS.find(group=>group.id===state.ui?.featureArea)?.id || 'gameplay';
-  const context={state,plan,history,picks,editing};
+  const context={state,plan,history,picks,editing,configured:new Map(quote.selected.map(item=>[item.id,item]))};
   const groups=LIVE_FEATURE_GROUPS.map(group=>groupView(context,group,group.id===area));
   const firstJob=active.find(item=>item.pending)||active[0];
   const selected=quote.selected.map(item=>'<button class="bt" type="button" aria-label="Remove '+esc(item.name)+
@@ -145,6 +150,7 @@ function featureCards(active=[]) {
     (!plan?'<p class="workspace-notice">Create an update in the CEO Office to choose features. '+
       '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">CEO Office</button></p>':'')+
     (quote.error || state.ui?.updateError?'<p class="bad" role="alert">'+esc(state.ui?.updateError||quote.error)+'</p>':'')+
+    technologyPanel(state,plan,{history})+
     '<div class="live-feature-areas" role="group" aria-label="Feature category">'+groups.map(row=>row.button).join('')+
     '</div>'+groups.map(row=>row.panel).join('')+'</section>';
 }

@@ -1,3 +1,4 @@
+import { technologyImpact, technologyAudience } from './game-technology.js';
 import { launchQuote, selectedLaunchFeatures, validLaunchFeatures } from './launch-features.js';
 import { developmentCost } from './development-costs.js';
 import { C, ASP, ASPECT_STAGES, MK, MON } from './config.js';
@@ -75,6 +76,9 @@ function toPost(){if(runtime.S.ph!==1||!prodDone()||!launchRosterReady())return 
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
 function setLaunch(){const w=+$('#launch-week').value;if(runtime.S.ph!=2||!Number.isSafeInteger(w)||!(w>wk()))return;rescheduleLaunchBanners(runtime.S,runtime.S.lw,w);runtime.S.lw=w;news('📅 Launch date set: week '+w+'.');R();hud()}
 function launchGame(){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready||postProductionAttention(runtime.S).events)return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
+ const technology=runtime.S.launchTechnology||[];
+ runtime.S.mau=technologyAudience(runtime.S.mau,[],technology);
+ runtime.S.sat=cl(runtime.S.sat+technologyImpact(technology).satisfaction);
  const release=initialLaunchRelease(runtime.S);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);setSpeed(0);R();hud();
  showReleaseResults(runtime.S, { ok: true, release });return true}

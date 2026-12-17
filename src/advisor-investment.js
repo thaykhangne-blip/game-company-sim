@@ -1,3 +1,6 @@
+import { CATALOG } from './feature-areas.js';
+import { forGroup, technologyCost } from './game-technology.js';
+import { launchTechnologyFor, selectedLaunchFeatures } from './launch-features.js';
 // Fictional market-informed investment advice for pre-production.
 // This is a deterministic planning heuristic, not a revenue prediction.
 // Nothing here changes game state, player cash or the gameplay RNG.
@@ -58,11 +61,17 @@ function investmentBudget(state, aspect) {
   const reserve = developmentCost(state, 90000) + (payroll + upkeep) * 12;
   const otherCost = ASP.filter(([key]) => key !== aspect).reduce((sum, [key]) => {
     const selected = state?.inv?.[key];
-    return sum + INV[validTier(selected) ? selected : 0][1];
+    return sum + INV[validTier(selected) ? selected : 0][1] + technologyCost(launchTechnologyFor(state,key)).cost;
   }, 0);
+  // Match applyFeatureCount's ordering when a recommendation drops a
+  // package and its optional settings.
+  const selected=new Set(selectedLaunchFeatures(state));
+  const packages=CATALOG[aspect].filter(([id])=>selected.has(id));
   const options = INV.map(([name, base, work], index) => {
-    const cost = developmentCost(state, base);
-    const total = developmentCost(state, otherCost + base);
+    const extra=technologyCost(packages.slice(0,index).flatMap(([id])=>forGroup(state.launchTechnology||[],id)));
+    const cost = developmentCost(state, base+extra.cost);
+    const total = developmentCost(state, otherCost + base+extra.cost);
+    work+=extra.work;
     return { index, name, cost, work, total,
       affordable: cash >= total + reserve };
   });

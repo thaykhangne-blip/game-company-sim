@@ -19,9 +19,9 @@ const CATALOG = {
     ['ultimates', 'Ultimate animations', 'Animate each hero’s signature move.']
   ],
   audio: [
-    ['sound-effects', 'Interface sounds', 'Give menus, rewards and alerts distinct sounds.'],
+    ['sound-effects', 'Game audio', 'Add interface sounds and choose your sound mix.'],
     ['battle-music', 'Battle soundtrack', 'Write an original score for combat.'],
-    ['voices', 'Character voice lines', 'Record greetings and combat calls for the cast.']
+    ['voices', 'Voices and localization', 'Record English character lines and add text or voice languages.']
   ],
   tech: [
     ['graphics', 'Graphics settings', 'Let players tune resolution, shadows and effects.'],

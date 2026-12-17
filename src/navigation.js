@@ -30,6 +30,10 @@ const DEPARTMENT_SUBTABS = Object.freeze({
   'market-research': MARKET_TAB_IDS,
   'social-community': SOCIAL_TABS.map(([id])=>id)
 });
+function departmentSubtabs(state,id){
+  const tabs=DEPARTMENT_SUBTABS[id];
+  return id==='development' && state?.ph!==3 ? tabs.filter(tab=>tab!=='research') : tabs;
+}
 const observedNavigation = new WeakMap();
 let renderNavigation = () => {};
 
@@ -86,7 +90,7 @@ function route(key, state = runtime.S) {
     { tab: 'dev', devTab: 'overview' };
   // Old links and saved tool routes open the same content in Departments.
   const tools = {
-    research:['development','research'],
+    research:['development',state?.ph===3?'research':'metrics'],
     training:['hr',HR_TABS.some(([id])=>id === state?.ui?.trainingTab) ?
       state.ui.trainingTab : 'recruitment'],
     finance:['finance',FINANCE_TAB_IDS.includes(state?.ui?.financeTab) ?
@@ -127,7 +131,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   if (!DEPARTMENT_WORKSPACES.includes(state.ui.departmentId)) state.ui.departmentId = 'development';
   if (destination.departmentTab) state.ui.departmentTab=destination.departmentTab;
   if (state.ui.tab==='department' &&
-      !DEPARTMENT_SUBTABS[state.ui.departmentId].includes(state.ui.departmentTab)) {
+      !departmentSubtabs(state,state.ui.departmentId).includes(state.ui.departmentTab)) {
     state.ui.departmentTab=DEPARTMENT_SUBTABS[state.ui.departmentId][0];
   }
   const legacyDevTab = state.ui.devTab;
@@ -234,7 +238,7 @@ function selectDepartment(id) {
 function selectDepartmentTab(key) {
   const ui=normalizeNavigation(), id=ui.departmentId;
   if (id==='hr' && key==='career') key='staff';
-  if (!DEPARTMENT_SUBTABS[id]?.includes(key)) return false;
+  if (!departmentSubtabs(runtime.S,id)?.includes(key)) return false;
   ui.departmentTab=key;
   if (id==='hr' && key!=='metrics') ui.trainingTab=key;
   if (id==='finance' && key!=='metrics') ui.financeTab=key;
@@ -282,7 +286,7 @@ function selectTrainingTab(key) {
 export {
   TOP_TABS, CEO_TABS, DEVELOPMENT_TABS, SOCIAL_TABS, TRAINING_TABS, HR_TABS, normalizeNavigation,
   setNavigationRenderer, selectTab, selectCEOTab, selectDevelopmentTab, selectDepartment,
-  selectDepartmentTab, DEPARTMENT_WORKSPACES, DEPARTMENT_SUBTABS,
+  selectDepartmentTab, DEPARTMENT_WORKSPACES, DEPARTMENT_SUBTABS, departmentSubtabs,
   selectSocialTab, selectTrainingTab,
   selectLiveTab, selectFinanceTab, selectMarketTab, LIVE_TAB_IDS, FINANCE_TAB_IDS, MARKET_TAB_IDS,
   pendingDesignTabs, hasPendingDesign

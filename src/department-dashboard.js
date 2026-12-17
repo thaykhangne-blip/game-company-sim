@@ -64,7 +64,7 @@ function departmentMetrics(state, id) {
     shared.metrics = [...wellbeing.slice(0,1),
       card('Production jobs', count(production.length), 'Unfinished game content and systems'),
       card('Work remaining', count(left) + ' pts', 'Across unfinished development jobs'),
-      card('Research points', count(state.research?.points), 'Available R&D budget'),
+      ...(state.ph===3?[card('Research points', count(state.research?.points), 'Available R&D budget')]:[]),
       card('Game quality', quality, 'Average completed aspect rating'),
       card('Design capacity', (number(staff.capacity.des) + number(staff.capacity.art) +
         number(staff.capacity.eng)).toFixed(1) + ' pts/wk', 'Combined designer, artist and engineer capacity')];

@@ -48,11 +48,13 @@ test('HR navigation defaults unknown tabs while legacy HR Research saves redirec
     const state = { ui: { tab: 'training', trainingTab } };
     assert.equal(normalizeNavigation(state, { tab: 'dev' }).trainingTab, trainingTab);
   }
-  const legacy={ ui:{tab:'training',trainingTab:'research',devTab:'story'} };
-  assert.equal(normalizeNavigation(legacy,{tab:'training'}).tab,'department');
-  assert.equal(legacy.ui.departmentId,'development');
-  assert.equal(legacy.ui.departmentTab,'research');
-  assert.equal(legacy.ui.trainingTab,'recruitment');
+  for(const ph of [undefined,0,1,2,3]){
+    const legacy={ph,ui:{tab:'training',trainingTab:'research',devTab:'story'}};
+    assert.equal(normalizeNavigation(legacy,{tab:'training'}).tab,'department');
+    assert.equal(legacy.ui.departmentId,'development');
+    assert.equal(legacy.ui.departmentTab,ph===3?'research':'metrics');
+    assert.equal(legacy.ui.trainingTab,'recruitment');
+  }
 });
 
 test('HR remembers its sub-tab across workspaces and save reloads', t => {

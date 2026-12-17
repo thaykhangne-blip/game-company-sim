@@ -9,7 +9,7 @@ import { researchProductionQuote, validResearchProductionSnapshot, RESEARCH_BRAN
 import { researchScreen, setResearchFocus } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 
-test('Launch-a-Game stays a project while R&D Research is a department subtab', t=>{
+test('Launch-a-Game stays a project and R&D Research opens only once live', t=>{
   const {state,fields}=gameFixture(t,2);
   selectTab('dev');
   const nav=fields.get('#nav').innerHTML;
@@ -21,6 +21,10 @@ test('Launch-a-Game stays a project while R&D Research is a department subtab', 
   selectTab('ceo');
   assert.doesNotMatch(fields.get('#main').innerHTML,/ceo-company-tools|R&amp;D Research/);
   assert.match(fields.get('#main').innerHTML,/Launch-a-Game/);
+  selectTab('research');
+  assert.equal(state.ui.departmentTab,'metrics');
+  assert.doesNotMatch(fields.get('#main').innerHTML,/Technology portfolio|selectDepartmentTab\('research'\)/);
+  state.ph=3;
   selectTab('research');
   assert.equal(state.ui.tab,'department');
   assert.equal(state.ui.departmentId,'development');

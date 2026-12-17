@@ -74,7 +74,11 @@ function updateJob(state,plan,type,entry,remainingBudget,managed=true) {
   const label=entry?.name||spec.name;
   const row={id,type,name:label,bonus:base.bonus ?? spec.bonus,done:false,
     commissionPlanId:plan.id,researchSnapshot:clone(quote)};
-  if (type==='feature') {row.featureId=entry.id;row.description=entry.description;}
+  if (type==='feature') {
+    row.featureId=entry.id;
+    row.description=entry.description;
+    if(entry.technology)row.technology=[...entry.technology];
+  }
   if (type==='event' || type==='cosmetic') {
     row.presetId=entry.id;
     row.description=entry.description;
@@ -312,6 +316,7 @@ function commissionOnCopy(state,plan) {
       spent+=job.cost;
     }
     plan.featurePicks=[];
+    if(plan.technologyPicks)plan.technologyPicks=[];
     counts.features=selection.selected.length;
   }
   for(const [key,department] of Object.entries(OWNERS)){
