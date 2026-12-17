@@ -32,6 +32,13 @@ function create(state,name='Manager-first update') {
   return result.plan;
 }
 
+function checkHeaderEdit(html) {
+  const header=html.match(/<div class="workspace-header ceo-proposal-heading">(.*?)<\/div>/)?.[1];
+  assert.ok(header?.includes('<h3>Department proposal</h3>'));
+  assert.match(header,/class="research-status"[^>]*>[^<]+<\/span><button [^>]*ceo-scope-toggle[^>]*>Edit<\/button>/);
+  assert.equal((html.match(/ceo-scope-toggle/g)||[]).length,1);
+}
+
 test('manager-led updates submit owned-scope proposals before optional CEO directions',t=>{
   const state=managed(t),plan=create(state);
   const draft=plan.executive.managerPlan;
@@ -52,7 +59,7 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.match(html,/ceo-manager-primary-grid/);
   assert.match(html,/Proposed update scope/);
   assert.doesNotMatch(html,/Request edits|ceo-manager-revision/);
-  assert.match(html,/class="bt ceo-scope-toggle"[^>]*>Edit<\/button>/);
+  checkHeaderEdit(html);
   assert.ok(html.indexOf('data-manager-first="live"')<html.indexOf('data-ceo-directives="live"'));
   assert.ok(html.indexOf('data-ceo-directives="live"')<html.indexOf('data-ceo-approval="'));
   assert.match(html,/Approve &amp; save update plan/);
@@ -286,7 +293,7 @@ test('launch and update briefs share a single Edit control and preserve required
   const html=executiveWorkspace(state);
   assert.match(html,/Proposed launch scope/);
   assert.doesNotMatch(html,/Request edits|Submit requested edits/);
-  assert.equal((html.match(/class="bt ceo-scope-toggle"/g)||[]).length,1);
+  checkHeaderEdit(html);
   for(const key of Object.keys(state.executivePlanning.launch.directives.targets)){
     const row=html.split('data-proposal-target="'+key+'"')[1]?.split('</tr>')[0];
     assert.ok(row?.includes('id="ceo-target-'+key+'"'),key+' is editable in its table row');

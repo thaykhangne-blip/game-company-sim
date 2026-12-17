@@ -306,15 +306,14 @@ function proposalPanel(state,plan,report,managed) {
   return '<section class="c workspace-panel '+(managed?'ceo-manager-first" data-manager-first="'+tag:
     'ceo-brief-directives')+'" data-ceo-directives="'+tag+
     '" data-proposal-editor data-editing="false" data-revision="'+authorization.revision+'">'+
-    '<div class="workspace-header"><h3>'+(managed?'Department proposal':'Direction &amp; budget')+
+    '<div class="workspace-header ceo-proposal-heading"><h3>'+(managed?'Department proposal':'Direction &amp; budget')+
     '</h3><span class="research-status">'+(locked?'Locked':approved?'Approved':
-      authorization.status==='revision'?'Needs reapproval':'Awaiting CEO approval')+'</span></div>'+
-    (names.length?'<p class="ceo-manager-proposers mu">Prepared by '+esc(names.join(', '))+'</p>':'')+
-    '<div class="ceo-brief-parameters">'+versionField(plan)+inlineValue(overview,direction)+'</div>'+
-    '<div class="workspace-header ceo-scope-heading"><h4 class="ceo-brief-scope-heading">'+
-    (plan?'Proposed update scope':'Proposed launch scope')+'</h4>'+
+      authorization.status==='revision'?'Needs reapproval':'Awaiting CEO approval')+'</span>'+
     (!locked || plan ? proposalButton(plan) : '')+'</div>'+
     '<p class="bad" role="alert" data-proposal-error hidden></p>'+
+    (names.length?'<p class="ceo-manager-proposers mu">Prepared by '+esc(names.join(', '))+'</p>':'')+
+    '<div class="ceo-brief-parameters">'+versionField(plan)+inlineValue(overview,direction)+'</div>'+
+    '<h4 class="ceo-brief-scope-heading">'+(plan?'Proposed update scope':'Proposed launch scope')+'</h4>'+
     departmentUpdateProposalTable(state,plan,directives)+
     '</section>';
 }

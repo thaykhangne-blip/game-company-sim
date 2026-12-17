@@ -821,7 +821,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .ceo-brief-core-fields>.config-field,.ceo-brief-target-grid>.config-field{min-width:0}
 .ceo-brief-core-fields .config-field select,.ceo-brief-core-fields .config-field input,
 .ceo-brief-target-grid .config-field input{width:100%;min-width:0;max-width:100%}
-.ceo-brief-scope-heading{font-size:14px;margin:14px 0 8px}
+#main .ceo-brief-scope-heading{font-size:15px;margin:16px 0 8px}
 .ceo-brief-target-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ceo-brief-locked{padding:14px 0;line-height:1.6}
 .ceo-brief-expand{margin-top:14px;padding:11px 13px;border:1px solid var(--pn2);
@@ -1743,9 +1743,28 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 #main [data-proposal-editor][data-editing="false"] .ceo-edit-value,
 #main [data-proposal-editor][data-editing="true"] .ceo-read-value,
 #main [data-proposal-error][hidden]{display:none!important}
-#main .ceo-scope-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px}
-#main .ceo-scope-heading h4{margin:0;font-size:15px}
-#main .ceo-scope-toggle{margin:0;min-width:84px}
+#main .ceo-proposal-heading{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+#main .ceo-proposal-heading h3{margin:0}
+#main .ceo-scope-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  margin:0;min-width:100px;min-height:40px;padding:9px 17px;font-size:14px;font-weight:700;
+  background:#086bda;color:white;border-color:transparent;box-shadow:0 2px 7px #086bda30}
+#main .ceo-scope-toggle:hover{background:#005bbb}
+#main .ceo-scope-toggle::before{
+  content:"";width:17px;height:17px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z'/%3E%3C/svg%3E") center/contain no-repeat}
+#main .ceo-scope-toggle[aria-pressed="true"]{background:#08784e;box-shadow:0 2px 7px #08784e30}
+#main .ceo-scope-toggle[aria-pressed="true"]:hover{background:#05623e}
+#main .ceo-scope-toggle[aria-pressed="true"]::before{
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 12 5 5L20 6'/%3E%3C/svg%3E")}
+@media(max-width:640px){
+  /* Keep the action clear of the floating Chat button on narrow screens. */
+  #main .ceo-proposal-heading{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+  #main .ceo-proposal-heading h3{flex-basis:100%}
+  #main .ceo-proposal-heading .research-status{order:1;font-size:12px;padding-inline:8px}
+  #main .ceo-scope-toggle{min-width:86px;min-height:44px;padding-inline:13px}
+}
 #main .ceo-version-name{margin:12px 0;font-size:14px;overflow-wrap:anywhere}
 #main .ceo-version-name strong{margin-left:6px}
 #main .ceo-version-name input{width:min(100%,520px)}
