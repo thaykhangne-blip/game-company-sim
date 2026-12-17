@@ -2,11 +2,13 @@ import { ringState, ringGroups } from './release-workspace-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
 import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
+import { uiIcon } from './ui-icons.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { activeBanners, bannerState } from './banners.js';
-import { currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
+import { MAX_SCHEDULE_AHEAD, currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
+import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { livePlannerActions, livePlannerContext, releasePlannerScreen } from './release-planning-ui.js';
@@ -77,16 +79,22 @@ function liveAlerts(state) {
   });
   return signals;
 }
-// The Overview is the live-service calendar, combining current/published
-// activity across versions. The dedicated tabs remain scoped to the update
-// currently being planned; unfinished future commissions never appear here.
-function liveOverviewCalendar(state) {
+// CEO Office keeps a rolling calendar of published live activity. Its initial
+// window is the current week; the controls shift it one week at a time.
+function liveOverviewCalendarPage(state) {
   const now = currentWeek(state);
-  const weekNumbers = Array.from({ length: 8 }, (_, index) => now + index);
+  const page = schedulePage(state, 'ceo-live-calendar', null);
+  const range = scheduleWindow(now, null, page.week);
+  const lastWeek = range.startWeek + 7;
+  return { ...range, page, now, lastWeek, hasNext: lastWeek < now + MAX_SCHEDULE_AHEAD };
+}
+function liveOverviewCalendar(state) {
+  const { now, startWeek, lastWeek, hasPrevious, hasNext } = liveOverviewCalendarPage(state);
+  const weekNumbers = Array.from({ length: 8 }, (_, index) => startWeek + index);
   const events = eventRows(state).flatMap(row => {
     if (row.plan.status !== 'published' || !row.update.done) return [];
     const start = eventSchedule(state,row.update.id).start;
-    if (!Number.isSafeInteger(start) || start + row.duration <= now) return [];
+    if (!Number.isSafeInteger(start) || start > lastWeek || start + row.duration <= startWeek) return [];
     return [{ name: row.update.name, start, end: start + row.duration,
       kind: row.category === 'flagship' ? 'Flagship event' : 'Event' }];
   });
@@ -94,9 +102,10 @@ function liveOverviewCalendar(state) {
     const owner = (state.releasePlans || []).find(plan =>
       plan.id === (banner.releasePlanId || banner.planningPlanId));
     if (owner && owner.status !== 'published') return [];
-    if (!['active','scheduled'].includes(bannerState(state,banner))) return [];
-    return [{ name: banner.name || 'Banner #' + banner.id, start: banner.s,
-      end: banner.w == null ? Infinity : banner.s + banner.w,
+    if (!['active','scheduled','ended'].includes(bannerState(state,banner))) return [];
+    const end = banner.w == null ? Infinity : banner.s + banner.w;
+    if (banner.s > lastWeek || end <= startWeek) return [];
+    return [{ name: banner.name || 'Banner #' + banner.id, start: banner.s, end,
       kind: banner.kind === 'standard' ? 'Standard banner' : 'Banner' }];
   });
   const chips = (rows,week,type) => {
@@ -114,14 +123,16 @@ function liveOverviewCalendar(state) {
   };
   return '<section class="c live-overview-calendar" aria-label="Combined live events and banners calendar">' +
     '<div class="workspace-header"><div><h3>Live calendar</h3>' +
-    '<p class="mu">Current events and banners · ' +
-    'Week ' + now + '–' + (now+7) + '</p></div>' +
-    '<div class="workspace-actions"><button class="bt" onclick="selectLiveTab(\'events\')">' +
-    'Plan Events</button><button class="bt" onclick="selectLiveTab(\'banners\')">' +
-    'Plan Banners</button></div></div>' +
+    '<p class="mu">Events and banners · Week ' + startWeek + '–' + lastWeek + '</p></div>' +
+    '<div class="workspace-actions live-calendar-week-controls">' +
+    '<button type="button" class="bt" onclick="moveLiveOverviewCalendar(-1)"' +
+    (hasPrevious ? '' : ' disabled') + ' aria-label="Previous week">' + uiIcon('left') + 'Previous week</button>' +
+    '<button type="button" class="bt" onclick="moveLiveOverviewCalendar(1)"' +
+    (hasNext ? '' : ' disabled') + ' aria-label="Next week">Next week' + uiIcon('right') + '</button>' +
+    '</div></div>' +
     '<div class="live-calendar-summary"><span><b>' + events.length +
-    '</b> current/upcoming events</span><span><b>' + banners.length +
-    '</b> current/upcoming banners</span></div>' +
+    '</b> events in view</span><span><b>' + banners.length +
+    '</b> banners in view</span></div>' +
     '<div class="live-calendar-scroll" tabindex="0" aria-label="Scroll to see eight weeks of live events and banners">' +
     '<div class="live-calendar-grid" role="list">' + weekNumbers.map(week =>
       '<div class="live-calendar-week' + (week === now ? ' is-current' : '') +
@@ -132,7 +143,14 @@ function liveOverviewCalendar(state) {
     '</div></div>' +
     '</section>';
 }
-
+function moveLiveOverviewCalendar(offset) {
+  if (offset !== -1 && offset !== 1) return false;
+  const view = liveOverviewCalendarPage(runtime.S);
+  if (offset < 0 && !view.hasPrevious || offset > 0 && !view.hasNext) return false;
+  view.page.week = view.startWeek + offset;
+  R();
+  return true;
+}
 
 function operatingPulseScreen(state) {
   const pulse = operatingPulse(state);
@@ -183,7 +201,6 @@ function liveOverview(state) {
       liveSustainabilityVisuals(state, lifecycle, weeklyPlatformFees(state)) +
       '<p class="mu">' + esc(lifecycle.advice) + '</p></section>' +
     operatingPulseScreen(state) +
-    liveOverviewCalendar(state) +
     '<section class="c"><div class="workspace-header"><h3>Next actions</h3>' +
     '<span class="research-status">' + pressure.bugsReported + ' known bugs</span></div>' +
     (alerts.length ? '<div class="live-priority-list">' + alerts.map(alert =>
@@ -544,4 +561,5 @@ function liveScreen() {
     body + '</div>';
 }
 
-export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, playerHealth, liveProjectDashboard, openLiveProject, liveScreen };
+export { eventWorkspace, LIVE_TABS, liveAlerts, liveOverview, liveOverviewCalendar, moveLiveOverviewCalendar,
+  playerHealth, liveProjectDashboard, openLiveProject, liveScreen };

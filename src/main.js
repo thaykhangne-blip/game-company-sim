@@ -26,7 +26,7 @@ import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   openStudioChat, selectChatChannel, respondCEOEvent } from './advisor-chat-view.js';
 import { changeTechnology, openTechnologyResearch } from './game-technology-ui.js';
 import { chooseFeatureArea, toggleLiveFeature } from './live-feature-ui.js';
-import { openLiveProject } from './live-ui.js';
+import { openLiveProject, moveLiveOverviewCalendar } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
@@ -75,7 +75,7 @@ function commissionCosmeticPreset(id) {
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
 Object.assign(window,{changeTechnology,openTechnologyResearch,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
-Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
+Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,moveLiveOverviewCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,

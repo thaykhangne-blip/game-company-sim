@@ -8,7 +8,7 @@ import { currentProfile } from './employee-wellbeing.js';
 import { executiveAutomationInbox } from './department-automation-ui.js';
 import { pendingManagerRequests } from './department-automation.js';
 import { CEO_TABS } from './navigation.js';
-import { liveOverview } from './live-ui.js';
+import { liveOverview, liveOverviewCalendar } from './live-ui.js';
 import { executiveReleaseReviewScreen } from './executive-release-review-ui.js';
 
 function ceoOfficeScreen() {
@@ -84,7 +84,7 @@ function ceoOfficeScreen() {
       esc(label) + uiIcon(icons[id]) + (id==='decisions' && approvals ?
         '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
       '</button>').join('') + '</nav>';
-  const content = selected==='overview' ? overview :
+  const content = selected==='overview' ? overview + (live ? liveOverviewCalendar(state) : '') :
     selected==='performance' ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
       liveOverview(state) + '</div>' :
     selected==='reviews' ? executiveReleaseReviewScreen(state) ||
