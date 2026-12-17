@@ -812,6 +812,12 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .live-preset-card>label{display:grid;gap:6px;font-size:12px;font-weight:600}
 .live-preset-card select{width:100%;min-width:0;max-width:100%;border:1px solid #ffffff24;border-radius:8px;padding:8px;background:var(--pn2);color:var(--tx)}
 /* CEO Brief: one decision at a time, with evidence in expandable details. */
+/* Use the navigation blues for section titles, keeping choice labels neutral. */
+:is(#development-brief,#live-brief){--brief-heading-color:#8bc7ff}
+html[data-appearance="light"] :is(#development-brief,#live-brief){--brief-heading-color:#005ebd}
+#main :is(#development-brief,#live-brief) > .workspace-panel :is(
+  h3,.ceo-coordination summary > b,.launch-locked summary > b
+){color:var(--brief-heading-color)}
 .ceo-brief-heading{margin-bottom:12px}
 .ceo-brief-heading h2{margin-bottom:4px}
 .ceo-brief-heading p{margin:0}
