@@ -1,3 +1,4 @@
+import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
 import { liveScreen } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,14 +22,14 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.equal(pending.gameplay, undefined);
   R();
   const html = fields.get('#main').innerHTML;
-  assert.match(fields.get('#nav').innerHTML, /Development: 2 design approval\(s\) required/);
-  assert.match(html, /Story: 1 design approval\(s\) required/);
-  assert.match(html, /Economy: 1 design approval\(s\) required/);
+  assert.match(fields.get('#nav').innerHTML, /Launch-a-Game: 2 design approvals required/);
+  assert.match(html, /Story: 1 design approval required/);
+  assert.match(html, /Economy: 1 design approval required/);
   assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
   assert.match(html, /data-readiness-tab="story" data-completion="0"/);
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
   assert.match(html, /Stage 1\/5 needs design/);
-  assert.match(html, /2 design choices needed/);
+  assert.match(html, /2 design approvals required/);
   assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 3,
     'two design issues and the missing launch roster each mark their own readiness circle');
   assert.match(html, /data-readiness-tab="roster"[^>]*aria-label="Roster, 0% complete\. Launch character requirement incomplete/);
@@ -44,13 +45,13 @@ test('pending marks appear on affected circle tiles and Development navigation o
     mid: 5.1, pity: 90, featured: 50, carry: true };
   assert.deepEqual(pendingDesignTabs(state), {}, 'launch shortages are not design approvals');
   R();
-  assert.match(fields.get('#nav').innerHTML, /Development: Launch roster incomplete/);
+  assert.match(fields.get('#nav').innerHTML, /Launch-a-Game: Launch roster incomplete/);
   assert.match(fields.get('#main').innerHTML, /Roster: Launch roster incomplete/);
   assert.equal((fields.get('#nav').innerHTML.match(/pending-design-mark/g) || []).length, 1,
     'parent navigation retains one launch warning after both design approvals clear');
 });
 
-test('Overview shows one clickable readiness ring per sub-tab with only compact handoff controls below', t => {
+test('Launch Release Planner shows clickable readiness rings with compact handoff controls below', t => {
   const { state, fields } = gameFixture(t, 1);
   state.ui.devTab = 'overview';
   const story = stagedJob('story', 20, 'Story');
@@ -62,8 +63,8 @@ test('Overview shows one clickable readiness ring per sub-tab with only compact 
   R();
   const html = fields.get('#main').innerHTML;
   assert.equal(html.split('data-overview-section="production-readiness"').length - 1, 1);
-  assert.equal(html.split('class="readiness-circle-tile').length - 1, 9);
-  assert.equal(html.split('data-readiness-tab=').length - 1, 9);
+  assert.equal(html.split('class="readiness-circle-tile').length - 1, 11);
+  assert.equal(html.split('data-readiness-tab=').length - 1, 11);
   assert.match(html, /data-readiness-tab="economy" data-completion="40"/);
   assert.match(html, /aria-label="Economy, 40% complete/);
   assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
@@ -176,15 +177,17 @@ test('Development drops Updates ring and Live Operations owns version packaging'
   assert.match(liveScreen(), /Production readiness/);
   assert.match(html, /Launch-a-Game archive/);
   assert.match(html, /Open Live Operations/);
-  state.ui.liveTab = 'overview';
-  assert.match(liveScreen(), /Live performance/);
-  assert.match(liveScreen(), /Open Release Planner/);
+  state.ui.ceoTab = 'performance';
+  assert.match(ceoOfficeScreen(), /Live performance/);
+  assert.match(liveScreen(), /Release Planner/);
+  assert.doesNotMatch(liveScreen(), /Live performance/);
   assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
   assert.doesNotMatch(html, /Detailed task list|overview-task-pipeline|stage-list|Aspect summary/);
   state.jobs = {};
   state.releasePlans = [];
   R();
   html = fields.get('#main').innerHTML;
-  assert.match(liveScreen(), /Open Release Planner/);
+  state.ui.liveTab='brief';
+  assert.match(liveScreen(), /Start an update in CEO Office/);
   assert.match(html, /Original game design/);
 });

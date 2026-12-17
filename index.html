@@ -1,7 +1,10 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Gacha Tycoon — v0.19.2</title><meta name="theme-color" content="#0b0b0d">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">
+<!DOCTYPE html><html lang="en" data-appearance="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Gacha Tycoon — v0.19.2</title><meta name="theme-color" content="#0b0b0d">
+<link rel="modulepreload" href="./src/entry.js">
+<link rel="modulepreload" href="./src/main.js">
+<link rel="modulepreload" href="./src/cloud-transport.js">
+<link rel="modulepreload" href="./src/ui.js">
+<link rel="modulepreload" href="./src/simulation.js">
+<link rel="modulepreload" href="./src/storage.js">
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/design.css">
 <link rel="stylesheet" href="./src/workspace.css">
@@ -25,32 +28,22 @@
 <link rel="stylesheet" href="./src/apple-light.css">
 <link rel="stylesheet" href="./src/apple-dark.css">
 <link rel="stylesheet" href="./src/account.css"></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="studio-star" viewBox="0 0 64 64">
+    <path fill="currentColor" d="M32 0 39 24 64 32 39 40 32 64 25 40 0 32 25 24Z"/>
+    <path fill="#5aabff" d="M32 1V32L25 24ZM63 32H32L39 24ZM32 63V32L39 40ZM1 32H32L25 40Z"/>
+    <path fill="white" d="M32 21 35 29 43 32 35 35 32 43 29 35 21 32 29 29Z"/>
+  </symbol>
+</svg>
 <div id="top-loading" hidden aria-hidden="true"><span class="top-loading-line"></span></div>
 <div id="game-loading" class="game-loading" role="status" aria-live="polite" aria-label="Loading Gacha Tycoon" hidden>
-  <div class="game-loading-aurora" aria-hidden="true"></div>
   <div class="game-loading-content">
-    <div class="game-loading-logo-wrap">
-      <svg class="game-loading-emblem" viewBox="0 0 144 144" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="loading-star-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff5cc"/><stop offset=".43" stop-color="#ffcf83"/><stop offset="1" stop-color="#9d84ff"/></linearGradient>
-          <linearGradient id="loading-ring-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4a0ff"/><stop offset="1" stop-color="#5d7bef"/></linearGradient>
-        </defs>
-        <circle cx="72" cy="72" r="58" fill="#b4a0ff" fill-opacity=".07" stroke="url(#loading-ring-gradient)" stroke-opacity=".56" stroke-width="1.5"/>
-        <circle cx="72" cy="72" r="45" fill="none" stroke="#fff" stroke-opacity=".12" stroke-dasharray="2 7" stroke-width="2"/>
-        <path d="M72 16 85 57 128 72 85 86 72 128 58 86 16 72 58 57Z" fill="url(#loading-star-gradient)" stroke="#fff5d6" stroke-opacity=".8" stroke-width="1.5"/>
-        <path d="M72 41 80 65 105 72 80 80 72 105 64 80 39 72 64 65Z" fill="#32254f" fill-opacity=".62"/>
-        <circle cx="72" cy="72" r="9" fill="#fff8e5"/>
-        <circle cx="111" cy="30" r="4" fill="#f8d99d"/><circle cx="28" cy="108" r="3" fill="#aca4ff"/>
-      </svg>
-      <span class="game-loading-spark spark-a" aria-hidden="true">✦</span><span class="game-loading-spark spark-b" aria-hidden="true">✧</span>
-    </div>
-    <div class="game-loading-wordmark"><span>GACHA</span><strong>TYCOON</strong></div>
-    <div class="game-loading-subtitle">BUILD YOUR DREAM STUDIO</div>
-    <div class="game-loading-progress" aria-hidden="true"><span></span></div>
+    <svg class="game-loading-emblem" viewBox="0 0 64 64" aria-hidden="true"><use href="#studio-star"/></svg>
+    <div class="game-loading-wordmark">GACHA <strong>TYCOON</strong></div>
     <p id="game-loading-message" class="game-loading-message">Preparing your studio…</p>
     <button id="game-loading-retry" class="game-loading-retry" type="button" hidden>Reload game</button>
     <div id="game-loading-recovery" hidden>
-      <p class="game-loading-message">You can export your original save without starting the game.</p>
+      <p class="game-loading-message">Export a browser save before you retry.</p>
       <div class="game-loading-recovery-actions">
         <button id="game-loading-export-current" class="game-loading-retry" type="button">Export current save</button>
         <button id="game-loading-export-previous" class="game-loading-retry" type="button">Export previous save</button>
@@ -73,4 +66,5 @@
     import('./src/loading-screen.js').then(function(loader){loader.failLoadingScreen(event.reason instanceof Error ? event.reason : new Error(String(event.reason || 'Loading failed')))});
   });
 </script>
+<script type="module" src="./src/entry.js"></script>
 <script type="module" src="./src/main.js"></script></body></html>

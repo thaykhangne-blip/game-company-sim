@@ -47,7 +47,7 @@ test('first visit presents account choices before studio setup and removes blank
   assert.doesNotMatch(root.innerHTML,/Your studio\. Your progress\. Your choice/);
   assert.doesNotMatch(root.innerHTML,/account-entry-footer/);
   assert.match(root.innerHTML,
-    /Create an account to save progress across devices, or play privately on this device\./);
+    /An account lets you play across devices\./);
   assert.doesNotMatch(root.innerHTML,/Cloud accounts sync with MongoDB/);
   assert.doesNotMatch(root.innerHTML,/MAKE A GAME/);
   assert.match(root.innerHTML,/account-hero/);
@@ -64,12 +64,12 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/value="login"/);
   assert.doesNotMatch(root.innerHTML,/minlength="8"/,
     'logging into an existing account does not apply the registration password minimum');
-  assert.match(root.innerHTML,/Log in to access your progress across devices/);
+  assert.match(root.innerHTML,/Log in to continue your game/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.doesNotMatch(root.innerHTML,/name="name"/);
   assert.equal(accountView('guest-warning'),true);
   assert.match(root.innerHTML,/role="alert"/);
-  assert.match(root.innerHTML,/Your progress is saved locally in this browser/);
+  assert.match(root.innerHTML,/Guest saves stay in this browser/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.match(root.innerHTML,/Continue as guest/);
   assert.equal(await accountContinueGuest(),true);
@@ -82,7 +82,7 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(css,/body\.account-gateway :is\(#top,#nav,#hint,#wrap,#sticky-menu-frost\)/);
   assert.match(css,/#top:empty\{display:none!important\}/);
   assert.match(css,/body\.account-gateway #account-root\{[^}]*overflow:hidden/s);
-  assert.match(css,/#account-root \.account-gateway-layout\{[^}]*height:min\(700px,calc\(100dvh - 48px\)\)/s);
+  assert.match(css,/#account-root \.account-gateway-layout\{[^}]*min-height:100%/s);
   assert.match(css,/#account-root \.account-entry-content\{[^}]*overflow:hidden/s);
   assert.match(css,/@media\(max-height:720px\)/);
 });
@@ -105,10 +105,10 @@ test('guest choice persists within the same tab, never into saved game state',as
 test('Settings exposes a direct Log out control only for cloud accounts',t=>{
   gameFixture(t,3);
   browser(t);
-  assert.doesNotMatch(settingsScreen(),/onclick="accountLogOut\(\)"/);
+  assert.doesNotMatch(settingsScreen(),/onclick="accountLogOut\(this\)"/);
   activateCloudSession(TOKEN,USER,1);
   const html=settingsScreen();
-  assert.match(html,/onclick="accountLogOut\(\)"/);
+  assert.match(html,/onclick="accountLogOut\(this\)"/);
   assert.match(html,/player@example\.com/);
   assert.match(html,/Progress saved across devices/);
   assert.doesNotMatch(html,/MongoDB|IndexedDB/);

@@ -208,6 +208,7 @@ normalizeNavigation();
  // Browsers can cancel in-flight unload requests; manual Save now is still
  // recommended before closing after important decisions.
 function saveBeforeLeaving() {
+  if(runtime.entryPending)return;
   if(isCloudActive()) {
     if(runtime.S?.settings?.autoSave!==false)void savePersisted({force:true});
   } else save();
@@ -216,7 +217,8 @@ window.addEventListener('pagehide',saveBeforeLeaving);
 document.addEventListener?.('visibilitychange', () => {
   if (document.hidden) saveBeforeLeaving();
 });
-R();hud();renderAccountPanel();
+if(!runtime.entryPending){R();hud();}
+renderAccountPanel();
 startStatisticAnimations();
 if(resumingAccount)finishLoadingScreen();
 // A saved period-end report must still require acknowledgement, but an

@@ -71,3 +71,35 @@ test('the public Vercel production origin is allowed on API responses',async()=>
     'https://gachasim.vercel.app');
   assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/POST/);
 });
+
+test('combined restore authenticates once and excludes credentials and recovery data', async t=>{
+  const {MongoClient}=await import('mongodb');
+  const previous=process.env.MONGODB_URI;
+  process.env.MONGODB_URI='mongodb://localhost:27017/test';
+  t.after(()=>{
+    if(previous===undefined)delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI=previous;
+  });
+  const reads=[];
+  t.mock.method(MongoClient.prototype,'connect',async()=>{});
+  t.mock.method(MongoClient.prototype,'db',()=>({
+    collection:name=>({
+      createIndex:async()=>{},
+      findOne:async(query,options)=>{
+        reads.push([name,query,options?.projection]);
+        if(name==='sessions')return {userId:'studio'};
+        if(name==='users')return {_id:'studio',name:'Owner',email:'owner@example.com',passwordHash:'hidden'};
+        return {revision:7,snapshotGzip:'current',previousSnapshot:'recovery'};
+      }
+    })
+  }));
+  const response=await getSave(new Request('https://gachasim.vercel.app/api/save?format=gzip&account=1',
+    {headers:{Authorization:'Bearer '+'x'.repeat(43)}}));
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{revision:7,snapshotGzip:'current',
+    user:{id:'studio',name:'Owner',email:'owner@example.com'}});
+  assert.deepEqual(reads.map(([name])=>name),['sessions','users','saves']);
+  assert.deepEqual(reads[2][1],{userId:'studio'});
+  assert.equal(reads[1][2].passwordHash,undefined);
+  assert.deepEqual(reads[2][2],{_id:0,revision:1,updatedAt:1,snapshot:1,snapshotGzip:1});
+});

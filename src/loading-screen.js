@@ -77,7 +77,7 @@ export function failLoadingScreen(error) {
   finishActivity?.();
   finishActivity = null;
   const message = document.getElementById?.('game-loading-message');
-  if (message) message.textContent = 'Could not start the game. Existing browser saves were not intentionally modified.';
+  if (message) message.textContent = 'Couldn’t start the game. Reload to try again.';
   const detail = document.getElementById('game-loading-recovery-status');
   if (detail && error?.message) detail.textContent = 'Startup error: ' + String(error.message).slice(0,240);
   const current = document.getElementById('game-loading-export-current');

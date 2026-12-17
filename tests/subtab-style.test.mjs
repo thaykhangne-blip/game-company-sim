@@ -18,12 +18,12 @@ test('all workspace subtabs use Development button styling and active-page seman
   const prelaunchNav = developmentNav();
   state.ph = 3;
   const workspaces = [
-    ['Development before launch', prelaunchNav, 'Story', 14],
+    ['Development before launch', prelaunchNav, 'Story', 15],
     ['Live Operations', liveScreen(), 'Banners', 12],
     ['Finance', financeScreen(), 'Annual reports', 5],
     ['Market', marketScreen(), 'Consumer trends', 4],
-    ['Social', socialScreen(), 'App Store', 3],
-    ['Training', trainingScreen(), 'Staff', 3]
+    ['Social', socialScreen(), 'App Store', 4],
+    ['Training', trainingScreen(), 'Staff & Careers', 9]
   ];
   for (const [name, html, selectedLabel, count] of workspaces) {
     const nav = html.match(/<nav class="subnav[^"]*" aria-label="[^"]+">([\s\S]*?)<\/nav>/);
@@ -51,45 +51,30 @@ test('Development and Live Operations use matching group labels with lifecycle-s
   const development = developmentNav();
   state.ph = 3;
   state.ui.liveTab = 'roster';
-  const live = liveScreen();
-  const groupNames = ['Overview', 'Production', 'Content', 'Engagement', 'Release'];
+  const live = liveScreen().match(/<nav class="subnav grouped-subnav[^>]*>[\s\S]*?<\/nav>/)[0];
   const expectedDevelopment = [
-    ['overview'], ['gameplay', 'story', 'art', 'audio', 'tech', 'economy'],
-    ['roster', 'events', 'banners'], ['comm', 'marketing'], ['qa', 'updates']
+    ['brief'], ['overview'], ['features','gameplay','story','art','audio','tech','comm','qa'],
+    ['roster','economy'], ['events','banners','marketing']
   ];
   const expectedLive = [
-    ['overview'], ['bugfix', 'features', 'improvements', 'endgame'],
-    ['roster', 'cosmetics'], ['events', 'banners', 'promotions', 'marketing'], ['releases']
+    ['brief'], ['releases'], ['bugfix','features','improvements','endgame'],
+    ['roster','cosmetics'], ['events','banners','promotions','marketing']
   ];
-  const getGroups = (html, handler) => {
-    const overview = html.indexOf('onclick="' + handler + '(\'overview\')"');
-    const release = html.indexOf('aria-label="Release sections"');
-    const indices = [overview, ...groupNames.slice(1,4)
-      .map(name => html.indexOf('aria-label="' + name + ' sections"')), release];
-    indices.forEach((index, position) =>
-      assert.ok(index >= 0, handler + ' includes ' + groupNames[position]));
-    for (let i = 1; i < indices.length; i++)
-      assert.ok(indices[i] > indices[i - 1], handler + ' retains shared group order');
-  };
-  getGroups(development, 'selectDevelopmentTab');
-  getGroups(live, 'selectLiveTab');
-  for (const [html, handler, expected] of [
-    [development, 'selectDevelopmentTab', expectedDevelopment],
-    [live, 'selectLiveTab', expectedLive]
+  for (const [html,handler,expected] of [
+    [development,'selectDevelopmentTab',expectedDevelopment],
+    [live,'selectLiveTab',expectedLive]
   ]) {
-    for (const [index, destinations] of expected.entries()) {
-      const start = index === 0 ? html.indexOf('class="subnav grouped-subnav') :
-        html.indexOf('aria-label="' + groupNames[index] + ' sections"');
-      assert.ok(start >= 0);
-      for (const id of destinations) {
-        assert.match(html, new RegExp('onclick="' + handler + '\\(\'' + id + '\'\\)"'),
-          handler + ' keeps ' + id + ' accessible');
-      }
+    const first = html.indexOf('>CEO Brief');
+    const planner = html.indexOf('>Release Planner');
+    const groupNames = ['Production','Content','Engagement'];
+    const positions = groupNames.map(name=>html.indexOf('aria-label="'+name+' sections"'));
+    assert.ok(first>=0 && planner>first && positions[0]>planner &&
+      positions[1]>positions[0] && positions[2]>positions[1]);
+    for (const [index, ids] of expected.entries()) {
+      const section = index<2 ? html.slice(0,positions[0]) :
+        html.slice(positions[index-2],positions[index-1]===undefined?html.length:positions[index-1]);
+      for(const id of ids) assert.ok(section.includes(handler+"('"+id+"')"),handler+' keeps '+id+' accessible');
     }
+    assert.doesNotMatch(html,/aria-label="Release sections"/);
   }
-  assert.match(development, /aria-label="Engagement sections"/);
-  assert.match(live, /aria-label="Content sections"/);
-  assert.match(live, /aria-label="Release sections"/);
-  assert.doesNotMatch(development, /aria-label="Game Design sections"|aria-label="Audience sections"/);
-  assert.doesNotMatch(live, /aria-label="Release Planner sections"/);
 });

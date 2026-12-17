@@ -38,7 +38,7 @@ test('post-production campaign action opens Launch-a-Game Marketing instead of L
   state.mk=1;
   const next=pendingDecision(state);
   assert.equal(next?.area,'overview');
-  assert.match(next.message,/Launch-a-Game → Overview/);
+  assert.match(next.message,/Launch-a-Game → Release Planner/);
   hud();
   assert.match(fields.get('#hint').innerHTML,/selectDevelopmentTab\('overview'\)/);
 });

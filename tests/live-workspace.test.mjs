@@ -109,8 +109,8 @@ test('CEO-owned live Overview includes update creation and performance charts', 
 test('Live Operations is locked until launch and prelaunch Development is still interactive', t => {
   const { state } = gameFixture(t, 2);
   state.ui.liveTab = 'overview';
-  assert.match(liveScreen(), /Live operations begins after launch/);
-  assert.match(liveScreen(), /Go to launch readiness/);
+  assert.match(liveScreen(), /Live Operations opens at launch/);
+  assert.match(liveScreen(), /Open Release Planner/);
   assert.doesNotMatch(liveScreen(), /Publish release/);
   state.ui.devTab = 'overview';
   assert.match(V.dev(), /Production readiness/);

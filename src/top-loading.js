@@ -62,20 +62,15 @@ function complete(){
 export function beginTopLoading({delay=120}={}){
   const node=el();
   if(!node)return()=>{};
-  if(!count){
-    clearTimeout(startTimer);startTimer=null;
-    clearFinish();
-    if(visible){
-      node.hidden=false;
-      node.classList?.remove?.('is-finishing');
-      shownAt=Date.now();
-      setProgress(node,.12);
-    }else if(delay<=0){
-      // show() requires a currently outstanding request
-      count=1;show();count=0;
-    }else startTimer=setTimeout(show,delay);
-  }
   count++;
+  if(count===1){
+    clearFinish();
+    if(visible || delay<=0)show();
+    else startTimer=setTimeout(show,delay);
+  }else if(delay<=0 && !visible){
+    clearTimeout(startTimer);
+    show();
+  }
   let ended=false;
   return()=>{
     if(ended)return;

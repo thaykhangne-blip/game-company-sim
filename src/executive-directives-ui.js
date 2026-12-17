@@ -429,7 +429,8 @@ function executiveReviewControls(state, plan = null) {
       '</ul></div>':'') +
     (approved?'<div class="ceo-brief-approval-actions">' +
 
-      (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
+      (plan?'<button type="button" class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':
+        '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'releases\')">Open Release Planner</button>') +
       (reviewable&&!plan?'<button type="button" class="bt" onclick="' +
         planCall('requestCEORevision',plan) + '">Revise approved plan</button>':'') +
       '</div>' :
@@ -591,7 +592,7 @@ function coordinationPanel(state,plan) {
       'Prioritize recovery &amp; polish</button>'+
       '<button type="button" class="bt" onclick="chooseCoordinationTradeoff(\'deadline\')">'+
       'Prioritize delivery</button></div>'+
-      '<p class="mu">These options revise the CEO brief only. They do not hire, spend or bypass QA; approval is still required.</p>' :
+      '<p class="mu">Changes stay in the brief until you approve them. QA is still required.</p>' :
       '')+
     '</details></section>';
 }
@@ -615,7 +616,7 @@ function chooseCoordinationTradeoff(choice) {
         ' for '+plan.name,
       details:{choice,quality:selected.quality,workforce:selected.workforce}});
   return status(outcome,outcome.ok?
-    'CEO priority updated. Review the revised plan before authorizing production.':'');
+    'Priority updated. Review the plan before approval.':'');
 }
 function executiveWorkspace(state) {
   const plan=currentPlan(state),auth=authorizationFor(state,plan);
@@ -626,17 +627,22 @@ function executiveWorkspace(state) {
       '<p class="ok" role="status">'+esc(state.ui.executiveMessage)+'</p>':'');
   if(state.ph===3 && !plan)
     return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
-      '<p class="mu">There is no active update. Create one in CEO Office to plan the next version.</p>' +
+      '<p class="mu">Start an update in CEO Office.</p>' +
       '<button type="button" class="bt" onclick="selectTab(\'ceo\')">CEO Office</button></section>' + feedback;
   if(!auth || auth.status==='legacy')
     return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
-      '<p class="mu">This project uses the original manual planning workflow. No new approval is required.</p></section>' + feedback;
+      '<p class="mu">Manual planning · No approval needed.</p>' +
+      (!plan ? '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'releases\')">Open Release Planner</button>' : '') + '</section>' + feedback;
   const report=manualPlanningReport(state,plan);
   const managed=report.management?.sections?.some(section=>section.owner==='manager');
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '</div></header>' +
-    feedback + (proposalFirst?managerFirstPlan(state,plan,report):
+    feedback + (!plan && state.ph === 0 && !gameConceptStatus(state).ready ?
+      '<section class="c workspace-panel"><h3>Game concept</h3><div class="workspace-actions">' +
+      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'story\')">World theme</button>' +
+      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'gameplay\')">RPG mechanics</button></div></section>' : '') +
+    (proposalFirst?managerFirstPlan(state,plan,report):
       directivesForm(state,plan)) + coordinationPanel(state,plan) +
       executiveReviewControls(state,plan) +
       remainingAssignmentView(state,plan);
@@ -669,20 +675,20 @@ function saveCEODirectives(id = null) {
   const state = runtime.S, data = readDirectives();
   const result = saveExecutiveDirectives(state, data, id);
   return status(result,result.changed ?
-    'CEO directives saved. Review the consolidated report for authorization.' :
-    'Directives are unchanged.');
+    'Brief saved. Review the proposal.' :
+    'No changes.');
 }
 function submitCEOManagerEdits(id = null) {
   const data=readDirectives();
   if (!data) return status({ok:false,error:'Open Request edits to enter changes.'},'');
   const result=saveExecutiveDirectives(runtime.S,data,id);
   return status(result,result.changed ?
-    'Requested edits recorded. Review the updated proposal before approval.' :
-    'No changes requested. The manager proposal remains ready for review.');
+    'Edits saved. Review the revised proposal.' :
+    'No changes to the proposal.');
 }
 function requestCEORevision(id = null) {
   const result = requestExecutiveRevision(runtime.S,id);
-  return status(result,'Executive revision opened. Update the directives and approve the report.');
+  return status(result,'Edit the brief, then approve the plan.');
 }
 function approveCEOReport(id = null) {
   const state=runtime.S;
@@ -696,13 +702,13 @@ function approveCEOReport(id = null) {
   }
   const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
-    'Launch plan approved. Continue to your Launch-a-Game Overview to begin production.' :
-    'Production plan approved. Review the populated Release Planner and edit targets there if needed.');
+    'Launch plan approved. Start production in Release Planner.' :
+    'Plan approved. Adjust targets in Release Planner.');
 }
 function requestManagerProposals(id = null) {
   const result=collectManagerProposals(runtime.S,id);
   return status(result,result.ok ?
-    'Managers submitted their proposals. Review the suggested changes before approving.' : '');
+    'Manager proposals ready for review.' : '');
 }
 function respondManagerAdvice(id, department, key, decision) {
   const state=runtime.S;
@@ -728,7 +734,7 @@ function applyManagerAlternative(id, department, key) {
   }
   const result=decideManagerProposal(state,id,department,key,'accepted');
   return status(result,result.ok ?
-    'Adopted the submitted manager target once. CEO approval is still required.' : '');
+    'Target updated. CEO approval required.' : '');
 }
 function openLaunchExecutiveReview() {
   const state = runtime.S;

@@ -3,7 +3,7 @@
 // The game snapshot itself is unchanged; this encodes only the transport layer.
 const MAX_TRANSFER_BYTES = 3 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 24 * 1024 * 1024;
-const COMPRESSION_THRESHOLD = 768 * 1024;
+const COMPRESSION_THRESHOLD = 128 * 1024;
 
 function bytesToBase64(bytes) {
   const blocks = [];
@@ -15,7 +15,8 @@ function bytesToBase64(bytes) {
 export async function prepareCloudSnapshot(snapshot) {
   if (typeof snapshot !== 'string')
     throw new Error('The save is not valid text.');
-  const plainSize = new Blob([snapshot]).size;
+  const blob = new Blob([snapshot]);
+  const plainSize = blob.size;
   if (plainSize > MAX_EXPANDED_BYTES)
     throw new Error('This backup is too large to import into your account (24 MB maximum).');
   if (plainSize < COMPRESSION_THRESHOLD) return { snapshot };
@@ -24,7 +25,7 @@ export async function prepareCloudSnapshot(snapshot) {
     throw new Error('This large backup needs an updated browser to be uploaded. Export a copy and try again in a current browser.');
   }
   const compressed = new Uint8Array(await new Response(
-    new Blob([snapshot]).stream().pipeThrough(new CompressionStream('gzip'))
+    blob.stream().pipeThrough(new CompressionStream('gzip'))
   ).arrayBuffer());
   const encoded = bytesToBase64(compressed);
   if (encoded.length > MAX_TRANSFER_BYTES) {

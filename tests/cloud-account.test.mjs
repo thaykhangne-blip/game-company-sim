@@ -79,7 +79,7 @@ test('an existing cloud account restores its own save, not guest browser progres
   assert.equal(JSON.parse(stored.get('gachaTycoon080')).g.n,state.g.n,
     'cloud restoration does not overwrite guest progress');
   assert.deepEqual(calls.map(row=>new URL(row.url).pathname),
-    ['/api/session','/api/save']);
+    ['/api/save','/api/session'],'older servers without inline identity still work');
 });
 
 test('concurrent-cloud revision conflicts pause simulation and preserve guest storage',async t=>{
@@ -353,4 +353,39 @@ test('account button rotates sync arrows only during an actual upload',async t=>
   assert.match(css,/@keyframes account-sync-rolling/);
   assert.match(css,/account-button-sync-icon\{[^}]*animation:/s);
   assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('returning accounts reuse the early save request with inline identity',async t=>{
+  const {state,stored}=gameFixture(t,3);
+  const {memory,calls}=fakeBrowser(t);
+  const {preloadAccount}=await import('../src/cloud-transport.js');
+  memory.set('gcs-cloud-session-v1',TOKEN);
+  const original=[...stored];
+  globalThis.fetch=async(url,options)=>{
+    calls.push(url);
+    assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
+    assert.equal(new URL(url).searchParams.get('account'),'1');
+    return Response.json({user:USER,revision:8,snapshot:JSON.stringify(state)});
+  };
+  preloadAccount(TOKEN);
+  assert.equal(calls.length,1);
+  assert.equal(await bootAccountMode(),'cloud');
+  assert.equal(calls.length,1);
+  assert.equal(getCloudRevision(),8);
+  assert.deepEqual([...stored],original);
+});
+
+test('a partial cloud response cannot replace progress with a blank studio',async t=>{
+  const {stored}=gameFixture(t,3);
+  const {memory,calls}=fakeBrowser(t);
+  memory.set('gcs-cloud-session-v1',TOKEN);
+  const before=[...stored];
+  globalThis.fetch=async(url,options)=>{
+    calls.push(options.method);
+    return Response.json({user:USER,revision:3,snapshot:null});
+  };
+  assert.equal(await bootAccountMode(),'blocked');
+  assert.deepEqual(calls,['GET']);
+  assert.deepEqual([...stored],before);
+  assert.equal(runtime.storageMode,'account-choice');
 });

@@ -4,6 +4,15 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Project workspaces and account startup
+
+- Account entry uses the studio illustration and the selected theme. The pressed button shows spinning arrows while the server responds. Loading and recovery share the top progress bar.
+- Returning accounts start retrieving their save while the game loads. The API can send the profile and current save together, with a fallback for older servers. Recovery copies stay in MongoDB.
+- Guest saves open after the player chooses guest access or signs in to import a local game. Large imports and regular cloud saves share the same compression and validation rules.
+- Launch-a-Game and update projects now use a shared CEO Brief / Release Planner / Production / Content / Engagement navigation contract.
+- The original launch planner tracks feature and roster development, Economy, events, final QA, banners and the launch campaign. New studios begin in CEO Brief. Legacy Overview and Updates links still resolve.
+- After final launch QA, the required campaign, date, Standard banner and commissioned-event dates are actionable pause checkpoints. Uncommissioned events remain optional. The original simulation jobs, roster minimums, and saved launch fields are retained.
+
 ## v0.19.2 — Apple-inspired Light and original Dark appearance
 
 - **Appearance setting:** Settings → Appearance offers Light mode (Apple-inspired) and Dark mode (current UI), with immediate preview/selection and persistence through the existing validated game-save preferences.

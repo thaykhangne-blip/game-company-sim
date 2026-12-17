@@ -1,3 +1,4 @@
+import { LAUNCH_TABS, LIVE_TABS } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { pulseTopLoading } from './top-loading.js';
 import { DEPARTMENTS } from './organization-model.js';
@@ -6,16 +7,12 @@ import { reconcileApprovedManagerScope } from './manager-release-commission.js';
 const TOP_TABS = ['ceo', 'department', 'dev', 'live', 'research', 'finance', 'market', 'social', 'training', 'settings'];
 const CEO_TABS = [['overview','Overview'],['performance','Live performance'],
   ['reviews','Post-release reviews'],['decisions','Decisions']];
-const DEVELOPMENT_TABS = [
-  ['overview', 'Overview'], ['brief', 'CEO Brief'], ['gameplay', 'Gameplay'], ['story', 'Story'],
-  ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'],
-  ['comm', 'Community'], ['marketing', 'Marketing'], ['economy', 'Economy'], ['roster', 'Roster'], ['events', 'Events'], ['banners', 'Banners'], ['qa', 'QA & Polish'], ['updates', 'Updates']
-];
+const DEVELOPMENT_TABS = LAUNCH_TABS;
 const SOCIAL_TABS = [['media', 'Timeline'], ['watch', 'Watch'], ['reviews', 'App Store'], ['critics', 'Metacritic']];
 const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff & Careers'], ['facilities', 'Facilities']];
 const HR_TABS = [...TRAINING_TABS, ['teams','Teams'], ['wellbeing','Wellbeing'], ['leave','Leave'],
   ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
-const LIVE_TAB_IDS = ['brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners'];
+const LIVE_TAB_IDS = LIVE_TABS.map(([id]) => id);
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'releases', 'banners', 'trends'];
@@ -86,7 +83,7 @@ function route(key, state = runtime.S) {
   if (key === 'feed') return { tab:'department',
     departmentId:'social-community',departmentTab:state?.ui?.socialTab || 'media' };
   if (key === 'updates') return runtime.S?.ph === 3 ? { tab: 'live', liveTab: 'features' } :
-    { tab: 'dev', devTab: 'updates' };
+    { tab: 'dev', devTab: 'overview' };
   // Old links and saved tool routes open the same content in Departments.
   const tools = {
     research:['development','research'],
@@ -134,7 +131,8 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
     state.ui.departmentTab=DEPARTMENT_SUBTABS[state.ui.departmentId][0];
   }
   const legacyDevTab = state.ui.devTab;
-  state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' : state.ui.devTab);
+  state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' :
+    state.ui.devTab === 'releases' || (state.ph !== 3 && state.ui.devTab === 'updates') ? 'overview' : state.ui.devTab);
   if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
@@ -157,9 +155,9 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   // restored top-level Live workspace. Old Roster/Updates/Banners deep links
   // must not reopen editable content in the now read-only Development archive.
   if (state.ph === 3 && state.ui.tab === 'dev' &&
-      ['live', 'updates', 'banners', 'roster', 'events'].includes(legacyDevTab)) {
+      ['live', 'updates', 'features', 'banners', 'roster', 'events'].includes(legacyDevTab)) {
     const old = legacyDevTab;
-    state.ui.liveTab = old === 'updates' ? 'features' : old === 'banners' ? 'banners' :
+    state.ui.liveTab = ['updates','features'].includes(old) ? 'features' : old === 'banners' ? 'banners' :
       old === 'roster' ? 'roster' : old === 'events' ? 'events' : state.ui.liveTab;
     state.ui.tab = 'live';
     state.ui.devTab = 'overview';
@@ -207,7 +205,8 @@ function selectCEOTab(key) {
 
 function selectDevelopmentTab(key) {
   const ui = normalizeNavigation();
-  const destination = key === 'gacha' ? 'economy' : key;
+  const destination = key === 'gacha' ? 'economy' : key === 'releases' ? 'overview' :
+    key === 'updates' && runtime.S?.ph !== 3 ? 'overview' : key;
   if (runtime.S?.ph === 3) {
     if (destination === 'overview' || destination === 'economy') {
       ui.devTab = destination;

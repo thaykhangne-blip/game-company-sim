@@ -1737,3 +1737,10 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .banner-timeline-block.is-outside-version{opacity:.75;border-style:dashed}
 .banner-timeline-block.is-outside-version .banner-timeline-status{color:var(--mu)}
 .banner-timeline-block.is-outside-version .banner-timeline-card-actions{pointer-events:none}
+
+/* The launch planner shares the update planner's scrollable readiness row.
+   Number of launch tiles varies by phase; never squeeze labels below 123px. */
+.launch-release-readiness .readiness-circle-scroll{width:100%;min-width:0;overflow-x:auto;
+  overscroll-behavior-inline:contain;scrollbar-width:thin;padding:2px 0 5px}
+.launch-release-readiness .readiness-circle-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.launch-release-readiness .readiness-circle-grid{grid-template-columns:repeat(var(--launch-ring-count,11),minmax(123px,1fr))}

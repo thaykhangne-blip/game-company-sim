@@ -4,6 +4,7 @@ import { $, esc } from './utils.js';
 import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
 import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
+import { buttonActivity } from './request-feedback.js';
 import { trackTopLoading } from './top-loading.js';
 
 const APPEARANCES = Object.freeze(['dark','light']);
@@ -47,9 +48,9 @@ function settingsScreen() {
       (APPEARANCES.includes(state.settings?.[key]) ? state.settings[key] : fallback) :
       typeof state.settings?.[key] === 'boolean' ? state.settings[key] : fallback]));
   const controls = [
-    ['autoSave', 'Autosave', 'Saves progress automatically. Manual saves and exports remain available.'],
-    ['pauseOnHidden', 'Pause when the page is hidden', 'Pauses the game when this tab is hidden.'],
-    ['reducedMotion', 'Reduce motion', 'Reduces animations and transitions.']
+    ['autoSave', 'Autosave', 'You can still save manually.'],
+    ['pauseOnHidden', 'Pause in background', 'Stop time when you switch tabs.'],
+    ['reducedMotion', 'Reduce motion', 'Limit animations and transitions.']
   ];
   const cloud=runtime.storageMode==='cloud';
   const account=cloudIdentity();
@@ -59,7 +60,7 @@ function settingsScreen() {
     '<div><h3>Account</h3><p class="mu">'+(cloud
       ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+'. Progress saved across devices.'
       :'Playing as guest · Progress saved locally in this browser.')+'</p></div>'+
-    (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut()">Log out</button>'
+    (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut(this)">Log out</button>'
       :'<button type="button" class="bt" onclick="openAccountPanel()">Log in or create account</button>')+
     '</div></section>' +
     '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
@@ -87,10 +88,10 @@ function settingsScreen() {
       ' Export a backup before reloading.</p>' : '') +
     (recoveryStatus() ? '<p class="bad" role="alert">' +
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
-      recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave is blocked to prevent overwriting inaccessible progress. Check browser site-storage permissions, then reload.' :
-      'The existing browser save did not load. Automatic saving is paused to protect the original.') + '</p>' : '') +
+      recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave paused. Allow site storage and reload.' :
+      'Couldn’t load your browser save. Autosave paused to protect it.') + '</p>' : '') +
     (saveError ? '<details class="save-recovery-diagnostics"><summary>Technical save error details</summary>' +
-      '<p class="mu">Copy these details when reporting an error; no save data is included.</p>' +
+      '<p class="mu">These details exclude save data.</p>' +
       '<pre class="save-recovery-diagnostic-text">' + esc([
         'Operation: ' + saveError.operation,
         'Error: ' + saveError.name,
@@ -102,7 +103,7 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave()">Save now</button>' +
+    '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave(this)">Save now</button>' +
     '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
     ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
       '<div class="settings-actions workspace-actions save-recovery-actions">' +
@@ -115,7 +116,7 @@ function settingsScreen() {
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
       '</div><p class="mu">Keep a backup before restoring or resetting.</p>' : '') +
     '<label for="settings-save">Backup text</label><textarea id="settings-save" rows="8" spellcheck="false" autocomplete="off" ' +
-    'placeholder="Paste exported save data to import." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
+    'placeholder="Paste your backup here." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
     '<div class="settings-actions workspace-actions"><button class="bt" onclick="importSave()">Import backup</button></div>' +
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
@@ -199,9 +200,15 @@ function changeAppearance(mode) {
   return transition.updateCallbackDone.then(() => runtime.S.settings.appearance === mode);
 }
 
-function manualSave() {
+function manualSave(button) {
+  if(button?.disabled)return false;
+  if(!button || runtime.storageMode!=='cloud')return persistManualSave();
+  const release=buttonActivity(button);
+  return Promise.resolve().then(persistManualSave).finally(release);
+}
+function persistManualSave() {
   if (recoveryStatus()) {
-    settingsMessage('Save recovery is active. Export the original data, then restore a previous autosave or import a validated backup before saving.', true);
+    settingsMessage('Export the original save, then restore a previous autosave or import a backup.', true);
     return false;
   }
   return settleSave(savePersisted({ force: true }), persisted => {
@@ -333,7 +340,7 @@ function performImportSave(backupText) {
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
     validationError:runtime.saveValidationError, mem: runtime.mem };
   if (!load(backupText)) {
-    settingsMessage('This backup is not a valid game save. Check the text and try again; your current game is unchanged.', true);
+    settingsMessage('This is not a valid game save. Your game is unchanged.', true);
     return false;
   }
   setSpeed(0);

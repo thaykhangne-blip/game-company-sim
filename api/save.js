@@ -1,13 +1,14 @@
 import { handle, OPTIONS, ApiError, jsonBody } from './_lib/http.js';
-import { authenticate } from './_lib/auth.js';
+import { accountSave } from './_lib/account-save.js';
+import { authenticate, publicUser } from './_lib/auth.js';
 import { database } from './_lib/db.js';
-import { checkedSavePayload, cloudSaveResponse, MAX_TRANSFER_BYTES } from './_lib/save-payload.js';
+import { checkedSavePayload, MAX_TRANSFER_BYTES } from './_lib/save-payload.js';
 export { OPTIONS };
 export const GET=request=>handle(request,'GET',async()=>{
   const {user}=await authenticate(request);
-  const db=await database();
-  const save=await db.collection('saves').findOne({userId:user._id});
-  return cloudSaveResponse(save,new URL(request.url).searchParams.get('format')==='gzip');
+  const query=new URL(request.url).searchParams;
+  const save=await accountSave(user._id,query.get('format')==='gzip');
+  return query.has('account') ? {...save,user:publicUser(user)} : save;
 });
 export const PUT=request=>handle(request,'PUT',async()=>{
   const {user}=await authenticate(request);

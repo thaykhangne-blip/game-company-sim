@@ -82,7 +82,8 @@ test('Development Roster subtab and parent both warn about launch quota without 
   const ready = rosterSubtab(developmentScreen());
   assert.doesNotMatch(ready, /pending-design-mark|Launch roster incomplete/);
   R();
-  assert.doesNotMatch(fields.get('#nav').innerHTML, /pending-design-mark/);
+  assert.doesNotMatch(fields.get('#nav').innerHTML, /Launch roster incomplete/);
+  assert.match(fields.get('#nav').innerHTML, /Production complete. Start post-production/);
   assert.doesNotMatch(rosterSubtab(fields.get('#main').innerHTML), /pending-design-mark/);
   assert.doesNotMatch(rosterButton(fields.get('#main').innerHTML), /readiness-circle-alert/);
 });
@@ -99,7 +100,7 @@ test('Roster subtab stays marked for actual unapproved stage even after launch q
   assert.equal(pending.roster, 1);
   const button = rosterSubtab(developmentScreen());
   assert.match(button, /pending-design-mark/);
-  assert.match(button, /Roster: 1 design approval\(s\) required/);
+  assert.match(button, /Roster: 1 design approval required/);
   assert.doesNotMatch(button, /Launch roster incomplete/);
   state.jobs['r:33'].stages[0].approved = true;
   assert.doesNotMatch(rosterSubtab(developmentScreen()), /pending-design-mark/);

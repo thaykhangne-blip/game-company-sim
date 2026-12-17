@@ -1,3 +1,5 @@
+import { postProductionAttention } from './post-production-attention.js';
+import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './release-planning.js';
 import { checkpointRequired,checkpointReady } from './release-scope.js';
@@ -95,13 +97,22 @@ function pendingDecision(state) {
   }
   if (state.ph === 1 && state.gacha && !state.jobs.gacha &&
       !Object.keys(state.jobs || {}).some(key => key.startsWith('a:')) &&
-      state.items?.length && state.items.every(item => item.done))
-    return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Overview.' };
+      state.items?.length && state.items.every(item => item.done)) {
+    const roster = launchRosterStatus(state);
+    if (!roster.ready) return { kind:'launch', area:'roster',
+      message:'Finish the required launch characters in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
+    return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Release Planner.' };
+  }
   if (state.ph === 2 && state.qa && !state.jobs.qa) {
     if (state.mk == null) return { kind: 'launch', area: 'marketing',
       message: 'Choose the launch campaign in Launch-a-Game → Marketing.' };
     if (!state.lw) return { kind: 'launch', area: 'overview',
-      message: 'Set a launch date in Launch-a-Game → Overview.' };
+      message: 'Set a launch date in Launch-a-Game → Release Planner.' };
+    const attention = postProductionAttention(state);
+    // Like an update, post-QA launch setup pauses for required decisions.
+    for (const area of ['banners', 'events']) {
+      if (!attention.roster && attention[area]) return { kind:'launch', area, message:attention[area] + '.' };
+    }
   }
   if (state.ph === 3) {
     const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];

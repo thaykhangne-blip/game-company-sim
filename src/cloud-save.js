@@ -1,13 +1,12 @@
-// Browser-only cloud transport. Never store access tokens inside game saves.
-// GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
+// Simulation-driven cloud save queue. Transport is available before game startup.
 import { runtime } from './state.js';
-import { beginTopLoading } from './top-loading.js';
-import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.js';
-// The previous project alias now sends a 307 redirect to this production
-// domain. Browsers reject redirected CORS preflight requests for login/PUT.
-export const CLOUD_API = 'https://gachasim.vercel.app';
-const SESSION_KEY = 'gcs-cloud-session-v1';
-const TIMEOUT_MS = 12000;
+import { prepareCloudSnapshot } from './cloud-save-payload.js';
+import { apiRequest as request, rememberToken } from './cloud-transport.js';
+export { CLOUD_API, CloudError, clearRememberedSession, cloudSessionToken,
+  remoteSaveFor, remoteSessionFor } from './cloud-transport.js';
+export function apiRequest(path,method='GET',data=null,token=credentials?.token) {
+  return request(path,method,data,token);
+}
 // Autosave is triggered only after completed simulation steps, never by a
 // background timer. Manual saves, imports and tab-hide flushes bypass this.
 export const CLOUD_AUTOSAVE_INTERVAL_MS = 90_000;
@@ -19,46 +18,6 @@ let chain = Promise.resolve(true), lastUploaded = null, generation = 0;
 let conflict = false, failedWrite = false, uploading = false;
 let lastUploadAttemptAt = 0;
 let simulationVersion = 0;
-function rememberedToken() {
-  try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
-}
-function rememberToken(token) {
-  try {
-    if (token) sessionStorage.setItem(SESSION_KEY,token);
-    else sessionStorage.removeItem(SESSION_KEY);
-  } catch {}
-}
-export function clearRememberedSession() { rememberToken(null); }
-export class CloudError extends Error {
-  constructor(message,status=0) {super(message);this.status=status;}
-}
-export async function apiRequest(path, method='GET', data=null, token=credentials?.token) {
-  const doneLoading = beginTopLoading({ delay:180 });
-  const controller = new AbortController();
-  const timeout = setTimeout(()=>controller.abort(),TIMEOUT_MS);
-  try {
-    const response = await fetch(CLOUD_API+path,{
-      method,mode:'cors',credentials:'omit',signal:controller.signal,
-      headers:{ ...(data ? {'Content-Type':'application/json'}:{}),
-        ...(token ? {Authorization:'Bearer '+token}:{}) },
-      ...(data ? {body:JSON.stringify(data)}:{})
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new CloudError(
-      result.error || (response.status===503?'Saving is temporarily unavailable.':'Could not complete your request.'),
-      response.status);
-    return result;
-  } catch(error) {
-    if(error instanceof CloudError) throw error;
-    throw new CloudError(error?.name==='AbortError' ?
-      'The request took too long. Check your connection and try again.' :
-      'Could not connect to your account. Check your connection and try again.');
-  } finally {
-    clearTimeout(timeout);
-    doneLoading();
-  }
-}
-export function cloudSessionToken() {return rememberedToken();}
 export function isCloudActive() {return active;}
 export function getCloudRevision() {return currentRevision;}
 export function cloudSyncState() {
@@ -144,10 +103,12 @@ function dispatchSave() {
     stateStatus('syncing');
     try{
       const payload=await prepareCloudSnapshot(snapshot);
+      if(atGeneration!==generation || !active)return false;
       const result=await apiRequest('/api/save','PUT',{
         revision:currentRevision,...payload
       });
       if(atGeneration!==generation || !active)return false;
+      if(result.revision!==currentRevision+1)throw new Error('Could not confirm the saved version.');
       currentRevision=result.revision;
       lastUploaded=snapshot;
       // A newer forced import may have succeeded after an older request failed.
@@ -193,16 +154,5 @@ export async function flushCloudSave() {
 export async function retryCloudSave(snapshot) {
   if(!active || conflict) return false;
   return queueCloudSnapshot(snapshot,{force:true}) || false;
-}
-export async function remoteSaveFor(token) {
-  const save=await apiRequest('/api/save?format=gzip','GET',null,token);
-  if (save.snapshotGzip != null) {
-    save.snapshot=await unpackCloudSnapshot(save.snapshotGzip);
-    delete save.snapshotGzip;
-  }
-  return save;
-}
-export async function remoteSessionFor(token) {
-  return apiRequest('/api/session','GET',null,token);
 }
 export function cloudIdentity() { return credentials?.user||null; }

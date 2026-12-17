@@ -56,7 +56,7 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
     'rendering QA previews does not mutate QA work or studio funds');
 
   R();
-  assert.match(fields.get('#main').innerHTML, /QA &amp; Polish: 1 design approval\(s\) required/);
+  assert.match(fields.get('#main').innerHTML, /QA &amp; Polish: 1 design approval required/);
   selectDevelopmentTab('qa');
   assert.equal(runtime.S.ui.devTab, 'qa');
   const qa = fields.get('#main').innerHTML;

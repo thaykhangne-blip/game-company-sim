@@ -1,6 +1,7 @@
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
+import { marketingActivitiesStatus } from './marketing-activities.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { gameConceptStatus } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
@@ -54,15 +55,14 @@ function launchRosterProgress(state, items, requirement) {
     Math.min(99, Math.floor(progress / total * 100));
 }
 
-function readinessSnapshot(state) {
-  const phase = state?.ph ?? 0, jobs = state?.jobs || {}, pending = pendingDesignTabs(state);
-  const launchAttention = postProductionAttention(state);
+function readinessSnapshot(state, pending = pendingDesignTabs(state), launchAttention = postProductionAttention(state)) {
+  const phase = state?.ph ?? 0, jobs = state?.jobs || {};
+  const concept = phase === 0 ? gameConceptStatus(state) : null;
   const tiles = ASP.map(([id, label, icon]) => {
     const job = jobs['a:' + id] || jobs['i:' + id];
     let result;
     if (phase === 0) {
       const invested = state.inv?.[id] != null;
-      const concept = gameConceptStatus(state);
       const chosen = id === 'story' ? concept.theme || concept.legacy
         : id === 'gameplay' ? concept.mechanics || concept.legacy : true;
       const requiresConcept = id === 'story' || id === 'gameplay';
@@ -152,4 +152,50 @@ function readinessSnapshot(state) {
   return { tiles, ready, required: required.length, percent,
     pendingCount: tiles.reduce((sum, tile) => sum + tile.pending, 0), roster };
 }
-export { readinessSnapshot, fraction, activeStage };
+// The release planner uses the same underlying readiness data as older
+// launch dashboards, plus the engagement requirements of this release.
+function launchPlannerSnapshot(state) {
+  const phase = state.ph;
+  const attention = postProductionAttention(state);
+  const pending = pendingDesignTabs(state);
+  const summary = readinessSnapshot(state, pending, attention);
+  const events = (state.updates || []).filter(update => update.type === 'event' && update.launchEvent === true);
+  const finished = events.filter(update => update.done).length;
+  const eventPercent = events.length ? Math.floor(events.reduce((total, update) => {
+    const job = state.jobs?.['u:' + update.id];
+    return total + (update.done ? 100 : Math.min(99, fraction(job?.prog, job?.need)));
+  }, 0) / events.length) : 0;
+  const eventTile = {
+    id: 'events', label: 'Events', icon: '🎉',
+    required: phase === 2 && events.length > 0,
+    percent: phase === 2 ? (events.length && !attention.events ? 100 : 0) : eventPercent,
+    status: phase === 0 ? 'Unlocks in production' : !events.length ? 'Optional' :
+      phase === 2 && attention.events ? 'Dates required · ' + finished + '/' + events.length + ' developed' :
+        phase === 2 ? 'Dates confirmed · ' + finished + '/' + events.length + ' developed' :
+        finished + '/' + events.length + ' developed',
+    pending: pending.events || 0, alert: !!attention.events, warningMessage: attention.events
+  };
+  const marketing = marketingActivitiesStatus(state);
+  const campaignRequired = phase === 2;
+  const marketingTile = {
+    id: 'marketing', label: 'Marketing', icon: '📣', required: campaignRequired,
+    percent: campaignRequired ? (state.mk != null ? 100 : 0) :
+      marketing.active.length ? Math.floor(marketing.active.reduce((n, entry) => n + entry.progress, 0) / marketing.active.length) :
+        marketing.history.length ? 100 : 0,
+    status: campaignRequired ? (state.mk != null ? 'Launch campaign committed' : 'Choose launch campaign') :
+      marketing.active.length ? marketing.active.length + (marketing.active.length===1 ? ' active campaign' : ' active campaigns') :
+        marketing.history.length ? 'Campaigns completed' : 'Optional campaigns',
+    pending: 0, alert: campaignRequired && state.mk == null,
+    warningMessage: 'Launch campaign required'
+  };
+  const aspects = summary.tiles.filter(tile => ASP.some(([id]) => id === tile.id));
+  const tiles = [...aspects, ...['roster','economy'].map(id => summary.tiles.find(tile => tile.id === id)),
+    eventTile, ...summary.tiles.filter(tile => tile.id === 'qa'),
+    summary.tiles.find(tile => tile.id === 'banners'), marketingTile];
+  const required = tiles.filter(tile => tile.required);
+  return { ...summary, tiles, ready: required.filter(tile => tile.percent === 100).length,
+    required: required.length, percent: Math.round(required.reduce((n,tile) => n+tile.percent,0)/required.length),
+    pendingCount: tiles.reduce((n,tile) => n + (tile.pending || 0),0) };
+}
+
+export { readinessSnapshot, launchPlannerSnapshot, fraction, activeStage };

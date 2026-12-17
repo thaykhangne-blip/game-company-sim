@@ -65,7 +65,8 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
   const hasAlert = beforeLaunch ? devAlert : liveAlert || ceoAlert;
   const route = beforeLaunch ? "selectTab('dev')" : "selectTab('live')";
   const tooltip = beforeLaunch ? 'Launch-a-Game: ' + (devTitle || 'Original game project') :
-    'Update ' + version + (active ? ': ' + active.name : ' · Release history');
+    'Update ' + version + (active ? ': ' + active.name : ' · Release history') +
+    (liveTitle ? ' · ' + liveTitle : '');
   return '<button type="button" class="bt project-workspace-tab' +
     (selected ? ' on' : '') + '" data-project-tab="' +
     (beforeLaunch ? 'launch' : active ? 'update' : 'history') + '"' +

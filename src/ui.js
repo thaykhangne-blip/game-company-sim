@@ -1,5 +1,5 @@
 import { developmentCost, developmentYear } from './development-costs.js';
-import { developmentCommand } from './studio-command-ui.js';
+import { projectWorkspaceNav } from './project-workspace-nav.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
@@ -29,7 +29,7 @@ import { trainingScreen, researchScreen } from './training-ui.js';
 import { updatesScreen } from './updates-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { economyScreen } from './economy-ui.js';
-import { readinessSnapshot } from './readiness-dashboard.js';
+import { launchPlannerSnapshot } from './readiness-dashboard.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { advisorModalContext, advisorToolbar, inlineAdvisor } from './advisor-ui.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
@@ -157,7 +157,7 @@ function setup() {
     };
     initializeNewExecutivePlanning(runtime.S);
     runtime.tab = 'dev';
-    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'overview' };
+    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'brief' };
     news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
       gameName + '. Choose a theme and RPG mechanics before production.');
     R(); hud();
@@ -188,29 +188,28 @@ function hint(){
     else if(!(concept.mechanics||concept.legacy))text='Choose gameplay mechanics in '+prefix+'Gameplay.';
     else if(needStaff.length)text='Recruit '+needStaff.map(role=>ROLE[role]).join(', ')+
       ' in Departments → Human Resources → Recruitment.';
-    else if(!invSet())text='Review the launch budget in '+prefix+'CEO Brief.';
-    else if(state.cash<planCost())text='Your current plan exceeds available funds. Review the budget in '+prefix+'CEO Brief.';
+    else if(!invSet())text='Set each production budget in '+prefix+'Features.';
+    else if(state.cash<planCost())text='Over budget. Reduce spending in '+prefix+'Features.';
     else if(needsExecutiveApproval(state))text='Review and approve the launch proposal in '+prefix+'CEO Brief.';
-    else text='Pre-production is ready. Start production from '+prefix+'Overview.';
+    else text='Start production in '+prefix+'Release Planner.';
   }else if(next){
     const [area,count]=next;
-    text='Review '+count+' pending '+label(area)+' decision'+(count===1?'':'s')+
+    text='Review '+count+' decision'+(count===1?'':'s')+
       ' in '+prefix+label(area)+'.';
   }else if(state.ph===1){
     if(!state.items.length)text='Build the launch roster in '+prefix+'Roster.';
     else if(prodDone()&&!launchRosterReady())
       text='Complete the required launch characters in '+prefix+'Roster.';
-    else if(prodDone())text='Production complete. Continue to post-production from '+prefix+'Overview.';
-    else text=runtime.speed===0?'Production is paused. Resume time when ready.':'';
+    else if(prodDone())text='Production complete. Continue to post-production from '+prefix+'Release Planner.';
   }else if(state.ph===2){
     const attention=postProductionAttention(state);
     if(!state.qa)text=state.jobs?.qa ? 'Final launch QA is running.' :
       'Complete launch testing in '+prefix+'QA & Polish.';
     else if(attention.roster)text=attention.roster+'. Review '+prefix+'Roster.';
-    else if(attention.banners)text='Complete the standard launch banner in '+prefix+'Banners.';
-    else if(attention.events)text='Schedule commissioned launch events in '+prefix+'Events.';
     else if(state.mk==null)text='Choose the launch campaign in '+prefix+'Marketing.';
-    else if(!state.lw)text='Set the launch date in '+prefix+'Overview.';
+    else if(!state.lw)text='Set the launch date in '+prefix+'Release Planner.';
+    else if(attention.banners)text='Set the standard banner in '+prefix+'Banners.';
+    else if(attention.events)text='Schedule launch events in '+prefix+'Events.';
   }
   return text?'💡 '+text:'';
 }
@@ -225,7 +224,7 @@ function pauseActionNotice() {
   const target=isLaunch && decision.kind!=='sales-report' ?
     ({
       'brief':["selectDevelopmentTab('brief')",'Open CEO Brief'],
-      'overview':["selectDevelopmentTab('overview')",'Open Launch Overview'],
+      'overview':["selectDevelopmentTab('overview')",'Open Release Planner'],
       'story':["selectDevelopmentTab('story')",'Open Story'],
       'gameplay':["selectDevelopmentTab('gameplay')",'Open Gameplay'],
       'art':["selectDevelopmentTab('art')",'Open Art'],
@@ -371,7 +370,7 @@ function invCard(aspectKey) {
       INV.map((level, index) => '<button class="bt ' + (runtime.S.inv[key] === index ? 'on' : '') + '" aria-pressed="' + (runtime.S.inv[key] === index) +
         '" onclick="runtime.S.inv[\'' + key + '\']=' + index + ';R();hud()" ' + (runtime.S.ph ? 'disabled' : '') + '>' + level[0] +
         '<span>' + (level[1] ? $f(developmentCost(runtime.S, level[1])) : 'No investment') + ' · ' + level[2] + ' work points</span></button>').join('') + '</div></div>').join('') +
-    '<p class="mu">Total budget: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Overview.') + '</p></div>';
+    '<p class="mu">Total budget: <b>' + $f(planCost()) + '</b>. ' + (runtime.S.ph ? 'Investment is locked after production starts.' : 'Charged when you begin production from Release Planner.') + '</p></div>';
 }
 function autoCommissionRoster(request = 'auto') {
   const result = autoCommissionRosterModel(runtime.S, request);
@@ -459,7 +458,7 @@ function aspectContent(aspect) {
           ' work points' + (quote.workMultiplier < 1 ? ' · research reduces the original ' + quote.baseNeed + ' points by 5%' : '') +
           '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (runtime.S.cash < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
           '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Completed stages are locked. Improvements unlock after launch.') + '</p>');
-  } else body = '<p class="mu">Choose an investment level above. The pipeline starts when you begin production from Overview.</p><div class="pipeline-preview">' + ASPECT_STAGES[key].map(([label], index) => '<div><span class="stage-number">' + (index + 1) + '</span><span>' + label + '</span></div>').join('') + '</div>';
+  } else body = '<p class="mu">Choose a budget. Start production in Release Planner.</p><div class="pipeline-preview">' + ASPECT_STAGES[key].map(([label], index) => '<div><span class="stage-number">' + (index + 1) + '</span><span>' + label + '</span></div>').join('') + '</div>';
   return '<div class="c"><h3>' + icon + ' ' + name + '</h3><p class="mu">Investment: ' + (runtime.S.inv[key] != null ? INV[runtime.S.inv[key]][0] : 'Not selected') + '</p>' + body + '</div>';
 }
 function aspects(aspectKey) {
@@ -506,7 +505,7 @@ function overviewTasks({ embedded = false } = {}) {
       const selected = state.inv[key], chosen = selected != null;
       rows.push(overviewTask('Plan ' + label,
         chosen ? INV[selected][0] + ' investment · ' + $f(developmentCost(state, INV[selected][1])) + ' · ' + INV[selected][2] + ' work points' :
-          'Select the aspect investment before beginning production.', chosen, key));
+          'Choose a budget.', chosen, key));
     }
     rows.push(overviewTask('Fund the approved plan', 'Budget ' + $f(planCost()) +
       ' · Available ' + $f(state.cash), state.cash >= planCost(), 'overview'));
@@ -516,7 +515,7 @@ function overviewTasks({ embedded = false } = {}) {
       if (job) rows.push(overviewPipeline(state.jobs['a:' + key] ? 'a:' + key : 'i:' + key, job,
         (state.jobs['i:' + key] ? 'Aspect improvement: ' + label : label + ' development'), key));
       else if (phase === 1 || phase === 2) rows.push(overviewTask(label + ' production',
-        state.inv[key] === 0 ? 'No investment selected · not required.' :
+        state.inv[key] === 0 ? 'No budget allocated.' :
           'Base development stages complete. Finished stages cannot be changed.', true, key));
     }
     if (phase === 1) {
@@ -580,81 +579,59 @@ function overviewTasks({ embedded = false } = {}) {
     '' +
     '</div><span class="research-status">' + rows.length + ' tasks</span></div>' + taskRows + '</section>';
 }
-// Shared grouping language across the two lifecycle workspaces.
-// Each group contains only its own pre-launch destinations.
-const DEVELOPMENT_NAV_GROUPS = [
-  ['Overview', ['overview']],
-  ['CEO Brief', ['brief']],
-  ['Production', ['gameplay', 'story', 'art', 'audio', 'tech', 'economy']],
-  ['Content', ['roster', 'events', 'banners']],
-  ['Engagement', ['comm', 'marketing']],
-  ['Release', ['qa', 'updates']]
-];
+// The shared renderer keeps launch and update groups, ordering and attention marks in sync.
+function approvalLabel(count) {
+  return count + (count === 1 ? ' design approval required' : ' design approvals required');
+}
+function launchNavigationAttention() {
+  const attention = postProductionAttention(runtime.S);
+  if(runtime.S.ph===1 && prodDone() && launchRosterReady())
+    attention.overview='Production complete. Start post-production.';
+  return attention;
+}
 function developmentNav() {
   const ui = normalizeNavigation(), pending = pendingDesignTabs(runtime.S);
   if (runtime.S.ph === 3) return '';
   const launchWarning = launchRosterNeedsAttention(runtime.S);
-  const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
-  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
-  const launchAttention = postProductionAttention(runtime.S);
+  const attention = launchNavigationAttention();
   const briefPending=runtime.S.ph===0 && !!runtime.S.executivePlanning?.launch &&
     !isExecutiveAuthorized(runtime.S);
-  const links = new Map(DEVELOPMENT_TABS.map(([key, label]) => {
-    const designCount = pending[key] || 0, rosterWarning = key === 'roster' && launchWarning;
+  const reasons = Object.fromEntries(DEVELOPMENT_TABS.map(([key]) => {
+    const designCount = pending[key] || 0;
+    const rosterWarning = key === 'roster' && launchWarning;
     const standardWarning = key === 'banners' && bannerWarning;
-    const launchReason = launchAttention[key] || '';
-    const briefReason=key==='brief' && briefPending ? 'CEO approval required before launch production' : '';
-    const reason = [
-      briefReason,
-      designCount ? designCount + ' design approval(s) required' : '',
-      rosterWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-      standardWarning ? 'Standard launch banner required: ' + bannerSummary : '',
-      launchReason && !(rosterWarning || standardWarning) ? launchReason : ''
-    ].filter(Boolean).join(' · ');
-    const button = '<button type="button" class="bt subnav-button ' + (ui.devTab === key ? 'on' : '') +
-      '" ' + (ui.devTab === key ? 'aria-current="page" ' : '') +
-      (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-      'onclick="selectDevelopmentTab(' + String.fromCharCode(39) + key + String.fromCharCode(39) + ')">' + esc(label) +
-      pendingMark(designCount || rosterWarning || standardWarning || !!launchReason || !!briefReason) + '</button>';
-    return [key, { button, label, reason }];
+    return [key, [
+      key === 'brief' && briefPending ? 'CEO approval required before launch production' : '',
+      designCount ? approvalLabel(designCount) : '',
+      rosterWarning ? 'Launch roster incomplete: ' + launchRosterSummary(launchRosterStatus(runtime.S)) : '',
+      standardWarning ? 'Standard launch banner required: ' + launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '',
+      !rosterWarning && !standardWarning ? attention[key] : ''
+    ].filter(Boolean).join(' · ')];
   }));
-  return '<nav class="subnav grouped-subnav development-subnav" aria-label="Launch-a-Game areas">' +
-    DEVELOPMENT_NAV_GROUPS.map(([name, ids]) => {
-      if (ids.length === 1) return links.get(ids[0]).button;
-      const active = ids.includes(ui.devTab);
-      const warnings = ids.filter(id => links.get(id)?.reason);
-      const current = active ? links.get(ui.devTab)?.label : '';
-      return '<details class="subnav-dropdown" name="workspace-nav-menu">' +
-        '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
-        'aria-label="' + esc(name + (current ? ', ' + current : '') +
-          (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
-        esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
-        (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
-        '<svg class="subnav-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
-        'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
-        'aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>' +
-        '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
-        ids.map(id => links.get(id).button).join('') + '</div></details>';
-    }).join('') + '</nav>';
+  return projectWorkspaceNav('launch', ui.devTab, reasons);
 }
 function developmentSummary() {
-  return '<section class="c"><h3>Aspect summary</h3><div class="aspect-summary-grid">' + ASP.map(([key, name, icon]) => {
-    const job = runtime.S.jobs['a:' + key] || runtime.S.jobs['i:' + key];
-    const quality = runtime.S.q[key], investment = runtime.S.inv[key];
-    const status = job ? Math.floor(job.need ? 100 * job.prog / job.need : 0) + '% developed' : quality != null ? 'Quality ' + quality.toFixed(1) + '/5' : investment != null ? INV[investment][0] + ' · ' + $f(developmentCost(runtime.S, INV[investment][1])) : 'Choose investment';
-    return '<button class="aspect-summary-card" onclick="selectDevelopmentTab(\'' + key + '\')"><span>' + icon + ' ' + name + '</span><small>' + status + '</small></button>';
-  }).join('') + '</div></section>';
+  const { tiles } = launchPlannerSnapshot(runtime.S);
+  return '<section class="c"><div class="workspace-header"><h3>Feature catalog</h3></div>' +
+    '<div class="aspect-summary-grid">' + ASP.map(([key, name, icon]) => {
+      const tile = tiles.find(item => item.id === key);
+      return '<button class="aspect-summary-card" onclick="selectDevelopmentTab(\'' + key + '\')">' +
+        '<span>' + icon + ' ' + esc(name) + pendingMark(tile.pending) + '</span><small>' +
+        esc(tile.status) + ' · ' + tile.percent + '%</small></button>';
+    }).join('') + '</div></section>';
 }
 function readinessBoard() {
-  const summary = readinessSnapshot(runtime.S);
-  return '<section class="c readiness-dashboard" data-overview-section="production-readiness">' +
+  const summary = launchPlannerSnapshot(runtime.S);
+  return '<section class="c readiness-dashboard launch-release-readiness" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Production readiness</h3>' +
     '</div>' +
     '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
-    '<small>' + summary.ready + ' / ' + summary.required + ' required ready</small></div></div>' +
-    '<div class="readiness-circle-grid">' + summary.tiles.map(tile => {
+    '<small>' + summary.ready + ' / ' + summary.required + ' ready' +
+    (summary.pendingCount ? ' · ' + approvalLabel(summary.pendingCount) : '') + '</small></div></div>' +
+    '<div class="readiness-circle-scroll" tabindex="0" role="region" aria-label="Production readiness categories; scroll horizontally to view all">' +
+    '<div class="readiness-circle-grid" style="--launch-ring-count:' + summary.tiles.length + '">' + summary.tiles.map(tile => {
       const status = tile.pending ? 'Design approval needed · ' + tile.status :
         tile.alert ? (tile.warningMessage || 'Launch character requirement incomplete') + ' · ' + tile.status : tile.status;
       const classes = 'readiness-circle-tile' + (tile.percent === 100 ? ' is-complete' : '') +
@@ -672,7 +649,7 @@ function readinessBoard() {
         (tile.pending || tile.alert ?
           '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
         '</button>';
-    }).join('') + '</div>' +
+    }).join('') + '</div></div>' +
     '</section>';
 }
 function openReadinessQA() {
@@ -731,7 +708,7 @@ function readinessPreproduction() {
     readinessCheck('Core team', haveStaff, haveStaff ? 'Required specialists hired' :
       'Hire ' + missing().map(role => ROLE[role]).join(', ') + ' in HR → Recruitment') +
     readinessCheck('Investment plan', planned, planned ?
-      'All six aspect budgets selected' : 'Select a budget in each aspect circle') +
+      'All six aspect budgets selected' : 'Choose a budget for each area', 'features') +
     readinessCheck('Production funds', affordable, 'Planned budget ' + $f(planCost()) +
       ' · available ' + $f(runtime.S.cash)) + '</div>' +
     '<div class="workspace-actions"><button class="bt on" onclick="openLaunchExecutiveReview()" ' +
@@ -745,14 +722,14 @@ function readinessProduction() {
   const aspectReady = !Object.keys(state.jobs).some(key => key.startsWith('a:'));
   return '<section class="c dashboard-compact" data-overview-section="production-controls">' +
     '<div class="workspace-header"><div><h3>Production handoff</h3>' +
-    '<p class="mu">' + (ready ? 'Production is ready. Entering post-production locks new content commissions.' :
-      'Finish game aspects, Gacha and the required 3 five-star and 5 four-star characters before post-production.') +
+    '<p class="mu">' + (ready ? 'Starting post-production locks new content.' :
+      'Finish development, Gacha, 3 five-star characters and 5 four-star characters.') +
     '</p></div><span class="research-status">' + (ready ? 'Ready to advance' : 'Production in progress') +
     '</span></div><div class="readiness-check-grid">' +
     readinessCheck('Game aspects', aspectReady,
-      aspectReady ? 'All aspect production delivered' : 'Open a circle to finish the active stage') +
+      aspectReady ? 'All areas complete' : 'Review unfinished work in Features') +
     readinessCheck('Gacha system', !!state.gacha && !state.jobs.gacha,
-      state.gacha ? (state.jobs.gacha ? 'Gacha production is still active' : 'Gacha production delivered') :
+      state.gacha ? (state.jobs.gacha ? 'In production' : 'Complete') :
         'Configure pull cost and rarity rates', 'economy') +
     readinessCheck('Roster', rosterFinished && launch.ready,
       launchRosterSummary(launch) + ' · ' + countReady + '/' + state.items.length +
@@ -772,33 +749,34 @@ function readinessQA() {
       '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="qa:launch">' +
       '<summary><b>Configure or review the QA stage</b><span class="mu">Stage details</span></summary>' +
       stageView(qaJob, 'qa') + '</details>' :
-      '<p class="mu">' + (state.qa ? 'QA has passed. The finished stage is locked.' :
+      '<p class="mu">' + (state.qa ? 'QA has passed.' :
         'QA starts when the game enters post-production.') + '</p>') + '</section>';
 }
 function readinessLaunch() {
   const state = runtime.S;
   const roster = launchRosterStatus(state), rosterOk = roster.ready, marketingOk = state.mk != null, weekOk = !!state.lw;
   const standard = launchStandardBannerStatus(state);
+  const hasEvents = state.updates?.some(update => update.type === 'event' && update.launchEvent === true);
+  const eventWarning = hasEvents && postProductionAttention(state).events;
+  const checks = [!!state.qa, rosterOk, marketingOk, weekOk, standard.ready];
+  if(hasEvents)checks.push(!eventWarning);
   return '<section class="c dashboard-compact" data-overview-section="launch-planning">' +
     '<div class="workspace-header"><h3>Launch preparation</h3><span class="research-status">' +
-    [!!state.qa, rosterOk, marketingOk, weekOk, standard.ready].filter(Boolean).length +
-    ' / 5 required checks</span></div>' +
-    (!state.qa ? '<p class="mu" role="status">Complete QA &amp; Polish before your game can launch. Open QA &amp; Polish to finish the required check.</p>' : '') +
+    checks.filter(Boolean).length + ' / ' + checks.length + ' required checks</span></div>' +
     '<div class="readiness-check-grid">' +
     readinessCheck('QA & Polish', !!state.qa, state.qa ?
-      'Final QA passed · launch quality approved' : 'Final QA must pass before launch', 'qa') +
+      'Passed' : 'Final QA must pass before launch', 'qa') +
     readinessCheck('Launch-ready roster', rosterOk, rosterOk ?
       launchRosterSummary(roster) + ' · ready to launch' :
-      launchRosterSummary(roster) + ' · finish missing characters (weapons excluded)', 'roster') +
+      launchRosterSummary(roster) + ' · characters only', 'roster') +
     readinessCheck('Marketing campaign', marketingOk, marketingOk ?
-      'Campaign approved · locked' : 'Choose a campaign for your audience', 'marketing') +
+      'Confirmed' : 'Choose a launch campaign', 'marketing') +
     readinessCheck('Launch date', weekOk,
       weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
     readinessCheck('Standard launch banner', standard.ready,
       launchStandardBannerSummary(standard) + ' · At least one Standard banner required', 'banners') +
-    ((state.updates || []).some(update => update.type === 'event' && update.launchEvent === true) ?
-      readinessCheck('Launch event schedule', !postProductionAttention(state).events,
-        postProductionAttention(state).events || 'All commissioned launch events have calendar dates', 'events') : '') + '</div>' +
+    (hasEvents ? readinessCheck('Launch event schedule', !eventWarning,
+      eventWarning || 'All launch events scheduled', 'events') : '') + '</div>' +
     '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
     '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
     (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
@@ -830,7 +808,18 @@ function developmentQA() {
 }
 function developmentOverview() {
   const phase = runtime.S.ph;
-  return developmentCommand(runtime.S) + readinessBoard() +
+  const state = runtime.S;
+  const needsApproval = phase === 0 && !isExecutiveAuthorized(state);
+  return readinessBoard() +
+    '<section class="c release-plan-card" data-launch-release-planner="true">' +
+    '<div class="workspace-header"><div><h3>Release Planner · v1.0.0</h3>' +
+    '<p class="mu">' + esc(state.g?.n || 'Original game') +
+    (state.lw ? ' · Launch week ' + state.lw + ' · Automatic' : '') +
+    '</p></div><span class="release-plan-status">' + esc(PHASES[phase]) + '</span></div>' +
+    (phase === 0 ? '<div class="workspace-actions"><button type="button" class="bt' +
+      (needsApproval ? ' on' : '') + '" onclick="selectDevelopmentTab(\'brief\')">' +
+      (needsApproval ? 'Review CEO Brief' : 'Edit planning parameters') + '</button></div>' : '') +
+    '</section>' +
     (phase === 0 ? readinessPreproduction() : phase === 1 ? readinessProduction() :
       phase === 2 ? readinessLaunch() : readinessLive()) +
     readinessPeople();
@@ -902,20 +891,24 @@ function developmentScreen() {
   const { devTab } = normalizeNavigation();
   let content;
   if (devTab === 'overview') content = developmentOverview();
+  else if (devTab === 'features') content = developmentSummary();
   else if (devTab === 'brief') content = executiveWorkspace(runtime.S);
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'events') content = runtime.S.ph === 0 ?
     '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
     '<p>Begin game production to commission and schedule launch events.</p>' +
-    '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Overview</button></section>' :
+    '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Release Planner</button></section>' :
     eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'marketing') content = marketingScreen();
   else if (devTab === 'qa') content = developmentQA();
-  else if (devTab === 'updates') content = liveWorkspace();
   else content = (runtime.S.ph === 0 ? invCard(devTab) : '') + aspects(devTab);
-  return '<header class="workspace-header"><div><h2>Launch-a-Game</h2></div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' + developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
+  const studio=runtime.S.studio?.name;
+  return '<header class="workspace-header"><div><h2>Launch-a-Game</h2>' +
+    (studio ? '<small class="mu">' + esc(studio) + '</small>' : '') +
+    '</div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' +
+    developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
 ceo:ceoOfficeScreen,
@@ -926,7 +919,7 @@ research:researchScreen,
   ros() {
     if (runtime.S.ph < 1) return frameworkCard() +
       '<section class="c"><h3>🔒 Roster is locked</h3>' +
-      '<p>Begin production to create characters and weapons. Finish your team and investment plan first.</p></section>';
+      '<p>Characters and weapons unlock in production.</p></section>';
     const state = runtime.S, items = state.items || [];
     const ready = items.filter(item => item.done).length;
     const planned = items.length - ready;
@@ -956,8 +949,7 @@ const TABS={rnd:'🧪 R&D Lab',finance:'💵 Finance',market:'🌐 Market',socia
 function splash(){
   return '<div id="splash" class="studio-onboarding">'+
     '<span class="studio-onboarding-kicker">STUDIO SETUP</span>'+
-    '<h1>Gacha Tycoon</h1><p>Every great game starts with a studio.</p>'+
-    '<p>Choose your identity, build your team, and shape your first release.</p>'+
+    '<h1>Gacha Tycoon</h1>'+
     '<p>Starting capital <b>'+$f(C.cash)+'</b></p>'+
     '<button class="big" onclick="setup()">CREATE YOUR STUDIO</button>'+
     '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
@@ -1128,7 +1120,11 @@ function R() {
     [element.dataset.progress, element.querySelector('i')?.getBoundingClientRect().width / (element.getBoundingClientRect().width || 1) * 100]));
   const reducedMotion = !!runtime.S.settings?.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.documentElement.setAttribute?.('data-reduced-motion', String(reducedMotion));
-  const appearance=runtime.S.settings?.appearance==='light'?'light':'dark';
+  const appearance=runtime.entryPending ? document.documentElement.dataset?.appearance || 'dark' :
+    runtime.S.settings?.appearance==='light'?'light':'dark';
+  if(!runtime.entryPending && appearance!==document.documentElement.dataset?.appearance) {
+    try { sessionStorage.setItem('gcs-appearance',appearance); } catch {}
+  }
   document.documentElement.setAttribute?.('data-appearance',appearance);
   document.querySelector?.('meta[name="theme-color"]')?.setAttribute?.('content',
     appearance==='light'?'#f5f5f7':'#0b0b0d');
@@ -1166,7 +1162,7 @@ function R() {
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
   const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
-  const launchAttention = postProductionAttention(runtime.S);
+  const launchAttention = launchNavigationAttention();
   const liveAttention = liveAttentionTabs(runtime.S);
   const watchAttention = runtime.S.ph===3 && (runtime.S.releasePlans||[]).some(plan=>
     plan.livestream===true && ['draft','qa','ready'].includes(plan.status) &&
@@ -1181,12 +1177,12 @@ function R() {
   const liveAlert = livePending || !!liveActionSummary;
   const devTitle = [
     launchBriefPending ? 'CEO approval required before launch production' : '',
-    devPending ? devPending + ' design approval(s) required' : '',
+    devPending ? approvalLabel(devPending) : '',
     launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
     bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
-    launchAttention.overview, launchAttention.qa, launchAttention.events
+    launchAttention.overview, launchAttention.qa, launchAttention.events, launchAttention.marketing
   ].filter(Boolean).join(' · ');
-  const liveTitle = liveActionSummary || (livePending ? livePending + ' design approval(s) required' : '');
+  const liveTitle = liveActionSummary || (livePending ? approvalLabel(livePending) : '');
   navigation.innerHTML = departmentNavigationBar(runtime.S, {
     devAlert, liveAlert, watchAttention, devTitle, liveTitle,
     ceoAlert: !!needsExecutiveApproval(runtime.S)

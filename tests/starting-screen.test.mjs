@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime, init } from '../src/state.js';
 import { C } from '../src/config.js';
+import { selectDevelopmentTab } from '../src/navigation.js';
 import { R, setup, mc } from '../src/ui.js';
 import { confirmResetGame } from '../src/settings.js';
 
@@ -51,13 +52,13 @@ test('fresh starting screen contains only the splash, no workspace buttons', t =
   assert.match(elements.get('#main').innerHTML, /\$2\.50M/);
   assert.equal(elements.get('#nav').hidden, true);
   assert.equal(elements.get('#nav').innerHTML, '');
-  assert.match(elements.get('#main').innerHTML, /MAKE A GAME/);
+  assert.match(elements.get('#main').innerHTML, /CREATE YOUR STUDIO/);
   assert.doesNotMatch(elements.get('#main').innerHTML, /Development|Live Operations|Finance|Market|Social/);
   runtime.tab = 'finance';
   runtime.S.ui.tab = 'finance';
   R();
   assert.equal(elements.get('#nav').hidden, true, 'a stale tab destination never exposes workspace controls');
-  assert.match(elements.get('#main').innerHTML, /MAKE A GAME/);
+  assert.match(elements.get('#main').innerHTML, /CREATE YOUR STUDIO/);
   assert.doesNotMatch(elements.get('#main').innerHTML, /finance-screen/);
 });
 
@@ -77,8 +78,11 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   assert.match(elements.get('#nav').innerHTML, /Live Operations/);
   assert.doesNotMatch(elements.get('#nav').innerHTML, /🏠 Home|selectTab\('home'\)/,
     'Home no longer appears when entering a new studio');
+  assert.equal(runtime.S.ui.devTab,'brief');
+  assert.match(elements.get('#main').innerHTML, /CEO Brief/);
+  selectDevelopmentTab('releases');
   assert.match(elements.get('#main').innerHTML, /Production readiness/);
-  assert.doesNotMatch(elements.get('#main').innerHTML, /MAKE A GAME/);
+  assert.doesNotMatch(elements.get('#main').innerHTML, /CREATE YOUR STUDIO/);
 });
 
 test('resetting a game returns to splash and hides every workspace tab', t => {
@@ -90,5 +94,5 @@ test('resetting a game returns to splash and hides every workspace tab', t => {
   assert.equal(runtime.S.g, null);
   assert.equal(elements.get('#nav').hidden, true);
   assert.equal(elements.get('#nav').innerHTML, '');
-  assert.match(elements.get('#main').innerHTML, /MAKE A GAME/);
+  assert.match(elements.get('#main').innerHTML, /CREATE YOUR STUDIO/);
 });

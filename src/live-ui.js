@@ -30,18 +30,7 @@ import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 
-const LIVE_TABS = [['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
-  ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
-  ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']];
-
-// Match Development's group labels and order while keeping Live-specific tabs.
-const LIVE_NAV_GROUPS = [
-  ['CEO Brief', ['brief']],
-  ['Release Planner', ['releases']],
-  ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
-  ['Content', ['roster', 'cosmetics']],
-  ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
-];
+import { LIVE_TABS, projectWorkspaceNav } from './project-workspace-nav.js';
 
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : 0;
 const metric = (label, value, help = '') => '<div class="live-metric"><span>' + esc(label) +
@@ -380,20 +369,15 @@ function eventWorkspace(state) {
 }
 function liveContentWorkspace(state, category) {
   if (category === 'events') return eventWorkspace(state);
-  const isEvent = category === 'events', isCosmetic = category === 'cosmetics';
+  const isCosmetic = category === 'cosmetics';
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
-  const title = isEvent ? 'Events' : isCosmetic ? 'Cosmetics' : 'New Features';
-  const action = isEvent ? 'event' : isCosmetic ? 'cosmetic' : 'feature';
+  const title = isCosmetic ? 'Cosmetics' : 'New Features';
+  const action = isCosmetic ? 'cosmetic' : 'feature';
   const canCommission = canCommissionForRelease(state,action);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
-    '<div class="workspace-header"><div><h3>' + title + '</h3><p class="mu">' +
-    (isEvent ? 'Choose a ready-made event format. No stage configuration required.' :
-      isCosmetic ? 'Create outfits, weapon skins and profile designs.' :
-      'Create fixes, story chapters and new game features.') +
-    '</p></div>' + (isCosmetic ?
+    '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
-    (isEvent ? eventCalendarScreen(state) : '') +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
     (!isCosmetic ? featureCards() : '') +
@@ -512,37 +496,7 @@ function liveScreen() {
     state.ui.liveTab : 'brief';
   const attention = liveAttentionTabs(state);
   const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
-  const links = new Map(LIVE_TABS.map(([id, name]) => {
-    const reasons = attention[id] || [], reason = reasons.join(' · ');
-    return [id, { name, reasons,
-      button: '<button type="button" class="bt subnav-button ' +
-        (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
-        (reason ? 'aria-label="' + esc(name + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-        'onclick="selectLiveTab(' + String.fromCharCode(39) + id + String.fromCharCode(39) + ')">' + esc(name) +
-        (reasons.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
-        (id === 'banners' && rerunRequests ?
-          '<span class="banner-demand-nav" title="Players are asking for reruns" aria-label="Rerun requests">💬</span>' : '') +
-        '</button>' }];
-  }));
-  const nav = '<nav class="subnav grouped-subnav" aria-label="Live operations sections">' +
-    LIVE_NAV_GROUPS.map(([name, ids]) => {
-      // Single-destination sections are direct tabs, never dropdowns.
-      if (ids.length === 1) return links.get(ids[0]).button;
-      const active = ids.includes(selected);
-      const warnings = ids.filter(id => links.get(id)?.reasons.length);
-      const current = active ? links.get(selected)?.name : '';
-      return '<details class="subnav-dropdown" name="workspace-nav-menu">' +
-        '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
-        'aria-label="' + esc(name + (current ? ', ' + current : '') +
-          (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
-        esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
-        (warnings.length ? '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
-        '<svg class="subnav-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
-        'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
-        'aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>' +
-        '<div class="subnav-dropdown-menu" role="group" aria-label="' + esc(name) + ' sections">' +
-        ids.map(id => links.get(id).button).join('') + '</div></details>';
-    }).join('') + '</nav>';
+  const nav = projectWorkspaceNav('live', selected, attention, { rerunRequests });
   const active = pendingReleasePlan(state);
   const version = active ? previewReleaseVersion(state,active.contentKeys || [],
     active.updateKind,active.versionBump) : currentGameVersion(state);
@@ -550,9 +504,8 @@ function liveScreen() {
     '</div>' +
     '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
-    '<section class="c empty-state"><h3>Live operations begins after launch</h3>' +
-    '<p>Launch your game to unlock Live Operations.</p>' +
-    '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Go to launch readiness</button></section>';
+    '<section class="c empty-state"><h3>Live Operations opens at launch</h3>' +
+    '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
   const body = selected === 'brief' ? executiveWorkspace(state) :
     selected === 'releases' ? liveProjectDashboard(state) + releasePlannerScreen() :
     selected === 'bugfix' ? bugFixingScreen(state) :

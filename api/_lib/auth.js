@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as rawScrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { ApiError } from './http.js';
+import { accountSave } from './account-save.js';
 import { database } from './db.js';
 const scrypt = promisify(rawScrypt);
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
@@ -32,7 +33,7 @@ export async function passwordMatches(password,stored) {
     return timingSafeEqual(key,actual);
   } catch { return false; }
 }
-const publicUser=user=>({id:String(user._id),email:user.email,name:user.name});
+export const publicUser=user=>({id:String(user._id),email:user.email,name:user.name});
 async function rateLimit(request,kind,identity,max,windowSeconds) {
   const db=await database();
   // Vercel supplies the forwarding IP. Hash it rather than storing raw IP addresses.
@@ -67,7 +68,9 @@ export async function register(request,input) {
     if (error.code===11000) throw new ApiError(409,'That email is already registered.');
     throw error;
   }
-  return issueSession(user);
+  const result=await issueSession(user);
+  if(input.includeSave===true) result.save={revision:0,snapshot:null};
+  return result;
 }
 export async function login(request,input) {
   const email=emailAddress(input.email);
@@ -81,7 +84,9 @@ export async function login(request,input) {
   const dummy='scrypt-15-8-3:AAAAAAAAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   const valid=await passwordMatches(input.password,user?.passwordHash||dummy);
   if (!valid || !user) throw new ApiError(401,'Invalid email or password.');
-  return issueSession(user);
+  if(input.includeSave!==true)return issueSession(user);
+  const [result,save]=await Promise.all([issueSession(user),accountSave(user._id,true)]);
+  return {...result,save};
 }
 export async function authenticate(request) {
   const auth=request.headers.get('authorization') || '';
@@ -92,7 +97,8 @@ export async function authenticate(request) {
     tokenHash:sha256(token),expiresAt:{$gt:new Date()}
   });
   if(!session)throw new ApiError(401,'Your session has expired. Sign in again.');
-  const user=await db.collection('users').findOne({_id:session.userId});
+  const user=await db.collection('users').findOne({_id:session.userId},
+    {projection:{_id:1,name:1,email:1}});
   if(!user) throw new ApiError(401,'Account no longer available.');
   return {user,session,tokenHash:sha256(token)};
 }

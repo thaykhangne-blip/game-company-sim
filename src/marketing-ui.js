@@ -24,7 +24,7 @@ function launchMarketingScreen() {
       '</div></section>';
   }
   if (state.ph !== 2) return '<section class="c"><h3>Launch marketing</h3><p class="mu">Choose your launch campaign after production.</p></section>';
-  return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3><p class="mu">Choose a campaign to attract players at launch.</p></div></div>' +
+  return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3></div></div>' +
     inlineAdvisor('marketing') +
     (state.ui?.marketingError ? '<p class="bad" role="alert">' + esc(state.ui.marketingError) + '</p>' : '') +
     '<div class="workspace-grid">' +
@@ -53,8 +53,8 @@ function selectMarketingCampaign(id) {
 }
 
 function marketingScreen() {
-  // Campaign activities are available throughout development; the optional
-  // one-time launch campaign stays in Post-production to preserve old saves.
-  return marketingActivityScreen() + (runtime.S?.ph === 2 ? launchMarketingScreen() : '');
+  // Campaign activities are available throughout development; the required
+  // one-time launch campaign stays in Post-production and is shown first.
+  return (runtime.S?.ph === 2 ? launchMarketingScreen() : '') + marketingActivityScreen();
 }
 export { marketingScreen, launchMarketingScreen, selectMarketingCampaign };

@@ -123,11 +123,11 @@ try {
   const entry=await evaluate('({options:[...document.querySelectorAll("#account-root .account-entry-actions button")].map(b=>b.textContent.trim()),' +
     'topHidden:getComputedStyle(document.querySelector("#top")).display===' + "'none'" + ',' +
     'navHidden:getComputedStyle(document.querySelector("#nav")).display===' + "'none'" + ',' +
-    'backgroundVisible:!!document.querySelector("#splash .big")})');
+    'workspaceEmpty:!document.querySelector("#main").childElementCount})');
   assert.deepEqual(entry.options,['Create account','Log in','Play as guest']);
   assert.equal(entry.topHidden,true,'the entry screen has no empty header bar');
   assert.equal(entry.navHidden,true,'the game navigation is hidden before access is chosen');
-  assert.equal(entry.backgroundVisible,true,'studio creation stays behind the entry gate');
+  assert.equal(entry.workspaceEmpty,true,'studio creation is deferred until entry');
   // Verify the full entry layout never creates a page scrollbar, even on
   // shorter desktop and mobile viewports. Login forms can scroll internally
   // only when constrained by unusually small displays or browser zoom.
@@ -170,9 +170,32 @@ try {
   await evaluate('window.accountView("login")');
   assert.equal(await evaluate('!!document.querySelector("#account-root input[name=email]")'),true,
     'Log in opens the sign-in form');
+  // Hold a rejected sign-in open to verify the actual pressed control and
+  // retry behavior. No credentials or traffic leave the browser.
+  const loginFeedback=await evaluate(`(async()=>{
+    const original=window.fetch;
+    let finish,requests=0;
+    window.fetch=()=>{requests++;return new Promise(resolve=>{finish=resolve;});};
+    try {
+      const form=document.querySelector('.account-form');
+      const button=form.querySelector('[type=submit]');
+      form.elements.email.value='test@example.com';
+      form.elements.password.value='test-password';
+      button.click();button.click();
+      const spinning=!!button.querySelector('svg.account-button-sync-icon') &&
+        button.disabled && button.getAttribute('aria-busy')==='true';
+      finish(Response.json({error:'Sign-in failed.'},{status:401}));
+      await new Promise(resolve=>setTimeout(resolve,20));
+      return {requests,spinning,restored:button.isConnected && !button.disabled &&
+        !button.querySelector('svg') && !button.hasAttribute('aria-busy'),
+        email:form.elements.email.value,error:form.querySelector('[role=alert]').textContent};
+    } finally {window.fetch=original;}
+  })()`);
+  assert.deepEqual(loginFeedback,{requests:1,spinning:true,restored:true,
+    email:'test@example.com',error:'Sign-in failed.'});
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /progress is saved locally in this browser/i);
+    /Guest saves stay in this browser/i);
   const guestTransition=await evaluate(`(async()=>{
     const going=window.accountContinueGuest();
     const overlay=document.querySelector('#game-loading');

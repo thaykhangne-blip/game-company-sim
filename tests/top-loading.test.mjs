@@ -63,3 +63,15 @@ test('loading a rejected task clears the indicator, and navigation pulses',async
   await wait(560);
   assert.equal(bar.hidden,true);
 });
+
+test('startup immediately shows the shared bar during a delayed request',t=>{
+  const {bar,attributes}=mockBar(t);
+  const request=beginTopLoading({delay:1000});
+  assert.equal(bar.hidden,true);
+  const startup=beginTopLoading({delay:0});
+  assert.equal(bar.hidden,false);
+  startup();
+  assert.notEqual(attributes.get('--top-loading-progress'),'1');
+  request();
+  assert.equal(attributes.get('--top-loading-progress'),'1');
+});

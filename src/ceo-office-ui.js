@@ -25,7 +25,7 @@ function ceoOfficeScreen() {
   const projectTitle = live ? active?.name || 'No active update' : state.g?.n || 'Original game';
   const projectAction = live ?
     active ? "selectLiveTab('brief')" : 'openNewLiveUpdate()' :
-    "selectDevelopmentTab('overview')";
+    state.ph === 0 ? "selectDevelopmentTab('brief')" : "selectDevelopmentTab('releases')";
   const projectActionLabel = live ?
     active ? 'Open update workspace' : '+ Create new update' : 'Open Launch-a-Game';
   const status = !live ? ['Pre-production','Production','Post-production'][state.ph] || 'Preparing launch' :
@@ -68,8 +68,9 @@ function ceoOfficeScreen() {
     'onclick="' + projectAction + '">' + esc(projectActionLabel) + '</button>' +
     (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Release Planner</button>' : !live ?
-      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'brief\')">' +
-      'CEO Brief</button>' : '') + '</div></section>';
+      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'' +
+      (state.ph === 0 ? 'releases' : 'brief') + '\')">' +
+      (state.ph === 0 ? 'Release Planner' : 'CEO Brief') + '</button>' : '') + '</div></section>';
   const nav = '<nav class="subnav ceo-office-subnav" aria-label="CEO Office sections">' +
     tabs.map(([id,label]) => '<button type="button" class="bt subnav-button ' +
       (id===selected?'on':'') + '" onclick="selectCEOTab(\'' + id + '\')"' +

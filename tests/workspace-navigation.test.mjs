@@ -103,10 +103,10 @@ test('grouped Development and Live navigation menus are mutually exclusive', t =
   const liveMenus = view.main().match(/<details class="subnav-dropdown" name="workspace-nav-menu">/g) || [];
   assert.ok(liveMenus.length >= 2, 'Live Operations multi-item menus share the same exclusive group');
   const markup=view.main();
-  const overview=markup.indexOf('onclick="selectLiveTab(\'overview\')"');
+  const overview=markup.indexOf('onclick="selectLiveTab(\'brief\')"');
   const planner=markup.indexOf('onclick="selectLiveTab(\'releases\')"');
   const production=markup.indexOf('Production</summary>');
-  assert.ok(overview >= 0 && planner > overview,'Release Planner follows Overview directly');
+  assert.ok(overview >= 0 && planner > overview,'Release Planner follows CEO Brief directly');
   assert.ok(production < 0 || planner < production,'Release Planner precedes grouped Production tabs');
   assert.doesNotMatch(markup, /aria-label="Release sections"/,
     'a single Release Planner destination must not render as a dropdown');

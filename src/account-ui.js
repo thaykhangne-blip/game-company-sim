@@ -7,16 +7,15 @@ import { R, hud } from './ui.js';
 import { normalizeNavigation } from './navigation.js';
 import { setSpeed, presentPendingSalesReports } from './simulation.js';
 import { showLoadingScreen, finishLoadingScreen, failLoadingScreen } from './loading-screen.js';
-import { apiRequest, remoteSessionFor, remoteSaveFor, cloudSessionToken,
+import { apiRequest, remoteSaveFor, cloudSessionToken,
   clearRememberedSession, activateCloudSession, clearCloudSession, cloudIdentity,
   isCloudActive, cloudSyncState, flushCloudSave } from './cloud-save.js';
 
+import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest } from './cloud-transport.js';
+import { prepareCloudSnapshot } from './cloud-save-payload.js';
+import { accountSyncIcon, buttonActivity } from './request-feedback.js';
+
 let paneOpen=false, view='welcome', busy=false, message='', choice=null, warning='';
-const GUEST_SESSION_KEY = 'gcs-guest-entry-v1';
-function guestRemembered() {
-  try { return sessionStorage.getItem(GUEST_SESSION_KEY)==='yes'; }
-  catch { return false; }
-}
 // A returning account resumes immediately; new visitors see the account
 // choice first, with no loading bar obscuring it.
 export function hasStoredAccountChoice() {
@@ -25,12 +24,6 @@ export function hasStoredAccountChoice() {
 async function allowLoadingPaint() {
   if(typeof requestAnimationFrame==='function')
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-}
-function rememberGuest(enabled) {
-  try {
-    if(enabled) sessionStorage.setItem(GUEST_SESSION_KEY,'yes');
-    else sessionStorage.removeItem(GUEST_SESSION_KEY);
-  } catch {}
 }
 function entryGate(open) {
   runtime.entryPending=!!open;
@@ -58,8 +51,8 @@ export async function bootAccountMode() {
   const token=cloudSessionToken();
   if(token) {
     try {
-      const session=await remoteSessionFor(token);
-      const remote=await remoteSaveFor(token);
+      const session=await resumeAccount(token);
+      const {remote}=session;
       init();
       if(remote.snapshot && !load(remote.snapshot))
         throw new Error('Your account progress could not be opened. Your saved data was not changed.');
@@ -78,13 +71,13 @@ export async function bootAccountMode() {
       }
     }
   }
-  await useGuestSave();
   if (guestRemembered()) {
+    await useGuestSave();
     entryGate(false);
     return 'guest';
   }
-  // Lock the pending guest snapshot read-only until the player chooses a
-  // storage mode. Existing IndexedDB companies stay available for import.
+  // Opening the gateway needs no guest database access or save migration.
+  init();
   runtime.accountMode='entry';
   runtime.storageMode='account-choice';
   paneOpen=true;view='welcome';message='';
@@ -100,11 +93,6 @@ export function accountDisplayName() {
 const accountCloudIcon='<svg class="account-button-icon" viewBox="0 0 24 24" fill="none" '+
   'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
   '<path d="M20 16.6A4.6 4.6 0 0 0 18 7.9 6.6 6.6 0 0 0 5.4 10a4.2 4.2 0 0 0 1 8.2H18a4.6 4.6 0 0 0 2-1.6Z"/></svg>';
-const accountSyncIcon='<svg class="account-button-icon account-button-sync-icon" viewBox="0 0 24 24" '+
-  'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" '+
-  'aria-hidden="true">'+
-  '<path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/>'+
-  '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/></svg>';
 export function updateAccountIndicator() {
   if(typeof document==='undefined')return;
   const button=document.getElementById?.('account-indicator');
@@ -141,6 +129,7 @@ export function openAccountPanel() {
 }
 export function closeAccountPanel() {
   if(busy || runtime.entryPending || runtime.accountMode==='blocked')return false;
+  if(choice)return accountCancelLogin();
   paneOpen=false;choice=null;message='';
   renderAccountPanel();return true;
 }
@@ -161,8 +150,8 @@ function form(action,submitLabel,isRegister) {
       (isRegister?'new-password':'current-password')+'" required'+(isRegister?' minlength="8"':'')+' maxlength="128"></label>'+
     '<input type="hidden" name="action" value="'+action+'">' +
     (isRegister?'<p class="mu account-password-hint">Use at least 8 characters.</p>':'')+
-    '<button class="bt on account-primary" type="submit"'+(busy?' disabled':'')+'>'+
-      escape(busy?'Connecting…':submitLabel)+'</button></form>';
+    '<p class="account-error" role="alert" hidden></p>'+
+    '<button class="bt on account-primary" type="submit">'+escape(submitLabel)+'</button></form>';
 }
 export function renderAccountPanel() {
   const el=root();
@@ -175,34 +164,34 @@ export function renderAccountPanel() {
   if(!visible){el.innerHTML='';updateAccountIndicator();return;}
   let body='';
   if(view==='blocked') {
-    body='<p class="account-kicker">ACCOUNT</p><h2>Could not open your account</h2>'+
-      '<p>Your saved progress has not been changed.</p>'+
+    body='<h2 class="account-kicker">Couldn’t connect</h2>'+
+      '<p>Your save is unchanged.</p>'+
       '<p class="account-error" role="alert">'+escape(warning)+'</p>'+
-      '<div class="account-buttons">'+cardButton('Try again','accountRetryStartup()',true)+
+      '<div class="account-buttons">'+cardButton('Try again','accountRetryStartup(this)',true)+
       cardButton('Play as guest','accountContinueGuest()')+'</div>';
   } else if(view==='login'||view==='register') {
-    body='<p class="account-kicker">ACCOUNT</p><h2>'+(view==='register'?'Create your account':'Welcome back')+'</h2>'+
+    body='<h2 class="account-kicker">'+(view==='register'?'Create account':'Welcome back')+'</h2>'+
       '<p class="mu">'+(view==='register'
         ?'Save your progress across devices.'
-        :'Log in to access your progress across devices.')+'</p>'+
+        :'Log in to continue your game.')+'</p>'+
       form(view,view==='register'?'Create account':'Log in',view==='register')+
-      cardButton('Back to options','accountView(\'welcome\')');
+      cardButton('Back','accountView(\'welcome\')');
   } else if(view==='guest-warning') {
-    body='<p class="account-kicker">GUEST ACCESS</p><h2>Play as guest</h2>'+
-      '<div class="account-local-notice" role="alert"><strong>Your progress is saved locally in this browser.</strong></div>'+
+    body='<h2 class="account-kicker">Play as guest</h2>'+
+      '<div class="account-local-notice" role="alert"><strong>Guest saves stay in this browser.</strong></div>'+
       '<div class="account-buttons">'+
       cardButton('Continue as guest','accountContinueGuest()',true)+
-      cardButton('Back to options','accountView(\'welcome\')')+'</div>';
+      cardButton('Back','accountView(\'welcome\')')+'</div>';
   } else if(view==='choose-save' && choice) {
     const hasCloud=!!choice.remote.snapshot,hasGuest=!!choice.guestSnapshot;
-    body='<h2>Choose your progress</h2><p class="mu">Signed in as '+escape(choice.user.name)+'.</p>'+
+    body='<h2>Choose a save</h2><p class="mu">Signed in as '+escape(choice.user.name)+'.</p>'+
       '<div class="account-buttons">'+
-      cardButton(hasCloud?'Continue with account progress':'Start a new company','accountOpenCloud()',true)+
-      (hasGuest ? cardButton(hasCloud?'Use browser progress instead':'Use progress from this browser','accountUploadGuest()'):'')+
-      cardButton('Cancel','accountCancelLogin()')+'</div>';
+      cardButton(hasCloud?'Load cloud save':'Start a new company','accountOpenCloud(this)',true)+
+      (hasGuest ? cardButton(hasCloud?'Replace with guest save':'Import guest save','accountUploadGuest(false,this)'):'')+
+      cardButton('Cancel','accountCancelLogin(this)')+'</div>';
   } else if(view==='confirm-overwrite') {
     body='<h2>Replace account progress?</h2><p>Your progress from this browser will replace your account\'s saved progress. The previous version will remain available for recovery.</p>'+
-      '<div class="account-buttons">'+cardButton('Confirm replacement','accountUploadGuest(true)',true)+
+      '<div class="account-buttons">'+cardButton('Confirm replacement','accountUploadGuest(true,this)',true)+
       cardButton('Back','accountView(\'choose-save\')')+'</div>';
   } else if(isCloudActive()) {
     const sync=cloudSyncState();
@@ -213,33 +202,24 @@ export function renderAccountPanel() {
         sync.status==='conflict'?'⚠ Newer progress found on another device':
         '⚠ Could not save progress')+'</p>'+
       '<div class="account-buttons">'+
-      (sync.status==='error'?cardButton('Retry saving','accountRetrySync()',true):'')+
-      (sync.status==='conflict'?cardButton('Reload account progress','accountReloadCloud()',true):'')+
-      cardButton('Log out','accountLogOut()')+
+      (sync.status==='error'?cardButton('Retry saving','accountRetrySync(this)',true):'')+
+      (sync.status==='conflict'?cardButton('Reload account progress','accountReloadCloud(this)',true):'')+
+      cardButton('Log out','accountLogOut(this)')+
       cardButton('Close','closeAccountPanel()')+'</div>';
   } else {
-    body='<p class="account-kicker">YOUR STUDIO STARTS HERE</p>'+
-      '<h2>'+ (gateway?'Play your way':'Account access') +'</h2>'+
-      '<p class="mu">Create an account to save progress across devices, or play privately on this device.</p>'+
+    body='<h2 class="account-kicker">'+(gateway?'Welcome':'Account')+'</h2>'+
+      '<p class="mu">An account lets you play across devices.</p>'+
       '<div class="account-buttons account-entry-actions">'+
       cardButton('Create account','accountView(\'register\')',true)+
       cardButton('Log in','accountView(\'login\')')+
       cardButton('Play as guest','accountView(\'guest-warning\')')+'</div>';
   }
   if(gateway) {
-    const hero='<div class="account-hero" aria-hidden="true">'+
-      '<div class="account-brand"><span class="account-brand-symbol">✦</span>'+
-      '<span>GACHA <b>TYCOON</b></span></div>'+
-      '<div class="account-hero-main"><span class="account-hero-kicker">GAME COMPANY SIMULATOR</span>'+
-      '<h2>Build a studio.<br>Make your mark.</h2>'+
-      '<p>Make the calls that turn a great idea into the next big release.</p></div>'+
-      '<div class="account-hero-preview"><div class="account-preview-title"><span class="account-preview-dot"></span> STUDIO OVERVIEW</div>'+
-      '<div class="account-preview-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'+
-      '<div class="account-preview-stats"><span>CREATIVE VISION</span><span>LIVE OPERATIONS</span></div></div>'+
-      '<p class="account-hero-footer">PLAN · LAUNCH · LEAD</p></div>';
+    const hero='<div class="account-hero">'+
+      '<div class="account-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#studio-star"/></svg>'+
+      '<h1>Gacha <b>Tycoon</b></h1></div></div>';
     el.innerHTML='<main class="account-gateway-screen"><div class="account-gateway-layout">'+hero+
       '<section class="account-entry-panel" aria-label="Account access">'+
-      '<div class="account-entry-brand"><span class="account-brand-symbol">✦</span> Gacha Tycoon</div>'+
       '<div class="account-entry-content">'+body+
       (message?'<p class="account-error" role="alert">'+escape(message)+'</p>':'')+
       '</div>'+
@@ -256,6 +236,32 @@ export function renderAccountPanel() {
   }
   updateAccountIndicator();
 }
+// Lock only for the duration of the operation, including retries and errors.
+async function accountTask(button,operation) {
+  if(busy)return false;
+  busy=true;message='';
+  const release=buttonActivity(button,button && root()?.contains?.(button)?root():null);
+  try { return await operation(); }
+  catch(error) {
+    message=error.message || 'Could not connect. Try again.';
+    const alert=root()?.querySelector?.('.account-form [role=alert]');
+    if(alert){alert.textContent=message;alert.hidden=false;}
+    else {
+      if(view==='blocked'){warning=message;message='';}
+      paneOpen=true;
+      renderAccountPanel();
+    }
+    return false;
+  } finally {release();busy=false;}
+}
+async function guestForImport() {
+  if(runtime.accountMode==='entry'){
+    try {await useGuestSave();}
+    finally {runtime.storageMode='account-choice';runtime.accountMode='entry';}
+  }
+  return ['guest','entry'].includes(runtime.accountMode) && runtime.S?.g ?
+    JSON.stringify(runtime.S) : null;
+}
 export async function accountSubmit(event) {
   event?.preventDefault?.();
   if(busy || !['login','register'].includes(view))return false;
@@ -266,26 +272,30 @@ export async function accountSubmit(event) {
   const password=data.namedItem('password')?.value||'';
   const name=data.namedItem('name')?.value||'';
   const action=view;
-  busy=true;message='';renderAccountPanel();
-  try {
+  const alert=form.querySelector?.('[role=alert]');
+  if(alert)alert.hidden=true;
+  return accountTask(event.submitter || form.querySelector?.('[type=submit]'),async()=>{
     const response=await apiRequest('/api/'+action,'POST',{
-      email,password,...(action==='register'?{name}:{})
+      email,password,includeSave:true,...(action==='register'?{name}:{})
     },null);
-    const remote=await remoteSaveFor(response.token);
-    choice={user:response.user,token:response.token,remote,
-      guestSnapshot:['guest','entry'].includes(runtime.accountMode) && runtime.S?.g ?
-        JSON.stringify(runtime.S) : null};
+    if(!response.token || !response.user?.id)throw Error('Please log in again.');
+    const remote=await (response.save===undefined ?
+      remoteSaveFor(response.token) : decodeAccountSave(response.save));
+    const guestSnapshot=await guestForImport();
+    choice={user:response.user,token:response.token,remote,guestSnapshot};
     view='choose-save';
-  } catch(error) {message=error.message||'Could not sign in.';}
-  busy=false;renderAccountPanel();
-  return false;
+    renderAccountPanel();
+    return false;
+  });
 }
-export function accountCancelLogin() {
-  const token=choice?.token;
-  choice=null;view='welcome';message='';
-  paneOpen=!!runtime.entryPending;
-  if(token)void apiRequest('/api/logout','POST',{},token).catch(()=>{});
-  renderAccountPanel();return true;
+export function accountCancelLogin(button) {
+  return accountTask(button,async()=>{
+    const token=choice?.token;
+    if(token)await apiRequest('/api/logout','POST',{},token).catch(()=>{});
+    choice=null;view='welcome';message='';
+    paneOpen=!!runtime.entryPending;
+    renderAccountPanel();return true;
+  });
 }
 async function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
   showLoadingScreen('Opening your saved company…');
@@ -312,27 +322,24 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
     return true;
   } finally { finishLoadingScreen(); }
 }
-export function accountOpenCloud() {
+export function accountOpenCloud(button) {
   if(!choice || busy)return false;
   pauseForAccount();
-  return enterCloudSession(choice,choice.remote.snapshot);
+  return accountTask(button,()=>enterCloudSession(choice,choice.remote.snapshot));
 }
-export async function accountUploadGuest(confirmed=false) {
+export async function accountUploadGuest(confirmed=false,button) {
   if(!choice?.guestSnapshot || busy)return false;
   if(choice.remote.snapshot && !confirmed) {
     view='confirm-overwrite';renderAccountPanel();return false;
   }
-  busy=true;message='';renderAccountPanel();
-  try {
+  return accountTask(button,async()=>{
+    const payload=await prepareCloudSnapshot(choice.guestSnapshot);
     const result=await apiRequest('/api/save','PUT',{
-      revision:choice.remote.revision,snapshot:choice.guestSnapshot
+      revision:choice.remote.revision,...payload
     },choice.token);
-    const session=choice;
-    const snapshot=choice.guestSnapshot;
-    busy=false;
-    return enterCloudSession(session,snapshot,result.revision);
-  } catch(error) {message=error.message||'Could not upload guest save.';}
-  busy=false;renderAccountPanel();return false;
+    if(result.revision!==choice.remote.revision+1)throw Error('Could not confirm your upload.');
+    return enterCloudSession(choice,choice.guestSnapshot,result.revision);
+  });
 }
 export async function accountContinueGuest() {
   if(busy || isCloudActive())return false;
@@ -358,67 +365,60 @@ export async function accountContinueGuest() {
     if(!busy && !runtime.entryPending)finishLoadingScreen();
   }
 }
-export async function accountRetryStartup() {
+export async function accountRetryStartup(button) {
   if(busy)return false;
   const token=cloudSessionToken();
   if(!token){view='welcome';runtime.accountMode='entry';paneOpen=true;
     entryGate(true);renderAccountPanel();return false;}
-  busy=true;renderAccountPanel();
-  try {
-    const session=await remoteSessionFor(token);
-    const remote=await remoteSaveFor(token);
-    busy=false;
-    const pendingSession={token,user:session.user,remote};
-    return enterCloudSession(pendingSession,remote.snapshot);
-  } catch(error){warning=error.message;busy=false;renderAccountPanel();return false;}
+  return accountTask(button,async()=>{
+    try {
+      const session=await resumeAccount(token);
+      return await enterCloudSession(session,session.remote.snapshot);
+    } catch(error) {
+      if(error.status===401){
+        clearRememberedSession();
+        runtime.accountMode='entry';view='login';
+      }
+      throw error;
+    }
+  });
 }
-export async function accountRetrySync() {
-  if(busy || !isCloudActive())return false;
-  busy=true;renderAccountPanel();
-  // Retry through the *validated* persistence path. Sending raw JSON directly
-  // here could upload a broken game after an autosave validation warning.
-  const ok=await savePersisted({force:true});
-  busy=false;
-  if(!ok)message='Could not save progress. Retry or export a backup before closing this tab.';
-  renderAccountPanel();return !!ok;
+export async function accountRetrySync(button) {
+  if(!isCloudActive())return false;
+  return accountTask(button,async()=>{
+    if(!await savePersisted({force:true}))throw Error('Save failed. Retry or export a backup before closing this tab.');
+    renderAccountPanel();return true;
+  });
 }
-export async function accountReloadCloud() {
+export async function accountReloadCloud(button) {
   if(!isCloudActive()||busy)return false;
   if(typeof window!=='undefined' && !window.confirm(
     'Discard unsaved changes on this device and load your account progress?'))return false;
-  busy=true;renderAccountPanel();
-  try {
+  return accountTask(button,async()=>{
     const token=cloudSessionToken();
     const remote=await remoteSaveFor(token);
-    const session={token,user:cloudIdentity(),remote};
-    busy=false;
-    if(!remote.snapshot)throw Error('No saved account progress was found.');
-    return enterCloudSession(session,remote.snapshot);
-  } catch(error) {busy=false;message=error.message;renderAccountPanel();return false;}
+    if(!remote.snapshot)throw Error('No cloud save found.');
+    return enterCloudSession({token,user:cloudIdentity(),remote},remote.snapshot);
+  });
 }
-export async function accountLogOut() {
+export async function accountLogOut(button) {
   if(busy||!isCloudActive())return false;
-  paneOpen=true;view='welcome';message='';
-  busy=true;renderAccountPanel();
-  // The user may have changed options while paused. Save those changes
-  // before revoking the session; never switch to guest with unsynced data.
-  const saved=await savePersisted({force:true});
-  const synced=saved && await flushCloudSave();
-  if(!synced || cloudSyncState().status!=='saved'){
-    busy=false;message='Your latest progress has not been saved to your account. Retry or export a backup before logging out.';
-    renderAccountPanel();return false;
-  }
-  try {await apiRequest('/api/logout','POST',{},cloudSessionToken());}
-  catch(error) {busy=false;message=error.message;renderAccountPanel();return false;}
-  clearCloudSession();
-  rememberGuest(false);
-  // Restore a guest snapshot for later use but keep it read-only until
-  // "Play as guest" is explicitly confirmed. No cloud progress leaks locally.
-  init();
-  await useGuestSave();
-  runtime.storageMode='account-choice';runtime.accountMode='entry';
-  entryGate(true);
-  busy=false;paneOpen=true;view='welcome';message='';choice=null;
-  R();hud();renderAccountPanel();
-  return true;
+  pauseForAccount();
+  return accountTask(button,async()=>{
+    // Never revoke a session with unsynced changes.
+    const saved=await savePersisted({force:true});
+    const synced=saved && await flushCloudSave();
+    if(!synced || cloudSyncState().status!=='saved')
+      throw Error('Save failed. Retry or export a backup before logging out.');
+    await apiRequest('/api/logout','POST',{},cloudSessionToken());
+    clearCloudSession();
+    rememberGuest(false);
+    init();
+    runtime.mem=null;runtime.saveProtection=null;
+    runtime.storageMode='account-choice';runtime.accountMode='entry';
+    entryGate(true);
+    paneOpen=true;view='welcome';message='';choice=null;
+    R();hud();renderAccountPanel();
+    return true;
+  });
 }

@@ -249,7 +249,7 @@ test('post-production QA and launch setup ! marks clear individually as checks a
     stages: [{ name: 'Final QA', role:'eng', need:30, approved:true }] };
   state.ui.devTab = 'overview';
   R();
-  assert.match(developmentNav(), /Overview<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
+  assert.match(developmentNav(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
   assert.match(developmentNav(), /QA &amp; Polish<span class="pending-design-mark"/);
   assert.equal(find(readinessSnapshot(state), 'qa').alert, true);
   assert.match(developmentScreen(), /Marketing campaign<span class="pending-design-mark"/);
@@ -260,7 +260,7 @@ test('post-production QA and launch setup ! marks clear individually as checks a
   state.qa = 1;
   R();
   assert.equal(find(readinessSnapshot(state), 'qa').alert, false);
-  assert.doesNotMatch(developmentNav(), /Overview<span class="pending-design-mark"/);
+  assert.doesNotMatch(developmentNav(), /Release Planner<span class="pending-design-mark"/);
   assert.doesNotMatch(developmentNav(), /QA &amp; Polish<span class="pending-design-mark"/);
   const html = developmentScreen();
   assert.doesNotMatch(html, /Marketing campaign<span class="pending-design-mark"/);
