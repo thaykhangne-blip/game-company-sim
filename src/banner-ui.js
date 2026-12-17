@@ -189,10 +189,10 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
     ' · ' + view.current.length + ' in the schedule</small></div>' +
     '<div class="banner-timeline-actions">' +
     '<button type="button" class="bt" onclick="moveBannerCalendar(-1)"' +
-    (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">' + uiIcon('left') + 'Earlier</button>' +
-    (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">' + firstLabel + '</button>' : '') +
+    (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous week">' + uiIcon('left') + 'Previous week</button>' +
+    (!view.isInitial ? '<button type="button" class="bt" onclick="resetBannerCalendar()">' + firstLabel + '</button>' : '') +
     '<button type="button" class="bt" onclick="moveBannerCalendar(1)"' +
-    (view.hasNext || drafts.length && view.endWeek < Math.max(view.currentWeek, scheduling.minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later' + uiIcon('right') + '</button>' +
+    (view.hasNext ? '' : ' disabled') + ' aria-label="Next week">Next week' + uiIcon('right') + '</button>' +
     (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
       '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
       view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
@@ -234,9 +234,8 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
 function moveBannerCalendar(direction) {
   if (direction !== -1 && direction !== 1) return false;
   const state = runtime.S, view = bannerTimelineView(state);
-  if (direction === -1 && !view.hasPrevious || direction === 1 && !view.hasNext &&
-      !(bannerDrafts(state).length && view.endWeek < Math.max(view.currentWeek, bannerPlanningStatus(state).minWeek || 0) + 52)) return false;
-  view.page.week = Math.max(view.firstWeek, view.startWeek + direction * TIMELINE_WEEKS);
+  if (direction === -1 && !view.hasPrevious || direction === 1 && !view.hasNext) return false;
+  view.page.week = view.startWeek + direction;
   const target = document.querySelector?.('#banner-timeline-view');
   if (target) target.innerHTML = bannerCalendarGrid(state);
   else R();
@@ -245,7 +244,7 @@ function moveBannerCalendar(direction) {
 
 function resetBannerCalendar() {
   const state = runtime.S, view = bannerTimelineView(state);
-  if (!view.hasPrevious) return false;
+  if (view.isInitial) return false;
   view.page.week = null;
   const target = document.querySelector?.('#banner-timeline-view');
   if (target) target.innerHTML = bannerCalendarGrid(state);

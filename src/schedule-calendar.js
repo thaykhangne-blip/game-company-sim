@@ -20,6 +20,7 @@ export function scheduleWindow(now, plan, requestedWeek) {
   const target = plan?.targetWeek;
   const releaseWeek = Number.isSafeInteger(target) && target > 0 ? target : null;
   const firstWeek = releaseWeek ?? now;
-  const startWeek = Number.isSafeInteger(requestedWeek) ? Math.max(firstWeek, requestedWeek) : firstWeek;
-  return { releaseWeek, firstWeek, startWeek, hasPrevious: startWeek > firstWeek };
+  const startWeek = Number.isSafeInteger(requestedWeek) ? Math.max(1, requestedWeek) : firstWeek;
+  return { releaseWeek, firstWeek, startWeek, isInitial: startWeek === firstWeek,
+    hasPrevious: startWeek > 1 };
 }

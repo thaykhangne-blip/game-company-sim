@@ -196,7 +196,7 @@ function validateEventCalendarState(state) {
       (update.commissionPlanId == null || positive(update.commissionPlanId)))) &&
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }
-export { CALENDAR_WEEKS, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
+export { CALENDAR_WEEKS, MAX_SCHEDULE_AHEAD, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
   assignedFlagships, releaseEventScheduleStatus, eventSchedule, eventSchedulingPermission, setEventWeek, clearEventWeek,
   validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
   activeLiveEvents, eventAcquisitionBonus, validateEventCalendarState };

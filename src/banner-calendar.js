@@ -49,12 +49,6 @@ function bannerTimeline(state, requestedWeek, scope = 'all', plan = bannerCalend
   current.sort((a, b) => a.banner.s - b.banner.s || a.banner.id - b.banner.id);
   history.sort((a, b) => (b.banner.s + (b.banner.w || 0)) - (a.banner.s + (a.banner.w || 0)) ||
     b.banner.id - a.banner.id);
-  let lastRelevantWeek = endWeek;
-  for (const { banner, kind } of current) {
-    const persistent = BANNER_TYPES.some(type => type.id === kind && type.persistent);
-    const last = persistent ? banner.s : banner.s + banner.w - 1;
-    if (Number.isFinite(last)) lastRelevantWeek = Math.max(lastRelevantWeek, last);
-  }
   const rows = BANNER_TYPES.flatMap(type => {
     const entries = current.filter(item => item.kind === type.id).flatMap(item => {
       const { banner } = item;
@@ -83,9 +77,10 @@ function bannerTimeline(state, requestedWeek, scope = 'all', plan = bannerCalend
   });
   const nextScheduledWeek = current.filter(item => item.banner.s > endWeek)
     .reduce((minimum, item) => Math.min(minimum, item.banner.s), Infinity);
+  const navigationHorizon = Math.max(now, plan?.targetWeek || 0) + 52;
   return {
     currentWeek: now, ...range, endWeek, rows, current, history, unavailable,
-    hasNext: lastRelevantWeek > endWeek,
+    hasNext: endWeek < navigationHorizon,
     nextScheduledWeek: Number.isFinite(nextScheduledWeek) ? nextScheduledWeek : null,
     weekNumbers: Array.from({ length: TIMELINE_WEEKS }, (_, index) => startWeek + index)
   };
