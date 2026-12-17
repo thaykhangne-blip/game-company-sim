@@ -386,7 +386,7 @@ export async function accountRetryStartup(button) {
 export async function accountRetrySync(button) {
   if(!isCloudActive())return false;
   return accountTask(button,async()=>{
-    if(!await savePersisted({force:true}))throw Error('Save failed. Retry or export a backup before closing this tab.');
+    if(!await savePersisted({force:true}))throw Error('Save failed. Retry or use Save now to download a copy before closing this tab.');
     renderAccountPanel();return true;
   });
 }
@@ -409,7 +409,7 @@ export async function accountLogOut(button) {
     const saved=await savePersisted({force:true});
     const synced=saved && await flushCloudSave();
     if(!synced || cloudSyncState().status!=='saved')
-      throw Error('Save failed. Retry or export a backup before logging out.');
+      throw Error('Save failed. Retry or use Save now to download a copy before logging out.');
     await apiRequest('/api/logout','POST',{},cloudSessionToken());
     clearCloudSession();
     rememberGuest(false);

@@ -230,33 +230,19 @@ test('Settings remains available before a game is created', t => {
   selectTab('settings');
   assert.match(view.main(), /Preferences/);
   assert.match(view.main(), /Save now/);
-  assert.match(view.main(), /Import backup/);
+  assert.match(view.main(), />Import<\/button>/);
   assert.doesNotMatch(view.main(), /MAKE A GAME/);
   assert.equal(runtime.S.ui.tab, 'settings');
 });
 
-test('refreshing a running game preserves backup editor focus and selection', t => {
+test('Settings keeps a .txt file picker and no inline backup editor across renders', t => {
   const view = workspace(t);
   selectTab('settings');
-  const oldEditor = { id: 'settings-save', selectionStart: 4, selectionEnd: 17,
-    selectionDirection: 'backward', scrollTop: 80, scrollLeft: 12 };
-  document.activeElement = oldEditor;
-  let restoredSelection;
-  const replacement = { id: 'settings-save', scrollTop: 0, scrollLeft: 0,
-    focus() { document.activeElement = this; },
-    setSelectionRange(...range) { restoredSelection = range; }
-  };
-  const main = view.elements.get('#main');
-  let html = main.innerHTML;
-  Object.defineProperty(main, 'innerHTML', { configurable: true,
-    get: () => html,
-    set(value) { html = value; view.elements.set('#settings-save', replacement); }
-  });
-  R();
-  assert.equal(document.activeElement, replacement);
-  assert.deepEqual(restoredSelection, [4, 17, 'backward']);
-  assert.equal(replacement.scrollTop, 80);
-  assert.equal(replacement.scrollLeft, 12);
+  for(let i=0;i<2;i++) {
+    assert.match(view.main(),/type="file" accept="\.txt" hidden/);
+    assert.doesNotMatch(view.main(),/Backup text|Export backup|<textarea/i);
+    R();
+  }
 });
 
 test('Development and Social remember separate sub-tabs while moving between top tabs', t => {

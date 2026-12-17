@@ -1,7 +1,9 @@
 import { runtime, init } from './state.js';
 import { cloudIdentity, cloudSyncState } from './cloud-save.js';
 import { $, esc } from './utils.js';
-import { savePersisted, saveResetGame, load, loadSavedBackup, hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
+import { savePersisted, saveResetGame, parseGameSave, loadSavedBackup, hasStoredSnapshot,
+  hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
+import { MAX_EXPANDED_BYTES } from './cloud-save-payload.js';
 import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
 import { buttonActivity } from './request-feedback.js';
@@ -11,7 +13,6 @@ const APPEARANCES = Object.freeze(['dark','light']);
 const DEFAULT_SETTINGS = Object.freeze({
   autoSave: true, pauseOnHidden: true, reducedMotion: false, appearance: 'dark'
 });
-let saveDraft = '';
 const settleSave = (result, finish) =>
   result && typeof result.then === 'function' ? result.then(finish) : finish(result);
 
@@ -23,10 +24,6 @@ function normalizeSettings(state) {
       (APPEARANCES.includes(source[key]) ? source[key] : fallback) :
       typeof source[key] === 'boolean' ? source[key] : fallback]));
   return state.settings;
-}
-
-function setSaveDraft(value) {
-  saveDraft = typeof value === 'string' ? value : '';
 }
 
 function settingsMessage(message, error = false) {
@@ -54,6 +51,9 @@ function settingsScreen() {
   ];
   const cloud=runtime.storageMode==='cloud';
   const account=cloudIdentity();
+  const previous=!cloud && hasStoredBackup();
+  const archived=!cloud && hasStoredSnapshot('unreadable');
+  const original=!cloud && recoveryStatus() && hasStoredSnapshot();
   return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
@@ -85,7 +85,7 @@ function settingsScreen() {
         runtime.saveValidationError.message||'The current game state did not pass validation.')+
       ' '+(cloud?'Your last saved account progress remains available.' :
         'Your previous browser save has not been changed.')+
-      ' Export a backup before reloading.</p>' : '') +
+      '</p>' : '') +
     (recoveryStatus() ? '<p class="bad" role="alert">' +
       (recoveryStatus() === 'backup' ? 'Recovered an earlier autosave. Confirm restoration to resume saving.' :
       recoveryStatus() === 'storage' ? 'Browser storage could not be read. Autosave paused. Allow site storage and reload.' :
@@ -103,24 +103,24 @@ function settingsScreen() {
         saveError.stack ? 'Stack trace:\n' + saveError.stack : ''
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
-    '<div class="settings-actions workspace-actions"><button class="bt on" onclick="manualSave(this)">Save now</button>' +
-    '<button class="bt" onclick="exportSave()">Export backup</button></div>' +
-    ((hasStoredBackup() || storedSaveText() != null || storedSaveText('unreadable') != null) ?
-      '<div class="settings-actions workspace-actions save-recovery-actions">' +
-      (storedSaveText() != null ? '<button class="bt" onclick="exportStoredSave()">Export original browser save</button>' : '') +
-      (hasStoredBackup() ? '<button class="bt" onclick="exportStoredSave(\'backup\')">Export previous autosave</button>' : '') +
-      (storedSaveText('unreadable') != null ?
-        '<button class="bt" onclick="exportStoredSave(\'unreadable\')">Export archived original</button>' : '') +
-      (hasStoredBackup() ? '<button class="bt" onclick="restoreStoredBackup()">Restore previous autosave</button>' : '') +
+    '<div class="settings-actions workspace-actions">'+
+    '<button type="button" class="bt on" onclick="manualSave(this)">Save now</button>'+
+    '<button type="button" class="bt" id="settings-import" onclick="this.nextElementSibling.click()">Import</button>'+
+    '<input type="file" accept=".txt" hidden aria-label="Import a save file" '+
+    'onchange="importSave(this.files[0]);this.value=\'\'"></div>'+
+    (previous || archived || original ?
+      '<details class="settings-recovery" data-detail-key="save-recovery"'+(recoveryStatus()?' open':'')+'>'+
+      '<summary>Recovery</summary><div class="settings-actions workspace-actions save-recovery-actions">' +
+      (original ? '<button class="bt" onclick="exportStoredSave()">Download original browser save</button>' : '') +
+      (previous ? '<button class="bt" onclick="exportStoredSave(\'backup\')">Download previous autosave</button>' : '') +
+      (archived ? '<button class="bt" onclick="exportStoredSave(\'unreadable\')">Download archived original</button>' : '') +
+      (previous ? '<button class="bt" onclick="restoreStoredBackup()">Restore previous autosave</button>' : '') +
       (recoveryStatus() === 'backup' ?
         '<button class="bt on" onclick="acceptRecoveredSave()">Use recovered progress</button>' : '') +
-      '</div><p class="mu">Keep a backup before restoring or resetting.</p>' : '') +
-    '<label for="settings-save">Backup text</label><textarea id="settings-save" rows="8" spellcheck="false" autocomplete="off" ' +
-    'placeholder="Paste your backup here." oninput="setSaveDraft(this.value)">' + esc(saveDraft) + '</textarea>' +
-    '<div class="settings-actions workspace-actions"><button class="bt" onclick="importSave()">Import backup</button></div>' +
+      '</div></details>' : '') +
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
-    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset removes game progress, but keeps preferences. Export a backup first.</p>' +
+    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Use Save now to download a copy first.</p>' +
     '<button class="bt" onclick="confirmResetGame()">Reset game…</button></section>';
 }
 
@@ -137,34 +137,32 @@ function copySaveDiagnostics() {
     'Phase: ' + (detail.phase ?? 'unknown'),
     detail.stack ? 'Stack trace:\n' + detail.stack : ''
   ].filter(Boolean).join('\n');
-  // Clipboard access may be blocked (insecure contexts, permissions). In that
-  // case select the diagnostic text for manual copying instead.
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).catch(() => {
-      const editor = $('#settings-save');
-      if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
-    });
-  } else {
-    const editor = $('#settings-save');
-    if (editor) { setSaveDraft(text); editor.value = text; editor.focus?.(); editor.select?.(); }
-  }
+  const selectDetails=()=>{
+    const details=$('.save-recovery-diagnostic-text');
+    if (!details || !document.createRange || !window.getSelection) return;
+    const range=document.createRange(), selection=window.getSelection();
+    range.selectNodeContents(details);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  };
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText)
+    navigator.clipboard.writeText(text).catch(selectDetails);
+  else selectDetails();
   return text;
 }
 function changeSetting(key, value) {
   if (!Object.hasOwn(DEFAULT_SETTINGS, key) ||
       (key === 'appearance' ? !APPEARANCES.includes(value) : typeof value !== 'boolean'))
     return false;
-  const field = $('#settings-save');
-  if (field) setSaveDraft(field.value);
   const settings = normalizeSettings(runtime.S);
   if (settings[key] === value) return true;
   settings[key] = value;
   // Apply and rerender immediately; persistence happens through the existing
   // validated save pipeline without pausing time or changing game state.
-  R(); hud();
+  R({persist:false}); hud();
   return settleSave(savePersisted({ force: true }), persisted => {
     settingsMessage(persisted ? 'Preferences saved.' :
-      'Preferences changed for this session. Export a backup to keep them.', !persisted);
+      'Preferences changed for this session. Use Save now to download a copy.', !persisted);
     return true;
   });
 }
@@ -200,63 +198,66 @@ function changeAppearance(mode) {
   return transition.updateCallbackDone.then(() => runtime.S.settings.appearance === mode);
 }
 
-function manualSave(button) {
-  if(button?.disabled)return false;
-  if(!button || runtime.storageMode!=='cloud')return persistManualSave();
-  const release=buttonActivity(button);
-  return Promise.resolve().then(persistManualSave).finally(release);
+function downloadSave(text, label='save') {
+  let url,link;
+  try {
+    const date=new Date().toISOString().slice(0,19).replace(/:/g,'-');
+    url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    link=document.createElement('a');
+    link.download='gacha-tycoon-'+label+'-'+date+'.txt';
+    link.href=url;
+    document.body.appendChild(link);
+    link.click();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    link?.remove();
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
 }
-function persistManualSave() {
+
+function manualSave(button) {
+  if(button?.disabled || importPending)return false;
+  // Retry transient write failures using the normal validation path. A
+  // blocked startup or damaged original must stay read-only.
+  if (recoveryStatus()==='storage' && runtime.mem && runtime.saveProtection.retryable)
+    runtime.saveProtection=null;
   if (recoveryStatus()) {
-    settingsMessage('Export the original save, then restore a previous autosave or import a backup.', true);
+    settingsMessage('Use Recovery to download the original save, or import a save file.',true);
     return false;
   }
-  return settleSave(savePersisted({ force: true }), persisted => {
-    settingsMessage(persisted ? (runtime.storageMode==='cloud' ?
-        'Progress saved across devices.' : 'Progress saved locally in this browser.') :
-      (runtime.storageMode==='cloud' ?
-        ('Could not save progress to your account. ' +
-          (runtime.saveValidationError?.message || cloudSyncState().error ||
-          'Check your connection and retry.')) :
-        'Browser storage is unavailable. Export a backup to keep your progress.'), !persisted);
+  const account=runtime.storageMode==='cloud', state=runtime.S;
+  const release=button && account ? buttonActivity(button) : null;
+  // Use the exact validated snapshot being saved. Start the download in the
+  // click handler, before waiting for IndexedDB or a cloud round trip.
+  let downloaded=false;
+  const options={force:true};
+  if(button)options.onSnapshot=text=>{downloaded=downloadSave(text);};
+  const pending=savePersisted(options);
+  return settleSave(pending,persisted=>{
+    release?.();
+    if(runtime.S!==state)return persisted;
+    const status=persisted ? (account ? 'Saved to your account.' : 'Saved in this browser.') :
+      runtime.saveValidationError ? 'This game could not be saved. Check the save details.' :
+      account ? 'Account save failed. '+(cloudSyncState().error || 'Check your connection and retry.') :
+      'Browser storage is unavailable.';
+    const download=!button ? '' : downloaded ? ' Download started.' :
+      runtime.saveValidationError ? '' : ' Could not download the .txt file. Check browser permissions.';
+    settingsMessage(status+download,!persisted || (!!button && !downloaded));
     return persisted;
   });
 }
 
-function exportSave() {
-  try {
-    setSaveDraft(JSON.stringify(runtime.S, null, 2));
-    const field = $('#settings-save');
-    if (field) {
-      field.value = saveDraft;
-      field.focus();
-      field.select();
-    }
-    settingsMessage('Backup ready. Copy the selected text and keep it somewhere safe.');
-    return saveDraft;
-  } catch {
-    settingsMessage('The game could not be exported. Your current progress has not been changed.', true);
-    return false;
-  }
-}
-
-
 function exportStoredSave(kind = 'current') {
-  const text = storedSaveText(kind);
-  if (!text) {
-    settingsMessage('No browser save data was found at this location. Check any earlier site address or exported backups.', true);
+  if(runtime.storageMode==='cloud')return false;
+  const text=storedSaveText(kind);
+  if(!text) {
+    settingsMessage('This browser save is unavailable.',true);
     return false;
   }
-  setSaveDraft(text);
-  const field = $('#settings-save');
-  if (field) {
-    field.value = text;
-    field.focus?.();
-    field.select?.();
-  }
-  const label = kind === 'backup' ? 'Previous autosave' :
-    kind === 'unreadable' ? 'Archived original' : 'Current browser save';
-  settingsMessage(label + ' selected. Copy the text somewhere safe before attempting recovery.');
+  const started=downloadSave(text,kind);
+  settingsMessage(started ? 'Recovery download started.' : 'Could not download the file. Check browser permissions.',!started);
   return text;
 }
 function acceptRecoveredSave() {
@@ -264,8 +265,8 @@ function acceptRecoveredSave() {
   setSpeed(0);
   return settleSave(savePersisted({ force: true, replace: true }), persisted => {
     settingsMessage(persisted ? 'Recovered game restored. Autosave is enabled again.' :
-      'Cannot safely archive the previous save in browser storage. Copy the original data before trying again.', !persisted);
-    R(); hud();
+      'Cannot safely archive the previous save in browser storage. Download the original before trying again.', !persisted);
+    R({persist:false}); hud();
     return persisted;
   });
 }
@@ -275,7 +276,7 @@ function restoreStoredBackup() {
     return false;
   }
   modal('Restore previous autosave?', '<p>This replaces the current game with a previously saved snapshot. If a game could not load, its original data will be archived first.</p>' +
-    '<p>Export the current browser data first if you might need it.</p>', [
+    '<p>Use Save now first to keep a copy of your current progress.</p>', [
     ['Cancel', () => {}],
     ['Restore autosave', () => {
       const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
@@ -291,12 +292,12 @@ function restoreStoredBackup() {
       return settleSave(savePersisted({ force: true, replace: true }), persisted => {
         if (!persisted) {
           restorePreviousSession(previous);
-          settingsMessage('Restore could not be written safely. Your previous game remains active, and the backup is unchanged. Export a copy and check browser storage.', true);
-          R(); hud();
+          settingsMessage('Restore could not be written safely. Your previous game remains active, and the backup is unchanged. Check browser storage.', true);
+          R({persist:false}); hud();
           return false;
         }
         settingsMessage('Previous autosave restored. Your game is paused.');
-        R(); hud();
+        R({persist:false}); hud();
         return true;
       });
     }]
@@ -313,40 +314,60 @@ function restorePreviousSession(previous) {
   runtime.mem = previous.mem || null;
 }
 
-function importSave() {
-  const field = $('#settings-save');
-  if (field) setSaveDraft(field.value);
-  if (!saveDraft.trim()) {
-    settingsMessage('Paste a save backup before importing.', true);
+let importPending=false;
+async function importSave(file) {
+  if(!file || importPending)return false;
+  if(!/\.txt$/i.test(file.name)) {
+    settingsMessage('Choose a .txt save file.',true);
     return false;
   }
-  const backupText = saveDraft;
-  if (runtime.storageMode === 'cloud') {
-    // Account imports replace the account's snapshot, never the guest save.
-    // Keep the decision explicit and retain the pasted backup if upload fails.
-    modal('Import backup into your account?',
-      '<p>This replaces the progress saved to your account with the backup you pasted. ' +
-      'Your guest progress in this browser will not be changed.</p>' +
-      '<p>The previous account save will be kept for recovery.</p>', [
-        ['Cancel', () => {}],
-        ['Import backup', () => performImportSave(backupText)]
-      ], 'config-dialog');
-    return true;
+  const state=runtime.S,mode=runtime.storageMode;
+  if(mode==='cloud' && file.size>MAX_EXPANDED_BYTES){
+    settingsMessage('Account saves can be up to 24 MB.',true);
+    return false;
   }
-  return performImportSave(backupText);
+  importPending=true;
+  try {
+    let text;
+    try { text=await file.text(); }
+    catch {
+      if(state===runtime.S)settingsMessage('This file could not be read. Try another save.',true);
+      return false;
+    }
+    if(state!==runtime.S || mode!==runtime.storageMode)return false;
+    let candidate;
+    try { candidate=parseGameSave(text); }
+    catch {
+      settingsMessage('This file is not a compatible game save. Your progress is unchanged.',true);
+      return false;
+    }
+    if(mode!=='cloud')return await performImportSave(candidate);
+    modal('Import save into your account?',
+      '<p>Replace your account progress with this save? Your guest game stays on this device.</p>'+
+      '<p>Your previous account save will be kept for recovery.</p>',[
+        ['Cancel',()=>{candidate=null;}],
+        ['Import',async ()=>{
+          if(!candidate || importPending || state!==runtime.S || mode!==runtime.storageMode)return false;
+          importPending=true;
+          const release=buttonActivity($('#settings-import'));
+          try { return await performImportSave(candidate); }
+          finally {candidate=null;importPending=false;release();}
+        }]
+      ],'config-dialog');
+    return true;
+  } finally { importPending=false; }
 }
-function performImportSave(backupText) {
+
+function performImportSave(candidate) {
   const accountImport = runtime.storageMode === 'cloud';
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
     validationError:runtime.saveValidationError, mem: runtime.mem };
-  if (!load(backupText)) {
-    settingsMessage('This is not a valid game save. Your game is unchanged.', true);
-    return false;
-  }
   setSpeed(0);
-  runtime.tab = 'settings';
-  runtime.S.ui ||= {};
-  runtime.S.ui.tab = 'settings';
+  runtime.S=candidate;
+  runtime.tab='settings';
+  candidate.ui.tab='settings';
+  delete candidate.ui.settingsMessage;
+  delete candidate.ui.settingsError;
   const pendingSave = savePersisted({ force: true, replace: true });
   return settleSave(accountImport ? trackTopLoading(pendingSave, { delay:0 }) : pendingSave, persisted => {
     if (!persisted) {
@@ -354,29 +375,22 @@ function performImportSave(backupText) {
         runtime.saveValidationError?.message ||
         'Check your connection and try again.') : null;
       restorePreviousSession(previous);
-      // Stay on the import screen with the original company restored, so the
-      // failed upload and preserved pasted backup are visible for retry.
-      runtime.tab = 'settings';
-      runtime.S.ui ||= {};
-      runtime.S.ui.tab = 'settings';
       settingsMessage(accountImport ?
-        'Could not import this backup to your account. ' + reason +
-        ' Your previous progress has not been replaced. Keep the backup and try again.' :
-        'Import failed: browser storage could not safely preserve the original. The previous game remains active; keep your backup text and check site storage.', true);
-      R(); hud();
+        'Could not import this save to your account. '+reason+' Your previous progress is unchanged.' :
+        'Import failed. Your previous game is still active. Check browser storage and try again.',true);
+      R({persist:false}); hud();
       return false;
     }
     settingsMessage(accountImport ?
-      'Backup imported to your account. The game is paused.' :
-      'Backup imported. The simulation is paused; choose a speed when you are ready.');
-    R(); hud();
+      'Save imported to your account. Game paused.' : 'Save imported. Game paused.');
+    R({persist:false}); hud();
     return true;
   });
 }
 
 function confirmResetGame() {
-  modal('Reset this game?', '<p>This permanently removes the game and all progress.</p>' +
-    '<p>Your preferences will be kept. This cannot be undone without an exported backup.</p>', [
+  modal('Reset this game?', '<p>This permanently removes your game, release history and progress.</p>' +
+    '<p>Your preferences will be kept. You’ll need a save file to restore your game.</p>', [
     ['Cancel', () => {}],
     ['Reset game', () => {
       const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
@@ -393,12 +407,11 @@ function confirmResetGame() {
           runtime.tab = 'settings';
           runtime.S.ui ||= {};
           runtime.S.ui.tab = 'settings';
-          settingsMessage('Reset could not be saved safely. Your previous session remains active. Export your data and check browser site-storage permissions.', true);
+          settingsMessage('Reset could not be saved safely. Your previous session remains active. Check browser storage permissions.', true);
         } else {
-          setSaveDraft('');
           settingsMessage('Reset complete. A fresh game is saved and autosave is available.');
         }
-        R(); hud();
+        R({persist:false}); hud();
         return persisted;
       });
     }]
@@ -406,5 +419,5 @@ function confirmResetGame() {
 }
 
 export { APPEARANCES, DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, changeAppearance,
-  copySaveDiagnostics, manualSave, exportSave,
-  importSave, confirmResetGame, setSaveDraft, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };
+  copySaveDiagnostics, manualSave,
+  importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };

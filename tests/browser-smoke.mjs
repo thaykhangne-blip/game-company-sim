@@ -119,7 +119,7 @@ try {
   assert.deepEqual(entry.options,['Create account','Log in','Play as guest']);
   assert.equal(entry.topHidden,true,'the entry screen has no empty header bar');
   assert.equal(entry.navHidden,true,'the game navigation is hidden before access is chosen');
-  assert.equal(entry.backgroundVisible,true,'studio creation stays behind the entry gate');
+  assert.equal(entry.backgroundVisible,false,'studio creation waits for an account choice');
   await evaluate('window.accountView("register")');
   assert.equal(await evaluate('!!document.querySelector("#account-root input[name=name]")'),true,
     'Create account opens the registration form');
@@ -128,7 +128,7 @@ try {
     'Log in opens the sign-in form');
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /progress is saved locally in this browser/i);
+    /Guest saves stay in this browser/i);
   await evaluate('window.accountContinueGuest()');
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed local guest access');
@@ -180,29 +180,33 @@ try {
   // End-to-end browser save journey: Settings export, rejected import, explicit
   // valid import, archival access, backup recovery, and full page reload.
   await evaluate('window.selectTab("settings")');
-  assert.ok(await evaluate('!!document.querySelector("#settings-save")'),
-    'Settings exposes the backup text field');
+  assert.equal(await evaluate('document.querySelector(".settings-data input[type=file]").accept'),'.txt');
+  assert.equal(await evaluate('document.querySelector(".settings-data textarea")'),null);
   const saveAudit = await evaluate(`(async () => {
     const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     const current = window.runtime.S.cash;
-    const exported = window.exportSave();
-    const textarea = document.querySelector('#settings-save');
-    const invalid = '{"ph":3,"g":';
-    textarea.value = invalid;
-    const rejected = await window.importSave();
+    const oldClick = HTMLAnchorElement.prototype.click;
+    let exported;
+    try {
+      HTMLAnchorElement.prototype.click = function(){
+        if(this.download.endsWith('.txt'))exported=fetch(this.href).then(response=>response.text());
+      };
+      document.querySelector('.settings-data .bt.on').click();
+      exported=await exported;
+    } finally { HTMLAnchorElement.prototype.click=oldClick; }
+    const rejected=await window.importSave(new File(['{"ph":3,"g":'],'broken.txt'));
     const untouched = window.runtime.S.cash === current;
-    textarea.value = exported;
     window.runtime.S.cash += 4250;
     const saved = await window.manualSave();
     const previousPrimary = (await readSnapshots()).current;
-    const imported = await window.importSave();
+    const imported = await window.importSave(new File([exported],'backup.txt'));
     const snapshots = await readSnapshots();
     const archive = snapshots.unreadable;
     return { current, exportCash:JSON.parse(exported).cash,
       rejected,untouched,saved,imported,restoredCash:window.runtime.S.cash,
       primary:JSON.parse(snapshots.current).cash,
       archiveCash:JSON.parse(archive).cash,previousPrimary:JSON.parse(previousPrimary).cash,
-      originalVisible:document.querySelector('#main').textContent.includes('Export archived original') };
+      originalVisible:document.querySelector('#main').textContent.includes('Download archived original') };
   })()`);
   assert.deepEqual(saveAudit, {
     current: saveAudit.current,exportCash:saveAudit.current,
@@ -212,13 +216,11 @@ try {
     originalVisible:true
   }, 'Settings import is validated and the overwritten save is archived');
   const archiveExport = await evaluate(`(() => {
-    [...document.querySelectorAll('#main button')].find(button =>
-      button.textContent.includes('Export archived original')).click();
-    const archived = JSON.parse(document.querySelector('#settings-save').value);
+    const archived=JSON.parse(window.exportStoredSave('unreadable'));
     return {cash:archived.cash,notice:document.querySelector('#settings-status').textContent};
   })()`);
   assert.equal(archiveExport.cash,saveAudit.current+4250);
-  assert.match(archiveExport.notice,/Archived original selected/);
+  assert.match(archiveExport.notice,/Recovery download started/);
 
   // Both a valid primary and the previous autosave survive a complete
   // browser reload. This exercises the same boot path real players use.
@@ -274,11 +276,11 @@ try {
   const headings = await evaluate('({ h2: getComputedStyle(document.querySelector("#main h2")).color,' +
     ' h3: getComputedStyle(document.querySelector("#main h3")).color,' +
     ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
-    ' resources: document.querySelector("#main")?.textContent.includes("CEO Jordan Vale") })');
+    ' resources: document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale") })');
   assert.equal(headings.colorToken, '#f5f5f7');
   assert.equal(headings.h3, 'rgb(245, 245, 247)', 'dark section headings use accessible system text');
   assert.equal(headings.h2, headings.h3, 'Apple dark headings share a neutral text palette');
-  assert.equal(headings.resources, true, 'Development overview displays the CEO identity');
+  assert.equal(headings.resources, true, 'The saved CEO identity survives recovery and reload');
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const studioScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
@@ -1690,8 +1692,7 @@ try {
   const importedAfterReset = await evaluate(`(async () => {
     const { readSnapshots } = await import('./src/indexeddb-save-store.js');
     window.selectTab('settings');
-    document.querySelector('#settings-save').value = ${JSON.stringify(beforeReset)};
-    const imported=await window.importSave();
+    const imported=await window.importSave(new File([${JSON.stringify(beforeReset)}],'before-reset.txt'));
     return { imported,game:window.runtime.S.g?.n,
       saved:JSON.parse((await readSnapshots()).current).g?.n,
       recovery:window.runtime.saveProtection };

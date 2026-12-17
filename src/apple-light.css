@@ -101,8 +101,7 @@ html[data-appearance="light"] :is(#top .st b,#main .workspace-stats strong,
   font-variant-numeric:tabular-nums;
 }
 html[data-appearance="light"] :is(button,input,textarea,select){font-family:inherit}
-/* Backup data should remain monospaced despite the shared form typography. */
-html[data-appearance="light"] #settings-save{
+html[data-appearance="light"] .save-recovery-diagnostic-text{
   font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
 }
 html[data-appearance="light"] ::selection{color:#073d72;background:#c2e1ff}

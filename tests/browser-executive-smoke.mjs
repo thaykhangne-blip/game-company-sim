@@ -315,7 +315,7 @@ try {
     'font:get("body").fontFamily,' +
     'displayFont:get("#main h2").fontFamily,' +
     'buttonFont:get(".appearance-choice").fontFamily,' +
-    'backupFont:get("#settings-save").fontFamily,' +
+    'fileType:document.querySelector(".settings-data input[type=file]").accept,' +
     'sheet:[...document.styleSheets].some(x=>x.href?.endsWith("/src/apple-light.css"))};})()');
   assert.equal(bright.mode,'light');
   assert.equal(bright.rootColor,'#007aff');
@@ -329,8 +329,7 @@ try {
   assert.match(bright.displayFont,/SF Pro Display/,'headings use the display-weight family');
   assert.match(bright.displayFont,/Inter/,'display typography retains the Inter fallback');
   assert.match(bright.buttonFont,/SF Pro Text|Inter/,'buttons match the light UI typeface');
-  assert.match(bright.backupFont,/ui-monospace|SFMono-Regular|Consolas/,
-    'save data stays monospaced for readability');
+  assert.equal(bright.fileType,'.txt');
   await evaluate('window.selectDepartment("market-research")');
   const lightMarket=await evaluate('(() => {const tile=document.querySelector(".market-headline-stats>div");' +
     'const table=document.querySelector(".market-ranking-row");return {' +

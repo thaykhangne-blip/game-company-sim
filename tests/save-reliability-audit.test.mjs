@@ -11,7 +11,6 @@ const ARCHIVE = PRIMARY + ':unreadable';
 function fixture(t, phase = 3) {
   const f = gameFixture(t,phase);
   runtime.mem = null; runtime.saveProtection = null;
-  f.fields.set('#settings-save',{value:'',focus(){},select(){}});
   f.fields.set('#settings-status',{textContent:'',className:''});
   return f;
 }
@@ -201,15 +200,15 @@ test('primary write failure leaves the previous primary and recovery copy unchan
   assert.equal(runtime.S.d,state.d);
 });
 
-test('explicit import refuses archive failure without losing the current running game',t=>{
+test('explicit import refuses archive failure without losing the current running game',async t=>{
   const {state,stored,fields}=fixture(t);
   const current=JSON.stringify(state),previousState=runtime.S;
   stored.set(PRIMARY,current);
   const imported=structuredClone(state);imported.cash+=54321;
-  fields.get('#settings-save').value=JSON.stringify(imported);
+  const file=new File([JSON.stringify(imported)],'import.txt');
   const restore=injectStorageFailure('setItem',key=>key===ARCHIVE);
   try {
-    assert.equal(importSave(),false);
+    assert.equal(await importSave(file),false);
     assert.strictEqual(runtime.S,previousState,'failed import restores same in-memory session');
     assert.equal(runtime.S.cash,state.cash);
     assert.match(runtime.S.ui.settingsMessage,/Import failed/);
@@ -217,12 +216,12 @@ test('explicit import refuses archive failure without losing the current running
   } finally {restore();}
   assert.equal(stored.get(PRIMARY),current);
   assert.equal(stored.has(ARCHIVE),false);
-  assert.equal(importSave(),true,'same backup can be retried');
+  assert.equal(await importSave(file),true,'same backup can be retried');
   assert.equal(runtime.S.cash,imported.cash);
   assert.equal(JSON.parse(stored.get(PRIMARY)).cash,imported.cash);
   assert.equal(stored.get(ARCHIVE),current);
   assert.equal(exportStoredSave('unreadable'),current);
-  assert.match(settingsScreen(),/Export archived original/);
+  assert.match(settingsScreen(),/Download archived original/);
 });
 
 test('previous autosave restore rolls back its in-memory changes on archive failure',t=>{

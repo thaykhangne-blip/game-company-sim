@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { importSave, setSaveDraft, settingsScreen } from '../src/settings.js';
+import { importSave, settingsScreen } from '../src/settings.js';
 import { save, savePersisted } from '../src/storage.js';
 import { activateCloudSession, clearCloudSession, cloudSyncState,
   getCloudRevision, remoteSaveFor, flushCloudSave } from '../src/cloud-save.js';
@@ -68,6 +68,22 @@ test('old uncompressed cloud snapshots remain readable and invalid compressed da
   assert.throws(()=>checkedSavePayload({snapshotGzip:invalid}),error=>error.status===422);
 });
 
+test('incompatible files never prompt for account replacement or upload anything',async t=>{
+  const {state}=cloudFixture(t);
+  let requests=0;
+  globalThis.fetch=async()=>{requests++;throw Error('Unexpected upload');};
+  const oldModal=runtime.MB;
+  for(const file of [new File(['{}'],'invalid.txt'),new File([''],'empty.txt'),
+      new File([JSON.stringify(state)],'save.json'), {name:'big.txt',size:25*1024*1024},
+      {name:'unreadable.txt',text:async()=>{throw Error('Read failed');}}]){
+    assert.equal(await importSave(file),false);
+    assert.equal(runtime.S,state);
+    assert.equal(runtime.MB,oldModal);
+  }
+  assert.equal(requests,0);
+  assert.equal(getCloudRevision(),2);
+});
+
 test('account import confirms replacement, uploads large browser backup and preserves guest data',async t=>{
   const {state,fields,stored}=cloudFixture(t);
   const guest=structuredClone(state);
@@ -91,16 +107,16 @@ test('account import confirms replacement, uploads large browser backup and pres
     serverVersion++;
     return Response.json({ok:true,revision:serverVersion});
   };
-  setSaveDraft(oldBrowserSave);
-  assert.equal(importSave(),true);
-  assert.match(fields.get('#md').innerHTML,/Import backup into your account/);
+  const file=new File([oldBrowserSave],'studio.txt');
+  assert.equal(await importSave(file),true);
+  assert.match(fields.get('#md').innerHTML,/Import save into your account/);
   assert.equal(runtime.S,accountOriginal,'opening confirmation never changes current progress');
   assert.equal(requestCount,0);
   const cancel=runtime.MB[0];
   cancel();
   assert.equal(runtime.S,accountOriginal,'cancel leaves current company untouched');
   assert.equal(requestCount,0);
-  assert.equal(importSave(),true);
+  assert.equal(await importSave(file),true);
   const confirm=runtime.MB[1];
   assert.equal(typeof confirm,'function');
   assert.equal(await confirm(),true);
@@ -110,11 +126,12 @@ test('account import confirms replacement, uploads large browser backup and pres
   assert.equal(runtime.S.d,1007);
   assert.equal(getCloudRevision(),3);
   assert.deepEqual([...stored],[...originalStored],'guest saves stay exactly as they were');
-  assert.match(fields.get('#main').innerHTML,/Backup imported to your account/);
+  assert.match(fields.get('#main').innerHTML,/Save imported to your account/);
 });
 
 test('failed account import restores previous state and shows the actual account error',async t=>{
   const {state,fields,stored}=cloudFixture(t);
+  runtime.tab=state.ui.tab='settings';
   const previous=runtime.S;
   const guest=structuredClone(state);
   guest.d=215;
@@ -126,8 +143,8 @@ test('failed account import restores previous state and shows the actual account
     assert.equal(options.method,'PUT');
     return Response.json({error:'This backup exceeds your account save limit.'},{status:413});
   };
-  setSaveDraft(browserSave);
-  assert.equal(importSave(),true);
+  const file=new File([browserSave],'studio.txt');
+  assert.equal(await importSave(file),true);
   const confirmed=runtime.MB[1];
   assert.equal(await confirmed(),false);
   assert.equal(runtime.S,previous,'failed account upload rolls back the in-memory import');
@@ -137,10 +154,10 @@ test('failed account import restores previous state and shows the actual account
   assert.equal(cloudSyncState().status,'error');
   assert.equal(save(),true,'unprompted game renders never attempt a failed upload');
   assert.equal(cloudSyncState().status,'error','failed imports retain the original error');
-  assert.equal(runtime.tab,'settings','failed imports stay on the backup screen');
+  assert.equal(runtime.tab,'settings','failed imports stay on the save screen');
   assert.equal(runtime.S.ui.tab,'settings');
   const html=fields.get('#main').innerHTML;
-  assert.match(html,/Could not import this backup to your account/);
+  assert.match(html,/Could not import this save to your account/);
   assert.match(html,/exceeds your account save limit/);
   assert.doesNotMatch(html,/browser storage could not safely preserve/);
 });
@@ -169,8 +186,8 @@ test('guest imports keep the existing browser-only save path',async t=>{
   const imported=structuredClone(state);
   imported.d=201;
   imported.g.n='Original Guest';
-  setSaveDraft(JSON.stringify(imported));
-  assert.equal(importSave(),true);
+  const file=new File([JSON.stringify(imported)],'studio.txt');
+  assert.equal(await importSave(file),true);
   assert.equal(runtime.S.g.n,'Original Guest');
   assert.equal(JSON.parse(stored.get(GUEST_KEY)).d,201);
   assert.equal(runtime.storageMode,'localStorage');
@@ -197,8 +214,8 @@ test('an imported older game remains valid through subsequent account autosaves'
     uploads++;
     return Response.json({ok:true,revision});
   };
-  setSaveDraft(JSON.stringify(oldGuest));
-  assert.equal(importSave(),true);
+  const file=new File([JSON.stringify(oldGuest)],'studio.txt');
+  assert.equal(await importSave(file),true);
   assert.equal(await runtime.MB[1](),true);
   assert.equal(runtime.S.g.n,'Original company');
   assert.equal(runtime.saveValidationError,null);

@@ -27,7 +27,7 @@ test('an unreadable browser save never gets replaced by the empty startup game',
   assert.match(fields.get('#main').innerHTML,/Saved game recovery needed/);
   assert.match(fields.get('#main').innerHTML,/automatic saving is paused/);
   assert.equal(stored.get(SAVE_KEY),before,'on-screen rendering must not overwrite original bytes');
-  assert.match(settingsScreen(),/Export original browser save/);
+  assert.match(settingsScreen(),/Download original browser save/);
   assert.doesNotMatch(settingsScreen(),/Restore previous autosave/);
   assert.equal(exportStoredSave(),damaged,'players can copy the raw source for external recovery');
   assert.equal(stored.get(SAVE_KEY),damaged);

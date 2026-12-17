@@ -34,7 +34,8 @@ test('CEO review does not repeat the full manager proposal in its approval summa
 test('Shortened notes keep meaningful risks and save protection', () => {
   const settings=source('settings.js');
   assert.match(settings,/Reset this game\?/);
-  assert.match(settings,/Export a backup/);
+  assert.match(settings,/Use Save now to download a copy/);
+  assert.doesNotMatch(settings,/Export backup|Backup text|Paste your backup|<textarea/i);
   assert.match(settings,/previous autosave/i);
   const qa=source('quality-ui.js');
   assert.match(qa,/Current defect risk/);

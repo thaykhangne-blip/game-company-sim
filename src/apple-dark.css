@@ -43,7 +43,7 @@ html[data-appearance="dark"] :is(#top .st b,#main .workspace-stats strong,
   font-variant-numeric:tabular-nums;
 }
 html[data-appearance="dark"] :is(button,input,textarea,select){font-family:inherit}
-html[data-appearance="dark"] #settings-save{
+html[data-appearance="dark"] .save-recovery-diagnostic-text{
   font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
 }
 html[data-appearance="dark"] ::selection{color:#fff;background:#205d99}

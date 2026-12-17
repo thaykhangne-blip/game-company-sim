@@ -19,7 +19,7 @@
 | **Game mode** | Single-player; one studio managing one game |
 | **Progression** | Pre-production → Production → Post-production → Live Operations |
 | **Time** | Real-time simulation; weekly work, payroll, and studio operations |
-| **Saves** | IndexedDB autosave with previous-save recovery, automatic legacy migration, JSON export/import |
+| **Saves** | Guest and account saves, automatic migration of older saves, .txt downloads and imports |
 | **Technology** | HTML, CSS, native JavaScript modules; no build step |
 
 The game's **release versions** (such as 1.4.0 or 2.0.0) are separate from the application's version (v0.19.2).
@@ -74,13 +74,13 @@ Serve the files over HTTP because the game uses JavaScript modules. There is **n
 
 ## Saves and recovery
 
-Progress is stored in **IndexedDB in your current browser and site origin**, not in GitHub or a cloud account. Saves from older versions are copied from localStorage on first launch; the original bytes remain untouched during migration. Use **Settings → Save data → Export backup** to keep an external copy before switching devices or clearing browser data.
+**Settings → Save data → Save now** saves your current game and downloads a timestamped `.txt` file. Autosaves never download files. Signed-in players save to their account. Guest saves stay in the current browser and site origin, so keep a file before clearing browser data or switching devices.
 
-IndexedDB keeps the current save and previous recovery copy in one transactional browser database, avoiding the typical 5 MB localStorage limit for long-running studios. The **week-136** regression covers a larger-than-5-MB save, reload, and later progress. If browser storage is blocked or corrupted, autosave remains paused until you recover or export your data.
+**Import** opens a file picker. Choose a `.txt` save from the game. Older JSON backups saved as UTF-8 text files work if they pass validation and migration. An incompatible file leaves your game unchanged. Confirm before replacing account progress. A successful import pauses the game.
 
-The save-protection patch ([PR #100](https://github.com/thaykhangne-blip/game-company-sim/pull/100)) and **v0.11.2 recovery audit** prevent unreadable saves from being silently overwritten, retain a previous autosave, and provide recovery options. An inaccessible browser storage area is **not** treated as an empty game; autosave and destructive reset stay blocked until access is restored. If the primary save is unreadable, a valid previous autosave is loaded **read-only** until you explicitly accept it.
+Guest saves use IndexedDB with a previous autosave. The first launch copies older localStorage saves without modifying the originals. The save key remains `gachaTycoon080`. If the current save is unreadable, a valid previous autosave opens read-only until you confirm restoration.
 
-In **Settings → Save data**, export the current browser save, previous autosave, or archived original if present, before attempting restoration or reset. Import and backup restoration must safely archive the old primary and finish saving before replacing the running session; a storage failure leaves the previous game active. Confirmed reset writes and verifies a fresh save. The save key remains `gachaTycoon080` for compatibility. The application does not provide cloud sync, cannot recover files erased outside the game, and cannot bypass browser storage quota or permissions. Keep an external backup for long-running studios.
+Open **Recovery** under Save data to download available recovery files or restore the previous autosave. An import archives your previous browser save. If storage cannot safely preserve it, the previous game stays active. Use **Save now** before a reset to keep a copy of your progress.
 
 ## Development and tests
 

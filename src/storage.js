@@ -89,7 +89,15 @@ function readSaved(key) {
   }
   return readStored(key).text;
 }
-function hasStoredBackup() { return !!readSaved(BACKUP_KEY); }
+// Rendering Settings only needs slot availability. Decode a save on demand.
+function hasStoredSnapshot(kind='current') {
+  const slot=kind==='backup'?'previous':kind;
+  if(runtime.storageMode==='indexeddb')return !!runtime.indexedDBSnapshots?.[slot];
+  if(runtime.storageMode==='cloud')return false;
+  try { return !!localStorage.getItem(slot==='previous'?BACKUP_KEY:slot==='unreadable'?RECOVERY_KEY:SAVE_KEY); }
+  catch { return false; }
+}
+function hasStoredBackup() { return hasStoredSnapshot('backup'); }
 function storedSaveText(kind = 'current') {
   const raw = readSaved(kind === 'backup' ? BACKUP_KEY :
     kind === 'unreadable' ? RECOVERY_KEY : SAVE_KEY);
@@ -293,6 +301,7 @@ function queueIndexedDBSave(options = {}, reset = false) {
       stack:typeof error?.stack === 'string' ? error.stack.slice(0,8000) : '' });
     return null;
   }
+  options.onSnapshot?.(json);
   if (!reset && !options.replace && runtime.lastQueuedSave === json &&
       runtime.indexedDBSaveQueue) return runtime.indexedDBSaveQueue;
   runtime.lastQueuedSave = json;
@@ -323,6 +332,7 @@ function queueIndexedDBSave(options = {}, reset = false) {
     runtime.mem = json;
     saveFailure(error?.message === 'Previous save is unreadable' ? 'unreadable' :
       'storage', 'Commit IndexedDB snapshot', error, { preserve: true });
+    if(!options.replace && !reset && runtime.saveProtection.kind==='storage')runtime.saveProtection.retryable=true;
     runtime.lastQueuedSave = null;
     return false;
   });
@@ -350,6 +360,7 @@ function cloudWrite(options = {}) {
     markCloudValidationFailure(reason);
     return null;
   }
+  options.onSnapshot?.(json);
   return queueCloudSnapshot(json,{force:true});
 }
 // Only the tail of a completed simulation tick calls this function.
@@ -387,6 +398,7 @@ function save(options = {}) {
       return false;
     }
     runtime.saveValidationError = null;
+    options?.onSnapshot?.(json);
     const packed = compressJson(json);
     const previous = localStorage.getItem(SAVE_KEY);
     if (previous !== null && previous !== packed) {
@@ -419,6 +431,7 @@ function save(options = {}) {
     // render or pagehide may call save() without replace; allowing that write
     // would silently overwrite the original we could not archive.
     saveFailure('storage', 'Write or verify localStorage save', error, { preserve: true });
+    if(!options?.replace)runtime.saveProtection.retryable=true;
     runtime.mem = json || null;
     return false;
   }
@@ -444,7 +457,7 @@ function saveResetGame() {
       primary.error || backup.error || new Error('Browser storage could not be read.'), { preserve: true });
     return false;
   }
-  const oldPrimary = primary.text, oldBackup = backup.text;
+  const oldPrimary = primary.raw, oldBackup = backup.raw;
   const oldProtection = runtime.saveProtection;
   let json;
   try {
@@ -550,6 +563,58 @@ function loadSavedBackup() {
   return !!backup && load(backup);
 }
 
+// Validate and migrate a file in isolation before replacing the current game.
+function parseGameSave(text, target = {tab:runtime.tab}) {
+  const state = JSON.parse(decodeJson(text));
+  if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
+  normalizeLegacyFields(state);
+  migrateFrameworkIcons(state);
+  migrateGameConcept(state);
+  migrateSocialState(state);
+  migrateSocialPublicity(state);
+  migrateFinance(state);
+  migrateSalesReports(state);
+  migrateMarket(state);
+  migrateLiveHealth(state);
+  migrateStages(state);
+  migrateDesignState(state);
+  migrateRosterState(state);
+  migrateBannerState(state);
+  state.activeBannerIds = activeBanners(state).map(banner => banner.id);
+  normalizeSettings(state);
+  migrateReleaseState(state);
+  migrateLiveAnalytics(state);
+  migrateReleasePlanning(state);
+  migratePromotions(state);
+  migrateEndgame(state);
+  reconcileReleasePlanning(state);
+  migratePlayerEconomy(state);
+  migrateEconomyPacks(state);
+  migrateGachaPulls(state);
+  migrateQuality(state);
+  migrateMarketingState(state);
+  migrateMarketingActivities(state);
+  migrateStaffState(state);
+  migrateOrganizationState(state);
+  migrateEmployeeWellbeing(state);
+  migrateWorkforce(state);
+  migrateManagementLegacy(state);
+  migrateExecutivePlanning(state);
+  migrateManagerRosterNames(state);
+  migrateManagerRosterProfiles(state);
+  migrateDepartmentAutomation(state);
+  migrateCEOEvents(state);
+  if (state.ph >= 2 && !state.gacha) {
+    state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
+      rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
+  }
+  normalizeNavigation(state, target);
+  // Validate both ends of migration. An old-but-valid envelope must not
+  // become a malformed current save because of partial optional fields.
+  if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
+  return state;
+}
+
 function load(json) {
   const previous = runtime.S;
   const previousTab = runtime.tab;
@@ -558,54 +623,7 @@ function load(json) {
     if (json !== undefined && typeof json !== 'string') return false;
     const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
-    const state = JSON.parse(decodeJson(text));
-    if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
-    normalizeLegacyFields(state);
-    migrateFrameworkIcons(state);
-    migrateGameConcept(state);
-    migrateSocialState(state);
-    migrateSocialPublicity(state);
-    migrateFinance(state);
-    migrateSalesReports(state);
-    migrateMarket(state);
-    migrateLiveHealth(state);
-    runtime.S = state;
-    migrateStages();
-    migrateDesignState(state);
-    migrateRosterState(state);
-    migrateBannerState(state);
-    state.activeBannerIds = activeBanners(state).map(banner => banner.id);
-    normalizeSettings(state);
-    migrateReleaseState(state);
-    migrateLiveAnalytics(state);
-    migrateReleasePlanning(state);
-    migratePromotions(state);
-    migrateEndgame(state);
-    reconcileReleasePlanning(state);
-    migratePlayerEconomy(state);
-    migrateEconomyPacks(state);
-    migrateGachaPulls(state);
-    migrateQuality(state);
-    migrateMarketingState(state);
-    migrateMarketingActivities(state);
-    migrateStaffState(state);
-    migrateOrganizationState(state);
-    migrateEmployeeWellbeing(state);
-    migrateWorkforce(state);
-    migrateManagementLegacy(state);
-    migrateExecutivePlanning(state);
-    migrateManagerRosterNames(state);
-    migrateManagerRosterProfiles(state);
-    migrateDepartmentAutomation(state);
-    migrateCEOEvents(state);
-    if (state.ph >= 2 && !state.gacha) {
-      state.gacha = { currency: 'Crystals', access: 'Earned and purchased', cost: 160,
-        rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
-    }
-    normalizeNavigation(state);
-    // Validate both ends of migration. An old-but-valid envelope must not
-    // become a malformed current save because of partial optional fields.
-    if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
+    runtime.S = parseGameSave(text, runtime);
     runtime.saveValidationError = null;
     return true;
   } catch (error) {
@@ -620,4 +638,4 @@ function load(json) {
 function dataModal(){selectTab('settings')}
 
 export { save, savePersisted, autosaveAfterSimulation, saveResetGame, load, startupLoad, loadSavedBackup, storedSaveText,
-  hasStoredBackup, recoveryStatus, dataModal, describeInvalidGameState };
+  hasStoredSnapshot, hasStoredBackup, parseGameSave, recoveryStatus, dataModal, describeInvalidGameState };

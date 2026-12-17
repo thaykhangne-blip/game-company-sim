@@ -90,16 +90,11 @@ before distributing or monetizing the service.
 
 ## Importing older local backups into an account
 
-1. Sign in and open **Settings → Save data**.
-2. Paste your exported game-save text and select **Import backup**.
-3. Confirm that your account progress should be replaced. The imported company
-   is validated and uploaded using the last known account revision.
-4. A successful upload keeps your guest browser saves separate. On failure,
-   the previous in-memory company remains active and the exported backup text
-   stays available to retry. The UI displays the account upload error rather
-   than a misleading browser-storage error.
-5. If a different device updated this account, a revision conflict prevents
-   accidental replacement; reload the account's latest progress first.
+1. Use **Save now** to download your guest game, or save an older JSON backup as a UTF-8 `.txt` file.
+2. Sign in and open **Settings → Save data → Import**. Choose the file.
+3. The game validates the file and upgrades older saves before asking for confirmation.
+4. Confirm to replace your account progress. Your guest game stays on this device. If the upload fails, you can retry with the same file.
+5. If another device has saved newer progress, reload your account before trying again.
 
 The server stores `snapshot` for older plain saves or `snapshotGzip` for
 compressed saves. The matching previous-format field (`previousSnapshot`

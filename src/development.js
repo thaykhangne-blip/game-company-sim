@@ -27,7 +27,7 @@ import { confirmDismissStaff } from './staff-ui.js';
 
 function stagedJob(key,need,lb,progress=0){const stages=ASPECT_STAGES[key].map(([name,role,weight])=>({name,role,need:need*weight/100,baseNeed:need*weight/100}));return {need,prog:Math.min(need,progress),lb,stages,roles:[]};}
 function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()){const start=end;end+=stage.need;if(j.prog<end-1e-8)return {stage,start,end,index};}return null;}
-function migrateStages(){for(const [k,j] of Object.entries(runtime.S.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])runtime.S.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
+function migrateStages(state=runtime.S){for(const [k,j] of Object.entries(state.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])state.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
 const planCost=()=>developmentCost(runtime.S, ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0)),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);

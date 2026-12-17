@@ -56,7 +56,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .settings-toggle input{width:19px;height:19px;accent-color:var(--brand);flex:0 0 19px;margin-top:2px}
 .settings-toggle strong,.settings-toggle b{display:block}
 .settings-toggle .mu{display:block;margin-top:3px}
-.settings-data textarea{display:block;width:100%;min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;padding:12px;margin-top:10px}
+.settings-recovery{margin-top:16px}
+.settings-recovery summary{cursor:pointer;font-size:14px;font-weight:600}
+.settings-data .save-recovery-diagnostic-text{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .settings-status{min-height:1.4em;margin:10px 0 0;font-size:13px;overflow-wrap:anywhere}
 .social-app-header{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:16px}
 .social-app-header h2,.social-app-header h3{margin:0 0 5px}

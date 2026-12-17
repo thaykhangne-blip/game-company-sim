@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { esc } from '../src/utils.js';
 import { save, load } from '../src/storage.js';
 import { tick } from '../src/simulation.js';
 import { R, mc } from '../src/ui.js';
@@ -11,7 +10,7 @@ import { socialScreen } from '../src/social-ui.js';
 import { trainingScreen, researchScreen, researchTopic } from '../src/training-ui.js';
 import { selectTab } from '../src/navigation.js';
 import { DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, manualSave,
-  exportSave, importSave, confirmResetGame, setSaveDraft } from '../src/settings.js';
+  importSave, confirmResetGame } from '../src/settings.js';
 
 function fresh(phase = 0) {
   init();
@@ -27,7 +26,6 @@ function surfaces(t) {
     modalOpen: runtime.modalOpen, MB: runtime.MB, mem: runtime.mem, saveProtection: runtime.saveProtection };
   const fields = new Map(['#md', '#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint', '#settings-status']
     .map(key => [key, { innerHTML: '', textContent: '', hidden: false, style: {}, className: '' }]));
-  fields.set('#settings-save', { value: '', focus() { this.focused = true; }, select() { this.selected = true; } });
   const stored = new Map(), writes = [], attributes = new Map();
   Object.defineProperty(globalThis, 'document', { configurable: true, value: {
     hidden: false, querySelector: selector => fields.get(selector) ?? null,
@@ -45,7 +43,6 @@ function surfaces(t) {
   runtime.speed = 0;
   runtime.timer = null;
   runtime.modalOpen = false;
-  setSaveDraft('');
   t.after(() => {
     clearInterval(runtime.timer);
     for (const [key, descriptor] of originals) {
@@ -53,7 +50,6 @@ function surfaces(t) {
       else delete globalThis[key];
     }
     Object.assign(runtime, runtimeBefore);
-    setSaveDraft('');
   });
   return { fields, stored, writes, attributes };
 }
@@ -61,7 +57,7 @@ function surfaces(t) {
 test('settings normalization validates only the supported preferences', () => {
   const state = { settings: { autoSave: 'false', pauseOnHidden: false, reducedMotion: true, unknown: true }, cash: 12, ui: {} };
   const ui = state.ui;
-  assert.deepEqual(normalizeSettings(state), { autoSave: true, pauseOnHidden: false, reducedMotion: true });
+  assert.deepEqual(normalizeSettings(state), { ...DEFAULT_SETTINGS, autoSave: true, pauseOnHidden: false, reducedMotion: true });
   assert.equal(state.cash, 12);
   assert.equal(state.ui, ui);
   state.settings = [];
@@ -134,21 +130,29 @@ test('App Store version history uses saved release names and notes after roster 
   assert.deepEqual(state, before);
 });
 
-test('exported backup and typed draft survive settings renders without nesting in save state', t => {
-  const { fields } = surfaces(t);
-  const state = fresh();
-  state.ui = { tab: 'settings' };
-  const text = exportSave();
-  assert.equal(JSON.parse(text).cash, state.cash);
-  assert.equal(fields.get('#settings-save').value, text);
-  assert.equal(fields.get('#settings-save').selected, true);
-  setSaveDraft('<textarea>typed backup</textarea>');
-  R();
-  assert.match(fields.get('#main').innerHTML, /&lt;textarea&gt;typed backup&lt;\/textarea&gt;/);
-  assert.doesNotMatch(JSON.stringify(state), /typed backup/);
+test('Save now downloads the validated snapshot once, automatic saves never download',async t=>{
+  const {stored}=surfaces(t);
+  const state=fresh();
+  state.ui={tab:'settings'};
+  const downloads=[];
+  document.body={appendChild(){}};
+  document.createElement=tag=>{
+    assert.equal(tag,'a');
+    return {click(){downloads.push({name:this.download,blob:fetch(this.href).then(res=>res.blob())});},remove(){}};
+  };
+  assert.equal(manualSave({}),true);
+  const snapshot=stored.get('gachaTycoon080');
+  assert.equal(save(),true);
+  assert.equal(downloads.length,1);
+  assert.match(downloads[0].name,/^gacha-tycoon-.*\.txt$/);
+  const blob=await downloads[0].blob;
+  assert.match(blob.type,/text\/plain/);
+  assert.equal(await blob.text(),snapshot);
+  assert.equal(JSON.parse(snapshot).cash,state.cash);
+  assert.doesNotMatch(settingsScreen(),/<textarea|Export backup|Backup text/);
 });
 
-test('an invalid import preserves the current game, running speed and pasted draft', t => {
+test('an invalid import preserves the current game, running speed and timer', async t => {
   const { fields, writes } = surfaces(t);
   const state = fresh(1), before = structuredClone(state);
   const timer = setInterval(() => {}, 60000);
@@ -156,21 +160,18 @@ test('an invalid import preserves the current game, running speed and pasted dra
   runtime.timer = timer;
   runtime.speed = 2;
   const invalid = '{"cash":100,"invalid":true}';
-  fields.get('#settings-save').value = invalid;
-  assert.equal(importSave(), false);
+  assert.equal(await importSave(new File([invalid],'invalid.txt')), false);
   assert.equal(runtime.S, state);
   assert.equal(state.cash, before.cash);
   assert.deepEqual(state.jobs, before.jobs);
   assert.equal(runtime.speed, 2);
   assert.equal(runtime.timer, timer);
   assert.equal(timer._destroyed, false);
-  assert.equal(fields.get('#settings-save').value, invalid);
-  assert.match(settingsScreen(), new RegExp(esc(invalid).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(fields.get('#settings-status').textContent, /not a valid game save/);
+  assert.match(fields.get('#settings-status').textContent, /not a compatible game save/);
   assert.equal(writes.length, 0);
 });
 
-test('a validated import pauses, restores preferences and saves even with autosave disabled', t => {
+test('a validated import pauses, restores preferences and saves even with autosave disabled', async t => {
   const { fields, writes } = surfaces(t);
   const previous = fresh();
   const imported = structuredClone(previous);
@@ -178,17 +179,15 @@ test('a validated import pauses, restores preferences and saves even with autosa
   imported.settings = { autoSave: false, pauseOnHidden: false, reducedMotion: true };
   imported.ui = { tab: 'social', socialTab: 'history' };
   const text = JSON.stringify(imported);
-  fields.get('#settings-save').value = text;
   runtime.speed = 3;
-  assert.equal(importSave(), true);
+  assert.equal(await importSave(new File([text],'test.TXT')), true);
   assert.notEqual(runtime.S, previous);
   assert.equal(runtime.S.cash, 123456);
   assert.equal(runtime.speed, 0);
   assert.equal(runtime.tab, 'settings');
   assert.equal(runtime.S.ui.tab, 'settings');
-  assert.deepEqual(runtime.S.settings, imported.settings);
+  assert.deepEqual(runtime.S.settings, {...DEFAULT_SETTINGS,...imported.settings});
   assert.equal(JSON.parse(writes.at(-1).value).cash, 123456);
-  assert.equal(fields.get('#settings-save').value, text);
 });
 
 test('manual save bypasses disabled autosave and preference changes apply reduced motion', t => {
@@ -233,7 +232,7 @@ test('reset requires confirmation, clears game history and research, and keeps p
   assert.deepEqual(runtime.S.reviews, []);
   assert.equal(runtime.S.research.points, 0);
   assert.deepEqual(runtime.S.research.unlocked, {});
-  assert.deepEqual(runtime.S.settings, before.settings);
+  assert.deepEqual(runtime.S.settings, {...DEFAULT_SETTINGS,...before.settings});
   assert.equal(runtime.speed, 0);
   assert.equal(runtime.tab, 'dev');
   assert.equal(runtime.S.ui.devTab, 'overview');
@@ -264,7 +263,7 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   assert.doesNotMatch(researchScreen(), /<img/);
 });
 
-test('partial saves and malformed pipelines cannot replace the game or change its running navigation', t => {
+test('partial saves and malformed pipelines cannot replace the game or change its running navigation', async t => {
   const { fields, writes } = surfaces(t);
   const state = fresh(3);
   state.ui = { tab: 'social', socialTab: 'reviews' };
@@ -291,8 +290,7 @@ test('partial saves and malformed pipelines cannot replace the game or change it
     const draft = mutate(structuredClone(state));
     draft.ui = { tab: 'training' };
     const text = JSON.stringify(draft);
-    fields.get('#settings-save').value = text;
-    assert.equal(importSave(), false, label);
+    assert.equal(await importSave(new File([text],'candidate.txt')), false, label);
     assert.equal(runtime.S, state, label);
     assert.equal(runtime.S.cash, cash, label);
     assert.equal(runtime.tab, 'social', label);
@@ -301,7 +299,6 @@ test('partial saves and malformed pipelines cannot replace the game or change it
     assert.equal(runtime.speed, 2, label);
     assert.equal(runtime.timer, timer, label);
     assert.equal(timer._destroyed, false, label);
-    assert.equal(fields.get('#settings-save').value, text, label);
   }
   assert.equal(writes.length, 0);
 });

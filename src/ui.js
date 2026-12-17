@@ -1096,7 +1096,7 @@ function bindStickyBackdrop() {
   }
   updateStickyBackdrop();
 }
-function R() {
+function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
@@ -1112,11 +1112,6 @@ function R() {
     .map(detail => [detail.dataset.detailKey, detail.open]));
   normalizeNavigation();
   const motionView = motionViewKey(runtime.tab, runtime.S.ui);
-  const active = document.activeElement;
-  const saveSelection = runtime.tab === 'settings' && active?.id === 'settings-save' ? {
-    start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection,
-    scrollTop: active.scrollTop, scrollLeft: active.scrollLeft
-  } : null;
   const previous = new Map([...document.querySelectorAll('#main [data-progress]')].map(element =>
     [element.dataset.progress, element.querySelector('i')?.getBoundingClientRect().width / (element.getBoundingClientRect().width || 1) * 100]));
   const reducedMotion = !!runtime.S.settings?.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1130,7 +1125,7 @@ function R() {
   document.querySelector?.('meta[name="theme-color"]')?.setAttribute?.('content',
     appearance==='light'?'#f5f5f7':'#0b0b0d');
   document.documentElement.style.setProperty('--brand', runtime.S.g?.col || '#7c5cff');
-  save();
+  if (persist) save();
   const recoveryNotice = saveRecoveryNotice();
   const side = $('#side'), feed = $('#feed');
   if (side) side.hidden = true;
@@ -1204,17 +1199,6 @@ function R() {
   lastMotionView = motionView;
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
     if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);
-  }
-  if (saveSelection) {
-    const editor = $('#settings-save');
-    editor?.focus?.({ preventScroll: true });
-    if (Number.isInteger(saveSelection.start) && Number.isInteger(saveSelection.end)) {
-      editor?.setSelectionRange?.(saveSelection.start, saveSelection.end, saveSelection.direction || 'none');
-    }
-    if (editor) {
-      editor.scrollTop = saveSelection.scrollTop;
-      editor.scrollLeft = saveSelection.scrollLeft;
-    }
   }
   renderAdvisorChat();
   if (previousScrollView === scrollView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
