@@ -227,3 +227,29 @@ if(resumingAccount)finishLoadingScreen();
 // A saved period-end report must still require acknowledgement, but an
 // unselected guest snapshot must never open game UI before login/guest consent.
 if(!runtime.entryPending)presentPendingSalesReports();
+
+// Close navigation popovers on an outside click or Escape. Native details
+// keeps Enter, Space and disclosure state in sync with the browser.
+const openNavMenus = '#nav [data-department-nav][open], #main .subnav-dropdown[open]';
+document.addEventListener?.('toggle', event => {
+  if (!event.target.matches?.(openNavMenus)) return;
+  const list = event.target.querySelector('.department-nav-list, .subnav-dropdown-menu');
+  if (list && list.getBoundingClientRect().bottom > window.innerHeight)
+    list.scrollIntoView({block:'nearest', inline:'nearest'});
+}, true);
+document.addEventListener?.('click', event => {
+  for (const menu of document.querySelectorAll(openNavMenus)) {
+    if (!menu.contains(event.target)) menu.open = false;
+  }
+}, true);
+document.addEventListener?.('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const menu = document.querySelector(openNavMenus);
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus({preventScroll:true});
+  } else if (document.querySelector('#advisor-chat-panel:not([hidden])')) {
+    closeAdvisorChat();
+  } else return;
+  event.preventDefault();
+});

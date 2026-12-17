@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 // Company navigation: CEO Office, active production project and department tools.
 import { previewReleaseVersion } from './release-planning.js';
 import { currentGameVersion } from './releases.js';
@@ -60,7 +61,7 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
   if (!beforeLaunch && !active && ui.tab !== 'live') return '';
   const version = active ? previewReleaseVersion(state,active.contentKeys || [],
     active.updateKind,active.versionBump) : currentGameVersion(state);
-  const label = beforeLaunch ? '🎮 Launch-a-Game' : '📦 Update ' + version;
+  const label = beforeLaunch ? 'Launch-a-Game' : 'Update ' + version;
   const selected = ui.tab === tab;
   const hasAlert = beforeLaunch ? devAlert : liveAlert || ceoAlert;
   const route = beforeLaunch ? "selectTab('dev')" : "selectTab('live')";
@@ -72,7 +73,7 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
     (beforeLaunch ? 'launch' : active ? 'update' : 'history') + '"' +
     (active ? ' data-project-plan-id="' + active.id + '"' : '') +
     ' title="' + escapeAttribute(tooltip) + '" onclick="' + route + '"' +
-    (selected ? ' aria-current="page"' : '') + '><span class="project-workspace-label">' +
+    (selected ? ' aria-current="page"' : '') + '>' + uiIcon(beforeLaunch ? 'launch' : 'update') + '<span class="project-workspace-label">' +
     escapeAttribute(label) + '</span>' + (hasAlert ?
       '<span class="pending-design-mark" aria-label="Project action required">!</span>' : '') +
     '</button>';
@@ -105,17 +106,17 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
       '<span class="pending-design-mark" aria-label="Social action required">!</span>' : '') +
     '</button>' : '';
   return '<button type="button" class="bt' + (ceo ? ' on' : '') +
-    '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>🏢 CEO Office</button>' +
+    '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>' + uiIcon('office') + 'CEO Office</button>' +
     projectTab(state, { devAlert, liveAlert, ceoAlert, devTitle, liveTitle }) +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (selected === 'department' ? ' on' : '') +
-    '" aria-label="Departments and tools">🏢 Departments' +
+    '" aria-label="Departments and tools">' + uiIcon('departments') + 'Departments' +
     '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
     '<div class="rnd-nav-list department-nav-list" role="group" aria-label="Department workspaces">' +
     groups + '</div></details>' +
     tool +
     '<button type="button" class="bt' + (selected === 'settings' ? ' on' : '') +
     '" onclick="selectTab(\'settings\')"' +
-    (selected === 'settings' ? ' aria-current="page"' : '') + '>⚙ Settings</button>';
+    (selected === 'settings' ? ' aria-current="page"' : '') + '>' + uiIcon('settings') + 'Settings</button>';
 }
 export { DEPARTMENT_MENUS, currentDestination, departmentNavigationBar, projectTab };

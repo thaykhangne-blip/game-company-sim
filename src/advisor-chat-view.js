@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 // Teams-inspired fictional advisor conversation drawer. It is intentionally
 // outside #main and #md so opening it never replaces a configured editor.
 import { runtime } from './state.js';
@@ -153,10 +154,10 @@ function renderAdvisorChat(force = false) {
   if (prev) draft = prev.value || '';
   root.innerHTML = '<button id="advisor-chat-fab" class="advisor-chat-fab' +
     (open ? ' is-open' : '') + (pending ? ' is-attention' : '') +
-    '" type="button" onclick="openStudioChat()" ' +
-    'aria-label="' + (pending ? 'Open Chat — CEO decision required' : 'Open Chat') +
+    '" type="button" onclick="' + (open ? 'closeAdvisorChat()' : 'openStudioChat()') + '" ' +
+    'aria-label="' + (open ? 'Close Chat' : pending ? 'Open Chat — CEO decision required' : 'Open Chat') +
     '" aria-expanded="' + open + '" aria-controls="advisor-chat-panel">' +
-      '<span aria-hidden="true">💬</span><small>Chat</small>' +
+      uiIcon('chat') + '<small>Chat</small>' +
       (pending ? '<i class="studio-chat-bang" aria-label="Attention required">!</i>' :
         messages.length && !open ? '<i class="advisor-chat-dot" aria-hidden="true"></i>' : '') + '</button>' +
     '<div id="advisor-chat-panel"' + (open ? '' : ' hidden') + '>' +
@@ -167,6 +168,11 @@ function renderAdvisorChat(force = false) {
     if (thread) thread.scrollTop = thread.scrollHeight;
   }
 }
+function focusChatControl() {
+  const input = $('#advisor-chat-input');
+  const target = input && !input.disabled ? input : $('.studio-chat-tab.is-selected');
+  target?.focus?.({preventScroll:true});
+}
 function selectChatChannel(channel) {
   if (!CHAT_CHANNELS.some(([id]) => id === channel)) return false;
   if (selectedChannel !== 'advisor') draft = '';
@@ -174,7 +180,7 @@ function selectChatChannel(channel) {
   eventError = '';
   open = true;
   renderAdvisorChat(true);
-  if (channel === 'advisor') $('#advisor-chat-input')?.focus?.();
+  focusChatControl();
   return true;
 }
 function openStudioChat() {
@@ -183,7 +189,7 @@ function openStudioChat() {
   selectedChannel = pendingCEOEvent(runtime.S)?.channel || selectedChannel;
   open = true;
   renderAdvisorChat(true);
-  if (selectedChannel === 'advisor') $('#advisor-chat-input')?.focus?.();
+  focusChatControl();
   return true;
 }
 function openAdvisorChat() {
@@ -192,12 +198,13 @@ function openAdvisorChat() {
   selectedChannel = 'advisor';
   open = true;
   renderAdvisorChat(true);
-  $('#advisor-chat-input')?.focus?.();
+  focusChatControl();
   return true;
 }
 function closeAdvisorChat() {
   if (!open) return false;
   open = false; renderAdvisorChat(true);
+  $('#advisor-chat-fab')?.focus?.({preventScroll:true});
   return true;
 }
 function respondCEOEvent(id, choiceId) {

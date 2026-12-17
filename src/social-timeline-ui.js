@@ -205,7 +205,7 @@ function socialTimeline(state) {
     '<div class="x-brand-mark" aria-hidden="true">𝕏</div>' +
     POST_TYPES.map(([id,label,mark]) =>
       '<button type="button" class="x-rail-link' + (type === id ? ' x-rail-active' : '') +
-        '" aria-pressed="' + (type === id) + '" onclick="setSocialPostType(\'' + id + '\')">' +
+        '" aria-label="' + esc(label) + '" title="' + esc(label) + '" aria-pressed="' + (type === id) + '" onclick="setSocialPostType(\'' + id + '\')">' +
         '<span aria-hidden="true">' + mark + '</span><span>' + label + '</span></button>').join('') +
     '<div class="x-rail-profile">' + avatar(studio) +
       '<div><strong>' + esc(state.g?.n || 'Your studio') +

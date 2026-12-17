@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { esc, $f } from './utils.js';
 import { ROLE } from './config.js';
 import { stages } from './release-flow.js';
@@ -12,6 +13,12 @@ function lifecycle(current,approved){
   return '<ol class="release-steps" aria-label="Release stages">'+items.join('')+'</ol>';
 }
 
+const actionIcons = {
+  brief:'brief', features:'catalog', start:'play', roster:'people', staff:'hire', qa:'qa',
+  events:'planner', date:'planner', schedule:'planner', banners:'banners', production:'bars',
+  marketing:'marketing', package:'update', publish:'launch', economy:'promotions', bugfix:'qa'
+};
+
 function plannerActions({mode,title,detail,approved,editable,catalog=true,brief,action}){
   const handler=mode==='launch'?'selectDevelopmentTab':'selectLiveTab';
   const catalogAttr=' data-open-catalog="'+mode+'"';
@@ -20,14 +27,14 @@ function plannerActions({mode,title,detail,approved,editable,catalog=true,brief,
     '<div class="planner-scope"><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+
     '<div class="workspace-actions">'+
     (catalog && !opensCatalog?'<button type="button" class="bt"'+catalogAttr+
-      ' onclick="'+handler+'(\'features\')">'+(editable?'Open catalog':'View features')+'</button>':'')+
+      ' onclick="'+handler+'(\'features\')">'+(editable?'Open catalog':'View features')+uiIcon('catalog')+'</button>':'')+
     (action.area==='brief'?'':brief)+
     '<button type="button" class="bt on" data-release-next="'+action.area+'"'+
-    (opensCatalog?catalogAttr:'')+' onclick="'+action.run+'">'+esc(action.label)+'</button>'+
+    (opensCatalog?catalogAttr:'')+' onclick="'+action.run+'">'+esc(action.label)+uiIcon(actionIcons[action.area]||'right')+'</button>'+
     '</div></div>';
 }
 
-const metric=(label,value,detail,tone='')=>'<div class="forecast-stat '+tone+'"><dt>'+esc(label)+
+const metric=(icon,label,value,detail,tone='')=>'<div class="forecast-stat '+tone+'"><dt>'+uiIcon(icon)+esc(label)+
   '</dt><dd>'+esc(value)+'</dd><small>'+esc(detail)+'</small></div>';
 
 function forecastView(f) {
@@ -37,15 +44,15 @@ function forecastView(f) {
   const staffing=f.missing?.map(role=>ROLE[role]||role).join(', ');
   const booked=f.launch?'Feature cost':'Production cost';
   return '<dl class="release-forecast" data-release-forecast="'+(f.launch?'launch':'update')+'">'+
-    metric(booked,$f(f.cost),funds?(over?$f(f.cost-f.budget)+' over budget':'of '+$f(f.budget)+' budget'):'Selected scope',over?'risk':'')+
-    metric('Workload',f.work+' WP',f.left+' WP left')+
-    metric('Est. finish',staffing?'Needs staff':f.long?'Over 520 weeks':f.finish?'Week '+f.finish:'—',
+    metric('budget',booked,$f(f.cost),funds?(over?$f(f.cost-f.budget)+' over budget':'of '+$f(f.budget)+' budget'):'Selected scope',over?'risk':'')+
+    metric('bars','Workload',f.work+' WP',f.left+' WP left')+
+    metric('planner','Est. finish',staffing?'Needs staff':f.long?'Over 520 weeks':f.finish?'Week '+f.finish:'—',
       staffing||(!f.finish?'Awaiting scope':'Current scope + QA'),staffing?'risk':'')+
-    metric('Schedule buffer',gap==null?'—':gap===0?'On target':
+    metric('clock','Schedule buffer',gap==null?'—':gap===0?'On target':
       Math.abs(gap)+(Math.abs(gap)===1?' week':' weeks')+(gap<0?' late':' spare'),
       gap==null?'Awaiting schedule':'After QA',gap<0?'risk':gap>0?'ahead':'')+
-    (f.launch?metric('Release QA',f.testing?f.testing+' WP':'Passed',f.testing?'Testing remaining':'Ready for setup'):
-      metric('Polish',f.polish==null?'Pending':f.polish+'/100',f.testing==null?'After packaging':f.testing+' QA points left'))+
+    (f.launch?metric('qa','Release QA',f.testing?f.testing+' WP':'Passed',f.testing?'Testing remaining':'Ready for setup'):
+      metric('star','Polish',f.polish==null?'Pending':f.polish+'/100',f.testing==null?'After packaging':f.testing+' QA points left'))+
     '</dl>';
 }
 

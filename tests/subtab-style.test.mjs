@@ -40,7 +40,8 @@ test('all workspace subtabs use Development button styling and active-page seman
     const active = buttons.filter(button => button.includes('aria-current="page"'));
     assert.equal(active.length, 1, name + ' identifies exactly one active page');
     assert.ok(active[0].match(/class="[^"]*\bon\b/), name + ' highlights the active button');
-    assert.ok(active[0].includes('>' + selectedLabel + '</button>'),
+    const activeText = active[0].replace(/<[^>]+>/g, '').trim();
+    assert.equal(activeText, selectedLabel,
       name + ' highlights the selected tab, not an unrelated one');
   }
 });

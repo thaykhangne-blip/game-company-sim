@@ -114,7 +114,7 @@ try {
     'account entry screen');
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /progress is saved locally in this browser/i);
+    /Guest saves stay in this browser/i);
   assert.equal(await evaluate('window.accountContinueGuest()'),true);
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed guest access');

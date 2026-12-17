@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { esc, $f } from './utils.js';
@@ -67,19 +68,20 @@ function ceoOfficeScreen() {
 
     '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
     (live && !active ? ' ceo-create-update' : '') + '" ' +
-    'onclick="' + projectAction + '">' + esc(projectActionLabel) + '</button>' +
+    'onclick="' + projectAction + '">' + esc(projectActionLabel) + (live && !active ? '' : uiIcon('right')) + '</button>' +
     (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
       'Release Planner</button>' : !live ?
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'' +
       (state.ph === 0 ? 'releases' : 'brief') + '\')">' +
       (state.ph === 0 ? 'Release Planner' : 'CEO Brief') + '</button>' : '') + '</div></section>';
+  const icons={overview:'catalog', performance:'chart', reviews:'star', decisions:'action'};
   const nav = '<nav class="subnav ceo-office-subnav" aria-label="CEO Office sections">' +
     tabs.map(([id,label]) => '<button type="button" class="bt subnav-button ' +
       (id===selected?'on':'') + '" onclick="selectCEOTab(\'' + id + '\')"' +
       (id===selected?' aria-current="page"':'') +
       (id==='decisions' && approvals ? ' aria-label="Decisions: ' +
         approvals + ' manager approval' + (approvals===1?'':'s') + ' pending"' : '') + '>' +
-      esc(label) + (id==='decisions' && approvals ?
+      esc(label) + uiIcon(icons[id]) + (id==='decisions' && approvals ?
         '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
       '</button>').join('') + '</nav>';
   const content = selected==='overview' ? overview :

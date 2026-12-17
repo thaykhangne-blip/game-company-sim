@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { C, RO } from './config.js';
 import { bannerDrafts, createBannerDraft, updateBannerDraft, removeBannerDraft as discardBannerDraft, scheduleBannerDraft } from './banner-drafts.js';
 import { runtime, wk } from './state.js';
@@ -188,10 +189,10 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
     ' · ' + view.current.length + ' in the schedule</small></div>' +
     '<div class="banner-timeline-actions">' +
     '<button type="button" class="bt" onclick="moveBannerCalendar(-1)"' +
-    (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">← Earlier</button>' +
+    (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous six weeks">' + uiIcon('left') + 'Earlier</button>' +
     (view.hasPrevious ? '<button type="button" class="bt" onclick="resetBannerCalendar()">' + firstLabel + '</button>' : '') +
     '<button type="button" class="bt" onclick="moveBannerCalendar(1)"' +
-    (view.hasNext || drafts.length && view.endWeek < Math.max(view.currentWeek, scheduling.minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later →</button>' +
+    (view.hasNext || drafts.length && view.endWeek < Math.max(view.currentWeek, scheduling.minWeek || 0) + 52 ? '' : ' disabled') + ' aria-label="Next six weeks">Later' + uiIcon('right') + '</button>' +
     (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
       '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
       view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
@@ -466,9 +467,9 @@ function bannerScreen() {
       (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
   return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
-    '<a href="#banner-create" class="banner-studio-step"><span>Create</span></a>' +
-    '<a href="#banner-schedule" class="banner-studio-step"><span>Calendar</span></a>' +
-    '<a href="#banner-queue" class="banner-studio-step"><span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
+    '<a href="#banner-create" class="banner-studio-step">' + uiIcon('plus') + '<span>Create</span></a>' +
+    '<a href="#banner-schedule" class="banner-studio-step">' + uiIcon('planner') + '<span>Calendar</span></a>' +
+    '<a href="#banner-queue" class="banner-studio-step">' + uiIcon('inbox') + '<span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +

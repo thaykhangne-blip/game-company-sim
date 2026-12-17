@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
 import { launchQuote } from './launch-features.js';
 import { GAME_THEMES, RPG_TYPES, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
@@ -20,13 +21,13 @@ function launchBriefSections(state) {
       '<p>'+esc(gameThemeLabel(state.g))+' · '+esc(gameMechanicsLabel(state.g))+'</p></details>';
   }
   const {count,cost,work}=launchQuote(state);
-  return '<section class="c workspace-panel launch-concept" data-launch-concept><h3>Game concept</h3>'+
+  return '<section class="c workspace-panel launch-concept" data-launch-concept><h3>'+uiIcon('launch')+'Game concept</h3>'+
     conceptGroup('World theme',GAME_THEMES,state.g.theme,'setGameTheme','theme')+
     conceptGroup('Core RPG mechanics',RPG_TYPES,state.g.mechanics,'setGameMechanics','mechanics')+
     '<div class="launch-brief-features"><strong>'+count+(count===1?' feature':' features')+'</strong>'+
     '<span>'+$f(cost)+' · '+work+' WP</span>'+
     '<button type="button" class="bt '+(count?'':'on')+'" onclick="selectDevelopmentTab(\'releases\')">'+
-    'Open Release Planner</button></div>'+
+    uiIcon('planner')+'Open Release Planner</button></div>'+
     (state.launchTechnology?.length?'<p class="tech-brief">'+esc(technologySummary(state.launchTechnology))+'</p>':'')+'</section>';
 }
 export { launchBriefSections };

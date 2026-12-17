@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { launchAction } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
@@ -315,7 +316,7 @@ function pauseActionNotice() {
   if(!isLaunch && decision.kind==='design' && decision.area!=='releases')
     target.splice(0,2,"openLiveProject('pending')",'Review design');
   return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
-    esc(decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">⏸</span>'+
+    esc(decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">'+uiIcon('pause')+'</span>'+
     '<span class="time-pause-copy"><b>Time paused · Action required</b><small>'+
     esc(decision.message)+'</small></span>'+
     (reviewing?'':'<button type="button" class="bt on" onclick="'+target[0]+'">'+esc(target[1])+'</button>')+'</div>';
@@ -328,7 +329,9 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
  $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
  (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
- '<div class="hud-speed-controls">'+['⏸','1x','3x'].map((l,i)=>'<button class="bt '+(runtime.speed==i?'on':'')+'" onclick="setSpeed('+i+')">'+l+'</button>').join('')+'</div>'+
+ '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+['Pause','Normal speed','Triple speed'].map((label,i)=>
+   '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
+   '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):i===1?'1x':'3x')+'</button>').join('')+'</div>'+
  '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();
@@ -1244,7 +1247,19 @@ function R({ persist = true } = {}) {
   }
   renderAdvisorChat();
   if (previousScrollView === scrollView) restoreWorkspaceScroll($('#main'), scrollSnapshot);
-  else if (previousScrollView !== null && $('#main')) $('#main').scrollTop = 0;
+  else {
+    if (previousScrollView !== null && $('#main')) $('#main').scrollTop = 0;
+    // Reveal the selected tab on narrow screens without scrolling the page.
+    const tabs = document.querySelector?.('#main > .subnav:not(.grouped-subnav)');
+    if (tabs && tabs.scrollWidth > tabs.clientWidth) {
+      const selected = tabs.querySelector('[aria-current="page"]');
+      if (selected) {
+        const item = selected.getBoundingClientRect(), bar = tabs.getBoundingClientRect();
+        if (item.right > bar.right || item.left < bar.left)
+          tabs.scrollLeft += item.left - bar.left - (bar.width - item.width) / 2;
+      }
+    }
+  }
   lastScrollView = scrollView;
   bindStickyBackdrop();
   animateChartMotion($('#main'), previousChartBars, reducedMotion);

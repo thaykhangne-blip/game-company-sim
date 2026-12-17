@@ -1,5 +1,6 @@
 // Watch presentation: fictional platform with premiere countdown, staged video
 // player and simulated live chat; no external streams or uploaded media.
+import { uiIcon } from './ui-icons.js';
 import {runtime} from './state.js';
 import {esc,n} from './utils.js';
 import {R,hud} from './ui.js';
@@ -201,16 +202,16 @@ function watchTopbar(state){
   const query=String(watchUi(state).watchSearch||'').slice(0,70);
   return '<header class="watch-topbar">'+
     '<div class="watch-top-left"><button type="button" class="watch-top-icon" aria-label="Toggle Watch menu"'+
-    ' onclick="toggleWatchSidebar()">☰</button>'+
+    ' onclick="toggleWatchSidebar()">'+uiIcon('menu')+'</button>'+
     '<button type="button" class="watch-brand" onclick="watchNavigate(\'home\')" aria-label="Watch home">'+
     '<span class="watch-brand-mark">▶</span><b>Watch</b><sup>SIM</sup></button></div>'+
     '<form class="watch-search-form" role="search" onsubmit="return searchWatchVideos()">'+
     '<label class="watch-sr" for="watch-search-input">Search channel videos</label>'+
     '<input id="watch-search-input" type="search" placeholder="Search" maxlength="70" value="'+esc(query)+'">'+
-    '<button type="submit" aria-label="Search">⌕</button></form>'+
+    '<button type="submit" aria-label="Search">'+uiIcon('search')+'</button></form>'+
     '<div class="watch-top-actions">'+
     (query?'<button type="button" class="watch-top-icon" aria-label="Clear search" onclick="clearWatchSearch()">×</button>':'')+
-    '<button type="button" class="watch-create-action" onclick="watchNavigate(\'studio\')">＋ <span>Create</span></button>'+
+    '<button type="button" class="watch-create-action" aria-label="Create a video" onclick="watchNavigate(\'studio\')">'+uiIcon('plus')+'<span>Create</span></button>'+
     '<button type="button" class="watch-top-avatar" aria-label="View channel" onclick="watchNavigate(\'channel\')">'+
     esc(state.g?.logo||'✦')+'</button>'+
     '<details class="watch-social-dropdown"><summary aria-label="Other social pages">⋮</summary>'+

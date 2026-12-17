@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { runtime, init } from './state.js';
 import { cloudIdentity, cloudSyncState } from './cloud-save.js';
 import { $, esc } from './utils.js';
@@ -54,7 +55,7 @@ function settingsScreen() {
   const previous=!cloud && hasStoredBackup();
   const archived=!cloud && hasStoredSnapshot('unreadable');
   const original=!cloud && recoveryStatus() && hasStoredSnapshot();
-  return '<header class="workspace-header"><div><h2>⚙ Settings</h2></div></header>' +
+  return '<header class="workspace-header"><div><h2>' + uiIcon('settings') + 'Settings</h2></div></header>' +
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
     '<div><h3>Account</h3><p class="mu">'+(cloud
@@ -104,8 +105,8 @@ function settingsScreen() {
       ].filter(Boolean).join('\n')) + '</pre>' +
       '<button type="button" class="bt" onclick="copySaveDiagnostics()">Copy technical error</button></details>' : '') +
     '<div class="settings-actions workspace-actions">'+
-    '<button type="button" class="bt on" onclick="manualSave(this)">Save now</button>'+
-    '<button type="button" class="bt" id="settings-import" onclick="this.nextElementSibling.click()">Import</button>'+
+    '<button type="button" class="bt on" onclick="manualSave(this)">' + uiIcon('download') + 'Save now</button>'+
+    '<button type="button" class="bt" id="settings-import" onclick="this.nextElementSibling.click()">' + uiIcon('upload') + 'Import</button>'+
     '<input type="file" accept=".txt" hidden aria-label="Import a save file" '+
     'onchange="importSave(this.files[0]);this.value=\'\'"></div>'+
     (previous || archived || original ?
@@ -121,7 +122,7 @@ function settingsScreen() {
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
     '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Use Save now to download a copy first.</p>' +
-    '<button class="bt" onclick="confirmResetGame()">Reset game…</button></section>';
+    '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + 'Reset game…</button></section>';
 }
 
 function copySaveDiagnostics() {

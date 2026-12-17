@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 // One navigation contract for the original launch and every subsequent update.
 // The launch keeps its historical "overview" identifier for saved games.
 import { esc } from './utils.js';
@@ -21,6 +22,12 @@ function launchDestination(key,phase) {
   if (key==='updates' || LIVE_ONLY.has(key)) return 'overview';
   return launchId(key);
 }
+const projectIcons = {
+  brief:'brief', releases:'planner', overview:'planner', features:'catalog', improvements:'improve',
+  endgame:'trophy', bugfix:'qa', qa:'qa', roster:'people', cosmetics:'star', events:'planner',
+  banners:'banners', marketing:'marketing', promotions:'promotions', economy:'promotions',
+  Production:'production', Content:'people', Engagement:'marketing'
+};
 const PROJECT_GROUPS = [
   ['CEO Brief', ['brief']],
   ['Release Planner', ['releases']],
@@ -47,7 +54,8 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
       '" ' + (active ? 'aria-current="page" ' : '') +
       (reasonLocked ? 'disabled title="'+reasonLocked+'" aria-label="'+esc(label)+', '+reasonLocked+'" ' : '') +
       (!reasonLocked && reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-      'onclick="' + handler + "('" + id + "')\">" + esc(label) + (reasonLocked ? '<small class="release-locked-label">'+reasonLocked+'</small>' : reason ? mark : '') +
+      'onclick="' + handler + "('" + id + "')\">" + esc(label) + (reasonLocked ? '<small class="release-locked-label">'+uiIcon('lock')+reasonLocked+'</small>' : reason ? mark : '') +
+      uiIcon(projectIcons[id]) +
       (!launch && id === 'banners' && rerunRequests ?
         '<span class="banner-demand-nav" title="Players are asking for reruns" aria-label="Rerun requests">💬</span>' : '') +
       '</button>' }];
@@ -64,7 +72,7 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
         '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
         'aria-label="' + esc(name + (current ? ', ' + current : '') +
           (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
-        esc(name) + (current ? '<small> · ' + esc(current) + '</small>' : '') +
+        esc(name) + uiIcon(projectIcons[name]) + (current ? '<small>' + esc(current) + '</small>' : '') +
         (warnings.length ? mark : '') +
         '<svg class="subnav-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
         'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
@@ -85,7 +93,6 @@ export function releaseTiming(state,plan=null) {
     remaining===0?'This week':remaining<0?'Overdue':
       remaining+(remaining===1?' week left':' weeks left');
   return '<div class="project-release-week" data-release-week="'+(scheduled?week:'')+'">'+
-    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+
-    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h3"/></svg>'+
+    uiIcon('planner')+
     '<strong>Release week '+(scheduled?week:'—')+'</strong><span>'+detail+'</span></div>';
 }

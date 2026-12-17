@@ -959,7 +959,7 @@ html[data-appearance="light"] :is(#development-brief,#live-brief){--brief-headin
   .ceo-brief-primary-action{width:100%}
 }
 
-.ceo-live-overview{display:grid;gap:12px;min-width:0}
+.ceo-live-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 @media(max-width:850px){
   .ceo-brief-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -1847,8 +1847,6 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 #main .launch-feature-back{margin:0 0 12px}
 #main .development-subnav .subnav-dropdown-menu .subnav-button:disabled{
   opacity:1;color:var(--mu);cursor:default}
-#main .development-subnav .subnav-dropdown-menu .subnav-button:disabled::after{
-  content:'After launch';font-size:10px;margin-left:auto;padding-left:10px}
 #main .launch-brief-features,#main .launch-feature-foot,#main .launch-feature-heading{
   display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 #main .launch-brief-features{border-top:1px solid var(--ui-edge);margin-top:16px;padding-top:14px;justify-content:flex-start;gap:10px 16px}
@@ -2076,25 +2074,25 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
 
 /* Leave room to read and edit while the project header stays pinned. */
 @media(max-width:600px){
-  body:has(#main .grouped-subnav) #top:not(:empty){
-    display:grid;grid-template-columns:1fr 1.2fr .95fr 1.1fr;gap:5px;
+  body #top:not(:empty){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.1fr);gap:5px;
     padding:7px 10px;align-items:stretch}
-  body:has(#main .grouped-subnav) #top .brand{
+  body #top .brand{
     grid-column:span 2;min-width:0;margin:0;gap:6px}
-  body:has(#main .grouped-subnav) #top .brand strong{font-size:15px}
-  body:has(#main .grouped-subnav) #top .hud-speed-controls{
+  body #top .brand strong{font-size:15px}
+  body #top .hud-speed-controls{
     grid-row:1;grid-column:3/-1;gap:4px}
-  body:has(#main .grouped-subnav) #top .hud-speed-controls .bt{min-width:40px;padding-inline:7px}
-  body:has(#main .grouped-subnav) #top .st{
+  body #top .hud-speed-controls .bt{min-width:40px;padding-inline:7px}
+  body #top .st[data-stat]{
     padding:4px 5px;min-width:0;min-height:40px;grid-template-rows:auto auto;gap:3px}
-  body:has(#main .grouped-subnav) #top .st :is(b,span:first-child){
+  body #top .st :is(b,span:first-child){
     white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-  body:has(#main .grouped-subnav) #top .st b{font-size:12px;text-wrap:balance}
-  body:has(#main .grouped-subnav) #top:not(:has([data-stat="research"])) [data-stat="date"]{
+  body #top .st b{font-size:12px;text-wrap:balance}
+  body #top:not(:has([data-stat="research"])) [data-stat="date"]{
     grid-column:span 2}
-  body:has(#main .grouped-subnav) #top #account-indicator{
+  body #top #account-indicator{
     min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding:4px;margin:0}
-  body:has(#main .grouped-subnav) #nav{padding-block:5px}
+  body #nav{padding-block:5px}
 }
 
 /* Inherit the notice's theme color. Keep empty progress tracks visible on white. */

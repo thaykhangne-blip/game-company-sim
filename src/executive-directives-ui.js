@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
 import { packagePreview } from './release-forecast.js';
 import { proposalView } from './release-workspace-ui.js';
@@ -333,7 +334,7 @@ function proposalPanel(state,plan,report,managed) {
   return '<section class="c workspace-panel '+(managed?'ceo-manager-first" data-manager-first="'+tag:
     'ceo-brief-directives')+'" data-ceo-directives="'+tag+
     '" data-proposal-editor data-editing="false" data-revision="'+authorization.revision+'">'+
-    '<div class="workspace-header ceo-proposal-heading"><h3>'+(managed?'Department proposal':'Direction &amp; budget')+
+    '<div class="workspace-header ceo-proposal-heading"><h3>'+(managed?'Department proposal':uiIcon('budget')+'Direction &amp; budget')+
     '</h3><span class="research-status">'+(locked?'Locked':approved?'Approved':
       authorization.status==='revision'?'Needs reapproval':'Awaiting CEO approval')+'</span>'+
     (!locked || plan ? proposalButton(plan) : '')+'</div>'+
@@ -467,7 +468,7 @@ function executiveReviewControls(state, plan, report) {
       '<div class="ceo-brief-approval-actions"><button type="button" class="bt on ceo-brief-primary-action" onclick="' +
       planCall('approveCEOReport',plan) + '"' +
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
-      (plan?'update plan':'launch plan') + '</button>' +
+      (plan?'update plan':'launch plan') + uiIcon('check') + '</button>' +
       (plan?'<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (proposal?'':'<small class="mu">'+(plan?'Approval unlocks production in Release Planner.':
         'You pay when production starts in Release Planner.')+'</small>') +

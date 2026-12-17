@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { runtime } from './state.js';
 import { R, hud } from './ui.js';
@@ -79,9 +80,9 @@ function eventCalendarScreen(state, mode = 'version') {
       '" role="status">' + esc(notice) + '</p>' : '') +
     '<div class="event-calendar-toolbar"><strong>Weeks ' + start + '–' + (start + CALENDAR_WEEKS - 1) + '</strong>' +
     '<div><button type="button" class="bt" onclick="moveLiveEventCalendar(-8)"' +
-    (hasPrevious ? '' : ' disabled') + '>Previous</button>' +
+    (hasPrevious ? '' : ' disabled') + '>' + uiIcon('left') + 'Previous</button>' +
     (hasPrevious ? '<button type="button" class="bt" onclick="moveLiveEventCalendar(0)">' + firstLabel + '</button>' : '') +
-    '<button type="button" class="bt" onclick="moveLiveEventCalendar(8)">Next 8 weeks</button></div></div>' +
+    '<button type="button" class="bt" onclick="moveLiveEventCalendar(8)">Next 8 weeks' + uiIcon('right') + '</button></div></div>' +
     '<div class="event-calendar-scroll" id="event-weeks-' + start + '"><div class="event-calendar-grid" role="grid" aria-label="Drag and drop event calendar">' +
     weeks.map(week => '<div class="event-calendar-week" data-event-calendar-week="' + week +
       (readOnly ? '" role="gridcell">' :

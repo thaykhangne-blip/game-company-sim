@@ -1,0 +1,199 @@
+/* Shared controls use the same glyphs in both appearances. */
+:root{--icon-accent:#82c2ff;--danger-action:#ff969c;--focus-ring:#69b4ff}
+html[data-appearance="light"]{--icon-accent:#075ea9;--danger-action:#b22232;--focus-ring:#0069cb}
+svg.ui-icon{
+  display:inline-block;flex:none;vertical-align:-.21em;width:1.22em;height:1.22em;
+  pointer-events:none;overflow:visible
+}
+.ui-icon-pause{stroke-width:4}
+:is(#main,#md) :is(h2,h3)>.ui-icon{color:var(--icon-accent);margin-right:.4em;width:1.06em;height:1.06em;vertical-align:-.16em}
+#main :is(.workspace-actions,.ceo-brief-approval-actions,.settings-data,.workspace-panel) .bt:has(>.ui-icon),
+#nav>.bt,#nav .rnd-nav-toggle,#main nav.subnav .bt:has(>.ui-icon),#top .hud-speed-controls .bt{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px
+}
+#main .forecast-stat dt,#md .forecast-stat dt{display:flex;align-items:center;gap:6px}
+.forecast-stat dt .ui-icon{color:var(--icon-accent);width:15px;height:15px}
+.forecast-stat.risk dt .ui-icon{color:var(--danger-action)}
+:is(#main,#md,#top,#nav,#advisor-chat-root,#account-root) :is(button,summary,a,[tabindex="0"]):focus-visible{
+  outline:2px solid var(--focus-ring);outline-offset:2px
+}
+#main .subnav .bt:focus-visible,#nav .rnd-nav-item:focus-visible{outline-offset:-3px}
+html[data-appearance] #main .bt.reset-game-action{
+  color:var(--danger-action);border-color:color-mix(in srgb,currentColor 42%,transparent);
+  background:color-mix(in srgb,currentColor 7%,var(--pn));box-shadow:none
+}
+html[data-appearance] #main .bt.reset-game-action:hover{
+  background:color-mix(in srgb,currentColor 14%,var(--pn));border-color:currentColor
+}
+#main :is(.settings-recovery,.banner-history,.launch-locked,.market-context-note)>summary,
+#main :is(.research-compact-details,.staff-training-details,.ceo-brief-expand,.dashboard-drawer,.staff-role-capacity-drawer)>summary,
+#main :is(.manager-extra,.finance-disclaimer)>summary,#main .store-section-head button,
+#main .workspace-panel>details>summary{min-height:36px;align-content:center;cursor:pointer}
+#main .grouped-subnav .subnav-dropdown-menu .bt:has(>.ui-icon){
+  display:flex;justify-content:flex-start;gap:9px;min-height:40px;white-space:nowrap
+}
+#main .subnav :is(button,summary)>.ui-icon,#main .planner-actions .bt>.ui-icon,
+#main .ceo-brief-primary-action>.ui-icon{order:-1}
+#main .subnav-dropdown-menu .release-locked-label{
+  margin-left:auto;display:flex;align-items:center;gap:5px;max-width:18ch;white-space:normal
+}
+#main .subnav-dropdown-menu .release-locked-label .ui-icon{width:13px;height:13px}
+#main .subnav-dropdown-menu .pending-design-mark{margin-left:auto}
+#main .subnav-dropdown-menu .ui-icon{color:var(--icon-accent)}
+#main .subnav-dropdown-menu :disabled .ui-icon{color:inherit}
+#main .subnav-dropdown-menu button:disabled{cursor:not-allowed}
+#main .subnav-dropdown-menu .subnav-button.on .ui-icon{color:inherit}
+#main .subnav-dropdown>summary small{opacity:1}
+@media(min-width:601px){
+  #main .subnav-dropdown>summary small::before{content:"· "}
+}
+html[data-appearance="light"] #hint .time-pause-icon{color:#88590c;background:#e3a13521}
+#main .banner-studio-step .ui-icon{color:var(--icon-accent)}
+#main :is(.event-calendar-toolbar,.banner-timeline-actions) .bt{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px
+}
+@media(min-width:1200px) and (max-width:1439px){
+  #top .st[data-stat]{min-width:86px;padding-inline:8px}
+  #top .st[data-stat="date"]{min-width:128px}
+  #top .st[data-stat="satisfaction"]{min-width:105px}
+  #top .brand{margin-right:0}
+}
+#main .subnav-dropdown .subnav-chevron{margin-left:1px}
+
+/* Keep Chat accessible without floating a button over the work area. */
+#workspace-toolbar{position:relative;flex:none;--toolbar-pad:clamp(12px,1.7vw,28px)}
+body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){display:none}
+#workspace-toolbar #nav{padding-right:calc(106px + var(--toolbar-pad))}
+#workspace-toolbar #advisor-chat-root{
+  position:absolute;inset:0 var(--toolbar-pad) 0 auto;display:flex;align-items:center
+}
+#workspace-toolbar #advisor-chat-fab{
+  position:relative;inset:auto;display:flex;flex-direction:row;gap:7px;
+  height:38px;width:92px;box-sizing:border-box;margin:0;padding:5px 11px;
+  border-radius:11px;box-shadow:none;transform:none
+}
+#workspace-toolbar #advisor-chat-fab:hover{filter:brightness(1.08)}
+#workspace-toolbar #advisor-chat-fab small{font:inherit;font-size:13px;font-weight:690;letter-spacing:0}
+#workspace-toolbar #advisor-chat-fab .ui-icon{width:18px;height:18px}
+#workspace-toolbar #advisor-chat-fab .advisor-chat-dot{top:3px;right:4px}
+#workspace-toolbar #advisor-chat-fab .studio-chat-bang{top:-4px;right:-4px}
+#workspace-toolbar #advisor-chat-panel{
+  position:fixed;right:var(--toolbar-pad);bottom:12px;max-height:calc(100dvh - 156px);
+  min-height:0;height:min(710px,calc(100dvh - 156px))
+}
+#nav .department-nav-list{max-height:min(62dvh,calc(100dvh - 204px));overscroll-behavior:contain}
+#nav .department-nav-group{min-height:44px;flex-wrap:wrap}
+#nav .department-nav-group small{overflow-wrap:anywhere}
+#nav .department-nav-group>span:first-child{white-space:normal;text-align:left}
+#nav .project-workspace-label{line-height:1.35}
+#nav .bt .pending-design-mark{flex:none}
+#top .hud-speed-controls .bt{min-height:38px;font-variant-numeric:tabular-nums}
+#top .hud-speed-controls .ui-icon{width:16px;height:16px}
+
+/* Keep the department list within the viewport even when the nav wraps. */
+@media(max-width:1000px){
+  #nav .department-nav-dropdown{position:static}
+  #nav .department-nav-dropdown .department-nav-list{
+    top:calc(100% + 3px);left:auto;right:12px;max-height:calc(100dvh - 224px)
+  }
+  #main .grouped-subnav .subnav-dropdown{position:static}
+  #main .grouped-subnav .subnav-dropdown .subnav-dropdown-menu{
+    left:0;right:0;width:auto;max-width:none;min-width:0;max-height:min(44dvh,320px)
+  }
+  #workspace-toolbar #advisor-chat-panel{height:min(680px,calc(100dvh - 234px))}
+}
+@media(max-width:780px){
+  #workspace-toolbar{--toolbar-pad:10px;--chat-size:52px}
+  #workspace-toolbar #nav:not([hidden]){
+    display:grid;grid-template-columns:1.06fr 1.48fr 1.34fr .95fr;align-items:stretch;
+    gap:5px;padding:6px calc(var(--toolbar-pad) + var(--chat-size) + 5px) 6px var(--toolbar-pad)
+  }
+  #workspace-toolbar #nav:not(:has(.project-workspace-tab)){grid-template-columns:1fr 1.2fr 1fr}
+  #workspace-toolbar #nav>.bt,#workspace-toolbar #nav .rnd-nav-toggle,
+  #workspace-toolbar #advisor-chat-fab{
+    position:relative;flex-direction:column;gap:4px;align-items:center;justify-content:center;
+    min-width:0;max-width:none;width:100%;min-height:52px;height:auto;
+    margin:0;padding:5px 1px;border-radius:10px;font-size:clamp(10px,2.7vw,12px);
+    letter-spacing:-.015em;line-height:1.1;white-space:nowrap
+  }
+  #workspace-toolbar #advisor-chat-fab{width:var(--chat-size);padding-block:6px}
+  #workspace-toolbar #advisor-chat-fab small{font:inherit;font-weight:650}
+  #workspace-toolbar :is(#nav,#advisor-chat-fab) .ui-icon{height:18px;width:18px}
+  #workspace-toolbar #nav .rnd-nav-chevron{position:absolute;right:9%;top:14px;width:6px;height:6px;border-width:1.5px}
+  #workspace-toolbar #nav .pending-design-mark{position:absolute;right:5px;top:4px;width:15px;height:15px;font-size:10px}
+  #workspace-toolbar #nav .project-workspace-label{max-width:100%;line-height:1.15}
+  #workspace-toolbar #nav .department-nav-list{
+    right:var(--toolbar-pad);left:var(--toolbar-pad);width:auto;max-width:none;max-height:calc(100dvh - 245px)
+  }
+  #workspace-toolbar #advisor-chat-panel{width:calc(100vw - 2 * var(--toolbar-pad));bottom:10px;height:calc(100dvh - 242px)}
+  #main .subnav :is(button,summary):has(>.ui-icon){min-height:39px}
+  #main .subnav:not(.grouped-subnav) .bt{flex-shrink:0}
+}
+@media(max-width:600px){
+  #main > nav.grouped-subnav{
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:4px
+  }
+  #main .grouped-subnav>button{grid-column:span 3}
+  #main .grouped-subnav>.subnav-dropdown{grid-column:span 2}
+  #main .grouped-subnav>button.bt,#main .grouped-subnav>.subnav-dropdown>summary.bt{
+    width:100%;padding:5px 2px;gap:4px;letter-spacing:-.01em;font-size:12px;
+    min-width:0;margin:0
+  }
+  #main .grouped-subnav .subnav-dropdown>summary small{display:none}
+  #main .grouped-subnav .subnav-dropdown>summary .ui-icon{display:none}
+  #main .grouped-subnav .subnav-dropdown>summary .subnav-chevron{width:12px;flex-basis:12px;margin:0}
+  #main .grouped-subnav .pending-design-mark{height:14px;width:14px;font-size:10px;margin:0;flex:none}
+  #main .grouped-subnav .subnav-dropdown[open] .subnav-dropdown-menu{max-height:min(41dvh,300px)}
+  #main .grouped-subnav .subnav-dropdown-menu .subnav-button{min-height:42px}
+  #hint:not(:empty){padding:7px 10px;margin:6px 10px 0;font-size:12px;line-height:1.4}
+  #hint .time-pause-notice{display:flex;flex-wrap:nowrap;gap:7px}
+  #hint .time-pause-notice .bt{font-size:11px;margin:0;max-width:34%;line-height:1.2;padding:6px 8px}
+  #hint .time-pause-icon{flex-basis:24px;height:26px}
+  #hint .time-pause-copy small{overflow-wrap:anywhere}
+  #top .st>span:first-child{font-size:10px}
+  #main .banner-studio-steps{grid-template-columns:1fr 1fr 1.4fr;gap:5px}
+  #main .banner-studio-step{
+    flex-direction:column;gap:4px;font-size:12px;padding:7px 2px;position:relative
+  }
+  #main .banner-studio-step em{position:absolute;top:4px;right:6px}
+  #main :is(.event-calendar-toolbar,.banner-timeline-actions) .bt{font-size:12px;padding:7px 9px}
+  #top #account-indicator.account-hud-button{gap:3px;font-size:11px}
+  #main .forecast-stat dt{line-height:1.23}
+  #main .subnav-dropdown:has(.on) > summary small{
+    display:block;font-size:10px;max-width:100%;color:inherit;white-space:nowrap;
+    position:absolute;bottom:3px;left:4px;right:4px;text-align:center
+  }
+  #main .grouped-subnav>.subnav-dropdown>summary.on{
+    position:relative;padding-bottom:16px;min-height:44px
+  }
+  #main .forecast-stat dt{gap:4px}
+  #main .forecast-stat dt .ui-icon{width:13px;height:13px}
+}
+@media(max-width:374px){
+  #workspace-toolbar{--toolbar-pad:6px;--chat-size:42px}
+  #workspace-toolbar #nav:not([hidden]){gap:3px;grid-template-columns:1.05fr 1.62fr 1.34fr .95fr}
+  #workspace-toolbar #nav .project-workspace-label{font-size:.95em;letter-spacing:-.025em}
+  #workspace-toolbar #nav .rnd-nav-chevron{display:none}
+  #main .grouped-subnav>.subnav-dropdown>summary.bt{font-size:11px;gap:2px}
+  #main .grouped-subnav .subnav-dropdown>summary:has(.pending-design-mark) .subnav-chevron{display:none}
+}
+/* Preserve a readable message area even with a landscape keyboard open. */
+@media(max-height:720px){
+  #workspace-toolbar #advisor-chat-panel{max-height:calc(100dvh - 20px);height:calc(100dvh - 20px)}
+  #advisor-chat-panel .advisor-chat-shell{overflow-y:auto;overscroll-behavior:contain}
+  #advisor-chat-panel .advisor-chat-thread{min-height:112px}
+  #advisor-chat-panel .advisor-chat-head{padding:6px 12px}
+  #advisor-chat-panel .advisor-chat-channel{padding:5px 12px}
+  #advisor-chat-panel .advisor-chat-channel b{padding-bottom:2px}
+  #advisor-chat-panel .advisor-chat-recruit + .advisor-chat-compose{display:none}
+  #advisor-chat-panel .advisor-chat-compose{padding:6px 12px}
+  #advisor-chat-panel .advisor-chat-compose>small{display:none}
+  #advisor-chat-panel .advisor-chat-welcome{padding:4px;margin:auto}
+  #advisor-chat-panel .advisor-chat-welcome>span{display:none}
+}
+/* On short screens the workspace needs to scroll together with the HUD. */
+@media(max-height:560px){
+  html body:has(#top:not(:empty)):not(.account-gateway){overflow-y:auto}
+  body:has(#top:not(:empty)) #wrap{flex:1 0 max(340px,80dvh)}
+  #workspace-toolbar #nav .department-nav-list{max-height:50dvh}
+}

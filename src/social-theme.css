@@ -220,7 +220,7 @@ button.x-action:hover{background:#1d9bf022;color:#59b8f3}
 @media(max-width:1170px){
   .x-shell{grid-template-columns:85px minmax(0,1.75fr) minmax(180px,.85fr)}
   .x-left-rail{align-items:center;padding-left:6px;padding-right:6px}
-  .x-rail-link span,.x-rail-profile>div{display:none}
+  .x-rail-link span:last-child,.x-rail-profile>div{display:none}
   .x-rail-link{padding:11px;font-size:22px}
 }
 @media(max-width:850px){
@@ -732,3 +732,25 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 @media(max-width:760px){.watch-body{grid-template-columns:65px minmax(0,1fr)}.watch-left-nav{padding:8px 3px}.watch-left-nav .watch-nav-link,.watch-left-nav .watch-menu-group>summary{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:62px;padding:6px 2px}.watch-left-nav .watch-nav-label{font-size:9px;text-align:center;white-space:normal}.watch-left-nav .watch-menu-children,.watch-left-nav .watch-menu-foot,.watch-left-nav .watch-chevron{display:none}.watch-shell.is-compact .watch-body{grid-template-columns:65px minmax(0,1fr)}.watch-search-form{min-width:0}.watch-topbar{gap:8px;padding:0 9px}.watch-top-left,.watch-top-actions{gap:6px}.watch-brand b{font-size:17px}.watch-brand sup{display:none}.watch-brand-mark{width:24px;height:19px;font-size:10px}.watch-search-form button{width:35px}.watch-create-action{padding:8px}.watch-create-action span{display:none}.watch-content{padding:14px 10px}.watch-video-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:20px 12px}.watch-channel-profile{gap:11px}.watch-channel-logo{height:58px;width:58px;flex-basis:58px;font-size:23px}.watch-channel-profile h1{font-size:18px}.watch-channel-profile .watch-primary{display:none}.watch-channel-banner{min-height:120px}.watch-channel-tabs button{padding:12px}.watch-studio-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-studio-heading{flex-wrap:wrap}.watch-fields{grid-template-columns:1fr}.watch-attention{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.watch-topbar{height:56px}.watch-top-icon{width:24px}.watch-brand{gap:3px}.watch-brand b{font-size:15px}.watch-search-form input{padding:7px 8px;font-size:12px}.watch-top-avatar{width:27px;height:27px}.watch-video-grid{grid-template-columns:1fr}.watch-video-thumbnail{aspect-ratio:16/9}.watch-studio-section{padding:13px}.watch-accordion-body{padding:12px}.watch-view-primary .watch-player,.watch-view-primary .watch-player-countdown{min-height:230px}.watch-view-primary .watch-player h3{font-size:16px}.watch-player-controls{gap:5px;padding:20px 8px 8px}.watch-player-controls .bt{font-size:10px;padding:5px}.watch-video-card.watch-video-list{grid-template-columns:95px minmax(0,1fr)}.watch-video-list .watch-video-thumbnail{width:95px}.watch-video-list .watch-thumb-caption{display:none}}
 @media(prefers-reduced-motion:reduce){.watch-shell *{transition:none!important;animation:none!important}}
+
+/* Keep Watch search usable alongside the channel controls on narrow screens. */
+.watch-topbar .ui-icon{height:19px;width:19px}
+.watch-search-form button{display:grid;place-items:center;min-width:38px}
+html[data-appearance="light"] .watch-empty p{color:#565b65}
+html[data-appearance="light"] .watch-topbar :is(.watch-top-icon,.watch-brand,.watch-social-dropdown>summary){color:#22262f}
+html[data-appearance="light"] .watch-topbar :is(.watch-top-icon,.watch-social-dropdown>summary):hover{background:#e9edf5}
+html[data-appearance="light"] .watch-topbar .watch-search-form input{
+  background:#fff!important;color:#1d1d1f;border-color:#bfc4cc
+}
+html[data-appearance="light"] .watch-topbar .watch-search-form input:focus{border-color:#007aff}
+html[data-appearance="light"] .watch-topbar .watch-search-form button{background:#f4f5f7;color:#34373c;border-color:#bfc4cc}
+html[data-appearance="light"] .watch-topbar .watch-search-form button:hover{background:#e5e9ef}
+@media(max-width:480px){
+  .watch-topbar{height:auto;display:grid;grid-template-columns:1fr auto;gap:6px;padding:6px 8px 8px}
+  .watch-topbar .watch-search-form{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+  .watch-topbar :is(.watch-top-icon,.watch-top-avatar,.watch-create-action,.watch-social-dropdown>summary){
+    display:grid;place-items:center;width:36px;height:36px;padding:0
+  }
+  .watch-topbar .watch-brand{min-height:36px}
+  .watch-topbar .watch-top-actions{gap:3px}
+}

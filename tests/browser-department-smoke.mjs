@@ -98,7 +98,7 @@ try {
     return reply.result?.value;
   };
   const key = async value => {
-    const keyCode = value === 'Enter' ? 13 : 9;
+    const keyCode = { Enter:13, Escape:27, Tab:9 }[value];
     const fields = { key: value, code: value, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
     await send('Input.dispatchKeyEvent', {
       type: 'rawKeyDown', ...fields, ...(value === 'Enter' ? { text: '\r', unmodifiedText: '\r' } : {})
@@ -162,6 +162,47 @@ try {
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
     true, 'new games open Launch-a-Game in the Development department');
+
+  // The icon set is decorative. Names, state and unlock conditions stay available as text.
+  for (const width of [320, 768, 1440]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      { width, height: 855, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+    const controls = await evaluate(`(() => {
+      const chat = document.querySelector('#advisor-chat-fab').getBoundingClientRect();
+      const nav = document.querySelector('#nav').getBoundingClientRect();
+      const project = document.querySelector('.project-workspace-label');
+      const speed = document.querySelector('.hud-speed-controls');
+      const icons = [...document.querySelectorAll('#workspace-toolbar .ui-icon, #main .subnav .ui-icon')];
+      return {
+        chatInToolbar: chat.top >= nav.top && chat.bottom <= nav.bottom && chat.right <= innerWidth,
+        labelFits: project.scrollWidth <= project.clientWidth + 1,
+        decorative: icons.length > 0 && icons.every(i => i.getAttribute('aria-hidden') === 'true'),
+        speed: [...speed.querySelectorAll('button')].map(b => b.getAttribute('aria-label')),
+        selectedSpeed: speed.querySelectorAll('[aria-pressed=true]').length,
+        locks: [...document.querySelectorAll('.grouped-subnav button:disabled small')].map(n => n.textContent)
+      };
+    })()`);
+    assert.deepEqual(controls, {
+      chatInToolbar: true, labelFits: true, decorative: true,
+      speed: ['Pause', 'Normal speed', 'Triple speed'], selectedSpeed: 1,
+      locks: ['Opens in production', 'Opens in post-production', 'Opens in production']
+    }, 'navigation at ' + width + 'px');
+    await evaluate('document.querySelector("[data-department-nav] summary").click()');
+    assert.equal(await evaluate(`(() => {
+      const rect = document.querySelector('.department-nav-list').getBoundingClientRect();
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+    })()`), true, 'Departments fits the viewport at ' + width + 'px');
+    await key('Escape');
+    assert.equal(await evaluate('document.activeElement.matches("[data-department-nav]:not([open]) > summary")'), true);
+  }
+  await evaluate('document.querySelector(".subnav-dropdown > summary").click()');
+  await evaluate('document.querySelector("#advisor-chat-fab").click()');
+  assert.equal(await evaluate('!!document.querySelector(".subnav-dropdown[open]")'), false);
+  assert.equal(await evaluate('document.querySelector("#advisor-chat-panel").hidden'), false);
+  await key('Escape');
+  assert.equal(await evaluate('document.querySelector("#advisor-chat-panel").hidden && ' +
+    'document.activeElement.id === "advisor-chat-fab"'), true);
+  await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
 
   const menu = await evaluate('(() => { const nav=document.querySelector("[data-department-nav]"); return {' +
     ' departments:nav?.querySelectorAll(".department-metrics-link").length,' +

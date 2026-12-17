@@ -1,3 +1,4 @@
+import { uiIcon } from './ui-icons.js';
 // Department workspace navigation wraps existing tool screens in contextual subtabs.
 // Staffing departments remain a separate six-department simulation model.
 import { runtime } from './state.js';
@@ -13,6 +14,13 @@ const LABELS={
   development:'R&D Lab',qa:'Quality Assurance',operations:'Live Operations',
   marketing:'Marketing & Community',hr:'Human Resources',finance:'Finance',
   'market-research':'Market Research','social-community':'Social & Community'
+};
+const sectionIcons={
+  metrics:'catalog', research:'research', recruitment:'hire', staff:'people', facilities:'building',
+  teams:'departments', wellbeing:'heart', leave:'planner', managers:'office', policies:'qa', cases:'inbox',
+  overview:'brief', live:'chart', analytics:'bars', ledger:'budget', annual:'planner',
+  ranking:'trophy', releases:'update', banners:'banners', trends:'chart',
+  media:'news', watch:'play', reviews:'chat', critics:'star'
 };
 const sectionName=(id,key) => key==='metrics' ? 'Overview' :
   id==='development' ? 'Research' :
@@ -40,7 +48,7 @@ function departmentWorkspace(state=runtime.S) {
       tabs.map(tab=>'<button type="button" class="bt subnav-button' +
         (tab===key?' on':'') + '"' + (tab===key?' aria-current="page"':'') +
         ' onclick="selectDepartmentTab(\'' + tab + '\')">' +
-        esc(sectionName(id,tab)) + '</button>').join('')+'</nav>' : '') +
+        esc(sectionName(id,tab)) + uiIcon(sectionIcons[tab]) + '</button>').join('')+'</nav>' : '') +
     '<div class="department-workspace-content" data-department-workspace="' +
       esc(id) + '" data-department-subtab="' + esc(key) + '">' + panel + '</div>';
 }
