@@ -63,7 +63,7 @@ function liveJob(key, job) {
 function bannerPlanningStatus(state) {
   if (state?.ph === 2) {
     if (!positiveInteger(state.lw)) return { editable: false, minWeek: null,
-      reason: 'Choose a launch week in Development → Overview before planning banners.' };
+      reason: 'Choose a launch week in Launch-a-Game → Release Planner before planning banners.' };
     return { editable: true, minWeek: state.lw, reason: '' };
   }
   if (state?.ph === 3) {

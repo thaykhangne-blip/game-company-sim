@@ -248,7 +248,7 @@ function chatReply(state, question) {
     return { title: 'Studio investment overview',
       reason: choices.map(item => item.name + ': ' + item.result.label +
         ' (' + $f(item.result.cost) + ')').join('; ') +
-        '. These are independent projections; configure your final plan in Development.',
+        '. Set your final amounts in CEO Brief → Investment plans.',
       details: 'Advisors compare the current simulated market, competing studios, year-adjusted costs and a payroll reserve.' };
   }
   if (/budget|cash|finance|savings|money|runway/.test(query)) return pick('savings');
@@ -269,7 +269,7 @@ function chatReply(state, question) {
       state.ph === 0 ? pick('theme') :
         { title: 'Production priorities',
           reason: 'Complete the active stages and resolve waiting design approvals. ' +
-            'The Production Readiness circles in Development → Overview show what is still missing.' };
+            'Open Release Planner to see which areas need work.' };
   if (/satisf|quality|bug|fix|improv|test/.test(query)) {
     const lowest = Object.entries(state.q || {}).filter(([,value]) => Number.isFinite(value))
       .sort((a,b)=>a[1]-b[1])[0];
@@ -374,7 +374,7 @@ function applyStudioAdvisor() {
   }
   else if (context === 'investment') {
     if (state.ph !== 0 || !ASP.some(([id]) => id === target)) return false;
-    state.inv[target] = r.index; ok = true; window.R?.(); window.hud?.();
+    ok = !!window.setLaunchInvestment?.(target,r.index);
   }
   else if (context === 'savings') ok = field('finance-amount', r.amount);
   else if (context === 'banner') {

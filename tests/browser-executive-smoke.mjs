@@ -481,6 +481,20 @@ try {
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-project-launcher]")'), true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=launch]")'), false);
   await evaluate('window.selectDevelopmentTab("brief")');
+  const launchMenus = await evaluate(`(async()=>{
+    const results=[];
+    for (const group of document.querySelectorAll('.development-subnav details')) {
+      group.querySelector('summary').click();
+      // Wait for native details content to become visible before measuring.
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const menu=group.querySelector('.subnav-dropdown-menu');
+      const {left,right,width}=menu.getBoundingClientRect();
+      results.push(group.open && left>=0 && right<=innerWidth && width>0 && menu.scrollWidth<=menu.clientWidth+1);
+      group.open=false;
+    }
+    return results;
+  })()`);
+  assert.deepEqual(launchMenus,[true,true,true],'all launch menus fit the mobile viewport');
   const start = await evaluate('({draft:window.runtime.S.executivePlanning?.launch?.status,' +
     'form:!!document.querySelector("[data-ceo-directives=launch]"),' +
     'review:!!document.querySelector("[data-ceo-approval=launch]"),' +
@@ -525,9 +539,17 @@ try {
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.quality'),'polish');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.notes'),'Legacy note');
 
-  await evaluate('window.setGameTheme("fantasy"); window.setGameMechanics("action-rpg");');
+  await evaluate('window.selectDevelopmentTab("brief")');
+  await evaluate('document.querySelectorAll(".launch-concept-group")[0].querySelector(".launch-choice").click()');
+  await evaluate('document.querySelectorAll(".launch-concept-group")[1].querySelector(".launch-choice").click()');
+  assert.equal(await evaluate('window.runtime.S.g.theme'), 'fantasy');
+  assert.equal(await evaluate('window.runtime.S.g.mechanics'), 'action-rpg');
+  for (const [key] of ASP) {
+    await evaluate(`document.querySelector('[data-investment="${key}"] .launch-choice:nth-child(2)').click()`);
+    assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
+  }
+  assert.equal(await evaluate('document.querySelectorAll(".launch-choice[aria-pressed=true]").length'),8);
   await evaluate('window.hire("des",1);window.hire("art",1);window.hire("eng",1);window.hire("cm",1)');
-  await evaluate('window.runtime.S.inv=' + JSON.stringify(Object.fromEntries(ASP.map(([key])=>[key,1]))) + ';window.R();');
   assert.equal(await evaluate('window.runtime.S.ph'),0);
   assert.equal(await evaluate('window.beginProd()'),false,
     'engine must reject unapproved launch commissions');

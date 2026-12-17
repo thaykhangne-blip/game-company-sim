@@ -1,4 +1,4 @@
-import { LAUNCH_TABS, LIVE_TABS } from './project-workspace-nav.js';
+import { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { pulseTopLoading } from './top-loading.js';
 import { DEPARTMENTS } from './organization-model.js';
@@ -54,7 +54,7 @@ function pendingDesignTabs(state = runtime.S) {
               key.startsWith('u:') ? (state.updates?.some(update =>
                 update.launchEvent === true && key === 'u:' + update.id) ? 'events' : 'live') :
                 key === 'gacha' ? 'economy' : key === 'qa' ? 'qa' : 'overview';
-          if (area === 'live' || DEVELOPMENT_TABS.some(([id]) => id === area))
+          if (area === 'live' || isLaunchAspect(area) || DEVELOPMENT_TABS.some(([id]) => id === area))
             counts[area] = (counts[area] || 0) + 1;
         }
         break;
@@ -131,9 +131,9 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
     state.ui.departmentTab=DEPARTMENT_SUBTABS[state.ui.departmentId][0];
   }
   const legacyDevTab = state.ui.devTab;
-  state.ui.devTab = destination.devTab ?? (state.ui.devTab === 'gacha' ? 'economy' :
-    state.ui.devTab === 'releases' || (state.ph !== 3 && state.ui.devTab === 'updates') ? 'overview' : state.ui.devTab);
-  if (!DEVELOPMENT_TABS.some(([key]) => key === state.ui.devTab)) state.ui.devTab = 'overview';
+  const launchTab = launchDestination(destination.devTab ?? state.ui.devTab,state.ph);
+  state.ui.devTab = isLaunchAspect(launchTab) || DEVELOPMENT_TABS.some(([key])=>key===launchTab)
+    ? launchTab : 'overview';
   if (state.ui.socialTab === 'history') state.ui.socialTab = 'reviews';
   if (!SOCIAL_TABS.some(([key]) => key === state.ui.socialTab)) state.ui.socialTab = 'media';
   if (!HR_TABS.some(([key]) => key === state.ui.trainingTab)) state.ui.trainingTab = 'recruitment';
@@ -218,7 +218,8 @@ function selectDevelopmentTab(key) {
         ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
           'improvements' : 'features');
   }
-  ui.devTab = DEVELOPMENT_TABS.some(([id]) => id === destination) ? destination : 'overview';
+  const next=launchDestination(destination,runtime.S?.ph);
+  ui.devTab = isLaunchAspect(next) || DEVELOPMENT_TABS.some(([id]) => id === next) ? next : 'overview';
   selectTab('dev');
 }
 

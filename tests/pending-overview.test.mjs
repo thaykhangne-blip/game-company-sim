@@ -23,8 +23,8 @@ test('pending marks appear on affected circle tiles and Development navigation o
   R();
   const html = fields.get('#main').innerHTML;
   assert.match(fields.get('#nav').innerHTML, /Launch-a-Game: 2 design approvals required/);
-  assert.match(html, /Story: 1 design approval required/);
-  assert.match(html, /Economy: 1 design approval required/);
+  assert.match(html, /Features: 1 design approval required/);
+  assert.match(html, /Promotion: 1 design approval required/);
   assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
   assert.match(html, /data-readiness-tab="story" data-completion="0"/);
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
@@ -76,7 +76,7 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   assert.doesNotMatch(html, /overview-task-pipeline|class="overview-tasks"|Detailed task list|Aspect summary|class="lifecycle"|<h3>Team<\/h3>/);
   assert.doesNotMatch(html, /Production testing and quality reports/);
   assert.match(html, /selectDevelopmentTab\('qa'\)/,
-    'the new QA & Polish subtab appears in Development navigation');
+    'the Bug Fixing subtab appears in Development navigation');
 
   // When production is delivered, the existing gate still enables the transition.
   state.jobs = {};
@@ -118,9 +118,9 @@ test('pre-production uses compact checks; post-production checks QA and links to
   let html = fields.get('#main').innerHTML;
   for (const [, label] of ASP) assert.ok(html.includes(' ' + label + '</span>'), 'missing tile: ' + label);
   assert.match(html, /Before production/);
-  assert.match(html, /Choose a world theme in Story|World theme/);
-  assert.match(html, /onclick="selectDevelopmentTab\('story'\)"/);
-  assert.match(html, /onclick="selectDevelopmentTab\('gameplay'\)"/);
+  assert.match(html, /Choose a world theme in CEO Brief|World theme/);
+  assert.match(html, /data-readiness-tab="story"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
+  assert.match(html, /data-readiness-tab="gameplay"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
   assert.doesNotMatch(html, /onclick="setGameTheme\(/);
   assert.match(html, /Core team/);
   assert.match(html, /Investment plan/);

@@ -33,7 +33,7 @@ function eventSchedulingPermission(state, plan) {
     if (state?.ph !== 2)
       return { ok:false, error:'Launch events can be scheduled only during Post-production.' };
     if (!positive(state.lw))
-      return { ok:false, error:'Set a launch date in Development → Overview before scheduling events.' };
+      return { ok:false, error:'Set a launch date in Launch-a-Game → Release Planner before scheduling events.' };
     return { ok:true };
   }
   if (state?.ph !== 3)

@@ -50,12 +50,12 @@ test('economy requires a created game and rejects a policy action before creatio
   assert.equal(state.cash, cash);
 });
 
-test('prelaunch Economy offers only packs and shared Gacha configuration; wallet reports are read-only', t => {
+test('prelaunch Promotion offers only packs and shared Gacha configuration; wallet reports are read-only', t => {
   const state = fixture(t, { phase: 1 });
   const before = structuredClone(state);
   const html = economyScreen();
-  assert.match(html, /1\. Microtransaction packs/);
-  assert.match(html, /2\. Gacha pull cost, rates and development/);
+  assert.match(html, /Microtransaction packs/);
+  assert.match(html, /Gacha pull cost and rates/);
   assert.match(html, /openEconomyPacks\(\)/);
   assert.match(html, /Player spending reports/);
   assert.match(html, /No spending report yet/);

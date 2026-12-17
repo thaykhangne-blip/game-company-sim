@@ -188,7 +188,8 @@ function launchPlannerSnapshot(state) {
     pending: 0, alert: campaignRequired && state.mk == null,
     warningMessage: 'Launch campaign required'
   };
-  const aspects = summary.tiles.filter(tile => ASP.some(([id]) => id === tile.id));
+  const aspects = summary.tiles.filter(tile => ASP.some(([id]) => id === tile.id))
+    .map(tile=>phase===0?{...tile,destination:'brief'}:tile);
   const tiles = [...aspects, ...['roster','economy'].map(id => summary.tiles.find(tile => tile.id === id)),
     eventTile, ...summary.tiles.filter(tile => tile.id === 'qa'),
     summary.tiles.find(tile => tile.id === 'banners'), marketingTile];

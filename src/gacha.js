@@ -18,7 +18,7 @@ function gachaConfig() {
     '<label class="config-field"><span>Access model</span><select id="ga">' + options(['Earned and purchased', 'Earned only', 'Tickets only']) + '</select><small>Choose earned currency, paid access or tickets.</small></label>' +
     '</div></fieldset>' +
     '<fieldset class="config-frame"><legend><span class="config-step">2</span> Pull pricing and rarity rates</legend>' +
-    '<p class="config-caption">This is the shared pull-cost and rarity configuration displayed in Development → Economy. The remaining chance belongs to 3-star rewards.</p><div class="config-fields">' +
+    '<p class="config-caption">This is the shared pull-cost and rarity configuration displayed in Launch-a-Game → Promotion. The remaining chance belongs to 3-star rewards.</p><div class="config-fields">' +
     '<label class="config-field config-field-wide"><span>Currency per pull</span><input id="gp" type="number" min="1" max="10000" value="' + esc(g.cost) + '"><small>Amount charged for a single pull · 1–10,000.</small></label>' +
     '<label class="config-field"><span>5-star rate (%)</span><input id="gr" type="number" min=".3" max="2" step=".1" value="' + esc(g.rate) + '"><small>Allowed range: 0.3%–2%.</small></label>' +
     '<label class="config-field"><span>4-star rate (%)</span><input id="gm" type="number" min="1" max="30" step=".1" value="' + esc(g.mid) + '"><small>Allowed range: 1%–30%.</small></label>' +

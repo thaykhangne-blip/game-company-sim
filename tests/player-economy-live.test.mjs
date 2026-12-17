@@ -83,13 +83,13 @@ test('malformed player wallets reject imports atomically while older games gain 
   assert.equal(runtime.S.playerEconomy.totals.revenue, 0);
 });
 
-test('Economy remains a persisted prelaunch Development destination, then becomes read-only', t => {
+test('Promotion preserves the prelaunch Economy destination and becomes read-only at launch', t => {
   const { state, fields } = gameFixture(t, 2);
   selectDevelopmentTab('economy');
   assert.equal(state.ui.devTab, 'economy');
-  assert.match(fields.get('#main').innerHTML, /Player economy/);
+  assert.match(fields.get('#main').innerHTML, />Promotion</);
   assert.match(fields.get('#main').innerHTML, /openEconomyPacks/);
-  assert.match(fields.get('#main').innerHTML, /Gacha pull cost, rates and development/);
+  assert.match(fields.get('#main').innerHTML, /Gacha pull cost and rates/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /setEconomyPolicy/);
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.ui.devTab, 'economy');

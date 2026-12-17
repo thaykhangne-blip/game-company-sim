@@ -1,40 +1,48 @@
 // One navigation contract for the original launch and every subsequent update.
 // The launch keeps its historical "overview" identifier for saved games.
 import { esc } from './utils.js';
+import { ASP } from './config.js';
 
-const LAUNCH_TABS = [
-  ['brief', 'CEO Brief'], ['overview', 'Release Planner'],
-  ['features', 'Features'], ['gameplay', 'Gameplay'], ['story', 'Story'],
-  ['art', 'Art'], ['audio', 'Audio'], ['tech', 'Technology'], ['comm', 'Community'],
-  ['qa', 'QA & Polish'], ['roster', 'Roster'], ['economy', 'Economy'],
-  ['events', 'Events'], ['banners', 'Banners'], ['marketing', 'Marketing']
-];
 const LIVE_TABS = [
   ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
   ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'],
   ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']
 ];
+// Keep historical save keys, but derive every visible label and group from
+// updates. Feature areas remain addressable from readiness rings and old saves.
+const launchId = id => ({ releases:'overview', bugfix:'qa', promotions:'economy' })[id] || id;
+const LAUNCH_TABS = LIVE_TABS.map(([id,label]) => [launchId(id),label]);
+const LIVE_ONLY = new Set(['improvements','endgame','cosmetics']);
+const isLaunchAspect = key => ASP.some(([id])=>id===key);
+function launchDestination(key,phase) {
+  if (isLaunchAspect(key)) return phase===0 ? 'brief' : key;
+  if (key==='gacha') return 'economy';
+  if (key==='updates' || LIVE_ONLY.has(key)) return 'overview';
+  return launchId(key);
+}
 const PROJECT_GROUPS = [
-  ['CEO Brief', ['brief'], ['brief']],
-  ['Release Planner', ['overview'], ['releases']],
-  ['Production', ['features', 'gameplay', 'story', 'art', 'audio', 'tech', 'comm', 'qa'],
-    ['bugfix', 'features', 'improvements', 'endgame']],
-  ['Content', ['roster', 'economy'], ['roster', 'cosmetics']],
-  ['Engagement', ['events', 'banners', 'marketing'], ['events', 'banners', 'promotions', 'marketing']]
+  ['CEO Brief', ['brief']],
+  ['Release Planner', ['releases']],
+  ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
+  ['Content', ['roster', 'cosmetics']],
+  ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
 ];
 
 function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0 } = {}) {
   const launch = mode === 'launch';
   const tabs = launch ? LAUNCH_TABS : LIVE_TABS;
+  if(launch && isLaunchAspect(selected))selected='features';
   const handler = launch ? 'selectDevelopmentTab' : 'selectLiveTab';
   const mark = '<span class="pending-design-mark" aria-hidden="true">!</span>';
   const links = new Map(tabs.map(([id, label]) => {
     const reason = (Array.isArray(attention[id]) ? attention[id].join(' · ') : attention[id]) || '';
     const active = selected === id;
+    const locked = launch && LIVE_ONLY.has(id);
     return [id, { label, reason, button:
       '<button type="button" class="bt subnav-button ' + (active ? 'on' : '') +
       '" ' + (active ? 'aria-current="page" ' : '') +
+      (locked ? 'disabled title="Available after launch" aria-label="'+esc(label)+', available after launch" ' : '') +
       (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
       'onclick="' + handler + "('" + id + "')\">" + esc(label) + (reason ? mark : '') +
       (!launch && id === 'banners' && rerunRequests ?
@@ -43,8 +51,8 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
   }));
   return '<nav class="subnav grouped-subnav' + (launch ? ' development-subnav' : '') +
     '" aria-label="' + (launch ? 'Launch-a-Game areas' : 'Live operations sections') + '">' +
-    PROJECT_GROUPS.map(([name, launchIds, liveIds]) => {
-      const ids = launch ? launchIds : liveIds;
+    PROJECT_GROUPS.map(([name, liveIds]) => {
+      const ids = launch ? liveIds.map(launchId) : liveIds;
       if (ids.length === 1) return links.get(ids[0]).button;
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id).reason);
@@ -63,7 +71,7 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
     }).join('') + '</nav>';
 }
 
-export { LAUNCH_TABS, LIVE_TABS, PROJECT_GROUPS, projectWorkspaceNav };
+export { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination, PROJECT_GROUPS, projectWorkspaceNav };
 
 // Both planning surfaces use the committed schedule, including extensions.
 export function releaseTiming(state,plan=null) {

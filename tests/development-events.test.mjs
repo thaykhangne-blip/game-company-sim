@@ -113,7 +113,7 @@ test('Event date controls are locked during Production and until a launch date i
   state.ph=2;
   state.lw=null;
   html=developmentScreen();
-  assert.match(html,/Set a launch date in Development/);
+  assert.match(html,/Set a launch date in Launch-a-Game → Release Planner/);
   assert.match(html,/draggable="false"/);
   assert.equal(setEventWeek(state,id,week).ok,false);
   assert.equal(proposeAdvisorEventSchedule(state,0,5),null);

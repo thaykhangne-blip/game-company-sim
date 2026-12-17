@@ -41,7 +41,7 @@ function packCards(state) {
 function gachaPricingCard(state) {
   return '<section class="c workspace-panel economy-gacha"><div class="workspace-header"><div>' +
     '<h3>Gacha pull cost and rates</h3></div></div>' +
-    (state.ph === 0 ? '<p class="mu">Begin production in Overview to approve the Gacha design.</p>' : '') +
+    (state.ph === 0 ? '<p class="mu">Begin production in Release Planner to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
     (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
     '</section>';
@@ -283,10 +283,10 @@ function economyScreen() {
   const state = runtime.S;
   if (!state?.g) return '<section class="c empty-state"><h3>Create a game to configure its economy</h3><button class="bt" onclick="setup()">Create game</button></section>';
   const summary = playerEconomySummary(state), currency = state.gacha?.currency || 'currency';
-  return '<header class="workspace-header"><div><h2>Player economy</h2></div></header>' +
+  return '<header class="workspace-header"><div><h2>'+(state.ph===3?'Player economy':'Promotion')+'</h2></div></header>' +
     (state.ui?.economyError ? '<p class="bad" role="alert">' + esc(state.ui.economyError) + '</p>' : '') +
     (state.ui?.economyMessage ? '<p class="ok" role="status">' + esc(state.ui.economyMessage) + '</p>' : '') +
-    packCards(state) + gachaPricingCard(state) +
+    (state.ph===1 && (!state.gacha || state.jobs?.gacha) ? gachaPricingCard(state)+packCards(state) : packCards(state)+gachaPricingCard(state)) +
     '<details class="c economy-reports" data-detail-key="economy:reports"><summary><b>Player spending reports</b> <span class="mu">· read-only</span></summary>' +
     '<p class="mu">' +
     'Reward policy: ' + esc(summary.policy.name) + '. ' +

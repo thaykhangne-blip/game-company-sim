@@ -442,7 +442,7 @@ function bannerDemandNotice(state, planning) {
 
 function bannerScreen() {
   const state = runtime.S;
-  if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Finish production, then choose a launch date in Overview to prepare your launch lineup.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Overview</button></section>';
+  if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Set the launch week in Release Planner after production.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
   const planning = bannerPlanningStatus(state);
   const standard = state.ph === 2 ? launchStandardBannerStatus(state) : null;
   const globalAction = pendingDecision(state);
@@ -453,7 +453,7 @@ function bannerScreen() {
   const gate = planning.editable || duplicateGate ? '' :
     '<div class="workspace-notice"><b>Banner planning is locked</b><p>' + esc(planning.reason) + '</p><button class="bt" onclick="' +
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
-    (state.ph === 2 ? 'Set launch date in Overview' : 'Open Release Planner') + '</button></div>';
+    (state.ph === 2 ? 'Set launch date in Release Planner' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
     '<div class="workspace-header"><div><h3>Standard banner for launch ' + '' + '</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +

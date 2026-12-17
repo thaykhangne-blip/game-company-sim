@@ -147,7 +147,7 @@ test('planning explains production and launch-date gates with a mandatory Standa
   assert.match(bannerScreen(), /opens in post-production/);
   assert.equal(openBannerEditor(), false);
   state.ph = 2; state.lw = 0;
-  assert.match(bannerScreen(), /Set launch date in Overview/);
+  assert.match(bannerScreen(), /Set launch date in Release Planner/);
   assert.match(bannerScreen(), /Standard banner 0\/1/);
   assert.match(bannerScreen(), /! Required before launch/);
   assert.match(bannerScreen(), /Limited optional/);

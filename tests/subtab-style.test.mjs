@@ -18,7 +18,7 @@ test('all workspace subtabs use Development button styling and active-page seman
   const prelaunchNav = developmentNav();
   state.ph = 3;
   const workspaces = [
-    ['Development before launch', prelaunchNav, 'Story', 15],
+    ['Development before launch', prelaunchNav, 'Features', 12],
     ['Live Operations', liveScreen(), 'Banners', 12],
     ['Finance', financeScreen(), 'Annual reports', 5],
     ['Market', marketScreen(), 'Consumer trends', 4],
@@ -45,16 +45,18 @@ test('all workspace subtabs use Development button styling and active-page seman
   }
 });
 
-test('Development and Live Operations use matching group labels with lifecycle-specific tabs', t => {
+test('Development and Live Operations use the same labels, groups and order', t => {
   const { state } = gameFixture(t, 2);
   state.ui.devTab = 'story';
   const development = developmentNav();
   state.ph = 3;
   state.ui.liveTab = 'roster';
   const live = liveScreen().match(/<nav class="subnav grouped-subnav[^>]*>[\s\S]*?<\/nav>/)[0];
+  const labels = nav=>[...nav.matchAll(/<button\b[^>]*>([^<]+)/g)].map(([,label])=>label);
+  assert.deepEqual(labels(development),labels(live));
   const expectedDevelopment = [
-    ['brief'], ['overview'], ['features','gameplay','story','art','audio','tech','comm','qa'],
-    ['roster','economy'], ['events','banners','marketing']
+    ['brief'], ['overview'], ['qa','features','improvements','endgame'],
+    ['roster','cosmetics'], ['events','banners','economy','marketing']
   ];
   const expectedLive = [
     ['brief'], ['releases'], ['bugfix','features','improvements','endgame'],

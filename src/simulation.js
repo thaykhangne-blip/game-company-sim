@@ -141,7 +141,7 @@ function work() {
     if (!qualityJobReady(job)) continue;
     if (runtime.S.ph === 3 && job.releaseManaged === true) {
       if (completeReleaseContent(runtime.S, key, job, { roll: rnd() })) {
-        news('✔ ' + esc(job.lb) + ' development finished. Add it to a release plan in Development → Updates.');
+        news('✔ ' + esc(job.lb) + ' development finished. Check the package in Release Planner.');
       }
       continue;
     }
@@ -149,7 +149,7 @@ function work() {
       const item = completeRosterJob(runtime.S, key, rnd());
       if (item) {
         news('✔ Finished ' + item.e + ' ' + esc(item.n) + ' (' + item.r + '★ ' +
-          (item.t[1] === 'w' ? 'weapon' : 'character') + '). Production quality is ready to review in Development → Roster.');
+          (item.t[1] === 'w' ? 'weapon' : 'character') + '). Review production quality in Roster.');
         if (runtime.S.ph === 3) recordRelease(runtime.S, { key: 'roster:' + item.id,
           type: item.t[1] === 'w' ? 'weapon' : 'character', name: item.n, itemId: item.id,
           notes: [item.r + '★ ' + (item.t[1] === 'w' ? 'weapon' : 'character') + ' released.',

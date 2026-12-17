@@ -148,15 +148,16 @@ test('loading another save restores its destination and direct old routes still 
   assert.equal(loaded.ui.socialTab, 'reviews');
 });
 
-test('Gacha is merged into Economy, and saved Gacha destinations migrate without losing progress', t => {
+test('Promotion includes Gacha and preserves saved Gacha destinations', t => {
   const view = workspace(t);
   const tabs = DEVELOPMENT_TABS.map(([id]) => id);
   assert.ok(tabs.includes('economy'));
   assert.ok(!tabs.includes('gacha'));
-  assert.ok(tabs.includes('qa'), 'QA & Polish is its own Development subtab');
+  assert.ok(tabs.includes('qa'), 'Bug Fixing retains the QA route');
   runtime.S.ph = 1;
   selectDevelopmentTab('economy');
-  assert.match(view.main(), /Gacha pull cost, rates and development/);
+  assert.match(view.main(), />Promotion</);
+  assert.match(view.main(), /Gacha pull cost and rates/);
   assert.match(view.main(), /Configure Gacha pull cost and rates/);
   assert.doesNotMatch(view.main(), /subnav-button [^>]*>Gacha</);
   selectDevelopmentTab('gacha');
@@ -171,23 +172,24 @@ test('Gacha is merged into Economy, and saved Gacha destinations migrate without
   assert.equal(oldRoute.ui.devTab, 'economy');
 });
 
-test('Development shows the selected aspect and a circular readiness overview', t => {
+test('pre-production links open all investments in CEO Brief and the planner shows readiness only', t => {
   const view = workspace(t);
   selectDevelopmentTab('gameplay');
-  assert.match(view.main(), /runtime\.S\.inv\['gameplay'\]/);
-  assert.doesNotMatch(view.main(), /runtime\.S\.inv\['story'\]/);
-  assert.match(view.main(), /Core mechanics/);
-  assert.doesNotMatch(view.main(), /World and lore/);
+  assert.equal(runtime.S.ui.devTab,'brief');
+  assert.match(view.main(), /data-investment="gameplay"/);
+  assert.match(view.main(), /data-investment="story"/);
+  assert.match(view.main(), /Core RPG mechanics/);
+  assert.match(view.main(), /World theme/);
   selectDevelopmentTab('overview');
   assert.match(view.main(), /Production readiness/);
   assert.match(view.main(), /readiness-circle-grid/);
   assert.match(view.main(), /Before production/);
   assert.doesNotMatch(view.main(), /Aspect summary|Pre-production checklist/);
-  assert.doesNotMatch(view.main(), /runtime\.S\.inv\[/);
+  assert.doesNotMatch(view.main(), /data-investment=|setLaunchInvestment/);
   assert.doesNotMatch(view.main(), /Core mechanics/);
 });
 
-test('each aspect sub-tab contains only its own active development stages', t => {
+test('each feature detail contains only its own active development stages', t => {
   const view = workspace(t);
   runtime.S.ph = 1;
   runtime.S.jobs['a:gameplay'] = stagedJob('gameplay', 40, 'Gameplay');
@@ -247,6 +249,8 @@ test('Settings keeps a .txt file picker and no inline backup editor across rende
 
 test('Development and Social remember separate sub-tabs while moving between top tabs', t => {
   const view = workspace(t);
+  runtime.S.ph = 1;
+  runtime.S.jobs['a:audio'] = stagedJob('audio',40,'Audio');
   selectDevelopmentTab('audio');
   selectSocialTab('history');
   assert.match(view.main(), /Version History/);

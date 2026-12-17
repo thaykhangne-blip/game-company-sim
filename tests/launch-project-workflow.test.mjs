@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { developmentScreen, developmentNav } from '../src/ui.js';
+import { developmentScreen, developmentNav, setGameTheme, setGameMechanics, setLaunchInvestment } from '../src/ui.js';
 import { liveScreen } from '../src/live-ui.js';
 import { selectDevelopmentTab, normalizeNavigation } from '../src/navigation.js';
-import { initializeNewExecutivePlanning } from '../src/executive-planning.js';
+import { initializeNewExecutivePlanning, approveExecutivePlan, isExecutiveAuthorized } from '../src/executive-planning.js';
 import { launchPlannerSnapshot } from '../src/readiness-dashboard.js';
 import { pendingDecision } from '../src/pending-decision.js';
-import { launchGame } from '../src/development.js';
+import { beginProd, planCost, toPost, launchGame } from '../src/development.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { saveBanner, launchStandardBannerStatus } from '../src/banners.js';
 import { load } from '../src/storage.js';
@@ -30,7 +30,9 @@ test('launch and live projects share brief, planner, then three grouped producti
     assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
     assert.doesNotMatch(nav,/aria-label="Release sections"/);
   }
-  assert.doesNotMatch(launch,/>Updates<|>Bug Fixing<|>Improvements<|>Cosmetics</);
+  assert.doesNotMatch(launch,/>Updates<|>Story<|>Gameplay<|>Economy<|>QA &amp; Polish</);
+  assert.equal((launch.match(/disabled title="Available after launch"/g)||[]).length,3);
+  assert.doesNotMatch(live,/disabled title="Available after launch"/);
   assert.match(launch,/>Features<|>Features<span/);
 });
 
@@ -49,7 +51,8 @@ test('launch brief connects to the planner and feature details remain accessible
   selectDevelopmentTab('features');
   assert.match(fields.get('#main').innerHTML,/Feature catalog/);
   selectDevelopmentTab('story');
-  assert.match(fields.get('#main').innerHTML,/Choose your world theme/);
+  assert.equal(state.ui.devTab,'brief');
+  assert.match(fields.get('#main').innerHTML,/Game concept/);
 });
 
 test('old launch Overview, Updates and new planner deep links preserve save state', t=>{
@@ -102,4 +105,71 @@ test('post-QA launch setup pauses for Standard banner and a commissioned event d
   assert.match(developmentScreen(),/Release Planner/);
   assert.equal(launchGame(),true,'all launch checkpoints allow publication');
   assert.equal(state.ph,3);
+});
+
+test('CEO Brief choices carry through production, QA and launch into the update workspace', t=>{
+  const {state,fields}=gameFixture(t,0);
+  const keys=Object.keys(state.inv);
+  state.g.theme=null; state.g.mechanics=null; state.inv={};
+  initializeNewExecutivePlanning(state);
+  selectDevelopmentTab('brief');
+  const cash=state.cash;
+  assert.equal(setGameTheme('space'),true);
+  assert.equal(setGameMechanics('action-rpg'),true);
+  assert.equal(setLaunchInvestment('story',4),false);
+  assert.equal(setLaunchInvestment('fake',1),false);
+  assert.equal(approveExecutivePlan(state).ok,false);
+  for(const key of keys) assert.equal(setLaunchInvestment(key,1),true);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  setLaunchInvestment('story',1);
+  assert.equal(isExecutiveAuthorized(state),true);
+  setLaunchInvestment('story',2);
+  assert.equal(isExecutiveAuthorized(state),false);
+  assert.equal(beginProd(),false);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  setGameTheme('urban');
+  assert.equal(isExecutiveAuthorized(state),false);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.equal(state.cash,cash);
+  const amount=planCost();
+  assert.equal(beginProd(),true);
+  assert.equal(beginProd(),false);
+  assert.equal(state.cash,cash-amount);
+  assert.equal(setLaunchInvestment('story',0),false);
+  assert.equal(state.inv.story,2);
+  assert.doesNotMatch(developmentScreen(),/class="bt launch-choice"/);
+  selectDevelopmentTab('story');
+  assert.match(developmentNav(),/aria-current="page"[^>]*>Features/);
+  assert.match(fields.get('#main').innerHTML,/configureStage/);
+  selectDevelopmentTab('promotions');
+  assert.equal(state.ui.devTab,'economy');
+  assert.match(fields.get('#main').innerHTML,/Gacha/i);
+  // Complete the staged work and roster using the same launch fixture as the calendar test.
+  state.jobs={}; state.items=characters();
+  assert.equal(toPost(),true);
+  selectDevelopmentTab('bugfix');
+  assert.equal(state.ui.devTab,'qa');
+  assert.match(fields.get('#main').innerHTML,/QA &amp; polish/i);
+  state.qa=1; state.jobs={}; state.mk=0; state.lw=12;
+  assert.equal(saveBanner(state,{name:'Standard',kind:'standard',pool:[1,2],s:12,w:null}).ok,true);
+  state.d=77;
+  assert.equal(launchGame(),true);
+  assert.equal(state.ph,3);
+  state.ui.liveTab='brief';
+  assert.doesNotMatch(liveScreen(),/data-launch-concept|data-launch-investments/);
+});
+
+test('older manual launch saves still open the correct concept or production detail',t=>{
+  const {state}=gameFixture(t,0);
+  delete state.executivePlanning;
+  state.ui.devTab='art';
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(normalizeNavigation(runtime.S).devTab,'brief');
+  assert.match(developmentScreen(),/data-launch-investments/);
+  assert.equal(runtime.S.inv.art,1);
+  runtime.S.ph=1;
+  runtime.S.ui.devTab='art';
+  assert.equal(load(JSON.stringify(runtime.S)),true);
+  assert.equal(normalizeNavigation(runtime.S).devTab,'art');
+  assert.match(developmentNav(),/aria-current="page"[^>]*>Features/);
 });

@@ -217,11 +217,11 @@ function marketTrends(state) {
     '<div class="market-trend-grid"><article class="market-trend-card"><small>Popular setting</small>' +
       '<h4>' + esc(trend.themeLabel) + '</h4><p>' + esc(trend.themeReason) +
       '</p><span>' + (chosenTheme ? themeFit ? '✓ Matches your game theme' :
-        'Different from your game’s theme' : 'Choose a theme in Story') + '</span></article>' +
+        'Different from your game’s theme' : 'Choose a theme in CEO Brief') + '</span></article>' +
       '<article class="market-trend-card"><small>Popular RPG playstyle</small><h4>' +
         esc(trend.mechanicsLabel) + '</h4><p>' + esc(trend.mechanicsReason) +
         '</p><span>' + (chosenMechanics ? mechanicsFit ? '✓ Matches your game mechanics' :
-          'Different from your game’s mechanics' : 'Choose RPG mechanics in Gameplay') +
+          'Different from your game’s mechanics' : 'Choose RPG mechanics in CEO Brief') +
         '</span></article></div>' +
     '<div class="market-trend-bottom"><div><h4>Audience fit of your game</h4>' +
       '<strong>' + audienceScore + ' / 100</strong>' +

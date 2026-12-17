@@ -1,5 +1,6 @@
 import { postProductionAttention } from './post-production-attention.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
+import { isLaunchAspect } from './project-workspace-nav.js';
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './release-planning.js';
 import { checkpointRequired,checkpointReady } from './release-scope.js';
@@ -86,12 +87,13 @@ function pendingDecision(state) {
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {
     const [area, count] = waiting[0];
-    const title = ({tech:'Technology',comm:'Community',qa:'QA & Polish',
-      economy:'Economy',roster:'Roster'})[area] ||
+    const title = ({tech:'Technology',comm:'Community',qa:'Bug Fixing',
+      economy:'Promotion',roster:'Roster'})[area] ||
       area.slice(0,1).toUpperCase()+area.slice(1);
     return { kind: 'design', area, count: waiting.reduce((sum, [, n]) => sum + n, 0),
       message: area === 'economy' && !state.gacha ?
-        'Configure Gacha in Launch-a-Game → Economy to continue.' :
+        'Configure Gacha in Launch-a-Game → Promotion to continue.' :
+        isLaunchAspect(area) ? 'Review '+title+' in Launch-a-Game → Features.' :
         'Review the pending ' + title + ' decision in Launch-a-Game → ' + title + '.' };
   }
   if (state.ph === 1 && state.gacha && !state.jobs.gacha &&

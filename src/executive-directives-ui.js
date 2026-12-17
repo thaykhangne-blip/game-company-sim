@@ -1,5 +1,6 @@
 import { setSpeed } from './simulation.js';
 import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
+import { launchBriefSections } from './launch-brief-ui.js';
 import { releaseTiming } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { esc, $f, $ } from './utils.js';
@@ -385,9 +386,9 @@ function approvalBlockers(state,plan,report) {
       issues.push('Hotfixes can target quality patches and bug fixes only.');
   }else{
     if(!gameConceptStatus(state).ready)
-      issues.push('Choose your game theme and mechanics in Launch-a-Game.');
+      issues.push('Choose your game theme and mechanics in Game concept.');
     if(report.financial.plannedInvestment===null)
-      issues.push('Finish the production investment selections in Launch-a-Game.');
+      issues.push('Choose an investment level for each area in Investment plans.');
     else{
       if(report.financial.plannedInvestment>report.financial.cash)
         issues.push('The launch investment exceeds available cash.');
@@ -634,8 +635,9 @@ function executiveWorkspace(state) {
       '<p class="mu">Start an update in CEO Office.</p>' +
       '<button type="button" class="bt" onclick="selectTab(\'ceo\')">CEO Office</button></section>' + feedback;
   if(!auth || auth.status==='legacy')
-    return '<section class="c workspace-panel" data-proposal-editor data-editing="false">'+
-      '<div class="workspace-header"><h3>CEO Brief</h3>'+releaseTiming(state,plan)+'</div>'+
+    return '<header class="workspace-header ceo-brief-heading"><h2>CEO Brief</h2>'+
+      releaseTiming(state,plan)+'</header>'+launchBriefSections(state)+
+      '<section class="c workspace-panel" data-proposal-editor data-editing="false">'+
       (plan?versionField(plan)+proposalButton(plan):'')+
       '<p class="bad" role="alert" data-proposal-error hidden></p>'+
       '<p class="mu">Manual planning · No approval needed.</p>' +
@@ -645,10 +647,7 @@ function executiveWorkspace(state) {
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '</div>' + releaseTiming(state,plan) + '</header>' +
-    feedback + (!plan && state.ph === 0 && !gameConceptStatus(state).ready ?
-      '<section class="c workspace-panel"><h3>Game concept</h3><div class="workspace-actions">' +
-      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'story\')">World theme</button>' +
-      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'gameplay\')">RPG mechanics</button></div></section>' : '') +
+    feedback + launchBriefSections(state) +
     proposalPanel(state,plan,report,proposalFirst) + coordinationPanel(state,plan) +
       executiveReviewControls(state,plan) +
       remainingAssignmentView(state,plan);
@@ -753,7 +752,7 @@ function approveCEOReport(id = null) {
   const result = approveExecutivePlan(state,id);
   return status(result,id === null ?
     'Launch plan approved. Start production in Release Planner.' :
-    'Plan approved. Adjust targets in Release Planner.');
+    'Plan approved. Open Release Planner to manage production.');
 }
 function requestManagerProposals(id = null) {
   const result=collectManagerProposals(runtime.S,id);

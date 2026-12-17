@@ -4,6 +4,12 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Launch-a-Game
+
+- Choose the world theme, RPG mechanics and all six investment levels in CEO Brief. The cost and work totals update as you plan. Changing an approved choice before production reopens the plan for review.
+- Launch and update projects share the same subtab names, groups and order. Older saves open the relevant planning or production screen.
+- Find production stages in Features, Gacha and packs in Promotion, and launch QA in Bug Fixing.
+
 ## CEO Brief and release planning
 
 - Use Edit above the proposed scope table to adjust launch or update targets in place. Save keeps the revised plan available for approval.

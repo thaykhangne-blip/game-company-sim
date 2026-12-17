@@ -1202,6 +1202,8 @@ html[data-reduced-motion="true"] .roster-tier-option span{transition:none}
 /* Compact, accessible category menus for Development and Live Operations. */
 #main > nav.grouped-subnav{overflow:visible;flex-wrap:wrap;align-items:center;isolation:auto}
 .grouped-subnav .subnav-dropdown{position:relative;flex:0 0 auto;min-width:0}
+/* Dropdowns float outside the bar and must not inherit the expanding panel clip. */
+#main .grouped-subnav .subnav-dropdown::details-content{overflow:visible;transition:none}
 .grouped-subnav .subnav-dropdown>summary{
   display:flex;align-items:center;gap:5px;list-style:none;cursor:pointer;user-select:none
 }
@@ -1228,10 +1230,12 @@ html[data-reduced-motion="true"] .grouped-subnav .subnav-chevron{transition:none
 }
 .grouped-subnav .subnav-dropdown-menu .subnav-button.on{background:var(--brand)}
 .grouped-subnav .subnav-dropdown>summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-@media(max-width:640px){
-  #main > nav.grouped-subnav{overflow:visible;flex-wrap:wrap}
-  .grouped-subnav .subnav-dropdown-menu{min-width:190px}
-  .grouped-subnav .subnav-dropdown:nth-last-child(-n+2) .subnav-dropdown-menu{left:auto;right:0}
+@media(max-width:760px){
+  /* Wrapped groups can start on either edge. Anchor the open menu to the full nav. */
+  .grouped-subnav .subnav-dropdown{position:static}
+  .grouped-subnav .subnav-dropdown .subnav-dropdown-menu{
+    left:0;right:0;width:auto;max-width:none;min-width:0;max-height:min(44dvh,320px)}
+
   .grouped-subnav .subnav-dropdown>summary small{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 
@@ -1802,4 +1806,68 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
     grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
   #main [data-editing="true"] .ceo-version-name+.ceo-read-value+.ceo-edit-value .ceo-brief-core-fields{
     grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Launch planning belongs to the CEO Brief. Keep each aspect on one row
+   with a compact level selector and its own advisor action. */
+#main .launch-concept h3,#main .launch-investments h3,#main .launch-choice-title h4{margin:0}
+#main .launch-choice-title,#main .launch-spending{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#main .launch-choice-title{justify-content:space-between;margin:10px 0 7px}
+#main .launch-choice-title h4{font-size:14px}
+#main :is(.launch-concept,.launch-investments) :is(.advisor-inline,.advisor-mini){
+  margin:0;padding:0;background:none;border:none}
+#main :is(.launch-concept,.launch-investments) .advisor-call{
+  margin:0;border:none!important;background:none!important;padding:5px 7px;min-height:30px;
+  color:var(--mu);font-size:12px;white-space:nowrap}
+#main :is(.launch-concept,.launch-investments) .advisor-call:hover{
+  background:var(--pn2)!important;color:var(--tx)}
+#main .launch-concept-options,#main .launch-levels{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#main .launch-choice{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:5px;min-width:0;margin:0;padding:12px 14px;text-align:left;white-space:normal;
+  border:1px solid var(--ui-edge-strong);border-radius:12px;background:var(--pn2);color:var(--tx)}
+#main .launch-choice strong{font-size:14px}
+#main .launch-choice small{font-size:12px;line-height:1.35;color:var(--mu);font-weight:500}
+#main .launch-choice:hover{border-color:var(--ui-active-border,#1686ef)}
+#main .launch-choice[aria-pressed="true"]{
+  border-color:#1686ef;background:color-mix(in srgb,#1686ef 15%,var(--pn));
+  box-shadow:inset 0 0 0 1px #1686ef}
+#main .launch-choice[aria-pressed="true"] strong::after{content:' ✓';color:var(--ui-active-border,#1686ef)}
+#main .launch-choice[aria-pressed="true"] small{color:var(--tx)}
+#main .launch-spending{gap:9px 22px;margin:0 0 4px;padding:12px 14px;
+  font-size:13px;background:var(--pn2);border-radius:10px}
+#main .launch-spending strong{margin-left:5px;font-size:16px;font-variant-numeric:tabular-nums}
+#main .launch-spending small{font-size:12px;margin-left:auto}
+#main .launch-investment-row{
+  display:grid;align-items:center;grid-template-columns:minmax(150px,1fr) minmax(0,4fr) auto;
+  gap:12px;padding:10px 0;border-bottom:1px solid var(--ui-edge)}
+#main .launch-investment-row:last-child{border:0;padding-bottom:0}
+#main .launch-investment-label{display:grid;gap:3px;font-size:14px}
+#main .launch-levels .launch-choice{padding:8px 10px;gap:3px;align-items:center;text-align:center}
+#main .launch-levels strong{font-size:13px}
+#main .launch-locked summary{cursor:pointer}
+#main .launch-feature-back{margin:0 0 12px}
+#main .development-subnav .subnav-dropdown-menu .subnav-button:disabled{
+  opacity:1;color:var(--mu);cursor:default}
+#main .development-subnav .subnav-dropdown-menu .subnav-button:disabled::after{
+  content:'After launch';font-size:10px;margin-left:auto;padding-left:10px}
+@media(max-width:950px) {
+  #main .launch-investment-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  #main .launch-levels{grid-column:1/-1;grid-row:2}
+  #main .launch-investment-label{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  #main .launch-investment-label small{font-size:11px}
+}
+@media(max-width:740px) {
+  #main .launch-concept-options{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main .launch-concept-group:last-child .launch-concept-options{grid-template-columns:minmax(0,1fr)}
+  #main .launch-choice{padding:10px 11px}
+  #main .launch-spending small{margin-left:0}
+  #main .launch-levels{gap:5px}
+  #main .launch-levels .launch-choice{padding:9px 3px}
+  #main .launch-levels .launch-choice small{font-size:11px}
+}
+@media(max-width:465px){
+  #main .launch-levels{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main .launch-investment-label{display:grid;gap:2px}
 }

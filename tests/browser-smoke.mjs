@@ -801,7 +801,7 @@ try {
   const advisorRecruited = await evaluate('(() => { window.selectTrainingTab("recruitment");' +
     'const hire = [...document.querySelectorAll("button[aria-label]")].find(button =>' +
       'button.getAttribute("aria-label")?.includes(" as Game advisor") && !button.disabled);' +
-    'if (!hire) return false; hire.click(); window.selectDevelopmentTab("story");' +
+    'if (!hire) return false; hire.click(); window.selectDevelopmentTab("brief");' +
     'return window.runtime.S.staff.employees.some(employee => employee.role === "advisor"); })()');
   assert.equal(advisorRecruited, true, 'recruit a Game advisor from a valid candidate');
   const advisorLimit = await evaluate(`(() => {
@@ -819,7 +819,7 @@ try {
       countAfter: state.staff.employees.filter(employee => employee.role === 'advisor').length,
       cashUnchanged: state.cash === cash
     };
-    window.selectDevelopmentTab('story');
+    window.selectDevelopmentTab('brief');
     return result;
   })()`);
   assert.equal(advisorLimit.candidates, 2);
@@ -833,7 +833,7 @@ try {
   const advisorOpened = await evaluate('(() => { const button = [...document.querySelectorAll("button")].find(el =>' +
     'el.getAttribute("onclick")?.includes("askStudioAdvisor(\'theme\'"));' +
     'if (!button) return false; button.click(); return true; })()');
-  assert.equal(advisorOpened, true, 'Story has a working Ask advisor control');
+  assert.equal(advisorOpened, true, 'Game concept has a working Ask advisor control');
   const initialConversation = await evaluate('({ count: window.runtime.S.advisorChat.messages.length,' +
     ' advisor: !!document.querySelector("#advisor-chat-panel .advisor-chat-message.is-advisor"),' +
     ' player: !!document.querySelector("#advisor-chat-panel .advisor-chat-message.is-player"),' +
