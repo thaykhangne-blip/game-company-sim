@@ -316,11 +316,6 @@ function proposalPanel(state,plan,report,managed) {
     (!locked || plan ? proposalButton(plan) : '')+'</div>'+
     '<p class="bad" role="alert" data-proposal-error hidden></p>'+
     departmentUpdateProposalTable(state,plan,directives)+
-    inlineValue(directives.notes?'<p class="mu ceo-manager-current-notes"><b>Department notes</b> '+
-      esc(directives.notes)+'</p>':'',
-      '<label class="config-field ceo-manager-edit-notes" for="ceo-notes">'+
-      '<span>Optional department instructions</span>'+
-      '<textarea id="ceo-notes" maxlength="240" rows="3">'+esc(directives.notes)+'</textarea></label>')+
     '</section>';
 }
 function executiveReportView(report, { compact = false } = {}) {
@@ -678,8 +673,7 @@ function readDirectives() {
   if(pairedRelease(plan))targets.weapons=targets.characters;
   const result={...previous,targets,
     strategy:$('#ceo-strategy').value,quality:$('#ceo-quality')?.value,
-    workforce:$('#ceo-workforce')?.value,budget:Number($('#ceo-budget')?.value),
-    notes:$('#ceo-notes')?.value||''};
+    workforce:$('#ceo-workforce')?.value,budget:Number($('#ceo-budget')?.value)};
   if(plan && plan.updateKind!=='hotfix') {
     result.rosterExtras={characters4:!!$('#ceo-characters4')?.checked,
       weapons4:!!$('#ceo-weapons4')?.checked};

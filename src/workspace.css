@@ -1634,9 +1634,6 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .ceo-manager-primary-grid strong{font-size:15px;overflow-wrap:anywhere}
 .ceo-manager-target-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ceo-manager-parameter strong{font-size:20px}
-.ceo-manager-current-notes{margin-top:13px}
-.ceo-manager-edit-notes{display:grid;gap:8px;margin-top:14px}
-.ceo-manager-edit-notes textarea{width:100%;max-width:100%}
 @media(max-width:800px){.ceo-manager-primary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ceo-manager-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

@@ -26,7 +26,7 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/data-ceo-directives="launch"/);
   assert.match(html,/Direction &amp; budget/);
   assert.match(html,/Content targets/);
-  assert.match(html,/Optional department instructions/);
+  assert.doesNotMatch(html,/Optional department instructions|ceo-notes|Department notes/);
   assert.match(html,/data-proposal-scope="launch"/);
   assert.match(html,/id="ceo-strategy"/);
   assert.match(html,/id="ceo-quality"/);
@@ -67,6 +67,7 @@ test('live project labels show calculated version, not Live Operations or a cust
   assert.match(html,new RegExp('<h2>Update '+version.replaceAll('.','[.]')+'<\/h2>'));
   assert.doesNotMatch(html,/<h2>.*Live Operations<\/h2>/);
   assert.match(html,/data-ceo-directives="live"/);
+  assert.doesNotMatch(html,/Optional department instructions|ceo-notes|Department notes/);
   assert.match(html,/Plan summary/);
   assert.doesNotMatch(html,/id="live-overview"|selectLiveTab\('overview'\)/);
   assert.equal(LIVE_TABS.some(([id])=>id==='overview'),false);

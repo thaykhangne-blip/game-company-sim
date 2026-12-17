@@ -501,10 +501,11 @@ try {
     return {initial,editing:visible(),label:button.textContent};
   })()`);
   assert.deepEqual(mode,{initial:false,editing:true,label:'Save'});
+  assert.equal(await evaluate('!!document.querySelector("#ceo-notes")'),false);
+  await evaluate('window.runtime.S.executivePlanning.launch.directives.notes="Legacy note"');
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
     ' document.querySelector("#ceo-quality").value="polish";' +
-    ' document.querySelector("#ceo-budget").value="950000";' +
-    ' document.querySelector("#ceo-notes").value="Prioritize long-term characters and quality."; })()');
+    ' document.querySelector("#ceo-budget").value="950000"; })()');
   await evaluate('document.querySelector(".ceo-scope-toggle").click()');
   assert.equal(await evaluate('document.querySelector(".ceo-scope-toggle").textContent'),'Edit');
   assert.equal(await evaluate('window.approveCEOReport(null)'),false,
@@ -523,6 +524,7 @@ try {
   await waitFor(() => evaluate('window.runtime?.S?.executivePlanning?.launch?.directives?.strategy==="roster"'),
     'CEO directive restored from local save');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.quality'),'polish');
+  assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.notes'),'Legacy note');
 
   await evaluate('window.setGameTheme("fantasy"); window.setGameMechanics("action-rpg");');
   await evaluate('window.hire("des",1);window.hire("art",1);window.hire("eng",1);window.hire("cm",1)');

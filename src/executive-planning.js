@@ -292,7 +292,7 @@ function saveExecutiveDirectives(state, data, planId = null, versionName) {
   if (versionName!==undefined && (!plan || typeof versionName!=='string' ||
       !versionName.trim() || versionName.trim().length>80))
     return {ok:false,error:'Enter a version name of 1–80 characters.'};
-  if (!validDirectives(data) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget, targets and notes.' };
+  if (!validDirectives(data) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
   if (!validPairTargets(plan,data.targets))
     return {ok:false,error:pairTargetError};
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
