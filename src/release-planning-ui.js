@@ -8,6 +8,7 @@ import { endgameForPlan, endgameProgress, skipEndgameRotation } from './live-end
 import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
+import { displayBannerName } from './banner-labels.js';
 import { selectLiveTab } from './navigation.js';
 import { liveProjectReadiness, awaitingPackageApproval } from './live-project-readiness.js';
 import { plannerActions, forecastView, proposalView } from './release-workspace-ui.js';
@@ -259,7 +260,7 @@ function planCard(plan,dashboard) {
     '</div>' +
     (missing.length ? '<p class="bad">Unavailable: ' + missing.map(entry => esc(typeof entry === 'string' ? entry : entry.name || entry.key)).join(', ') +
       '</p>' : '') +
-    (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(banner.name || 'Banner #' + banner.id)).join(' · ') +
+    (banners.length ? '<p class="mu"><b>Linked banners:</b> ' + banners.map(banner => esc(displayBannerName(state, banner))).join(' · ') +
       '.</p>' : '') +
     '<section class="release-plan-qa" data-release-plan-qa="' + plan.id + '"><div class="release-plan-item-heading"><b>Release QA' +
     (readiness.contentReady && !readiness.qaPassed && qa.status === 'idle' ? ' <span class="pending-design-mark" aria-label="QA approval pending">!</span>' : '') +

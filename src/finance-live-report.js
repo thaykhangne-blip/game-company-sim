@@ -1,5 +1,6 @@
 import { financeRevenueSeries } from './finance-model.js';
 import { bannerState } from './banners.js';
+import { displayBannerName } from './banner-labels.js';
 import { esc, $f } from './utils.js';
 
 const VIEWS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
@@ -81,20 +82,6 @@ function toggleFinanceBannerList() {
 const round = value => Math.round(value * 100) / 100;
 const pct = value => Number(value.toFixed(2));
 const fmt = value => $f(Number.isFinite(value) ? value : 0);
-
-// Display the featured roster member beside named limited/weapon banners.
-// Keep the actual banner name and sales records unchanged.
-function displayBannerName(state, banner, fallback) {
-  const name = banner.name || fallback || 'Banner #' + banner.id;
-  if (!['limited', 'weapon'].includes(banner.kind)) return name;
-  const ids = [banner.item, ...(Array.isArray(banner.pool) ? banner.pool : [])];
-  const featured = ids.map(id => state?.items?.find(item => item?.id === id))
-    .find(item => item && ['c', 'w'].includes(item.t?.[1]) &&
-      (banner.kind === 'weapon' ? item.t[1] === 'w' : item.t[1] === 'c'));
-  const itemName = featured?.n?.trim();
-  return itemName && !name.toLocaleLowerCase().includes(itemName.toLocaleLowerCase()) ?
-    name + ' · ' + itemName : name;
-}
 
 function financeBannerSales(state) {
   // These are weighted, simulated paid currency/ticket purchases attributable
@@ -232,13 +219,23 @@ function financeBannerSalesSection(state) {
     (banners.recordedSince != null ? '<p class="finance-chart-note">Tracked since day ' +
       (banners.recordedSince + 1) + '.</p>' : '') + '</section>';
 }
+// Both views close each sales day at the same time, including on release day.
+function revenueReportBody(series, totalLabel) {
+  const { period, latest, peak } = series;
+  return '<div class="finance-live-kpis">' +
+    '<div><small>' + (period === 'day' ? 'Latest completed day' : 'Latest ' + esc(period)) + '</small><strong>' +
+    (latest?.value == null ? '—' : fmt(latest.value)) + '</strong></div>' +
+    '<div><small>' + esc(totalLabel) + '</small><strong>' + fmt(series.total) + '</strong></div>' +
+    '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
+    '</strong></div></div>' +
+    revenueLineChart(series);
+}
 function financeLiveReport(state) {
   const period = VIEWS.some(([id]) => state.ui?.financeRevenueView === id) ?
     state.ui.financeRevenueView : 'day';
   // Today's sales are booked when the game clock enters the day. The chart
   // reports only completed days so publication-day peaks never appear early.
   const series = financeRevenueSeries(state, period, { completedOnly: true });
-  const latest = series.latest?.value, peak = series.peak;
   return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
     '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
     '</div>' +
@@ -247,17 +244,20 @@ function financeLiveReport(state) {
       (period === id ? 'on' : '') + '" aria-pressed="' + (period === id) +
       '" onclick="setFinanceRevenueView(\'' + id + '\')">' + name + '</button>').join('') +
     '</div></div>' +
-    '<div class="finance-live-kpis">' +
-    '<div><small>' + (period === 'day' ? 'Latest completed day' : 'Latest ' + esc(period)) + '</small><strong>' +
-    (latest == null ? '—' : fmt(latest)) + '</strong></div>' +
-    '<div><small>Visible-period revenue</small><strong>' + fmt(series.total) + '</strong></div>' +
-    '<div><small>Peak ' + esc(period) + '</small><strong>' + (peak ? fmt(peak.value) : '—') +
-    '</strong></div></div>' +
-    revenueLineChart(series) +
+    revenueReportBody(series, 'Visible-period revenue') +
     '<details class="finance-chart-note"><summary>Chart notes</summary><p>' +
-    'Gross sales include banners; exclude interest, refunds and costs. Only completed days are shown.' +
+    'Gross sales include banners and exclude interest, refunds and costs. Only completed in-game days are shown.' +
     (series.hasPartial ? ' Some older periods have partial data.' : '') +
     '</p></details></section>';
-
 }
-export { VIEWS, financeBannerSales, financeBannerSalesSection, revenueLineChart, financeLiveReport, toggleFinanceBannerList };
+function financeDailyReport(state) {
+  const series = financeRevenueSeries(state, 'day', { completedOnly: true });
+  const days = series.points.filter(point => point.value != null).length;
+  return '<article class="live-dashboard-chart ceo-live-daily-report" id="ceo-live-daily-report" data-live-trend="daily-revenue">' +
+    '<div class="live-viz-chart-head"><div><h4>Live daily report</h4>' +
+    (days ? '<small>Gross revenue · Last ' + days + ' completed day' + (days === 1 ? '' : 's') + '</small>' : '') +
+    '</div></div>' + (days ? revenueReportBody(series, 'Total revenue') :
+      '<p class="mu">Revenue will appear after the first recorded day ends.</p>') + '</article>';
+}
+export { VIEWS, financeBannerSales, financeBannerSalesSection, revenueLineChart,
+  financeLiveReport, financeDailyReport, toggleFinanceBannerList };

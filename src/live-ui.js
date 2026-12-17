@@ -7,6 +7,7 @@ import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { previewReleaseVersion, pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { activeBanners, bannerState } from './banners.js';
+import { displayBannerName } from './banner-labels.js';
 import { MAX_SCHEDULE_AHEAD, currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
@@ -33,6 +34,7 @@ import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
 import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
+import { financeDailyReport } from './finance-live-report.js';
 
 import { LIVE_TABS, projectWorkspaceNav, releaseTiming } from './project-workspace-nav.js';
 
@@ -105,7 +107,7 @@ function liveOverviewCalendar(state) {
     if (!['active','scheduled','ended'].includes(bannerState(state,banner))) return [];
     const end = banner.w == null ? Infinity : banner.s + banner.w;
     if (banner.s > lastWeek || end <= startWeek) return [];
-    return [{ name: banner.name || 'Banner #' + banner.id, start: banner.s, end,
+    return [{ name: displayBannerName(state, banner), start: banner.s, end,
       kind: banner.kind === 'standard' ? 'Standard banner' : 'Banner' }];
   });
   const chips = (rows,week,type) => {
@@ -193,6 +195,7 @@ function liveOverview(state) {
       liveTrendChart(state, 'mau', 'Active players', value => n(Math.round(value))) +
       liveTrendChart(state, 'rev', 'Weekly revenue', value => $f(value)) +
       liveTrendChart(state, 'sat', 'Player satisfaction', value => Math.round(value) + '%') +
+      financeDailyReport(state) +
     '</div></section>' +
     '<section class="c live-operations-health" data-live-operations-health="true">' +
       '<div class="workspace-header"><div><h3>Live-service sustainability</h3>' +

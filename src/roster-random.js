@@ -1,9 +1,116 @@
 import { RO, STYLES, FEATURES } from './config.js';
 
-const CHARACTER_NAMES = ['Aster', 'Mira', 'Kael', 'Lyra', 'Soren', 'Nia', 'Elio', 'Tala', 'Veya', 'Ren', 'Iris', 'Lumi'];
-const CHARACTER_SURNAMES = ['Vale', 'Ashwind', 'Dawn', 'Maris', 'Riven', 'Sol', 'Wren', 'Winter', 'Skye', 'Lark', 'Voss', 'Aurin'];
-const WEAPON_NAMES = ['Dawn', 'Nightfall', 'Starlit', 'Silent', 'Crimson', 'Silver', 'Emerald', 'Radiant', 'Frostbound', 'Storm', 'Eclipse', 'Amber'];
-const WEAPON_TITLES = ['Oath', 'Promise', 'Echo', 'Legacy', 'Refrain', 'Vigil', 'Wish', 'Anthem', 'Crest', 'Resolve', 'Pledge', 'Memory'];
+// Keep family and given names together by naming tradition. Short names and
+// complete weapon titles give each setting a voice of its own.
+const CHARACTER_NAMES = [
+  'Aelwen', 'Aerin', 'Aila', 'Alaric', 'Althea', 'Amaris', 'Amaya', 'Ansel',
+  'Arden', 'Aster', 'Aurelia', 'Aven', 'Bellamy', 'Caelan', 'Calista', 'Cerys', 'Ciel',
+  'Cindra', 'Corin', 'Daelen', 'Dalia', 'Eira', 'Elara', 'Elowen', 'Elysia',
+  'Evren', 'Faelan', 'Fiora', 'Galen', 'Ilya', 'Iris', 'Isolde', 'Juno', 'Kael', 'Kaelis',
+  'Kaien', 'Kallista', 'Kieran', 'Liora', 'Lucien', 'Lysandra', 'Maelis',
+  'Lyra', 'Mirelle', 'Mira', 'Neris', 'Nia', 'Noelle', 'Nyra', 'Orian', 'Orla',
+  'Perin', 'Ren', 'Rielle', 'Rowan', 'Sable', 'Seren', 'Soren', 'Sorrel',
+  'Sylvi', 'Tala', 'Talia', 'Thane', 'Vael', 'Veya', 'Vesper', 'Yara', 'Ysolde',
+  'Zephyr', 'Zahra', 'Elio', 'Lumi'
+];
+const CHARACTER_SURNAMES = [
+  'Vale', 'Ashwind', 'Dawnmere', 'Maris', 'Rivenhart', 'Solenne', 'Wren',
+  'Wintermere', 'Skye', 'Larkspur', 'Voss', 'Aurin', 'Aetherwyn', 'Arclight',
+  'Ashenveil', 'Bellrose', 'Brightvale', 'Caelthorn', 'Dawnsong', 'Emberfall',
+  'Everdusk', 'Fallowmere', 'Farstrider', 'Fellstar', 'Frostvale', 'Goldleaf',
+  'Gloamwood', 'Halcyon', 'Hearthwind', 'Helianthe', 'Luneveil', 'Mooncrest',
+  'Nightbloom', 'Oakenhart', 'Ravenshade', 'Rosewyn', 'Silverain', 'Starling',
+  'Storme', 'Sunward', 'Thornfield', 'Valebrook', 'Virelai', 'Wynthorne',
+  'of Everspring', 'of the Astral Court', 'of the Blue Hour', 'of the Far Shore',
+  'of the Gloaming', 'of the Jade Pavilion', 'of the Last Aurora',
+  'of the Moonlit Vale', 'of the Quiet Stars', 'the Starbound', 'the Dawnsworn',
+  'the Unfading'
+];
+const JAPANESE_NAMES = [
+  ['Amamiya', 'Kazehara', 'Tsukino', 'Kisaragi', 'Minase', 'Asahina', 'Arakawa',
+    'Mikage', 'Hoshino', 'Kurose', 'Fujimiya', 'Tachibana', 'Shiratori', 'Kanzaki',
+    'Aoyagi', 'Sakuraba', 'Yukishiro', 'Karasuma', 'Hibino', 'Naruse'],
+  ['Hiyori', 'Itsuki', 'Reika', 'Shion', 'Koharu', 'Akito', 'Tsubasa', 'Ritsu',
+    'Suzu', 'Natsuki', 'Mio', 'Hibiki', 'Chihaya', 'Renji', 'Kaito', 'Iori',
+    'Hotaru', 'Saki', 'Touma', 'Mizuki', 'Yuuna', 'Kaede', 'Azusa', 'Souta']
+];
+const CHINESE_NAMES = [
+  ['Shen', 'Bai', 'Luo', 'Gu', 'Jiang', 'Xie', 'Qin', 'Lin', 'Shu', 'Chu', 'Qi',
+    'Su', 'Ye', 'Yun', 'Xia', 'Wen', 'Xu', 'Lan', 'Song', 'Cui'],
+  ['Yuexin', 'Mingzhu', 'Zixuan', 'Xinghe', 'Lian', 'Qingyu', 'Yao', 'Yanfei',
+    'Ruoxi', 'Chenxi', 'Feng', 'Yiran', 'Zhen', 'Xiaoyu', 'Xinyi', 'Jinglan',
+    'Shuang', 'Haoran', 'Jian', 'Weiran', 'Ziyu', 'Mingyue', 'Tianyi', 'Rong']
+];
+const WEAPON_NAMES = [
+  'Abyssal', 'Aetherforged', 'Amberlit', 'Ashen', 'Auroral', 'Bellsilver',
+  'Blackthorn', 'Blue Hour', 'Boreal', 'Brightstar', 'Celestial', 'Cinderwake',
+  'Cloudpiercer', 'Cobalt', 'Crimson', 'Dawnlit', 'Deepwater', 'Duskborne',
+  'Ebon', 'Umbral', 'Emberglass', 'Everfrost', 'Fallen Star', 'Farwanderer',
+  'Firesong', 'Firstlight', 'Frostbound', 'Gilded', 'Glacierheart', 'Gloaming',
+  'Goldleaf', 'Hallowed', 'Hollow Moon', 'Jade', 'Kingsbane', 'Lazuline',
+  'Ivory', 'Moonlit', 'Nightbloom', 'Nightglass', 'Vermilion', 'Opaline',
+  'Radiant', 'Rainswept', 'Rosegold', 'Sable', 'Silversong', 'Skyforged',
+  'Starlit', 'Stormcall', 'Sunward', 'Porcelain', 'Verdant', 'Voidtouched',
+  'Whispering', 'Wildfire', 'Windborne', 'Winterglass', 'Quartz', 'Amber',
+  'Nightfall', 'Silent', 'Silver', 'Emerald', 'Storm'
+];
+const WEAPON_TITLES = [
+  'Oath', 'Promise', 'Echo', 'Legacy', 'Refrain', 'Vigil', 'Wish', 'Anthem',
+  'Crest', 'Resolve', 'Pledge', 'Memory', 'Aegis', 'Afterglow', 'Answer',
+  'Aria', 'Benediction', 'Bloom', 'Covenant', 'Daybreak', 'Dirge',
+  'Dream', 'Elegy', 'Evermore', 'Fable', 'Fate', 'Veil', 'Floraison',
+  'Genesis', 'Horizon', 'Inheritance', 'Lament', 'Last Light', 'Lifeline',
+  'Lullaby', 'Mercy', 'Mirage', 'Compass', 'Nocturne', 'Omen', 'Requiem',
+  'Reverie', 'Sanctuary', 'Solstice', 'Prism', 'Testament', 'Threnody',
+  'Tide', 'Vesper', 'Waltz', 'Wayfarer'
+];
+const RELICS = [
+  'Song', 'Vow', 'Bell', 'Elegy', 'Chime', 'Locket', 'Whisper', 'Hymn', 'Verse',
+  'Crown', 'Shard', 'Echo', 'Tears', 'Wings', 'Embers', 'Heart', 'Keeper', 'Aria',
+  'Fragment', 'Key', 'Lament', 'Dream', 'Prayer', 'Mirror', 'Ballad', 'Oath'
+];
+const LEGENDS = [
+  'of Ashen Skies', 'of Evernight', 'of Falling Stars', 'of the Deep', 'of the First Flame',
+  'of the Last Dawn', 'of the Moonlit Sea', 'of the Quiet Earth', 'of the Worldtree',
+  'of a Lost Summer', 'of the Wandering Tide', 'of the Sleeping Sun', 'of a Distant Shore',
+  'of the Nameless', 'of the First Rain', 'of the Silver Orchard', 'of the Ninth Heaven',
+  'of the Crimson Court', 'of the Hollow Star', 'of the Broken Seal', 'of the Glass Sea',
+  'of the White Stag', 'of the Last Pilgrim', 'of the Dawn Chorus', 'of the Azure Gate'
+];
+const WORLD_NAMES = {
+  fantasy: {
+    characters: ['Miralys', 'Aurelle', 'Nimue', 'Sylvain', 'Ianthe', 'Runa', 'Lazuli', 'Darian',
+      'Celandine', 'Eirlys', 'Nahal', 'Thessa', 'Orien', 'Maëlle', 'Ivoire', 'Leander'],
+    weapons: ['Where Swallows Winter', 'A Wish in Amber', 'The Sky Remembers', 'Nine Petals of Glass',
+      'Before the Lilies Wake', 'A Thousand Paper Cranes', 'When the Sea Was Gold', 'One Last Waltz',
+      'The Orchard Beyond Spring', 'Until the Larks Return', 'A Promise in Blue', 'Beneath Seven Moons',
+      'A Map of Fallen Leaves', 'To the End of Summer', 'Rose Without a Thorn', 'The Wind Knows Your Name']
+  },
+  space: {
+    characters: ['Vela', 'Altair', 'Io', 'Navi', 'Aphelion', 'Lumen', 'Calypso', 'Vespera',
+      'Kepler', 'Quasar', 'Mirach', 'Polaris', 'Echo', 'Cygnus', 'Asteria', 'Solstice'],
+    weapons: ['Letters from Orbit', 'The Stars We Left Behind', 'A Light-Year Away', 'Halcyon Drive',
+      'Between Two Suns', 'After the Last Transmission', 'Gravity in Reverse', 'Blue Shift',
+      'No Signal from Eden', 'Eventide Protocol', 'Somewhere Beyond Perihelion', 'First Contact',
+      'A Sky Without Coordinates', 'Parallax Error', 'Red Giant in Bloom', 'Last Train to Andromeda']
+  },
+  urban: {
+    characters: ['Velvet', 'Moxie', 'Arlo', 'Aki', 'Cassette', 'Nell', 'Mika', 'Skip',
+      'Indigo', 'Kite', 'Juniper', 'Rue', 'Coda', 'Remy', 'Zinnia', 'Static'],
+    weapons: ['Midnight at Platform Nine', 'Cherry Soda Riot', 'Rain on the Overpass', 'Last Call',
+      'No Sleep Till Sunrise', 'A Song for the Night Shift', 'Side B of Summer', 'After Hours',
+      'One Way Ticket', 'Neon in the Rain', 'Do Not Disturb', 'Lost and Found',
+      'Rooftop Radio', 'A Pocketful of Thunder', 'Crosswalk Serenade', 'Out of Service']
+  },
+  'dark-fantasy': {
+    characters: ['Morrane', 'Veyr', 'Belladonna', 'Vesperine', 'Nyxen', 'Aldric', 'Eidra', 'Nerine',
+      'Lacrimosa', 'Silas', 'Rosamund', 'Corvus', 'Malva', 'Iseult', 'Caedis', 'Odile'],
+    weapons: ['When the Bells Fall Silent', 'A Saint Without a Name', 'The Last Rite of Roses',
+      'Hush the Hollow Choir', 'Velvet for the Gallows', 'Where No Sun Rises', 'Thorns for a Crown',
+      'The Black Orchard', 'Let the Ravens Sing', 'No Rest for Kings', 'Pale Communion',
+      'What the Ashes Kept', 'Curtain of Crows', 'Mercy for the Moon', 'The Wolf at Vespers', 'Dusk Has Teeth']
+  }
+};
 const CHARACTER_STORIES = [
   'seek a lost mentor across forgotten cities',
   'protect a promise made before their first battle',
@@ -52,11 +159,18 @@ function generateName(state, weapon, draft, random) {
     .map(item => keyForName(item?.n)).filter(Boolean));
   const current = keyForName(draft.name);
   if (current) used.add(current);
+  const theme = state?.g?.theme;
+  const world = Object.hasOwn(WORLD_NAMES, theme) ? WORLD_NAMES[theme] : WORLD_NAMES.fantasy;
+  const patterns = weapon
+    ? [[WEAPON_NAMES, WEAPON_TITLES], [RELICS, LEGENDS], [world.weapons]]
+    : [[CHARACTER_NAMES, CHARACTER_SURNAMES], JAPANESE_NAMES, CHINESE_NAMES, [world.characters]];
   let candidate = '';
   for (let attempt = 0; attempt < NAME_ATTEMPTS; attempt++) {
-    candidate = weapon
-      ? pick(WEAPON_NAMES, random) + ' ' + pick(WEAPON_TITLES, random)
-      : pick(CHARACTER_NAMES, random) + ' ' + pick(CHARACTER_SURNAMES, random);
+    // Two draws per attempt keep seeded proposals and the rest of a draft stable.
+    const [first, last] = pick(patterns, random);
+    const width = last?.length || 1;
+    const index = Math.floor(unit(random) * (first.length * width));
+    candidate = first[Math.floor(index / width)] + (last ? ' ' + last[index % width] : '');
     if (!used.has(keyForName(candidate))) return candidate;
   }
   // More suffix candidates than occupied names guarantees termination, even

@@ -232,6 +232,7 @@ test('CEO Office separates live performance, reviews and decisions into subtabs'
   assert.equal(JSON.stringify(state),before,'company dashboard must not change the simulation');
   assert.match(overview,/data-ceo-office-section="overview"/);
   assert.match(overview,/Company at a glance/);
+  assert.match(overview,/aria-label="Combined live events and banners calendar"/);
   assert.match(overview,/ceo-project-launcher/);
   assert.match(overview,/Post-release reviews/);
   assert.doesNotMatch(overview,/data-ceo-live-overview|Recent CEO decisions|data-executive-release-reviews/,
@@ -244,7 +245,6 @@ test('CEO Office separates live performance, reviews and decisions into subtabs'
   assert.match(html,/data-live-trend="mau"/);
   assert.match(html,/data-live-trend="rev"/);
   assert.match(html,/data-live-trend="sat"/);
-  assert.match(html,/aria-label="Combined live events and banners calendar"/);
   assert.doesNotMatch(html,/ceo-project-launcher|Recent CEO decisions/);
   assert.doesNotMatch(liveScreen(),/data-live-trend="mau"|Combined live events and banners calendar/);
   assert.equal((html.match(/data-ceo-live-overview/g)||[]).length,1,

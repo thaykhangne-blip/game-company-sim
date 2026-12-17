@@ -501,6 +501,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    }
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
+ else if(runtime.tab === 'ceo' && runtime.S.ui?.ceoTab === 'performance') R({ persist: false });
  else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||
    (runtime.tab === 'dev' && runtime.S.ui?.devTab === 'marketing')) R();
  else if((runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) ||

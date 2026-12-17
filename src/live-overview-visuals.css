@@ -36,6 +36,10 @@
 .live-viz-chart-empty{min-height:140px;display:grid;place-items:center;text-align:center;color:var(--mu);font-size:12px}
 .live-viz-chart h4,.live-viz-chart strong{color:var(--tx)}
 .live-viz-performance .live-dashboard-charts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ceo-live-daily-report{grid-column:1 / -1}
+.ceo-live-daily-report .finance-live-kpis{margin:12px 0}
+.ceo-live-daily-report .finance-chart-grid{stroke:color-mix(in srgb,var(--tx) 13%,transparent)}
+.ceo-live-daily-report .finance-chart-point{stroke:var(--pn)}
 .live-viz-sustainability{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.45fr);gap:16px;margin:15px 0}
 .live-viz-gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .live-viz-gauge-card{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;

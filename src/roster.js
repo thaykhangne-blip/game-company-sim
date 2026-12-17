@@ -1,6 +1,6 @@
 import { developmentCost } from './development-costs.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
-import { runtime, nm, rnd } from './state.js';
+import { runtime, rnd } from './state.js';
 import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
   canConfigureRoster, quoteRosterStage, approveRosterStage } from './roster-production.js';
@@ -338,15 +338,26 @@ function rosterSpec(t) {
   return rosterSpecFrom(t, Number($('#rc')?.value),
     FEATURES.flatMap((feature, index) => $('#rf' + index)?.checked ? [index] : []));
 }
-function proposedSignatureName(heroName) {
-  return (String(heroName || 'Hero').trim().slice(0, 33) + "'s Oath").slice(0, 40);
+function proposedSignatureName(type, heroName) {
+  const session = rosterDraftSession;
+  const hero = String(heroName || 'Hero').trim();
+  // Keep a personal dedication for hand-named 4★ heroes when it is available.
+  if (type === '4w' && hero !== session?.generatedName) {
+    const oath = hero.slice(0, 33) + "'s Oath";
+    if (!runtime.S.items.some(item => item.n.toLowerCase() === oath.toLowerCase())) return oath;
+  }
+  // Quotes are recalculated on every edit. Roll once and keep the reviewed name.
+  if (!session) return '';
+  if (!session.signatureName || session.signatureName.toLowerCase() === hero.toLowerCase())
+    session.signatureName = generateRosterField(runtime.S, type, 'name', { name: hero }, rnd);
+  return session.signatureName;
 }
 function pairedSignatureDraft(heroType, heroName) {
   if (heroType?.[1] !== 'c' || !$('#r-add-signature')?.checked) return null;
   const type = heroType[0] + 'w';
   const quote = rosterSpecFrom(type, Number($('#r-hero-weapon-complexity')?.value),
     FEATURES.flatMap((feature, index) => $('#r-hero-weapon-rf' + index)?.checked ? [index] : []));
-  const name = $('#r-hero-weapon-name')?.value.trim() || proposedSignatureName(heroName);
+  const name = $('#r-hero-weapon-name')?.value.trim() || proposedSignatureName(type, heroName);
   const role = $('#r-hero-weapon-function')?.value;
   const style = $('#r-hero-weapon-style')?.value;
   const lore = $('#r-hero-weapon-lore')?.value.trim() || '';
@@ -648,11 +659,17 @@ function refreshRandomizedRoster(type) {
   return true;
 }
 
+function rememberGeneratedName(name) {
+  rosterDraftSession.generatedName = name;
+  rosterDraftSession.signatureName = null;
+}
+
 function randomizeRosterField(type, field, token) {
   const active = activeRosterDraft(type, token);
   if (!active || typeof field !== 'string') return false;
   const value = generateRosterField(active.state, type, field, active.draft, rnd);
   if (value === null || !applyRosterDraftField(active.controls, field, value)) return false;
+  if (field === 'name') rememberGeneratedName(value);
   return refreshRandomizedRoster(type);
 }
 
@@ -666,6 +683,7 @@ function randomizeRoster(type, token) {
     applyRosterDraftField(active.controls, field, draft[field]);
   }
   applyRosterDraftField(active.controls, 'features', draft.features);
+  rememberGeneratedName(draft.name);
   return refreshRandomizedRoster(type);
 }
 
@@ -772,6 +790,7 @@ function addItem(type, editing = null) {
   session.submit = isEditing ? () => applyRosterReconfiguration(editing.itemId, editing.index) :
     () => commission(type);
   rosterDraftSession = session;
+  if (!isEditing) rememberGeneratedName(generateRosterField(runtime.S, type, 'name', {}, rnd));
   const entryTemplates = !isEditing ? frameworkEntryOptions(runtime.S.framework,weapon?'weapon':'character') : [];
   const entryPreset = entryTemplates.length ? '<label class="config-field config-field-wide"><span>Use a custom framework entry (optional)</span>'+ 
     '<select id="roster-framework-entry" onchange="chooseRosterFrameworkEntry(\''+type+'\',\''+session.token+'\')">'+
@@ -850,9 +869,9 @@ function addItem(type, editing = null) {
       '<h3>Signature weapon details</h3>' +
       '<div class="config-fields">' +
       '<label class="config-field"><span>Weapon name (optional)</span>' +
-        '<input id="r-hero-weapon-name" maxlength="40" placeholder="Leave blank for Hero’s Oath" ' +
+        '<input id="r-hero-weapon-name" maxlength="40" placeholder="Auto-generate a title" ' +
         'oninput="rosterQuote(\'' + type + '\')">' +
-        '<small>Leave blank for an automatically named weapon based on the hero.</small></label>' +
+        '</label>' +
       '<label class="config-field"><span>What should this weapon do?</span>' +
         '<select id="r-hero-weapon-function" onchange="rosterQuote(\'' + type + '\')">' +
         options(runtime.S.framework.functions) + '</select>' +
@@ -900,7 +919,7 @@ function addItem(type, editing = null) {
       session.token + '\')">🎲 Generate draft</button></div>') +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
-      '<input id="rn" maxlength="40" value="' + esc(isEditing ? item.n : nm()) +
+      '<input id="rn" maxlength="40" value="' + esc(isEditing ? item.n : session.generatedName) +
       '"' + scopeLocked + '>') +
     (weapon ? '<div class="config-field">' +
       '<span id="r-weapon-tier-label" class="roster-tier-label">Banner classification</span>' +

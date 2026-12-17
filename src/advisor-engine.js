@@ -11,6 +11,7 @@ import { requiredResearch, canDevelopLive, researchStatus, RESEARCH } from './re
 import { pendingReleasePlan } from './release-planning.js';
 import { researchProductionQuote } from './research-progression.js';
 import { BANNER_TYPES } from './banners.js';
+import { bannerItemName } from './banner-labels.js';
 import { characterBannerTier, characterBannerTierLabel } from './character-banner-tier.js';
 import { assessInvestment } from './advisor-investment.js';
 import { recommendResearchNext } from './advisor-research.js';
@@ -279,13 +280,13 @@ function recommendBannerLineup(state, kind = 'limited') {
       owner ? 'This weapon is linked to ' + owner.n + ' (' + characterBannerTierLabel(owner) +
         '). Pair its banner with the character’s featured release when the schedule allows.' :
         'Choose a high-quality finished weapon; a signature weapon for a Limited or Special hero is preferable.';
-  return { id: featured?.id ?? null, name: featured?.n || 'Finish roster production',
+  return { id: featured?.id ?? null, name: bannerItemName(state, featured) || 'Finish roster production',
     kind, bannerType: bannerType.name, pool: selected.map(item => item.id),
-    poolNames: selected.map(item => item.n +
+    poolNames: selected.map(item => bannerItemName(state, item) +
       (item.t?.[1] === 'c' ? ' [' + characterBannerTierLabel(item) + ']' : '')),
     tier, reason, skill: staff.skill,
     steps: !featured ? ['Finish and publish an eligible roster member.', 'Reopen this banner editor after the roster is ready.'] :
-      ['Select ' + selected.map(item => item.n).join(', ') + ' in the roster pool.',
+      ['Select ' + selected.map(item => bannerItemName(state, item)).join(', ') + ' in the roster pool.',
         'Check the start week and schedule before saving the banner.'] };
 }
 function recommendFramework(state) {

@@ -18,6 +18,7 @@ import { characterBannerTierBadge, characterBannerTierLabel, characterBannerTier
 import { financeBannerSales } from './finance-live-report.js';
 import { featuredBefore, previousFeaturedBanner, rerunForecast, rerunSalesPercent } from './banner-reruns.js';
 import { rerunDemandSignals } from './banner-demand.js';
+import { bannerItemName, bannerItemMarkup, displayBannerName } from './banner-labels.js';
 
 let editorSession = null;
 let editorSequence = 0;
@@ -74,7 +75,7 @@ function bannerCard(banner, planning) {
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span>' +
     '<span>Lifetime sales <b>' + $f(lifetime) + '</b></span></div>' +
     '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
-      esc(item.n) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
+      bannerItemMarkup(state, item) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
       (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
       '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>' +
@@ -140,12 +141,12 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
         const pool = bannerPool(state, banner);
         const portraitCount = type.id === 'limited' ? 4 : 3;
         const itemIcons = pool.slice(0, portraitCount).map(item =>
-          '<span title="' + esc((item.n || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
+          '<span title="' + esc((bannerItemName(state, item) || 'Roster member') + (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')) + '">' +
           esc(item.e || (item.t?.[1] === 'w' ? '⚔️' : '✦')) + '</span>').join('');
         const typeName = banner.name || type.name;
         // Only timed Limited Character and Weapon banners expose their featured
         // member directly in the calendar; Standard/Beginner pool cards stay as-is.
-        const featuredName = ['limited', 'weapon'].includes(type.id) ? pool[0]?.n : null;
+        const featuredName = ['limited', 'weapon'].includes(type.id) ? bannerItemName(state, pool[0]) : null;
         const range = type.persistent ? 'Permanent from week ' + banner.s :
           'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
         const canChange = !entry.outsideVersion && canEdit(state, banner, scheduling);
@@ -158,7 +159,7 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (entry.continuesAfter ? ' continues-after' : '') +
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
           '" data-banner-timeline-id="' + banner.id +
-          '" tabindex="-1" aria-label="' + esc(typeName + ', ' + statusLabel[status] + ', ' +
+          '" tabindex="-1" aria-label="' + esc(typeName + (featuredName ? ', ' + featuredName : '') + ', ' + statusLabel[status] + ', ' +
             range + ', 5-star rate ' + (banner.rate ?? state.gacha?.rate ?? .8) + '%, ' + $f(banner.dailyRevenue || 0) + ' daily revenue') +
           '" onclick="focusBannerCalendar(' + banner.id + ')">' +
           '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
@@ -169,7 +170,7 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
           (featuredName ? '<span class="banner-timeline-featured" title="' + esc(featuredName) +
-            '">' + esc(featuredName) + '</span>' : '') +
+            '">' + bannerItemMarkup(state, pool[0]) + '</span>' : '') +
           '<small>' + esc(range) + '</small>' +
           (pool.find(item => item.t?.[1] === 'c') ?
             '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
@@ -300,7 +301,7 @@ function releaseBannerChecklist(state) {
     '<div class="release-banner-candidates">' +
     (options.length ? options.map(banner => {
       const attached = linked.has(banner.id);
-      return '<div class="release-banner-choice-row"><span><b>' + esc(banner.name || 'Banner #' + banner.id) +
+      return '<div class="release-banner-choice-row"><span><b>' + esc(displayBannerName(state, banner)) +
         '</b><small> · week ' + banner.s + ' · ' + esc(banner.kind) + '</small></span>' +
         '<button type="button" class="bt ' + (attached ? 'on' : '') +
         '" onclick="linkReleaseBanner(' + selected.id + ',' + banner.id + ',' + !attached + ')">' +
@@ -395,7 +396,9 @@ function bannerDraftShelf(state, planning) {
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
       '" ondragstart="startBannerDraftDrag(event,' + draft.id + ')" role="listitem">' +
-      '<strong>' + esc(draft.name) + '</strong><small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
+      '<strong>' + esc(draft.name) + '</strong>' +
+      (draft.kind === 'weapon' ? '<div>' + bannerItemMarkup(state, bannerPool(state, draft)[0]) + '</div>' : '') +
+      '<small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
       ' · ' + (draft.w ? draft.w + ' weeks' : 'Permanent') + ' · ' + draft.pool.length +
       ' pool member(s)</small><div class="workspace-actions">' +
       '<button type="button" class="bt ' + (chosen === draft.id ? 'on' : '') +
@@ -428,7 +431,8 @@ function bannerDemandNotice(state, planning) {
     '<span class="banner-demand-count">' + requests.length + ' requested</span></div>' +
     '<div class="banner-demand-list">' + requests.map(request =>
       '<article class="banner-demand-row" data-rerun-wanted="' + request.itemId + '">' +
-      '<div class="banner-demand-details"><strong>' + esc(request.name) + '</strong>' +
+      '<div class="banner-demand-details"><strong>' +
+      bannerItemMarkup(state, state.items.find(item => item.id === request.itemId)) + '</strong>' +
       '<small>' + esc(request.kind === 'weapon' ? 'Weapon' : 'Character') + ' · ' +
       request.requests + ' request' + (request.requests === 1 ? '' : 's') + ' · ' +
       compact(request.engagement) + ' reactions · ' + esc(request.demand) + ' interest</small>' +
@@ -558,11 +562,11 @@ function poolMarkup(session, type, draft) {
   const onchange = 'refreshBannerEditor(\'' + session.token + '\')';
   if (!type.multiMember) return '<label class="config-field" for="bi"><span>' + (type.id==='weapon' ? 'Featured 5★ · Limited weapon' : 'Featured ' + type.itemKind) + '</span><select id="bi" onchange="' + onchange + '">' +
     '<option value="">Choose a finished ' + type.itemKind + '</option>' + session.poolItems.map(item => '<option value="' + item.id + '"' +
-      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(item.n) + ' · ' + item.r + '★' +
+      (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(bannerItemName(session.state,item)) + ' · ' + item.r + '★' +
       (item.t?.[1] === 'c' ? ' · ' + esc(characterBannerTierLabel(item)) : '') +
       (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
   return '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
-    item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + esc(item.n) +
+    item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + bannerItemMarkup(session.state, item) +
     '</b>' + (item.t?.[1] === 'c' ? characterBannerTierBadge(item) : '') +
     '<small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') +
     (item.releasePending ? ' · awaiting publication' : '') + '</small></span></label>').join('') + '</div>';
