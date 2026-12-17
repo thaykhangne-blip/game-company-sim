@@ -503,7 +503,9 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||
    (runtime.tab === 'dev' && runtime.S.ui?.devTab === 'marketing')) R();
- else if(runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) R();
+ else if((runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) ||
+   (runtime.tab === 'department' && runtime.S.ui?.departmentId === 'finance' &&
+    ['live','analytics'].includes(runtime.S.ui?.departmentTab))) R();
  if (runtime.speed && pendingDecision(runtime.S)) {
    const wasRunning=runtime.speed;
    setSpeed(0);
