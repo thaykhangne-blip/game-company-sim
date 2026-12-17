@@ -1,4 +1,4 @@
-import { technologyTiers, featureTopic, hasTechnology } from './technology-research.js';
+import { migrateTechnologyTiers, technologyTiers, featureTopic, hasTechnology } from './technology-research.js';
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
 import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
@@ -27,8 +27,8 @@ const RESEARCH = [
     description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
     unlocks: ['endgame'] },
   ...ADVANCED_RESEARCH,
-  ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+' Also unlocks '+
-    topic.features.map(id=>LIVE_FEATURES.find(item=>item.id===id).name).join(', ')+'.'}))
+  ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+(topic.features.length ?
+    ' Also unlocks '+topic.features.map(id=>LIVE_FEATURES.find(item=>item.id===id).name).join(', ')+'.':'')}))
 ];
 
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -43,6 +43,7 @@ function migrateResearchState(state) {
   research.points = nonnegative(research.points);
   research.earned = Math.max(research.points, nonnegative(research.earned));
   if (!research.unlocked || typeof research.unlocked !== 'object' || Array.isArray(research.unlocked)) research.unlocked = {};
+  migrateTechnologyTiers(research.unlocked);
   // Old saves did not store research levels. Leave them untouched until the
   // first level is purchased; reading or migrating a legacy save is idempotent.
   if (research.levels !== undefined) {

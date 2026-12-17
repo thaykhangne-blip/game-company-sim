@@ -20,7 +20,7 @@ details[open]>summary .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
 #nav .rnd-nav-item .nav-attention{flex-shrink:0}
 .research-lab-header{margin:4px 2px 15px}
 .research-lab-header h2{font-size:24px}
-.research-lab-branch-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.research-lab-branch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
 .research-lab-branch{background:linear-gradient(160deg,var(--pn),color-mix(in srgb,var(--pn2) 35%,var(--pn)));border:1px solid var(--pn2);
   border-radius:15px;padding:14px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:11px;transition:border-color .15s}
 .research-lab-branch:hover{border-color:var(--brand)}

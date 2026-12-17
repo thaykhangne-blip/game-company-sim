@@ -20,8 +20,7 @@ const CATALOG = {
   ],
   audio: [
     ['sound-effects', 'Game audio', 'Add interface sounds and choose your sound mix.'],
-    ['battle-music', 'Battle soundtrack', 'Write an original score for combat.'],
-    ['voices', 'Voices and localization', 'Record English character lines and add text or voice languages.']
+    ['battle-music', 'Battle soundtrack', 'Write an original score for combat.']
   ],
   tech: [
     ['graphics', 'Graphics settings', 'Let players tune resolution, shadows and effects.'],
@@ -31,7 +30,8 @@ const CATALOG = {
   comm: [
     ['notices', 'Notice board', 'Post news and maintenance schedules in the game.'],
     ['help', 'In-game help center', 'Answer common questions without leaving the game.'],
-    ['friends', 'Friends list', 'Find friends and keep track of their progress.', 'friend-requests']
+    ['friends', 'Friends list', 'Find friends and keep track of their progress.', 'friend-requests'],
+    ['voices', 'Voices and localization', 'Record English character lines and add text or voice languages.']
   ]
 };
 const foundations = Object.entries(CATALOG).flatMap(([group,rows])=>

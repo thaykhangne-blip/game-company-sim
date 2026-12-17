@@ -24,7 +24,7 @@ import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump,
   openStudioChat, selectChatChannel, respondCEOEvent } from './advisor-chat-view.js';
-import { changeTechnology, setTechnologyView } from './game-technology-ui.js';
+import { changeTechnology, openTechnologyResearch } from './game-technology-ui.js';
 import { chooseFeatureArea, toggleLiveFeature } from './live-feature-ui.js';
 import { openLiveProject } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
@@ -74,7 +74,7 @@ function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
-Object.assign(window,{changeTechnology,setTechnologyView,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
+Object.assign(window,{changeTechnology,openTechnologyResearch,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,

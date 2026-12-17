@@ -88,7 +88,7 @@ const extensions = [
   ['sound-themes','sound-effects','Menu sound themes','Let players choose a sound set for menus and rewards.',16000,22],
   ['adaptive-music','battle-music','Adaptive battle music','Change the arrangement as the fight intensifies.',28000,36],
   ['boss-themes','adaptive-music','Boss themes','Score each boss phase with its own musical cues.',34000,42],
-  ['party-banter','voices','Party banter','Record conversations for different team combinations.',24000,32],
+  ['party-banter','voices','Party banter','Record team conversations in the game’s supported voice languages.',24000,32],
   ['graphics-presets','graphics','Device presets','Choose settings automatically for each device.',21000,28],
   ['frame-pacing','graphics-presets','Adaptive resolution','Adjust resolution mid-battle to keep frame rates steady.',33000,42],
   ['save-recovery','cloud-sync','Save recovery','Let players restore a recent checkpoint on another device.',26000,35],
@@ -118,7 +118,10 @@ function buildLiveCatalog(advanced,baseTier) {
     tech:[['Requirements','des',15],['Technical prototype','eng',25],['Implementation','eng',40],['Compatibility checks','eng',20]],
     comm:[['Community needs','cm',20],['Player experience','des',25],['Service integration','eng',35],['Support checks','cm',20]]
   };
-  return rows.map(item=>(item.launchId || item.buildsOn) && production[item.group] ?
-    {...item,stages:production[item.group]}:item);
+  return rows.map(item=>{
+    // Localized banter follows the voice cast, but still needs recording and mixing.
+    const stages=production[item.id==='party-banter'?'audio':item.group];
+    return (item.launchId || item.buildsOn) && stages ? {...item,stages} : item;
+  });
 }
 export { LIVE_FEATURE_GROUPS, buildLiveCatalog };

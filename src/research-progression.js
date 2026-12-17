@@ -1,6 +1,6 @@
 // Research is still purchased by research.js. This module only describes the
 // additional branches and the bounded effects captured when new work starts.
-import { technologyTiers, featureTopic } from './technology-research.js';
+import { tiersFor, featureTopic } from './technology-research.js';
 const RESEARCH_BRANCHES = [
   { id: 'production', name: 'Production methods',
     description: 'Improve the workload of future production and release testing.',
@@ -13,7 +13,11 @@ const RESEARCH_BRANCHES = [
     topics: ['events', 'endgame-operations', 'event-operations', 'event-orchestration', 'event-forecasting', 'cooperative-operations'] },
   { id: 'game-systems', name: 'Game systems and stories',
     description: 'Expand the world, add features and unlock more involved quest and encounter systems.',
-    topics: ['world-expansion', 'feature-lab', ...technologyTiers.map(topic=>topic.id), 'narrative-toolchain', 'feature-prototyping', 'branching-narratives', 'endless-content'] }
+    topics: ['world-expansion', 'feature-lab', ...tiersFor('game-systems').map(topic=>topic.id), 'narrative-toolchain', 'feature-prototyping', 'branching-narratives', 'endless-content'] },
+  ...[['graphics','Graphics','Game Technology'],['sound','Sound','Audio & Music'],
+    ['languages','Languages','Community & Support']].map(([id,name,description])=>({
+      id,name,description,topics:tiersFor(id).map(topic=>topic.id)
+    }))
 ];
 
 const ADVANCED_RESEARCH = [

@@ -565,7 +565,15 @@ try {
   await evaluate('document.querySelector("[data-open-catalog=launch]").click()');
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
   for (const [key] of ASP) {
-    await evaluate(`document.querySelector('[data-feature-area="${key}"] .launch-feature-option').click()`);
+    await evaluate(`document.querySelector('[data-live-area="${key}"]').click()`);
+    const track=await evaluate(`(() => {
+      const panels=document.querySelectorAll('[data-feature-area]:not([hidden])');
+      const card=panels[0];
+      if(panels.length!==1 || card.dataset.featureArea!=='${key}') return 'wrong category';
+      card.querySelector('.launch-feature-option').click();
+      return card.querySelector('[data-tech-track]')?.dataset.techTrack || null;
+    })()`);
+    assert.equal(track,({tech:'graphics',audio:'sound',comm:'languages'})[key]||null);
     assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
   }
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option[aria-pressed=true]").length'),6);

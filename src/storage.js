@@ -1,5 +1,5 @@
 import { validTechnology } from './game-technology.js';
-import { validLaunchFeatures } from './launch-features.js';
+import { validLaunchFeatures, migrateLaunchCategories } from './launch-features.js';
 import { runtime } from './state.js';
 import { compressJson, decodeJson } from './save-codec.js';
 import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
@@ -166,7 +166,8 @@ function validCoreState(state) {
   if (!['st', 'inv', 'jobs', 'q', 'cmp'].every(key => record(state[key])) ||
       !['items', 'bans', 'hist', 'posts'].every(key => Array.isArray(state[key]))) return false;
   if (!Object.keys(ROLE).every(role => integer(state.st[role])) ||
-      !validLaunchFeatures(state) || !Object.values(state.inv).every(value => integer(value) && value < INV.length) ||
+      !validLaunchFeatures(state) || !Object.entries(state.inv).every(([key,value]) =>
+        integer(value) && (value <= 3 || key==='comm' && Array.isArray(state.launchFeatures) && value<INV.length)) ||
       !Object.values(state.q).every(value => nonnegative(value) && value <= 5) ||
       !Object.values(state.cmp).every(nonnegative) || !Object.entries(state.jobs).every(([key, job]) => validJob(job, key))) return false;
   if (!optional(state.studio, validStudioIdentity)) return false;
@@ -572,6 +573,7 @@ function parseGameSave(text, target = {tab:runtime.tab}) {
   const state = JSON.parse(decodeJson(text));
   if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
   normalizeLegacyFields(state);
+  migrateLaunchCategories(state);
   migrateFrameworkIcons(state);
   migrateGameConcept(state);
   migrateSocialState(state);

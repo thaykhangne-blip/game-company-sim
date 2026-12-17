@@ -67,7 +67,7 @@ function investmentBudget(state, aspect) {
   // package and its optional settings.
   const selected=new Set(selectedLaunchFeatures(state));
   const packages=CATALOG[aspect].filter(([id])=>selected.has(id));
-  const options = INV.map(([name, base, work], index) => {
+  const options = INV.slice(0,CATALOG[aspect].length+1).map(([name, base, work], index) => {
     const extra=technologyCost(packages.slice(0,index).flatMap(([id])=>forGroup(state.launchTechnology||[],id)));
     const cost = developmentCost(state, base+extra.cost);
     const total = developmentCost(state, otherCost + base+extra.cost);
@@ -87,7 +87,7 @@ function assessInvestment(state, aspect, skill, error = 0) {
   // Skill 5 follows the evidence; junior advisors can misread it. The fixed
   // tier mapping from skill to Low/Medium/High has been removed.
   const perceived = signal.priority + cap(error, -13, 13) * .13;
-  const preferred = perceived >= 6 ? 3 : perceived >= 4 ? 2 : 1;
+  const preferred = Math.min(CATALOG[aspect].length, perceived >= 6 ? 3 : perceived >= 4 ? 2 : 1);
   const chosen = budget.options.slice(0, preferred + 1).reverse()
     .find(option => option.affordable) || budget.options[0];
   const actuallyAffordable = chosen.affordable;

@@ -1,9 +1,9 @@
 // Options describe the studio's game. Each set is part of a normal feature
 // job, so a language or a frame-rate step is never its own release checkpoint.
 const technologyGroups=[
-  {id:'graphics',label:'Graphics',area:'tech',name:'Graphics settings'},
-  {id:'sound-effects',label:'Sound',area:'audio',name:'Game audio'},
-  {id:'voices',label:'Languages',area:'audio',name:'Voices and localization'}
+  {id:'graphics',label:'Graphics',area:'tech',branch:'graphics',icon:'display'},
+  {id:'sound-effects',label:'Sound',area:'audio',branch:'sound',icon:'sound'},
+  {id:'voices',label:'Languages',area:'comm',branch:'languages',icon:'globe'}
 ];
 const languages=[
   ['ja','Japanese'],['ko','Korean'],['zh','Mandarin Chinese'],['vi','Vietnamese'],
@@ -39,6 +39,8 @@ const options=[
   ['sliders','Separate volume controls','audio',3500,4,.15],
   ['dialogue','Dialogue enhancement','audio',6000,8,.2],
   ['lip-sync','Localized lip sync','localization',16000,18,.3],
+  ['localized-art','Translated artwork','localization',18000,20,.35],
+  ['localized-cinematics','Localized cinematics','localization',26000,28,.5],
   ...languages.flatMap(([code,label])=>[
     ['text-'+code,label,'text',6000,7,0],
     ['voice-'+code,label,'voice',22000,24,.12]

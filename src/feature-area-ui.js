@@ -1,0 +1,29 @@
+import { ASP } from './feature-areas.js';
+import { technologyGroups } from './game-technology.js';
+import { runtime } from './state.js';
+import { esc } from './utils.js';
+
+const titles = {audio:'Audio & Music',tech:'Game Technology',comm:'Community & Support'};
+function catalogArea(state) {
+  return ASP.some(([key])=>key===state.ui?.featureArea) ? state.ui.featureArea : 'gameplay';
+}
+
+function areaButton(id, name, icon, active, detail, pending=false) {
+  const settings = technologyGroups.find(group=>group.area===id);
+  return '<button type="button" class="bt live-area" data-live-area="'+id+
+    '" aria-pressed="'+active+'" aria-controls="catalog-'+id+'" onclick="chooseFeatureArea(\''+id+'\')">'+
+    '<strong><span aria-hidden="true">'+icon+'</span> '+esc(titles[id]||name)+
+    (pending?'<span class="pending-design-mark" aria-label="Action required">!</span>':'')+'</strong>'+
+    '<small>'+(settings?settings.label+' · ':'')+esc(detail)+'</small></button>';
+}
+
+function chooseFeatureArea(area) {
+  if(!ASP.some(([key])=>key===area))return false;
+  runtime.S.ui.featureArea=area;
+  for(const button of document.querySelectorAll('[data-live-area]'))
+    button.setAttribute('aria-pressed',String(button.dataset.liveArea===area));
+  for(const panel of document.querySelectorAll('[data-feature-group]'))
+    panel.hidden=panel.dataset.featureGroup!==area;
+  return true;
+}
+export { areaButton, catalogArea, chooseFeatureArea };

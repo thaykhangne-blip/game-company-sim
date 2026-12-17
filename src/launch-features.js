@@ -10,11 +10,31 @@ const ids = new Set(Object.values(CATALOG).flat().map(([id])=>id));
 const launchTarget = key => key !== 'patches' && key !== 'improvements';
 const maxLaunchFeatures=ids.size;
 
-// Tier indexes in older saves already correspond to 0, 1, 2 or 3 features.
-// Keep these counts for the existing quality, staff and production systems.
+// Older studios booked localization to Audio. Preserve that allocation for
+// paid jobs, including the original stage weights, quality and designer choices.
+const oldCatalog={...CATALOG, audio:[...CATALOG.audio,...CATALOG.comm.filter(([id])=>id==='voices')],
+  comm:CATALOG.comm.filter(([id])=>id!=='voices')};
+function launchCatalog(state) {
+  if(!Array.isArray(state.launchFeatures))return state.inv?.audio===3?oldCatalog:CATALOG;
+  const list=state.launchFeatures;
+  return list.includes('voices') && oldCatalog.audio.filter(([id])=>list.includes(id)).length===state.inv?.audio ?
+    oldCatalog : CATALOG;
+}
+function migrateLaunchCategories(state) {
+  if(state.ph!==0 || launchCatalog(state)!==oldCatalog)return;
+  const list=selectedLaunchFeatures(state);
+  if(!list.includes('voices'))return;
+  const oldCost=launchQuote(state).cost;
+  setLaunchSelection(state,list);
+  const approval=state.executivePlanning?.launch;
+  if(approval?.status==='approved' && launchQuote(state).cost!==oldCost){
+    approval.status='revision';
+    approval.revision++;
+  }
+}
 function selectedLaunchFeatures(state) {
   return state.launchFeatures ?? ASP.flatMap(([key])=>
-    CATALOG[key].slice(0,state.inv?.[key] || 0).map(([id])=>id));
+    oldCatalog[key].slice(0,state.inv?.[key] || 0).map(([id])=>id));
 }
 function validLaunchFeatures(state) {
   const list=state.launchFeatures;
@@ -23,8 +43,9 @@ function validLaunchFeatures(state) {
   if(state.ph!==3 && lockedTechnology(state,state.launchTechnology))return false;
   if(list.length>ids.size || new Set(list).size!==list.length ||
      !list.every(id=>ids.has(id)))return false;
+  const catalog=launchCatalog(state);
   return ASP.every(([key])=>(state.inv?.[key]??0)===
-    CATALOG[key].filter(([id])=>list.includes(id)).length);
+    catalog[key].filter(([id])=>list.includes(id)).length);
 }
 function setLaunchSelection(state,list) {
   if(!state?.g || state.ph!==0 || !Array.isArray(list) || list.length>ids.size ||
@@ -52,20 +73,22 @@ function setLaunchSelection(state,list) {
 }
 function launchTechnologyFor(state,area){
   if(!state?.launchTechnology?.length)return [];
-  return technologyGroups.filter(group=>group.area===area)
+  const catalog=launchCatalog(state);
+  return technologyGroups.filter(group=>catalog[area]?.some(([id])=>id===group.id))
     .flatMap(group=>forGroup(state.launchTechnology||[],group.id));
 }
 function launchQuote(state) {
   const chosen=new Set(selectedLaunchFeatures(state));
+  const catalog=launchCatalog(state);
   let rawCost=0,work=0;
   const areas=ASP.map(([key,name,icon,role])=>{
-    const options=CATALOG[key].map(([id,label])=>({id,label,selected:chosen.has(id)}));
+    const options=catalog[key].map(([id,label])=>({id,label,selected:chosen.has(id)}));
     const selected=options.filter(option=>option.selected);
     const [,base,baseNeed,quality]=INV[selected.length];
     const technology=launchTechnologyFor(state,key);
     const extra=technologyCost(technology);
     const need=baseNeed+extra.work;
-    const next=INV[selected.length+1];
+    const next=selected.length<options.length && INV[selected.length+1];
     rawCost+=base+extra.cost;
     work+=need;
     return {key,name,icon,role,options,selected,need,quality,cost:developmentCost(state,base+extra.cost),
@@ -89,4 +112,4 @@ function launchWork(state,areas) {
   return {total,done};
 }
 
-export { launchTechnologyFor, launchQuote, launchWork, validLaunchFeatures, selectedLaunchFeatures, setLaunchSelection, launchTarget, maxLaunchFeatures };
+export { migrateLaunchCategories, launchTechnologyFor, launchQuote, launchWork, validLaunchFeatures, selectedLaunchFeatures, setLaunchSelection, launchTarget, maxLaunchFeatures };

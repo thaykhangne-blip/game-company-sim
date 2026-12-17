@@ -52,7 +52,7 @@ test('the six launch categories quote all 18 choices and charge only the approve
   assert.equal(approveExecutivePlan(state).ok,false);
   let count=0, total=0, work=0;
   for(const area of areas){
-    assert.equal(area.options.length,3);
+    assert.equal(area.options.length,({audio:2,comm:4})[area.key]??3);
     for(const option of area.options){
       assert.equal(toggleLaunchFeature(option.id),true);
       const quote=launchQuote(state);
@@ -87,6 +87,7 @@ test('one Features ring counts actual choices and weights production by work, in
   const ring=()=>launchPlannerSnapshot(state).tiles.find(x=>x.id==='features');
   assert.equal(ring().count,3);
   assert.match(launchFeatureBreakdown(state),/Boss encounters/);
+  assert.ok(launchFeatureBreakdown(state).includes("chooseFeatureArea('story');selectDevelopmentTab('features')"));
   assert.match(launchFeatureBreakdown(state),/Quest journal/);
   assert.equal(planCost(),82500);
   assert.equal(approveExecutivePlan(state).ok,true);
