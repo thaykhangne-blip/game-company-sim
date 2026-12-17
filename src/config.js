@@ -1,8 +1,8 @@
 import { ADVANCED_FEATURES } from './research-progression.js';
-import { BASE_LIVE_FEATURES, LIVE_FEATURE_GROUPS } from './live-feature-catalog.js';
+import { ASP } from './feature-areas.js';
+import { buildLiveCatalog, LIVE_FEATURE_GROUPS } from './live-feature-catalog.js';
 
 const C={cash:2_500_000,sal:800,fee:2000,pts:4,maxRole:5,server:.2,lose:-2e4,bannerCost:3e3,tick:[0,1500,500]};
-const ASP=[['gameplay','Gameplay','🎮','des'],['story','Story','📖','des'],['art','Art and animation','🎨','art'],['audio','Audio and music','🎵','art'],['tech','Game technology','🖥','eng'],['comm','Community and support','💬','cm']];
 const ASPECT_STAGES={"gameplay":[["Core mechanics","des",20],["Playable prototype","eng",20],["Combat and progression","des",30],["Implementation","eng",20],["Playtesting and balance","des",10]],"story":[["World and lore","des",20],["Narrative outline","des",20],["Dialogue and quests","des",35],["Script integration","eng",15],["Narrative review","des",10]],"art":[["Visual direction","art",15],["Concept art","art",20],["Asset production","art",35],["Animation and effects","art",20],["Asset integration","eng",10]],"audio":[["Sound direction","art",15],["Music composition","art",30],["Sound effects","art",25],["Audio integration","eng",20],["Mix and review","art",10]],"tech":[["Online game setup","eng",15],["Player features","eng",30],["Launch servers","eng",25],["Smooth gameplay","eng",20],["Safety and stability","eng",10]],"comm":[["Audience research","cm",20],["Community channels","cm",20],["Support workflows","cm",25],["Launch communications","cm",25],["Readiness review","cm",10]]};
 const ROLE={des:'Designer',art:'Artist',eng:'Engineer',cm:'Community manager'};
 const RD={des:'gameplay, story, roster design',art:'art, audio, roster design',eng:'tech, QA and polish',cm:'community and support'};
@@ -28,6 +28,6 @@ const STYLES=['Elegant','Heroic','Cute','Mysterious','Futuristic','Traditional']
 const FEATURES=[['Unique animation',2000,2,3],['Voice acting',3000,3,4],['Signature mechanic',4000,4,5],['Personal story / lore',2000,2,3],['Premium effects',3000,3,4]];
 const GACHA_STAGES=[['Currency and acquisition','des',20],['Probability and guarantees','des',25],['Pull interface','art',20],['Reward implementation','eng',25],['Probability verification','eng',10]];
 const UPDATE_TYPES={event:{name:'Event',cost:18000,need:24,bonus:5,stages:[['Event design','des',25],['Assets','art',30],['Implementation','eng',30],['Testing','eng',15]]},cosmetic:{name:'Cosmetics',cost:12000,need:18,bonus:2,stages:[['Concept art','art',30],['Asset creation','art',45],['QA and integration','eng',25]]},chapter:{name:'Story chapter',cost:25000,need:36,bonus:7,stages:[['Narrative','des',30],['Art production','art',30],['Integration','eng',25],['Testing','eng',15]]},patch:{name:'Quality patch',cost:8000,need:16,bonus:3,stages:[['Issue triage','cm',20],['Fixes','eng',55],['Verification','eng',25]]},feature:{name:'Feature update',cost:32000,need:40,bonus:6,stages:[['Feature specification','des',20],['Playable prototype','eng',25],['Feature implementation','eng',35],['Release verification','eng',20]]}};
-const LIVE_FEATURES = [...BASE_LIVE_FEATURES, ...ADVANCED_FEATURES.map(feature => ({ ...feature, group: 'advanced' }))];
+const LIVE_FEATURES = buildLiveCatalog(ADVANCED_FEATURES, INV[1]);
 
 export { C, ASP, ASPECT_STAGES, ROLE, RD, INV, MK, RO, PHASES, MON, GENRES, LOGOS, BAD, GOOD, NM, ELEMENTS, ICONS, TYPES, PACKAGES, FRAME_FIELDS, STYLES, FEATURES, GACHA_STAGES, UPDATE_TYPES, LIVE_FEATURES, LIVE_FEATURE_GROUPS, COLS };

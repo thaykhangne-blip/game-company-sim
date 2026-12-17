@@ -2,39 +2,8 @@
 // adjustment as other production costs. Work uses the existing category stages.
 import { ASP, ASPECT_STAGES, INV } from './config.js';
 import { developmentCost } from './development-costs.js';
+import { CATALOG } from './feature-areas.js';
 
-const CATALOG = {
-  gameplay: [
-    ['tutorial', 'Combat tutorial'],
-    ['loadouts', 'Team presets'],
-    ['bosses', 'Boss encounters']
-  ],
-  story: [
-    ['journal', 'Quest journal'],
-    ['prologue', 'Opening chapter'],
-    ['bond-stories', 'Character stories']
-  ],
-  art: [
-    ['portraits', 'Character portraits'],
-    ['battle-effects', 'Battle effects'],
-    ['ultimates', 'Ultimate animations']
-  ],
-  audio: [
-    ['sound-effects', 'Interface sounds'],
-    ['battle-music', 'Battle soundtrack'],
-    ['voices', 'Character voice lines']
-  ],
-  tech: [
-    ['graphics', 'Graphics settings'],
-    ['cloud-sync', 'Cross-device saves'],
-    ['offline', 'Offline play']
-  ],
-  comm: [
-    ['notices', 'Notice board'],
-    ['help', 'In-game help center'],
-    ['friends', 'Friends list']
-  ]
-};
 const ids = new Set(Object.values(CATALOG).flat().map(([id])=>id));
 const launchTarget = key => key !== 'patches' && key !== 'improvements';
 const maxLaunchFeatures=ids.size;

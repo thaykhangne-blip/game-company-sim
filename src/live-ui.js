@@ -238,7 +238,7 @@ function playerHealth(state) {
       '</div>' : '<p class="ok">No major complaints have been recorded.</p>') +
     '<div class="workspace-actions"><button class="bt" onclick="selectSocialTab(\'reviews\')">Read reviews</button>' +
     '<button class="bt" onclick="selectSocialTab(\'media\')">Open community timeline</button>' +
-    '<button class="bt" onclick="selectLiveTab(\'features\')">Develop a quality patch</button></div></section>' +
+    '<button class="bt" onclick="openLiveProject(\'commission\',0,\'patch\')">Develop a quality patch</button></div></section>' +
     qualityOverview();
 }
 function liveProjectDashboard(state) {
@@ -372,16 +372,16 @@ function liveContentWorkspace(state, category) {
   if (category === 'events') return eventWorkspace(state);
   const isCosmetic = category === 'cosmetics';
   const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
-  const title = isCosmetic ? 'Cosmetics' : 'New Features';
+  const title = isCosmetic ? 'Cosmetics' : 'In production';
   const action = isCosmetic ? 'cosmetic' : 'feature';
   const canCommission = canCommissionForRelease(state,action);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
-    '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic ?
+    (!isCosmetic ? featureCards(active) : '') +
+    (active.length || isCosmetic ? '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
-      '</div>' : '<p class="mu">Nothing in production yet.</p>') +
-    (!isCosmetic ? featureCards() : '') +
+      '</div>' : '<p class="mu">Nothing in production yet.</p>') : '') +
     (isCosmetic ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
     (isCosmetic ? (() => {
@@ -472,6 +472,7 @@ function openLiveProject(action, id = 0, type = '') {
     // Legacy shortcuts now jump to the catalog instead of reopening the
     // removed Quality patch / Story chapter commission drawer.
     if (['patch', 'chapter', 'feature'].includes(type)) {
+      if(type!=='feature')runtime.S.ui.featureArea=type==='patch'?'tech':'story';
       selectLiveTab('features');
       const selector = type === 'patch' ? '[data-live-feature="quality-patch"]' :
         type === 'chapter' ? '[data-live-feature="story-chapter"]' : '.live-feature-catalog';

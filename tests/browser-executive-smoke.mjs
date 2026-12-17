@@ -128,6 +128,22 @@ try {
   assert.equal(entry.topHidden,true,'the entry screen has no empty header bar');
   assert.equal(entry.navHidden,true,'the game navigation is hidden before access is chosen');
   assert.equal(entry.workspaceEmpty,true,'studio creation is deferred until entry');
+  const guestGeometry=`(() => {
+    const button=document.querySelector('.account-entry-actions button:last-child');
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    const range=document.createRange();
+    range.selectNodeContents(button);
+    const label=range.getBoundingClientRect();
+    return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,textY:label.top+label.height/2,
+      radius:parseFloat(style.borderTopLeftRadius),hover:button.matches(':hover')};
+  })()`;
+  const guest=await evaluate(guestGeometry);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:guest.x,y:guest.y},sessionId);
+  await delay(200);
+  const hovered=await evaluate(guestGeometry);
+  assert.ok(hovered.hover && hovered.radius>0,'Guest hover retains the button corners');
+  assert.ok(Math.abs(hovered.y-hovered.textY)<2 && hovered.y===guest.y,
+    'The guest label stays centered without shifting on hover');
   // Verify the full entry layout never creates a page scrollbar, even on
   // shorter desktop and mobile viewports. Login forms can scroll internally
   // only when constrained by unusually small displays or browser zoom.

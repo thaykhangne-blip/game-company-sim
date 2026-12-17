@@ -4,6 +4,13 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## Live feature catalog and guest sign-in
+
+- Live updates use the six launch categories. All 18 launch choices carry over, and skipped basics remain available. The catalog includes 19 new upgrades and shows which released feature unlocks each one.
+- Choose features across categories before approving the CEO Brief. Approval charges for the selections once and adds the jobs to Release Planner. Manager suggestions favor upgrades to released features and the game's RPG mechanics.
+- Older saves keep their existing release history and commissioned work. Games launched before named features use their recorded live releases for suggestions.
+- The Play as guest hover has rounded corners and a centered label. The divider sits outside the button.
+
 ## Launch-a-Game
 
 - Pick from 18 named features in six categories. Your selections determine the launch cost and production work. The first, second and third choices in each category use the original cost and workload curve.

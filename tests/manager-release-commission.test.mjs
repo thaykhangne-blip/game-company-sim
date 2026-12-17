@@ -1,3 +1,4 @@
+import { toggleFeaturePick } from '../src/live-feature-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -730,4 +731,31 @@ test('hotfix releases never require or commission a flagship',t=>{
   assert.equal(requiresFlagshipEvent(plan),false);
   assert.equal(flagshipPackageStatus(state,plan).ready,true);
   assert.equal(plan.flagshipRequired,undefined);
+});
+
+test('manager feature proposals show real eligible upgrades and respect named CEO picks',t=>{
+  const {state,plan}=project(t);
+  state.launchFeatures=['bosses','journal','voices','friends'];
+  state.inv={gameplay:1,story:1,art:0,audio:1,tech:0,comm:1};
+  state.g.mechanics='action-rpg';
+  const directives=plan.executive.directives;
+  assert.ok(saveExecutiveDirectives(state,{...directives,targets:{...directives.targets,features:1}},plan.id).ok);
+  assert.match(executiveWorkspace(state),/Manager picks · Boss rematches/);
+  assert.ok(toggleFeaturePick(state,plan,'party-banter').ok);
+  assert.ok(saveExecutiveDirectives(state,{...plan.executive.directives,
+    targets:{...plan.executive.directives.targets,features:2}},plan.id).ok);
+  const before=state.cash;
+  const html=executiveWorkspace(state);
+  assert.match(html,/Party banter/);
+  assert.match(html,/Manager picks · Boss rematches/);
+  assert.equal(state.cash,before);
+  const result=approveExecutivePlan(state,plan.id);
+  assert.ok(result.ok,result.error);
+  const features=state.updates.filter(item=>item.type==='feature');
+  assert.deepEqual(features.map(item=>item.featureId),['party-banter','boss-rematches']);
+  for(const item of features){
+    assert.ok(plan.contentKeys.includes('u:'+item.id));
+    assert.ok(state.jobs['u:'+item.id].stages.every(stage=>stage.approved));
+  }
+  assert.equal(load(JSON.stringify(state)),true);
 });

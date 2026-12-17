@@ -1,11 +1,12 @@
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
-import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES, LIVE_FEATURES, STYLES } from './config.js';
+import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES, STYLES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { managerHeadFor } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
 import { policyFor } from './department-automation.js';
-import { canDevelopLive, canDevelopFeature } from './research.js';
+import { availableManagerFeatures, featureBlocker, featureSelectionQuote, liveFeatureQuote, managerFeatureChoices } from './live-feature-plan.js';
+import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
@@ -60,15 +61,12 @@ function delegated(state,department,plan=null) {
   return !!policy && ['supervised','autonomous'].includes(policy.mode) &&
     policy.permissions.includes('commission-content');
 }
-function updateJob(state,plan,type,entry,remainingBudget) {
-  if (!canDevelopLive(state,type) || (type==='feature' && !entry) ||
-      (type==='feature' && !canDevelopFeature(state,entry.id))) return null;
+function updateJob(state,plan,type,entry,remainingBudget,managed=true) {
+  if (!canDevelopLive(state,type) || (type==='feature' && featureBlocker(state,plan,entry))) return null;
   const spec=UPDATE_TYPES[type], base=entry||spec;
-  const quote=researchProductionQuote(state,type,
+  const quote=type==='feature'?liveFeatureQuote(state,entry):researchProductionQuote(state,type,
     developmentCost(state,base.cost ?? spec.cost),base.need ?? spec.need);
   if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
-  if (type==='feature' && state.updates.some(row=>row.featureId===entry.id &&
-      (!entry.recurring || row.commissionPlanId===plan.id))) return null;
   if (type==='event' && entry.category==='flagship' &&
       state.updates.some(row=>row.type==='event' && row.eventCategory==='flagship' &&
       row.commissionPlanId===plan.id)) return null;
@@ -88,23 +86,11 @@ function updateJob(state,plan,type,entry,remainingBudget) {
     researchSnapshot:clone(quote),...(entry&&type==='event'?{autoConfigured:true}:{}),
     stages:(entry?.stages||spec.stages).map(([name,role,weight])=>({
       name,role,need:quote.need*weight/100,baseNeed:quote.need*weight/100,
-      approved:true,choice:'Delegated manager production'
+      ...(managed ? {approved:true,choice:'Delegated manager production'} : {})
     }))};
   state.cash-=quote.cost;
-  recordFinance(state,-quote.cost,'expense','Content development','CEO-authorized manager commission for '+plan.name);
+  recordFinance(state,-quote.cost,'expense','Content development',(managed?'Manager commission for ':'Selected feature for ')+plan.name);
   return {key:'u:'+id,cost:quote.cost};
-}
-function availableManagerFeatures(state,plan) {
-  return LIVE_FEATURES.filter(feature=>
-    (!feature.updateType||feature.updateType==='feature') &&
-    canDevelopFeature(state,feature.id) &&
-    !(state.updates||[]).some(row=>row.featureId===feature.id &&
-      (!feature.recurring||row.commissionPlanId===plan.id)));
-}
-function managerFeatureQuote(state,feature) {
-  const standard=UPDATE_TYPES.feature;
-  return researchProductionQuote(state,'feature',
-    developmentCost(state,feature.cost ?? standard.cost),feature.need ?? standard.need);
 }
 // Give a specific reason instead of suggesting that a larger staff will
 // unlock a research-gated feature or resolve an exhausted CEO budget.
@@ -114,7 +100,7 @@ function featureCommissionBlocker(state,plan,budgetAvailable=null) {
   const available=availableManagerFeatures(state,plan);
   if(!available.length)
     return 'All eligible features are used. Research another feature type or review existing releases.';
-  const costs=available.map(feature=>managerFeatureQuote(state,feature)?.cost)
+  const costs=available.map(feature=>liveFeatureQuote(state,feature)?.cost)
     .filter(cost=>Number.isFinite(cost) && cost>=0);
   if(!costs.length)return 'Feature production prices are unavailable.';
   const availableBudget=budgetAvailable===null ?
@@ -313,6 +299,21 @@ function commissionOnCopy(state,plan) {
   let changed=false;
   const locked=key=>['planned','existing'].includes(optional[key]);
   const remaining=()=>maxSpend-spent;
+  // The CEO's named picks are the first claim on the approved budget, even
+  // without a manager. Approval runs on a copy so a failed pick charges nothing.
+  if(plan.featurePicks?.length) {
+    const selection=featureSelectionQuote(state,plan);
+    if(selection.error)return {ok:false,error:selection.error};
+    const managed=delegated(state,'development',plan);
+    for(const feature of selection.selected){
+      const job=updateJob(state,plan,'feature',feature,remaining(),managed);
+      if(!job)return {ok:false,error:'Could not start '+feature.name+'.'};
+      keys.push(job.key);
+      spent+=job.cost;
+    }
+    plan.featurePicks=[];
+    counts.features=selection.selected.length;
+  }
   for(const [key,department] of Object.entries(OWNERS)){
     const flagshipRequired=key==='events'&&requiresFlagshipEvent(plan);
     const target=flagshipRequired?Math.max(1,targets[key]||0):(targets[key]||0);
@@ -347,16 +348,13 @@ function commissionOnCopy(state,plan) {
       continue;
     }
     counts[key]=assigned;
+    const suggested=key==='features' ? managerFeatureChoices(state,plan,target-assigned,remaining()) : [];
     for(let i=assigned;i<target;i++){
       let created=null;
       const budget=maxSpend-spent;
       if (key==='features') {
-        for(const feature of availableManagerFeatures(state,plan)) {
-          const quote=managerFeatureQuote(state,feature);
-          if(!quote||quote.cost>budget||quote.cost>state.cash)continue;
-          created=updateJob(state,plan,'feature',feature,budget);
-          if(created)break;
-        }
+        const feature=suggested[i-assigned];
+        if(feature)created=updateJob(state,plan,'feature',feature,budget);
       }else if(key==='patches'){
         created=updateJob(state,plan,'patch',null,budget);
       }else if(key==='events'){

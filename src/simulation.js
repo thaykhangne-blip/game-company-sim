@@ -1,14 +1,14 @@
 import { developmentCost } from './development-costs.js';
-import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES, LIVE_FEATURES } from './config.js';
-import { RECURRING_FEATURE_TYPES } from './live-recurring-features.js';
+import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
+import { featureBlocker, liveFeatureById, liveFeatureQuote } from './live-feature-plan.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
 import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady } from './development.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
-import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
-import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
+import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { researchProductionQuote } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
 import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases, acknowledgeReleaseDelay, cosmeticTargetAvailable } from './release-planning.js';
 import { assignedFlagships, eventAcquisitionBonus } from './live-event-calendar.js';
@@ -560,14 +560,14 @@ function commissionUpdate(type, featureId, targetId = null) {
   const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;
   runtime.S.ui ??= {};
   let error = '';
-  const feature = type === 'feature' ? LIVE_FEATURES.find(item => item.id === featureId) : null;
+  const feature = type === 'feature' ? liveFeatureById(featureId) : null;
   const preset = type === 'event' && featureId != null ? getEventPreset(featureId) :
     type === 'cosmetic' ? getCosmeticPreset(featureId) : null;
   const target = preset?.target ? runtime.S.items?.find(item =>
     item.id === Number(targetId) && cosmeticTargetAvailable(runtime.S,item,preset.target)) : null;
-  const quote = update ? researchProductionQuote(runtime.S,type,
-    developmentCost(runtime.S,preset?.cost ?? feature?.cost ?? update.cost),
-    preset?.need ?? feature?.need ?? update.need) : null;
+  const quote = feature ? liveFeatureQuote(runtime.S,feature) : update ? researchProductionQuote(runtime.S,type,
+    developmentCost(runtime.S,preset?.cost ?? update.cost),
+    preset?.need ?? update.need) : null;
   const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
   if (!update || runtime.S.ph !== 3 && !launchEvent)
     error = 'Updates become available after the game goes live.';
@@ -576,7 +576,7 @@ function commissionUpdate(type, featureId, targetId = null) {
     'Create a new update in Live Operations → Overview before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
-    error = 'Complete ' + (topic?.name || 'the required research') + ' in Training first.';
+    error = 'Complete ' + (topic?.name || 'the required research') + ' in Research first.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
   else if (type === 'event' && !preset && launchEvent) error = 'Choose a launch event format.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';
@@ -586,14 +586,8 @@ function commissionUpdate(type, featureId, targetId = null) {
   else if (type === 'cosmetic' && !preset) error = 'Choose a cosmetic type.';
   else if (type === 'cosmetic' && preset?.target && !target)
     error = 'Choose a released or currently planned ' + preset.target + ' for this cosmetic.';
-  else if (feature && !canDevelopFeature(runtime.S, feature.id)) {
-    const topic = RESEARCH.find(item => item.id === requiredFeatureResearch(feature.id));
-    error = 'Complete ' + (topic?.name || 'the required advanced feature research') + ' in Training first.';
-  }
-  else if (feature && runtime.S.updates?.some(item => item.featureId === feature.id &&
-    (!feature.recurring || item.commissionPlanId === pendingReleasePlan(runtime.S)?.id))) {
-    error = 'This feature is already in development or released.';
-  } else if (!quote || runtime.S.cash < quote.cost) error = 'The studio cannot afford this update.';
+  else if (feature) error = featureBlocker(runtime.S,pendingReleasePlan(runtime.S),feature);
+  if (!error && (!quote || runtime.S.cash < quote.cost)) error = 'The studio cannot afford this update.';
   if (error) { runtime.S.ui.updateError = error; R(); return false; }
   delete runtime.S.ui.updateError;
   runtime.S.updates ??= [];

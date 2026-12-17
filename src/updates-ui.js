@@ -1,10 +1,10 @@
 import { developmentCost } from './development-costs.js';
-import { UPDATE_TYPES, LIVE_FEATURES, LIVE_FEATURE_GROUPS } from './config.js';
+import { UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
-import { canDevelopLive, canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
-import { researchProductionQuote, requiredFeatureResearch } from './research-progression.js';
+import { canDevelopLive, requiredResearch, RESEARCH } from './research.js';
+import { researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { cosmeticTargetAvailable } from './release-planning.js';
 import { bars, stageView } from './ui.js';
@@ -12,7 +12,7 @@ import { inlineAdvisor } from './advisor-ui.js';
 import { releasePlannerScreen } from './release-planning-ui.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
 import { assignedFlagships, launchEventPlan } from './live-event-calendar.js';
-import { recurringCommissionsInPlan } from './live-recurring-features.js';
+import { featureCards } from './live-feature-ui.js';
 
 const UPDATE_DESCRIPTIONS = {
   patch: 'Fix player-reported issues. Available after launch.',
@@ -42,67 +42,6 @@ function updateCard(type) {
     '</button>' + (allowed && state.cash < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
 }
 
-function featureCards() {
-  const state = runtime.S, plan = pendingReleasePlan(state);
-  const featureLabReady = canDevelopLive(state, 'feature');
-  const rows = group => LIVE_FEATURES.filter(feature => (feature.group || 'advanced') === group.id)
-    .sort((left,right) => Number(!!right.recurring) - Number(!!left.recurring))
-    .map(feature => {
-      const recurring = feature.recurring === true;
-      const type = recurring ? feature.updateType : 'feature';
-      const template = UPDATE_TYPES[type];
-      const quote = researchProductionQuote(state,type,
-        developmentCost(state,feature.cost ?? template.cost),feature.need ?? template.need);
-      const repeated = recurring ? recurringCommissionsInPlan(state,type,plan,
-        type==='feature'?feature.id:null) : [];
-      const existing = !recurring ? state.updates?.find(item => item.featureId === feature.id) : null;
-      const unlocked = canDevelopFeature(state, feature.id);
-      const topicId = recurring ? requiredResearch(type) :
-        featureLabReady ? requiredFeatureResearch(feature.id) : requiredResearch('feature');
-      const needed = RESEARCH.find(topic => topic.id === topicId);
-      const status = existing ? existing.done ? 'Released' :
-        existing.ready ? 'Ready for release' : 'In development' :
-        !plan ? 'Create an update first' : plan.updateKind==='hotfix' && type!=='patch' ?
-          'Feature update only' : !canCommissionForRelease(state,type) ? 'Approve checkpoints in Release Planner' : !unlocked ?
-          'Research: ' + (needed?.name || 'Required research') :
-          state.cash < quote.cost ? 'Insufficient funds' :
-          recurring ? (repeated.length ? repeated.length + ' commissioned · Repeatable' : 'Available · Repeatable') :
-            'Available';
-      const enabled = !existing && !!plan && canCommissionForRelease(state,type) && unlocked && state.cash >= quote.cost &&
-        (plan.updateKind!=='hotfix'||type==='patch') && (type!=='feature'||!repeated.length);
-      const action = existing ? '<span class="mu">' +
-        (existing.done ? 'Completed' : 'Already commissioned') + '</span>' :
-        '<button type="button" class="bt on" onclick="commissionUpdate(\'' + type + '\'' +
-        (type === 'feature' ? ',\'' + esc(feature.id) + '\'' : '') + ')"' +
-        (enabled ? '' : ' disabled') + '>' +
-        (recurring && repeated.length ? type==='feature'?'Commissioned':'Develop another' : 'Develop') + '</button>' +
-        (!unlocked && needed ? '<button type="button" class="bt feature-research-button" ' +
-          'onclick="selectTab(\'research\')">Research</button>' : '');
-      return '<tr data-live-feature="' + esc(feature.id) + '"' +
-        (recurring ? ' data-recurring-feature="' + esc(type) + '"' : '') +
-        '><td><strong>' + esc(feature.name) + '</strong><small>' +
-        esc(feature.description) + '</small>' +
-        (recurring ? '<small class="feature-recurring-note">↻ Recurring every version · +' +
-          RELEASE_REWARDS[type] + ' RP per release</small>' : '') +
-        '</td><td class="feature-table-cost">' + $f(quote.cost) +
-        '<small>' + quote.need + ' work pts · ' + (feature.stages || template.stages).length +
-        ' stages</small></td><td><span class="research-status">' +
-        esc(status) + '</span></td><td>' + action + '</td></tr>';
-    }).join('');
-  return '<section class="c workspace-panel live-feature-catalog" data-live-project-type="feature">' +
-    '<div class="workspace-header"><div><h3>Feature catalog</h3></div><span class="research-status">' + LIVE_FEATURES.filter(f=>f.recurring).length +
-    ' recurring · ' + LIVE_FEATURES.filter(f=>!f.recurring).length + ' one-time</span></div>' +
-    (!plan ? '<p class="workspace-notice">Create an update in Overview first. ' +
-      '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
-    (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
-    LIVE_FEATURE_GROUPS.map(group => '<section class="feature-group" data-feature-group="' +
-      group.id + '"><div class="feature-group-head"><h4>' + esc(group.name) +
-      '</h4><p class="mu">' + esc(group.description) +
-      '</p></div><div class="feature-table-scroll"><table class="feature-table">' +
-      '<thead><tr><th scope="col">Feature</th><th scope="col">Production</th><th scope="col">Status</th>' +
-      '<th scope="col">Action</th></tr></thead><tbody>' + rows(group) +
-      '</tbody></table></div></section>').join('') + '</section>';
-}
 function eventPresetCards() {
   const state = runtime.S, prelaunch = [1,2].includes(state.ph);
   const researched = prelaunch || canDevelopLive(state, 'event');

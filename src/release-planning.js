@@ -1,3 +1,4 @@
+import { validFeaturePicks } from './live-feature-plan.js';
 import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
@@ -1010,7 +1011,7 @@ function validReleasePlanningState(state) {
         (plan.livestream !== undefined && typeof plan.livestream !== 'boolean') ||
         (plan.limitedRosterPolicy !== undefined &&
           (plan.limitedRosterPolicy !== 1 || plan.updateKind !== 'major')) ||
-        !checkpointPlanValid(plan,state.d) ||
+        !validFeaturePicks(plan) || !checkpointPlanValid(plan,state.d) ||
         (checkpointRequired(plan) && !checkpointReady(plan) &&
           (plan.status === 'published' || plan.status === 'qa' || plan.status === 'ready' ||
             plan.contentKeys?.length || plannedBugIds(plan).length || plan.endgameRotationId)) ||

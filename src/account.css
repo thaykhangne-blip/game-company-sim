@@ -106,7 +106,9 @@ html[data-appearance="light"] #account-root .account-gateway-screen{
 #account-root .account-entry-panel :is(.account-buttons .bt:nth-child(3),.account-form+.account-action){
   background:transparent;border-color:transparent;min-height:38px;padding:7px;color:var(--muted);font-size:14px}
 #account-root .account-entry-panel .account-entry-actions .bt:last-child{
-  border-top:1px solid var(--edge);border-radius:0;margin-top:8px;padding:19px 0 1px}
+  min-height:42px;padding:9px 13px;transform:none}
+#account-root .account-entry-panel .account-entry-actions::before{
+  content:"";grid-row:3;height:1px;background:var(--edge)}
 #account-root .account-entry-panel .bt:hover:enabled{filter:brightness(1.14)}
 #account-root .account-entry-panel .bt:not(.on):hover:enabled{color:var(--ink);background-color:var(--edge)}
 #account-root .account-entry-panel .bt:focus-visible{outline:2px solid #479eff;outline-offset:2px}

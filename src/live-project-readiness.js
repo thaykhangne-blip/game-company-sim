@@ -1,3 +1,4 @@
+import { featureSelectionQuote } from './live-feature-plan.js';
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
@@ -205,7 +206,8 @@ function liveProjectReadiness(state) {
   const unscheduledEvents = focusedReadiness?.qaPassed && !focusedReadiness.eventsReady ?
     focusedReadiness.eventSchedule?.missing.length || 0 : 0;
   const tiles = CATEGORY.map(category => {
-    const entries = groups[category.id], count = entries.length;
+    const entries = groups[category.id];
+    let count = entries.length;
     let pending = entries.filter(item => item.pending).length;
     let percent = count ? Math.round(entries.reduce((sum, item) => sum + item.percent, 0) / count) : 0;
     let status = count ? count + (count === 1 ? ' item' : ' items') +
@@ -218,13 +220,24 @@ function liveProjectReadiness(state) {
         selected.has('u:'+row.id));
       const featureCount=focusedPlan ? packaged.filter(row=>row.type==='feature').length :
         entries.filter(row=>row.type==='feature').length;
+      const picks=focusedPlan?.featurePicks?.length?featureSelectionQuote(state,focusedPlan):null;
+      count+=picks?.selected.length||0;
+      // Draft selections have a workload but earn no progress until approved.
+      // Historic jobs without a stored estimate keep the old percentage fallback.
+      const jobs=entries.map(item=>state.jobs?.['u:'+item.id]||state.releaseContent?.['u:'+item.id]?.job);
+      if(jobs.every(job=>job?.need>0)){
+        const total=jobs.reduce((sum,job)=>sum+job.need,picks?.work||0);
+        const done=jobs.reduce((sum,job,i)=>sum+(entries[i].percent===100?job.need:safe(job.prog)),0);
+        percent=fraction(done,total);
+      }
       const patches=entries.filter(row=>row.type==='patch').length;
       const chapters=entries.filter(row=>row.type==='chapter').length;
       const goal=Math.max(
         focusedReadiness?.majorScope?.required ? 5 : 0,
         focusedPlan?.executive?.directives?.targets?.features||0);
-      const parts=[(goal>0 ? featureCount+'/'+goal : featureCount) +
-        ' new feature'+(goal===1?'':'s')];
+      const parts=picks ? [picks.selected.length+' selected for approval'] :
+        [(goal>0 ? featureCount+'/'+goal : featureCount)+' new feature'+(goal===1?'':'s')];
+      if(picks && featureCount)parts.push(featureCount+' packaged');
       if(patches)parts.push(patches+' quality patch'+(patches===1?'':'es'));
       if(chapters)parts.push(chapters+' story chapter'+(chapters===1?'':'s'));
       status=parts.join(' · ');

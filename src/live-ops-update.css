@@ -286,3 +286,67 @@
 .marketing-history-list p{margin:0;border-bottom:1px solid #ffffff10;padding:5px 0}
 @media(max-width:600px){.marketing-hype-info{display:grid}.marketing-activity-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.marketing-hype-track span{transition:none}}
+
+/* Switching categories keeps the current selection and quote in view. */
+#main .live-feature-catalog{margin-bottom:18px;--feature-accent:#8bc7ff}
+html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005ebd}
+#main .live-feature-catalog .workspace-header h3{margin:0}
+#main .live-feature-catalog .workspace-actions{margin:0;flex-wrap:wrap}
+#main .live-feature-areas{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:18px}
+#main .live-feature-areas .bt.live-area{
+  display:grid;align-content:space-between;white-space:normal;gap:8px;
+  text-align:left;margin:0;padding:14px;min-width:0;line-height:1.3;overflow-wrap:anywhere}
+#main .live-area strong{font-size:14px}
+#main .live-area small{font-size:12px;font-weight:500;color:var(--mu)}
+#main .live-feature-catalog :is(.live-area,.feature-pick)[aria-pressed="true"],
+#main .live-feature-catalog .live-feature-picks .bt{
+  color:var(--feature-accent);border-color:var(--ui-active-border);
+  background:color-mix(in srgb,var(--ui-active-border) 14%,var(--pn))}
+#main .live-feature-catalog .live-area[aria-pressed="true"] small{color:inherit}
+#main .live-feature-catalog :is(.live-area,.feature-pick):focus-visible{
+  outline:2px solid var(--feature-accent);outline-offset:2px}
+#main .live-feature-picks,#main .live-shipped{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+#main .live-feature-picks .bt{font-size:13px;margin:0;padding:7px 11px;white-space:normal}
+#main .live-shipped{font-size:13px;color:var(--mu)}
+#main .live-shipped span{background:var(--pn2);border-radius:8px;padding:6px 10px;color:var(--tx)}
+#main .live-shipped small{color:var(--mu);margin-left:5px}
+#main .live-feature-catalog .feature-table .feature-source{color:var(--feature-accent);font-weight:600}
+#main .live-feature-catalog .feature-table td .bt{white-space:normal;margin:0;max-width:100%}
+#main .live-feature-catalog .feature-table td .feature-pick{min-width:min(100%,100px)}
+#main .live-feature-catalog .feature-table .is-picked td{
+  background:color-mix(in srgb,var(--ui-active-border) 10%,transparent)}
+#main .live-feature-catalog .feature-table th:first-child{width:43%}
+#main .live-feature-catalog .feature-table th:nth-child(2){width:18%}
+#main .live-feature-catalog .feature-table th:nth-child(4){width:17%}
+#main .live-feature-catalog .feature-table td:last-child,
+#main .live-feature-catalog .feature-table th:last-child{text-align:right}
+#main .ceo-feature-summary{display:grid;gap:5px;margin-top:7px;justify-items:start}
+#main .ceo-feature-summary span{font-size:13px;color:var(--mu)}
+#main .ceo-feature-summary button{margin:3px 0 0}
+@media(max-width:1280px){
+  #main .live-feature-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:850px){
+  #main .live-feature-catalog .feature-table{min-width:0;display:block}
+  #main .live-feature-catalog .feature-table thead{display:none}
+  #main .live-feature-catalog .feature-table tbody{display:block}
+  #main .live-feature-catalog .feature-table tr{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--ui-edge-strong);padding:8px}
+  #main .live-feature-catalog .feature-table tbody td{
+    display:block;width:auto;white-space:normal;border:0;min-width:0;padding:5px 6px;overflow-wrap:anywhere}
+  #main .live-feature-catalog .feature-table td:first-child{grid-column:1/-1}
+  #main .live-feature-catalog .feature-table td:nth-child(3){grid-row:3;grid-column:1/-1}
+  #main .live-feature-catalog .feature-table td:last-child{max-width:120px;align-self:center}
+  #main .live-feature-catalog .feature-table td small{white-space:normal}
+  #main .live-feature-catalog .feature-table .is-picked{
+    background:color-mix(in srgb,var(--ui-active-border) 9%,transparent)}
+  #main .live-feature-catalog .feature-table .is-picked td{background:transparent}
+}
+@media(max-width:610px){
+  #main .live-feature-areas{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #main .live-feature-areas .bt.live-area{padding:10px;gap:5px}
+  #main .live-area small{font-size:11px}
+  #main .live-feature-catalog .workspace-actions .bt{font-size:12px;padding:9px 11px;margin:0}
+}

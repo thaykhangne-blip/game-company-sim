@@ -20,8 +20,8 @@ test('Features includes recurring patch and chapter in catalog without a separat
   assert.doesNotMatch(html, /\+ Commission new feature/);
   assert.doesNotMatch(html, /data-live-project-type="event"/);
   assert.match(html, /Feature catalog/);
-  assert.match(html, /data-feature-group="quality"/);
-  assert.match(html, /data-feature-group="world"/);
+  assert.match(html, /data-feature-group="tech"/);
+  assert.match(html, /data-feature-group="story"/);
   assert.match(html, /<table class="feature-table"/);
 });
 

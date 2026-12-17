@@ -1,3 +1,4 @@
+import { featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
 import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget } from './launch-features.js';
 import { validGoals } from './proposal-goals.js';
 // A single CEO-owned planning contract for founder studios and future managers.
@@ -24,7 +25,7 @@ const WORKFORCE_POLICIES = Object.freeze({
   ambitious: 'Production-first'
 });
 const TARGETS = Object.freeze({
-  features: { label: 'Features', max: 16 },
+  features: { label: 'Features', max: liveFeatureLimit },
   patches: { label: 'Quality patches', max: 12 },
   characters: { label: '5★ Characters', max: 8 },
   weapons: { label: '5★ Weapons', max: 8 },
@@ -160,7 +161,8 @@ function manualPlanningReport(state, plan = null) {
   const mode = managers ? 'mixed' : 'manual';
   if (plan) {
     const included = (plan.contentKeys || []).map(key => {
-      const content = state?.releaseContent?.[key];
+      const content = state?.releaseContent?.[key] || (key.startsWith('u:') ?
+        state.updates?.find(row=>'u:'+row.id===key) : null);
       return { key, name: content?.name || content?.job?.lb || key,
         kind: content?.type || 'unknown' };
     });
@@ -296,6 +298,8 @@ function saveExecutiveDirectives(state, data, planId = null, versionName) {
       !versionName.trim() || versionName.trim().length>80))
     return {ok:false,error:'Enter a version name of 1–80 characters.'};
   if (!validDirectives(data,!plan) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
+  if(plan?.featurePicks?.length && data.targets.features < plan.featurePicks.length+packagedFeatures(state,plan).length)
+    return {ok:false,error:'Remove selected items in Features before reducing this target.'};
   if (!validPairTargets(plan,data.targets))
     return {ok:false,error:pairTargetError};
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
@@ -382,6 +386,10 @@ function approveExecutivePlan(state, planId = null) {
     if (!report.readyToApprove)
       return { ok: false, error: 'Choose a game concept and launch features within the CEO budget and available cash.' };
   } else {
+    if(plan.featurePicks?.length) {
+      const quote=featureSelectionQuote(state,plan);
+      if(quote.error)return {ok:false,error:quote.error};
+    }
     if (!positive(plan.targetWeek) || plan.targetWeek < weekOf(state) ||
         !validDirectives(auth.directives))
       return { ok: false, error: 'Set a valid release date and CEO directives before approval.' };

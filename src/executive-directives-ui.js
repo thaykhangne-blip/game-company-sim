@@ -1,3 +1,4 @@
+import { featureSelectionQuote, managerFeatureChoices, packagedFeatures } from './live-feature-plan.js';
 import { launchTarget } from './launch-features.js';
 import { setSpeed } from './simulation.js';
 import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
@@ -185,6 +186,23 @@ function scopeEditor(plan,directives,ring) {
     default:return '';
   }
 }
+function proposedFeatures(state,plan,targets,managed) {
+  const summary=targets.features+' features · '+targets.patches+' quality patches';
+  if(plan.updateKind==='hotfix')return summary;
+  const quote=featureSelectionQuote(state,plan);
+  const packaged=packagedFeatures(state,plan);
+  const suggested=managed && plan.status==='draft'?managerFeatureChoices(state,plan,
+    targets.features-packaged.length-quote.selected.length,quote.limit-quote.cost):[];
+  const names=rows=>rows.map(item=>esc(item.name)).join(' · ');
+  return summary+'<div class="ceo-feature-summary">'+
+    (packaged.length?'<span>In package · '+names(packaged)+'</span>':'')+
+    (quote.selected.length?'<strong>'+names(quote.selected)+'</strong><span>'+
+      $f(quote.cost)+' · '+Number(quote.work.toFixed(2))+' WP on approval</span>':'')+
+    (suggested.length?'<span>Manager picks · '+names(suggested)+'</span>':'')+
+    '<button type="button" class="bt" onclick="selectLiveTab(\'features\')">'+
+    (plan.status!=='draft'?'View features':quote.selected.length?'Edit features':'Choose features')+
+    '</button></div>';
+}
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
@@ -216,7 +234,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
   const relevant=category=>!hotfix || ['features','bugfix','qa'].includes(category);
   const owner=id=>managerForRing(state,id);
   const quantity={
-    features:()=>targets.features+' features · '+targets.patches+' quality patches',
+    features:()=>proposedFeatures(state,plan,targets,!!owner('features')),
     roster:()=>proposedRosterNames(state,plan,directives),
     improvements:()=>targets.improvements+' improvements',
     cosmetics:()=>goal('cosmetics','1 cosmetic','Optional cosmetic'),
@@ -263,10 +281,9 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<th scope="row"><span class="ceo-proposal-ring">'+
       '<span aria-hidden="true">'+esc(category.icon)+'</span>'+
       '<span>'+esc(category.label)+'</span></span></th>'+
-      // Roster scope is safely composed HTML; item names are escaped inside
-      // proposedRosterNames(). Escaping it again prints literal HTML tags.
+      // The roster and feature formatters escape each name before adding markup.
       '<td class="ceo-proposal-scope">'+
-      (included?inlineValue(id==='roster'?proposal:esc(proposal),scopeEditor(plan,directives,id)):esc(proposal))+'</td>'+
+      (included?inlineValue(id==='roster'||id==='features'?proposal:esc(proposal),scopeEditor(plan,directives,id)):esc(proposal))+'</td>'+
       '<td class="ceo-proposal-lead">'+esc(included?(lead?.name||'CEO'):'—')+'</td>'+
       '<td class="ceo-proposal-status">'+esc(stage)+'</td>'+
       '</tr>';
@@ -381,6 +398,10 @@ function approvalBlockers(state,plan,report) {
     const week=Math.floor(Math.max(0,state.d||0)/7)+1;
     if(!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek<week)
       issues.push('Set a valid future release week in Release Planner.');
+    if(plan.featurePicks?.length){
+      const quote=featureSelectionQuote(state,plan);
+      if(quote.error)issues.push(quote.error);
+    }
     const scope=Object.values(report.directives.targets).some(n=>n>0) ||
       (plan.contentKeys||[]).length || (plan.bugFixIds||[]).length;
     if(!scope) issues.push('Set at least one content target or planned bug fix.');
