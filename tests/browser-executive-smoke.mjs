@@ -179,7 +179,9 @@ try {
     }
     await evaluate('window.accountView("welcome")');
   }
-  await send('Emulation.clearDeviceMetricsOverride',{},sessionId);
+  // The desktop navigation checks need a width above the compact toolbar breakpoint.
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 1440, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
   await evaluate('window.accountView("register")');
   assert.equal(await evaluate('!!document.querySelector("#account-root input[name=name]")'),true,
     'Create account opens the registration form');
