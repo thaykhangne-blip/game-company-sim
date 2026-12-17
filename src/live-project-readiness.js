@@ -296,7 +296,7 @@ function liveProjectReadiness(state) {
         category.id === 'banners' ? bannerSetup.optional === true :
           category.id==='events'&&focusedReadiness?.flagship?.required?false:count===0 };
   });
-  return { tiles, groups, active: items.length, featureQuote:picks,
+  return { tiles, groups, active: items.length, featureQuote:picks, readinessById,
     percent: items.length ? Math.round(items.reduce((sum, item) => sum + item.percent, 0) / items.length) : 0,
     pending: tiles.reduce((total,tile) => total + tile.pending, 0),
     actions: tiles.filter(tile => tile.pending || tile.scopeMissing.length).length };
@@ -340,7 +340,7 @@ function liveAttentionTabs(state,board) {
   for (const plan of state.releasePlans || []) {
     if (['published', 'cancelled'].includes(plan?.status)) continue;
     if(awaitingPackageApproval(state,plan))continue;
-    const readiness = releaseReadiness(state, plan);
+    const readiness=board?.readinessById?.get(plan.id) || releaseReadiness(state,plan);
     const name = plan.name || 'Upcoming update';
     if(checkpointRequired(plan)&&!checkpointReady(plan))
       add('releases',name+': approve all seven major-version checkpoints before production');

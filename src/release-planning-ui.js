@@ -9,8 +9,10 @@ import { reportedBugList, shortlistedBugIds, bugKey } from './live-bugfixes.js';
 import { researchProductionQuote } from './research-progression.js';
 import { bannerState } from './banners.js';
 import { selectLiveTab } from './navigation.js';
-import { awaitingPackageApproval } from './live-project-readiness.js';
-import { plannerActions } from './project-workspace-nav.js';
+import { liveProjectReadiness, awaitingPackageApproval } from './live-project-readiness.js';
+import { plannerActions, forecastView, proposalView } from './release-workspace-ui.js';
+import { updateAction } from './release-flow.js';
+import { updateForecast, packagePreview } from './release-forecast.js';
 import { featureSelectionQuote } from './live-feature-plan.js';
 import {
   availableReleaseContent, previewReleaseVersion, releaseReadiness,
@@ -129,32 +131,42 @@ function productionGroups(content, planId) {
 
 // CEO planning remains in CEO Brief. Reopening an approved draft
 // preserves existing production jobs and returns authorization to revision.
-function livePlannerActions(state,plan,picks) {
+function livePlannerContext(state,plan,board) {
+  const ready=board.readinessById.get(plan.id);
+  const proposal=packagePreview(state,plan);
+  const action=updateAction(state,plan,ready,board,proposal);
+  const polish=hasPackagedScope(plan)?releasePolish(state,plan):null;
+  return {action,proposal,ready,polish,forecast:updateForecast(state,plan,ready,proposal,polish)};
+}
+function livePlannerActions(state,plan,picks,context) {
   const auth=authorizationFor(state,plan);
   const approval=!isExecutiveAuthorized(state,plan);
   const editable=plan.status==='draft', catalog=plan.updateKind!=='hotfix';
-  const catalogFirst=approval && catalog && !picks && !hasPackagedScope(plan);
+  const {action,proposal,forecast}=context;
   const brief=approval ?
-    '<button type="button" class="bt'+(catalogFirst?'':' on')+'" data-release-executive="'+plan.id+
+    '<button type="button" class="bt" data-release-executive="'+plan.id+
     '" onclick="selectLiveTab(\'brief\')">Review CEO Brief</button>' :
     auth?.status==='approved' && editable ?
     '<button type="button" class="bt release-planning-brief-link" data-edit-ceo-brief="'+plan.id+
     '" onclick="reopenReleaseCEOBrief('+plan.id+')">Edit planning parameters</button>' : '';
-  if(!catalog && !brief)return '';
   const detail=picks ? picks.selected.length+' selected · '+$f(picks.cost)+' · '+work(picks.work)+' WP on approval' :
     approval ? (plan.updateKind==='hotfix'?'Small hotfix':plan.versionBump==='major'?'Major update':'Feature update') :
     plan.status==='draft'?'Production':'Feature selection locked';
-  return plannerActions({mode:'live',title:plan.name,detail,editable,primary:catalogFirst,brief,catalog})+
-    (picks?.error?'<p class="bad" role="alert">'+esc(picks.error)+'</p>':'');
+  return plannerActions({mode:'live',approved:!approval,title:plan.name,detail,editable,action,brief,catalog})+
+    forecastView(forecast)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
+    (!proposal && picks?.error?'<p class="bad" role="alert">'+esc(picks.error)+'</p>':'');
 }
 
 function planCard(plan,dashboard) {
-  const state = runtime.S, readiness = releaseReadiness(state, plan), qa = readiness.qa || { status: 'idle', need: 0, prog: 0 };
+  const state=runtime.S;
+  const context=dashboard || livePlannerContext(state,plan,liveProjectReadiness(state));
+  const {ready:readiness,action}=context;
+  const qa=readiness.qa;
   const packageEmpty=!hasPackagedScope(plan);
   const needsApproval=!isExecutiveAuthorized(state,plan);
   const draft=awaitingPackageApproval(state,plan);
   const quote=dashboard ? dashboard.featureQuote : plan.featurePicks?.length ? featureSelectionQuote(state,plan) : null;
-  const actions=dashboard?'':livePlannerActions(state,plan,quote);
+  const actions=dashboard?'':livePlannerActions(state,plan,quote,context);
   const editPackage='<button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
     (!readiness.planningReady ? ' disabled' : '') + '>Edit package' +
     (!needsApproval && readiness.planningReady && (packageEmpty ||
@@ -207,7 +219,7 @@ function planCard(plan,dashboard) {
   const delayed = (plan.delayCount || 0) > 0;
   const canPublish = !delayed && readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
-  const polish = releasePolish(state, plan);
+  const polish = context.polish || releasePolish(state, plan);
   const label = needsApproval ? 'CEO reapproval required' : !readiness.planningReady ? 'Choose content' : packageEmpty ? 'Choose package content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !readiness.bannersReady || !readiness.eventsReady ? 'Finish release setup' : !scheduled ? 'QA passed' :
     plan.autoPublish === true ? 'Auto-release queued' : !readiness.due ? 'Scheduled' : 'Ready to publish' :
     readiness.contentReady ? 'Ready for QA' : 'In development';
@@ -255,7 +267,7 @@ function planCard(plan,dashboard) {
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
-    (!readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')"' + (canQA ? '' : ' disabled') + '>Start release QA</button>' : '') +
+    (!canQA && !readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')" disabled>Start release QA</button>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
@@ -265,7 +277,7 @@ function planCard(plan,dashboard) {
       '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
       (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
       '</b> · ' + banners.length + ' linked</p>' +
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'banners\')">' +
+      '<button type="button" class="bt" onclick="selectLiveTab(\'banners\')">' +
       (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button></div>') +
       (readiness.eventSchedule?.count ?
         '<section class="release-event-setup" data-release-event-setup="' + plan.id + '">' +
@@ -273,9 +285,7 @@ function planCard(plan,dashboard) {
         (!readiness.eventsReady ? ' <span class="pending-design-mark" aria-label="Event scheduling required">!</span>' : '') +
         '</b><span class="' + (readiness.eventsReady ? 'ok' : 'bad') + '">' +
         readiness.eventSchedule.scheduled + ' / ' + readiness.eventSchedule.count + ' scheduled</span></div>' +
-        '' +
-        '<button type="button" class="bt ' + (readiness.eventsReady ? '' : 'on') +
-        '" onclick="selectLiveTab(\'events\')">Events calendar</button></section>' : '') +
+        '<button type="button" class="bt" onclick="selectLiveTab(\'events\')">Events calendar</button></section>' : '') +
       '<div class="release-plan-actions">' +
       // New updates already chose their release date at creation.
       // Keep the scheduling control only for legacy, undated plans.
@@ -296,7 +306,7 @@ function planCard(plan,dashboard) {
         '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
     '<div class="release-plan-actions">'+editPackage+
     (delayed ? '<span class="release-auto-locked" role="status">Auto-release · Week ' + plan.targetWeek + '</span>' :
-      '<button class="bt on" onclick="publishReleasePlanNow(' + plan.id + ')"' +
+      action.area==='publish' ? '' : '<button class="bt" onclick="publishReleasePlanNow(' + plan.id + ')"' +
       (canPublish ? '' : ' disabled') + '>Publish release</button>') +
     discard+'</div>' +
     '</article>';
@@ -476,8 +486,9 @@ function refreshReleasePlanEditor(token) {
     Math.min(20, chosenBugs.length * 4);
   const qaReset = !!session.plan && (!sameSelection(draft.contentKeys, session.plan.contentKeys) ||
     !sameSelection(draft.bugFixIds, session.plan.bugFixIds || []));
-  const qaNeed = session.plan && !qaReset && !(session.rotation && !chosenEndgame) ?
-    releaseReadiness(runtime.S, session.plan).qa.need :
+  const existingQA = session.plan && !qaReset && !(session.rotation && !chosenEndgame) ?
+    releaseReadiness(runtime.S, session.plan).qa : null;
+  const qaNeed = existingQA ? existingQA.need :
     researchProductionQuote(runtime.S, 'release-qa', 0, 8 + 2 * (selected.length + chosenBugs.length) +
       (chosenEndgame ? 4 : 0)).need;
   // Forecast the exact workload that saveReleasePlan would snapshot, without
@@ -494,11 +505,19 @@ function refreshReleasePlanEditor(token) {
     livePromotions: (runtime.S.livePromotions || []).filter(item =>
       item.planId !== session.plan?.id || draft.promotionIds.includes(item.id)) };
   const majorPackage = majorScopeStatus(previewState, prospective, draft.contentKeys);
+  const workload=selected.reduce((sum,item)=>sum+item.need,0)+
+    chosenBugs.reduce((sum,issue)=>sum+amount(issue.work),0)+amount(rotationJob?.need);
+  const forecast=updateForecast(previewState,prospective,{
+    content:selected,need:workload,remaining,missing:[],endgame:{job:rotationJob},
+    bugIds:draft.bugFixIds,bugEstimates:new Map(chosenBugs.map(issue=>[issue.id,
+      {roles:['eng'],need:issue.work,prog:issue.progress||0}])),
+    qa:existingQA||{need:qaNeed,prog:0},qaPassed:existingQA?.status==='passed'
+  },null,polish);
   const version = previewReleaseVersion(runtime.S, draft.contentKeys, session.plan?.updateKind, session.plan?.versionBump);
   const numberLabel = $('#rp-auto-version');
   if (numberLabel) numberLabel.textContent = 'v' + version;
   const preview = $('#release-plan-preview');
-  if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3><div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
+  if (preview) preview.innerHTML = '<h3>Release package · v' + esc(version) + '</h3>'+forecastView(forecast)+'<div class="design-quote-metrics"><div><span>Content ready</span><strong>' + selected.filter(content => content.ready).length +
     ' / ' + selected.length + '</strong></div><div><span>Production remaining</span><strong>' + work(remaining) + ' pts</strong></div><div><span>Release QA</span><strong>' +
     work(qaNeed) + ' pts</strong></div><div><span>Research on publication</span><strong>+' + rewards + ' RP</strong></div>' +
     '<div><span>Bug fixes</span><strong>' + chosenBugs.length + ' selected</strong></div>' +
@@ -658,7 +677,7 @@ function approveMajorCheckpointPlan(id) {
 }
 
 export { setMajorCheckpointChoice, approveMajorCheckpointPlan,
-  livePlannerActions, releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
+  livePlannerActions, livePlannerContext, releasePlannerScreen, openReleasePlanEditor, refreshReleasePlanEditor, saveReleasePlanEditor,
   startReleasePlanQA, openReleaseSchedule, saveReleaseSchedule, chooseReleaseBanners,
   toggleReleaseLivestream, publishReleasePlanNow, cancelReleasePlanDraft,
   reopenReleaseCEOBrief };

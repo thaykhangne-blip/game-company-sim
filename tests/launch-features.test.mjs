@@ -24,7 +24,7 @@ function fresh(t) {
 test('launch planner owns catalog access and checks CEO budget before production',t=>{
   const state=fresh(t);
   state.ui.devTab='overview';
-  assert.match(developmentScreen(),/data-open-catalog="launch"[^>]*>Open catalog/);
+  assert.match(developmentScreen(),/data-open-catalog="launch"[^>]*>Choose features/);
   assert.match(executiveWorkspace(state),/Choose at least one feature in Release Planner/);
   assert.ok(setLaunchSelection(state,['bosses','journal']));
   const cost=launchQuote(state).cost;

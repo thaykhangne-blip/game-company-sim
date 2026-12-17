@@ -1,4 +1,5 @@
 import { runtime } from './state.js';
+import { isExecutiveAuthorized } from './executive-planning.js';
 import { esc, $f } from './utils.js';
 import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
@@ -22,17 +23,18 @@ function ceoOfficeScreen() {
   const departments = departmentRoster(state);
   const week = Math.floor(state.d / 7) + 1;
   const live = state.ph === 3;
+  const approved=isExecutiveAuthorized(state,live?active:null);
   const projectTitle = live ? active?.name || 'No active update' : state.g?.n || 'Original game';
   const projectAction = live ?
-    active ? "selectLiveTab('brief')" : 'openNewLiveUpdate()' :
-    state.ph === 0 ? "selectDevelopmentTab('brief')" : "selectDevelopmentTab('releases')";
+    active ? approved ? "selectLiveTab('releases')" : "selectLiveTab('brief')" : 'openNewLiveUpdate()' :
+    state.ph === 0 && !approved ? "selectDevelopmentTab('brief')" : "selectDevelopmentTab('releases')";
   const projectActionLabel = live ?
     active ? 'Open update workspace' : '+ Create new update' : 'Open Launch-a-Game';
   const status = !live ? ['Pre-production','Production','Post-production'][state.ph] || 'Preparing launch' :
-    active ? active.status === 'draft' ? 'In planning' :
+    active ? active.status === 'draft' ? approved && active.contentKeys?.length ? 'In production' : 'In planning' :
       active.status === 'qa' ? 'Release QA' : 'Ready for publication' : 'No update in production';
   const approval = live && active?.executive ?
-    active.executive.status === 'approved' ? 'CEO brief approved' : 'CEO review required' :
+    active.executive.status==='legacy'?'Manual planning':approved ? 'CEO brief approved' : 'CEO review required' :
     !live && state.executivePlanning?.launch ?
       state.executivePlanning.launch.status === 'approved' ? 'Launch plan approved' :
         state.executivePlanning.launch.status === 'legacy' ? 'Original production workflow' :

@@ -1,0 +1,100 @@
+import { esc, $f } from './utils.js';
+import { ROLE } from './config.js';
+import { stages } from './release-flow.js';
+
+function lifecycle(current,approved){
+  const items=stages.map((label,index)=>{
+    // Scope can be selected before the CEO has signed off on the brief.
+    const passed=index<current && (index!==0 || approved);
+    const status=index===current?' aria-current="step"':passed?' class="passed"':'';
+    return '<li'+status+'><span aria-hidden="true">'+(passed?'✓':index+1)+'</span>'+label+'</li>';
+  });
+  return '<ol class="release-steps" aria-label="Release stages">'+items.join('')+'</ol>';
+}
+
+function plannerActions({mode,title,detail,approved,editable,catalog=true,brief,action}){
+  const handler=mode==='launch'?'selectDevelopmentTab':'selectLiveTab';
+  const catalogAttr=' data-open-catalog="'+mode+'"';
+  const opensCatalog=action.run===handler+"('features')";
+  return lifecycle(action.step,approved)+'<div class="planner-actions" data-planner-actions="'+mode+'">'+
+    '<div class="planner-scope"><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+
+    '<div class="workspace-actions">'+
+    (catalog && !opensCatalog?'<button type="button" class="bt"'+catalogAttr+
+      ' onclick="'+handler+'(\'features\')">'+(editable?'Open catalog':'View features')+'</button>':'')+
+    (action.area==='brief'?'':brief)+
+    '<button type="button" class="bt on" data-release-next="'+action.area+'"'+
+    (opensCatalog?catalogAttr:'')+' onclick="'+action.run+'">'+esc(action.label)+'</button>'+
+    '</div></div>';
+}
+
+const metric=(label,value,detail,tone='')=>'<div class="forecast-stat '+tone+'"><dt>'+esc(label)+
+  '</dt><dd>'+esc(value)+'</dd><small>'+esc(detail)+'</small></div>';
+
+function forecastView(f) {
+  const gap=f.buffer;
+  const funds=f.budget!=null;
+  const over=funds && f.cost>f.budget;
+  const staffing=f.missing?.map(role=>ROLE[role]||role).join(', ');
+  const booked=f.launch?'Feature cost':'Production cost';
+  return '<dl class="release-forecast" data-release-forecast="'+(f.launch?'launch':'update')+'">'+
+    metric(booked,$f(f.cost),funds?(over?$f(f.cost-f.budget)+' over budget':'of '+$f(f.budget)+' budget'):'Selected scope',over?'risk':'')+
+    metric('Workload',f.work+' WP',f.left+' WP left')+
+    metric('Est. finish',staffing?'Needs staff':f.long?'Over 520 weeks':f.finish?'Week '+f.finish:'—',
+      staffing||(!f.finish?'Awaiting scope':'Current scope + QA'),staffing?'risk':'')+
+    metric('Schedule buffer',gap==null?'—':gap===0?'On target':
+      Math.abs(gap)+(Math.abs(gap)===1?' week':' weeks')+(gap<0?' late':' spare'),
+      gap==null?'Awaiting schedule':'After QA',gap<0?'risk':gap>0?'ahead':'')+
+    (f.launch?metric('Release QA',f.testing?f.testing+' WP':'Passed',f.testing?'Testing remaining':'Ready for setup'):
+      metric('Polish',f.polish==null?'Pending':f.polish+'/100',f.testing==null?'After packaging':f.testing+' QA points left'))+
+    '</dl>';
+}
+
+function proposalView(proposal,id){
+  if(!proposal)return '';
+  if(proposal.error)return '<p role="alert" class="bad">'+esc(proposal.error)+'</p>';
+  const {managed,charge,additions,extras,gaps}=proposal;
+  const labels={endgame:'End-game',promotions:'Promotion',marketing:'Campaign',livestream:'Livestream',bugfix:'Bug fixes'};
+  const names=[...additions.map(item=>item.name),...extras.map(key=>labels[key]||key)];
+  if(!managed)return '<p class="release-charge">'+$f(charge)+' on approval</p>';
+  return '<details class="release-proposal" data-detail-key="release:proposal:'+id+'">'+
+    '<summary><b>Manager package</b><span>'+$f(charge)+' on approval'+
+    (gaps.length?' · '+gaps.length+' to review':'')+'</span></summary>'+
+    (names.length?'<ul>'+names.map(name=>'<li>'+esc(name)+'</li>').join('')+'</ul>':
+      '<p>No additional work is ready to start.</p>')+
+    (gaps.length?'<h4>Needs your attention</h4><ul>'+gaps.map(gap=>'<li>'+esc(gap)+'</li>').join('')+'</ul>':'')+
+    '</details>';
+}
+
+const groups=[
+  ['Development',['features','roster','improvements','cosmetics','endgame']],
+  ['Release preparation',['events','economy','promotions','bugfix','qa']],
+  ['Publishing',['banners','marketing']]
+];
+function ringGroups(tiles,render){
+  const map=new Map(tiles.map(tile=>[tile.id,tile]));
+  return groups.map(([label,ids])=>{
+    const rows=ids.filter(id=>map.has(id));
+    if(!rows.length)return '';
+    return '<div class="release-ring-group" role="group" aria-label="'+label+'" style="--group-size:'+rows.length+'">'+
+      '<span class="ring-heading" aria-hidden="true">'+label+'</span>'+
+      rows.map(key=>render(map.get(key))).join('')+'</div>';
+  }).join('');
+}
+function ringState(tile,action,locked,complete,active){
+  if(locked)return 'locked';
+  if(action?.blocking && (tile.id===action.area ||
+      tile.id==='features' && ['gameplay','story','art','audio','tech','comm'].includes(action.area)))return 'blocked';
+  if(tile.pending || tile.alert || tile.scopeMissing?.length)return 'attention';
+  return complete?'done':active?'working':'available';
+}
+
+function focusReleaseSection(section){
+  const targets={date:'#launch-week',qa:'[data-release-plan-qa]',production:'.release-plan-content-list, [data-overview-section="production-controls"]',
+    schedule:'.release-plan-setup, [data-overview-section="launch-planning"]'};
+  const node=document.querySelector(targets[section]);
+  if(!node)return;
+  if(node.tabIndex<0)node.tabIndex=-1;
+  node.focus({preventScroll:true});
+  node.scrollIntoView({block:'center',behavior:document.documentElement.dataset.reducedMotion==='true'?'instant':'smooth'});
+}
+export { plannerActions, forecastView, proposalView, ringGroups, ringState, focusReleaseSection };

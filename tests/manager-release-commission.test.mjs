@@ -1,4 +1,5 @@
 import { toggleFeaturePick } from '../src/live-feature-plan.js';
+import { packagePreview, updateForecast } from '../src/release-forecast.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -51,6 +52,30 @@ function project(t){
   assert.equal(created.ok,true,created.error);
   return {state,plan:created.plan};
 }
+test('manager preview matches the eventual approval and leaves the current save unchanged',t=>{
+  const {state,plan}=project(t);
+  state.research.unlocked['endgame-operations']=true;
+  const targets={...plan.executive.directives.targets,
+    features:2,patches:1,characters:2,weapons:2,events:2,improvements:1};
+  assert.ok(saveExecutiveDirectives(state,{...plan.executive.directives,targets},plan.id).ok);
+  const before=JSON.stringify(state);
+  const quote=packagePreview(state,plan);
+  assert.ok(quote.managed);
+  assert.ok(quote.additions.length>=6);
+  assert.ok(quote.charge>0 && quote.charge<=plan.executive.directives.budget);
+  const forecast=updateForecast(state,plan,releaseReadiness(state,plan),quote);
+  assert.match(executiveWorkspace(state),/Manager package/);
+  assert.equal(JSON.stringify(state),before);
+  const cash=state.cash;
+  const result=approveExecutivePlan(state,plan.id);
+  assert.equal(result.ok,true,result.error);
+  assert.equal(cash-state.cash,quote.charge);
+  const ready=releaseReadiness(state,plan);
+  assert.deepEqual(ready.content.map(row=>row.name),quote.additions.map(row=>row.name));
+  assert.equal(updateForecast(state,plan,ready).work,forecast.work);
+  assert.equal(packagePreview(state,plan),null);
+});
+
 test('authorized managers create real and packaged work from CEO approval',t=>{
   const {state,plan}=project(t);
   const directives={...plan.executive.directives,targets:{

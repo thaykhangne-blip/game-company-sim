@@ -24,12 +24,12 @@ function launchDestination(key,phase) {
 const PROJECT_GROUPS = [
   ['CEO Brief', ['brief']],
   ['Release Planner', ['releases']],
-  ['Production', ['bugfix', 'features', 'improvements', 'endgame']],
+  ['Production', ['features', 'improvements', 'bugfix', 'endgame']],
   ['Content', ['roster', 'cosmetics']],
   ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
 ];
 
-function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0 } = {}) {
+function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0, phase, awaitingQA=false } = {}) {
   const launch = mode === 'launch';
   const tabs = launch ? LAUNCH_TABS : LIVE_TABS;
   if(launch && isLaunchAspect(selected))selected='features';
@@ -38,13 +38,16 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
   const links = new Map(tabs.map(([id, label]) => {
     const reason = (Array.isArray(attention[id]) ? attention[id].join(' · ') : attention[id]) || '';
     const active = selected === id;
-    const locked = launch && LIVE_ONLY.has(id);
+    const reasonLocked=launch ?
+      phase===0 && ['events','economy'].includes(id) ? 'Opens in production' :
+      id==='banners' && phase<2 ? 'Opens in post-production' : '' :
+      id==='banners' && awaitingQA ? 'Opens after QA' : '';
     return [id, { label, reason, button:
       '<button type="button" class="bt subnav-button ' + (active ? 'on' : '') +
       '" ' + (active ? 'aria-current="page" ' : '') +
-      (locked ? 'disabled title="Available after launch" aria-label="'+esc(label)+', available after launch" ' : '') +
-      (reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
-      'onclick="' + handler + "('" + id + "')\">" + esc(label) + (reason ? mark : '') +
+      (reasonLocked ? 'disabled title="'+reasonLocked+'" aria-label="'+esc(label)+', '+reasonLocked+'" ' : '') +
+      (!reasonLocked && reason ? 'aria-label="' + esc(label + ': ' + reason) + '" title="' + esc(reason) + '" ' : '') +
+      'onclick="' + handler + "('" + id + "')\">" + esc(label) + (reasonLocked ? '<small class="release-locked-label">'+reasonLocked+'</small>' : reason ? mark : '') +
       (!launch && id === 'banners' && rerunRequests ?
         '<span class="banner-demand-nav" title="Players are asking for reruns" aria-label="Rerun requests">💬</span>' : '') +
       '</button>' }];
@@ -52,8 +55,8 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
   return '<nav class="subnav grouped-subnav' + (launch ? ' development-subnav' : '') +
     '" aria-label="' + (launch ? 'Launch-a-Game areas' : 'Live operations sections') + '">' +
     PROJECT_GROUPS.map(([name, liveIds]) => {
-      const ids = launch ? liveIds.map(launchId) : liveIds;
-      if (ids.length === 1) return links.get(ids[0]).button;
+      const ids = launch ? liveIds.map(launchId).filter(id=>!LIVE_ONLY.has(id)) : liveIds;
+      if (liveIds.length === 1) return links.get(ids[0]).button;
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id).reason);
       const current = active ? links.get(selected).label : '';
@@ -72,18 +75,6 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
 }
 
 export { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination, PROJECT_GROUPS, projectWorkspaceNav };
-
-// Keep the same handoff above the readiness rings in both workspaces.
-export function plannerActions({mode, title, detail, editable, primary, brief, catalog=true}) {
-  const handler=mode==='launch'?'selectDevelopmentTab':'selectLiveTab';
-  return '<div class="planner-actions" data-planner-actions="'+mode+'">'+
-    '<div class="planner-scope"><strong>'+esc(title)+'</strong>'+
-    (detail?'<span>'+esc(detail)+'</span>':'')+'</div>'+
-    '<div class="workspace-actions">'+
-    (catalog?'<button type="button" class="bt'+(primary?' on':'')+'" data-open-catalog="'+mode+
-      '" onclick="'+handler+'(\'features\')">'+(editable?'Open catalog':'View features')+'</button>':'')+
-    brief+'</div></div>';
-}
 
 // Both planning surfaces use the committed schedule, including extensions.
 export function releaseTiming(state,plan=null) {

@@ -26,8 +26,8 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.match(html, /Features: 1 design approval required/);
   assert.match(html, /Promotion: 1 design approval required/);
   assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
-  assert.match(html, /data-readiness-tab="features" data-completion="83"/);
-  assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
+  assert.match(html, /data-readiness-tab="features"[^>]*data-completion="83"/);
+  assert.match(html, /data-readiness-tab="economy"[^>]*data-completion="0"/);
   assert.match(html, /Design approval needed/);
   assert.match(html, /2 design approvals required/);
   assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 3,
@@ -63,16 +63,17 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   R();
   const html = fields.get('#main').innerHTML;
   assert.equal(html.split('data-overview-section="production-readiness"').length - 1, 1);
-  assert.equal(html.split('class="readiness-circle-tile').length - 1, 6);
-  assert.equal(html.split('data-readiness-tab=').length - 1, 6);
-  assert.match(html, /data-readiness-tab="economy" data-completion="40"/);
-  assert.match(html, /aria-label="Economy, 40% complete/);
+  assert.equal(html.split('class="readiness-circle-tile').length - 1, 7);
+  assert.equal(html.split('data-readiness-tab=').length - 1, 7);
+  assert.match(html, /data-readiness-tab="economy"[^>]*data-completion="40"/);
+  assert.match(html, /aria-label="Promotion, 40% complete/);
   assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
   assert.match(html, /data-readiness-tab="features"[^>]*onclick="selectDevelopmentTab\('features'\)"/);
   assert.match(html, /data-overview-section="production-controls"/);
   assert.match(html, /Gacha system/);
   assert.match(html, /Roster/);
-  assert.match(html, /onclick="toPost\(\)" disabled/);
+  assert.match(html, /data-readiness-tab="qa" data-ring-state="locked" disabled/);
+  assert.doesNotMatch(html, /onclick="toPost\(\)"/);
   assert.doesNotMatch(html, /overview-task-pipeline|class="overview-tasks"|Detailed task list|Aspect summary|class="lifecycle"|<h3>Team<\/h3>/);
   assert.doesNotMatch(html, /Production testing and quality reports/);
   assert.match(html, /selectDevelopmentTab\('qa'\)/,
@@ -86,7 +87,7 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   state.items.push(...Array.from({length:2},(_,i)=>({id:i+2,t:'5c',r:5,n:'Extra five '+i,done:1})),
     ...Array.from({length:5},(_,i)=>({id:i+4,t:'4c',r:4,n:'Four '+i,done:1})));
   R();
-  assert.doesNotMatch(fields.get('#main').innerHTML, /onclick="toPost\(\)" disabled/);
+  assert.match(fields.get('#main').innerHTML, /onclick="toPost\(\)">Start Release QA/);
 });
 
 test('roster and live updates show separate pending marks without marking unrelated tabs', t => {
@@ -125,7 +126,8 @@ test('pre-production uses compact checks; post-production checks QA and links to
   assert.match(html, /Core team/);
   assert.match(html, /Choose at least one feature/);
   assert.match(html, /Production funds/);
-  assert.match(html, /onclick="openLaunchExecutiveReview\(\)" disabled/);
+  assert.match(html, /data-release-next="features"/);
+  assert.doesNotMatch(html, /onclick="openLaunchExecutiveReview\(\)"(?! disabled)/);
   assert.doesNotMatch(html, /Pre-production checklist|Aspect summary|Detailed task list/);
   state.ph = 2;
   state.mk = null;

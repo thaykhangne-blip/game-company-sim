@@ -1,4 +1,7 @@
 import { technologySummary } from './game-technology.js';
+import { packagePreview } from './release-forecast.js';
+import { proposalView } from './release-workspace-ui.js';
+import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { featureSelectionQuote, managerFeatureChoices, packagedFeatures } from './live-feature-plan.js';
 import { launchTarget } from './launch-features.js';
 import { setSpeed } from './simulation.js';
@@ -433,6 +436,8 @@ function executiveReviewControls(state, plan, report) {
   const reviewable=plan?plan.status==='draft':state.ph===0;
   const approved=isExecutiveAuthorized(state,plan);
   const issues=approved?[]:approvalBlockers(state,plan,report);
+  const proposal=plan && !approved && !issues.length ? packagePreview(state,plan) : null;
+  if(proposal?.error)issues.push(proposal.error);
   const canApprove=reviewable&&!approved&&report.readyToApprove&&!issues.length;
   const approvalState=approved?'approved':issues.length?'blocked':
     canApprove?'ready':'pending';
@@ -446,6 +451,7 @@ function executiveReviewControls(state, plan, report) {
     '" role="status"><span aria-hidden="true">' +
     (approved?'✓':'!') + '</span> ' + reviewStatus + '</span></div>' +
     executiveReportView(report) +
+    (proposal && !proposal.error?proposalView(proposal,plan.id):'') +
     (issues.length?'<div class="ceo-brief-blockers" role="status">' +
       '<b>Before approval · ' + issues.length + ' item' +
       (issues.length===1?'':'s') + ' to resolve</b><ul>' +
@@ -463,8 +469,8 @@ function executiveReviewControls(state, plan, report) {
       (canApprove?'':' disabled') + '>Approve &amp; save ' +
       (plan?'update plan':'launch plan') + '</button>' +
       (plan?'<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
-      '<small class="mu">'+(plan?'Approval starts selected work and charges its cost.':
-        'You pay when production starts in Release Planner.')+'</small>' +
+      (proposal?'':'<small class="mu">'+(plan?'Approval unlocks production in Release Planner.':
+        'You pay when production starts in Release Planner.')+'</small>') +
       '</div>') +
     '</section>';
 }
@@ -779,9 +785,12 @@ function approveCEOReport(id = null) {
   const editor=$('[data-proposal-editor]');
   if (editor?.dataset.editing==='true' && auth && !submitCEOManagerEdits(id,editor))return false;
   const result = approveExecutivePlan(state,id);
-  return status(result,id === null ?
-    'Launch plan approved. Start production in Release Planner.' :
-    'Plan approved. Open Release Planner to manage production.');
+  if(!result.ok)return status(result,'');
+  state.ui.executiveMessage='';
+  state.ui.executiveError='';
+  if(plan)selectLiveTab('releases');
+  else selectDevelopmentTab('releases');
+  return true;
 }
 function requestManagerProposals(id = null) {
   const result=collectManagerProposals(runtime.S,id);

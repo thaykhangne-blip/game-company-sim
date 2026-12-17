@@ -9,6 +9,27 @@ import { pendingCEOEvent } from './ceo-events.js';
 import { needsExecutiveApproval } from './executive-planning.js';
 import { pendingManagerRequests } from './department-automation.js';
 import { watchPlanningNeeded } from './watch-model.js';
+import { activeStage } from './readiness-dashboard.js';
+
+// The simulator groups live design holds under one key. Route the player
+// to the specific job that can clear the hold.
+export function pendingLiveDesign(state) {
+  if(state.ph!==3)return null;
+  for(const [key,job] of Object.entries(state.jobs||{})){
+    const stage=activeStage(job);
+    if(!stage || stage.approved || job.prog>=job.need)continue;
+    const [type,value]=key.split(':');
+    if(type==='i')return {area:'improvements',key,label:'Improvements'};
+    if(type==='r')return {area:'roster',key,label:'Roster'};
+    if(type!=='u')continue;
+    const update=state.updates?.find(item=>item.id===Number(value));
+    if(!update)continue;
+    if(update.type==='event')return {area:'events',key,label:'Events'};
+    if(update.type==='cosmetic')return {area:'cosmetics',key,label:'Cosmetics'};
+    return {area:'features',key,label:'Features'};
+  }
+  return null;
+}
 
 // All update types require a deliberate release-package handoff.
 // Commissioning work by itself must never make the clock start.
@@ -87,6 +108,11 @@ function pendingDecision(state) {
   const waiting = Object.entries(pending).filter(([, count]) => count > 0);
   if (waiting.length) {
     const [area, count] = waiting[0];
+    if(area==='live'){
+      const task=pendingLiveDesign(state);
+      return {kind:'design',area:task?.area||'releases',count,
+        message:'Review the next production stage in '+(task?.label||'Release Planner')+'.'};
+    }
     const title = ({tech:'Technology',comm:'Community',qa:'Bug Fixing',
       economy:'Promotion',roster:'Roster'})[area] ||
       area.slice(0,1).toUpperCase()+area.slice(1);

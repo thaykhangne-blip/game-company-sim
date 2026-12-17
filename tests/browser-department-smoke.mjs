@@ -114,7 +114,7 @@ try {
     'account entry screen');
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
-    /progress is saved locally in this browser/i);
+    /Guest saves stay in this browser/i);
   assert.equal(await evaluate('window.accountContinueGuest()'),true);
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed guest access');
@@ -371,6 +371,9 @@ try {
   assert.ok(briefReview.fontWeight>=650,'approval CTA has clear visual priority');
   assert.equal(briefReview.fits,true,'mobile review panel fits within viewport');
   assert.equal(await evaluate('window.approveCEOReport(window.runtime.S.releasePlans.find(p=>p.status==="draft").id)'),true);
+  assert.equal(await evaluate('!!document.querySelector("#live-releases [data-release-forecast]")'),true);
+  assert.equal(await evaluate('document.querySelectorAll("#live-releases [data-release-next]").length'),1);
+  await evaluate('window.selectLiveTab("brief")');
   const approvedReview=await evaluate('(() => {' +
     'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +
     'const panel=document.querySelector("[data-ceo-approval]");' +

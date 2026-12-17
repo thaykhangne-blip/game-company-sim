@@ -200,7 +200,8 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
     alert:phase===0 && !quote.count,warningMessage:'Choose launch features'
   };
   const tiles = [features, ...['roster','economy'].map(id => summary.tiles.find(tile => tile.id === id)),
-    eventTile, ...summary.tiles.filter(tile => tile.id === 'qa'),
+    eventTile, summary.tiles.find(tile=>tile.id==='qa') ||
+      {id:'qa',label:'Release QA',icon:'🧪',required:false,percent:0,status:'After production'},
     summary.tiles.find(tile => tile.id === 'banners'), marketingTile];
   const required = tiles.filter(tile => tile.required);
   return { ...summary, tiles, ready: required.filter(tile => tile.percent === 100).length,

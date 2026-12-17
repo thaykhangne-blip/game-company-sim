@@ -31,7 +31,10 @@ test('launch and live projects share brief, planner, then three grouped producti
     assert.doesNotMatch(nav,/aria-label="Release sections"/);
   }
   assert.doesNotMatch(launch,/>Updates<|>Story<|>Gameplay<|>Economy<|>QA &amp; Polish</);
-  assert.equal((launch.match(/disabled title="Available after launch"/g)||[]).length,3);
+  assert.doesNotMatch(launch,/>Cosmetics<|>Improvements<|>End-game</);
+  assert.match(launch,/disabled title="Opens in production"/);
+  assert.match(launch,/disabled title="Opens in post-production"/);
+  assert.match(live,/>Cosmetics</);
   assert.doesNotMatch(live,/disabled title="Available after launch"/);
   assert.match(launch,/>Features<|>Features<span/);
 });

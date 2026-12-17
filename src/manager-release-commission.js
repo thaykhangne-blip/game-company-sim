@@ -616,17 +616,29 @@ function reconcileApprovedManagerScope(state) {
   const result=commissionApprovedScope(state,plan);
   return {...result,renamed};
 }
+// Preview and commit run the same selection, pairing and budget rules. Only
+// commissionApprovedScope may copy jobs and charges back to the studio.
+function previewCommission(state,plan){
+  if(state.ph!==3 || plan?.status!=='draft' || !plan.executive)
+    return {ok:false,error:'Choose a current update draft.'};
+  try {
+    const preview=clone(state),draft=preview.releasePlans.find(row=>row.id===plan.id);
+    draft.executive.status='approved';
+    const result=commissionOnCopy(preview,draft);
+    return {preview,draft,result,ok:result.ok,error:result.error};
+  } catch(error){
+    return {ok:false,error:error?.message||'Delegated production validation failed.'};
+  }
+}
 function commissionApprovedScope(state,plan){
   if(!plan || state.ph!==3 || plan.status!=='draft' ||
     plan.executive?.status!=='approved') return {ok:false,error:'A current CEO-approved release draft is required.'};
 
   // Stage the entire operation against a copy so a failed release-package
   // validation never charges the player or leaves half-created jobs.
-  const preview=clone(state),draft=preview.releasePlans.find(row=>row.id===plan.id);
-  let result;
-  try { result=commissionOnCopy(preview,draft); }
-  catch(error){return {ok:false,error:error?.message||'Delegated production validation failed.'};}
-  if(!result.ok)return result;
+  const prepared=previewCommission(state,plan);
+  if(!prepared.ok)return {ok:false,error:prepared.error};
+  const {preview,draft,result}=prepared;
   if(!result.changed && result.spent===0 && result.keys.length===plan.contentKeys.length){
     plan.delegatedScope={version:1,counts:result.counts,gaps:result.gaps,
       spent:plan.delegatedScope?.spent||0,approvalRevision:plan.executive.revision,
@@ -661,6 +673,6 @@ function commissionApprovedScope(state,plan){
   plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
 }
-export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope,
+export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope, previewCommission,
   featureCommissionBlocker, reconcileApprovedManagerScope, migrateManagerRosterNames,
   migrateManagerRosterProfiles };
