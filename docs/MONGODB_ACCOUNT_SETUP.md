@@ -1,9 +1,8 @@
 # Game Company Sim — MongoDB cloud accounts
 
-The **game frontend** remains on GitHub Pages (and can also run as a static site
-on Vercel). Vercel automatically deploys the Node.js Functions under `api/`
-from the same `game-company-sim` GitHub repository. MongoDB is **never
-accessed from the browser**.
+[Gacha Tycoon Reborn](https://gachasim.vercel.app/) runs on Vercel. The game
+and the Node.js functions under `api/` deploy from the same repository.
+Only the server connects to MongoDB.
 
 ## Vercel setup (required before login works)
 
@@ -25,8 +24,8 @@ accessed from the browser**.
 6. Visit `https://gachasim.vercel.app/api/health` — it should
    return `{"ok":true,"database":"ready"}` after the connection is configured.
 
-**Never commit the connection URI** to the repository, GitHub Pages, build
-environment variables prefixed `PUBLIC_`/`VITE_`, or screenshots.
+**Keep the connection URI private.** Never include it in the repository, client
+code, `PUBLIC_` or `VITE_` environment variables, or screenshots.
 
 ## Design
 
