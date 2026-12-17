@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { developmentScreen, developmentNav, setGameTheme, setGameMechanics, setLaunchInvestment } from '../src/ui.js';
+import { developmentScreen, developmentNav, setGameTheme, setGameMechanics, toggleLaunchFeature } from '../src/ui.js';
 import { liveScreen } from '../src/live-ui.js';
 import { selectDevelopmentTab, normalizeNavigation } from '../src/navigation.js';
 import { initializeNewExecutivePlanning, approveExecutivePlan, isExecutiveAuthorized } from '../src/executive-planning.js';
@@ -109,21 +109,21 @@ test('post-QA launch setup pauses for Standard banner and a commissioned event d
 
 test('CEO Brief choices carry through production, QA and launch into the update workspace', t=>{
   const {state,fields}=gameFixture(t,0);
-  const keys=Object.keys(state.inv);
+
   state.g.theme=null; state.g.mechanics=null; state.inv={};
   initializeNewExecutivePlanning(state);
   selectDevelopmentTab('brief');
   const cash=state.cash;
   assert.equal(setGameTheme('space'),true);
   assert.equal(setGameMechanics('action-rpg'),true);
-  assert.equal(setLaunchInvestment('story',4),false);
-  assert.equal(setLaunchInvestment('fake',1),false);
+  assert.equal(toggleLaunchFeature('fake'),false);
   assert.equal(approveExecutivePlan(state).ok,false);
-  for(const key of keys) assert.equal(setLaunchInvestment(key,1),true);
+  selectDevelopmentTab('features');
+  for(const id of ['tutorial','journal','portraits','sound-effects','graphics','notices'])
+    assert.equal(toggleLaunchFeature(id),true);
   assert.equal(approveExecutivePlan(state).ok,true);
-  setLaunchInvestment('story',1);
   assert.equal(isExecutiveAuthorized(state),true);
-  setLaunchInvestment('story',2);
+  toggleLaunchFeature('prologue');
   assert.equal(isExecutiveAuthorized(state),false);
   assert.equal(beginProd(),false);
   assert.equal(approveExecutivePlan(state).ok,true);
@@ -135,7 +135,7 @@ test('CEO Brief choices carry through production, QA and launch into the update 
   assert.equal(beginProd(),true);
   assert.equal(beginProd(),false);
   assert.equal(state.cash,cash-amount);
-  assert.equal(setLaunchInvestment('story',0),false);
+  assert.equal(toggleLaunchFeature('journal'),false);
   assert.equal(state.inv.story,2);
   assert.doesNotMatch(developmentScreen(),/class="bt launch-choice"/);
   selectDevelopmentTab('story');
@@ -165,7 +165,9 @@ test('older manual launch saves still open the correct concept or production det
   state.ui.devTab='art';
   assert.equal(load(JSON.stringify(state)),true);
   assert.equal(normalizeNavigation(runtime.S).devTab,'brief');
-  assert.match(developmentScreen(),/data-launch-investments/);
+  assert.doesNotMatch(developmentScreen(),/data-launch-investments/);
+  selectDevelopmentTab('features');
+  assert.equal((developmentScreen().match(/data-feature="[^"]+" aria-pressed="true"/g)||[]).length,6);
   assert.equal(runtime.S.inv.art,1);
   runtime.S.ph=1;
   runtime.S.ui.devTab='art';

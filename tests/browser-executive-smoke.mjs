@@ -505,10 +505,10 @@ try {
     ' summary:!!document.querySelector(".ceo-brief-summary-grid"),' +
     ' extras:[...document.querySelectorAll("details[data-detail-key]")].some(d=>d.dataset.detailKey==="executive:forecast"),' +
     ' managerCards:document.querySelectorAll(".executive-manager-grid").length})');
-  assert.deepEqual(brief,{direction:true,targets:6,summary:true,extras:true,managerCards:0});
+  assert.deepEqual(brief,{direction:true,targets:3,summary:true,extras:true,managerCards:0});
   const mode=await evaluate(`(()=>{
     const button=document.querySelector('.ceo-scope-toggle');
-    const visible=()=>document.querySelector('#ceo-target-features').getClientRects().length>0;
+    const visible=()=>document.querySelector('#ceo-target-characters').getClientRects().length>0;
     const initial=visible();
     button.click();
     return {initial,editing:visible(),label:button.textContent};
@@ -544,11 +544,16 @@ try {
   await evaluate('document.querySelectorAll(".launch-concept-group")[1].querySelector(".launch-choice").click()');
   assert.equal(await evaluate('window.runtime.S.g.theme'), 'fantasy');
   assert.equal(await evaluate('window.runtime.S.g.mechanics'), 'action-rpg');
+  await evaluate('document.querySelector(".launch-brief-features button").click()');
+  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
   for (const [key] of ASP) {
-    await evaluate(`document.querySelector('[data-investment="${key}"] .launch-choice:nth-child(2)').click()`);
+    await evaluate(`document.querySelector('[data-feature-area="${key}"] .launch-feature-option').click()`);
     assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
   }
-  assert.equal(await evaluate('document.querySelectorAll(".launch-choice[aria-pressed=true]").length'),8);
+  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option[aria-pressed=true]").length'),6);
+  await evaluate('window.selectDevelopmentTab("overview")');
+  assert.equal(await evaluate('document.querySelectorAll("[data-readiness-tab=features]").length'),1);
+  assert.equal(await evaluate('document.querySelectorAll("[data-readiness-tab=gameplay]").length'),0);
   await evaluate('window.hire("des",1);window.hire("art",1);window.hire("eng",1);window.hire("cm",1)');
   assert.equal(await evaluate('window.runtime.S.ph'),0);
   assert.equal(await evaluate('window.beginProd()'),false,

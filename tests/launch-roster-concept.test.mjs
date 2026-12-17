@@ -64,8 +64,7 @@ test('fresh games require a pre-production theme and RPG mechanics before produc
   assert.match(overview, /World theme/);
   assert.match(overview, /Choose a world theme in CEO Brief/);
   assert.match(overview, /Choose an RPG type in CEO Brief/);
-  assert.match(overview, /data-readiness-tab="story"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
-  assert.match(overview, /data-readiness-tab="gameplay"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
+  assert.match(overview, /data-readiness-tab="features"[^>]*onclick="selectDevelopmentTab\('features'\)"/);
   assert.doesNotMatch(overview, /onclick="setGameTheme\(/);
   state.ui.devTab = 'story';
   const story = developmentScreen();
@@ -73,10 +72,10 @@ test('fresh games require a pre-production theme and RPG mechanics before produc
   assert.match(story, /onclick="setGameTheme\('space'\)"/);
   assert.match(story, /Dark Fantasy/);
   assert.match(story, /Core RPG mechanics/);
-  assert.equal((story.match(/data-investment="/g)||[]).length,6);
+  assert.match(story,/launch-brief-features/);
   assert.equal((story.match(/onclick="setGameTheme/g)||[]).length,4);
   assert.equal((story.match(/onclick="setGameMechanics/g)||[]).length,3);
-  assert.equal((story.match(/onclick="setLaunchInvestment/g)||[]).length,24);
+  assert.doesNotMatch(story,/Investment plans|data-investment|setLaunchInvestment/);
   assert.match(overview, /onclick="openLaunchExecutiveReview\(\)" disabled/);
   state.ui.devTab = 'gameplay';
   assert.match(developmentScreen(), /Set up core mechanics|Core RPG mechanics/);

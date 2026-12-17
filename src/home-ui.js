@@ -77,7 +77,7 @@ function attentionItems(state,live,plan,readiness) {
     add(1,'🌟','Create your roster','Commission characters and weapons.',
       "selectDevelopmentTab('roster')");
   else if(state.ph===0) add(1,'🧭','Studio planning',
-    'Set your game concept and development investments.',
+    'Choose your game concept and launch features.',
     "selectDevelopmentTab('overview')");
   if(!found.length) add(2,'🧭',decision||state.salesReports?.pending?.length?
     'Explore your studio':'Studio running smoothly',

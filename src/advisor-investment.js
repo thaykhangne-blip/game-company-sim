@@ -58,7 +58,7 @@ function investmentBudget(state, aspect) {
   const reserve = developmentCost(state, 90000) + (payroll + upkeep) * 12;
   const otherCost = ASP.filter(([key]) => key !== aspect).reduce((sum, [key]) => {
     const selected = state?.inv?.[key];
-    return sum + INV[validTier(selected) ? selected : 1][1];
+    return sum + INV[validTier(selected) ? selected : 0][1];
   }, 0);
   const options = INV.map(([name, base, work], index) => {
     const cost = developmentCost(state, base);
@@ -89,7 +89,7 @@ function assessInvestment(state, aspect, skill, error = 0) {
   const financialDetails = actuallyAffordable ?
     'The proposed production plan leaves at least ' + money(budget.reserve) +
       ' for payroll and initial roster/launch contingency.' :
-    'Even a no-investment choice would leave less than the ' +
+    'Even skipping this category would leave less than the ' +
       money(budget.reserve) + ' contingency. Increase available funds or reduce other commitments.';
   const evidence = 'Market: players currently want ' + demand + '; ' +
     signal.competitors + ' competitors overlap ' +
@@ -97,10 +97,9 @@ function assessInvestment(state, aspect, skill, error = 0) {
       'your game theme or combat style') +
     (signal.directCompetitors ? ' (' + signal.directCompetitors + ' overlap both)' : '') +
     '. Market priority for ' + label + ': ' + signal.priority.toFixed(2) + '/10.';
-  const reason = tier + ' investment for ' + label + ' is ' +
-    (actuallyAffordable ? 'supported by the simulated demand, competition and budget.' :
-      'only a fallback; your current production plan needs more funding.') + ' ' +
-    (budgetBound ? 'A higher tier looked attractive, but would reduce the production reserve. ' : '') +
+  const reason = (chosen.index ? 'Choose '+chosen.index+(chosen.index===1?' feature':' features')+' for ' : 'Skip ')+
+    label+'. '+(actuallyAffordable ? '' : 'Your current plan needs more funding. ')+
+    (budgetBound ? 'More features would reduce your cash reserve. ' : '') +
     evidence + ' Year ' + developmentYear(state) + ' estimated cost: ' +
     money(chosen.cost) + '. ' + financialDetails + ' ' +
     (skill >= 4 ? 'This assessment uses the current market and complete production budget.' :

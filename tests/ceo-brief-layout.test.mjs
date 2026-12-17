@@ -32,7 +32,7 @@ test('CEO Brief exposes direction, scope and approval without duplicate manager 
   assert.match(html,/id="ceo-quality"/);
   assert.match(html,/id="ceo-workforce"/);
   assert.match(html,/id="ceo-budget"/);
-  assert.equal((html.match(/id="ceo-target-/g)||[]).length,6);
+  assert.equal((html.match(/id="ceo-target-/g)||[]).length,3);
   assert.match(html,/toggleCEOProposal\(this,null\)">Edit/);
   assert.match(html,/Review &amp; approve/);
   assert.match(html,/Plan summary/);

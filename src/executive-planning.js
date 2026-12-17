@@ -1,9 +1,8 @@
+import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget } from './launch-features.js';
 import { validGoals } from './proposal-goals.js';
 // A single CEO-owned planning contract for founder studios and future managers.
 // Drafts and reports are pure previews. Explicit CEO approval may commission
 // manager-owned scope only with the relevant delegated production permissions.
-import { ASP, INV } from './config.js';
-import { developmentCost } from './development-costs.js';
 import { staffPayroll } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { recordManagementDecision } from './management-legacy.js';
@@ -54,7 +53,7 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
       { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
 }
-function validDirectives(d) {
+function validDirectives(d, launch=false) {
   return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
     Object.hasOwn(QUALITY_POLICIES, d.quality) &&
     Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
@@ -67,13 +66,13 @@ function validDirectives(d) {
        typeof d.rosterExtras.weapons4==='boolean')) &&
     object(d.targets) && Object.keys(d.targets).length === Object.keys(TARGETS).length &&
     Object.entries(TARGETS).every(([key, definition]) =>
-      integer(d.targets[key]) && d.targets[key] <= definition.max);
+      integer(d.targets[key]) && d.targets[key] <= (launch && key==='features'?maxLaunchFeatures:definition.max));
 }
 function validApproval(value, state, { allowLegacy = false } = {}) {
   if (!object(value) || value.version !== 1 ||
       !['draft', 'revision', 'approved', ...(allowLegacy ? ['legacy'] : [])].includes(value.status) ||
       !integer(value.revision) || value.revision > 10000 ||
-      !validDirectives(value.directives) || !validManagerProposal(value.managerPlan)) return false;
+      !validDirectives(value.directives,allowLegacy) || !validManagerProposal(value.managerPlan)) return false;
   if (value.approvedDay !== null && value.approvedDay !== undefined &&
       (!integer(value.approvedDay) || value.approvedDay > dayOf(state))) return false;
   if (value.approvedRevision !== null && value.approvedRevision !== undefined &&
@@ -138,9 +137,8 @@ function needsExecutiveApproval(state) {
     active(plan) && plan.executive && !isExecutiveAuthorized(state, plan)) || null;
 }
 function investmentForLaunch(state) {
-  if (!ASP.every(([key]) => integer(state?.inv?.[key]) && INV[state.inv[key]])) return null;
-  return developmentCost(state,
-    ASP.reduce((sum, [key]) => sum + INV[state.inv[key]][1], 0));
+  const quote=launchQuote(state);
+  return quote.count ? quote.cost : null;
 }
 function workforceForecast(state) {
   const staff = state?.staff?.employees || [];
@@ -180,17 +178,22 @@ function manualPlanningReport(state, plan = null) {
         (plan.status === 'draft' || auth.status === 'revision'),
       status: 'planning-preview' };
   }
-  const cost = investmentForLaunch(state);
+  const quote=launchQuote(state);
+  const cost=quote.count ? quote.cost : null;
+  const scope=clone(directives);
+  scope.targets={...scope.targets,features:quote.count,patches:0,improvements:0};
+  if(management.proposal)
+    management.proposal.entries=management.proposal.entries.filter(row=>launchTarget(row.key));
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
     gameConceptStatus(state).ready && state.cash >= cost &&
     cost <= directives.budget;
   return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
-    targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: clone(directives),
+    targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: scope,
     workforce, financial: { cash: round(state.cash), budget: directives.budget,
-      plannedInvestment: cost, withinBudget: cost === null ? null : cost <= directives.budget,
+      plannedInvestment: cost, workPoints:quote.work, withinBudget: cost === null ? null : cost <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
-    sections: { development: Object.entries(state?.inv || {}).map(([key, value]) =>
+    sections: { features:[...selectedLaunchFeatures(state)], development: Object.entries(state?.inv || {}).map(([key, value]) =>
       ({ key, level: value })), bugFixIds: [],
       marketing: [], qa: [], operations: [], hr: [], finance: [] },
     approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },
@@ -292,7 +295,7 @@ function saveExecutiveDirectives(state, data, planId = null, versionName) {
   if (versionName!==undefined && (!plan || typeof versionName!=='string' ||
       !versionName.trim() || versionName.trim().length>80))
     return {ok:false,error:'Enter a version name of 1–80 characters.'};
-  if (!validDirectives(data) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
+  if (!validDirectives(data,!plan) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
   if (!validPairTargets(plan,data.targets))
     return {ok:false,error:pairTargetError};
   if (requiresFlagshipEvent(plan) && data.targets.events < 1)
@@ -377,7 +380,7 @@ function approveExecutivePlan(state, planId = null) {
   const report = manualPlanningReport(state, plan);
   if (!plan) {
     if (!report.readyToApprove)
-      return { ok: false, error: 'Complete the game concept, production budgets and staffing first. The planned investment must fit both cash and your approved budget.' };
+      return { ok: false, error: 'Choose a game concept and launch features within the CEO budget and available cash.' };
   } else {
     if (!positive(plan.targetWeek) || plan.targetWeek < weekOf(state) ||
         !validDirectives(auth.directives))
@@ -405,6 +408,7 @@ function approveExecutivePlan(state, planId = null) {
         auth.directives.targets.weapons<1)
       return {ok:false,error:'Optional 4★ characters and weapons require their 5★ counterparts.'};
   }
+  if(!plan)auth.directives.targets={...report.directives.targets};
   // Approval resolves the consolidated proposal once, including any values
   // the CEO saved in the proposal table.
   for (const entry of auth.managerPlan?.entries || []) {

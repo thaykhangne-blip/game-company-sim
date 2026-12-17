@@ -26,9 +26,9 @@ test('pending marks appear on affected circle tiles and Development navigation o
   assert.match(html, /Features: 1 design approval required/);
   assert.match(html, /Promotion: 1 design approval required/);
   assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
-  assert.match(html, /data-readiness-tab="story" data-completion="0"/);
+  assert.match(html, /data-readiness-tab="features" data-completion="83"/);
   assert.match(html, /data-readiness-tab="economy" data-completion="0"/);
-  assert.match(html, /Stage 1\/5 needs design/);
+  assert.match(html, /Design approval needed/);
   assert.match(html, /2 design approvals required/);
   assert.equal(html.split('class="readiness-circle-tile has-pending"').length - 1, 3,
     'two design issues and the missing launch roster each mark their own readiness circle');
@@ -63,12 +63,12 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   R();
   const html = fields.get('#main').innerHTML;
   assert.equal(html.split('data-overview-section="production-readiness"').length - 1, 1);
-  assert.equal(html.split('class="readiness-circle-tile').length - 1, 11);
-  assert.equal(html.split('data-readiness-tab=').length - 1, 11);
+  assert.equal(html.split('class="readiness-circle-tile').length - 1, 6);
+  assert.equal(html.split('data-readiness-tab=').length - 1, 6);
   assert.match(html, /data-readiness-tab="economy" data-completion="40"/);
   assert.match(html, /aria-label="Economy, 40% complete/);
   assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
-  assert.match(html, /onclick="selectDevelopmentTab\('story'\)"/);
+  assert.match(html, /data-readiness-tab="features"[^>]*onclick="selectDevelopmentTab\('features'\)"/);
   assert.match(html, /data-overview-section="production-controls"/);
   assert.match(html, /Gacha system/);
   assert.match(html, /Roster/);
@@ -116,14 +116,14 @@ test('pre-production uses compact checks; post-production checks QA and links to
   state.ui.devTab = 'overview';
   R();
   let html = fields.get('#main').innerHTML;
-  for (const [, label] of ASP) assert.ok(html.includes(' ' + label + '</span>'), 'missing tile: ' + label);
+  for (const [key] of ASP) assert.ok(!html.includes('data-readiness-tab="'+key+'"'));
+  assert.equal(html.split('data-readiness-tab="features"').length-1,1);
   assert.match(html, /Before production/);
   assert.match(html, /Choose a world theme in CEO Brief|World theme/);
-  assert.match(html, /data-readiness-tab="story"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
-  assert.match(html, /data-readiness-tab="gameplay"[^>]*onclick="selectDevelopmentTab\('brief'\)"/);
+  assert.match(html, /data-readiness-tab="features"[^>]*onclick="selectDevelopmentTab\('features'\)"/);
   assert.doesNotMatch(html, /onclick="setGameTheme\(/);
   assert.match(html, /Core team/);
-  assert.match(html, /Investment plan/);
+  assert.match(html, /Choose at least one feature/);
   assert.match(html, /Production funds/);
   assert.match(html, /onclick="openLaunchExecutiveReview\(\)" disabled/);
   assert.doesNotMatch(html, /Pre-production checklist|Aspect summary|Detailed task list/);

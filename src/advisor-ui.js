@@ -20,7 +20,7 @@ const tabName = key => ({
   roster: 'roster creation', 'roster-plan': 'roster production', 'roster-step': 'roster stage',
   gacha: 'gacha economy', framework: 'combat framework', banner: 'banner planning',
   release: 'release planning', packs: 'microtransactions', theme: 'world theme',
-  mechanics: 'RPG mechanics', investment: 'studio investment',
+  mechanics: 'RPG mechanics', investment: 'launch features',
   marketing: 'launch marketing', updates: 'live content',
   savings: 'finance savings', research: 'research'
 })[key] || 'studio planning';
@@ -146,8 +146,8 @@ function summarize(context, data) {
   if (context === 'theme' || context === 'mechanics')
     return { title: r.name, reason: r.reason, details: '' };
   if (context === 'investment')
-    return { title: r.label + ' investment', reason: r.reason,
-      details: 'Proposed allocation: ' + $f(r.cost) + '.' };
+    return { title: r.index + (r.index===1?' feature':' features'), reason: r.reason,
+      details: 'Category cost: ' + $f(r.cost) + '.' };
   if (context === 'marketing') return { title: r.name, reason: r.reason,
     details: 'Recommended campaign only. Choose and commit it separately to pay.' };
   if (context === 'updates') return { title: r.name, reason: r.reason,
@@ -238,17 +238,17 @@ function chatReply(state, question) {
       new RegExp('\\b' + key + '\\b').test(query) || query.includes(name.toLowerCase()));
     if (aspect) {
       const recommendation = recommendInvestment(state, aspect[0]);
-      return recommendation ? { title: aspect[1] + ': ' + recommendation.label + ' investment',
+      return recommendation ? { title: aspect[1] + ': ' + recommendation.index + (recommendation.index===1?' feature':' features'),
         reason: recommendation.reason,
-        details: 'Current-year allocation: ' + $f(recommendation.cost) +
+        details: 'Category cost: ' + $f(recommendation.cost) +
           ' · estimated full plan: ' + $f(recommendation.planCost) + '.' } : null;
     }
     const choices = ASP.map(([key, name]) => ({ name, result: recommendInvestment(state, key) }))
       .filter(item => item.result);
-    return { title: 'Studio investment overview',
-      reason: choices.map(item => item.name + ': ' + item.result.label +
+    return { title: 'Launch feature recommendations',
+      reason: choices.map(item => item.name + ': ' + item.result.index +
         ' (' + $f(item.result.cost) + ')').join('; ') +
-        '. Set your final amounts in CEO Brief → Investment plans.',
+        '. Choose the features in Launch-a-Game → Features.',
       details: 'Advisors compare the current simulated market, competing studios, year-adjusted costs and a payroll reserve.' };
   }
   if (/budget|cash|finance|savings|money|runway/.test(query)) return pick('savings');
@@ -374,7 +374,7 @@ function applyStudioAdvisor() {
   }
   else if (context === 'investment') {
     if (state.ph !== 0 || !ASP.some(([id]) => id === target)) return false;
-    ok = !!window.setLaunchInvestment?.(target,r.index);
+    ok = !!window.applyFeatureCount?.(target,r.index);
   }
   else if (context === 'savings') ok = field('finance-amount', r.amount);
   else if (context === 'banner') {

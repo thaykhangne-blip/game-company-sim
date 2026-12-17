@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { load } from '../src/storage.js';
+import { launchQuote, setLaunchSelection, validLaunchFeatures } from '../src/launch-features.js';
+import { launchPlannerSnapshot } from '../src/readiness-dashboard.js';
+import { applyFeatureCount, toggleLaunchFeature } from '../src/ui.js';
+import { approveExecutivePlan, initializeNewExecutivePlanning, manualPlanningReport,
+  validExecutivePlanningState } from '../src/executive-planning.js';
+import { beginProd, planCost } from '../src/development.js';
+import { executiveWorkspace } from '../src/executive-directives-ui.js';
+import { featureCatalog, launchFeatureBreakdown } from '../src/launch-feature-ui.js';
+
+function fresh(t) {
+  const {state}=gameFixture(t,0);
+  state.inv={};
+  state.launchFeatures=[];
+  state.ui.devTab='features';
+  initializeNewExecutivePlanning(state);
+  return state;
+}
+
+test('the six launch categories quote all 18 choices and charge only the approved selection',t=>{
+  const state=fresh(t), before=state.cash;
+  const {areas}=launchQuote(state);
+  assert.equal(areas.length,6);
+  assert.equal(planCost(),0);
+  assert.equal(approveExecutivePlan(state).ok,false);
+  let count=0, total=0, work=0;
+  for(const area of areas){
+    assert.equal(area.options.length,3);
+    for(const option of area.options){
+      assert.equal(toggleLaunchFeature(option.id),true);
+      const quote=launchQuote(state);
+      assert.equal(quote.count,++count);
+      assert.ok(quote.cost>total && quote.work>work);
+      total=quote.cost; work=quote.work;
+      const report=manualPlanningReport(state);
+      assert.equal(report.directives.targets.features,count);
+      assert.equal(report.financial.plannedInvestment,total);
+      assert.equal(report.financial.workPoints,work);
+      assert.equal(state.cash,before);
+    }
+  }
+  assert.equal(total,720000);
+  assert.equal(work,420);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.ok(validExecutivePlanningState(state));
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(runtime.S.launchFeatures.length,18);
+  assert.equal(beginProd(),true);
+  assert.equal(runtime.S.cash,before-total);
+  assert.equal(Object.values(runtime.S.jobs).reduce((sum,job)=>sum+job.need,0),work);
+  assert.equal(beginProd(),false);
+  assert.equal(toggleLaunchFeature('tutorial'),false);
+  assert.equal(load(JSON.stringify(runtime.S)),true);
+  assert.equal(runtime.S.cash,before-total);
+});
+
+test('one Features ring counts actual choices and weights production by work, including completed jobs',t=>{
+  const state=fresh(t);
+  setLaunchSelection(state,['bosses','prologue','journal']);
+  const ring=()=>launchPlannerSnapshot(state).tiles.find(x=>x.id==='features');
+  assert.equal(ring().count,3);
+  assert.match(launchFeatureBreakdown(state),/Boss encounters/);
+  assert.match(launchFeatureBreakdown(state),/Quest journal/);
+  assert.equal(planCost(),82500);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.equal(beginProd(),true);
+  assert.deepEqual(Object.keys(state.jobs).sort(),['a:gameplay','a:story']);
+  assert.equal(ring().pending,2);
+  assert.equal(ring().percent,0);
+  state.jobs['a:story'].prog=15;
+  assert.equal(ring().percent,25);
+  state.q.gameplay=1.5;
+  delete state.jobs['a:gameplay'];
+  assert.equal(ring().percent,58);
+  assert.equal(ring().pending,1);
+  assert.doesNotMatch(featureCatalog(state),/toggleLaunchFeature/);
+  delete state.jobs['a:story'];
+  state.q.story=3;
+  assert.equal(ring().percent,100);
+});
+
+test('budget, advisor edits, old saves and invalid selections are handled without double spending',t=>{
+  const {state}=gameFixture(t,0);
+  const cash=state.cash;
+  initializeNewExecutivePlanning(state);
+  state.inv={gameplay:1,story:2,art:3,tech:0,comm:0,audio:0};
+  assert.equal(planCost(),202500);
+  assert.equal(launchQuote(state).count,6);
+  assert.equal(toggleLaunchFeature('bosses'),true);
+  assert.equal(applyFeatureCount('gameplay',3),true);
+  assert.ok(state.launchFeatures.includes('bosses'));
+  assert.equal(applyFeatureCount('gameplay',1),true);
+  assert.equal(planCost(),202500);
+  state.executivePlanning.launch.directives.budget=200000;
+  assert.equal(approveExecutivePlan(state).ok,false);
+  assert.match(featureCatalog(state),/CEO budget/);
+  assert.doesNotMatch(executiveWorkspace(state),/Investment plans|Quality patches|Improvements|ceo-target-features/i);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.deepEqual(runtime.S.launchFeatures,state.launchFeatures);
+  const original=runtime.S;
+  for(const ids of [null,['unknown'],['journal','journal'],['tutorial']]){
+    const invalid={...state,launchFeatures:ids};
+    assert.equal(validLaunchFeatures(invalid),false);
+    assert.equal(load(JSON.stringify(invalid)),false);
+    assert.equal(runtime.S,original);
+  }
+  assert.equal(runtime.S.cash,cash);
+});

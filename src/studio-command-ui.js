@@ -12,15 +12,15 @@ function developmentCommand(state) {
   const snapshot = readinessSnapshot(state);
   const staff = staffSummary(state);
   const jobs = Object.values(state.jobs || {}).filter(job => job?.need > 0 && Number.isFinite(job.prog) && job.prog < job.need).length;
-  const phaseName = ['Concept & investment','Building your game','Release preparation'][state.ph] || 'Development';
-  const next = state.ph === 0 ? ['Shape the game','gameplay','Choose gameplay and investment'] :
+  const phaseName = ['Concept & features','Building your game','Release preparation'][state.ph] || 'Development';
+  const next = state.ph === 0 ? ['Shape the game','brief','Choose a concept and features'] :
     state.ph === 1 ? ['Review production','roster','Build the launch roster'] :
     ['Prepare for launch','banners','Review the launch lineup'];
   const percent = clamp(snapshot.percent);
   const areas = [
-    ['✦','Creative','Gameplay · Story · Art','gameplay'],
+    ['✦','Features','Gameplay · Story · Art','features'],
     ['⚒','Production','Pipelines & roster','roster'],
-    ['◈','Economy','Gacha & monetization','economy'],
+    ['◈','Promotion','Gacha & monetization','economy'],
     ['✧','Audience','Marketing & events','marketing']
   ];
   return '<section class="command-deck" aria-label="Studio command dashboard" data-command-dashboard="true">'+

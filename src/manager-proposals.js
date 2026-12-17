@@ -1,3 +1,4 @@
+import { launchTarget } from './launch-features.js';
 // Deterministic, side-effect-free planning advice. Only verified player decisions
 // count as preferences; forced deadline choices and absent old-save history do not.
 import { DEPARTMENTS, managerHeadFor, departmentRoster } from './organization-model.js';
@@ -19,7 +20,8 @@ const adviceFor = (state, departmentId, directives, plan) => {
     const week = Math.floor(Math.max(0,state?.d || 0)/7)+1;
     return !employee.training && !(leave && leave.startWeek <= week && week <= leave.endWeek);
   });
-  const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId);
+  const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId &&
+    (plan || state.ph===3 || (launchTarget(key) && key!=='features')));
   const history = (state?.managementLegacy?.entries || []).filter(entry =>
     entry.actor === 'ceo' && ['update-approval','launch-approval','manager-feedback'].includes(entry.kind));
   const completed = (state?.releasePlans || []).filter(item =>
@@ -211,9 +213,9 @@ function managerTargetFeedback(state,planId,departmentId,key,decision,value=null
   const section = adviceFor(state,departmentId,approval.directives,plan);
   if (!section.available) return {ok:false,error:'No manager is available for this recommendation.'};
   const quote = section.targets[key];
+  if (!quote) return {ok:false,error:'Recommendation no longer available.'};
   if (value !== null && value !== quote.alternative && value !== quote.suggested)
     return {ok:false,error:'Recommendation has changed. Review the current report.'};
-  if (!quote) return {ok:false,error:'Recommendation no longer available.'};
   // Feedback records only an explicit CEO judgement. It does not spend funds,
   // schedule content, or bypass original production/QA authorization.
   const recorded = recordManagementDecision(state,{kind:'manager-feedback',

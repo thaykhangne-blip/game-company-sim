@@ -6,7 +6,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Launch-a-Game
 
-- Choose the world theme, RPG mechanics and all six investment levels in CEO Brief. The cost and work totals update as you plan. Changing an approved choice before production reopens the plan for review.
+- Pick from 18 named features in six categories. Your selections determine the launch cost and production work. The first, second and third choices in each category use the original cost and workload curve.
+- CEO Brief keeps the game concept and shows the selected feature total. Changing an approved selection reopens the plan for review. Quality patches and Improvements are available for updates only.
+- Release Planner groups all six categories under one Features ring. Expand Launch features to review individual selections and production progress.
+- Older pre-production saves use the first choices in each category to match the original budget. Work already in progress keeps its original stages.
 - Launch and update projects share the same subtab names, groups and order. Older saves open the relevant planning or production screen.
 - Find production stages in Features, Gacha and packs in Promotion, and launch QA in Bug Fixing.
 

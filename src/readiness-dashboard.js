@@ -1,3 +1,4 @@
+import { launchQuote, launchWork } from './launch-features.js';
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
@@ -68,11 +69,11 @@ function readinessSnapshot(state, pending = pendingDesignTabs(state), launchAtte
       const requiresConcept = id === 'story' || id === 'gameplay';
       result = { percent: requiresConcept ? (Number(invested) + Number(chosen)) * 50 : invested ? 100 : 0,
         status: !chosen ? id === 'story' ? 'Choose world theme' : 'Choose RPG mechanics'
-          : invested ? requiresConcept ? 'Concept and investment planned' : 'Investment planned' : 'Choose investment' };
+          : invested ? 'Feature scope planned' : 'Choose features' };
     }
     else if (job) result = jobTile(job);
     else if (phase >= 2 || state.q?.[id] != null || state.inv?.[id] === 0)
-      result = { percent: 100, status: state.inv?.[id] === 0 ? 'No investment needed' : 'Ready' };
+      result = { percent: 100, status: state.inv?.[id] === 0 ? 'No features selected' : 'Ready' };
     else result = { percent: 0, status: 'Production not started' };
     return { id, label, icon, required: true, ...result, pending: pending[id] || 0 };
   });
@@ -188,9 +189,18 @@ function launchPlannerSnapshot(state) {
     pending: 0, alert: campaignRequired && state.mk == null,
     warningMessage: 'Launch campaign required'
   };
-  const aspects = summary.tiles.filter(tile => ASP.some(([id]) => id === tile.id))
-    .map(tile=>phase===0?{...tile,destination:'brief'}:tile);
-  const tiles = [...aspects, ...['roster','economy'].map(id => summary.tiles.find(tile => tile.id === id)),
+  const quote=launchQuote(state);
+  const {total,done}=launchWork(state,quote.areas);
+  const featurePending=quote.areas.reduce((n,area)=>n+(pending[area.key]||0),0);
+  const active=quote.areas.some(area=>state.jobs?.['a:'+area.key]);
+  const features={
+    id:'features',label:'Features',icon:'🎮',required:true,count:quote.count,pending:featurePending,
+    percent:phase===0 ? (quote.count?100:0) : phase>=2 || !active ? 100 : Math.min(99,fraction(done,total)),
+    status:phase===0 ? (quote.count ? 'Planned · '+quote.work+' WP' : 'Choose launch features') :
+      active ? Math.floor(done)+' / '+Math.ceil(total)+' WP' : 'Production complete',
+    alert:phase===0 && !quote.count,warningMessage:'Choose launch features'
+  };
+  const tiles = [features, ...['roster','economy'].map(id => summary.tiles.find(tile => tile.id === id)),
     eventTile, ...summary.tiles.filter(tile => tile.id === 'qa'),
     summary.tiles.find(tile => tile.id === 'banners'), marketingTile];
   const required = tiles.filter(tile => tile.required);

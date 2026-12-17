@@ -1,3 +1,4 @@
+import { launchQuote } from './launch-features.js';
 import { ASP, NM } from './config.js';
 import { migrateResearchState } from './research.js';
 import { recordLiveRelease, livePressure } from './live-pressure.js';
@@ -367,8 +368,10 @@ function recordRelease(state, options = {}) {
 }
 
 function initialLaunchRelease(state) {
+  const features=state.launchFeatures ? launchQuote(state).areas.filter(area=>area.selected.length)
+    .map(area=>area.name+': '+area.selected.map(item=>item.label).join(', ')) : [];
   return recordRelease(state, { key: 'launch', type: 'launch', name: state.g?.n || 'Initial release',
-    notes: ['Initial game launch.', `${(Array.isArray(state.items) ? state.items : []).filter(item => item?.done).length} roster members available at launch.`] });
+    notes: ['Initial game launch.', `${(Array.isArray(state.items) ? state.items : []).filter(item => item?.done).length} roster members available at launch.`,...features] });
 }
 
 function migrateReleaseState(state) {

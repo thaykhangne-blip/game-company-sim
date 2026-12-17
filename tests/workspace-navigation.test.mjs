@@ -172,12 +172,12 @@ test('Promotion includes Gacha and preserves saved Gacha destinations', t => {
   assert.equal(oldRoute.ui.devTab, 'economy');
 });
 
-test('pre-production links open all investments in CEO Brief and the planner shows readiness only', t => {
+test('legacy pre-production links open CEO Brief with a link to the feature catalog', t => {
   const view = workspace(t);
   selectDevelopmentTab('gameplay');
   assert.equal(runtime.S.ui.devTab,'brief');
-  assert.match(view.main(), /data-investment="gameplay"/);
-  assert.match(view.main(), /data-investment="story"/);
+  assert.match(view.main(), /launch-brief-features/);
+  assert.doesNotMatch(view.main(),/Investment plans|data-investment/);
   assert.match(view.main(), /Core RPG mechanics/);
   assert.match(view.main(), /World theme/);
   selectDevelopmentTab('overview');

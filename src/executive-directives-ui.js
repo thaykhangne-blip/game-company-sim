@@ -1,3 +1,4 @@
+import { launchTarget } from './launch-features.js';
 import { setSpeed } from './simulation.js';
 import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
 import { launchBriefSections } from './launch-brief-ui.js';
@@ -187,7 +188,11 @@ function scopeEditor(plan,directives,ring) {
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
-    const rows=Object.entries(TARGETS).map(([key,definition])=>
+    const rows=Object.entries(TARGETS).filter(([key])=>launchTarget(key)).map(([key,definition])=>
+      key==='features' ?
+        '<tr data-proposal-target="features"><th scope="row">Features</th><td>'+targets.features+
+        ' selected</td><td><button type="button" class="bt" onclick="selectDevelopmentTab(\'features\')">'+
+        (state.ph===0?'Open catalog':'View features')+'</button></td></tr>' :
       '<tr data-proposal-target="'+esc(key)+'"><th scope="row">'+
         esc(definition.label)+'</th><td>'+inlineValue(esc(String(targets[key]||0)),
           releaseRosterTargetField(null,directives,key,definition))+
@@ -324,9 +329,9 @@ function executiveReportView(report, { compact = false } = {}) {
     report.financial.plannedInvestment==null?'Not calculated':money(report.financial.plannedInvestment) :
     report.financial.leadWeeks==null?'Not calculated':
       money(report.financial.illustrativePayroll);
-  const estimateLabel=report.kind==='launch'?'Launch investment':'Payroll until release';
+  const estimateLabel=report.kind==='launch'?'Production cost':'Payroll until release';
   const scopes=Object.entries(report.directives.targets)
-    .filter(([,count])=>count>0).map(([key,count])=>
+    .filter(([key,count])=>count>0 && (report.kind!=='launch'||launchTarget(key))).map(([key,count])=>
       '<span class="ceo-brief-scope-tag">' + esc(TARGETS[key]?.label||key) +
       ' <b>' + count + '</b></span>').join('');
   const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
@@ -350,7 +355,7 @@ function executiveReportView(report, { compact = false } = {}) {
       '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
       (scopes || '<span class="mu">No targets yet</span>') + '</div></div>') +
     (report.financial.withinBudget===false ?
-      '<p class="bad" role="status">The planned investment exceeds your CEO budget.</p>' : '') +
+      '<p class="bad" role="status">The production cost exceeds your CEO budget.</p>' : '') +
     (compact?'':
       (!report.management?.proposal && report.mode==='mixed' ? managerRecommendations(report) : '') +
       '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
@@ -388,12 +393,12 @@ function approvalBlockers(state,plan,report) {
     if(!gameConceptStatus(state).ready)
       issues.push('Choose your game theme and mechanics in Game concept.');
     if(report.financial.plannedInvestment===null)
-      issues.push('Choose an investment level for each area in Investment plans.');
+      issues.push('Choose at least one launch feature in Features.');
     else{
       if(report.financial.plannedInvestment>report.financial.cash)
-        issues.push('The launch investment exceeds available cash.');
+        issues.push('The selected features cost more than your available cash.');
       if(report.financial.plannedInvestment>report.directives.budget)
-        issues.push('Increase the planning budget or reduce launch investment.');
+        issues.push('Raise the CEO budget or remove some features.');
     }
   }
   if(!report.readyToApprove && !issues.length)
@@ -795,12 +800,12 @@ function openLaunchExecutiveReview() {
     const report = manualPlanningReport(state);
     if (!report.readyToApprove) {
       state.ui ||= {};
-      state.ui.executiveError = 'Review the CEO budget and investment plan before authorizing launch production.';
+      state.ui.executiveError = 'Review the selected features and CEO budget before production.';
       if (typeof window !== 'undefined') window.selectDevelopmentTab('brief');
       return status({ok:false,error:state.ui.executiveError},'');
     }
     modal('Confirm launch production', executiveReportView(report, {compact:true}) +
-      '<p class="mu">Approving starts the original production jobs and charges the current investment once.</p>',
+      '<p class="mu">Approval starts production and charges the selected features once.</p>',
       [['Approve & Begin Production', () => {
         // Both steps are validated before the real budget/production functions
         // are called. beginProd prevents any second commission.

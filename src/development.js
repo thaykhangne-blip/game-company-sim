@@ -1,5 +1,6 @@
+import { launchQuote, selectedLaunchFeatures, validLaunchFeatures } from './launch-features.js';
 import { developmentCost } from './development-costs.js';
-import { C, ASP, ASPECT_STAGES, INV, MK, MON } from './config.js';
+import { C, ASP, ASPECT_STAGES, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
 import { initialLaunchRelease } from './releases.js';
@@ -30,7 +31,8 @@ function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()
 function migrateStages(state=runtime.S){for(const [k,j] of Object.entries(state.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])state.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
-const planCost=()=>developmentCost(runtime.S, ASP.reduce((t,a)=>t+INV[runtime.S.inv[a[0]]||0][1],0)),invSet=()=>ASP.every(a=>runtime.S.inv[a[0]]!=null);
+const planCost=()=>launchQuote(runtime.S).cost;
+const invSet=()=>selectedLaunchFeatures(runtime.S).length>0;
 const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+
  weeklyBenefitsCost(runtime.S)+effects.facilityUpkeep+
  (runtime.S.ph==3?(runtime.S.mau*C.server * Math.pow(1.13,Math.min(25,Math.floor(runtime.S.d/336))) +
@@ -51,8 +53,20 @@ function hire(role, change) {
  runtime.S.ui.staffMessage = result.ok ? result.employee.name + ' joined as a skill-1 employee. Weekly salary: $' + result.employee.salary + '.' : '';
  R();hud();return result.ok;
 }
-function beginProd(){const cost=planCost();if(runtime.S.ph||!runtime.S.g||!gameConceptStatus(runtime.S).ready||missing().length||!invSet()||runtime.S.cash<cost||!isExecutiveAuthorized(runtime.S))return false;runtime.S.cash-=cost;recordFinance(runtime.S,-cost,'expense','Game development','Initial game production investment');
- ASP.forEach(a=>{const i=runtime.S.inv[a[0]];if(i>0)runtime.S.jobs['a:'+a[0]]={...stagedJob(a[0],INV[i][2],a[1]),qualityManaged:true};else runtime.S.q[a[0]]=0});
+function beginProd(){
+ const state=runtime.S;
+ if(state.ph || !state.g || !gameConceptStatus(state).ready || missing().length ||
+    !validLaunchFeatures(state) || !invSet() || !isExecutiveAuthorized(state))return false;
+ const {cost,areas}=launchQuote(state);
+ const approval=state.executivePlanning?.launch;
+ if(state.cash<cost || (approval?.status==='approved' && cost>approval.directives.budget))return false;
+ state.launchFeatures=selectedLaunchFeatures(state);
+ state.cash-=cost;
+ recordFinance(state,-cost,'expense','Game development','Launch features');
+ for(const {key,name,need} of areas){
+   if(need>0)state.jobs['a:'+key]={...stagedJob(key,need,name),qualityManaged:true};
+   else state.q[key]=0;
+ }
  runtime.S.ph=1;recordManagementDecision(runtime.S, { kind: 'launch-production',
    summary: 'Approved production of ' + runtime.S.g.n,
    details: { investment: cost, aspects: ASP.map(a => a[0] + ':' + (runtime.S.inv[a[0]] || 0)) } });
