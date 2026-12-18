@@ -85,7 +85,7 @@ export async function login(request,input) {
   const valid=await passwordMatches(input.password,user?.passwordHash||dummy);
   if (!valid || !user) throw new ApiError(401,'Invalid email or password.');
   if(input.includeSave!==true)return issueSession(user);
-  const [result,save]=await Promise.all([issueSession(user),accountSave(user._id,true)]);
+  const [result,save]=await Promise.all([issueSession(user),accountSave(user._id,true,input.sections===1)]);
   return {...result,save};
 }
 export async function authenticate(request) {

@@ -101,5 +101,5 @@ test('combined restore authenticates once and excludes credentials and recovery 
   assert.deepEqual(reads.map(([name])=>name),['sessions','users','saves']);
   assert.deepEqual(reads[2][1],{userId:'studio'});
   assert.equal(reads[1][2].passwordHash,undefined);
-  assert.deepEqual(reads[2][2],{_id:0,revision:1,updatedAt:1,snapshot:1,snapshotGzip:1});
+  assert.deepEqual(reads[2][2],{_id:0,revision:1,updatedAt:1,snapshot:1,snapshotGzip:1,hybrid:1});
 });

@@ -5,7 +5,7 @@ on:
     paths:
       - 'api/**'
       - 'src/account-ui.js'
-      - 'src/cloud-save.js'
+      - 'src/cloud-*.js'
       - 'src/top-loading.js'
       - 'src/top-loading.css'
       - 'src/loading-screen.js'
@@ -23,7 +23,7 @@ on:
     paths:
       - 'api/**'
       - 'src/account-ui.js'
-      - 'src/cloud-save.js'
+      - 'src/cloud-*.js'
       - 'src/top-loading.js'
       - 'src/top-loading.css'
       - 'src/loading-screen.js'
@@ -39,6 +39,11 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 127.0.0.1:27017:27017
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +60,8 @@ jobs:
           node --check src/main.js
           for f in api/*.js api/_lib/*.js; do node --check "$f"; done
       - name: Verify guest/cloud isolation and API authentication rules
-        run: node --test tests/cloud-account.test.mjs tests/cloud-api.test.mjs tests/cloud-import.test.mjs tests/account-gateway.test.mjs tests/top-loading.test.mjs
+        env:
+          GCS_TEST_MONGO: '1'
+        run: node --test tests/cloud-*.test.mjs tests/account-gateway.test.mjs tests/top-loading.test.mjs
       - name: Verify legacy browser save compatibility
         run: node --test tests/save-recovery.test.mjs

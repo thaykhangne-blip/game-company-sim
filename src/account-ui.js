@@ -13,7 +13,7 @@ import { apiRequest, remoteSaveFor, cloudSessionToken,
   clearRememberedSession, activateCloudSession, clearCloudSession, cloudIdentity,
   isCloudActive, cloudSyncState, cloudStatusText, flushCloudSave } from './cloud-save.js';
 
-import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest, uploadCloudSnapshot } from './cloud-transport.js';
+import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest, uploadCloudSnapshot, requestedSections } from './cloud-transport.js';
 import { accountSyncIcon, buttonActivity } from './request-feedback.js';
 import { beginFirstGame } from './tutorial-model.js';
 
@@ -59,7 +59,7 @@ export async function bootAccountMode() {
       if(remote.snapshot && !load(remote.snapshot))
         throw new Error('Your account progress could not be opened. Your saved data was not changed.');
       activateCloudSession(token,session.user,remote.revision,
-        remote.snapshot?JSON.stringify(runtime.S):null);
+        remote.snapshot?JSON.stringify(runtime.S):null,remote);
       rememberGuest(false);
       entryGate(false);
       return 'cloud';
@@ -286,7 +286,7 @@ export async function accountSubmit(event) {
   if(alert)alert.hidden=true;
   return accountTask(event.submitter || form.querySelector?.('[type=submit]'),async()=>{
     const response=await apiRequest('/api/'+action,'POST',{
-      email,password,includeSave:true,...(action==='register'?{name}:{})
+      email,password,includeSave:true,sections:requestedSections,...(action==='register'?{name}:{})
     },null);
     if(!response.token || !response.user?.id)throw Error('Please log in again.');
     const remote=await (response.save===undefined ?
@@ -322,7 +322,7 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
       beginFirstGame(runtime.S,session,snapshot,revision);
     }
     if(!activateCloudSession(session.token,session.user,revision,
-      snapshot?JSON.stringify(runtime.S):null))return false;
+      snapshot?JSON.stringify(runtime.S):null,session.remote))return false;
     runtime.mem=null;runtime.saveProtection=null;
     runtime.accountMode='cloud';
     rememberGuest(false);
@@ -347,8 +347,8 @@ export async function accountUploadGuest(confirmed=false,button) {
     view='confirm-overwrite';renderAccountPanel();return false;
   }
   return accountTask(button,async()=>{
-    const revision=await uploadCloudSnapshot(choice.token,choice.remote.revision,choice.guestSnapshot);
-    return enterCloudSession(choice,choice.guestSnapshot,revision);
+    const result=await uploadCloudSnapshot(choice.token,choice.remote.revision,choice.guestSnapshot);
+    return enterCloudSession({...choice,remote:{...result,snapshot:choice.guestSnapshot}},choice.guestSnapshot);
   });
 }
 export async function accountContinueGuest() {

@@ -368,7 +368,7 @@ function cloudWrite(options = {}) {
     return null;
   }
   options.onSnapshot?.(json);
-  return queueCloudSnapshot(json,{force:true});
+  return queueCloudSnapshot(json,{force:true,replace:!!options.replace});
 }
 // Only the tail of a completed simulation tick calls this function.
 function autosaveAfterSimulation() {

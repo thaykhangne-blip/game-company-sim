@@ -1,7 +1,10 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
 import { beginTopLoading } from './top-loading.js';
-import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.js';
+import { cloudCodec } from './cloud-codec.js';
+import { HYBRID_VERSION } from './cloud-sections.js';
+
+export const requestedSections=globalThis.crypto?.subtle && typeof DecompressionStream==='function' ? HYBRID_VERSION : 0;
 // The previous project alias now sends a 307 redirect to this production
 // domain. Browsers reject redirected CORS preflight requests for login/PUT.
 export const CLOUD_API = 'https://gachasim.vercel.app';
@@ -66,8 +69,12 @@ export async function apiRequest(path, method='GET', data=null, token=null) {
 export function cloudSessionToken() {return rememberedToken();}
 
 export async function decodeAccountSave(save) {
-  if (save?.snapshotGzip != null) {
-    save.snapshot=await unpackCloudSnapshot(save.snapshotGzip);
+  if (save?.sections != null) {
+    if (save.hybridVersion!==HYBRID_VERSION) throw new CloudError('Refresh the game to open this save.');
+    save.snapshot=await cloudCodec({type:'assemble',sections:save.sections});
+    delete save.sections;
+  } else if (save?.snapshotGzip != null) {
+    save.snapshot=await cloudCodec({type:'unpack',gzip:save.snapshotGzip});
     delete save.snapshotGzip;
   }
   // A failed or truncated response must never create an empty company.
@@ -83,20 +90,21 @@ export async function remoteSaveFor(token) {
 
 // A client timeout can happen after the database commits. Verify the exact
 // snapshot before retrying, including when a delayed first write wins the race.
-export async function uploadCloudSnapshot(token, revision, snapshot, isCurrent=()=>true) {
-  const body={revision,...await prepareCloudSnapshot(snapshot)};
+export async function uploadCloudSnapshot(token, revision, snapshot, isCurrent=()=>true, base=null) {
+  const body={revision,...await cloudCodec({type:'encode',snapshot,base})};
   for (let attempt=0;attempt<2;attempt++) {
     if (!isCurrent()) throw new CloudError('Account changed during upload.');
     try {
       const result=await apiRequest('/api/save','PUT',body,token);
-      if (result?.revision===revision+1) return result.revision;
+      if (result?.revision===revision+1) return result;
       throw new CloudError('Could not confirm the saved version.');
     } catch (error) {
       if (!isCurrent() || ![0,408,409,502,504].includes(error.status)) throw error;
       let remote;
       try { remote=await remoteSaveFor(token); }
       catch { throw error; }
-      if (remote.revision===revision+1 && remote.snapshot===snapshot) return remote.revision;
+      if (remote.revision===revision+1 && remote.snapshot===snapshot)
+        return {revision:remote.revision,hybridVersion:body.version};
       if (remote.revision!==revision || error.status===409)
         throw new CloudError('Cloud progress has changed. Download a backup before reloading.',409);
       // Retry once, only while the expected revision is still current.
@@ -109,7 +117,7 @@ export async function remoteSessionFor(token) {
   return apiRequest('/api/session','GET',null,token);
 }
 async function restoreAccount(token) {
-  const remote=await decodeAccountSave(await apiRequest('/api/save?format=gzip&account=1','GET',null,token));
+  const remote=await decodeAccountSave(await apiRequest('/api/save?format=gzip&account=1&sections='+requestedSections,'GET',null,token));
   // A cached client or a rolling deployment may still reach the old API.
   const user=remote.user || (await remoteSessionFor(token)).user;
   if(!user?.id)throw new CloudError('Please log in again.');

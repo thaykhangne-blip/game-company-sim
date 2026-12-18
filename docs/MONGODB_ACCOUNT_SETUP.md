@@ -32,7 +32,7 @@ code, `PUBLIC_` or `VITE_` environment variables, or screenshots.
 - **Guest** — uses existing local IndexedDB snapshots, migrations and recovery
   (with existing localStorage fallback when IndexedDB is unavailable).
 - **Account** — creates a session in MongoDB and saves snapshots via Vercel
-  `/api/save`; it does **not** also write cloud progress into guest IndexedDB.
+  `/api/save`. Account progress stays separate from guest IndexedDB.
 - **Switching** — upon login, the player can open the account's existing save,
   start fresh, or explicitly upload the guest company. Account imports from
   Settings also ask for confirmation and never touch guest browser saves.
@@ -49,7 +49,7 @@ code, `PUBLIC_` or `VITE_` environment variables, or screenshots.
 - **Session** — a randomly generated bearer token is stored in per-tab
   `sessionStorage`, never in the game snapshot. Closing the tab may require
   signing in again. Tokens are hashed in MongoDB and expire in 7 days.
-- **Size** — saves under 768 KiB are transferred as ordinary JSON. Larger
+- **Size** — full saves under 128 KiB are transferred as ordinary JSON. Larger
   saves are compressed with gzip in the browser and stored compressed, supporting
   up to 24 MiB of uncompressed game data with a 3 MiB transfer cap. Older
   uncompressed account saves remain readable. Browsers without native gzip
@@ -95,8 +95,27 @@ before distributing or monetizing the service.
 4. Confirm to replace your account progress. Your guest game stays on this device. If the upload fails, you can retry with the same file.
 5. If another device has saved newer progress, reload your account before trying again.
 
-The server stores `snapshot` for older plain saves or `snapshotGzip` for
-compressed saves. The matching previous-format field (`previousSnapshot`
-or `previousSnapshotGzip`) is retained on each successful replacement.
-Old game clients cannot silently interpret a compressed save as an empty one:
-they get an update-required error instead.
+## Incremental account saves
+
+Opening an account reads its existing revision without writing anything.
+The next successful save converts a plain or gzip snapshot to the hybrid
+layout. No export, reset or bulk migration is required.
+
+- Cash, staff and other frequently changing values live in `hybrid.fields`.
+  `hybrid.chunks` holds compressed sections, including history grouped by
+  record ID or game day. The layout preserves the original order.
+- The browser compares progress with the exact last acknowledged snapshot.
+  The first login downloads the full studio. Later saves send one compressed
+  request containing changed fields and sections. Imports and resets send a
+  complete snapshot. Cached clients can still read and write full saves.
+- The server verifies the reconstructed snapshot against the expected SHA-256
+  checksum before committing. A single revision-checked MongoDB update also
+  retains the previous slot in `previousHybrid`, `previousSnapshot` or
+  `previousSnapshotGzip`. A conflict leaves both slots untouched.
+- The full saved game remains subject to the existing size limits. Unusual
+  legacy structures or versions too large for a hybrid slot retain their
+  validated full encoding. Guest storage and exported text files are unchanged.
+
+Run `node --test tests/cloud-*.test.mjs` for the account checks.
+With a disposable MongoDB instance on localhost port 27017, set
+`GCS_TEST_MONGO=1` to also exercise the database pipeline and competing saves.

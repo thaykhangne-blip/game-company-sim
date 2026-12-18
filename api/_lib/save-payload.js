@@ -6,7 +6,7 @@ import { ApiError } from './http.js';
 const MAX_TRANSFER_BYTES = 3 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 24 * 1024 * 1024;
 
-export function checkedSavePayload(body) {
+export function decodeSavePayload(body) {
   let snapshot;
   let stored;
   if (typeof body?.snapshotGzip === 'string') {
@@ -31,6 +31,10 @@ export function checkedSavePayload(body) {
       throw new ApiError(413, 'This save is too large to upload without compression.');
     stored = { snapshot, snapshotGzip: null };
   }
+  return {snapshot,stored};
+}
+
+export function validateSnapshot(snapshot) {
   let state;
   try { state = JSON.parse(snapshot); }
   catch { throw new ApiError(400, 'Invalid save JSON.'); }
@@ -41,6 +45,12 @@ export function checkedSavePayload(body) {
       !(state.g === null || (typeof state.g === 'object' && state.g !== null)) ||
       !Array.isArray(state.items) || !Array.isArray(state.bans))
     throw new ApiError(422, 'The game save does not have a valid structure.');
+  return state;
+}
+
+export function checkedSavePayload(body) {
+  const {snapshot,stored}=decodeSavePayload(body);
+  validateSnapshot(snapshot);
   return stored;
 }
 

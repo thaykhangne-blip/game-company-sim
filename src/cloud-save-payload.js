@@ -12,14 +12,14 @@ function bytesToBase64(bytes) {
   return btoa(blocks.join(''));
 }
 
-export async function prepareCloudSnapshot(snapshot) {
+export async function prepareCloudSnapshot(snapshot, threshold=COMPRESSION_THRESHOLD) {
   if (typeof snapshot !== 'string')
     throw new Error('The save is not valid text.');
   const blob = new Blob([snapshot]);
   const plainSize = blob.size;
   if (plainSize > MAX_EXPANDED_BYTES)
     throw new Error('This backup is too large to import into your account (24 MB maximum).');
-  if (plainSize < COMPRESSION_THRESHOLD) return { snapshot };
+  if (plainSize < threshold) return { snapshot };
   if (typeof CompressionStream !== 'function') {
     if (plainSize <= MAX_TRANSFER_BYTES) return { snapshot };
     throw new Error('This large backup needs an updated browser to be uploaded. Export a copy and try again in a current browser.');
@@ -35,7 +35,7 @@ export async function prepareCloudSnapshot(snapshot) {
   return { snapshotGzip: encoded };
 }
 
-export async function unpackCloudSnapshot(encoded) {
+export async function unpackCloudSnapshot(encoded, limit=MAX_EXPANDED_BYTES) {
   if (typeof encoded !== 'string' || encoded.length > MAX_TRANSFER_BYTES)
     throw new Error('Account save data is too large or invalid.');
   if (typeof DecompressionStream !== 'function')
@@ -54,7 +54,7 @@ export async function unpackCloudSnapshot(encoded) {
       const { done, value } = await reader.read();
       if (done) break;
       count += value.byteLength;
-      if (count > MAX_EXPANDED_BYTES)
+      if (count > limit)
         throw new Error('Account save data exceeds the supported size.');
       result += decoder.decode(value, { stream: true });
     }
