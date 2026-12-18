@@ -1,4 +1,5 @@
 import { developmentCost } from './development-costs.js';
+import { clockPace } from './tutorial-model.js';
 import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
 import { featureBlocker, liveFeatureById, liveFeatureQuote } from './live-feature-plan.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
@@ -556,7 +557,7 @@ function setSpeed(s){if(![0,1,2].includes(s))return false;
  }
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;
- if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]);
+ if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]/clockPace(runtime.S));
  if(blocked?.kind==='release-extension')showMandatoryReleaseDelay(s);
  hud();return !blocked}
 function commissionUpdate(type, featureId, targetId = null) {

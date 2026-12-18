@@ -2,6 +2,9 @@
 // Use real controls and simulation ticks so stale selectors fail this test.
 import { runtime } from '../../src/state.js';
 import { tick } from '../../src/simulation.js';
+import { flushCloudSave } from '../../src/cloud-save.js';
+import { startTutorial } from '../../src/tutorial.js';
+import { R, hud } from '../../src/ui.js';
 import { accountSubmit, accountOpenCloud, openAccountPanel, accountView } from '../../src/account-ui.js';
 
 const get = selector => document.querySelector(selector);
@@ -40,6 +43,67 @@ export async function begin() {
   runtime.S.settings.reducedMotion=true;
 }
 
+async function editFramework() {
+  const picker=get('#framework-package');
+  const save=get('#md .modal-actions button:first-child');
+  check(getComputedStyle(get('#advisor-chat-fab')).visibility==='hidden','Chat covers the framework editor');
+  get('#md .modal-actions button:last-child').click();
+  check(runtime.modalOpen,'Left the framework before saving');
+  picker.value='custom';
+  picker.dispatchEvent(new Event('change',{bubbles:true}));
+  for (const field of ['elements','roles','types','functions']) {
+    save.click();
+    await settle();
+    check(!runtime.S.framework && get('#framework-error').textContent,'Saved empty '+field);
+    get('#fw-'+field).value='Custom';
+  }
+  picker.selectedIndex=1;
+  picker.dispatchEvent(new Event('change',{bubbles:true}));
+  const elements=get('#fw-elements');
+  elements.focus();
+  check(document.activeElement===elements,'Preset cannot be customized');
+  elements.value+=', Starlight';
+  elements.dispatchEvent(new Event('input',{bubbles:true}));
+  get('[data-framework-icon-name="Starlight"]').value='🌟';
+  save.click();
+  check(runtime.S.framework?.icons.elements.Starlight==='🌟','Lost custom preset edits');
+}
+
+async function completeTutorial() {
+  const completed=runtime.S;
+  check(completed.releases.length===2 && completed.releasePlans[0].status==='published','Early completion');
+  check(completed.staff.employees.length===5 && !runtime.speed,'Incomplete hiring or clock still running');
+  const beforeChoice=structuredClone(completed);
+  button('restart').click();
+  check(button('reset') && runtime.S===completed,'Restart did not wait for confirmation');
+  button('back').click();
+  button('continue').click();
+  check(await flushCloudSave(),'Could not save live game');
+  await settle();
+  check(!get('#first-game-guide') && !completed.firstGameGuide && runtime.S===completed,'Did not keep the studio');
+  check(runtime.tab==='ceo' && get('[aria-label="Normal speed"]'),'Live service did not resume at normal speed');
+
+  // Replay the same end-of-guide save to exercise the other choice.
+  runtime.S=beforeChoice;
+  runtime.tab=beforeChoice.ui.tab;
+  R({persist:false});hud();startTutorial();
+  const send=window.fetch;
+  window.fetch=async()=>Response.json({error:'Offline'},{status:503});
+  button('restart').click();
+  button('reset').click();
+  await flushCloudSave();
+  await settle();
+  window.fetch=send;
+  check(runtime.S===beforeChoice && button('continue') && get('#first-game-guide [role=alert]'),'Failed reset lost the studio');
+  button('restart').click();
+  button('reset').click();
+  check(await flushCloudSave(),'Could not save new game');
+  await settle();
+  check(runtime.S.d===0 && !runtime.S.g && !runtime.S.releases.length && !runtime.S.firstGameGuide,'Tutorial progress carried over');
+  check(runtime.accountMode==='cloud' && runtime.S.settings.reducedMotion && !get('#first-game-guide') &&
+    get('#md:not([hidden]) .studio-create-form'),'Missing unguided studio creation or settings');
+}
+
 export async function advance() {
   const target=get('[data-guide-target]');
   check(get('#first-game-guide')&&!button('retry'),'Lost the next tutorial control');
@@ -54,20 +118,21 @@ export async function advance() {
       check(target.getAttribute('aria-describedby')===ids.join(' '),'Missing restored tutorial description');
     }
   }
-  if (button('leave')) {
-    check(runtime.S.releases.length===2 && runtime.S.releasePlans[0].status==='published','Early completion');
-    check(runtime.S.staff.employees.length===5,'Incomplete hiring');
-    button('leave').click();
-    check(!runtime.S.firstGameGuide && !get('#first-game-guide'),'Guide persisted after completion');
+  if (button('continue')) {
+    await completeTutorial();
     return true;
   }
-  if (runtime.speed) {
+  if (get('#md:not([hidden]) #framework-package')) {
+    await editFramework();
+  } else if (runtime.speed) {
     check(!get('#guide-hint'),'Repeated instructions while the clock runs');
     check(target?.matches('.hud-speed-controls'),'Time running during a decision');
     clearInterval(runtime.timer);
     for (let i=0;i<80 && runtime.speed && !runtime.modalOpen;i++) {
       tick();
       await Promise.resolve();
+      if (runtime.speed && !runtime.modalOpen)
+        check(target.isConnected,'Fast clock replaced Pause during a tap');
     }
     clearInterval(runtime.timer);
   } else if (button('next')) {

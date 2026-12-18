@@ -9,6 +9,13 @@ export function guidedStudio(state) {
   return state?.firstGameGuide?.version === 1 && !state.over;
 }
 
+// Compress the wait between days, keeping every payroll, stage and decision
+// on the normal calendar for players who keep this studio after the guide.
+export const TUTORIAL_PACE = 5;
+export function clockPace(state) {
+  return guidedStudio(state) ? TUTORIAL_PACE : 1;
+}
+
 export function guideChapter(state) {
   if (!state.g) return 0;
   if (!state.ph) return state.launchFeatures?.length ? 1 : 0;

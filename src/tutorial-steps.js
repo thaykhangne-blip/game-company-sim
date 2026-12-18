@@ -1,6 +1,6 @@
 // Steps point at the same controls a player uses outside the tutorial. After a
 // reload we reconstruct the next action from the save, never replay a purchase.
-import { nextRecruit, queuedHeroes } from './tutorial-model.js';
+import { nextRecruit, queuedHeroes, TUTORIAL_PACE } from './tutorial-model.js';
 import { pendingDecision } from './pending-decision.js';
 import { pendingDesignTabs } from './navigation.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -60,12 +60,9 @@ function modalStep(s, view) {
     if (view.page === 4) return prompt('#md fieldset:last-of-type','Pick a color','',{next:'Next'});
     return confirm('Create your game');
   }
-  if (get('#md #framework-package')) {
-    const preset = get('#framework-package').value;
-    if (!preset || preset === 'custom') return prompt('#framework-package','Choose a preset',
-      'Sets roles, elements and weapon types.');
-    return confirm('Save the combat framework','Characters and weapons share these options.');
-  }
+  if (get('#md #framework-package')) return prompt('#md > div','Build your combat framework',
+    'Edit a preset or choose Original framework. Fill all four lists, then save.',
+    {editor:true,allow:'.config-form, .modal-actions button:first-child'});
   if (get('#md #roster-draft')) {
     if (!get('#use-character-pick').disabled) return prompt('#use-character-pick','Use the roster pick',
       s.ph===3?'Managers avoid repeating recent banners.':'Managers favor missing roles and elements.');
@@ -173,7 +170,8 @@ function production(s) {
   if (route) return route;
   if (launchRosterStatus(s).ready && !s.jobs.gacha && !Object.keys(s.jobs).some(k=>k.startsWith('a:')))
     return prompt(action('toPost()'),'Start Release QA','This locks the launch roster and features.');
-  return clock(s.d?'Resume production':'Run production','Building the game',s.d?'':'Choose 1× or 3×. Decisions pause the clock.');
+  return clock(s.d?'Resume production':'Run production','Building the game',s.d?'':
+    'Tutorial speeds are '+TUTORIAL_PACE+'× and '+(3*TUTORIAL_PACE)+'×. Decisions still pause time.');
 }
 
 function scheduleBanner(s,kind,week) {
@@ -223,7 +221,7 @@ function firstUpdate(s,decision) {
     return prompt(action('openNewLiveUpdate()'),'Plan the first update');
   }
   if (plan.status === 'published') return {finish:true,title:'Your first update is live',
-    text:'Plan the next update in CEO Office → Overview.'};
+    text:'Keep running '+s.g.n+' or create your own game from scratch. Normal speed resumes either way.'};
   if (plan.executive?.status !== 'approved') return project(s,'brief') ||
     prompt(action('approveCEOReport('+plan.id+')'),plan.contentKeys.length?'Approve the revised budget':'Approve the CEO brief',
       plan.contentKeys.length?'Approval starts work on the package.':'Check the budget and release targets.');

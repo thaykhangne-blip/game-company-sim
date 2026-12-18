@@ -5,6 +5,27 @@ import { runtime } from '../src/state.js';
 import { setSpeed } from '../src/simulation.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
+test('guided launch and update shorten only the interval between normal days', t => {
+  const {state,fields}=gameFixture(t,1);
+  state.firstGameGuide={version:1,intro:3};
+  const intervals=[];
+  t.mock.method(globalThis,'setInterval',(_tick,ms)=>{ intervals.push(ms); return null; });
+  for (const phase of [1,3]) {
+    state.ph=phase;
+    assert.ok(setSpeed(1));
+    assert.ok(setSpeed(2));
+    assert.match(fields.get('#top').innerHTML,/Tutorial speed 15×/);
+    setSpeed(0);
+    assert.equal(runtime.speed,0);
+  }
+  delete state.firstGameGuide;
+  setSpeed(1);
+  setSpeed(2);
+  setSpeed(0);
+  assert.deepEqual(intervals,[300,100,300,100,1500,500]);
+  assert.doesNotMatch(fields.get('#top').innerHTML,/Tutorial speed/);
+});
+
 test('1x and 3x simulation speeds use slower, exactly proportional clock intervals', t => {
   const { fields } = gameFixture(t, 3);
   assert.deepEqual(C.tick, [0, 1500, 500]);

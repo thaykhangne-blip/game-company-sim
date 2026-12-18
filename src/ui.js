@@ -37,6 +37,7 @@ import { featureCatalog, launchFeatureBreakdown } from './launch-feature-ui.js';
 import { launchPlannerSnapshot } from './readiness-dashboard.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { advisorModalContext, advisorToolbar } from './advisor-ui.js';
+import { clockPace } from './tutorial-model.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
@@ -325,15 +326,30 @@ function pauseActionNotice() {
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';if (typeof window !== 'undefined') window.updateAccountIndicator?.();return}
  const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['✨','Hype',Math.round(marketingHype(runtime.S))+'/100'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
  if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
- const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
- const label = studio ? studio.name : g.n;
- const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
- $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
- (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
- '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+['Pause','Normal speed','Triple speed'].map((label,i)=>
-   '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
-   '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):i===1?'1x':'3x')+'</button>').join('')+'</div>'+
- '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
+ const pace = clockPace(runtime.S);
+ // At 15× the next day can arrive between touchstart and click. Keep the
+ // active clock mounted so a tap on Pause survives the daily HUD refresh.
+ const running = pace>1 && runtime.speed &&
+   $('#top .hud-speed-controls [onclick="setSpeed('+runtime.speed+')"][aria-pressed="true"]');
+ const stats = running && document.querySelectorAll('#top .st b');
+ if (stats?.length===T.length) {
+   stats.forEach((node,i)=>{
+     const value=String(T[i][2]);
+     if (node.textContent!==value) node.textContent=value;
+   });
+ } else {
+   const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
+   const label = studio ? studio.name : g.n;
+   const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
+   const speedLabels = pace===1 ? ['Pause','Normal speed','Triple speed'] :
+     ['Pause','Tutorial speed '+pace+'×','Tutorial speed '+(pace*3)+'×'];
+   $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
+   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+   '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+speedLabels.map((label,i)=>
+     '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
+     '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):(i===1?pace:pace*3)+'x')+'</button>').join('')+'</div>'+
+   '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
+ }
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');

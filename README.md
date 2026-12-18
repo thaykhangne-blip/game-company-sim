@@ -6,6 +6,8 @@ Run a studio from its first pitch through years of live updates. Decide which ch
 
 ## Your first launch
 
+New accounts get a guided first game at 5× or 15× speed. Build your own combat framework or edit a preset. After the first update, keep the studio or start fresh without repeating the tutorial. Both options return to 1× and 3× speeds.
+
 1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features under **Production**, then return to the brief to approve the budget.
 2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.
 3. Set a launch week, schedule the standard banner, and pass QA before release. If time pauses, follow the **!** to the decision that needs you.

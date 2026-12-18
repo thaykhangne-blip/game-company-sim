@@ -46,6 +46,11 @@ html[data-appearance="light"] #first-game-guide {
 #first-game-guide .guide-button:focus-visible {outline:2px solid var(--guide-accent);outline-offset:1px}
 #first-game-guide .guide-button.guide-primary {background:#096ad0;color:white;padding-inline:12px}
 #first-game-guide .guide-actions .guide-primary {margin-left:auto}
+#first-game-guide .guide-choices {display:grid;gap:8px;margin-top:16px}
+#first-game-guide .guide-choices button {min-height:42px;font-size:14px;border:1px solid var(--guide-line)}
+#first-game-guide .guide-choices [data-guide="reset"] {background:#b02332;color:#fff}
+#first-game-guide .guide-choices button:hover {filter:brightness(1.12)}
+#first-game-guide [role="alert"] {color:var(--guide-text);font-weight:600}
 #first-game-guide [data-guide="menus"] {color:var(--guide-accent)}
 #first-game-guide dl {margin:10px 0 0}
 #first-game-guide dt {font-size:13px;font-weight:700}
@@ -64,6 +69,12 @@ html[data-appearance="light"] #first-game-guide {
 #first-game-guide.guide-peek .guide-ring {box-shadow:0 0 0 2px #166dde}
 #first-game-guide.guide-peek .guide-card {padding:3px;border-radius:12px}
 #first-game-guide [data-guide="peek"] {margin-left:auto;color:var(--guide-accent)}
+/* The editor is one guided task. Keep the instructions in its scroll flow. */
+#first-game-guide.guide-editor {position:static;pointer-events:auto}
+#first-game-guide.guide-editor .guide-card {position:static;box-shadow:none;margin-bottom:16px}
+#md > div:has(> .guide-editor) {outline:2px solid #489ffc}
+body:has(#md .guide-editor) #advisor-chat-fab {visibility:hidden}
+#md > div:has(> .guide-editor) :is(#modal-title,.advisor-toolbar,.design-brief,.modal-actions button:not(:first-child)) {display:none}
 /* A sticky submenu can cover the top row of choices on a short phone. */
 @media(max-height:780px) {
   #main:has([data-guide-target]) {scroll-padding-top:0}

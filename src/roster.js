@@ -4,6 +4,7 @@ import { $, esc, options, $f } from './utils.js';
 import { createRosterJob, rosterJobKey, rosterProgress, currentRosterStage,
   canConfigureRoster, quoteRosterStage, approveRosterStage } from './roster-production.js';
 import { resetRosterForFramework } from './roster-framework.js';
+import { guidedStudio } from './tutorial-model.js';
 import { MAX_FRAMEWORK_ENTRIES, validFrameworkEntries, normalizeFrameworkEntries, frameworkEntryOptions } from './roster-framework-entries.js';
 import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
 import { canDevelopLive, requiredResearch, RESEARCH, researchStatus } from './research.js';
@@ -242,6 +243,12 @@ function saveFramework() {
     const input = $('#fw-' + key);
     if (!input || typeof input.value !== 'string') return false;
     framework[key] = [...new Set(input.value.split(/[,\n]+/).map(value => value.trim()).filter(Boolean))];
+    if (guidedStudio(state) && !framework[key].length) {
+      const error = $('#framework-error');
+      const category = { elements:'element', roles:'combat role', types:'weapon type', functions:'weapon effect' };
+      if (error) error.textContent = 'Add at least one ' + category[key] + '.';
+      return false;
+    }
     if (framework[key].length > 30 || framework[key].some(value => value.length > 40)) {
       const error = $('#framework-error');
       if (error) error.textContent = 'Maximum 30 categories per list, with 40 characters per name.';

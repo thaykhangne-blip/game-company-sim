@@ -390,36 +390,44 @@ function performImportSave(candidate) {
   });
 }
 
+// Both Settings and the end of the tutorial ask for confirmation before
+// replacing a save. Keep the current studio available until storage confirms.
+function resetAfterConfirmation() {
+  const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
+    validationError: runtime.saveValidationError, mem: runtime.mem };
+  const preferences = { ...normalizeSettings(runtime.S) };
+  setSpeed(0);
+  init();
+  const fresh = runtime.S;
+  fresh.settings = preferences;
+  runtime.tab = 'dev';
+  fresh.ui = { tab: 'dev', devTab: 'overview', socialTab: 'media' };
+  return settleSave(saveResetGame(), persisted => {
+    if (runtime.S !== fresh) return false;
+    if (!persisted) restorePreviousSession(previous);
+    return persisted;
+  });
+}
+
 function confirmResetGame() {
   modal('Reset this game?', '<p>This permanently removes your game, release history and progress.</p>' +
     '<p>Your preferences will be kept. You’ll need a save file to restore your game.</p>', [
     ['Cancel', () => {}],
-    ['Reset game', () => {
-      const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
-        mem: runtime.mem };
-      const preferences = { ...normalizeSettings(runtime.S) };
-      setSpeed(0);
-      init();
-      runtime.S.settings = preferences;
-      runtime.tab = 'dev';
-      runtime.S.ui = { tab: 'dev', devTab: 'overview', socialTab: 'media' };
-      return settleSave(saveResetGame(), persisted => {
-        if (!persisted) {
-          restorePreviousSession(previous);
-          runtime.tab = 'settings';
-          runtime.S.ui ||= {};
-          runtime.S.ui.tab = 'settings';
-          settingsMessage('Reset could not be saved safely. Your previous session remains active. Check browser storage permissions.', true);
-        } else {
-          settingsMessage('Reset complete. A fresh game is saved and autosave is available.');
-        }
-        R({persist:false}); hud();
-        return persisted;
-      });
-    }]
+    ['Reset game', () => settleSave(resetAfterConfirmation(), persisted => {
+      if (!persisted) {
+        runtime.tab = 'settings';
+        runtime.S.ui ||= {};
+        runtime.S.ui.tab = 'settings';
+        settingsMessage('Reset could not be saved safely. Your previous session remains active. Check browser storage permissions.', true);
+      } else {
+        settingsMessage('Reset complete. A fresh game is saved and autosave is available.');
+      }
+      R({persist:false}); hud();
+      return persisted;
+    })]
   ], 'config-dialog');
 }
 
 export { APPEARANCES, DEFAULT_SETTINGS, normalizeSettings, settingsScreen, changeSetting, changeAppearance,
   copySaveDiagnostics, manualSave,
-  importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };
+  importSave, confirmResetGame, resetAfterConfirmation, exportStoredSave, restoreStoredBackup, acceptRecoveredSave };
