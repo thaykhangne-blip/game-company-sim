@@ -180,7 +180,7 @@ try {
   assert.equal(await evaluate('window.runtime.S.ui.departmentTab'), 'watch');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
-  assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
+  assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office - Browser Smoke RPG');
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
   await evaluate('window.selectTab("finance")');

@@ -13,7 +13,7 @@ import { queueCompletedSalesReports } from '../src/sales-reports.js';
 import { weeklyPlatformFees } from '../src/platform-fees.js';
 import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
 import { recordRelease } from '../src/releases.js';
-import { openGameOffice, openGameWorkspace, switchGame, portfolioPanel } from '../src/portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame } from '../src/portfolio-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { selectLiveTab } from '../src/navigation.js';
 import { departmentNavigationBar } from '../src/department-navigation.js';
@@ -43,7 +43,6 @@ test('expansion is optional for an existing live studio and never restarts the t
   assert.doesNotMatch(departmentNavigationBar(old),/data-ceo-nav|Create new game/);
   delete old.firstGameGuide;
   assert.match(departmentNavigationBar(old),/data-ceo-nav.*data-office-game="1".*Create new game/);
-  assert.match(portfolioPanel(old),/Create new game/);
   assert.match(startSecondGame(old,{...game,n:old.g.n.toUpperCase()}),/different/);
   const {d,cash,settings,research,finance}=old;
   assert.equal(startSecondGame(old,game),'');
@@ -81,6 +80,38 @@ test('CEO Office lists games in launch order and links a live update alongside a
   assert.equal(s.ui.tab,'ceo');
   assert.match(fields.get('#main').innerHTML,/Manage teams/);
   assert.doesNotMatch(fields.get('#top').innerHTML,/game-switch/);
+});
+
+test('the overview follows the selected title through development, launch and switching',t=>{
+  const {state:s,fields}=studio(t);
+  Object.assign(s.otherGame,{mau:31000,sat:85,drev:2900,lr:16500});
+  s.lw=18;
+  s.socialPublicity.hype=38;
+  s.items=[{t:'5c',done:true},{t:'4c',done:false},{t:'5w',done:true}];
+  const overview=id=>{
+    assert.equal(openGameOffice(id),true);
+    const html=fields.get('#main').innerHTML;
+    assert.ok(html.includes('<h2>CEO Office - '+s.g.n+'</h2>'));
+    assert.ok(html.includes('<h3>'+s.g.n+' at a glance</h3>'));
+    const cards=html.split('ceo-game-overview')[1].split('</section>')[0];
+    return Object.fromEntries([...cards.matchAll(/<span class="mu">([^<]+)<\/span><b>([^<]+)<\/b>/g)]
+      .map(([,label,value])=>[label,value]));
+  };
+  assert.deepEqual(overview(2),{
+    Stage:'Pre-production','Launch week':'Week 18','5★ characters ready':'1 / 3',
+    '4★ characters ready':'0 / 5',Hype:'38/100','Team size':'5'
+  });
+  const first=overview(1);
+  assert.deepEqual(first,{
+    'Live version':'1.0.0','Active players':'31.0K',Satisfaction:'85%',
+    'Sales today':'$2.9K','Sales last week':'$16.5K','Team size':'20'
+  });
+  Object.assign(s.otherGame,{ph:3,mau:439,sat:62,drev:128,lr:900});
+  assert.deepEqual(overview(2),{
+    'Live version':'1.0.0','Active players':'439',Satisfaction:'62%',
+    'Sales today':'$128','Sales last week':'$900','Team size':'5'
+  });
+  assert.deepEqual(overview(1),first);
 });
 
 test('two updates with the same plan ID retain their own workspace across switches and save reload',t=>{

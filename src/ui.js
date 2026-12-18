@@ -8,7 +8,7 @@ import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } f
 import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-workspace-nav.js';
 import { otherTitle } from './portfolio-state.js';
 import { departmentNavigationBar, refreshOfficeSales } from './department-navigation.js';
-import { ceoOfficeScreen } from './ceo-office-ui.js';
+import { ceoOfficeScreen, refreshGameOverview } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace, toggleCEOProposal } from './executive-directives-ui.js';
 import { authorizationFor, initializeNewExecutivePlanning, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
@@ -381,6 +381,7 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
    '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
  }
  refreshOfficeSales(runtime.S);
+ if (runtime.tab==='ceo' && runtime.S.ui?.ceoTab==='overview') refreshGameOverview(runtime.S);
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');

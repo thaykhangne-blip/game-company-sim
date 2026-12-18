@@ -75,7 +75,7 @@ test('post-release review has a coherent surface and still shows approved-versus
   assert.match(html,/Approved/);
   assert.match(html,/Delivered/);
   assert.match(html,/Release QA/);
-  assert.doesNotMatch(html,/data-ceo-live-overview|ceo-company-overview/);
+  assert.doesNotMatch(html,/data-ceo-live-overview|ceo-game-overview/);
   assert.equal(JSON.stringify(state),before,'review is only a snapshot');
   const css=readFileSync(new URL('../src/studio-os.css',import.meta.url),'utf8');
   const pattern=/(#main \.ceo-office-content \.ceo-release-review-body \.staff-table-scroll)\{([^}]+)\}/;

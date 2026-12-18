@@ -235,7 +235,7 @@ try {
   assert.equal(await evaluate('window.runtime.S.ui.departmentTab'), 'watch');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
-  assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office');
+  assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office - Browser Smoke RPG');
   await evaluate('window.selectTrainingTab("staff")');
   assert.equal(await evaluate('!!document.querySelector("#training-staff")'), true);
   // Work-mode selectors must never run into the department title or its metrics.
@@ -379,6 +379,21 @@ try {
   await evaluate('window.runtime.S.ph=3; window.runtime.S.mau=12000;' +
     'window.runtime.S.q={gameplay:3,story:3,art:3,audio:3,tech:3,comm:3};' +
     'window.selectTab("ceo")');
+  assert.equal(await evaluate('document.querySelector(".ceo-game-overview h3")?.textContent'),
+    'Browser Smoke RPG at a glance');
+  assert.equal(await evaluate('document.querySelectorAll("#nav [data-ceo-nav] .office-create").length'),1);
+  assert.equal(await evaluate('document.querySelectorAll("#main .office-create").length'),0);
+  assert.equal(await evaluate(`(() => {
+    const card = [...document.querySelectorAll('.ceo-game-overview .workspace-stats > div')]
+      .find(row => row.querySelector('span').textContent === 'Sales today');
+    const original = runtime.S.drev;
+    runtime.S.drev = 735;
+    hud();
+    const updated = card.isConnected && card.querySelector('b').textContent === '$735';
+    runtime.S.drev = original;
+    hud();
+    return updated;
+  })()`), true, 'daily sales refresh in place for a single game');
   assert.equal(await evaluate('!!document.querySelector(".ceo-create-update")'),true);
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),false);
   await evaluate('document.querySelector(".ceo-create-update").click()');

@@ -264,12 +264,12 @@ test('reviewing approved directives requests an explicit revision rather than si
   assert.equal(plan.executive.status,'approved');
 });
 
-test('CEO Office remains a company overview; launch brief owns editable planning', t => {
+test('CEO Office shows the game overview; launch brief owns editable planning', t => {
   const { state, fields } = gameFixture(t, 0);
   initializeNewExecutivePlanning(state);
   selectTab('ceo');
   const office = fields.get('#main').innerHTML;
-  assert.match(office,/Company at a glance/);
+  assert.match(office,/Roadmap studio at a glance/);
   assert.match(office,/ACTIVE PROJECT/);
   assert.match(office,/Open Launch-a-Game/);
   assert.doesNotMatch(office,/ceo-target-features|Save directives/);

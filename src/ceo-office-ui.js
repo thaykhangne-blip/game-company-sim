@@ -1,30 +1,68 @@
-import { portfolioPanel } from './portfolio-ui.js';
-import { otherTitle } from './portfolio-state.js';
+import { PHASES } from './config.js';
+import { currentGameVersion } from './releases.js';
+import { launchRosterStatus } from './launch-roster.js';
+import { marketingHype } from './marketing-activities.js';
 import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
-import { esc, $f } from './utils.js';
+import { esc, $f, n } from './utils.js';
 import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
-import { currentProfile } from './employee-wellbeing.js';
+import { staffSummary } from './studio-staff.js';
 import { executiveAutomationInbox } from './department-automation-ui.js';
 import { pendingManagerRequests } from './department-automation.js';
 import { CEO_TABS } from './navigation.js';
 import { liveOverview, liveOverviewCalendar } from './live-ui.js';
 import { executiveReleaseReviewScreen } from './executive-release-review-ui.js';
 
+// Both the bank and the finance ledger are shared. Use the selected game's
+// own daily sales and last completed week, just as Live performance does.
+function gameStats(state) {
+  const team = ['Team size', state.staff?.employees?.length ?? staffSummary(state).headcount];
+  if (state.ph === 3) return [
+    ['Live version', currentGameVersion(state)],
+    ['Active players', n(state.mau)],
+    ['Satisfaction', Math.trunc(state.sat) + '%'],
+    ['Sales today', $f(state.drev)],
+    ['Sales last week', $f(state.lr)],
+    team
+  ];
+  const roster = launchRosterStatus(state);
+  return [
+    ['Stage', PHASES[state.ph]],
+    ['Launch week', state.lw ? 'Week ' + state.lw : 'Not set'],
+    ['5★ characters ready', roster.fiveStar + ' / ' + roster.requiredFiveStar],
+    ['4★ characters ready', roster.fourStar + ' / ' + roster.requiredFourStar],
+    ['Hype', Math.round(marketingHype(state)) + '/100'],
+    team
+  ];
+}
+
+function gameOverview(state, gameName) {
+  const cards = gameStats(state).map(([label,value]) =>
+    '<div><span class="mu">' + label + '</span><b>' + esc(value) + '</b></div>').join('');
+  return '<section class="c workspace-panel ceo-game-overview"><h3>' + gameName +
+    ' at a glance</h3><div class="m workspace-stats">' + cards + '</div></section>';
+}
+
+// Between weekly renders, update the numbers without rebuilding the calendar.
+export function refreshGameOverview(state) {
+  const panel = document.querySelector('#ceo-overview .ceo-game-overview');
+  if (!panel) return;
+  const stats = gameStats(state);
+  panel.querySelectorAll('.workspace-stats b').forEach((node,index) => {
+    const value = String(stats[index][1]);
+    if (node.textContent !== value) node.textContent = value;
+  });
+}
+
 function ceoOfficeScreen() {
   const state = runtime.S;
   const active = (state.releasePlans || []).find(plan =>
     ['draft', 'qa', 'ready'].includes(plan.status));
-  const games=state.otherGame ? [state,otherTitle(state)] : [state];
-  const profiles=games.flatMap(game=>(game.staff?.employees||[]).map(e=>currentProfile(game,e)));
-  const average=key=>profiles.length ? Math.round(profiles.reduce((sum,p)=>sum+p[key],0)/profiles.length) : null;
-  const happiness=average('happiness'), fatigue=average('fatigue');
-  const staffed=new Set(games.flatMap(game=>departmentRoster(game).filter(d=>d.employees.length).map(d=>d.id)));
+  const gameName = esc(state.g?.n || 'Your game');
   const history = managementHistory(state, 5);
   const departments = departmentRoster(state);
-  const week = Math.floor(state.d / 7) + 1;
   const live = state.ph === 3;
   const approved=isExecutiveAuthorized(state,live?active:null);
   const projectTitle = live ? active?.name || 'No active update' : state.g?.n || 'Original game';
@@ -46,23 +84,12 @@ function ceoOfficeScreen() {
   const tabs = CEO_TABS.filter(([id]) => live || !['performance','reviews'].includes(id));
   const selected = tabs.some(([id]) => id === state.ui?.ceoTab) ? state.ui.ceoTab : 'overview';
   const approvals = pendingManagerRequests(state).length;
-  const header = '<header class="workspace-header office-heading"><div><h2>CEO Office</h2>' +
-    (state.otherGame ? '<span class="office-current">'+esc(state.g.logo || '🎮')+' '+esc(state.g.n)+'</span>' : '') +
-    '</div><div class="workspace-actions">'+portfolioPanel(state)+
+  const header = '<header class="workspace-header office-heading"><h2>CEO Office - ' + gameName + '</h2>' +
+    '<div class="workspace-actions">' +
+    (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '') +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
-  const overview = '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
-    '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
-      $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
-      profiles.length + '</b></div><div><span class="mu">Happiness</span><b>' +
-      (happiness === null ? '—' : happiness + '/100') +
-    '</b></div><div><span class="mu">Fatigue</span><b>' +
-      (fatigue === null ? '—' : fatigue + '/100') +
-    '</b></div><div><span class="mu">Departments</span><b>' +
-      staffed.size + ' / ' + departments.length +
-    '</b></div><div><span class="mu">Game week</span><b>' + week +
-    '</b></div></div></section>' +
-    '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
-    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT' + (state.otherGame && live ? ' · '+esc(state.g.n) : '') + '</small>' +
+  const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
+    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +
     '<h3>' + esc(projectTitle) + '</h3><p class="mu">' + esc(status) +
     (active?.targetWeek ? ' · Target week ' + active.targetWeek : '') +
     (approval ? ' · ' + esc(approval) : '') + '</p></div>' +
@@ -87,7 +114,7 @@ function ceoOfficeScreen() {
       esc(label) + uiIcon(icons[id]) + (id==='decisions' && approvals ?
         '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
       '</button>').join('') + '</nav>';
-  const content = selected==='overview' ? overview + (live ? liveOverviewCalendar(state) : '') :
+  const content = selected==='overview' ? gameOverview(state, gameName) + project + (live ? liveOverviewCalendar(state) : '') :
     selected==='performance' ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
       liveOverview(state) + '</div>' :
     selected==='reviews' ? executiveReleaseReviewScreen(state) ||

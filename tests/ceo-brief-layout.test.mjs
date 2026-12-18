@@ -229,9 +229,9 @@ test('CEO Office separates live performance, reviews and decisions into subtabs'
   state.hist=[{mau:1200,rev:10000,sat:73},{mau:1300,rev:11000,sat:75}];
   const before=JSON.stringify(state);
   const overview=ceoOfficeScreen();
-  assert.equal(JSON.stringify(state),before,'company dashboard must not change the simulation');
+  assert.equal(JSON.stringify(state),before,'game dashboard must not change the simulation');
   assert.match(overview,/data-ceo-office-section="overview"/);
-  assert.match(overview,/Company at a glance/);
+  assert.match(overview,/Roadmap studio at a glance/);
   assert.match(overview,/aria-label="Combined live events and banners calendar"/);
   assert.match(overview,/ceo-project-launcher/);
   assert.match(overview,/Post-release reviews/);

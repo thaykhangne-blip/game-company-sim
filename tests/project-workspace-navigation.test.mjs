@@ -15,14 +15,17 @@ import { mclose } from '../src/ui.js';
 
 const weekOf = state => Math.floor(state.d / 7) + 1;
 
-test('CEO Office contains company snapshot, project and decisions but no Company Tools', t => {
+test('CEO Office contains the selected game snapshot, project and decisions but no Company Tools', t => {
   const { state, fields } = gameFixture(t, 0);
   for (const phase of [0,3]) {
     state.ph=phase; selectTab('ceo'); selectCEOTab('overview');
     const html=fields.get('#main').innerHTML;
-    const overview=html.indexOf('ceo-company-overview');
+    const overview=html.indexOf('ceo-game-overview');
     const project=html.indexOf('data-ceo-project-launcher');
     assert.ok(overview>=0 && project>overview);
+    assert.match(html,/<h2>CEO Office - Roadmap studio<\/h2>/);
+    assert.match(html,/<h3>Roadmap studio at a glance<\/h3>/);
+    assert.doesNotMatch(html,/Create new game|setup\(true\)|Company at a glance|Available cash/);
     assert.doesNotMatch(html,/ceo-company-tools|>Company tools</);
     assert.match(html,/ACTIVE PROJECT/);
     assert.match(html,/aria-label="CEO Office sections"/);

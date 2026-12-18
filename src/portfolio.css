@@ -47,9 +47,7 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog)) #adviso
 #nav .office-create {color:var(--brand);border-top:1px solid var(--line);border-radius:0 0 9px 9px;
   padding-block:13px;justify-content:center;font-weight:700}
 #main .office-heading {flex-wrap:wrap;gap:8px}
-#main .office-heading > div:first-child {min-width:0;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
-#main .office-heading h2 {margin:0}
-.office-current {color:var(--mu);font-weight:630;font-size:15px;overflow-wrap:anywhere}
+#main .office-heading h2 {margin:0;min-width:0;overflow-wrap:anywhere}
 #main .office-heading .workspace-actions {margin:0;align-items:center;flex-wrap:wrap}
 #main .office-heading .bt {margin:0}
 #nav .project-workspace-tab:has(.project-game){max-width:min(36vw,390px)}

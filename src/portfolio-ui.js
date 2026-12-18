@@ -6,16 +6,11 @@ import { resetSchedulePage } from './schedule-calendar.js';
 import { selectCEOTab, selectTab, selectTrainingTab } from './navigation.js';
 import { R, hud, modal, mclose } from './ui.js';
 import { otherTitle, swapTitles } from './portfolio-state.js';
-import { canExpand, moveEmployee, transferBlocker } from './game-portfolio.js';
+import { moveEmployee, transferBlocker } from './game-portfolio.js';
 import { staffSummary, STAFF_ROLES } from './studio-staff.js';
 
 const titles = state => [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId);
 const teamName = game => esc(game.g.logo || '🎮')+' '+esc(game.g.n);
-
-export function portfolioPanel(state) {
-  if (canExpand(state)) return '<button type="button" class="bt office-create" onclick="setup(true)">+ Create new game</button>';
-  return state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '';
-}
 
 // Select by game ID, since two games can both have a plan numbered 1.
 // Switch the state before navigating, without rendering an intermediate view.

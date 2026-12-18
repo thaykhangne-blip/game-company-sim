@@ -237,7 +237,7 @@ test('Manage and Appoint open a manager dialog without inserting an editor below
   assert.ok(hrStats.details.some(row=>row[0]==='Management mode'&&row[1]==='supervised'));
   assert.ok(hrStats.details.some(row=>row[0]==='Enabled manager permissions'&&row[1]===1));
   selectTab('ceo');
-  assert.match(globalThis.document.querySelector('#main').innerHTML,/Company at a glance/);
+  assert.match(globalThis.document.querySelector('#main').innerHTML,/Roadmap studio at a glance/);
 });
 test('a supervised request appears in CEO Office without replacing project planning', t => {
   const {state,manager}=studio(t);
