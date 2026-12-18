@@ -34,6 +34,9 @@ html[data-appearance="light"] #first-game-guide {
 #first-game-guide h2 {color:inherit;font-size:18px;line-height:1.22;letter-spacing:-.025em;margin:0}
 #first-game-guide p,#first-game-guide dd {color:var(--guide-muted);font:inherit;font-size:13px;margin:6px 0 11px}
 #first-game-guide .guide-actions {margin:0 -6px}
+#first-game-guide h2 + .guide-actions {margin-top:6px}
+#first-game-guide #guide-hint {white-space:pre-line}
+#first-game-guide :is(h2,p,dd) {overflow-wrap:anywhere}
 #first-game-guide .guide-button {
   color:var(--guide-muted);background:none;min-height:34px;min-width:0;width:auto;padding:6px 7px;
   line-height:1.2;font-family:inherit;font-weight:600;font-size:12px;

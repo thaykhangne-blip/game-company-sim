@@ -43,6 +43,17 @@ export async function begin() {
 export async function advance() {
   const target=get('[data-guide-target]');
   check(get('#first-game-guide')&&!button('retry'),'Lost the next tutorial control');
+  check(get('#guide-title')?.textContent.trim(),'Missing tutorial action');
+  if (target) {
+    const ids=target.getAttribute('aria-describedby')?.split(/\s+/) || [];
+    check(ids.includes('guide-title') && ids.includes('guide-hint')===!!get('#guide-hint'),'Incorrect tutorial description');
+    if (button('peek')) {
+      button('peek').click();
+      check(!target.getAttribute('aria-describedby')?.includes('guide-'),'Hidden tip still referenced');
+      button('unpeek').click();
+      check(target.getAttribute('aria-describedby')===ids.join(' '),'Missing restored tutorial description');
+    }
+  }
   if (button('leave')) {
     check(runtime.S.releases.length===2 && runtime.S.releasePlans[0].status==='published','Early completion');
     check(runtime.S.staff.employees.length===5,'Incomplete hiring');
@@ -51,6 +62,7 @@ export async function advance() {
     return true;
   }
   if (runtime.speed) {
+    check(!get('#guide-hint'),'Repeated instructions while the clock runs');
     check(target?.matches('.hud-speed-controls'),'Time running during a decision');
     clearInterval(runtime.timer);
     for (let i=0;i<80 && runtime.speed && !runtime.modalOpen;i++) {

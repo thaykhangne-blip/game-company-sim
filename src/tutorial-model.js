@@ -27,11 +27,11 @@ export function queuedHeroes(state) {
 }
 
 export const starterTeam = [
-  ['des', 'designer', 'Designers turn your ideas into playable systems.'],
-  ['art', 'artist', 'Artists make character art, animation and event assets.'],
-  ['eng', 'engineer', 'Engineers build features and handle repairs.'],
-  ['tester', 'tester', 'Testers help your team catch defects and polish releases.'],
-  ['cm', 'community manager', 'Community managers support players and live content.']
+  ['des', 'designer', 'Designs gameplay systems.'],
+  ['art', 'artist', 'Creates art and animations.'],
+  ['eng', 'engineer', 'Builds features and fixes bugs.'],
+  ['tester', 'tester', 'Tests releases for bugs.'],
+  ['cm', 'community manager', 'Handles player feedback.']
 ];
 
 export function nextRecruit(state) {

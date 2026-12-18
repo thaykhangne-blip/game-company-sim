@@ -54,24 +54,25 @@ function position(card,ring,step) {
 }
 
 function guideContent(s,step) {
-  if (step.peek) return button('unpeek','Show tutorial',true);
+  if (step.peek) return button('unpeek','Show tips',true);
   if (step.menu) {
-    return '<div class="guide-head"><b>Menu guide</b>'+button('back','Back to tutorial',true)+'</div>'+
+    return '<div class="guide-head"><b>Menu guide</b>'+button('back','Back',true)+'</div>'+
       '<div class="guide-tabs">'+Object.keys(menuGuide).map(name=>button(name,name,name===step.menu)).join('')+
       '</div><dl>'+menuGuide[step.menu].map(([title,text])=>'<dt>'+esc(title)+'</dt><dd>'+esc(text)+'</dd>').join('')+'</dl>';
   }
-  if (step.skip) return '<h2>Leave the tutorial?</h2><p>Your work stays in this company. The guide won’t start again.</p>'+
-    '<div class="guide-actions">'+button('leave','End tutorial')+button('back','Keep learning',true)+'</div>';
+  if (step.skip) return '<h2>Skip the tutorial?</h2><p>You’ll keep your progress. You can’t restart the tutorial.</p>'+
+    '<div class="guide-actions">'+button('leave','Skip tutorial')+button('back','Go back',true)+'</div>';
   const index=guideChapter(s);
   const label = step.finish?'Tutorial complete': (index+1)+' / '+guideChapters.length+' · '+guideChapters[index];
   const status = step.running?'Running':step.finish?'✓':'Paused';
   return '<div class="guide-head"><b>'+esc(label)+'</b><span>'+status+'</span></div>'+
     '<div class="guide-trail" aria-hidden="true">'+guideChapters.map((_,i)=>
       '<i class="'+(i<index||step.finish?'done':i===index?'current':'')+'"></i>').join('')+'</div>'+
-    '<h2 id="guide-title">'+esc(step.title)+'</h2><p id="guide-hint">'+esc(step.text)+'</p>'+
+    '<h2 id="guide-title">'+esc(step.title)+'</h2>'+
+    (step.text?'<p id="guide-hint">'+esc(step.text)+'</p>':'')+
     '<div class="guide-actions">'+button('menus','Menus')+
-    (step.finish?button('leave','Finish tutorial',true):button('skip','Skip tutorial'))+
-    (step.review?button('peek','Read screen'):'')+
+    (step.finish?button('leave','Finish',true):button('skip','Skip tutorial'))+
+    (step.review?button('peek','Hide tips'):'')+
     (step.retry?button('retry','Try again',true):step.next?button('next',step.next,true):'')+'</div>';
 }
 
@@ -144,9 +145,9 @@ export function startTutorial() {
     let next = view.menu ? {menu:view.menu} : view.skip ? {skip:true} : tutorialStep(s,view);
     if (runtime.speed && !next.clock) setSpeed(0);
     if (next.clock && runtime.speed) next={...next,running:true,allow:'button[aria-label="Pause"]',
-      title:'In progress · '+next.title,text:'Time will pause at the next decision. Use Pause to stop sooner.'};
+      title:next.activity,text:''};
     if (next.selector && !next.target?.getClientRects().length) {
-      next={retry:true,title:'Find the next control',text:'The expected control is unavailable. Try again after the screen updates, or leave the tutorial to continue freely.'};
+      next={retry:true,title:'Action unavailable',text:'Try again or skip the tutorial.'};
     }
     if (view.peek && view.peek!==next.target) view.peek=null;
     if (view.peek) next.peek=true;
@@ -164,7 +165,10 @@ export function startTutorial() {
     if (step.target) {
       marked=step.target;
       previousDescription=marked.getAttribute('aria-describedby');
-      marked.setAttribute('aria-describedby',((previousDescription || '')+' guide-title guide-hint').trim());
+      if (!step.peek) {
+        const ids=[previousDescription,'guide-title',step.text && 'guide-hint'].filter(Boolean);
+        marked.setAttribute('aria-describedby',ids.join(' '));
+      }
       marked.setAttribute('data-guide-target','');
       if (!step.running && !step.peek) revealTarget();
     }
@@ -180,7 +184,7 @@ export function startTutorial() {
     else if (step.input) {
       const field=step.target;
       if (!field.value.trim() || (field.id==='gn' && !field.value.replace(/[<>&"]/g,'').trim())) {
-        field.focus();field.setCustomValidity('Enter a name to continue.');field.reportValidity();return;
+        field.focus();field.setCustomValidity('Enter a name.');field.reportValidity();return;
       }
       field.setCustomValidity('');
       view.page++;
