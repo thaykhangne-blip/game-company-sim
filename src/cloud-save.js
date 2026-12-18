@@ -1,7 +1,6 @@
 // Simulation-driven cloud save queue. Transport is available before game startup.
 import { runtime } from './state.js';
-import { prepareCloudSnapshot } from './cloud-save-payload.js';
-import { apiRequest as request, rememberToken } from './cloud-transport.js';
+import { apiRequest as request, rememberToken, uploadCloudSnapshot } from './cloud-transport.js';
 export { CLOUD_API, CloudError, clearRememberedSession, cloudSessionToken,
   remoteSaveFor, remoteSessionFor } from './cloud-transport.js';
 export function apiRequest(path,method='GET',data=null,token=credentials?.token) {
@@ -24,6 +23,13 @@ export function cloudSyncState() {
   return {active, revision:currentRevision, conflict,
     pending:!!pending||uploading||runtime.cloudSync?.status==='queued',
     status:runtime.cloudSync?.status||'idle',error:runtime.cloudSync?.error||''};
+}
+export function cloudStatusText(sync=cloudSyncState()) {
+  if (sync.status==='saved') return 'Progress saved across devices';
+  if (sync.status==='syncing') return 'Saving progress…';
+  if (sync.status==='queued') return 'Changes waiting to save…';
+  if (sync.status==='conflict') return 'Newer progress found on another device';
+  return 'Could not save progress';
 }
 function stateStatus(status,error='') {
   runtime.cloudSync={status,error};
@@ -102,14 +108,10 @@ function dispatchSave() {
     uploading=true;
     stateStatus('syncing');
     try{
-      const payload=await prepareCloudSnapshot(snapshot);
+      const revision=await uploadCloudSnapshot(credentials.token,currentRevision,snapshot,
+        ()=>active && atGeneration===generation);
       if(atGeneration!==generation || !active)return false;
-      const result=await apiRequest('/api/save','PUT',{
-        revision:currentRevision,...payload
-      });
-      if(atGeneration!==generation || !active)return false;
-      if(result.revision!==currentRevision+1)throw new Error('Could not confirm the saved version.');
-      currentRevision=result.revision;
+      currentRevision=revision;
       lastUploaded=snapshot;
       // A newer forced import may have succeeded after an older request failed.
       // Clear the transient failure latch only after server acknowledgement.

@@ -1,12 +1,14 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
 import { beginTopLoading } from './top-loading.js';
-import { unpackCloudSnapshot } from './cloud-save-payload.js';
+import { prepareCloudSnapshot, unpackCloudSnapshot } from './cloud-save-payload.js';
 // The previous project alias now sends a 307 redirect to this production
 // domain. Browsers reject redirected CORS preflight requests for login/PUT.
 export const CLOUD_API = 'https://gachasim.vercel.app';
 const SESSION_KEY = 'gcs-cloud-session-v1';
 const TIMEOUT_MS = 12000;
+// A large studio may take longer to send than an authentication request.
+const SAVE_TIMEOUT_MS = 45000;
 const GUEST_SESSION_KEY='gcs-guest-entry-v1';
 export function guestRemembered() {
   try {return sessionStorage.getItem(GUEST_SESSION_KEY)==='yes';}
@@ -34,7 +36,8 @@ export class CloudError extends Error {
 export async function apiRequest(path, method='GET', data=null, token=null) {
   const doneLoading = beginTopLoading({ delay:180 });
   const controller = new AbortController();
-  const timeout = setTimeout(()=>controller.abort(),TIMEOUT_MS);
+  const saveTransfer = path.split('?')[0] === '/api/save' || data?.includeSave === true;
+  const timeout = setTimeout(()=>controller.abort(),saveTransfer ? SAVE_TIMEOUT_MS : TIMEOUT_MS);
   try {
     const response = await fetch(CLOUD_API+path,{
       method,mode:'cors',credentials:'omit',signal:controller.signal,
@@ -42,7 +45,10 @@ export async function apiRequest(path, method='GET', data=null, token=null) {
         ...(token ? {Authorization:'Bearer '+token}:{}) },
       ...(data ? {body:JSON.stringify(data)}:{})
     });
-    const result=await response.json().catch(()=>({}));
+    const result=await response.json().catch(error=>{
+      if (controller.signal.aborted) throw error;
+      return {};
+    });
     if(!response.ok)throw new CloudError(
       result.error || (response.status===503?'Saving is temporarily unavailable.':'Could not complete your request.'),
       response.status);
@@ -73,6 +79,31 @@ export async function decodeAccountSave(save) {
 }
 export async function remoteSaveFor(token) {
   return decodeAccountSave(await apiRequest('/api/save?format=gzip','GET',null,token));
+}
+
+// A client timeout can happen after the database commits. Verify the exact
+// snapshot before retrying, including when a delayed first write wins the race.
+export async function uploadCloudSnapshot(token, revision, snapshot, isCurrent=()=>true) {
+  const body={revision,...await prepareCloudSnapshot(snapshot)};
+  for (let attempt=0;attempt<2;attempt++) {
+    if (!isCurrent()) throw new CloudError('Account changed during upload.');
+    try {
+      const result=await apiRequest('/api/save','PUT',body,token);
+      if (result?.revision===revision+1) return result.revision;
+      throw new CloudError('Could not confirm the saved version.');
+    } catch (error) {
+      if (!isCurrent() || ![0,408,409,502,504].includes(error.status)) throw error;
+      let remote;
+      try { remote=await remoteSaveFor(token); }
+      catch { throw error; }
+      if (remote.revision===revision+1 && remote.snapshot===snapshot) return remote.revision;
+      if (remote.revision!==revision || error.status===409)
+        throw new CloudError('Cloud progress has changed. Download a backup before reloading.',409);
+      // Retry once, only while the expected revision is still current.
+      // Never switch to another device's newer revision to force a write.
+      if (attempt===1) throw error;
+    }
+  }
 }
 export async function remoteSessionFor(token) {
   return apiRequest('/api/session','GET',null,token);

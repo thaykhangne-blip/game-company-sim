@@ -128,6 +128,22 @@ test('Account dialog uses saved-progress language without technical storage name
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
 });
 
+test('a failed save explains the error and offers a separate download without claiming success',t=>{
+  gameFixture(t,3);
+  const {root}=browser(t);
+  activateCloudSession(TOKEN,USER,4);
+  runtime.cloudSync={status:'error',error:'The request took too long. <Retry>'};
+  openAccountPanel();
+  assert.match(root.innerHTML,/The request took too long\. &lt;Retry&gt;/);
+  assert.match(root.innerHTML,/Retry saving/);
+  assert.match(root.innerHTML,/Download backup/);
+  assert.doesNotMatch(settingsScreen(),/Progress saved across devices/);
+  runtime.cloudSync={status:'conflict',error:'Cloud progress has changed.'};
+  renderAccountPanel();
+  assert.match(root.innerHTML,/Download backup/);
+  assert.doesNotMatch(root.innerHTML,/Retry saving/);
+});
+
 test('logging out returns to account choices, without overwriting guest progress',async t=>{
   const {state,stored}=gameFixture(t,3);
   const {values,root,classes}=browser(t);

@@ -1,6 +1,6 @@
 import { uiIcon } from './ui-icons.js';
 import { runtime, init } from './state.js';
-import { cloudIdentity, cloudSyncState } from './cloud-save.js';
+import { cloudIdentity, cloudSyncState, cloudStatusText } from './cloud-save.js';
 import { $, esc } from './utils.js';
 import { savePersisted, saveResetGame, parseGameSave, loadSavedBackup, hasStoredSnapshot,
   hasStoredBackup, storedSaveText, recoveryStatus } from './storage.js';
@@ -59,7 +59,8 @@ function settingsScreen() {
     (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
     '<div><h3>Account</h3><p class="mu">'+(cloud
-      ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+'. Progress saved across devices.'
+      ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+
+        ' · <span id="settings-account-sync">'+esc(cloudStatusText())+'</span>'
       :'Playing as guest · Progress saved locally in this browser.')+'</p></div>'+
     (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut(this)">Log out</button>'
       :'<button type="button" class="bt" onclick="openAccountPanel()">Log in or create account</button>')+
@@ -199,7 +200,7 @@ function changeAppearance(mode) {
   return transition.updateCallbackDone.then(() => runtime.S.settings.appearance === mode);
 }
 
-function downloadSave(text, label='save') {
+export function downloadSave(text, label='save') {
   let url,link;
   try {
     const date=new Date().toISOString().slice(0,19).replace(/:/g,'-');

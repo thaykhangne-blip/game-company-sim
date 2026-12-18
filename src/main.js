@@ -17,7 +17,7 @@ import { hireWorkforceIntern, endWorkforceIntern, changeWorkforceRotation, chang
 import { save, savePersisted, load, startupLoad, dataModal } from './storage.js';
 import { hasStoredAccountChoice, bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
   accountSubmit, accountOpenCloud, accountUploadGuest, accountCancelLogin,
-  accountContinueGuest, accountRetryStartup, accountRetrySync,
+  accountContinueGuest, accountRetryStartup, accountRetrySync, accountDownloadBackup,
   accountReloadCloud, accountLogOut, updateAccountIndicator,
   renderAccountPanel } from './account-ui.js';
 import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics, toggleLaunchFeature, applyFeatureCount } from './ui.js';
@@ -201,7 +201,7 @@ Object.assign(window, { toggleFinanceBannerList, transferStudioSavings, setFinan
   setMarketView, moveMarketPeriod, resetMarketPeriod });
 Object.assign(window, {openAccountPanel,closeAccountPanel,accountView,accountSubmit,
   accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
-  accountRetryStartup,accountRetrySync,accountReloadCloud,accountLogOut,
+  accountRetryStartup,accountRetrySync,accountDownloadBackup,accountReloadCloud,accountLogOut,
   updateAccountIndicator});
 const resumingAccount = hasStoredAccountChoice();
 if(resumingAccount)showLoadingScreen('Restoring your studio…');

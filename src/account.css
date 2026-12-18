@@ -31,6 +31,7 @@
 #account-root .account-error{margin:12px 0 0;color:#ed6a69}
 html[data-appearance="light"] #account-root .account-error{color:#a72c2c}
 #account-root .account-sync{font-weight:650}
+#account-root .account-sync+.account-error{margin:-6px 0 16px;overflow-wrap:anywhere}
 #top .account-hud-button{flex:0 0 auto;min-width:95px;white-space:nowrap}
 #main .splash-account{display:grid;justify-items:center;gap:7px;margin:20px 0 4px}
 #main .splash-account small{color:var(--mu);font-size:12px;line-height:1.5;text-align:center}

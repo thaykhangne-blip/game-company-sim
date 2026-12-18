@@ -3,17 +3,17 @@ import { startTutorial } from './tutorial.js';
 // Guest uses the existing IndexedDB recovery pipeline. Signed-in accounts
 // use the MongoDB-backed API exclusively and never mutate guest save slots.
 import { runtime, init } from './state.js';
-import { startupLoad, load, savePersisted } from './storage.js';
+import { startupLoad, load, savePersisted, parseGameSave } from './storage.js';
+import { downloadSave } from './settings.js';
 import { R, hud } from './ui.js';
 import { normalizeNavigation } from './navigation.js';
 import { setSpeed, presentPendingSalesReports } from './simulation.js';
 import { showLoadingScreen, finishLoadingScreen, failLoadingScreen } from './loading-screen.js';
 import { apiRequest, remoteSaveFor, cloudSessionToken,
   clearRememberedSession, activateCloudSession, clearCloudSession, cloudIdentity,
-  isCloudActive, cloudSyncState, flushCloudSave } from './cloud-save.js';
+  isCloudActive, cloudSyncState, cloudStatusText, flushCloudSave } from './cloud-save.js';
 
-import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest } from './cloud-transport.js';
-import { prepareCloudSnapshot } from './cloud-save-payload.js';
+import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest, uploadCloudSnapshot } from './cloud-transport.js';
 import { accountSyncIcon, buttonActivity } from './request-feedback.js';
 import { beginFirstGame } from './tutorial-model.js';
 
@@ -97,6 +97,15 @@ const accountCloudIcon='<svg class="account-button-icon" viewBox="0 0 24 24" fil
   '<path d="M20 16.6A4.6 4.6 0 0 0 18 7.9 6.6 6.6 0 0 0 5.4 10a4.2 4.2 0 0 0 1 8.2H18a4.6 4.6 0 0 0 2-1.6Z"/></svg>';
 export function updateAccountIndicator() {
   if(typeof document==='undefined')return;
+  const sync=cloudSyncState();
+  const settingsStatus=document.getElementById?.('settings-account-sync');
+  if(settingsStatus && sync.active)settingsStatus.textContent=cloudStatusText(sync);
+  // The account panel can be open when a slow save finishes.
+  const panelStatus=paneOpen && !busy && root()?.querySelector?.('.account-sync');
+  if(panelStatus && sync.active && panelStatus.dataset.status!==sync.status) {
+    renderAccountPanel();
+    return;
+  }
   const button=document.getElementById?.('account-indicator');
   if(!button)return;
   if(!isCloudActive()) {
@@ -105,7 +114,6 @@ export function updateAccountIndicator() {
     button.removeAttribute?.('aria-busy');
     return;
   }
-  const sync=cloudSyncState();
   const saving=sync.status==='syncing';
   const offline=sync.status==='error'||sync.status==='conflict';
   const icon=saving?accountSyncIcon:offline?
@@ -197,14 +205,14 @@ export function renderAccountPanel() {
       cardButton('Back','accountView(\'choose-save\')')+'</div>';
   } else if(isCloudActive()) {
     const sync=cloudSyncState();
+    const failed=sync.status==='error'||sync.status==='conflict';
     body='<h2>'+escape(accountDisplayName())+'</h2><p class="mu">'+
-      escape(cloudIdentity()?.email||'')+'</p><p class="account-sync">'+
-      (sync.status==='saved'?'✓ Progress saved across devices':sync.status==='syncing'?'Saving progress…':
-        sync.status==='queued'?'Changes waiting to save…':
-        sync.status==='conflict'?'⚠ Newer progress found on another device':
-        '⚠ Could not save progress')+'</p>'+
+      escape(cloudIdentity()?.email||'')+'</p><p class="account-sync" data-status="'+escape(sync.status)+'">'+
+      (failed?'⚠ ':sync.status==='saved'?'✓ ':'')+escape(cloudStatusText(sync))+'</p>'+
+      (failed && sync.error?'<p class="account-error" role="alert">'+escape(sync.error)+'</p>':'')+
       '<div class="account-buttons">'+
       (sync.status==='error'?cardButton('Retry saving','accountRetrySync(this)',true):'')+
+      (failed?cardButton('Download backup','accountDownloadBackup(this)'):'')+
       (sync.status==='conflict'?cardButton('Reload account progress','accountReloadCloud(this)',true):'')+
       cardButton('Log out','accountLogOut(this)')+
       cardButton('Close','closeAccountPanel()')+'</div>';
@@ -339,12 +347,8 @@ export async function accountUploadGuest(confirmed=false,button) {
     view='confirm-overwrite';renderAccountPanel();return false;
   }
   return accountTask(button,async()=>{
-    const payload=await prepareCloudSnapshot(choice.guestSnapshot);
-    const result=await apiRequest('/api/save','PUT',{
-      revision:choice.remote.revision,...payload
-    },choice.token);
-    if(result.revision!==choice.remote.revision+1)throw Error('Could not confirm your upload.');
-    return enterCloudSession(choice,choice.guestSnapshot,result.revision);
+    const revision=await uploadCloudSnapshot(choice.token,choice.remote.revision,choice.guestSnapshot);
+    return enterCloudSession(choice,choice.guestSnapshot,revision);
   });
 }
 export async function accountContinueGuest() {
@@ -392,8 +396,17 @@ export async function accountRetryStartup(button) {
 export async function accountRetrySync(button) {
   if(!isCloudActive())return false;
   return accountTask(button,async()=>{
-    if(!await savePersisted({force:true}))throw Error('Save failed. Retry or use Save now to download a copy before closing this tab.');
-    renderAccountPanel();return true;
+    const saved=await savePersisted({force:true});
+    renderAccountPanel();return saved;
+  });
+}
+export function accountDownloadBackup(button) {
+  if(!isCloudActive())return false;
+  return accountTask(button,()=>{
+    const snapshot=JSON.stringify(runtime.S);
+    parseGameSave(snapshot);
+    if(!downloadSave(snapshot))throw Error('Could not download the backup. Check browser permissions.');
+    return true;
   });
 }
 export async function accountReloadCloud(button) {

@@ -389,3 +389,140 @@ test('a partial cloud response cannot replace progress with a blank studio',asyn
   assert.deepEqual([...stored],before);
   assert.equal(runtime.storageMode,'account-choice');
 });
+
+test('a timed-out large upload that reached the server is verified without another write',async t=>{
+  const {state}=gameFixture(t,3);
+  fakeBrowser(t);
+  state.hist=Array.from({length:5000},(_,d)=>({d,notes:'Studio sales and release history'}));
+  activateCloudSession(TOKEN,USER,7);
+  const calls=[];
+  let uploaded;
+  globalThis.fetch=async (url,options)=>{
+    calls.push(options.method);
+    assert.equal(options.headers.Authorization,'Bearer '+TOKEN);
+    if(options.method==='PUT'){
+      uploaded=JSON.parse(options.body);
+      assert.ok(uploaded.snapshotGzip);
+      throw new DOMException('Delayed reply','AbortError');
+    }
+    assert.match(url,/save\?format=gzip$/);
+    return Response.json({revision:8,snapshotGzip:uploaded.snapshotGzip});
+  };
+  assert.equal(await savePersisted({force:true}),true);
+  assert.equal(getCloudRevision(),8);
+  assert.equal(cloudSyncState().status,'saved');
+  assert.equal(await savePersisted({force:true}),true);
+  assert.deepEqual(calls,['PUT','GET']);
+});
+
+test('a dropped upload retries the same revision once after checking the account',async t=>{
+  const {state}=gameFixture(t,3);
+  fakeBrowser(t);
+  activateCloudSession(TOKEN,USER,5);
+  const calls=[];
+  const before=JSON.stringify(state);
+  state.cash+=100;
+  globalThis.fetch=async (url,options)=>{
+    calls.push(options);
+    if(calls.length===1)throw new DOMException('Timeout','AbortError');
+    if(options.method==='GET')return Response.json({revision:5,snapshot:before});
+    return Response.json({revision:6});
+  };
+  assert.equal(await savePersisted({force:true}),true);
+  assert.deepEqual(calls.map(call=>call.method),['PUT','GET','PUT']);
+  assert.equal(calls[0].body,calls[2].body);
+  assert.equal(JSON.parse(calls[2].body).revision,5);
+  assert.equal(getCloudRevision(),6);
+});
+
+test('a delayed first write can win the retry race without causing a false conflict',async t=>{
+  const {state}=gameFixture(t,3);
+  fakeBrowser(t);
+  activateCloudSession(TOKEN,USER,0);
+  const calls=[];
+  globalThis.fetch=async (url,options)=>{
+    calls.push(options.method);
+    if(calls.length===1)return Response.json({},{status:504});
+    if(calls.length===2)return Response.json({revision:0,snapshot:null});
+    if(calls.length===3)return Response.json({},{status:409});
+    return Response.json({revision:1,snapshot:JSON.stringify(state)});
+  };
+  assert.equal(await savePersisted({force:true}),true);
+  assert.deepEqual(calls,['PUT','GET','PUT','GET']);
+  assert.equal(getCloudRevision(),1);
+  assert.equal(cloudSyncState().conflict,false);
+});
+
+test('different progress after a timeout blocks retries without replacing either copy',async t=>{
+  const {state}=gameFixture(t,3);
+  fakeBrowser(t);
+  activateCloudSession(TOKEN,USER,7);
+  const before=JSON.stringify(state),calls=[];
+  globalThis.fetch=async(url,options)=>{
+    calls.push(options.method);
+    if(options.method==='PUT')throw new DOMException('Timeout','AbortError');
+    return Response.json({revision:8,snapshot:JSON.stringify({...state,cash:state.cash+1})});
+  };
+  assert.equal(await savePersisted({force:true}),false);
+  assert.equal(cloudSyncState().status,'conflict');
+  assert.equal(await savePersisted({force:true}),false);
+  assert.equal(JSON.stringify(runtime.S),before);
+  assert.equal(getCloudRevision(),7);
+  assert.deepEqual(calls,['PUT','GET']);
+});
+
+test('persistent upload timeouts stop after one retry and pause simulation',async t=>{
+  gameFixture(t,3);
+  fakeBrowser(t);
+  activateCloudSession(TOKEN,USER,0);
+  runtime.speed=3;
+  const calls=[];
+  globalThis.fetch=async(url,options)=>{
+    calls.push(options.method);
+    if(options.method==='PUT')throw new DOMException('Timeout','AbortError');
+    return Response.json({revision:0,snapshot:null});
+  };
+  assert.equal(await savePersisted({force:true}),false);
+  assert.equal(runtime.speed,0);
+  assert.equal(cloudSyncState().status,'error');
+  assert.match(cloudSyncState().error,/took too long/);
+  assert.deepEqual(calls,['PUT','GET','PUT','GET']);
+});
+
+test('switching accounts during verification cancels the old retry',async t=>{
+  gameFixture(t,3);
+  fakeBrowser(t);
+  activateCloudSession(TOKEN,USER,0);
+  const calls=[];
+  globalThis.fetch=async(url,options)=>{
+    calls.push(options.method);
+    if(options.method==='PUT')throw new DOMException('Timeout','AbortError');
+    activateCloudSession('N'.repeat(43),{id:'different',name:'New studio'},15);
+    return Response.json({revision:0,snapshot:null});
+  };
+  assert.equal(await savePersisted({force:true}),false);
+  assert.deepEqual(calls,['PUT','GET']);
+  assert.equal(getCloudRevision(),15);
+  assert.equal(cloudSyncState().status,'saved');
+});
+
+test('save transfers can outlast a 12-second request but still have a deadline',async t=>{
+  gameFixture(t,3);
+  fakeBrowser(t);
+  t.mock.timers.enable({apis:['setTimeout']});
+  let signal;
+  globalThis.fetch=async(url,options)=>{
+    signal=options.signal;
+    return new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+    });
+  };
+  const upload=apiRequest('/api/save','PUT',{revision:1,snapshot:'{}'},TOKEN);
+  t.mock.timers.tick(13000);
+  assert.equal(signal.aborted,false);
+  t.mock.timers.tick(32000);
+  await assert.rejects(upload,/took too long/);
+  const session=apiRequest('/api/session','GET',null,TOKEN);
+  t.mock.timers.tick(12000);
+  await assert.rejects(session,/took too long/);
+});
