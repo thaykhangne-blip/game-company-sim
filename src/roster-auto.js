@@ -71,11 +71,8 @@ function autoCommissionRosterModel(state, request = 'auto', random) {
   if (!quoted.ok) return quoted;
   const weapon = type.endsWith('w');
   const source = random ?? Math.random;
-  const profile = weapon ? {
-    role:leastRepresented(state,type,'functions','role',source),
-    type:leastRepresented(state,type,'types','type',source)
-  } : rosterProfilePlan(state,type,{random})?.profile;
-  if (!profile) return { ok:false, error:'Complete the character framework first.' };
+  const profile = rosterProfilePlan(state,type,{random})?.profile;
+  if (!profile) return { ok:false, error:'Complete the combat framework first.' };
   const draft = generateRosterDraft(state,type,{},source,profile);
   if (!draft?.name || !STYLES.includes(draft.style))
     return { ok:false, error:'Unable to generate a unique Standard roster member.' };

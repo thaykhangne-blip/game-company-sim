@@ -17,7 +17,7 @@ import {
 import { work, live, week, tick, social } from '../src/simulation.js';
 import { save, load } from '../src/storage.js';
 import { commission } from '../src/roster.js';
-import { saveGacha, schedBan } from '../src/gacha.js';
+import { saveGacha } from '../src/gacha.js';
 import { saveBanner } from '../src/banners.js';
 import { configureRosterStage, refreshRosterStageQuote } from '../src/roster-production-ui.js';
 import { mc, stageView } from '../src/ui.js';
@@ -549,7 +549,7 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   assert.equal(prodDone(), true, 'initial production must not stall behind a removed shared queue');
   for (let index = 0; index < 7; index++) state.items.push({
     id: state.iid + index + 1, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
-    n: 'Additional launch hero ' + index, done: 1, pw: 70
+    n: 'Additional launch hero ' + index, done: 1, pw: 70, bannerTier:index===0?'limited':'standard'
   });
   state.iid += 7;
   assert.ok(weeks >= 8 && weeks < 80);
@@ -564,10 +564,12 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   setMk(0);
   fields.set('#launch-week', { value: String(wk() + 1) });
   setLaunch();
-  fields.set('#bi', { value: String(state.items[0].id) });
-  fields.set('#bs', { value: String(state.lw) });
-  fields.set('#bw', { value: '3' });
-  assert.equal(schedBan(), true, 'an optional timed banner is planned in post-production');
+  // Use the current four-member lineup so the test reaches the live weapon job.
+  const headliner=state.items.find(item=>item.bannerTier==='limited');
+  const featured=state.items.filter(item=>item.t==='4c').slice(0,3);
+  const timed=saveBanner(state,{kind:'limited',name:'Launch spotlight',item:headliner.id,
+    pool:[headliner.id,...featured.map(item=>item.id)],s:state.lw,w:3});
+  assert.equal(timed.ok,true,timed.error);
   const required = saveBanner(state, { kind: 'standard', name: 'Permanent launch banner',
     pool: [state.items[0].id], s: state.lw, w: null });
   assert.equal(required.ok, true, required.error);

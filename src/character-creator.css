@@ -1,5 +1,5 @@
-/* Character commissions inherit the studio's light/dark surface tokens. */
-#md > .character-dialog {
+/* Roster commissions inherit the studio's light/dark surface tokens. */
+#md > .roster-creator {
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   grid-template-rows:auto minmax(0,1fr) auto;
@@ -9,154 +9,166 @@
   --draft-mark: color-mix(in srgb,var(--brand) 72%,var(--tx));
   --draft-gain: var(--ok);
 }
-#md > .character-dialog > h2 { grid-area:1 / 1; margin:0 0 12px; font-size:21px }
-#md .character-dialog > .advisor-toolbar {
+#md > .roster-creator > h2 { grid-area:1 / 1; margin:0 0 12px; font-size:21px }
+#md .roster-creator > .advisor-toolbar {
   grid-area:1 / 2; width:auto; margin:0 0 10px; padding:0; border:none; background:none;
 }
-#md .character-dialog > .advisor-toolbar > div { display:none }
-#md .character-dialog > .advisor-toolbar .bt {
+#md .roster-creator > .advisor-toolbar > div { display:none }
+#md .roster-creator > .advisor-toolbar .bt {
   font-size:12px; margin:0; min-height:30px; padding:4px 10px;
 }
-#md > .character-dialog > div {
+#md > .roster-creator > div {
   grid-area:2 / 1 / 3 / -1; overflow:auto; min-height:0; overscroll-behavior:contain;
   padding:3px 5px; margin:0 -5px;
 }
-#md .character-dialog .modal-actions { grid-area:3 / 1 / 4 / -1; margin-top:12px }
-#md .character-dialog .modal-actions .bt:first-child { color:white; background:var(--brand); border-color:var(--brand) }
-#md .character-dialog #roster-draft { gap:10px; font-size:13px }
-.character-dialog .creator-advanced { display:grid; gap:10px; min-width:0 }
+#md .roster-creator .modal-actions { grid-area:3 / 1 / 4 / -1; margin-top:12px }
+#md .roster-creator .modal-actions .bt:first-child { color:white; background:var(--brand); border-color:var(--brand) }
+#md .roster-creator #roster-draft { gap:10px; font-size:13px }
+.roster-creator .creator-advanced { display:grid; gap:10px; min-width:0 }
 @media(min-width:821px) {
-  .character-dialog .creator-advanced:not(:has(> details[open])) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .roster-creator .creator-advanced:not(:has(> details[open])) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
-.character-dialog :is([hidden],#roster-commission-error:empty) { display:none!important }
-.character-dialog #roster-commission-error { margin:0 }
-.character-dialog :is(.creator-grid,.creator-pair,.creator-fields,.creator-preview,.creator-identity,.creator-drawer,.creator-signature,.combat-field,.creator-pick) > * { min-width:0 }
-.character-dialog :is(.creator-pick,.creator-preview,.creator-drawer,.creator-signature) {
+.roster-creator :is([hidden],#roster-commission-error:empty) { display:none!important }
+.roster-creator #roster-commission-error { margin:0 }
+.roster-creator :is(.creator-grid,.creator-pair,.creator-fields,.creator-preview,.creator-identity,.creator-drawer,.creator-signature,.combat-field,.creator-pick) > * { min-width:0 }
+.roster-creator :is(.creator-pick,.creator-preview,.creator-drawer,.creator-signature) {
   border:1px solid var(--ui-edge-strong); border-radius:13px; overflow-wrap:anywhere;
 }
-.character-dialog .creator-pick {
+.roster-creator .creator-pick {
   display:flex; justify-content:space-between; gap:10px; align-items:center;
   padding:10px 14px; border-color:color-mix(in srgb,var(--brand) 38%,transparent);
   background:linear-gradient(115deg,var(--ui-active),var(--ui-quiet));
 }
-.character-dialog .creator-pick > div { display:grid; gap:3px }
-#md .character-dialog .creator-pick small {
+.roster-creator .creator-pick > div { display:grid; gap:3px }
+#md .roster-creator .creator-pick small {
   color:var(--draft-mark); font-size:10px; font-weight:750; letter-spacing:.1em; text-transform:uppercase;
 }
-.character-dialog .creator-pick b { font-size:15px }
-.character-dialog .creator-pick span,.character-dialog .creator-last { font-size:12px; color:var(--mu) }
-#md .character-dialog #use-character-pick { min-width:100px; flex:none; margin:0; font-size:13px }
-.character-dialog .creator-grid {
+.roster-creator .creator-pick b { font-size:15px }
+.roster-creator .creator-pick span,.roster-creator .creator-last { font-size:12px; color:var(--mu) }
+#md .roster-creator :is(#use-character-pick,#use-weapon-pick) { min-width:100px; flex:none; margin:0; font-size:13px }
+.roster-creator .creator-grid {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,32%); align-items:start; gap:18px;
 }
-.character-dialog .creator-fields { display:grid; gap:8px }
-.character-dialog .creator-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
-.character-dialog .creator-label {
+.roster-creator .creator-fields { display:grid; gap:8px }
+.roster-creator .creator-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.roster-creator .creator-label {
   display:flex; align-items:center; gap:5px; min-height:27px; color:var(--tx); font-size:13px; font-weight:650;
 }
-#md .character-dialog .creator-label .bt {
+#md .roster-creator .creator-label .bt {
   margin:0; padding:0; border:0; background:transparent; box-shadow:none;
   min-width:28px; min-height:26px; font-size:13px;
 }
-#md .character-dialog .creator-label .bt:hover { background:var(--ui-active) }
-#md .character-dialog :is(.creator-fields,.creator-origin,.creator-drawer) :is(input:not([type]),select,textarea) {
+#md .roster-creator .creator-label .bt:hover { background:var(--ui-active) }
+#md .roster-creator :is(.creator-fields,.creator-origin,.creator-drawer) :is(input:not([type]),select,textarea) {
   width:100%; font:inherit; min-height:36px; padding:7px 9px; margin:0;
 }
-#md .character-dialog .roster-tier-picker { flex-wrap:nowrap; gap:4px; margin:0 }
-#md .character-dialog .roster-tier-option { flex:1 1 0 }
-#md .character-dialog .roster-tier-option span {
+#md .roster-creator .roster-tier-picker { flex-wrap:nowrap; gap:4px; margin:0 }
+#md .roster-creator .roster-tier-option { flex:1 1 0 }
+#md .roster-creator .roster-tier-option span {
   min-height:36px; border:1px solid var(--ui-edge-strong); color:var(--mu);
   padding:4px; font-size:12px; border-radius:9px; box-shadow:none; background:transparent;
 }
-#md .character-dialog .roster-tier-option input:checked + span,
-#md .character-dialog .combat-options [aria-pressed="true"] {
+#md .roster-creator .roster-tier-option input:checked + span,
+#md .roster-creator .combat-options [aria-pressed="true"] {
   background:var(--ui-active); color:var(--tx); border-color:var(--brand);
   box-shadow:inset 0 0 0 .5px var(--brand);
 }
-.character-dialog .combat-options { display:flex; flex-wrap:wrap; gap:5px }
-#md .character-dialog .combat-options button {
+.roster-creator .combat-options { display:flex; flex-wrap:wrap; gap:5px }
+#md .roster-creator .combat-options button {
   display:flex; gap:4px; align-items:center; cursor:pointer; min-height:35px; max-width:100%;
   color:var(--tx); border:1px solid var(--ui-edge-strong); font:inherit; font-size:12px;
   padding:5px 6px; background:transparent; border-radius:9px; margin:0; overflow-wrap:anywhere;
 }
-#md .character-dialog .combat-options button:hover { border-color:var(--draft-mark) }
-.character-dialog .combat-options small { font-size:11px; font-variant-numeric:tabular-nums }
-#md .character-dialog .creator-generate {
+#md .roster-creator .combat-options button:hover { border-color:var(--draft-mark) }
+.roster-creator .combat-options small { font-size:11px; font-variant-numeric:tabular-nums }
+#md .roster-creator .creator-generate {
   color:var(--draft-mark); background:none; border:none; font:inherit;
   font-weight:600; cursor:pointer; justify-self:start; padding:5px 0;
 }
-.character-dialog .creator-preview { padding:14px; background:var(--ui-surface-muted); line-height:1.4 }
-.character-dialog .creator-identity { display:flex; gap:10px; align-items:center }
-.character-dialog .creator-identity > span {
+.roster-creator .creator-preview { padding:14px; background:var(--ui-surface-muted); line-height:1.4 }
+.roster-creator .creator-identity { display:flex; gap:10px; align-items:center }
+.roster-creator .creator-identity > span {
   display:grid; place-items:center; font-size:24px; width:44px; min-height:44px;
   background:var(--ui-active); border-radius:13px; flex:none;
 }
-.character-dialog .creator-identity strong { display:block; font-size:16px }
-.character-dialog .creator-preview small { font-size:11px }
-.character-dialog :is(.coverage-chart,#rq) { border-top:1px solid var(--ui-edge-strong); margin-top:13px; padding-top:11px }
-.character-dialog .coverage-meter {
+.roster-creator .creator-identity strong { display:block; font-size:16px }
+.roster-creator .creator-preview small { font-size:11px }
+.roster-creator :is(.coverage-chart,#rq) { border-top:1px solid var(--ui-edge-strong); margin-top:13px; padding-top:11px }
+.roster-creator .coverage-meter {
   display:grid; grid-template-columns:62px minmax(0,1fr) 57px; align-items:center;
   gap:7px; font-size:12px; margin-top:8px; font-variant-numeric:tabular-nums;
 }
-.character-dialog .coverage-meter > div { display:flex; gap:2px }
-.character-dialog .coverage-meter i { flex:1; height:7px; border-radius:2px; background:var(--ui-edge-strong) }
-.character-dialog .coverage-meter > span:last-child { text-align:right }
-.character-dialog .coverage-meter b { color:var(--draft-gain) }
-.character-dialog .coverage-chart > small { display:flex; flex-wrap:wrap; gap:10px; margin-top:9px }
-.character-dialog .coverage-chart small span::before {
+.roster-creator .coverage-meter > div { display:flex; gap:2px }
+.roster-creator .coverage-meter i { flex:1; height:7px; border-radius:2px; background:var(--ui-edge-strong) }
+.roster-creator .coverage-meter > span:last-child { text-align:right }
+.roster-creator .coverage-meter b { color:var(--draft-gain) }
+.roster-creator .coverage-chart > small { display:flex; flex-wrap:wrap; gap:10px; margin-top:9px }
+.roster-creator .coverage-chart small span::before {
   content:""; display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:4px;
 }
-.character-dialog .coverage-chart i.ready,.character-dialog .coverage-chart span.ready::before { background:var(--draft-mark) }
-.character-dialog .coverage-chart i.planned,.character-dialog .coverage-chart span.planned::before { background:var(--mu) }
-.character-dialog .coverage-chart i.gain,.character-dialog .coverage-chart span.gain::before { background:var(--draft-gain) }
-.character-dialog .creator-fit { margin-top:9px; font-size:12px; font-weight:600 }
-.character-dialog .creator-fit.overlap { color:var(--bad) }
-.character-dialog .creator-last { display:block; margin-top:6px }
-.character-dialog :is(.creator-price,.creator-line) { display:flex; justify-content:space-between; align-items:center; gap:8px }
-.character-dialog .creator-price strong { font-size:20px; font-variant-numeric:tabular-nums }
-.character-dialog .creator-balance { text-align:right; font-size:12px; margin:1px 0 9px }
-.character-dialog .creator-line { margin-top:4px; font-size:12px }
-.character-dialog #rq > small { display:block; margin-top:7px }
-.character-dialog .creator-origin,.character-dialog .creator-origin > div {
+.roster-creator .coverage-chart i.ready,.roster-creator .coverage-chart span.ready::before { background:var(--draft-mark) }
+.roster-creator .coverage-chart i.planned,.roster-creator .coverage-chart span.planned::before { background:var(--mu) }
+.roster-creator .coverage-chart i.gain,.roster-creator .coverage-chart span.gain::before { background:var(--draft-gain) }
+.roster-creator .creator-fit { margin-top:9px; font-size:12px; font-weight:600 }
+.roster-creator .creator-fit.overlap { color:var(--bad) }
+.roster-creator .creator-last { display:block; margin-top:6px }
+.roster-creator :is(.creator-price,.creator-line) { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.roster-creator .creator-price strong { font-size:20px; font-variant-numeric:tabular-nums }
+.roster-creator .creator-balance { text-align:right; font-size:12px; margin:1px 0 9px }
+.roster-creator .creator-line { margin-top:4px; font-size:12px }
+.roster-creator #rq > small { display:block; margin-top:7px }
+.roster-creator .creator-origin,.roster-creator .creator-origin > div {
   display:flex; align-items:center; gap:12px; flex-wrap:wrap;
 }
-.character-dialog :is(.creator-origin,.creator-extras) label { display:flex; align-items:center; gap:6px; cursor:pointer }
-.character-dialog :is(.creator-origin,.creator-extras,.creator-signature) input:is([type="radio"],[type="checkbox"]) {
+.roster-creator :is(.creator-origin,.creator-extras) label { display:flex; align-items:center; gap:6px; cursor:pointer }
+.roster-creator :is(.creator-origin,.creator-extras,.creator-signature) input:is([type="radio"],[type="checkbox"]) {
   margin:0; accent-color:var(--brand); height:16px; width:16px; flex:none;
 }
-.character-dialog .creator-drawer { padding:0 13px }
-.character-dialog .creator-drawer[open] { padding-bottom:12px }
-.character-dialog .creator-drawer > summary { padding:11px 0; cursor:pointer; font-weight:650 }
-.character-dialog .creator-drawer > summary small { float:right; font-size:12px; font-weight:400 }
-.character-dialog .creator-signature .creator-drawer { border:none; border-radius:0 }
-.character-dialog .creator-signature:not(:has(.roster-signature-toggle[hidden])) .creator-drawer { border-top:1px solid var(--ui-edge) }
-#md .character-dialog .creator-signature .roster-signature-toggle {
+.roster-creator .creator-drawer { padding:0 13px }
+.roster-creator .creator-drawer[open] { padding-bottom:12px }
+.roster-creator .creator-drawer > summary { padding:11px 0; cursor:pointer; font-weight:650 }
+.roster-creator .creator-drawer > summary small { float:right; font-size:12px; font-weight:400 }
+.roster-creator .creator-signature .creator-drawer { border:none; border-radius:0 }
+.roster-creator .creator-signature:not(:has(.roster-signature-toggle[hidden])) .creator-drawer { border-top:1px solid var(--ui-edge) }
+#md .roster-creator .creator-signature .roster-signature-toggle {
   display:flex; align-items:center; gap:9px; padding:11px 13px;
   border:none; background:transparent; margin:0; font-size:13px;
 }
-.character-dialog .creator-extras { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:6px }
-.character-dialog .creator-extras label { border-radius:8px; background:var(--ui-quiet); padding:10px }
-.character-dialog .creator-extras small { margin-left:auto; text-align:right; font-size:11px }
-.character-dialog .roster-commission-plan { margin-top:12px }
-.character-dialog .roster-commission-plan .config-step { display:none }
+.roster-creator .creator-extras { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:6px }
+.roster-creator .creator-extras label { border-radius:8px; background:var(--ui-quiet); padding:10px }
+.roster-creator .creator-extras small { margin-left:auto; text-align:right; font-size:11px }
+.roster-creator .roster-commission-plan { margin-top:12px }
+.roster-creator .roster-commission-plan .config-step { display:none }
 #main .ceo-roster-proposed-list :is(.ceo-character-profile,.ceo-character-fit) {
   display:block; overflow-wrap:anywhere; font-size:11px; padding:0; line-height:1.45;
 }
 #main .ceo-roster-proposed-list .ceo-character-profile { color:var(--tx) }
 @media(max-width:820px) {
-  .character-dialog .creator-grid { grid-template-columns:minmax(0,1fr); gap:8px }
-  .character-dialog .creator-preview { padding:12px }
-  .character-dialog .creator-drawer > summary small { display:block; float:none; margin-top:3px }
+  .roster-creator .creator-grid { grid-template-columns:minmax(0,1fr); gap:8px }
+  .roster-creator .creator-preview { padding:12px }
+  .roster-creator .creator-drawer > summary small { display:block; float:none; margin-top:3px }
 }
 @media(max-width:560px) {
-  #md > .character-dialog { padding:14px; max-height:94dvh }
-  #md > .character-dialog > h2 { font-size:17px }
-  #md .character-dialog > .advisor-toolbar .bt { padding:3px 6px; font-size:11px }
-  .character-dialog .creator-pair { grid-template-columns:minmax(0,1fr); gap:5px }
-  .character-dialog .creator-pick { flex-wrap:wrap; padding:10px }
-  .character-dialog .creator-pick b { font-size:14px }
-  #md .character-dialog #use-character-pick { width:100% }
-  #md .character-dialog .combat-options button { min-height:39px }
-  #md .character-dialog .creator-label .bt { min-height:32px; min-width:32px }
-  #md .character-dialog :is(.creator-fields,.creator-origin,.creator-drawer) :is(input:not([type]),select,textarea) { font-size:16px }
+  #md > .roster-creator { padding:14px; max-height:94dvh }
+  #md > .roster-creator > h2 { font-size:17px }
+  #md .roster-creator > .advisor-toolbar .bt { padding:3px 6px; font-size:11px }
+  .roster-creator .creator-pair { grid-template-columns:minmax(0,1fr); gap:5px }
+  .roster-creator .creator-pick { flex-wrap:wrap; padding:10px }
+  .roster-creator .creator-pick b { font-size:14px }
+  #md .roster-creator :is(#use-character-pick,#use-weapon-pick) { width:100% }
+  #md .roster-creator .combat-options button { min-height:39px }
+  #md .roster-creator .creator-label .bt { min-height:32px; min-width:32px }
+  #md .roster-creator :is(.creator-fields,.creator-origin,.creator-drawer) :is(input:not([type]),select,textarea) { font-size:16px }
 }
+
+.roster-creator .weapon-users { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px }
+.roster-creator .weapon-names { display:flex; gap:5px; flex-wrap:wrap; margin-top:5px }
+.roster-creator .weapon-names span { background:var(--ui-quiet); font-size:11px; border-radius:7px; padding:3px 6px }
+.roster-creator .weapon-match { color:var(--draft-mark); font-weight:650 }
+#md .weapon-dialog .combat-options [disabled][aria-pressed="true"] { opacity:1 }
+#md .weapon-dialog .roster-signature-choice { padding:0 12px 10px; margin:0 }
+#md .weapon-dialog .roster-signature-toggle small { margin-left:auto; font-size:11px }
+.roster-creator .signature-pick { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.roster-creator .signature-pick button { margin-left:auto; font-size:12px }
+/* The dialog has its own advisor button. Keep Chat clear of the pick on phones. */
+body:has(#md:not([hidden]) > .roster-creator) #advisor-chat-fab { visibility:hidden }

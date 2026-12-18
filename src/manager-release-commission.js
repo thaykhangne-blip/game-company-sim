@@ -170,7 +170,8 @@ function migrateManagerRosterProfiles(state) {
        (!weapon && item.element!==framework?.elements?.[0]))continue;
     const profile=balancedRosterProfile(state,item.t,
       managerRosterRandom(state,plan,item.t,item.id),
-      {planId:plan.id,excludeId:item.id});
+      {planId:plan.id,excludeId:item.id,signatureHero:item.signatureCharacterId?
+        state.items.find(hero=>hero.id===item.signatureCharacterId):null});
     if(!profile)continue;
     const modified=item.role!==profile.role||item.type!==profile.type||
       (!weapon && item.element!==profile.element);
@@ -218,8 +219,7 @@ function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
   const id=proposed?.id ??
     Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
   if(state.items.some(item=>item.id===id))return null;
-  const choices=proposed || balancedRosterProfile(state,type,
-    managerRosterRandom(state,plan,type,id),{planId:plan.id});
+  const choices=proposed || balancedRosterProfile(state,type,undefined,{planId:plan.id});
   if(!choices)return null;
   const identity=proposed ? {name:proposed.n,style:proposed.style,lore:proposed.lore} :
     managerRosterIdentity(state,plan,type,id,choices);

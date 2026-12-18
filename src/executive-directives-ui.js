@@ -21,7 +21,7 @@ import { managerProposalDraft, managerTargetFeedback } from './manager-proposals
 import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
 import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
 import { reportedBugList } from './live-bugfixes.js';
-import { combatProfileLabel } from './roster-framework-icons.js';
+import { combatProfileLabel, weaponProfileLabel } from './roster-framework-icons.js';
 import { managerRosterBlueprint } from './manager-roster-blueprint.js';
 import { makeNegotiation } from './cross-department-coordination.js';
 import { pairedRelease,MAX_LIMITED_PAIRS,validPairTargets } from './release-roster-policy.js';
@@ -144,24 +144,24 @@ function proposedRosterNames(state,plan,directives) {
   const weapons=entries.filter(row=>row.item.t==='5w');
   const names=[];
   const profileLine=row=>'<small class="ceo-character-profile">'+
-    esc(combatProfileLabel(state.framework,row.item))+'</small>'+
+    esc((row.item.t.endsWith('w') ? weaponProfileLabel : combatProfileLabel)(state.framework,row.item))+'</small>'+
     (row.fit?'<small class="ceo-character-fit">'+esc(row.fit.message)+'</small>':'');
   for(const row of heroes) {
     const item=row.item;
     const signature=weapons.find(weapon=>weapon.item.signatureCharacterId===item.id);
     names.push('<div class="ceo-roster-proposed-character" data-proposed-rarity="5">'+
       '<strong>5★ '+esc(item.n)+'</strong>'+profileLine(row)+
-      (signature?'<small>↳ Signature: 5★ '+esc(signature.item.n)+' · '+esc(signature.item.role)+'</small>':
+      (signature?'<small>↳ Signature: 5★ '+esc(signature.item.n)+'</small>'+profileLine(signature):
         '<small class="bad">Signature weapon required</small>')+'</div>');
   }
   for(const row of weapons.filter(row=>!row.item.signatureCharacterId))
     names.push('<div class="ceo-roster-proposed-item">5★ Weapon: '+
-      esc(row.item.n)+'</div>');
+      esc(row.item.n)+profileLine(row)+'</div>');
   for(const row of entries.filter(row=>row.item.t==='4c'||row.item.t==='4w'))
     names.push('<div class="ceo-roster-proposed-item" data-proposed-rarity="4">'+
       '4★ '+(row.item.t==='4c'?'Character':'Weapon')+': '+
       esc(row.item.n)+(row.existing?'':' · Optional')+
-      (row.item.t==='4c'?profileLine(row):'')+'</div>');
+      profileLine(row)+'</div>');
   return '<div class="ceo-roster-proposed-list">'+names.join('')+'</div>';
 }
 function inlineValue(display,editor) {

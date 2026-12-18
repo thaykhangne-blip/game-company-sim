@@ -611,6 +611,10 @@ test('CEO proposed lineup lists a 5-star hero with named signature and optional 
   assert.ok(html.includes('Signature: 5★ '+sig.n));
   assert.ok(html.includes('ceo-character-profile'));
   assert.ok(html.includes(preview.entries[0].fit.message));
+  for(const row of preview.entries.filter(entry=>entry.item.t.endsWith('w'))) {
+    assert.ok(row.fit.message);
+    assert.ok(html.includes(row.fit.message),'CEO can review the weapon recommendation');
+  }
   assert.ok(html.includes('4★ Character: '+preview.entries[2].item.n));
   assert.ok(html.includes('4★ Weapon: '+preview.entries[3].item.n));
   assert.match(html,/id="ceo-characters4" checked/);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { addItem, applyCharacterPick, rosterQuote, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan,
+import { addItem, applyCharacterPick, applyWeaponPick, rosterQuote, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan,
   refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature,
   toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails,
   reconfigureRosterItem } from '../src/roster.js';
@@ -981,4 +981,70 @@ test('recommended signature function follows combat changes until manually overr
   mc(0);
   assert.equal(state.items[1].role,'Damage');
   assert.equal(state.items[1].signatureCharacterId,state.items[0].id);
+});
+
+test('weapon picks are editable, escape custom labels and keep notes, extras and all six stage choices', t=>{
+  const {state,fields,token}=surfaces(t);
+  const before=structuredClone(state);
+  addItem('4w');
+  const original=draft(fields), first=token();
+  const preview=fields.get('#weapon-preview');
+  assert.equal((preview.innerHTML.match(/class="coverage-meter"/g)||[]).length,2);
+  assert.doesNotMatch(preview.innerHTML,/<Core>|<Armor>/);
+  fields.get('#rn').value='Glass Garden';
+  fields.get('#rl').value='A living archive';
+  fields.get('#rc').value='2';
+  fields.get('#rf1').checked=true;
+  fields.get('#rr').value=state.framework.functions.find(value=>value!==original.role);
+  fields.get('#rt').value=state.framework.types.find(value=>value!==original.weaponType);
+  assert.ok(applyRosterCommissionPreset('weapon','quality'));
+  assert.ok(applyWeaponPick('4w',first));
+  assert.deepEqual(draft(fields),{...original,name:'Glass Garden',lore:'A living archive',complexity:2,features:[1]});
+  assert.match(fields.get('#rq').innerHTML,/Weapon work/);
+  assert.match(fields.get('#rq').innerHTML,/Weapon appeal/);
+  assert.equal(fields.get('#roster-weapon-plan-priority-5').value,'quality-focus');
+  assert.deepEqual(state,before);
+  assert.ok(randomizeRoster('4w',first));
+  assert.deepEqual(draft(fields).features,[1]);
+  assert.equal(draft(fields).complexity,2);
+  assert.equal(draft(fields).role,original.role);
+  assert.ok(draft(fields).lore.includes(original.weaponType));
+  mc(1);
+  addItem('4w');
+  assert.equal(applyWeaponPick('4w',first),false,'old modal cannot replace the new draft');
+});
+
+test('signature picks match a planned hero, preserve manual function edits and unlock on detachment',t=>{
+  const {state,fields,token}=surfaces(t);
+  state.framework={roles:['Healer','Main DPS'],elements:['Wind'],
+    types:['Bow','Sword'],functions:['Damage','Healing','Energy']};
+  for (const [role,type] of [['Healer','Bow'],['Main DPS','Sword']]) {
+    addItem('4c');
+    fields.get('#rr').value=role;
+    fields.get('#rt').value=type;
+    mc(0);
+  }
+  addItem('5w');
+  const checkbox=fields.get('#r-signature-toggle'), target=fields.get('#r-signature-character');
+  checkbox.checked=true;
+  target.value=String(state.items[0].id);
+  assert.ok(toggleRosterSignature('5w'));
+  assert.equal(fields.get('#rt').disabled,true);
+  assert.equal(fields.get('#rr').value,'Healing');
+  assert.equal(randomizeRosterField('5w','weaponType',token()),false);
+  fields.get('#rr').value='Energy';
+  fields.get('#rr').dataset.manual='true';
+  target.value=String(state.items[1].id);
+  chooseRosterSignature('5w');
+  assert.equal(fields.get('#rt').value,'Sword');
+  assert.equal(fields.get('#rr').value,'Energy');
+  assert.ok(randomizeRoster('5w',token()));
+  assert.match(fields.get('#rl').value,/Sword built for Energy/);
+  assert.ok(applyWeaponPick('5w',token()));
+  assert.equal(fields.get('#rr').value,'Damage');
+  checkbox.checked=false;
+  toggleRosterSignature('5w');
+  assert.equal(fields.get('#rt').disabled,false);
+  mc(0);
+  assert.equal(state.items[2].signatureCharacterId,undefined);
 });

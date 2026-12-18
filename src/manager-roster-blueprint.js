@@ -2,7 +2,7 @@
 // identities through the normal roster production engine; draft previews do
 // not charge cash or change RNG, IDs, assignments or save state.
 import { STYLES } from './config.js';
-import { rosterProfilePlan, characterFit, signatureFunction } from './roster-profile-balance.js';
+import { rosterProfilePlan, characterFit, weaponFit } from './roster-profile-balance.js';
 import { generateRosterField } from './roster-random.js';
 import { pairedRelease,validPairTargets,limitedRosterStatus } from './release-roster-policy.js';
 
@@ -35,7 +35,10 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
   let nextId=Math.max(state.iid||0,...sim.items.map(item=>item.id||0),0);
   const existing=sim.items.filter(item=>selected.has('r:'+item.id));
   const add=(item,existingItem=false,linkExisting=false)=>{
-    if(!existingItem)sim.items.push(item);
+    if(!existingItem) {
+      sim.items.push(item);
+      sim.iid=item.id;
+    }
     const entry={item,existing:existingItem,linkExisting};
     entries.push(entry);
     return entry;
@@ -44,11 +47,9 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
   const create=(type,signatureHero=null)=>{
     const id=++nextId;
     const weapon=type.endsWith('w');
-    const suggestion=rosterProfilePlan(sim,type,{planId:plan.id,
-      random:weapon?rosterRandom(state,plan,type,id):undefined});
+    const suggestion=rosterProfilePlan(sim,type,{planId:plan.id,signatureHero});
     if(!suggestion)return null;
-    const profile=signatureHero?
-      {type:signatureHero.type,role:signatureFunction(sim,signatureHero)}:suggestion.profile;
+    const profile=suggestion.profile;
     if(!profile.role)return null;
     const identity=rosterIdentity(sim,plan,type,id,profile);
     if(!identity)return null;
@@ -61,7 +62,7 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
         {bannerTier:type==='5c'?'limited':'standard',characterOrigin:'original'}),
       commissionPlanId:plan.id,managerProfileVersion:3};
     const row=add(item,false);
-    if(!weapon)row.fit=characterFit(suggestion,profile);
+    row.fit=weapon?weaponFit(suggestion,profile):characterFit(suggestion,profile);
     return row;
   };
   const fiveStars=()=>entries.filter(row=>row.item.t==='5c' &&

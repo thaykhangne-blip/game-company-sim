@@ -61,7 +61,7 @@ function frequencies(items,key) {
 
 // Count commissioned work too. Pending work can fill a planning gap, but
 // remains distinct from published coverage and never changes live bonuses.
-function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random}={}) {
+function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random,signatureHero}={}) {
   if(!['4c','5c','4w','5w'].includes(type))return null;
   const weapon=type.endsWith('w');
   const members=(state?.items||[]).filter(item=>isKind(item,weapon)&&(excludeId==null||item.id!==excludeId));
@@ -77,10 +77,12 @@ function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random}={
       let score=count;
       for(const [index,item] of recent.entries())
         if(item[field]===value)score+=[1.5,.5,.2][index];
-      if(!weapon) {
+      score+=.45*matches.filter(item=>item.t===type).length;
+      if(weapon) {
+        if(planId&&matches.some(item=>item.commissionPlanId===planId))score+=.75;
+      } else {
         // Preserve accessible alternatives at each rarity and avoid doubling
         // up on a role in one release. Start an empty team with a damage dealer.
-        score+=.45*matches.filter(item=>item.t===type).length;
         if(field==='role') {
           if(planId&&matches.some(item=>item.commissionPlanId===planId))score+=2;
           if(!members.length&&/^(main dps|damage|carry|destruction|hunt)$/i.test(value))score-=1;
@@ -92,9 +94,25 @@ function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random}={
   }
   const key=item=>keyOf(item,fields);
   const copies=frequencies(members,key);
-  const pairs=frequencies(members,pairOf);
+  const pairs=weapon?null:frequencies(members,pairOf);
   const last=recent.length?key(recent[0]):null;
-  const canRotate=fields.some(field=>field.rows.length>1);
+  // Only suggest types that someone can use, including heroes in production.
+  // With no heroes yet, leave the full framework available for launch planning.
+  const users=new Map();
+  const types=fields.find(field=>field.group==='types').rows;
+  if(weapon) {
+    for(const {value} of types) {
+      const heroes=(state.items||[]).filter(item=>isKind(item,false)&&item.type===value);
+      if(heroes.length)users.set(value,heroes);
+    }
+  }
+  const context={fields,recent,members,users,signatureHero};
+  if(weapon && signatureHero?.type && types.some(row=>row.value===signatureHero.type)) {
+    const role=signatureFunction(state,signatureHero);
+    if(role)return {...context,profile:{role,type:signatureHero.type}};
+  }
+  const canRotate=fields.some(({group,rows})=>
+    (weapon && group==='types' && users.size ? users.size : rows.length)>1);
   // Index the roster once, even for a custom framework with 30³ options.
   let best=Infinity;
   const tied=[];
@@ -104,10 +122,18 @@ function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random}={
       for(const row of rows)visit(index+1,{...profile,[field]:row.value},score+row.score);
       return;
     }
+    if(weapon && users.size && !users.has(profile.type))return;
     const identity=key(profile);
     if(canRotate&&identity===last)return;
     score+=2*(copies.get(identity)||0);
-    if(!weapon)score+=1.25*(pairs.get(pairOf(profile))||0);
+    if(weapon) {
+      // Prefer a function with a real user, especially if no comparable
+      // weapon exists at this rarity. Cap demand so one role cannot dominate.
+      const {heroes,matches}=weaponAudience(context,profile);
+      if(matches.length)score-=1.5+Math.min(3,matches.length)*.25;
+      else if(heroes.some(hero=>roleAffinity(hero.role)) && /heal|restor|recovery|shield|defen|protect/i.test(profile.role))
+        score+=1.5;
+    } else score+=1.25*(pairs.get(pairOf(profile))||0);
     if(score<best-1e-9){best=score;tied.length=0;}
     if(Math.abs(score-best)<1e-9)tied.push(profile);
   }
@@ -115,7 +141,7 @@ function rosterProfilePlan(state,type,{planId,excludeId,excludeBanners,random}={
   const roll=random?pickUnit(random):profileTie(state,type,planId);
   const profile=tied[Math.floor(roll*tied.length)];
   if(!profile)return null;
-  return {profile,fields,recent,members};
+  return {profile,...context};
 }
 
 function balancedRosterProfile(state,type,random,optionsArg={}) {
@@ -153,10 +179,45 @@ const signatureAffinity=[
   [/support|harmony|buff/i, /^(?:support|buff|energy)/i],
   [/damage|dps|carry|destruction|hunt|erudition/i, /damage|attack|crit/i]
 ];
+function roleAffinity(role) {
+  return signatureAffinity.find(([pattern])=>pattern.test(role))?.[1];
+}
+function weaponAudience(plan,profile) {
+  const heroes=plan.users.get(profile.type)||[];
+  const matches=heroes.filter(hero=>roleAffinity(hero.role)?.test(profile.role));
+  return {heroes,matches};
+}
+
+function weaponFit(plan,profile) {
+  const {members,recent,signatureHero}=plan;
+  const same=item=>item.type===profile.type && item.role===profile.role;
+  const repeat=recent[0] && same(recent[0]);
+  const duplicate=members.find(same);
+  if(signatureHero && profile.type!==signatureHero.type && signatureHero.type)
+    return {overlap:true,message:'This hero needs '+signatureHero.type+'.'};
+  if(repeat)return {overlap:true,message:'Repeats the last weapon banner'+(recent[0].n?' · '+recent[0].n:'')};
+  if(plan.users.size && !plan.users.has(profile.type))
+    return {overlap:true,message:'No current or planned hero uses this type.'};
+  if(duplicate)return {overlap:true,message:'Same type and function as '+(duplicate.n||'another weapon')+
+    (!duplicate.done||duplicate.releasePending?' (planned)':'')};
+  if(signatureHero && roleAffinity(signatureHero.role)?.test(profile.role))
+    return {message:'Matches '+[signatureHero.n,signatureHero.role].filter(Boolean).join(' · ')+'.'};
+  if(signatureHero && roleAffinity(signatureHero.role)?.test(plan.profile.role))
+    return {message:plan.profile.role+' fits the '+signatureHero.role+' role.'};
+  const {matches}=weaponAudience(plan,profile);
+  if(matches.length)return {message:'First '+profile.role+' option for '+(matches[0].n || matches[0].role)+
+    (matches.length>1?' and '+(matches.length-1)+' more':'')+'.'};
+  const newType=!members.some(item=>item.type===profile.type);
+  const newRole=!members.some(item=>item.role===profile.role);
+  if(newType && newRole)return {message:'Adds a new weapon type and function.'};
+  if(newType)return {message:'First '+profile.type+' in your arsenal.'};
+  return {message:'Adds '+profile.role+' to your '+profile.type+' options.'};
+}
+
 function signatureFunction(state,hero) {
   const functions=options(state,'functions');
   if(!functions||!hero?.role)return null;
-  const affinity=signatureAffinity.find(([pattern])=>pattern.test(hero.role))?.[1];
+  const affinity=roleAffinity(hero.role);
   const matches=functions.filter(value=>affinity?.test(value));
   const pool=matches.length?matches:functions;
   const previous=recentBannerProfiles(state,true)[0];
@@ -167,4 +228,4 @@ function signatureFunction(state,hero) {
   return choices.reduce((best,value)=>(counts.get(value)||0)<(counts.get(best)||0)?value:best);
 }
 export {leastRepresented,balancedRosterProfile,recentBannerProfiles,rosterProfilePlan,
-  characterFit,signatureFunction};
+  characterFit,weaponFit,weaponAudience,signatureFunction};

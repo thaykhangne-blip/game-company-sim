@@ -22,6 +22,11 @@ const DEFAULT_ICONS = {
     shielder:'🛡️',preservation:'🛡️',tank:'🛡️',
     nihility:'🌀',debuffer:'🌀',remembrance:'💠'
   },
+  functions: {
+    damage:'⚔️',attack:'⚔️',crit:'🎯',support:'✨',buffing:'✨',debuffing:'🌀',
+    healing:'💚',defense:'🛡️',protection:'🛡️',energy:'⚡',
+    'energy recharge':'⚡','energy regeneration':'⚡'
+  },
   types: {
     sword:'🗡️',claymore:'⚔️',greatsword:'⚔️',broadblade:'⚔️',
     bow:'🏹',polearm:'🔱',spear:'🔱',
@@ -35,6 +40,7 @@ function defaultFrameworkIcon(kind, name) {
   return DEFAULT_ICONS[kind]?.[normalized] || (kind === 'types' ? '⚔️' : '✦');
 }
 function frameworkIcon(framework, kind, name) {
+  if (kind==='functions') return defaultFrameworkIcon(kind,name);
   if (!ICON_FIELDS.includes(kind)) return '✦';
   const icon = framework?.icons?.[kind]?.[name];
   return typeof icon === 'string' && icon.trim() && icon.length <= 16 ?
@@ -42,6 +48,10 @@ function frameworkIcon(framework, kind, name) {
 }
 function frameworkIconLabel(framework, kind, name) {
   return frameworkIcon(framework, kind, name) + ' ' + name;
+}
+function weaponProfileLabel(framework,profile) {
+  return [['types',profile.type],['functions',profile.role]]
+    .filter(([,value])=>value).map(([group,value])=>frameworkIconLabel(framework,group,value)).join(' · ');
 }
 function combatProfileLabel(framework,profile) {
   return [['roles',profile.role],['elements',profile.element],['types',profile.type]]
@@ -102,5 +112,5 @@ function applyLegacyFrameworkIcons(state, values) {
   return true;
 }
 
-export { combatProfileLabel, ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel,
+export { combatProfileLabel, weaponProfileLabel, ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel,
   buildFrameworkIconMap, validFrameworkIcons, migrateFrameworkIcons, applyLegacyFrameworkIcons };
