@@ -149,7 +149,11 @@ test('roster quote and commissioning share the 12.6% workload benefit without ch
   assert.deepEqual(state.items[1].researchSnapshot, quote.researchSnapshot);
   assert.deepEqual(state.jobs['r:2'].researchSnapshot, quote.researchSnapshot);
   near(state.jobs['r:2'].stages.reduce((sum, stage) => sum + stage.need, 0), 6.992);
-  rosterFields(fields, 'Researched weapon'); commission('4w');
+  rosterFields(fields, 'Researched weapon');
+  rosterQuote('4w');
+  assert.match(fields.get('#rq').innerHTML, /4\.37 pts/);
+  assert.match(fields.get('#rq').innerHTML, /from 5 to 4\.37 work points/);
+  commission('4w');
   assert.equal(state.items[2].need, 4.37); assert.equal(state.jobs['r:3'].researchSnapshot.kind, 'weapon');
   assert.equal(state.items[2].element, undefined);
 });

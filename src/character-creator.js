@@ -80,7 +80,7 @@ function detailOptions(state,type) {
 function extraLabel(state,type,index) {
   const base = quoteRosterScope(state,type);
   const quote = quoteRosterScope(state,type,0,[index]);
-  return '+' + $f(quote.cost-base.cost) + ' · +' + Number((quote.need-base.need).toFixed(2)) +
+  return '+' + $f(quote.cost-base.cost) + ' · +' + Number((quote.need-base.need).toFixed(6)) +
     ' pts · +' + quote.appeal + ' appeal';
 }
 
@@ -248,6 +248,14 @@ function refreshCreatorPreview(session) {
       esc([previous.n,previous.role,previous.element,previous.type].filter(Boolean).join(' · '))+'</small>':'');
 }
 
+function workLine(kind,quote,plan) {
+  const research=quote.researchSnapshot;
+  const savings=research && research.need<research.baseNeed ?
+    '<small>Research cuts base workload from '+research.baseNeed+' to '+research.need+' work points.</small>' : '';
+  return '<div class="creator-line"><span>'+kind+' work</span><b>'+(plan?.work ?? quote.need)+
+    ' pts</b></div>'+savings;
+}
+
 function creatorQuote({quote,plan,companion,fullCost,affordable,valid,cash,tier,weapon,signatureNote=''}) {
   const kind=weapon?'Weapon':'Character';
   const stageTotal = $('#creator-stage-total');
@@ -257,17 +265,14 @@ function creatorQuote({quote,plan,companion,fullCost,affordable,valid,cash,tier,
   if(extras)extras.textContent = quote.features.length ? quote.features.length+' selected' : 'Optional';
   if(paired)paired.textContent = companion ?
     [companion.name,companion.type,companion.role,'+'+$f(companion.total)].join(' · ') : '';
-  const work = plan?.work ?? quote.need;
-  const pretty = n=>Number(n.toFixed(2));
   const note = !valid ? 'Check the production choices.' : affordable ?
     $f(cash-fullCost)+' remaining' : 'Short by '+$f(fullCost-cash);
   return '<div class="creator-price"><span>Upfront cost</span><strong title="$'+
     fullCost.toLocaleString('en-US')+'">'+$f(fullCost)+'</strong></div>'+
     '<div class="creator-balance '+(affordable?'':'bad')+'">'+note+'</div>'+
     '<div class="creator-line"><span>Banner tag: '+esc(tier)+'</span></div>'+
-    signatureNote+'<div class="creator-line"><span>'+kind+' work</span><b>'+pretty(work)+' pts</b></div>'+
-    (companion?.plan?'<div class="creator-line"><span>Weapon work</span><b>'+
-      pretty(companion.plan.work)+' pts</b></div>':'')+
+    signatureNote+workLine(kind,quote,plan)+
+    (companion?.plan?workLine('Weapon',companion.quote,companion.plan):'')+
     '<div class="creator-line"><span>'+kind+' appeal</span><b>+'+quote.appeal+'</b></div>'+
     (companion?.quote?'<div class="creator-line"><span>Weapon appeal</span><b>+'+
       companion.quote.appeal+'</b></div>':'')+
