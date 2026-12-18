@@ -187,6 +187,16 @@ try {
       speed: ['Pause', 'Normal speed', 'Triple speed'], selectedSpeed: 1,
       locks: ['Opens in production', 'Opens in post-production', 'Opens in production']
     }, 'navigation at ' + width + 'px');
+    if (width === 320) {
+      assert.equal(await evaluate(`(() => {
+        const label = document.querySelector('.project-workspace-label');
+        const original = label.style.fontFamily;
+        label.style.fontFamily = '"DejaVu Sans", sans-serif';
+        const fits = label.scrollWidth <= label.clientWidth + 1 && label.scrollHeight <= label.clientHeight + 1;
+        label.style.fontFamily = original;
+        return fits;
+      })()`), true, 'Launch-a-Game fits with a wide fallback font at 320px');
+    }
     await evaluate('document.querySelector("[data-department-nav] summary").click()');
     assert.equal(await evaluate(`(() => {
       const rect = document.querySelector('.department-nav-list').getBoundingClientRect();

@@ -121,7 +121,9 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
   #workspace-toolbar :is(#nav,#advisor-chat-fab) .ui-icon{height:18px;width:18px}
   #workspace-toolbar #nav .rnd-nav-chevron{position:absolute;right:9%;top:14px;width:6px;height:6px;border-width:1.5px}
   #workspace-toolbar #nav .pending-design-mark{position:absolute;right:5px;top:4px;width:15px;height:15px;font-size:10px}
-  #workspace-toolbar #nav .project-workspace-label{max-width:100%;line-height:1.15}
+  #workspace-toolbar #nav .project-workspace-label{
+    max-width:100%;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center
+  }
   #workspace-toolbar #nav .department-nav-list{
     right:var(--toolbar-pad);left:var(--toolbar-pad);width:auto;max-width:none;max-height:calc(100dvh - 245px)
   }
