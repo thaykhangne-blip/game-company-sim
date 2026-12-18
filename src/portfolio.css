@@ -1,29 +1,16 @@
-#top .brand.game-switch {
-  color:var(--tx);background:var(--ui-active-soft);border:1px solid var(--ui-active-border);
-  border-radius:13px;padding:6px 10px;text-align:left;cursor:pointer;font:inherit;
-}
-#top .brand.game-switch small { color:var(--brand);font-weight:600 }
-#top .brand.game-switch:hover { background:var(--ui-active) }
-.portfolio-start,.portfolio-panel header,.game-person,.portfolio-crew {
+.portfolio-start,.game-person,.portfolio-crew {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
 .portfolio-start {flex-wrap:wrap}
-.portfolio-start h3,.portfolio-panel h3,.game-team-list h3 {margin:0}
+.portfolio-start h3,.game-team-list h3 {margin:0}
 .portfolio-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
-.portfolio-game,.game-team-list section {
+.game-team-list section {
   border:1px solid var(--line);background:var(--ui-surface-raised);padding:14px 16px;
   border-radius:16px;min-width:0;overflow-wrap:anywhere;
 }
-.portfolio-game.selected {border-color:var(--ui-active-border);background:var(--ui-quiet)}
-.portfolio-game header {min-height:36px;margin-bottom:4px}
-.portfolio-game header strong {font-size:16px}
-.portfolio-game header span {font-weight:600;font-size:12px;color:var(--brand)}
 .portfolio-grid small,.portfolio-crew small,.portfolio-start small {
   display:block;font-size:12px;line-height:1.45;color:var(--mu);
 }
-.portfolio-grid small.portfolio-alert {color:var(--bad)}
-.portfolio-stats {display:flex;gap:6px 22px;flex-wrap:wrap;margin:12px 0;font-size:13px;color:var(--mu)}
-.portfolio-stats b {color:var(--tx);font-size:17px;font-variant-numeric:tabular-nums}
 #md .portfolio-crew {justify-content:flex-start;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:12px}
 #md .portfolio-crew input {width:18px;height:18px;flex:0 0 18px;accent-color:var(--brand)}
 #md .portfolio-crew:has(:checked) {background:var(--ui-active-soft);border-color:var(--brand)}
@@ -33,14 +20,84 @@
 .game-team-list section > .bt {margin:10px 0;width:100%}
 .game-person {padding:8px 0;border-top:1px solid var(--line);font-size:13px}
 .game-person > small {text-align:right;max-width:42%}
-.game-person .bt,.portfolio-game .bt {flex-shrink:0;margin:0}
+.game-person .bt {flex-shrink:0;margin:0}
 @media(max-width:700px){
   .portfolio-grid {grid-template-columns:minmax(0,1fr)}
   .portfolio-start .bt {width:100%;margin:0}
-  .portfolio-game,.game-team-list section {padding:10px 12px}
-  .portfolio-panel header {gap:6px}
+  .game-team-list section {padding:10px 12px}
   .game-team-list {max-height:52dvh}
 }
 body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog)) #advisor-chat-root {
   visibility:hidden;
+}
+
+/* The Office list owns game selection. Project tabs always address a specific game. */
+#nav .office-game-list {
+  width:min(326px,calc(100vw - 28px)); max-height:min(62dvh,440px);
+  overflow:auto; overscroll-behavior:contain; grid-template-columns:minmax(0,1fr);
+}
+#nav .office-game {justify-content:flex-start;gap:12px;padding:11px}
+#nav .office-logo {font-size:21px;background:var(--ui-surface-muted);border:1px solid var(--ui-edge);
+  width:40px;height:40px;display:grid;place-items:center;border-radius:12px;flex:none}
+.office-game-copy {display:grid;min-width:0;flex:1;gap:3px;text-align:left;overflow-wrap:anywhere}
+.office-game-copy strong {font-size:14px;color:var(--tx)}
+.office-game-copy small {color:var(--mu);font-weight:500;font-size:12px;line-height:1.25}
+#workspace-toolbar #nav .office-game-list .pending-design-mark {position:static;flex:none}
+.office-check {color:var(--brand);font-size:17px}
+#nav .office-create {color:var(--brand);border-top:1px solid var(--line);border-radius:0 0 9px 9px;
+  padding-block:13px;justify-content:center;font-weight:700}
+#main .office-heading {flex-wrap:wrap;gap:8px}
+#main .office-heading > div:first-child {min-width:0;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+#main .office-heading h2 {margin:0}
+.office-current {color:var(--mu);font-weight:630;font-size:15px;overflow-wrap:anywhere}
+#main .office-heading .workspace-actions {margin:0;align-items:center;flex-wrap:wrap}
+#main .office-heading .bt {margin:0}
+#nav .project-workspace-tab:has(.project-game){max-width:min(36vw,390px)}
+#nav .project-workspace-label:has(.project-game) {
+  display:grid;align-items:center;
+  grid-template-columns:minmax(0,max-content) max-content minmax(0,max-content);
+}
+#nav .project-game,#nav .project-game ~ .project-name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#nav .project-divider {white-space:pre;opacity:.72}
+@media(min-width:781px){
+  #workspace-toolbar #nav:has(.project-game) {flex-wrap:nowrap}
+  #workspace-toolbar #nav:has(.project-game) > :not(.project-workspace-tab) {flex-shrink:0}
+}
+@media(max-width:1150px){
+  #workspace-toolbar #nav .project-workspace-label:has(.project-game){
+    gap:2px;min-width:0;grid-template-columns:minmax(0,1fr);text-align:left;
+  }
+  #nav .project-game {font-size:.9em;font-weight:550;opacity:.88}
+  #nav .project-divider {display:none}
+}
+@media(min-width:781px) and (max-width:960px){
+  #workspace-toolbar #nav:has(.project-workspace-tab + .project-workspace-tab) .bt {
+    padding-inline:8px;font-size:12px;gap:5px;
+  }
+  #workspace-toolbar #nav:has(.project-workspace-tab + .project-workspace-tab) .ui-icon {display:none}
+}
+@media(max-width:780px) {
+  #workspace-toolbar #nav .office-dropdown {position:static}
+  #workspace-toolbar #nav .office-game-list {
+    left:var(--toolbar-pad);top:calc(100% + 3px);max-height:max(142px,calc(100dvh - 300px));
+    max-width:calc(100vw - 2 * var(--toolbar-pad));
+  }
+  #workspace-toolbar #nav .office-dropdown .rnd-nav-chevron {display:block;right:10%}
+  #workspace-toolbar #nav:has(.project-game) {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #workspace-toolbar #nav:has(.project-game)>:not(.project-workspace-tab) {grid-column:span 2;grid-row:1}
+  #workspace-toolbar #nav:has(.project-game):has(.company-tool-tab){grid-template-columns:repeat(8,minmax(0,1fr))}
+  #workspace-toolbar #nav .project-workspace-tab:has(.project-game) {
+    grid-row:2;grid-column:1 / -1;max-width:none;min-height:43px;flex-direction:row;
+    font-size:12px;gap:7px;padding:5px 8px;
+  }
+  #workspace-toolbar #nav:has(.project-workspace-tab + .project-workspace-tab) .project-workspace-tab {
+    grid-column:auto / span 3;
+  }
+  #workspace-toolbar #nav .project-workspace-tab:has(.project-game) .pending-design-mark{position:static}
+  #workspace-toolbar:has(.project-game) #advisor-chat-root{bottom:auto;top:6px}
+  #workspace-toolbar #nav .project-workspace-tab:has(.project-game) .ui-icon{flex:none;width:15px;height:15px}
+}
+@media(max-width:520px){
+  #workspace-toolbar #nav:has(.project-workspace-tab + .project-workspace-tab) .project-workspace-tab .ui-icon{display:none}
+  #main .office-heading .workspace-phase {display:none}
 }

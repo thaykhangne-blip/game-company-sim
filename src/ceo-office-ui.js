@@ -46,10 +46,11 @@ function ceoOfficeScreen() {
   const tabs = CEO_TABS.filter(([id]) => live || !['performance','reviews'].includes(id));
   const selected = tabs.some(([id]) => id === state.ui?.ceoTab) ? state.ui.ceoTab : 'overview';
   const approvals = pendingManagerRequests(state).length;
-  const header = '<header class="workspace-header"><div><h2>CEO Office</h2>' +
-    '</div>' +
-    '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>';
-  const overview = (state.otherGame ? portfolioPanel(state) : '') + '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
+  const header = '<header class="workspace-header office-heading"><div><h2>CEO Office</h2>' +
+    (state.otherGame ? '<span class="office-current">'+esc(state.g.logo || '🎮')+' '+esc(state.g.n)+'</span>' : '') +
+    '</div><div class="workspace-actions">'+portfolioPanel(state)+
+    '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
+  const overview = '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
     '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
       $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
       profiles.length + '</b></div><div><span class="mu">Happiness</span><b>' +
@@ -86,7 +87,7 @@ function ceoOfficeScreen() {
       esc(label) + uiIcon(icons[id]) + (id==='decisions' && approvals ?
         '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
       '</button>').join('') + '</nav>';
-  const content = selected==='overview' ? overview + (!state.otherGame ? portfolioPanel(state) : '') + (live ? liveOverviewCalendar(state) : '') :
+  const content = selected==='overview' ? overview + (live ? liveOverviewCalendar(state) : '') :
     selected==='performance' ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
       liveOverview(state) + '</div>' :
     selected==='reviews' ? executiveReleaseReviewScreen(state) ||

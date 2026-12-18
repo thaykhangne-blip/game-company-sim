@@ -389,7 +389,10 @@ try {
     'document.querySelector("#md .modal-actions button").click()');
   await waitFor(() => evaluate('window.runtime.S.ui.tab==="live" && window.runtime.S.ui.liveTab==="brief"'),
     'new live project and executive brief');
-  assert.equal(await evaluate('/Update [0-9]+[.][0-9]+[.][0-9]+/.test(document.querySelector("#nav [data-project-tab=update]")?.textContent||"")'),true);
+  const updateTab = '#nav [data-project-tab=update]';
+  assert.equal(await evaluate(`document.querySelector("${updateTab} .project-workspace-label")?.textContent`),
+    'Browser Smoke RPG - Frostlight Update');
+  assert.match(await evaluate(`document.querySelector("${updateTab}")?.title`), /Update \d+\.\d+\.\d+ \(workspace\)/);
   assert.equal(await evaluate('/^Update [0-9]+[.][0-9]+[.][0-9]+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
   assert.equal(await evaluate('!!document.querySelector("#main [data-ceo-approval] .ceo-brief-summary-grid")'),true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);

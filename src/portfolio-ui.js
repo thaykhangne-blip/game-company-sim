@@ -1,52 +1,52 @@
 import { runtime } from './state.js';
-import { PHASES } from './config.js';
-import { $, n, $f, esc } from './utils.js';
+import { pendingReleasePlan } from './release-planning.js';
+import { $, $f, esc } from './utils.js';
 import { setSpeed } from './simulation.js';
 import { resetSchedulePage } from './schedule-calendar.js';
-import { selectTrainingTab } from './navigation.js';
+import { selectCEOTab, selectTab, selectTrainingTab } from './navigation.js';
 import { R, hud, modal, mclose } from './ui.js';
 import { otherTitle, swapTitles } from './portfolio-state.js';
 import { canExpand, moveEmployee, transferBlocker } from './game-portfolio.js';
-import { pendingDecision } from './pending-decision.js';
 import { staffSummary, STAFF_ROLES } from './studio-staff.js';
 
 const titles = state => [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId);
 const teamName = game => esc(game.g.logo || '🎮')+' '+esc(game.g.n);
 
 export function portfolioPanel(state) {
-  if (canExpand(state)) return '<section class="c workspace-panel portfolio-start">'+
-    '<div><h3>Second game</h3><small>Build a new team while '+esc(state.g.n)+
-    ' stays live. Both games share cash and research.</small></div>'+
-    '<button type="button" class="bt" onclick="setup(true)">+ Start second game</button></section>';
-  if (!state.otherGame) return '';
-  return '<section class="c workspace-panel portfolio-panel"><header><h3>Games</h3>'+
-    '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button></header>'+
-    '<div class="portfolio-grid">'+titles(state).map(game=>{
-      const current=state===game, live=game.ph===3;
-      const plan=game.releasePlans.find(p=>['draft','qa','ready'].includes(p.status));
-      const version=game.releases.at(-1)?.version || '1.0.0';
-      const status=live ? 'Live · v'+esc(version) : PHASES[game.ph];
-      const next=live ? (plan ? esc(plan.name)+(plan.targetWeek ? ' · Week '+plan.targetWeek : '') : 'No update scheduled') :
-        game.lw ? 'Launch · Week '+game.lw : 'Launch date open';
-      const pending=pendingDecision(game);
-      return '<article class="portfolio-game'+(current?' selected':'')+'">'+
-        '<header><strong>'+teamName(game)+'</strong>'+(current?'<span>Selected</span>':
-          '<button type="button" class="bt" onclick="switchGame()">Switch</button>')+'</header>'+
-        '<small>'+status+' · '+game.staff.employees.length+' staff</small>'+
-        '<div class="portfolio-stats">'+(live?'<span><b>'+n(game.mau)+'</b> players</span>'+
-          '<span><b>'+$f(game.drev)+'</b> today</span>':'<span><b>'+$f(staffSummary(game).payroll)+
-          '</b> weekly payroll</span>')+'</div>'+
-        (pending?'<small class="portfolio-alert">! '+esc(pending.message)+'</small>':'<small>'+next+'</small>')+'</article>';
-    }).join('')+'</div></section>';
+  if (canExpand(state)) return '<button type="button" class="bt office-create" onclick="setup(true)">+ Create new game</button>';
+  return state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '';
 }
 
-export function switchGame() {
+// Select by game ID, since two games can both have a plan numbered 1.
+// Switch the state before navigating, without rendering an intermediate view.
+function focusGame(id) {
   const state=runtime.S;
-  if (!state?.otherGame || runtime.modalOpen || state.over) return false;
+  if (!state?.g || runtime.modalOpen || state.over) return false;
+  if (id===(state.gameId || 1)) return true;
+  if (!state.otherGame || id!==state.otherGame.gameId) return false;
   setSpeed(0);
   resetSchedulePage(state);
   swapTitles(state);
   runtime.tab=state.ui.tab || 'ceo';
+  return true;
+}
+
+export function openGameOffice(id) {
+  return focusGame(id) && selectCEOTab('overview');
+}
+
+export function openGameWorkspace(id,planId) {
+  const state=runtime.S;
+  const game=state?.gameId===id ? state : state?.otherGame;
+  if (!game || game.gameId!==id || (pendingReleasePlan(game)?.id || 0)!==planId) return false;
+  if (!focusGame(id)) return false;
+  if (planId) state.ui.activeReleasePlanId=planId;
+  selectTab(state.ph===3?'live':'dev');
+  return true;
+}
+
+export function switchGame() {
+  if (!runtime.S?.otherGame || !focusGame(runtime.S.otherGame.gameId)) return false;
   R();hud();
   return true;
 }
@@ -92,6 +92,5 @@ export function transferGameStaff(from,id) {
 export function recruitForGame(id) {
   if (!runtime.S?.otherGame || ![1,2].includes(id)) return;
   mclose();
-  if (runtime.S.gameId!==id) switchGame();
-  selectTrainingTab('recruitment');
+  if (focusGame(id)) selectTrainingTab('recruitment');
 }

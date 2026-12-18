@@ -18,7 +18,7 @@ Check **CEO Office → Overview** for the banner and event calendar. **Live perf
 
 ## Run two games
 
-After launch, choose **CEO Office → Overview → Start second game**. Hire a five-person launch team for $10,000 or use **Manage teams** to move employees. Each game has its own managers, production, players and update calendar. Use the title in the top bar to switch games.
+After launch, choose **CEO Office → Create new game**. Hire a five-person launch team for $10,000 or use **Manage teams** to move employees. Each game has its own managers, production, players and update calendar. Select a game in the **CEO Office** dropdown to see its overview. Each active launch or update has its own workspace tab with the game and project names.
 
 Both games run on one clock and share cash, savings and research. Either game can pause time for a decision. One save includes the entire studio.
 

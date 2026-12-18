@@ -13,7 +13,11 @@ import { queueCompletedSalesReports } from '../src/sales-reports.js';
 import { weeklyPlatformFees } from '../src/platform-fees.js';
 import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
 import { recordRelease } from '../src/releases.js';
-import { switchGame, portfolioPanel } from '../src/portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame, portfolioPanel } from '../src/portfolio-ui.js';
+import { createUpdatePlan } from '../src/release-planning.js';
+import { selectLiveTab } from '../src/navigation.js';
+import { departmentNavigationBar } from '../src/department-navigation.js';
+import { openNewLiveUpdate, submitNewLiveUpdate } from '../src/live-update-creation.js';
 import { advanceCEOEvents, resolveCEOEvent, ceoTemplate } from '../src/ceo-events.js';
 
 const game={n:'Dawn Harbor',logo:'🌊',col:'#147af0'};
@@ -36,8 +40,10 @@ test('expansion is optional for an existing live studio and never restarts the t
   assert.equal(canExpand(old),true);
   old.firstGameGuide={version:1,intro:2};
   assert.equal(canExpand(old),false);
+  assert.doesNotMatch(departmentNavigationBar(old),/data-ceo-nav|Create new game/);
   delete old.firstGameGuide;
-  assert.match(portfolioPanel(old),/Start second game/);
+  assert.match(departmentNavigationBar(old),/data-ceo-nav.*data-office-game="1".*Create new game/);
+  assert.match(portfolioPanel(old),/Create new game/);
   assert.match(startSecondGame(old,{...game,n:old.g.n.toUpperCase()}),/different/);
   const {d,cash,settings,research,finance}=old;
   assert.equal(startSecondGame(old,game),'');
@@ -53,6 +59,67 @@ test('expansion is optional for an existing live studio and never restarts the t
   assert.equal(old.firstGameGuide,undefined);
   assert.equal(canExpand(old),false);
   assert.equal(reload(old).otherGame.g.n,s.g.n);
+});
+
+test('CEO Office lists games in launch order and links a live update alongside a new launch',t=>{
+  const {state:s,fields}=studio(t);
+  assert.equal(openGameOffice(1),true);
+  assert.equal(s.ui.ceoTab,'overview');
+  const update=createUpdatePlan(s,'Update 1.1.0','major','minor',20);
+  assert.ok(update.ok,update.error);
+  assert.equal(openGameWorkspace(2,0),true);
+  assert.equal(s.ui.tab,'dev');
+  const nav=fields.get('#nav').innerHTML;
+  assert.match(nav,/data-office-game="1".*data-office-game="2"/);
+  assert.match(nav,/data-project-tab="update" data-game-id="1".*Roadmap studio - Update 1\.1\.0.*data-project-tab="launch" data-game-id="2".*Dawn Harbor - Launch-a-Game/);
+  assert.doesNotMatch(nav,/Create new game/);
+  assert.equal(openGameWorkspace(1,update.plan.id+1),false);
+  assert.equal(s.gameId,2);
+  assert.equal(openGameWorkspace(1,update.plan.id),true);
+  assert.equal(s.ui.tab,'live');
+  assert.equal(openGameOffice(2),true);
+  assert.equal(s.ui.tab,'ceo');
+  assert.match(fields.get('#main').innerHTML,/Manage teams/);
+  assert.doesNotMatch(fields.get('#top').innerHTML,/game-switch/);
+});
+
+test('two updates with the same plan ID retain their own workspace across switches and save reload',t=>{
+  const {state:s,fields}=studio(t);
+  s.ph=3;
+  recordRelease(s,{type:'launch',key:'launch',name:game.n});
+  const second=createUpdatePlan(s,'Harvest Moon','major','minor',20);
+  assert.ok(second.ok,second.error);
+  selectLiveTab('features');
+  assert.equal(openGameOffice(1),true);
+  const first=createUpdatePlan(s,'A New Dawn','major','minor',22);
+  assert.ok(first.ok,first.error);
+  assert.equal(first.plan.id,second.plan.id);
+  selectLiveTab('releases');
+  assert.equal(openGameWorkspace(2,second.plan.id),true);
+  assert.equal(s.ui.liveTab,'features');
+  assert.match(fields.get('#nav').innerHTML,/Roadmap studio - A New Dawn.*Dawn Harbor - Harvest Moon/);
+  runtime.S=reload(s);
+  assert.equal(openGameWorkspace(1,first.plan.id),true);
+  assert.equal(runtime.S.gameId,1);
+  assert.equal(runtime.S.ui.liveTab,'releases');
+  runtime.S.otherGame.releasePlans[0].status='published';
+  assert.equal(openGameWorkspace(2,second.plan.id),false);
+  assert.doesNotMatch(departmentNavigationBar(runtime.S),/data-project-tab="update" data-game-id="2"/);
+});
+
+test('the update dialog targets one game even if its state changes before submission',t=>{
+  const {state:s,fields}=studio(t);
+  s.ph=3;
+  recordRelease(s,{type:'launch',key:'launch',name:game.n});
+  assert.equal(openNewLiveUpdate(),true);
+  assert.match(fields.get('#md').innerHTML,/Create new update · Dawn Harbor/);
+  assert.equal(openGameOffice(1),false);
+  fields.set('#new-live-update-name',{value:'Harvest Moon'});
+  fields.set('#new-live-release-week',{value:'20'});
+  swapTitles(s);
+  assert.equal(submitNewLiveUpdate(),false);
+  assert.equal(s.releasePlans.length,0);
+  assert.equal(s.otherGame.releasePlans.length,0);
 });
 
 test('teams have their own capacity and managers, transfers preserve careers, advisor stays unique',t=>{

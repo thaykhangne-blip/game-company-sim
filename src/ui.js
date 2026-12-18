@@ -6,7 +6,8 @@ import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
 import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-workspace-nav.js';
-import { departmentNavigationBar } from './department-navigation.js';
+import { otherTitle } from './portfolio-state.js';
+import { departmentNavigationBar, refreshOfficeSales } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace, toggleCEOProposal } from './executive-directives-ui.js';
@@ -368,19 +369,18 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
    });
  } else {
    const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
-   const nextGame=runtime.S.otherGame;
-   const label = nextGame ? g.n : studio ? studio.name : g.n;
-   const sublabel = nextGame ? '⇄ '+nextGame.g.n+(otherDecision(runtime.S)?' !':'') :
-     studio ? g.n + ' · CEO ' + studio.ceo : '';
+   const label = studio && !runtime.S.otherGame ? studio.name : g.n;
+   const sublabel = studio ? (runtime.S.otherGame ? studio.name : g.n)+' · CEO '+studio.ceo : '';
    const speedLabels = pace===1 ? ['Pause','Normal speed','Triple speed'] :
      ['Pause','Tutorial speed '+pace+'×','Tutorial speed '+(pace*3)+'×'];
-   $('#top').innerHTML=(nextGame ? '<button type="button" class="brand game-switch" onclick="switchGame()" aria-label="Switch to '+esc(nextGame.g.n)+'">' : '<div class="brand">')+'<i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
-   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span>'+(nextGame?'</button>':'</div>')+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+   $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
+   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
    '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+speedLabels.map((label,i)=>
      '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
      '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):(i===1?pace:pace*3)+'x')+'</button>').join('')+'</div>'+
    '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
  }
+ refreshOfficeSales(runtime.S);
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');
@@ -674,14 +674,14 @@ function overviewTasks({ embedded = false } = {}) {
 function approvalLabel(count) {
   return count + (count === 1 ? ' design approval required' : ' design approvals required');
 }
-function launchBriefAttention() {
-  if(runtime.S.ph!==0)return '';
-  if(!isExecutiveAuthorized(runtime.S))return 'CEO approval required before launch production';
-  return !gameConceptStatus(runtime.S).ready ? 'Complete the CEO Brief before production' : '';
+function launchBriefAttention(state=runtime.S) {
+  if(state.ph!==0)return '';
+  if(!isExecutiveAuthorized(state))return 'CEO approval required before launch production';
+  return !gameConceptStatus(state).ready ? 'Complete the CEO Brief before production' : '';
 }
-function launchNavigationAttention() {
-  const attention = postProductionAttention(runtime.S);
-  if(runtime.S.ph===1 && prodDone() && launchRosterReady())
+function launchNavigationAttention(state=runtime.S) {
+  const attention = postProductionAttention(state);
+  if(state.ph===1 && prodDone(state) && launchRosterReady(state))
     attention.overview='Production complete. Start post-production.';
   return attention;
 }
@@ -1195,9 +1195,43 @@ function bindStickyBackdrop() {
   }
   updateStickyBackdrop();
 }
+function projectAlerts(state) {
+  const pending = pendingDesignTabs(state);
+  const livePending = state.ph === 3 ? pending.live || 0 : 0;
+  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
+  const launchWarning = launchRosterNeedsAttention(state);
+  const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(state)) : '';
+  const bannerWarning = launchStandardBannerNeedsAttention(state);
+  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(state)) : '';
+  const launchAttention = launchNavigationAttention(state);
+  const liveAttention = liveAttentionTabs(state);
+  const watchAttention = state.ph===3 && (state.releasePlans||[]).some(plan=>
+    plan.livestream===true && ['draft','qa','ready'].includes(plan.status) &&
+    !(state.watchChannel?.videos||[]).some(video=>
+      video.type==='livestream' && video.planId===plan.id));
+  const liveActionSummary = Object.entries(liveAttention)
+    .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
+  const launchBriefPending = launchBriefAttention(state);
+  const devAlert = devPending || launchBriefPending || launchWarning || bannerWarning ||
+    Object.values(launchAttention).some(Boolean);
+  const liveAlert = livePending || !!liveActionSummary;
+  const devTitle = [
+    launchBriefPending,
+    devPending ? approvalLabel(devPending) : '',
+    launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
+    bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+    launchAttention.overview, launchAttention.qa, launchAttention.events, launchAttention.marketing
+  ].filter(Boolean).join(' · ');
+  const liveTitle = liveActionSummary || (livePending ? approvalLabel(livePending) : '');
+  return {
+    devAlert, liveAlert, watchAttention, devTitle, liveTitle,
+    ceoAlert: !!needsExecutiveApproval(state)
+  };
+}
+
 function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
-  const scrollView = workspaceScrollKey(runtime.tab, runtime.S.ui);
+  const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
   const socialScroll = (runtime.tab === 'social' || (runtime.tab === 'department' &&
     runtime.S.ui?.departmentId === 'social-community')) ? {
@@ -1210,7 +1244,7 @@ function R({ persist = true } = {}) {
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
   normalizeNavigation();
-  const motionView = motionViewKey(runtime.tab, runtime.S.ui);
+  const motionView = (runtime.S.gameId || 1)+'/'+motionViewKey(runtime.tab, runtime.S.ui);
   const previous = new Map([...document.querySelectorAll('#main [data-progress]')].map(element =>
     [element.dataset.progress, element.querySelector('i')?.getBoundingClientRect().width / (element.getBoundingClientRect().width || 1) * 100]));
   const reducedMotion = !!runtime.S.settings?.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1250,37 +1284,11 @@ function R({ persist = true } = {}) {
     renderAdvisorChat();
     return;
   }
-  const pending = pendingDesignTabs(runtime.S);
-  const livePending = runtime.S.ph === 3 ? pending.live || 0 : 0;
-  const devPending = Object.values(pending).reduce((sum, value) => sum + value, 0) - livePending;
-  const launchWarning = launchRosterNeedsAttention(runtime.S);
-  const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(runtime.S)) : '';
-  const bannerWarning = launchStandardBannerNeedsAttention(runtime.S);
-  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '';
-  const launchAttention = launchNavigationAttention();
-  const liveAttention = liveAttentionTabs(runtime.S);
-  const watchAttention = runtime.S.ph===3 && (runtime.S.releasePlans||[]).some(plan=>
-    plan.livestream===true && ['draft','qa','ready'].includes(plan.status) &&
-    !(runtime.S.watchChannel?.videos||[]).some(video=>
-      video.type==='livestream' && video.planId===plan.id));
-  const liveActionSummary = Object.entries(liveAttention)
-    .map(([area, reasons]) => area + ': ' + reasons.join(' · ')).join(' · ');
-  const launchBriefPending = launchBriefAttention();
-  const devAlert = devPending || launchBriefPending || launchWarning || bannerWarning ||
-    Object.values(launchAttention).some(Boolean);
-  const liveAlert = livePending || !!liveActionSummary;
-  const devTitle = [
-    launchBriefPending,
-    devPending ? approvalLabel(devPending) : '',
-    launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-    bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
-    launchAttention.overview, launchAttention.qa, launchAttention.events, launchAttention.marketing
-  ].filter(Boolean).join(' · ');
-  const liveTitle = liveActionSummary || (livePending ? approvalLabel(livePending) : '');
-  navigation.innerHTML = departmentNavigationBar(runtime.S, {
-    devAlert, liveAlert, watchAttention, devTitle, liveTitle,
-    ceoAlert: !!needsExecutiveApproval(runtime.S)
-  });
+  const alerts=projectAlerts(runtime.S);
+  if (runtime.S.otherGame) alerts.background=projectAlerts(otherTitle(runtime.S));
+  // Don't unmount the menu under a tap when the running simulation repaints.
+  if (!runtime.speed || !navigation.querySelector?.('[data-ceo-nav][open]'))
+    navigation.innerHTML=departmentNavigationBar(runtime.S,alerts);
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if (socialScroll) {
     if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;

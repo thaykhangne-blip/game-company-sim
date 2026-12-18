@@ -1,6 +1,11 @@
+import { PHASES } from './config.js';
+import { esc, n, $f } from './utils.js';
+import { otherTitle } from './portfolio-state.js';
+import { canExpand } from './game-portfolio.js';
+import { pendingDecision } from './pending-decision.js';
 import { uiIcon } from './ui-icons.js';
 // Company navigation: CEO Office, active production project and department tools.
-import { previewReleaseVersion } from './release-planning.js';
+import { pendingReleasePlan, previewReleaseVersion } from './release-planning.js';
 import { currentGameVersion } from './releases.js';
 // The eight workspace destinations include six staffed simulation departments.
 const DEPARTMENT_MENUS = [
@@ -30,7 +35,6 @@ const DEPARTMENT_MENUS = [
   ] }
 ];
 const TOOL_LABELS = Object.freeze({dev:'Launch Archive'});
-const activePlan = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;')
   .replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -51,35 +55,82 @@ function activeEntry(entry, destination) {
   return entry === destination;
 }
 function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = false,
-  devTitle = '', liveTitle = '' } = {}) {
-  const ui = state.ui || {};
-  const active = (state.releasePlans || []).find(activePlan);
-  const beforeLaunch = state.ph !== 3;
-  const tab = beforeLaunch ? 'dev' : 'live';
-  // The tab appears for every new launch project, and for an active live
-  // update. Keep a contextual Live Operations tab while viewing past work.
-  if (!beforeLaunch && !active && ui.tab !== 'live') return '';
+  devTitle = '', liveTitle = '' } = {}, foreground = true) {
+  const active = pendingReleasePlan(state);
+  const launch = state.ph !== 3;
+  const tab = launch ? 'dev' : 'live';
+  const selected = foreground && state.ui?.tab === tab;
+  // A saved background view of release history is not a running project.
+  if (!launch && !active && !selected) return '';
+  const id = state.gameId || 1;
   const version = active ? previewReleaseVersion(state,active.contentKeys || [],
     active.updateKind,active.versionBump) : currentGameVersion(state);
-  const label = beforeLaunch ? 'Launch-a-Game' : 'Update ' + version;
-  const selected = ui.tab === tab;
-  const hasAlert = beforeLaunch ? devAlert : liveAlert || ceoAlert;
-  const route = beforeLaunch ? "selectTab('dev')" : "selectTab('live')";
-  const tooltip = beforeLaunch ? 'Launch-a-Game: ' + (devTitle || 'Original game project') :
-    'Update ' + version + (active ? ': ' + active.name : ' · Release history') +
-    (liveTitle ? ' · ' + liveTitle : '');
+  const suggested = 'Update ' + version;
+  const name = launch ? 'Launch-a-Game' : active?.name || (active ? suggested : 'Release history');
+  const game = !launch || state.gameId ? state.g?.n : '';
+  const label = (game ? game+' - ' : '') + name;
+  const detail = launch ? devTitle : liveTitle;
+  const tooltip = label + (!launch && name!==suggested ? ' · '+suggested : '') +
+    ' (workspace)' + (detail ? ' · '+detail : '');
+  const alert = launch ? devAlert : liveAlert || ceoAlert;
+  const route = state.gameId ? 'openGameWorkspace('+id+','+(active?.id || 0)+')' : "selectTab('"+tab+"')";
   return '<button type="button" class="bt project-workspace-tab' +
     (selected ? ' on' : '') + '" data-project-tab="' +
-    (beforeLaunch ? 'launch' : active ? 'update' : 'history') + '"' +
+    (launch ? 'launch' : active ? 'update' : 'history') + '" data-game-id="'+id+'"' +
     (active ? ' data-project-plan-id="' + active.id + '"' : '') +
-    ' title="' + escapeAttribute(tooltip) + '" onclick="' + route + '"' +
-    (selected ? ' aria-current="page"' : '') + '>' + uiIcon(beforeLaunch ? 'launch' : 'update') + '<span class="project-workspace-label">' +
-    escapeAttribute(label) + '</span>' + (hasAlert ?
+    ' title="' + esc(tooltip) + '" onclick="' + route + '"' +
+    (selected ? ' aria-current="page"' : '') + '>' + uiIcon(launch ? 'launch' : 'update') +
+    '<span class="project-workspace-label">'+(game ? '<span class="project-game">'+esc(game)+
+    '</span><span class="project-divider"> - </span>' : '')+
+    '<span class="project-name">'+esc(name)+'</span></span>' + (alert ?
       '<span class="pending-design-mark" aria-label="Project action required">!</span>' : '') +
     '</button>';
 }
-function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
-  watchAttention = false, ceoAlert = false, devTitle = '', liveTitle = '' } = {}) {
+
+function officeMenu(state, games, selected) {
+  // The first launch and guided account keep their single, direct Office link.
+  if (!state.otherGame && !canExpand(state))
+    return '<button type="button" class="bt' + (selected ? ' on' : '') +
+      '" onclick="selectTab(\'ceo\')"' + (selected ? ' aria-current="page"' : '') + '>' +
+      uiIcon('office') + 'CEO Office</button>';
+  const rows = games.map(game=>{
+    const current = game===state;
+    const id = game.gameId || 1;
+    const decision = pendingDecision(game);
+    const phase = game.ph===3 ? 'Live · v'+currentGameVersion(game) : PHASES[game.ph];
+    return '<button type="button" class="rnd-nav-item office-game'+(current?' is-active':'')+
+      '" onclick="openGameOffice('+id+')" data-office-game="'+id+'"'+
+      (current?' aria-current="true"':'')+'><span class="office-logo" aria-hidden="true">'+
+      esc(game.g.logo || '🎮')+'</span><span class="office-game-copy"><strong>'+esc(game.g.n)+
+      '</strong><small>'+esc(phase)+' · '+(game.staff?.employees?.length || 0)+' staff</small>'+
+      (game.ph===3 ? '<small data-office-sales="'+id+'">'+salesLabel(game)+'</small>' : '')+
+      '</span>'+(decision ? '<span class="pending-design-mark" aria-label="Action required" title="'+
+      esc(decision.message)+'">!</span>' : current ? '<span class="office-check" aria-hidden="true">✓</span>' : '')+
+      '</button>';
+  }).join('');
+  return '<details class="rnd-nav-dropdown office-dropdown" data-ceo-nav>'+
+    '<summary class="bt rnd-nav-toggle'+(selected?' on':'')+'" aria-label="CEO Office"'+
+    (selected?' aria-current="page"':'')+'>'+
+    uiIcon('office')+'CEO Office<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>'+
+    '<div class="rnd-nav-list office-game-list" role="group" aria-label="Games">'+rows+
+    (canExpand(state) ? '<button type="button" class="rnd-nav-item office-create" onclick="setup(true)">+ Create new game</button>' : '')+
+    '</div></details>';
+}
+
+const salesLabel = game => n(game.mau)+' players · '+$f(game.drev)+' today';
+export function refreshOfficeSales(state) {
+  const menu=document.querySelector('#nav [data-ceo-nav][open]');
+  if (!menu) return;
+  for (const game of [state,state.otherGame]) {
+    if (game?.ph!==3) continue;
+    const line=menu.querySelector('[data-office-sales="'+(game.gameId || 1)+'"]');
+    if (line) line.textContent=salesLabel(game);
+  }
+}
+
+function departmentNavigationBar(state, alerts = {}) {
+  const { watchAttention = false, background = {} } = alerts;
+  const games = state.otherGame ? [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId) : [state];
   const destination = currentDestination(state);
   const ceo = state.ui?.tab === 'ceo';
   const selected = state.ui?.tab;
@@ -105,9 +156,8 @@ function departmentNavigationBar(state, { devAlert = false, liveAlert = false,
     (watchAttention && selected === 'social' ?
       '<span class="pending-design-mark" aria-label="Social action required">!</span>' : '') +
     '</button>' : '';
-  return '<button type="button" class="bt' + (ceo ? ' on' : '') +
-    '" onclick="selectTab(\'ceo\')"' + (ceo ? ' aria-current="page"' : '') + '>' + uiIcon('office') + 'CEO Office</button>' +
-    projectTab(state, { devAlert, liveAlert, ceoAlert, devTitle, liveTitle }) +
+  return officeMenu(state,games,ceo) +
+    games.map(game=>projectTab(game,game===state ? alerts : background,game===state)).join('') +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (selected === 'department' ? ' on' : '') +
     '" aria-label="Departments and tools">' + uiIcon('departments') + 'Departments' +

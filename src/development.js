@@ -40,8 +40,8 @@ const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime
  (runtime.S.d>=336 ? 250 * Math.pow(1.16,Math.min(24,Math.floor(runtime.S.d/336)-1)) : 0) +
  weeklyLiveOperationsCost(runtime.S)) * effects.serverCostMultiplier:0)+weeklyPlatformFees(runtime.S)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
-const prodDone=()=>!!runtime.S.gacha&&!runtime.S.jobs.gacha&&!Object.keys(runtime.S.jobs).some(k=>k.startsWith('a:'))&&runtime.S.items.length>0&&runtime.S.items.every(item=>item.done);
-const launchRosterReady=()=>launchRosterStatus(runtime.S).ready;
+const prodDone=(state=runtime.S)=>!!state.gacha&&!state.jobs.gacha&&!Object.keys(state.jobs).some(k=>k.startsWith('a:'))&&state.items.length>0&&state.items.every(item=>item.done);
+const launchRosterReady=(state=runtime.S)=>launchRosterStatus(state).ready;
 function hire(role, change) {
  if (change === -1) {
   const employee = staffSummary(runtime.S).employees.filter(employee => employee.role === role).at(-1);

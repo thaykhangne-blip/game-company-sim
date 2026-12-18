@@ -1,4 +1,4 @@
-import { switchGame, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
 import { startTutorial } from './tutorial.js';
 import { focusReleaseSection } from './release-workspace-ui.js';
 import { runtime, init } from './state.js';
@@ -70,7 +70,7 @@ import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEd
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,respondCEOEvent});
-Object.assign(window,{switchGame,openGameTeams,transferGameStaff,recruitForGame});
+Object.assign(window,{openGameOffice,openGameWorkspace,switchGame,openGameTeams,transferGameStaff,recruitForGame});
 Object.assign(window,{focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
@@ -234,16 +234,17 @@ if(!runtime.entryPending)startTutorial();
 
 // Close navigation popovers on an outside click or Escape. Native details
 // keeps Enter, Space and disclosure state in sync with the browser.
-const openNavMenus = '#nav [data-department-nav][open], #main .subnav-dropdown[open]';
+const openNavMenus = '#nav .rnd-nav-dropdown[open], #main .subnav-dropdown[open]';
 document.addEventListener?.('toggle', event => {
   if (!event.target.matches?.(openNavMenus)) return;
-  const list = event.target.querySelector('.department-nav-list, .subnav-dropdown-menu');
+  const list = event.target.querySelector('.rnd-nav-list, .subnav-dropdown-menu');
   if (list && list.getBoundingClientRect().bottom > window.innerHeight)
     list.scrollIntoView({block:'nearest', inline:'nearest'});
 }, true);
 document.addEventListener?.('click', event => {
   for (const menu of document.querySelectorAll(openNavMenus)) {
-    if (!menu.contains(event.target)) menu.open = false;
+    if (!menu.contains(event.target) || (menu.hasAttribute('data-ceo-nav') && event.target.closest('button')))
+      menu.open = false;
   }
 }, true);
 document.addEventListener?.('keydown', event => {

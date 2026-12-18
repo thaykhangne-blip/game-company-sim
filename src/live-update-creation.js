@@ -38,7 +38,7 @@ function openNewLiveUpdate() {
   }
   const versions = newLiveVersionOptions(state);
   const name = 'Update ' + versions[0].version;
-  const session = { state, suggestedName:name, token: String((creationSession?.sequence || 0) + 1) };
+  const session = { state, gameId:state.gameId, suggestedName:name, token: String((creationSession?.sequence || 0) + 1) };
   session.sequence = Number(session.token);
   creationSession = session;
   const earliest = minimumUpdateWeek(state);
@@ -76,7 +76,7 @@ function openNewLiveUpdate() {
       ' weeks. Shorter schedules can lower Polish. ' +
       'Aim for 3–8 items in regular updates.</small>' +
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
-  modal('Create new update', body, [
+  modal('Create new update' + (state.otherGame ? ' · ' + esc(state.g.n) : ''), body, [
     ['Create update', () => submitNewLiveUpdate(session)],
     ['Cancel', () => { if (creationSession === session) creationSession = null; }]
   ], 'design-dialog config-dialog');
@@ -132,7 +132,7 @@ function refreshNewLiveReleaseTiming() {
 }
 
 function submitNewLiveUpdate(session = creationSession) {
-  if (!session || session !== creationSession || session.state !== runtime.S ||
+  if (!session || session !== creationSession || session.state !== runtime.S || session.gameId !== runtime.S.gameId ||
       !runtime.MB?.some(callback => typeof callback === 'function')) return false;
   if (pendingReleasePlan(runtime.S)) {
     const error = $('#new-live-update-error');
