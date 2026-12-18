@@ -13,14 +13,15 @@ function fixture(t, { game = true, counts = { des: 1, art: 1, eng: 1, cm: 1 } } 
   const originals = ['document', 'matchMedia', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
   const elements = new Map(['#main', '#top', '#side', '#wrap', '#nav', '#feed', '#hint', '#md'].map(key =>
     [key, { innerHTML: '', hidden: false, style: {} }]));
-  const writes = [];
+  const writes = [], stored = new Map();
   Object.defineProperty(globalThis, 'document', { configurable: true, value: {
     activeElement: null, querySelector: selector => elements.get(selector) ?? null, querySelectorAll: () => [],
     documentElement: { style: { setProperty() {} }, setAttribute() {} }
   } });
   Object.defineProperty(globalThis, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-    setItem: (key, json) => writes.push({ key, state: JSON.parse(json) }), getItem: () => null
+    setItem: (key, json) => { stored.set(key,json);writes.push({ key, state: JSON.parse(json) }); },
+    getItem: key => stored.get(key) ?? null
   } });
   init();
   const state = runtime.S;
@@ -52,8 +53,8 @@ function economicState(state) {
 test('staff and facilities need a created game; pregame actions do not hire or charge', t => {
   const { state } = fixture(t, { game: false });
   const before = economicState(state);
-  assert.match(staffScreen(), /Create a game to manage your studio/);
-  assert.match(facilitiesScreen(), /Create a game to manage your studio/);
+  assert.match(staffScreen(), /Create a game to manage staff/);
+  assert.match(facilitiesScreen(), /Create a game to manage staff/);
   for (const action of [() => refreshRecruitment(), () => recruitStaff(1), () => startStaffTraining(1),
     () => confirmDismissStaff(1), () => confirmCancelStaffTraining(1), () => upgradeStaffFacility('office')]) {
     assert.equal(action(), false);
@@ -63,15 +64,15 @@ test('staff and facilities need a created game; pregame actions do not hire or c
   assert.equal(runtime.modalOpen, false);
 });
 
-test('staff rendering previews legacy employees without migration and explains all six roles', t => {
+test('staff rendering previews legacy employees without migration and explains all roles', t => {
   const { state } = fixture(t);
   delete state.staff;
   const before = structuredClone(state), html = staffScreen();
-  for (const role of ['Designer', 'Artist', 'Engineer', 'Community manager', 'Operations engineer', 'Marketing specialist']) assert.ok(html.includes(role));
-  assert.match(html, /4 \/ 20/);
-  assert.match(recruitmentScreen(), /\$3,200/);
+  for (const role of STAFF_ROLES) assert.ok(html.includes(role.name));
+  assert.match(html, /4 \/ 40/);
+  assert.match(recruitmentScreen(), /10 each · Advisor 1/);
   assert.match(html, /4 work points \/ week/);
-  assert.match(html, /Training temporarily reduces an employee’s availability/);
+  assert.match(html, /Training reduces availability/);
   assert.match(html, /25% cap/);
   assert.match(html, /30% cap/);
   assert.match(html, /Existing studio employee/);
@@ -79,18 +80,18 @@ test('staff rendering previews legacy employees without migration and explains a
   assert.deepEqual(state, before);
 });
 
-test('HR Staff renders employees as an accessible seven-column table instead of cards', t => {
+test('HR Staff renders accessible department tables for the full team', t => {
   const { state } = fixture(t);
   const before = economicState(state);
   const html = staffScreen();
-  assert.match(html, /id="staff-table-scroll" role="region" aria-label="Studio employee table" tabindex="0"/);
-  assert.match(html, /<table class="staff-table">/);
+  assert.match(html, /id="staff-department-scroll-finance" role="region" aria-label="Finance employee table" tabindex="0"/);
+  assert.equal((html.match(/<table class="staff-table staff-department-table">/g) || []).length,6);
   assert.match(html, /<thead><tr><th scope="col">Employee<\/th><th scope="col">Role<\/th>/);
-  for (const heading of ['Skill', 'Weekly salary', 'Contribution', 'Status', 'Actions'])
+  for (const heading of ['Team', 'Skill', 'Career grade', 'Weekly salary', 'Contribution', 'Status', 'Actions'])
     assert.match(html, new RegExp('<th scope="col">' + heading + '</th>'));
   assert.equal((html.match(/class="staff-employee-row"/g) || []).length, state.staff.employees.length);
   assert.equal((html.match(/class="staff-training-row"/g) || []).length, state.staff.employees.length);
-  assert.equal((html.match(/<td colspan="7"><details data-detail-key="staff-training:/g) || []).length,
+  assert.equal((html.match(/<td colspan="9"><details data-detail-key="staff-training:/g) || []).length,
     state.staff.employees.length, 'training details span the table beneath each employee');
   for (const employee of state.staff.employees) {
     assert.match(html, new RegExp('data-staff-employee-id="' + employee.id + '"'));
@@ -107,7 +108,7 @@ test('table rows show current training and preserve individual employee actions'
   const employee = state.staff.employees[0];
   let html = staffScreen();
   assert.match(html, new RegExp('onclick="startStaffTraining\\(' + employee.id + '\\)"'));
-  assert.match(html, /Training details &amp; history/);
+  assert.match(html, /Career &amp; training/);
   assert.equal(startStaffTraining(employee.id), true);
   html = staffScreen();
   assert.match(html, new RegExp('data-staff-employee-id="' + employee.id + '"'));
@@ -129,19 +130,19 @@ test('department staff circles track headcount and office capacity', t => {
   const { state } = fixture(t);
   let html = staffScreen();
   assert.equal((html.match(/class="role-capacity-ring"/g) || []).length, STAFF_ROLES.length);
-  assert.match(html, /role="progressbar" aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"/);
-  assert.match(html, /aria-valuetext="1 of 5 employees" style="--role-fill:20%"/);
-  assert.match(html, /aria-label="Operations engineer staff capacity" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"/);
+  assert.match(html, /role="progressbar" aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="10" aria-valuenow="1"/);
+  assert.match(html, /aria-valuetext="1 of 10 employees" style="--role-fill:10%"/);
+  assert.match(html, /aria-label="Operations engineer staff capacity" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"/);
   const before = structuredClone(state);
   staffScreen();
   assert.deepEqual(state, before, 'rendering must not hire staff or change capacity');
   assert.equal(upgradeStaffFacility('office'), true);
   html = staffScreen();
-  assert.match(html, /aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="7" aria-valuenow="1"/);
-  assert.match(html, /aria-valuetext="1 of 7 employees" style="--role-fill:14%"/);
+  assert.match(html, /aria-label="Designer staff capacity" aria-valuemin="0" aria-valuemax="15" aria-valuenow="1"/);
+  assert.match(html, /aria-valuetext="1 of 15 employees" style="--role-fill:7%"/);
   assert.equal(hireBaselineEmployee(state, 'des').ok, true);
   html = staffScreen();
-  assert.match(html, /aria-valuetext="2 of 7 employees" style="--role-fill:29%"/);
+  assert.match(html, /aria-valuetext="2 of 15 employees" style="--role-fill:13%"/);
 });
 
 test('weekly candidates stay stable during rendering; recruitment charges one fee and adds the selected profile', t => {
@@ -181,7 +182,7 @@ test('weekly candidates stay stable during rendering; recruitment charges one fe
 });
 
 test('recruitment controls explain cash, role and headcount limits and rejected actions preserve the roster', t => {
-  const { state } = fixture(t, { counts: { des: 8, art: 1, eng: 1, cm: 1 } });
+  const { state } = fixture(t, { counts: { des: 10, art: 1, eng: 1, cm: 1 } });
   refreshRecruitment();
   const designer = state.staff.candidates.find(entry => entry.role === 'des');
   let html = recruitmentScreen();
@@ -197,7 +198,7 @@ test('recruitment controls explain cash, role and headcount limits and rejected 
   assert.equal(recruitStaff(artist.id), false);
   assert.deepEqual(economicState(state), before);
   delete state.staff;
-  state.st = { des: 8, art: 8, eng: 8, cm: 8 };
+  state.st = { des: 10, art: 10, eng: 10, cm: 10 };
   state.cash = 100000;
   migrateStaffState(state);
   refreshRecruitment();
@@ -212,7 +213,7 @@ test('training displays the real fee, slot limit, reduced work and later salary 
   const { state } = fixture(t);
   const employee = state.staff.employees[0], cash = state.cash;
   state.d = 6;
-  assert.match(staffScreen(), /Training temporarily reduces an employee’s availability/);
+  assert.match(staffScreen(), /Training reduces availability/);
   assert.match(staffScreen(), /Completes in week 3/);
   assert.equal(startStaffTraining(employee.id), true);
   assert.equal(state.cash, cash - 2000);
@@ -296,25 +297,27 @@ test('facility screens expose actual immediate benefits, rising prices, upkeep a
   assert.match(html, /Studio office/);
   assert.match(html, /Training room/);
   assert.match(html, /QA lab/);
-  assert.match(html, /20 total staff places · 5 per standard role · 1 Game advisor/);
-  assert.match(html, /28 total staff places · 7 per standard role · 1 Game advisor/);
+  assert.match(html, /Staff capacity.*40<span class="office-next"> → 60/);
+  assert.match(html, /Per standard role.*10<span class="office-next"> → 15/);
   assert.match(html, /\$25,000/);
   assert.match(html, /\$18,000/);
   assert.match(html, /\$22,000/);
-  assert.match(html, /\+\$750 \/ week/);
-  assert.match(html, /Upgrades work right away and increase weekly costs/);
+  assert.match(html, /Weekly upkeep.*\$0<span class="office-next"> → \$750/);
+  assert.match(html, /One Game advisor per studio/);
   assert.deepEqual(state, before);
   const cash = state.cash;
   assert.equal(upgradeStaffFacility('office'), true);
   assert.equal(state.cash, cash - 25000);
   assert.equal(state.staff.employees.length, 4);
-  assert.equal(staffSummary(state).headcountLimit, 28);
+  assert.equal(staffSummary(state).headcountLimit, 60);
   assert.equal(staffSummary(state).facilityUpkeep, 750);
-  assert.match(facilitiesScreen(), /Upgrade for \$50,000/);
+  assert.match(facilitiesScreen(), /Upgrade to level 2 · \$50,000/);
   assert.equal(upgradeStaffFacility('office'), true);
   assert.equal(upgradeStaffFacility('office'), true);
-  assert.match(facilitiesScreen(), /Maximum facility level reached/);
-  assert.match(facilitiesScreen(), /onclick="upgradeStaffFacility\('office'\)"[^>]* disabled/);
+  for(let level=4;level<=10;level++) assert.equal(upgradeStaffFacility('office'), true);
+  assert.match(facilitiesScreen(), /Level 10 \/ 10/);
+  assert.doesNotMatch(facilitiesScreen(), /onclick="upgradeStaffFacility\('office'\)"/);
+  assert.match(facilitiesScreen(), /disabled>Maximum level/);
   const maximum = economicState(state);
   assert.equal(upgradeStaffFacility('office'), false);
   assert.deepEqual(economicState(state), maximum);

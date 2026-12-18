@@ -17,13 +17,15 @@ const STAFF_ROLES = [
     description: 'Improves player acquisition by 1.5% per skill point, up to a 30% total bonus.' },
   { id: 'hr', name: 'HR specialist', production: false,
     description: 'Supports employee wellbeing, reducing fatigue and improving morale as your HR team grows.' },
+  { id: 'finance', name: 'Finance specialist', production: false,
+    description: 'Negotiates lower platform fees on this game’s sales. A Finance manager can secure a further discount.' },
   { id: 'advisor', name: 'Game advisor', production: false,
     description: 'Only one may be hired at a time. Offers recommendations on design, roster, economy, launch and updates; training improves judgement.' }
 ];
 
 const FACILITIES = [
-  { id: 'office', name: 'Studio office', maxLevel: 3, baseCost: 25000, upkeepPerLevel: 750,
-    description: 'Each level adds sixteen staff places and raises standard role limits by four. The studio can still hire only one Game advisor.' },
+  { id: 'office', name: 'Studio office', maxLevel: 10, baseCost: 25000, upkeepPerLevel: 750,
+    description: 'Each level adds 20 staff places and 5 per standard role. One Game advisor per studio.' },
   { id: 'training', name: 'Training room', maxLevel: 3, baseCost: 18000, upkeepPerLevel: 400,
     description: 'Each level adds one simultaneous employee training slot. The studio starts with one slot.' },
   { id: 'qa', name: 'QA lab', maxLevel: 3, baseCost: 22000, upkeepPerLevel: 600,
@@ -48,10 +50,12 @@ const salaryWithRaises = (skill, raises = 0) => Math.round(salaryFor(skill) * Ma
 const feeFor = skill => 2000 + 1200 * (skill - 1);
 const rounded = value => Number(value.toFixed(6));
 const error = message => ({ ok: false, error: message });
-const officeLevel = staff => staff.facilities.office;
-const roleLimit = staff => 8 + 4 * officeLevel(staff);
+export function officeCapacity(level) {
+  return {headcountLimit:40 + 20 * level, roleLimit:10 + 5 * level};
+}
+const roleLimit = staff => officeCapacity(staff.facilities.office).roleLimit;
 const hiringRoleLimit = (staff, role) => role === 'advisor' ? MAX_GAME_ADVISORS : roleLimit(staff);
-const headcountLimit = staff => 32 + 16 * officeLevel(staff);
+const headcountLimit = staff => officeCapacity(staff.facilities.office).headcountLimit;
 const trainingSlots = staff => 1 + staff.facilities.training;
 const activeTraining = employee => record(employee.training);
 
@@ -111,31 +115,33 @@ function migrateStaffState(state) {
     state.staff = { version: 1, nextEmployeeId: id, nextCandidateId: 1, employees, candidates: [],
       candidateWeek: 0, lastWeek: weekOf(state), facilities: { office: 0, training: 0, qa: 0 } };
   }
-  // An existing weekly candidate board should gain only the new HR positions,
-  // once, while preserving already-generated applicants and their IDs.
   if (record(state.staff) && state.staff.version === 1 && Array.isArray(state.staff.employees)) {
-    backfillHRApplicants(state);
+    upgradeCandidateBoard(state);
     syncCounts(state);
   }
   return state;
 }
 
-function backfillHRApplicants(state) {
+// Old boards keep their hires, remaining candidates and IDs. Record the pool
+// version so hiring the last specialist never refills their slot on reload.
+const CANDIDATE_POOL_VERSION = 2;
+function upgradeCandidateBoard(state) {
   const staff = state.staff, week = weekOf(state);
-  if(!Array.isArray(staff?.candidates) || !staff.candidates.length ||
-      staff.candidateWeek !== week ||
-      staff.candidates.some(candidate => candidate.role === 'hr') ||
-      !Number.isSafeInteger(staff.nextCandidateId + 3)) return;
-  const used = new Set([...staff.employees,...staff.candidates]
-    .map(profile => profile.name.toLowerCase()));
-  const random = seedRandom((state.g?.n || 'studio') + ':hr:' + week + ':' +
-    staff.nextCandidateId);
-  const next = [1,2,3].map(skill => ({
-    id:staff.nextCandidateId++,
-    name:uniqueName(random,used,staff.nextCandidateId-1),
-    role:'hr',skill,salary:salaryFor(skill),fee:feeFor(skill),week
-  }));
-  staff.candidates.push(...next);
+  if (staff.candidatePoolVersion === CANDIDATE_POOL_VERSION ||
+      !Array.isArray(staff.candidates) || staff.candidateWeek !== week) return;
+  const missing = ['hr','finance'].filter(role => !staff.candidates.some(c => c.role === role));
+  if (!Number.isSafeInteger(staff.nextCandidateId + missing.length * 3) ||
+      staff.candidates.length + missing.length * 3 > STAFF_ROLES.length * 3) return;
+  const used = new Set([...staff.employees,...staff.candidates].map(c => c.name.toLowerCase()));
+  for (const role of missing) {
+    const random = seedRandom((state.g?.n || 'studio') + ':' + role + ':' + week + ':' + staff.nextCandidateId);
+    for (const skill of [1,2,3]) {
+      const id = staff.nextCandidateId++;
+      staff.candidates.push({id, name:uniqueName(random,used,id), role, skill,
+        salary:salaryFor(skill), fee:feeFor(skill), week});
+    }
+  }
+  staff.candidatePoolVersion = CANDIDATE_POOL_VERSION;
 }
 function prepared(state) {
   if (!validStaffState(state)) return null;
@@ -172,9 +178,16 @@ function refreshCandidates(state, random) {
       salary: salaryFor(skill), fee: feeFor(skill), week });
     nextId++;
   }
+  staff.candidatePoolVersion = CANDIDATE_POOL_VERSION;
   staff.candidates = candidates; staff.nextCandidateId = nextId; staff.candidateWeek = week;
   install(state, preparation);
   return { ok: true, candidates, week };
+}
+
+export function officeLimitMessage(level, roleFull=false) {
+  const limit = roleFull ? 'Role limit reached.' : 'Studio is full.';
+  return limit + (level >= facilityOf('office').maxLevel ?
+    ' The office is at maximum level.' : ' Upgrade the office to hire more staff.');
 }
 
 function hiringError(state, staff, role, fee) {
@@ -182,8 +195,9 @@ function hiringError(state, staff, role, fee) {
   if (role === 'advisor' && (staff.employees.some(employee => employee.role === 'advisor') ||
       state.otherGame?.staff?.employees.some(employee => employee.role === 'advisor')))
     return 'Only one Game advisor can be hired. Dismiss the current advisor before recruiting another.';
-  if (staff.employees.length >= headcountLimit(staff)) return 'The studio is full. Upgrade the office to add staff places.';
-  if (staff.employees.filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role)) return 'This role has reached its limit. Upgrade the office to hire more.';
+  if (staff.employees.length >= headcountLimit(staff)) return officeLimitMessage(staff.facilities.office);
+  if (staff.employees.filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role))
+    return officeLimitMessage(staff.facilities.office,true);
   if (!finite(state.cash) || state.cash < fee) return 'There is not enough cash to pay this recruitment fee.';
   if (!positive(staff.nextEmployeeId) || !Number.isSafeInteger(staff.nextEmployeeId + 1)) return 'No more employee IDs are available.';
   return '';
@@ -409,7 +423,7 @@ function staffSummary(state) {
   const internStipends = interns.reduce((sum,intern)=>sum+intern.stipend,0);
   return { employees: staff.employees, candidates: staff.candidates, headcount: staff.employees.length,
     interns, internStipends,
-    headcountLimit: headcountLimit(staff), roleLimit: roleLimit(staff),
+    ...officeCapacity(staff.facilities.office),
     counts: Object.fromEntries(STAFF_ROLES.map(role => [role.id, staff.employees.filter(employee => employee.role === role.id).length])),
     trainingCount: staff.employees.filter(activeTraining).length, trainingSlots: trainingSlots(staff),
     payroll, facilityUpkeep: effects.facilityUpkeep, weeklyCost: payroll + effects.facilityUpkeep + internStipends,
@@ -435,6 +449,7 @@ function validStaffState(state) {
   const staff = state.staff, week = weekOf(state);
   if (!record(staff) || staff.version !== 1 || !positive(staff.nextEmployeeId) || !positive(staff.nextCandidateId) ||
       !Array.isArray(staff.employees) || staff.employees.length > MAX_PROFILES || !Array.isArray(staff.candidates) ||
+      (staff.candidatePoolVersion !== undefined && staff.candidatePoolVersion !== CANDIDATE_POOL_VERSION) ||
       staff.candidates.length > STAFF_ROLES.length * 3 || !nonnegative(staff.candidateWeek) || staff.candidateWeek > week ||
       !positive(staff.lastWeek) || staff.lastWeek > week || !record(staff.facilities) ||
       !FACILITIES.every(facility => nonnegative(staff.facilities[facility.id]) && staff.facilities[facility.id] <= facility.maxLevel)) return false;

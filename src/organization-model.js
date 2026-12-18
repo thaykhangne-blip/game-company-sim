@@ -6,7 +6,7 @@ const DEPARTMENTS = Object.freeze([
   { id: 'operations', name: 'Live Operations', roles: ['ops'] },
   { id: 'marketing', name: 'Marketing & Community', roles: ['cm', 'marketing'] },
   { id: 'hr', name: 'Human Resources', roles: ['hr'] },
-  { id: 'finance', name: 'Finance', roles: [] }
+  { id: 'finance', name: 'Finance', roles: ['finance'] }
 ]);
 const ids = new Set(DEPARTMENTS.map(department => department.id));
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);

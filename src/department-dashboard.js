@@ -6,6 +6,7 @@ import { staffSummary } from './studio-staff.js';
 import { currentProfile, hrTeamSupport } from './employee-wellbeing.js';
 import { marketingHype } from './marketing-activities.js';
 import { financeYear, dayYear } from './finance-model.js';
+import { financeTeamSupport } from './platform-fees.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { policyFor, pendingManagerRequests } from './department-automation.js';
 import { esc, $f, n } from './utils.js';
@@ -144,13 +145,17 @@ function departmentMetrics(state, id) {
       ['Department head', shared.manager]];
   } else if (id === 'finance') {
     const year = financeYear(state, dayYear(state.d));
+    const support = financeTeamSupport(state);
     shared.metrics = [card('Available cash', money(state.cash), 'Liquid studio funds'),
       card('Savings reserve', money(state.finance?.savings), 'Held outside operating cash'),
       card('Revenue this year', money(year.revenue), 'Game income recorded in Finance'),
       card('Expenses this year', money(year.expense), 'Costs recorded in Finance'),
       card('Net this year', money(year.profit), 'Includes refunds and interest'),
       card('Payroll / week', money(staff.payroll), 'Current salary commitment')];
-    shared.details = [['Accounting year', 'Year ' + dayYear(state.d)],
+    shared.details = [['Finance specialists', count(support.headcount)],
+      ['Platform fee rate', support.rateLabel + ' of game sales'],
+      ['Manager discount', (support.managerBps / 100).toFixed(2) + ' percentage points'],
+      ['Accounting year', 'Year ' + dayYear(state.d)],
       ['Studio facilities / week', money(staff.facilityUpkeep)],
       ['Active release', plan?.name || 'None'], ['Department head', shared.manager]];
   }

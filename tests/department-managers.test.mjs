@@ -57,12 +57,12 @@ test('promoted department heads cost real money, retain roles and reduce special
 test('head may be hired through canonical recruitment, cannot duplicate, and has succession', t => {
   const state=setup(t);
   assert.equal(refreshCandidates(state).ok,true);
-  const candidate=state.staff.candidates.find(e=>e.role==='marketing');
+  const candidate=state.staff.candidates.find(e=>e.role==='finance');
   const funds=state.cash;
   const result=hireManagerCandidate(state,'finance',candidate.id);
   assert.equal(result.ok,true,result.error);
   assert.equal(state.cash,funds-result.fee);
-  assert.equal(result.employee.role,'marketing');
+  assert.equal(result.employee.role,'finance');
   assert.equal(state.organization.assignments[result.employee.id],'finance');
   assert.equal(result.employee.id,state.organization.managerIds.finance);
   assert.equal(hireManagerCandidate(state,'finance',candidate.id).ok,false);

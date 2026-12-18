@@ -1,3 +1,4 @@
+import { financeTeamSupport } from './platform-fees.js';
 import { runtime } from './state.js';
 import { currentProfile } from './employee-wellbeing.js';
 import { teamOf, teamWorkFraction } from './workforce-teams.js';
@@ -6,7 +7,7 @@ import { departmentRoster, managerWeeklyAllowance } from './organization-model.j
 import { employeeCareerControls, careerFeedbackNotice } from './hr-career-ui.js';
 import { esc } from './utils.js';
 import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
-  facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
+  officeCapacity, officeLimitMessage, facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
   cancelEmployeeTraining, dismissEmployee, upgradeFacility, liveUpdateRoleCapacity } from './studio-staff.js';
 import { modal, R, hud } from './ui.js';
 
@@ -56,6 +57,7 @@ function roleCards(summary) {
           'Advice expertise: ' + Math.max(...summary.employees.filter(e => e.role === 'advisor').map(e => e.skill)) +
           ' / 5 · train for better judgement' : 'Hire to unlock design and strategy recommendations') :
         role.id === 'hr' ? 'Employee wellbeing · supports recovery and morale' :
+        role.id === 'finance' ? financeTeamSupport(runtime.S).rateLabel + ' platform fee rate' :
         '+' + count((summary.effects.marketingMultiplier - 1) * 100, 2) + '% player acquisition (30% cap)';
       return '<article class="role-capacity-card" aria-label="' + esc(role.name) + ': ' + employed + ' of ' + limit +
         ' employees, ' + fill + '% filled">' +
@@ -78,6 +80,8 @@ function employeeContribution(employee) {
   if (employee.role === 'tester') return 'QA skill ' + employee.skill + '/5 · improves test success and release polish';
   if (employee.role === 'advisor') return 'Advice skill ' + employee.skill + '/5' +
     (employee.training ? ' · judgement reduced while training' : ' · available for recommendations');
+  if (employee.role === 'finance')
+    return 'Finance skill ' + employee.skill + '/5 · reduces platform fees';
   if (employee.role === 'hr')
     return 'HR skill ' + employee.skill + '/5 · supports team wellbeing and recovery';
   return '+' + count(1.5 * employee.skill * factor, 2) + '% player acquisition before team cap';
@@ -93,7 +97,8 @@ function trainingHistory(employee) {
 
 function employeeRows(state, employee) {
   const quote = trainingQuote(state, employee.id), training = employee.training;
-  const role = roleOf(employee.role)?.name || employee.role;
+  const role = state.organization?.managerIds?.finance === employee.id ? 'Finance manager' :
+    roleOf(employee.role)?.name || employee.role;
   const hrProfile = currentProfile(state, employee);
   const grade = CAREER_LEVELS[hrProfile.careerLevel || 0] || CAREER_LEVELS[0];
   const actualSalary = employee.salary + careerAllowance(hrProfile) +
@@ -184,8 +189,8 @@ function candidateProblem(state, summary, candidate) {
       state.otherGame?.staff?.employees.some(e=>e.role==='advisor')))
     return summary.counts.advisor ? 'Advisor position filled. Dismiss your current Game advisor to recruit another.' :
       'Advisor position filled. Transfer the advisor from your other game in Manage teams.';
-  if (summary.headcount >= summary.headcountLimit) return 'Studio is full. Upgrade the office to hire more staff.';
-  if (summary.counts[candidate.role] >= summary.roleLimit) return 'Role limit reached. Upgrade the office to hire more staff.';
+  if (summary.headcount >= summary.headcountLimit) return officeLimitMessage(summary.facilities.office);
+  if (summary.counts[candidate.role] >= summary.roleLimit) return officeLimitMessage(summary.facilities.office,true);
   if (state.cash < candidate.fee) return 'Insufficient cash for the recruitment fee.';
   return '';
 }
@@ -200,7 +205,11 @@ function recruitment(state, summary) {
     (summary.candidates.length ? STAFF_ROLES.map(role => {
       const candidates = summary.candidates.filter(candidate => candidate.role === role.id);
       if (!candidates.length) return '';
-      return '<section class="config-frame"><h4>' + esc(role.name) + '</h4><div class="workspace-grid">' + candidates.map(candidate => {
+      return '<section class="config-frame" data-hiring-role="' + role.id + '"><h4>' + esc(role.name) + '</h4>' +
+        (role.id === 'finance' ? '<p class="mu">' + esc(role.description) + '</p>' +
+          '<button type="button" class="bt" onclick="selectTrainingTab(\'managers\');selectManagerDepartment(\'finance\')">' +
+          (state.organization?.managerIds?.finance ? 'Manage Finance' : 'Appoint Finance manager') + '</button>' : '') +
+        '<div class="workspace-grid">' + candidates.map(candidate => {
         const problem = candidateProblem(state, summary, candidate);
         return '<article class="config-frame"><h5>' + esc(candidate.name) + '</h5><div class="m">' + metric('Skill', candidate.skill + ' / 5') +
           metric('Recruitment fee', money(candidate.fee)) + metric('Weekly salary', money(candidate.salary)) + '</div>' +
@@ -250,19 +259,53 @@ function recruitmentScreen() {
 }
 
 function facilityBenefit(id, level) {
-  if (id === 'office') return (32 + 16 * level) + ' total staff places · ' + (8 + 4 * level) + ' per standard role · 1 Game advisor';
   if (id === 'training') return (1 + level) + ' simultaneous training slot' + (level ? 's' : '');
   return (3 * level) + ' percentage point reduction in test failure risk';
+}
+
+function officeCard(facility, quote, summary) {
+  const maximum = quote.level >= facility.maxLevel;
+  const next = officeCapacity(quote.nextLevel);
+  const change = (label, value, after) => '<div><span class="mu">' + label +
+    '</span><b>' + value + (maximum ? '' : '<span class="office-next"> → ' + after + '</span>') + '</b></div>';
+  const steps = Array.from({length:facility.maxLevel}, (_,i) =>
+    '<i class="' + (i < quote.level ? 'built' : i === quote.level ? 'next' : '') + '"></i>').join('');
+  return '<article class="c workspace-panel office-capacity">' +
+    '<div class="workspace-header"><h3>Studio office</h3><span class="research-status">Level ' +
+    quote.level + ' / ' + facility.maxLevel + '</span></div>' +
+    '<div class="office-levels" aria-hidden="true">' + steps + '</div>' +
+    '<div class="workspace-stats">' +
+    change('Staff capacity',summary.headcountLimit,next.headcountLimit) +
+    change('Per standard role',summary.roleLimit,next.roleLimit) +
+    change('Weekly upkeep',money(quote.upkeep),money(quote.upkeepAfter)) + '</div>' +
+    '<div class="workspace-header"><p class="mu">' + (summary.headcountLimit >= summary.headcount ?
+      (summary.headcountLimit - summary.headcount) + ' open places' : 'Office full') +
+    ' · One Game advisor per studio</p>' +
+    (maximum ? '<button type="button" class="bt" disabled>Maximum level</button>' :
+      '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'office\')"' +
+      disabled(quote.available) + '>Upgrade to level ' + quote.nextLevel + ' · ' + money(quote.cost) + '</button>') +
+    '</div>' + (!maximum && !quote.available ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
+    '<details data-detail-key="office-levels"><summary>All office levels</summary>' +
+    '<div class="staff-table-scroll"><table class="staff-table"><thead><tr><th>Level</th><th>Staff</th>' +
+    '<th>Per role</th><th>Upgrade cost</th><th>Upkeep / week</th></tr></thead><tbody>' +
+    Array.from({length:facility.maxLevel+1},(_,level) => {
+      const cap = officeCapacity(level);
+      return '<tr' + (level === quote.level ? ' aria-current="step"' : '') + '><th>' +
+        level + (level === quote.level ? ' · Current' : '') + '</th><td>' + cap.headcountLimit +
+        '</td><td>' + cap.roleLimit + '</td><td>' + money(facility.baseCost * level) +
+        '</td><td>' + money(facility.upkeepPerLevel * level) + '</td></tr>';
+    }).join('') + '</tbody></table></div></details></article>';
 }
 
 function facilitiesScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Facility');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio facilities ' + '' + '</h2></div>' +
+  return '<header class="workspace-header"><div><h2>Studio facilities' + (state.otherGame ? ' · ' + esc(state.g.n) : '') + '</h2></div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button></header>' +
     staffOverview(state, summary) + '<div class="workspace-grid">' + FACILITIES.map(facility => {
       const quote = facilityUpgradeQuote(state, facility.id), maximum = quote.level >= facility.maxLevel;
+      if (facility.id === 'office') return officeCard(facility,quote,summary);
       return '<article class="c workspace-panel"><div class="workspace-header"><h3>' + esc(facility.name) + '</h3><span class="research-status">Level ' +
         quote.level + ' / ' + facility.maxLevel + '</span></div><p class="mu">' + esc(facility.description) + '</p>' +
         '<div class="config-frame"><h4>Current facility</h4><p>' + facilityBenefit(facility.id, quote.level) + '</p><p>Weekly upkeep: <b>' + money(quote.upkeep) + '</b></p></div>' +

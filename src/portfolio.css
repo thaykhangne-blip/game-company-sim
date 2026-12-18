@@ -27,7 +27,7 @@
   .game-team-list section {padding:10px 12px}
   .game-team-list {max-height:52dvh}
 }
-body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog)) #advisor-chat-root {
+body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog,.manager-config-dialog)) #advisor-chat-root {
   visibility:hidden;
 }
 
@@ -98,4 +98,27 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog)) #adviso
 @media(max-width:520px){
   #workspace-toolbar #nav:has(.project-workspace-tab + .project-workspace-tab) .project-workspace-tab .ui-icon{display:none}
   #main .office-heading .workspace-phase {display:none}
+}
+
+/* Each title upgrades its own office. */
+#main #training-facilities > .workspace-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#main .office-capacity {grid-column:1 / -1;min-width:0}
+#main .office-capacity .workspace-header :is(h3,p,.bt) {margin:0}
+.office-levels {display:flex;gap:5px;margin-block:14px}
+.office-levels i {height:6px;flex:1;border-radius:4px;background:var(--ui-edge)}
+.office-levels i.built {background:var(--brand)}
+.office-levels i.next {box-shadow:inset 0 0 0 1px var(--brand)}
+.office-next,.office-capacity [aria-current="step"] {color:var(--brand)}
+.office-capacity summary {font-size:13px;font-weight:650;cursor:pointer}
+#main .office-capacity .workspace-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+#main .office-capacity table {min-width:490px;width:100%;margin-top:10px}
+@media(max-width:740px) {
+  #main #training-facilities > .workspace-grid {grid-template-columns:minmax(0,1fr)}
+  #main #training-facilities > section .workspace-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px) {
+  #main .office-capacity .workspace-stats {grid-template-columns:minmax(0,1fr);gap:6px}
+  #main .office-capacity .workspace-stats > div {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+  #main .office-capacity .workspace-stats b {font-size:16px;margin:0}
+  #main .office-capacity .bt {width:100%}
 }

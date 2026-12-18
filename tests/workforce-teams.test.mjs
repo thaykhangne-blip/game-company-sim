@@ -36,8 +36,8 @@ test('teams split by function and take turns without removing the other team con
   assert.deepEqual(members.map(e=>teamWorkFraction(state,e)),[1,.45,1,.45]);
   assert.equal(roleCapacity(state,'eng'),11.6);
   assert.equal(workforceSummary(state).roles.find(r=>r.role==='eng').active,'A');
-  assert.equal(staffSummary(state).headcountLimit,32);
-  assert.equal(staffSummary(state).roleLimit,8);
+  assert.equal(staffSummary(state).headcountLimit,40);
+  assert.equal(staffSummary(state).roleLimit,10);
 });
 test('reserve squads recover during crunch while the duty team remains productive',()=>{
   const state=studio(4);

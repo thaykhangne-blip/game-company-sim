@@ -1,6 +1,6 @@
 // Leadership is a career assignment on a real employee, not an extra advisor or work role.
 import { DEPARTMENTS, migrateOrganizationState, managerHeadFor, managerWeeklyAllowance } from './organization-model.js';
-import { recruitEmployee, refreshCandidates } from './studio-staff.js';
+import { recruitEmployee } from './studio-staff.js';
 import { currentProfile, isOnLeave } from './employee-wellbeing.js';
 import { recordFinance } from './finance-model.js';
 import { recordManagementDecision } from './management-legacy.js';
@@ -52,14 +52,19 @@ function appointManager(state, departmentId, employeeId) {
   primeManagerPlanningAfterAppointment(state);
   return { ok:true, employee, department:quote.department, fee, allowance:managerWeeklyAllowance(state,employee) };
 }
+export function acceptsManagerApplicant(departmentId, role) {
+  if (role === 'advisor') return false;
+  return departmentId === 'hr' || departmentId === 'finance' ? role === departmentId : true;
+}
 function hireManagerCandidate(state, departmentId, candidateId) {
   const dept = department(departmentId);
   const candidate = state?.staff?.candidates?.find(e => e.id === candidateId);
   if (!dept) return fail('Unknown department.');
   if (managerOf(state, departmentId)) return fail('This department already has a head.');
   if (!candidate || candidate.role === 'advisor') return fail('Choose a current non-advisor applicant.');
-  if (departmentId === 'hr' && candidate.role !== 'hr')
-    return fail('Hire an HR specialist to manage Human Resources.');
+  if (!acceptsManagerApplicant(departmentId,candidate.role))
+    return fail(departmentId === 'hr' ? 'Hire an HR specialist to manage Human Resources.' :
+      'Hire a Finance specialist to manage Finance.');
   // Recruiting through the canonical staff API performs all headcount, role, fee and finance checks.
   // A separate fee is unnecessary: the weekly leadership allowance is the recurring cost.
   const hired = recruitEmployee(state, candidateId);

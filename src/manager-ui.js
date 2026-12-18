@@ -2,20 +2,23 @@ import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { R, hud, modal, mclose } from './ui.js';
 import { departmentRoster } from './organization-model.js';
-import { managerCandidateQuote, appointManager, hireManagerCandidate,
+import { managerCandidateQuote, appointManager, hireManagerCandidate, acceptsManagerApplicant,
   removeManager, trainManager, managementCoverage } from './department-managers.js';
 import { policyFor, DEPARTMENT_PERMISSIONS } from './department-automation.js';
-import { staffPayroll } from './studio-staff.js';
+import { staffPayroll, STAFF_ROLES, refreshCandidates } from './studio-staff.js';
 import { managerPolicyControls, managerApprovalQueue,
   managerActivityHistory } from './department-automation-ui.js';
 
 const dollar = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+const roleLabel = role => STAFF_ROLES.find(item => item.id === role)?.name || role;
 const modeNames = {manual:'Manual',assisted:'Assisted',
   supervised:'Supervised',autonomous:'Autonomous'};
 function managerAppointment(state, dept, employees, candidates) {
   const eligible=employees.filter(employee =>
     managerCandidateQuote(state,dept.id,employee.id).ok);
+  const canRefresh=(state.staff?.candidateWeek || 0) < Math.floor(state.d / 7) + 1;
   return '<div class="manager-appointment">' +
+    (dept.id === 'finance' ? '<p class="mu">Each point of manager expertise cuts platform fees by another 0.10 percentage points.</p>' : '') +
     '<div class="manager-appointment-row">' +
     '<label class="config-field" for="manager-promote-' + dept.id + '">' +
     '<span>Promote an employee</span><select id="manager-promote-' + dept.id + '">' +
@@ -30,11 +33,15 @@ function managerAppointment(state, dept, employees, candidates) {
     '<span>Hire a candidate</span><select id="manager-hire-' + dept.id + '">' +
     (candidates.length ? candidates.map(candidate =>
       '<option value="' + candidate.id + '">' + esc(candidate.name) +
-      ' · ' + esc(candidate.role === 'hr' ? 'HR specialist' : candidate.role) +
+      ' · ' + esc(roleLabel(candidate.role)) + ' · Skill ' + candidate.skill +
       ' · ' + dollar(candidate.fee) + '</option>').join('') :
       '<option value="">No applicants available</option>') +
     '</select></label><button type="button" class="bt" onclick="hireDepartmentHead(\'' +
-    dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>Hire</button></div>' +
+    dept.id + '\')"' + (candidates.length ? '' : ' disabled') + '>' +
+    (dept.id === 'finance' ? 'Hire Finance manager' : 'Hire') + '</button></div>' +
+    (!candidates.length ? canRefresh ?
+      '<button type="button" class="bt" onclick="findManagerApplicants()">Find candidates</button>' :
+      '<p class="mu">New candidates arrive next week.</p>' : '') +
     '</div>';
 }
 function managerDetails(state, dept, employees, candidates) {
@@ -53,7 +60,7 @@ function managerDetails(state, dept, employees, candidates) {
       esc(state.ui.managerMessage) + '</p>' : '') +
     (head ?
       '<div class="manager-head-details"><strong>' + esc(head.name) + '</strong>' +
-      '<span class="mu">' + esc(head.role) + ' · Skill ' + head.skill + '/5</span></div>' +
+      '<span class="mu">' + esc(roleLabel(head.role)) + ' · Skill ' + head.skill + '/5</span></div>' +
       (coverage.available ? '' : '<p class="mu">' + esc(coverage.reason) + '</p>') +
       '<details class="manager-career-details" data-detail-key="manager-career-' +
         dept.id + '"><summary>Manager development &amp; succession</summary>' +
@@ -73,7 +80,6 @@ function managerDetails(state, dept, employees, candidates) {
 function managerScreen() {
   const state=runtime.S, departments=departmentRoster(state);
   const employees=state.staff?.employees || [];
-  const candidates=(state.staff?.candidates || []).filter(candidate => candidate.role !== 'advisor');
   const active=departments.filter(dept=>dept.managerId).length;
   const selected=departments.find(dept=>dept.id===state.ui?.managerSelectedDepartment);
   return '<section class="c workspace-panel" data-manager-workspace>' +
@@ -103,7 +109,7 @@ function managerScreen() {
         '" data-manager-department="' + dept.id + '">' +
         '<th scope="row">' + esc(dept.name) + '</th>' +
         '<td class="manager-table-head">' + (head ?
-          '<strong>' + esc(head.name) + '</strong><small>' + esc(head.role) +
+          '<strong>' + esc(head.name) + '</strong><small>' + esc(roleLabel(head.role)) +
           ' · Skill ' + head.skill + '/5</small>' : '<span class="mu">Not appointed</span>') +
         '</td><td>' + (head ? (coverage.available ? 'Available' :
           esc(coverage.reason)) : 'CEO-managed') + '</td>' +
@@ -138,7 +144,7 @@ function showManagerDialog(id,refresh=false) {
     .map(detail=>detail.dataset.detailKey);
   const employees=state.staff?.employees||[];
   const candidates=(state.staff?.candidates||[]).filter(item=>
-    item.role!=='advisor' && (department.id!=='hr' || item.role==='hr'));
+    acceptsManagerApplicant(department.id,item.role));
   const isHead=!!department.managerId;
   modal((isHead ? 'Manage ' : 'Appoint manager · ') + esc(department.name),
     managerDetails(state,department,employees,candidates),
@@ -188,6 +194,10 @@ function promoteDepartmentHead(id) {
   const employeeId=selected('manager-promote-'+id);
   const result=appointManager(runtime.S,id,employeeId);
   return message(result,result.ok ? result.employee.name + ' appointed department head.' : '');
+}
+export function findManagerApplicants() {
+  if (!runtime.managerDialogDepartment || !runtime.modalOpen) return false;
+  return message(refreshCandidates(runtime.S),'Candidate list ready.');
 }
 function hireDepartmentHead(id) {
   const candidateId=selected('manager-hire-'+id);

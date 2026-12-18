@@ -22,6 +22,12 @@ After launch, open the **CEO Office** dropdown and choose **Create new game**. H
 
 Both games run on one clock and share cash, savings and research. Either game can pause time for a decision. One save includes the entire studio.
 
+## Grow your team
+
+Each game starts with space for 40 staff, up to 10 per standard role. Open **Human Resources → Facilities → Studio office** to add 20 places and 5 per role at each level. Level 10 holds 240 staff, up to 60 per role. Both games share one Game advisor.
+
+Hire **Finance specialists** in Recruitment. Under **Managers → Finance**, promote an employee or hire a Finance manager. Specialists and manager expertise can reduce that game’s platform fees from 22% to 20% of sales.
+
 ## Keep your progress
 
 Sign in to save to your account. If you choose **Play as guest**, your progress stays in that browser on that site.

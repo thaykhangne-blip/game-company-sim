@@ -54,7 +54,8 @@ import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './re
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
-import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
+import { financeTeamSupport } from './platform-fees.js';
+import { STAFF_ROLES, staffSummary, validStaffState, officeLimitMessage, MAX_GAME_ADVISORS } from './studio-staff.js';
 import { gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
 import { quoteRosterScope } from './roster-commission-plan.js';
@@ -440,26 +441,33 @@ function team() {
     '</b></div><div><span class="mu">Weekly salaries</span><b>' + $f(summary.payroll) + '</b></div>' +
     '<div><span class="mu">Weekly facility upkeep</span><b>' + $f(summary.facilityUpkeep) + '</b></div>' +
     '<div><span class="mu">Weekly staff and facilities</span><b>' + $f(summary.weeklyCost) + '</b></div></div>' +
-    '<p class="mu">Office level ' + summary.facilities.office + ' · up to ' + summary.roleLimit + ' employees in each role. ' +
+    '<p class="mu">Office level ' + summary.facilities.office + ' · up to ' + summary.roleLimit + ' employees in each standard role. One Game advisor per studio. ' +
     'Quick hires start at skill 1 with an $800 weekly salary. Live server costs are additional.</p>' +
     (!valid ? '<p class="bad" role="alert">The saved staff records are invalid. Load a valid backup in Settings to continue.</p>' : '') +
     (state.ui?.staffError ? '<p class="bad" role="alert">' + esc(state.ui.staffError) + '</p>' : '') +
     (state.ui?.staffMessage ? '<p class="ok" role="status">' + esc(state.ui.staffMessage) + '</p>' : '') +
     '<div class="workspace-grid">' + STAFF_ROLES.map(role => {
       const employee = summary.employees.filter(employee => employee.role === role.id).at(-1);
-      const atLimit = summary.counts[role.id] >= summary.roleLimit;
+      const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : summary.roleLimit;
+      const advisorTaken = role.id === 'advisor' && (summary.counts.advisor ||
+        state.otherGame?.staff?.employees.some(e=>e.role==='advisor'));
+      const atLimit = advisorTaken || summary.counts[role.id] >= limit;
       const available = !!state.g && valid && canPay && !full && !atLimit;
       const impact = role.production ? amount(summary.capacity[role.id]) + ' work points / week' : role.id === 'ops' ?
         amount((1 - summary.effects.serverCostMultiplier) * 100) + '% server-cost saving' :
+        role.id === 'finance' ? financeTeamSupport(state).rateLabel + ' platform fee rate' :
+        role.id === 'hr' ? 'Team wellbeing' : role.id === 'advisor' ? 'Game strategy' :
+        role.id === 'tester' ? 'Release QA and polish' :
         '+' + amount((summary.effects.marketingMultiplier - 1) * 100) + '% player acquisition';
       return '<article class="config-frame" data-staff-role="' + role.id + '"><h4>' + esc(role.name) + ': ' +
-        summary.counts[role.id] + ' / ' + summary.roleLimit + '</h4><p><b>' + impact + '</b></p><p class="mu">' +
+        summary.counts[role.id] + ' / ' + limit + '</h4><p><b>' + impact + '</b></p><p class="mu">' +
         (required[role.id] ? 'Required. ' : '') + esc(role.production ? 'Works on ' + RD[role.id] + '.' : role.description) + '</p>' +
         '<div class="workspace-actions"><button class="bt" onclick="hire(\'' + role.id + '\',1)"' +
         (available ? '' : ' disabled') + '>+ Hire ' + $f(C.fee) + '</button>' +
         (employee ? '<button class="bt" onclick="confirmDismissStaff(' + employee.id + ')" aria-label="Dismiss ' + esc(employee.name) +
           '">Dismiss ' + esc(employee.name) + '</button>' : '') + '</div>' +
-        (full || atLimit ? '<p class="mu">' + (full ? 'Studio is full.' : 'Role limit reached.') + ' Upgrade the office to hire more.</p>' : '') +
+        (full || atLimit ? '<p class="mu">' + (advisorTaken ? 'Advisor position filled.' :
+          officeLimitMessage(summary.facilities.office,!full)) + '</p>' : '') +
         '</article>';
     }).join('') + '</div><p class="mu">Training makes employees less available. ' +
     'Choose employees to train in Staff.</p></section>';

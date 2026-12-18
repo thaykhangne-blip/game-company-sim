@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { migrateStaffState, hireBaselineEmployee, refreshCandidates, recruitEmployee,
+import { STAFF_ROLES, migrateStaffState, hireBaselineEmployee, refreshCandidates, recruitEmployee,
   trainEmployee, advanceStaffWeek, validStaffState } from '../src/studio-staff.js';
 import { marketTrend } from '../src/market-model.js';
 import { STAGE_DESIGNS } from '../src/design-catalog.js';
@@ -65,7 +65,7 @@ test('Hiring advisor consumes normal staffing limits, wages and saves without ch
   assert.equal(advisor.salary, 800);
   assert.equal(refreshCandidates(state).ok, true);
   assert.equal(state.staff.candidates.filter(candidate => candidate.role === 'advisor').length, 3);
-  assert.equal(state.staff.candidates.length, 21);
+  assert.equal(state.staff.candidates.length, STAFF_ROLES.length * 3);
   const data = structuredClone(state);
   assert.equal(load(JSON.stringify(data)), true);
   assert.equal(advisorStatus(runtime.S).skill, 1);

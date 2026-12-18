@@ -128,14 +128,14 @@ test('legacy hire controls create paid individual employees and confirm named di
   assert.equal(state.st.des, 0);
   assert.equal(pay(), 0);
   assert.equal(state.cash, beforeDismiss);
-  for (let index = 0; index < 8; index++) assert.equal(hire('des', 1), true);
+  for (let index = 0; index < 10; index++) assert.equal(hire('des', 1), true);
   const capped = state.cash;
   assert.equal(hire('des', 1), false);
   assert.equal(state.cash, capped);
   assert.equal(upgradeFacility(state, 'office').ok, true);
   assert.equal(hire('des', 1), true);
-  assert.equal(state.st.des, 9);
-  assert.equal(pay(), 9 * C.sal + 750);
+  assert.equal(state.st.des, 11);
+  assert.equal(pay(), 11 * C.sal + 750);
 });
 
 test('real staged work shares skill-adjusted weekly capacity once and halves only the training employee', t => {

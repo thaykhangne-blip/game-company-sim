@@ -101,6 +101,7 @@ test('older candidate boards gain HR applicants once without rerolling incumbent
   assert.equal(refreshCandidates(state).ok,true);
   const original=state.staff.candidates.filter(c=>c.role!=='hr');
   state.staff.candidates=original.slice();
+  delete state.staff.candidatePoolVersion;
   const existingIds=original.map(c=>c.id);
   const beforeCash=state.cash;
   migrateStaffState(state);

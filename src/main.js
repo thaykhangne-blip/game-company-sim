@@ -56,7 +56,7 @@ import { watchNavigate, toggleWatchSidebar, toggleWatchGroup, setWatchFilter, se
 import { STUDIO_POST_TYPES, publishStudioPost } from './social-publicity.js';
 import { setHRWorkMode, scheduleHRLeaveFromForm, cancelHRLeave, giveHRBonus, resolveHRCase } from './hr-wellbeing-ui.js';
 import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from './hr-career-ui.js';
-import { selectManagerDepartment, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
+import { selectManagerDepartment, findManagerApplicants, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
 import { saveDepartmentPolicy, reviewDepartmentAction } from './department-automation-ui.js';
 import { toggleCEOProposal, saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport,
   openLaunchExecutiveReview, requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
@@ -92,7 +92,7 @@ Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startSta
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility,
   setHRWorkMode,scheduleHRLeaveFromForm,cancelHRLeave,giveHRBonus,resolveHRCase,
   promoteHRStaff,mentorHRStaff,offerHRRetention,applyHRBenefits,
-  selectManagerDepartment,promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
+  selectManagerDepartment,findManagerApplicants,promoteDepartmentHead,hireDepartmentHead,dismissDepartmentHead,coachDepartmentHead,
   saveDepartmentPolicy,reviewDepartmentAction,
   requestManagerProposals,respondManagerAdvice,applyManagerAlternative,chooseCoordinationTradeoff,
   toggleCEOProposal,saveCEODirectives,submitCEOManagerEdits,requestCEORevision,approveCEOReport,openLaunchExecutiveReview});
