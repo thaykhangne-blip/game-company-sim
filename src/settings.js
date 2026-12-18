@@ -360,6 +360,7 @@ async function importSave(file) {
 }
 
 function performImportSave(candidate) {
+  delete candidate.firstGameGuide;
   const accountImport = runtime.storageMode === 'cloud';
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
     validationError:runtime.saveValidationError, mem: runtime.mem };

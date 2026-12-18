@@ -58,6 +58,8 @@ function releaseResultMarkup(state, result) {
     '<div class="release-result-stats">' +
     numbers.map(([label, value]) => '<div class="release-result-stat"><small>' + esc(label) +
       '</small><strong>' + esc(value) + '</strong></div>').join('') + '</div>' +
+    (release.guideBonus ? '<p class="release-result-review">Includes +' + round(release.guideBonus) +
+      ' RP for completing your guided launch.</p>' : '') +
     (technology.length?'<p class="release-result-review"><b>Technology</b> · '+
       esc(technologySummary(technology))+'</p>':'')+
     (rating ? '<p class="release-result-review">First player reviews: <b>' + rating + '/5 ★</b> (' +

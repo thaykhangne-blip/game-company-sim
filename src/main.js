@@ -1,3 +1,4 @@
+import { startTutorial } from './tutorial.js';
 import { focusReleaseSection } from './release-workspace-ui.js';
 import { runtime, init } from './state.js';
 import { showLoadingScreen, finishLoadingScreen } from './loading-screen.js';
@@ -227,6 +228,7 @@ if(resumingAccount)finishLoadingScreen();
 // A saved period-end report must still require acknowledgement, but an
 // unselected guest snapshot must never open game UI before login/guest consent.
 if(!runtime.entryPending)presentPendingSalesReports();
+if(!runtime.entryPending)startTutorial();
 
 // Close navigation popovers on an outside click or Escape. Native details
 // keeps Enter, Space and disclosure state in sync with the browser.

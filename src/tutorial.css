@@ -1,0 +1,72 @@
+#first-game-guide {
+  --guide-surface:#171d29;--guide-line:#38475e;--guide-text:#f4f7fc;
+  --guide-muted:#c1cede;--guide-accent:#83c6ff;--guide-active:#1687ef;
+  position:fixed;inset:0;z-index:2147483600;pointer-events:none;
+  text-align:left;color:var(--guide-text);font:500 14px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+html[data-appearance="light"] #first-game-guide {
+  --guide-surface:#fff;--guide-line:#d3dfea;--guide-text:#10213a;
+  --guide-muted:#465871;--guide-accent:#065dab;--guide-active:#0672d9;
+}
+#first-game-guide.guide-scrim {background:rgb(3 8 18 / 70%)}
+#first-game-guide .guide-ring {
+  position:absolute;border:2px solid #7fceff;border-radius:12px;box-sizing:border-box;
+  box-shadow:0 0 0 2px #166dde,0 0 22px 2px rgb(66 160 255 / 55%),0 0 0 150vmax rgb(3 8 18 / 70%);
+}
+#first-game-guide.guide-running .guide-ring {
+  box-shadow:0 0 0 1px #166dde,0 0 0 150vmax rgb(3 8 18 / 20%);
+}
+#first-game-guide .guide-card {
+  position:absolute;pointer-events:auto;background:var(--guide-surface);color:var(--guide-text);
+  box-sizing:border-box;padding:15px 17px 12px;border-radius:16px;border:1px solid var(--guide-line);
+  box-shadow:0 14px 42px rgb(0 8 22 / 36%);overflow:auto;overscroll-behavior:contain;
+}
+#first-game-guide .guide-head,#first-game-guide .guide-actions,#first-game-guide .guide-tabs {
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+#first-game-guide .guide-head {justify-content:space-between;font-size:11px}
+#first-game-guide .guide-head b {color:var(--guide-accent);text-transform:uppercase;letter-spacing:.08em}
+#first-game-guide .guide-head span {font-weight:600;color:var(--guide-muted)}
+#first-game-guide .guide-trail {display:flex;gap:4px;margin:8px 0 12px}
+#first-game-guide .guide-trail i {height:3px;flex:1;background:var(--guide-line);border-radius:3px}
+#first-game-guide .guide-trail .done {background:#32ba90}
+#first-game-guide .guide-trail .current {background:var(--guide-active)}
+#first-game-guide h2 {color:inherit;font-size:18px;line-height:1.22;letter-spacing:-.025em;margin:0}
+#first-game-guide p,#first-game-guide dd {color:var(--guide-muted);font:inherit;font-size:13px;margin:6px 0 11px}
+#first-game-guide .guide-actions {margin:0 -6px}
+#first-game-guide .guide-button {
+  color:var(--guide-muted);background:none;min-height:34px;min-width:0;width:auto;padding:6px 7px;
+  line-height:1.2;font-family:inherit;font-weight:600;font-size:12px;
+  border:0;border-radius:9px;box-shadow:none;cursor:pointer;
+}
+#first-game-guide .guide-button:hover {background:var(--guide-line);color:var(--guide-text)}
+#first-game-guide .guide-button:focus-visible {outline:2px solid var(--guide-accent);outline-offset:1px}
+#first-game-guide .guide-button.guide-primary {background:#096ad0;color:white;padding-inline:12px}
+#first-game-guide .guide-actions .guide-primary {margin-left:auto}
+#first-game-guide [data-guide="menus"] {color:var(--guide-accent)}
+#first-game-guide dl {margin:10px 0 0}
+#first-game-guide dt {font-size:13px;font-weight:700}
+#first-game-guide .guide-tabs {margin-top:10px;gap:2px;border-bottom:1px solid var(--guide-line);padding-bottom:8px}
+#first-game-guide dd {margin-top:2px}
+@media (max-width:600px),(max-height:520px) {
+  #first-game-guide .guide-card {padding:11px 13px 8px}
+  #first-game-guide h2 {font-size:16px}
+  #first-game-guide p {margin:4px 0 7px}
+  #first-game-guide .guide-trail {margin:6px 0 8px}
+  #first-game-guide .guide-actions {gap:2px}
+}
+#first-game-guide.guide-review .guide-ring {
+  box-shadow:0 0 0 2px #166dde,0 0 0 150vmax rgb(3 8 18 / 32%);
+}
+#first-game-guide.guide-peek .guide-ring {box-shadow:0 0 0 2px #166dde}
+#first-game-guide.guide-peek .guide-card {padding:3px;border-radius:12px}
+#first-game-guide [data-guide="peek"] {margin-left:auto;color:var(--guide-accent)}
+/* A sticky submenu can cover the top row of choices on a short phone. */
+@media(max-height:780px) {
+  #main:has([data-guide-target]) {scroll-padding-top:0}
+  #main:has([data-guide-target]) .subnav:not(:has([data-guide-target])) {position:relative;top:auto}
+  body:has(#main [data-guide-target]) #sticky-menu-frost {visibility:hidden}
+  #main .launch-concept-options[data-guide-target] .launch-choice {padding:7px 8px;gap:3px}
+}
+/* The first frame of an expanding drawer has no space for the spotlight. */
+#main details[open]:has([data-guide-target])::details-content {transition:none}

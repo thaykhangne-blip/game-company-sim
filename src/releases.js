@@ -5,6 +5,8 @@ import { recordLiveRelease, livePressure } from './live-pressure.js';
 import { automaticSocialPost } from './social-model.js';
 import { beginVersionAnalytics } from './live-analytics.js';
 
+import { guidedStudio } from './tutorial-model.js';
+import { RESEARCH_COST_STEP } from './research-pricing.js';
 const RELEASE_REWARDS = { launch: 40, patch: 10, event: 18, chapter: 25, feature: 30,
   character: 12, weapon: 8, improvement: 10, cosmetic: 12 };
 const RELEASE_NAMES = { launch: 'Initial release', patch: 'Quality patch', event: 'Seasonal event',
@@ -329,7 +331,11 @@ function recordRelease(state, options = {}) {
     Array.isArray(options.contentKeys) &&
     options.contentKeys.every(key => typeof key === 'string') &&
     Number.isSafeInteger(options.researchPoints) && options.researchPoints >= 0;
-  const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type];
+  // The first update needs both Roster expansion and Live event development.
+  // Cover the second unlock's price increase once, inside the unique launch transaction.
+  const guideBonus = !legacy && key === 'launch' && type === 'launch' && guidedStudio(state)
+    ? RESEARCH_COST_STEP : 0;
+  const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type] + guideBonus;
   const notes = (Array.isArray(options.notes) ? options.notes : [options.notes]).map(note => text(note, 300)).filter(Boolean).slice(0, 12);
   const increment = bundled && ['hotfix', 'major'].includes(options.updateKind) ?
     options.updateKind === 'hotfix' ? 'patch' : options.versionBump === 'major' ? 'major' : 'event' : type;
@@ -344,7 +350,8 @@ function recordRelease(state, options = {}) {
     ...(bundled && ['hotfix', 'major'].includes(options.updateKind) ? { updateKind: options.updateKind } : {}),
     ...(bundled && options.updateKind === 'major' ? { versionBump: options.versionBump === 'major' ? 'major' : 'minor' } : {}),
     name: text(options.name, 100) || RELEASE_NAMES[type], notes, day, week: Math.floor(day / 7) + 1,
-    researchPoints, satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
+    researchPoints, ...(guideBonus ? {guideBonus} : {}),
+    satisfaction: clamp(number(state.sat, 60), 0, 100), players: Math.max(0, Math.floor(number(state.mau))),
     ...(Number.isInteger(options.itemId) && options.itemId > 0 ? { itemId: options.itemId } : {}),
     ...(bundled ? { planId: options.planId, contentKeys: [...options.contentKeys] } : {}),
     ...(legacy ? { legacy: true } : {}) };

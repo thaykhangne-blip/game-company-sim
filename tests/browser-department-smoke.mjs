@@ -444,8 +444,13 @@ try {
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
     'the named project tab persists beside CEO Office');
+  const guide = method => evaluate(`import(location.origin+'/tests/helpers/tutorial-browser.js').then(m=>m.${method}())`);
+  await guide('begin');
+  let finished=false;
+  for (let step=0;step<310 && !finished;step++) finished=await guide('advance');
+  assert.ok(finished,'New account reaches the first published update through the tutorial');
   assert.deepEqual(exceptions, []);
-  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile and actual project creation.');
+  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, launch and first guided update.');
 
 
 } finally {

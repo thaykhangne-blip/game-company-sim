@@ -92,7 +92,8 @@ function eventCalendarScreen(state, mode = 'version') {
         '" ondragover="allowLiveEventDrop(event)" ondrop="dropLiveEvent(event,' + week +
         ')" role="gridcell"' +
         (canSchedule ? ' tabindex="0" aria-label="Schedule selected event in week ' + week +
-          '" onkeydown="if(event.target===event.currentTarget&&(event.keyCode===13||event.keyCode===32)){event.preventDefault();placeLiveEvent(' +
+          '"' + (selection != null ? ' onclick="if(!event.target.closest(\'.event-calendar-item\'))placeLiveEvent(' + week + ')"' : '') +
+          ' onkeydown="if(event.target===event.currentTarget&&(event.keyCode===13||event.keyCode===32)){event.preventDefault();placeLiveEvent(' +
           week + ')}"' : '') + '>') +
       '<div class="event-calendar-week-heading"><b>Week ' + week + '</b>' +
       (week === releaseWeek ? '<small class="is-release">' + firstLabel + '</small>' :
@@ -137,7 +138,9 @@ function moveLiveEventCalendar(offset) {
 function placeLiveEvent(week) {
   const id = selection || calendarEventRows(runtime.S).find(row =>
     row.plan.id === eventPlanningPlan(runtime.S)?.id)?.update.id;
-  return report(setEventWeek(runtime.S, id, week), 'Event moved to week ' + week + '.');
+  const result = setEventWeek(runtime.S, id, week);
+  if (result.ok) selection = null;
+  return report(result, 'Event moved to week ' + week + '.');
 }
 function clearLiveEvent(id) { return report(clearEventWeek(runtime.S, id), 'Event removed from calendar.'); }
 function startLiveEventDrag(event, id) {

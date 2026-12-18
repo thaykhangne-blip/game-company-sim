@@ -1,3 +1,4 @@
+import { startTutorial } from './tutorial.js';
 // Account UI and mode switching, kept outside the simulation state.
 // Guest uses the existing IndexedDB recovery pipeline. Signed-in accounts
 // use the MongoDB-backed API exclusively and never mutate guest save slots.
@@ -14,6 +15,7 @@ import { apiRequest, remoteSaveFor, cloudSessionToken,
 import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest } from './cloud-transport.js';
 import { prepareCloudSnapshot } from './cloud-save-payload.js';
 import { accountSyncIcon, buttonActivity } from './request-feedback.js';
+import { beginFirstGame } from './tutorial-model.js';
 
 let paneOpen=false, view='welcome', busy=false, message='', choice=null, warning='';
 // A returning account resumes immediately; new visitors see the account
@@ -282,7 +284,7 @@ export async function accountSubmit(event) {
     const remote=await (response.save===undefined ?
       remoteSaveFor(response.token) : decodeAccountSave(response.save));
     const guestSnapshot=await guestForImport();
-    choice={user:response.user,token:response.token,remote,guestSnapshot};
+    choice={user:response.user,token:response.token,remote,guestSnapshot,registeredNow:action==='register'};
     view='choose-save';
     renderAccountPanel();
     return false;
@@ -307,7 +309,10 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
       message='Your saved progress could not be opened. Neither version was replaced.';
       renderAccountPanel();return false;
     }
-    if(!snapshot)init();
+    if(!snapshot) {
+      init();
+      beginFirstGame(runtime.S,session,snapshot,revision);
+    }
     if(!activateCloudSession(session.token,session.user,revision,
       snapshot?JSON.stringify(runtime.S):null))return false;
     runtime.mem=null;runtime.saveProtection=null;
@@ -318,6 +323,7 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
     normalizeNavigation();
     R();hud();renderAccountPanel();
     if(!snapshot)void savePersisted({force:true});
+    startTutorial();
     presentPendingSalesReports();
     return true;
   } finally { finishLoadingScreen(); }

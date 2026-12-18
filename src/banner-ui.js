@@ -1,3 +1,4 @@
+import { guidedStudio } from './tutorial-model.js';
 import { uiIcon } from './ui-icons.js';
 import { C, RO } from './config.js';
 import { bannerDrafts, createBannerDraft, updateBannerDraft, removeBannerDraft as discardBannerDraft, scheduleBannerDraft } from './banner-drafts.js';
@@ -565,7 +566,9 @@ function poolMarkup(session, type, draft) {
       (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(bannerItemName(session.state,item)) + ' · ' + item.r + '★' +
       (item.t?.[1] === 'c' ? ' · ' + esc(characterBannerTierLabel(item)) : '') +
       (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
-  return '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
+  const selectAll = type.id === 'standard' && session.state.ph === 2 && guidedStudio(session.state)
+    ? '<button type="button" class="bt" id="include-launch-roster">Include launch roster</button>' : '';
+  return selectAll + '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
     item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + bannerItemMarkup(session.state, item) +
     '</b>' + (item.t?.[1] === 'c' ? characterBannerTierBadge(item) : '') +
     '<small>' + esc(RO[item.t][0]) + ' · ' + esc(item.role || item.type || '') +
@@ -682,6 +685,11 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
     if (editorSession === session) editorSession = null;
   }]], 'design-dialog config-dialog banner-editor-dialog');
   refreshBannerEditor(session.token);
+  $('#include-launch-roster')?.addEventListener?.('click', () => {
+    if (activeEditor(session.token) !== session) return;
+    for (const input of document.querySelectorAll('#banner-editor-pool input[type=checkbox]')) input.checked = true;
+    refreshBannerEditor(session.token);
+  });
   return true;
 }
 
