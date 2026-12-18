@@ -37,7 +37,7 @@ import { featureCatalog, launchFeatureBreakdown } from './launch-feature-ui.js';
 import { launchPlannerSnapshot } from './readiness-dashboard.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { advisorModalContext, advisorToolbar } from './advisor-ui.js';
-import { clockPace } from './tutorial-model.js';
+import { clockPace, guidedStudio, guidedLaunchFeatures } from './tutorial-model.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
@@ -200,7 +200,9 @@ function setGameMechanics(id) {
 function toggleLaunchFeature(id) {
   const state=runtime.S;
   const selected=new Set(selectedLaunchFeatures(state));
-  if(!selected.delete(id))selected.add(id);
+  if (guidedStudio(state) && !selected.size && ['tutorial','loadouts','bosses'].includes(id)) {
+    for (const feature of guidedLaunchFeatures(id)) selected.add(feature);
+  } else if(!selected.delete(id))selected.add(id);
   if(!setLaunchSelection(state,[...selected]))return false;
   refreshLaunchBrief();
   $('[data-feature="'+id+'"]')?.focus?.({preventScroll:true});

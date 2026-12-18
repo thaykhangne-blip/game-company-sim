@@ -72,6 +72,12 @@ async function editFramework() {
 async function completeTutorial() {
   const completed=runtime.S;
   check(completed.releases.length===2 && completed.releasePlans[0].status==='published','Early completion');
+  check(completed.releases[1].name==='Update '+completed.releases[1].version,'Incorrect update version in report');
+  check(Object.values(completed.q).filter(value=>value>=3).length>=6,'Incomplete starter package');
+  const era=completed.liveAnalytics.eras.find(row=>row.key==='plan:'+completed.releasePlans[0].id);
+  check(era?.opening?.discovery>0 && era.opening.returningPlayers>0,'Missing new or returning players');
+  check(Math.abs((era.endPlayers-era.startPlayers)-(era.acquiredPlayers-era.lostPlayers))<1e-5,
+    'Update audience does not match the change in active players');
   check(completed.staff.employees.length===5 && !runtime.speed,'Incomplete hiring or clock still running');
   const beforeChoice=structuredClone(completed);
   button('restart').click();

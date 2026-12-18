@@ -20,9 +20,10 @@ function operatingPulse(state) {
   // Wait until a full week of tracked sales before presenting money totals.
   const money = days >= 7 ? financePeriod(state, from, day) : null;
   const current = liveVersionAnalytics(state).at(-1);
-  const players = current?.days ? {
+  const players = (current?.days || current?.opening) ? {
     since: current.version, days: current.days,
     gained: round(number(current.acquiredPlayers)),
+    ...(current.opening ? {returning:current.opening.returningPlayers} : {}),
     lost: round(number(current.lostPlayers)),
     net: round(number(current.acquiredPlayers) - number(current.lostPlayers))
   } : null;

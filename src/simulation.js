@@ -48,6 +48,7 @@ import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowc
 import { advanceEndgameDay } from './live-endgame.js';
 import { liveOperationsPressure,weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { recordLiveAnalyticsDay } from './live-analytics.js';
+import { releaseDiscovery } from './release-audience.js';
 import { advanceCEOEvents, ceoSalesMultiplier } from './ceo-events.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { showReleaseResults } from './release-results-ui.js';
@@ -302,7 +303,7 @@ function live() {
   const socialDiscovery = liveSocialAcquisition(runtime.S) *
     pressure.acquisitionMultiplier * lifecycle.acquisitionMultiplier;
   const acquiredPlayers = (organic * (1 + eventAcquisitionBonus(runtime.S)) +
-    socialDiscovery) * staffEffects(runtime.S).marketingMultiplier;
+    socialDiscovery) * staffEffects(runtime.S).marketingMultiplier + releaseDiscovery(runtime.S,lifecycle);
   runtime.S.mau = Math.max(0, runtime.S.mau + acquiredPlayers - churn);
   const targetSatisfaction = cl(avgQ() * 20 - monetization[2] + impact.satisfaction +
     (banners.length ? 4 : 0) - (banners.some(banner => banner.rate < .6) ? 3 : 0) +

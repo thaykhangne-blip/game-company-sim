@@ -108,6 +108,12 @@ function recordLiveAnalyticsDay(state, {beforePlayers,acquiredPlayers,lostPlayer
     earnedPullEquivalent:funnel.earned,paidPullEquivalent:funnel.paid
   };
   for(const field of FIELDS) era[field]=Math.min(MAX_TOTAL,era[field]+increments[field]);
+  // A scheduled release may open before today's simulation. Manual launches
+  // after the tick keep the opening totals and never borrow yesterday's churn.
+  if (era.opening && era.releaseDay===state.d) {
+    era.opening.newPlayers+=increments.acquiredPlayers;
+    era.opening.lostPlayers=increments.lostPlayers;
+  }
   era.days++;
   era.lastDay=state.d;
   era.endPlayers=amount(state.mau);
@@ -135,6 +141,12 @@ function validLiveAnalyticsState(state) {
         finite(row[key])&&row[key]>=0&&row[key]<=
           (key.includes('Satisfaction')?100:MAX_TOTAL))||
       !FIELDS.every(key=>finite(row[key])&&row[key]>=0&&row[key]<=MAX_TOTAL)||
+      (row.opening!==undefined && (!record(row.opening) ||
+        !['discovery','newPlayers','returningPlayers','lostPlayers'].every(key=>
+          finite(row.opening[key]) && row.opening[key]>=0 && row.opening[key]<=MAX_TOTAL) ||
+        row.opening.discovery>row.opening.newPlayers ||
+        row.opening.newPlayers+row.opening.returningPlayers>row.acquiredPlayers+1e-5 ||
+        row.opening.lostPlayers>row.lostPlayers)) ||
       row.satisfactionTotal>row.days*100+1e-5||
       row.retainedPlayerDays>row.atRiskPlayerDays+1e-5 ||
       row.payerPlayerDays>row.pullerPlayerDays+1e-5 ||
@@ -158,6 +170,14 @@ function liveVersionAnalytics(state) {
         satisfaction:former&&avgSatisfaction!==null?
           avgSatisfaction-former.satisfactionTotal/former.days:null}};
   });
+}
+// Keep fractional players in the simulation. Round the net once and balance
+// the displayed counts so new + returning - lost always adds up on screen.
+export function playerMovementCounts(acquired, returning, lost) {
+  const net = Math.round(acquired - lost) || 0;
+  const returningPlayers = Math.round(returning);
+  const lostPlayers = Math.round(lost);
+  return { newPlayers:net + lostPlayers - returningPlayers, returningPlayers, lostPlayers, net };
 }
 export {MAX_ERAS,initialLiveAnalytics,migrateLiveAnalytics,validLiveAnalyticsState,
   beginVersionAnalytics,dayPlayerFunnel,recordLiveAnalyticsDay,liveVersionAnalytics};

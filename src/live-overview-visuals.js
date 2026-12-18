@@ -1,7 +1,7 @@
 // Read-only Live Operations visualizations. Draw exclusively from the existing
 // weekly history, version analytics and operating pulse; no simulated backfill.
 import { esc, $f, n } from './utils.js';
-import { liveVersionAnalytics } from './live-analytics.js';
+import { liveVersionAnalytics, playerMovementCounts } from './live-analytics.js';
 
 const number = value => typeof value === 'number' && Number.isFinite(value) ? value : 0;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -190,7 +190,8 @@ function livePulseVisuals(pulse) {
   const inflows = money ? Math.max(0, number(money.revenue + money.interest + money.refunds)) : 0;
   const outflows = money ? Math.max(0, number(money.expense)) : 0;
   const maxMoney = Math.max(1, inflows, outflows);
-  const maxPlayers = Math.max(1, number(players?.gained), number(players?.lost));
+  const movement = playerMovementCounts(number(players?.gained), number(players?.returning), number(players?.lost));
+  const maxPlayers = Math.max(1, movement.newPlayers, movement.returningPlayers, movement.lostPlayers);
   const hype = clamp(Math.round(number(pulse.marketing?.score)), 0, 100);
   const reserve = pulse.reserveWeeks;
   return '<div class="live-viz-pulse-grid">' +
@@ -207,14 +208,15 @@ function livePulseVisuals(pulse) {
     '</article>' +
     '<article class="live-viz-pulse-card" data-live-pulse="players"><div class="live-viz-pulse-heading">' +
       '<div><h4>Player movement</h4><small>' +
-      (players ? 'Since version ' + esc(players.since) + ' · ' + players.days + ' tracked days' :
+      (players ? 'Since version ' + esc(players.since) + ' · ' +
+        (players.days ? players.days + (players.days===1?' day':' days') : 'Just released') :
         'Waiting for version tracking') + '</small></div>' +
-      '<strong class="' + (players ? moneyTone(players.net) : '') + '">' +
-      (players ? (players.net > 0 ? '+' : '') + count(players.net) : '—') + '</strong></div>' +
+      '<strong class="' + moneyTone(movement.net) + '">' +
+      (players ? (movement.net > 0 ? '+' : '') + count(movement.net) : '—') + '</strong></div>' +
     (players ?
-      comparisonRow('Acquired', number(players.gained), maxPlayers, 'acquired', 'players') +
-      comparisonRow('Lost', number(players.lost), maxPlayers, 'lost', 'players', true) +
-      '<p class="live-viz-pulse-note">Cumulative player gains and losses in the current tracked version.</p>' :
+      comparisonRow('New', movement.newPlayers, maxPlayers, 'acquired', 'players') +
+      (players.returning!==undefined ? comparisonRow('Returning', movement.returningPlayers, maxPlayers, 'returning', 'players') : '') +
+      comparisonRow('Lost', movement.lostPlayers, maxPlayers, 'lost', 'players', true) :
       '<p class="live-viz-empty">New and lost players appear once their first live day is tracked.</p>') +
     '</article>' +
     '<article class="live-viz-pulse-card live-viz-short" data-live-pulse="hype">' +

@@ -16,6 +16,14 @@ export function clockPace(state) {
   return guidedStudio(state) ? TUTORIAL_PACE : 1;
 }
 
+// Pair the player's pick with a playable launch across all six areas.
+// These are regular features, priced and produced through the normal jobs.
+export function guidedLaunchFeatures(pick) {
+  return [pick, pick==='tutorial'?'bosses':'tutorial',
+    'journal','prologue','bond-stories','portraits','battle-effects','ultimates',
+    'sound-effects','battle-music','graphics','cloud-sync','notices','help'];
+}
+
 export function guideChapter(state) {
   if (!state.g) return 0;
   if (!state.ph) return state.launchFeatures?.length ? 1 : 0;

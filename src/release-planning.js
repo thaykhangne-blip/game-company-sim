@@ -4,6 +4,7 @@ import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
+import { openReleaseAudience } from './release-audience.js';
 import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
@@ -823,6 +824,7 @@ function publishReleasePlan(state, id, options = {}) {
     releasePolish(state, plan, plan.targetWeek) : null;
   const currentTechnology=technology.length?shippedTechnology(state):[];
   const effect=incrementalImpact(previousTechnology,currentTechnology);
+  const beforePlayers=state.mau;
   if(effect.reach)state.mau=technologyAudience(state.mau,previousTechnology,currentTechnology);
   const reception = releaseSatisfaction(state, plan, entries, effect.satisfaction);
   state.sat = Math.max(0, Math.min(100, Number((state.sat + reception.gain).toFixed(2))));
@@ -875,6 +877,7 @@ function publishReleasePlan(state, id, options = {}) {
   if (Array.isArray(state.ui?.bugFixCandidates))
     state.ui.bugFixCandidates = state.ui.bugFixCandidates.filter(id => !fixedIssueIds.includes(id));
   for (const proposal of scheduled) state.bans.find(banner => banner.id === proposal.id).s = proposal.s;
+  openReleaseAudience(state,plan,release,beforePlayers);
   // A saved publication snapshot preserves original CEO objectives and
   // publication-day outcomes. Historic releases remain read-only and are never
   // assigned invented CEO approvals.

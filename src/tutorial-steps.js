@@ -122,7 +122,7 @@ function planning(s) {
     if (s.ui.devTab === 'features' && s.ui.featureArea && s.ui.featureArea !== 'gameplay')
       return prompt('[data-live-area="gameplay"]','Open Gameplay');
     return project(s,'features') || prompt('[data-feature-area="gameplay"] .launch-feature-options',
-      'Pick one gameplay feature','Each feature adds cost and development time.');
+      'Pick a gameplay feature','The starter package fills out all six areas. Review the cost before production.');
   }
   const hire = nextRecruit(s);
   if (hire) {

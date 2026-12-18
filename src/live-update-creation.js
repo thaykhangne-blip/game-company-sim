@@ -1,6 +1,6 @@
 import { runtime } from './state.js';
 import { $, esc } from './utils.js';
-import { currentGameVersion, nextVersion } from './releases.js';
+import { nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
 import { checkpointRequired } from './release-scope.js';
 import { setSpeed } from './simulation.js';
@@ -36,11 +36,11 @@ function openNewLiveUpdate() {
     selectLiveTab('releases');
     return false;
   }
-  const name = 'Update ' + currentGameVersion(state);
-  const session = { state, token: String((creationSession?.sequence || 0) + 1) };
+  const versions = newLiveVersionOptions(state);
+  const name = 'Update ' + versions[0].version;
+  const session = { state, suggestedName:name, token: String((creationSession?.sequence || 0) + 1) };
   session.sequence = Number(session.token);
   creationSession = session;
-  const versions = newLiveVersionOptions(state);
   const earliest = minimumUpdateWeek(state);
   const suggestion = assessUpdateDeadline(state, 'major');
   const recommended = suggestion.weeks;
@@ -89,7 +89,13 @@ function refreshNewLiveVersionChoices() {
   const versions = $('#new-live-version-choice');
   if (versions) versions.hidden = false;
   const preview = $('#new-live-major-version-preview');
-  if (preview) preview.textContent = 'v' + nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
+  const version = nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
+  if (preview) preview.textContent = 'v' + version;
+  const name = $('#new-live-update-name');
+  if (name && name.value === creationSession.suggestedName) {
+    creationSession.suggestedName = 'Update ' + version;
+    name.value = creationSession.suggestedName;
+  }
   const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, 'major');
   const date = $('#new-live-release-week');
   if (date && (Number(date.value) === creationSession.lastSuggestedWeek || !date.value)) date.value = String(suggested);

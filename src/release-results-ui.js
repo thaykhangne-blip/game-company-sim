@@ -4,6 +4,7 @@ import { modal } from './ui.js';
 import { esc } from './utils.js';
 import { ASP } from './config.js';
 import { MARKETING_CAMPAIGNS } from './marketing.js';
+import { playerMovementCounts } from './live-analytics.js';
 
 const num = value => Number.isFinite(value) ? value : 0;
 const signed = value => (value > 0 ? '+' : '') + num(value).toFixed(1);
@@ -13,6 +14,10 @@ function releaseResultMarkup(state, result) {
   const { plan, release } = result || {};
   const launching = release?.type === 'launch';
   if (!release || !launching && !plan) return '';
+  const showName = launching || release.name !== 'Update ' + release.version;
+  const opening = !launching && state.liveAnalytics?.eras.find(row=>row.key===release.key)?.opening;
+  const movement = opening && playerMovementCounts(opening.newPlayers + opening.returningPlayers,
+    opening.returningPlayers, opening.lostPlayers);
   const reviews = (state?.reviews || []).filter(review =>
     review.version === release.version && review.day === release.day).slice(0, 3);
   const rating = reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : null;
@@ -43,6 +48,12 @@ function releaseResultMarkup(state, result) {
     ['Satisfaction change', signed(release.satisfactionGain)],
     ['Current satisfaction', num(state.sat).toFixed(1) + '/100'],
     ['Current players', round(state.mau)],
+    ...(movement ? [
+      ['New players', round(movement.newPlayers)],
+      ['Returning players', round(movement.returningPlayers)],
+      ['Players lost', round(movement.lostPlayers)],
+      ['Net player change', (movement.net>0?'+':'') + round(movement.net)]
+    ] : []),
     ['New content', String(items)],
     ['Bugs fixed', String(fixed)],
     ['Research earned', '+' + round(release.researchPoints || 0) + ' RP'],
@@ -51,8 +62,8 @@ function releaseResultMarkup(state, result) {
   return '<section class="release-result-screen" data-release-result="' + release.id + '">' +
     '<div class="release-result-hero"><span class="release-result-check" aria-hidden="true">✦</span>' +
     '<small>' + (launching ? 'LAUNCH DAY' : 'UPDATE RELEASED') + ' · WEEK ' + release.week + '</small>' +
-    '<h3>v' + esc(release.version) + ' · ' +
-      (launching && state?.g?.logo ? esc(state.g.logo) + ' ' : '') + esc(release.name) + '</h3>' +
+    '<h3>v' + esc(release.version) + (showName ? ' · ' +
+      (launching && state?.g?.logo ? esc(state.g.logo) + ' ' : '') + esc(release.name) : '') + '</h3>' +
     '<p>' + (launching ? 'Your game is live. Here are the launch results.' :
       'Your update is live. Here are the results.') + '</p></div>' +
     '<div class="release-result-stats">' +
