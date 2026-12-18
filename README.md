@@ -16,6 +16,12 @@ New accounts get a guided first game at 5× or 15× speed. Build your own combat
 
 Check **CEO Office → Overview** for the banner and event calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
 
+## Run two games
+
+After launch, choose **CEO Office → Overview → Start second game**. Hire a five-person launch team for $10,000 or use **Manage teams** to move employees. Each game has its own managers, production, players and update calendar. Use the title in the top bar to switch games.
+
+Both games run on one clock and share cash, savings and research. Either game can pause time for a decision. One save includes the entire studio.
+
 ## Keep your progress
 
 Sign in to save to your account. If you choose **Play as guest**, your progress stays in that browser on that site.

@@ -1,3 +1,4 @@
+import { switchGame, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
 import { startTutorial } from './tutorial.js';
 import { focusReleaseSection } from './release-workspace-ui.js';
 import { runtime, init } from './state.js';
@@ -69,6 +70,7 @@ import { setMajorCheckpointChoice, approveMajorCheckpointPlan, openReleasePlanEd
 Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,respondCEOEvent});
+Object.assign(window,{switchGame,openGameTeams,transferGameStaff,recruitForGame});
 Object.assign(window,{focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {

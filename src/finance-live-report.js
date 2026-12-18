@@ -237,7 +237,7 @@ function financeLiveReport(state) {
   // reports only completed days so publication-day peaks never appear early.
   const series = financeRevenueSeries(state, period, { completedOnly: true });
   return '<section class="c workspace-panel finance-live-report" id="finance-live-report">' +
-    '<div class="workspace-header"><div><h3>Revenue trends</h3>' +
+    '<div class="workspace-header"><div><h3>'+(state.otherGame ? 'Studio revenue trends' : 'Revenue trends')+'</h3>' +
     '</div>' +
     '<div class="finance-period-controls" role="group" aria-label="Revenue chart period">' +
     VIEWS.map(([id, name]) => '<button type="button" class="bt ' +
@@ -251,7 +251,18 @@ function financeLiveReport(state) {
     '</p></details></section>';
 }
 function financeDailyReport(state) {
-  const series = financeRevenueSeries(state, 'day', { completedOnly: true });
+  // The CEO chart follows the selected title. Finance and the end-of-week
+  // report still use the consolidated ledger for both games.
+  let source=state;
+  if (state.gameId) {
+    const revenueDays={};
+    for (const row of state.finance.entries) {
+      if (row.day>=state.d-28 && row.kind==='revenue' && (row.gameId??1)===state.gameId)
+        revenueDays[row.day]=(revenueDays[row.day]||0)+row.amount;
+    }
+    source={...state,finance:{...state.finance,revenueDays}};
+  }
+  const series = financeRevenueSeries(source, 'day', { completedOnly: true });
   const days = series.points.filter(point => point.value != null).length;
   return '<article class="live-dashboard-chart ceo-live-daily-report" id="ceo-live-daily-report" data-live-trend="daily-revenue">' +
     '<div class="live-viz-chart-head"><div><h4>Live daily report</h4>' +

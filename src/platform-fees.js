@@ -12,7 +12,7 @@ function weeklyPlatformFees(state) {
     return 0;
   const first=Math.max(0,state.d-6);
   const gross=state.finance.entries.reduce((total,entry)=>
-    entry&&entry.kind==='revenue'&&MONEY_CATEGORIES.has(entry.category)&&
+    entry&&(!state.gameId || (entry.gameId??1)===state.gameId)&&entry.kind==='revenue'&&MONEY_CATEGORIES.has(entry.category)&&
       wholeDay(entry.day)&&entry.day>=first&&entry.day<=state.d&&
       Number.isFinite(entry.amount)&&entry.amount>0?
       total+entry.amount:total,0);

@@ -85,7 +85,7 @@ function showSalesReport(state, acknowledge) {
   if (runtime.S !== state || runtime.modalOpen ||
       !state?.salesReports?.pending?.length || typeof acknowledge !== 'function') return false;
   const report = state.salesReports.pending[0];
-  modal('📊 Sales report', salesReportMarkup(report, state.salesReports.pending.length),
+  modal(state.otherGame ? '📊 Studio sales report' : '📊 Sales report', salesReportMarkup(report, state.salesReports.pending.length),
     [['OK', acknowledge]], 'sales-report-dialog');
   return true;
 }

@@ -104,7 +104,9 @@ function financeLedger(state) {
     '<div class="finance-table-scroll"><table class="finance-table"><thead><tr><th>In-game date</th><th>Type</th>' +
     '<th>Details</th><th>Amount</th></tr></thead><tbody>' +
     (filtered.length ? filtered.map(row => '<tr><td>' + esc(gameDate(row.day)) +
-      '</td><td>' + esc(row.category) + '</td><td>' + esc(row.note) + '</td><td class="' +
+      '</td><td>' + esc(row.category) + '</td><td>' + (state.otherGame && !['interest','transfer'].includes(row.kind) ?
+        esc(((row.gameId??1)===state.gameId?state:state.otherGame).g.n)+' · ' : '') +
+      esc(row.note) + '</td><td class="' +
       (row.amount < 0 ? 'finance-negative' : 'ok') + '">' + signed(row.amount) + '</td></tr>').join('') :
       '<tr><td colspan="4">No transactions for this period.</td></tr>') +
     '</tbody></table></div><p class="mu">Latest 150 entries · full totals remain in annual reports.</p></section>';

@@ -1,0 +1,226 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
+import { runtime } from '../src/state.js';
+import { startSecondGame, canExpand, moveEmployee, otherDecision } from '../src/game-portfolio.js';
+import { swapTitles, otherTitle, visitOther } from '../src/portfolio-state.js';
+import { parseGameSave } from '../src/storage.js';
+import { tick, setSpeed } from '../src/simulation.js';
+import { mc } from '../src/ui.js';
+import { roleCapacity, hireBaselineEmployee, staffPayroll, trainEmployee } from '../src/studio-staff.js';
+import { saveBanner } from '../src/banners.js';
+import { queueCompletedSalesReports } from '../src/sales-reports.js';
+import { weeklyPlatformFees } from '../src/platform-fees.js';
+import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
+import { recordRelease } from '../src/releases.js';
+import { switchGame, portfolioPanel } from '../src/portfolio-ui.js';
+import { advanceCEOEvents, resolveCEOEvent, ceoTemplate } from '../src/ceo-events.js';
+
+const game={n:'Dawn Harbor',logo:'🌊',col:'#147af0'};
+const reload=state=>parseGameSave(JSON.stringify(state));
+function studio(t,crew=true) {
+  const fixture=gameFixture(t);
+  const s=fixture.state;
+  recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
+  assert.equal(startSecondGame(s,game,crew),'');
+  runtime.tab=s.ui.tab;
+  return fixture;
+}
+
+test('expansion is optional for an existing live studio and never restarts the tutorial or grants cash',t=>{
+  const {state:s}=gameFixture(t,2);
+  assert.equal(canExpand(s),false);
+  s.ph=3;
+  const old=reload(s);
+  assert.equal(old.otherGame,undefined);
+  assert.equal(canExpand(old),true);
+  old.firstGameGuide={version:1,intro:2};
+  assert.equal(canExpand(old),false);
+  delete old.firstGameGuide;
+  assert.match(portfolioPanel(old),/Start second game/);
+  assert.match(startSecondGame(old,{...game,n:old.g.n.toUpperCase()}),/different/);
+  const {d,cash,settings,research,finance}=old;
+  assert.equal(startSecondGame(old,game),'');
+  assert.equal(old.d,d);
+  assert.equal(old.cash,cash);
+  assert.equal(old.finance,finance);
+  assert.equal(old.settings,settings);
+  assert.equal(old.research,research);
+  assert.equal(old.staff.employees.length,0);
+  assert.equal(old.otherGame.staff.employees.length,20);
+  assert.equal(old.ph,0);
+  assert.deepEqual(old.releases,[]);
+  assert.equal(old.firstGameGuide,undefined);
+  assert.equal(canExpand(old),false);
+  assert.equal(reload(old).otherGame.g.n,s.g.n);
+});
+
+test('teams have their own capacity and managers, transfers preserve careers, advisor stays unique',t=>{
+  const {state:s}=studio(t);
+  assert.equal(s.staff.employees.length,5);
+  assert.equal(s.finance.entries.filter(row=>row.category==='Staff recruitment').length,5);
+  assert.equal(staffPayroll(s),4000);
+  const engineer=s.staff.employees.find(e=>e.role==='eng');
+  const initial=roleCapacity(otherTitle(s),'eng');
+  const profile=s.employeeWellbeing.employees[engineer.id];
+  profile.happiness=78;
+  assert.equal(moveEmployee(s,2,engineer.id),'');
+  assert.equal(roleCapacity(s,'eng'),0);
+  assert.ok(roleCapacity(otherTitle(s),'eng')>initial);
+  assert.equal(s.otherGame.employeeWellbeing.employees[engineer.id].happiness,78);
+  assert.equal(moveEmployee(s,1,engineer.id),'');
+  assert.equal(trainEmployee(s,engineer.id).ok,true);
+  assert.match(moveEmployee(s,2,engineer.id),/training/);
+  assert.equal(hireBaselineEmployee(s,'advisor').ok,true);
+  swapTitles(s);
+  assert.equal(hireBaselineEmployee(s,'advisor').ok,false);
+  const hire=hireBaselineEmployee(s,'tester');
+  assert.equal(hire.ok,true);
+  assert.ok(!s.otherGame.staff.employees.some(e=>e.id===hire.employee.id));
+  const person=hire.employee;
+  s.organization.managerIds.hr=person.id;
+  assert.match(moveEmployee(s,1,person.id),/manager/);
+  s.organization.managerIds.hr=null;
+  assert.equal(reload(s).otherGame.employeeWellbeing.employees[engineer.id].happiness,78);
+});
+
+test('one clock advances background sales, both payrolls and savings exactly once with one report',t=>{
+  const {state:s,fields}=studio(t);
+  s.d=76;
+  s.finance.savings=48000;
+  s.ceoEvents.nextDay=s.otherGame.ceoEvents.nextDay=200;
+  const opening=s.cash;
+  runtime.speed=1;
+  tick();
+  assert.equal(s.d,77);
+  assert.equal(s.gameId,2);
+  assert.equal(s.lastProcessedWeek,12);
+  assert.equal(s.otherGame.lastProcessedWeek,12);
+  assert.ok(s.otherGame.drev>0);
+  assert.equal(s.otherGame.playerEconomy.lastReport.day,77);
+  assert.equal(s.drev,0);
+  const entries=s.finance.entries.filter(e=>e.day===77);
+  assert.equal(entries.filter(e=>e.category==='Payroll').length,2);
+  assert.equal(entries.filter(e=>e.kind==='interest').length,1);
+  assert.equal(s.finance.savings,48020);
+  const delta=entries.filter(e=>e.kind!=='interest').reduce((n,e)=>n+e.amount,0);
+  assert.ok(Math.abs(s.cash-opening-delta)<.05);
+  assert.equal(s.salesReports.pending.length,1);
+  assert.match(fields.get('#md').innerHTML,/Studio sales report/);
+  tick();
+  assert.equal(s.d,77);
+  assert.equal(reload(s).salesReports.pending.length,1);
+});
+
+test('background CEO decisions pause both games, identify the title and resume after a reply',t=>{
+  const {state:s,fields}=studio(t);
+  visitOther(s,other=>{
+    other.ceoEvents.nextDay=other.d;
+    assert.ok(advanceCEOEvents(other));
+  });
+  assert.equal(otherDecision(s).kind,'ceo-event');
+  assert.equal(setSpeed(1),false);
+  assert.match(fields.get('#hint').innerHTML,/Roadmap studio/);
+  assert.equal(switchGame(),true);
+  const event=s.ceoEvents.entries.at(-1);
+  const free=ceoTemplate(event.templateId).choices.find(option=>!option.cost);
+  s.cash=-1;
+  assert.equal(resolveCEOEvent(s,event.id,free.id).ok,true);
+  assert.equal(setSpeed(1),true);
+  setSpeed(0);
+});
+
+test('second title launches in the background and both games book their own sales and fees',t=>{
+  const {state:s,fields}=studio(t);
+  s.d=76;
+  Object.assign(s,{ph:2,lw:12,mk:0,qa:1,
+    items:Array.from({length:8},(_,i)=>({id:i+1,n:'Hero '+i,t:i<3?'5c':'4c',r:i<3?5:4,done:1,pw:70})),
+    iid:8,q:{...s.otherGame.q},gacha:{...s.otherGame.gacha}});
+  const banner=saveBanner(s,{name:'Launch pool',kind:'standard',pool:[1,2],s:12,w:null});
+  assert.ok(banner.ok,banner.error);
+  swapTitles(s);
+  runtime.tab=s.ui.tab='ceo';
+  tick();
+  assert.equal(s.gameId,2);
+  assert.equal(s.ph,3);
+  assert.equal(s.releases[0].type,'launch');
+  assert.match(fields.get('#md').innerHTML,/Launch results.*Dawn Harbor/);
+  assert.equal(s.otherGame.releases[0].name,'Roadmap studio');
+  for(const game of [s,otherTitle(s)]){
+    assert.ok(game.drev>0);
+    assert.ok(Math.abs(weeklyPlatformFees(game)-game.drev*.22)<.02);
+  }
+  mc(0);
+  const first=structuredClone(s);
+  tick();
+  const expected=structuredClone(s);
+  runtime.S=first;
+  swapTitles(first);
+  tick();
+  swapTitles(first);
+  assert.equal(first.cash,expected.cash);
+  assert.equal(first.mau,expected.mau);
+  assert.equal(first.otherGame.mau,expected.otherGame.mau);
+  assert.equal(first.releases.length,1);
+});
+
+test('both titles round trip through incremental cloud sync without resending histories on switch',t=>{
+  const {state:s}=studio(t);
+  s.otherGame.posts=Array.from({length:160},(_,id)=>({id,text:'history-'.repeat(50)}));
+  const before=JSON.parse(JSON.stringify(s));
+  swapTitles(s);
+  const current=JSON.parse(JSON.stringify(s));
+  const patch=diffSave(before,current);
+  assert.ok(!Object.keys(patch.set).some(key=>key.includes('posts')));
+  assert.ok(JSON.stringify(patch).length<4000);
+  assert.equal(JSON.stringify(assembleSave(splitSave(current))),JSON.stringify(s));
+  assert.equal(JSON.stringify(applySaveDelta(splitSave(before),patch)),JSON.stringify(s));
+  const bad=structuredClone(current);
+  bad.otherGame.cash=99999;
+  assert.throws(()=>reload(bad),/validation/);
+  delete bad.otherGame.cash;
+  bad.otherGame.ph=9;
+  assert.throws(()=>reload(bad),/validation/);
+  bad.otherGame.ph=0;
+  bad.otherGame.otherGame={};
+  assert.throws(()=>reload(bad),/validation/);
+});
+
+test('a same-day pair of result screens survives a reload and is shown before the studio report',t=>{
+  const {state:s,fields}=studio(t);
+  s.ph=3;
+  const release=recordRelease(s,{type:'launch',key:'launch',name:game.n});
+  s.pendingResultId=release.id;
+  s.otherGame.pendingResultId=s.otherGame.releases[0].id;
+  assert.equal(queueCompletedSalesReports(s).length,1);
+  runtime.S=reload(s);
+  const day=s.d;
+  tick();
+  assert.match(fields.get('#md').innerHTML,/Launch results.*Dawn Harbor/);
+  assert.equal(runtime.S.pendingResultId,release.id);
+  mc(0);
+  assert.match(fields.get('#md').innerHTML,/Launch results.*Roadmap studio/);
+  assert.equal(runtime.S.gameId,1);
+  assert.equal(runtime.S.otherGame.pendingResultId,undefined);
+  mc(0);
+  assert.equal(runtime.S.pendingResultId,undefined);
+  assert.match(fields.get('#md').innerHTML,/Studio sales report/);
+  mc(0);
+  assert.equal(runtime.S.d,day);
+  assert.equal(runtime.modalOpen,false);
+});
+
+test('a transfer never duplicates an employee or charges another hiring fee',t=>{
+  const {state:s}=studio(t);
+  const cost=s.cash, employees=s.staff.employees;
+  const wrong=structuredClone(s);
+  wrong.otherGame.staff.employees[0].id=employees[0].id;
+  assert.throws(()=>reload(wrong),/validation/);
+  for(const employee of employees) {
+    assert.equal(moveEmployee(s,2,employee.id),'');
+    assert.match(moveEmployee(s,2,employee.id),/unavailable/);
+  }
+  assert.equal(s.staff.employees.length,0);
+  assert.equal(reload(s).otherGame.staff.employees.length,25);
+  assert.equal(s.cash,cost);
+});

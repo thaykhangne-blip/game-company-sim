@@ -86,7 +86,7 @@ function capturePeriod(state, period, endDay) {
     partial: startDay < trackedFrom, points };
 }
 function queueCompletedSalesReports(state) {
-  if (!state || state.ph !== 3 || !integer(state.d) ||
+  if (!state || (state.ph !== 3 && state.otherGame?.ph !== 3) || !integer(state.d) ||
       !state.d || state.d % DAYS_PER_WEEK !== 0) return [];
   const reports = migrateSalesReports(state);
   if (reports.lastCapturedDay === state.d) return [];

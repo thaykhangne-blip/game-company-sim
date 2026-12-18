@@ -105,6 +105,7 @@ function append(state, amount, kind, category, note = '', day = state.d) {
   if (kind !== 'transfer') totals.categories[category] = money((totals.categories[category] || 0) + rounded);
   const entry = { id: ++f.id, day, kind, category, amount: rounded,
     note: String(note || category).slice(0, 120) };
+  if (state.gameId && kind!=='interest' && kind!=='transfer') entry.gameId = state.gameId;
   f.entries.unshift(entry);
   if (f.entries.length > LEDGER_LIMIT) f.entries.length = LEDGER_LIMIT;
   return entry;

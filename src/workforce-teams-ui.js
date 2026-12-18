@@ -47,7 +47,9 @@ function internshipRows(summary) {
 function workforceTeamsScreen(state=runtime.S) {
   if(!state?.g)return '<section class="c empty-state">Create a game to organize teams.</section>';
   const data=workforceSummary(state),notice=state.ui?.workforceError||state.ui?.workforceMessage;
-  return '<section class="c workspace-panel"><div class="workspace-header"><div>'+
+  return (state.otherGame?'<section class="c workspace-panel portfolio-start"><h3>'+esc(state.g.n)+
+    '</h3><button type="button" class="bt" onclick="openGameTeams()">Move staff between games</button></section>':'')+
+    '<section class="c workspace-panel"><div class="workspace-header"><div>'+
     '<h3>Functional teams</h3><p class="mu">Squads alternate active and lighter-duty weeks within each specialty. Reserve staff keep 45% throughput while recovering fatigue.</p></div>'+
     '<button class="bt" type="button" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>'+
     (notice?'<p class="'+(state.ui.workforceError?'bad':'ok')+'">'+esc(notice)+'</p>':'')+

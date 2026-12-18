@@ -1,3 +1,6 @@
+import { resetSchedulePage } from './schedule-calendar.js';
+import { otherDecision } from './game-portfolio.js';
+import { swapTitles } from './portfolio-state.js';
 import { developmentCost } from './development-costs.js';
 import { clockPace } from './tutorial-model.js';
 import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
@@ -314,7 +317,7 @@ function live() {
   recordLiveAnalyticsDay(runtime.S,{beforePlayers,acquiredPlayers,lostPlayers:churn,
     baseRevenue,gachaRevenue:runtime.S.bannerRevenue,economyReport:economy});
 }
-function week(){
+function week(deferStudio=false){
  if(runtime.S.lastProcessedWeek>=wk())return false;
  const busyRoles = activeWorkRoles(runtime.S);
  migrateStaffState(runtime.S);
@@ -350,7 +353,7 @@ function week(){
    recordFinance(runtime.S,-platform,'expense','Platform fees','Blended digital distribution and payment processing on last seven days of game sales');
  }
  recordCashChange(runtime.S,-k-workforceWeek.cost,'Payroll, interns, contractors, hosting and operations');
- accrueFinanceInterest(runtime.S);
+ if(!deferStudio)accrueFinanceInterest(runtime.S);
  runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training
  // ends after that work, so its higher capacity and salary begin next week.
@@ -368,8 +371,10 @@ function week(){
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
  if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
- save();
- if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}return true}
+ if(!deferStudio){save();checkBankruptcy()}
+ return true}
+function checkBankruptcy(){
+ if(runtime.S.cash<C.lose){runtime.S.over=1;setSpeed(0);modal('💸 Bankruptcy','Your studio ran out of money'+(runtime.S.ph<3?' before launch.':'.')+'<p>Weeks survived: '+wk()+'</p>',[['New game',()=>{init();R();hud()}]])}}
 function showMandatoryReleaseDelay(requestedSpeed = 0) {
   const choice = pendingDecision(runtime.S);
   if (runtime.modalOpen || choice?.kind !== 'release-extension') return false;
@@ -392,7 +397,30 @@ function showMandatoryReleaseDelay(requestedSpeed = 0) {
   }]], 'release-extension-dialog');
   return true;
 }
+// A launch and a scheduled update can land on the same day. Results are
+// acknowledged one at a time, ahead of the single studio sales report.
+function presentPortfolioResult() {
+  const state=runtime.S;
+  if (!state?.otherGame || runtime.modalOpen || state.over ||
+      !(state.pendingResultId || state.otherGame.pendingResultId)) return false;
+  setSpeed(0);
+  if (!state.pendingResultId) {
+    resetSchedulePage(state);
+    swapTitles(state);
+    runtime.tab = state.ui.tab = 'ceo';
+    state.ui.ceoTab = 'overview';
+  }
+  const release=state.releases.find(r=>r.id===state.pendingResultId);
+  const plan=state.releasePlans.find(p=>p.releaseId===state.pendingResultId);
+  R();hud();
+  return showReleaseResults(state,{ok:true,release,plan},()=>{
+    delete state.pendingResultId;
+    save();
+    hud();
+  });
+}
 function presentPendingSalesReports(options = {}) {
+  if (presentPortfolioResult()) return true;
   const state = runtime.S;
   if (!state || !hasPendingSalesReports(state) || state.over) return false;
   // The pause notice can remain visible after a release-results modal was
@@ -416,26 +444,34 @@ function presentPendingSalesReports(options = {}) {
     return true;
   });
 }
-function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
- if (hasPendingSalesReports(runtime.S)) {
-   presentPendingSalesReports();
-   return;
- }
- const runningAtStart = runtime.speed;
- // Autonomous HR managers resolve permitted cases before the global pause gate.
- if(runtime.speed && runtime.S.employeeWellbeing?.cases?.some(c=>c.status==='open') &&
-    runtime.S.departmentAutomation?.policies?.hr?.mode==='autonomous'){
-   const handled=processHRCaseBacklog(runtime.S);
-   if(handled)save();
- }
- if (runtime.speed && pendingDecision(runtime.S)) {
-   const wasRunning = runtime.speed;
-   setSpeed(0);
-   showMandatoryReleaseDelay(wasRunning);
-   return;
- }
+// Resolve spending and random events in founding order, independently of
+// which workspace the player has open. Never render or save a half-day.
+function eachGame(action) {
+  const state=runtime.S, selected=state.gameId;
+  if (!state.otherGame) return action();
+  try {
+    if (selected===2) swapTitles(state);
+    action();
+    swapTitles(state);
+    action();
+  } finally {
+    if (state.gameId!==selected) swapTitles(state);
+  }
+}
+
+function handleStaffBacklog() {
+  if (![runtime.S,runtime.S.otherGame].some(game=>game?.employeeWellbeing?.cases?.some(c=>c.status==='open'))) return;
+  let handled=0;
+  eachGame(()=>{
+    if(runtime.S.employeeWellbeing?.cases?.some(c=>c.status==='open') &&
+       runtime.S.departmentAutomation?.policies?.hr?.mode==='autonomous')
+      handled+=processHRCaseBacklog(runtime.S);
+  });
+  if(handled)save();
+}
+function advanceTitle(portfolio) {
  const newlyPublished = [];
- runtime.S.d++;advanceMarket(runtime.S);decaySocialPublicity(runtime.S);advanceMarketingActivities(runtime.S);
+ advanceMarket(runtime.S);decaySocialPublicity(runtime.S);advanceMarketingActivities(runtime.S);
  // An approved release authorizes the manager to replace finished campaigns
  // without another CEO click; the normal quote and budget rules still apply.
  const nextCampaign=continueManagerMarketing(runtime.S);
@@ -474,7 +510,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
    const discovered=advanceLiveHealth(runtime.S);
    if(discovered.length) news('🐛 Players discovered ' + discovered.length + ' live issue(s). Neglecting them harms satisfaction.');
  }
- if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready&&wk()>=runtime.S.lw)launchGame();
+ if(runtime.S.ph==2&&runtime.S.lw&&runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready&&wk()>=runtime.S.lw)launchGame({deferResults:portfolio});
  if(runtime.S.ph===3) {
    for (const result of processScheduledReleases(runtime.S)) {
      newlyPublished.push(result);
@@ -485,31 +521,53 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
- if(runtime.S.d%7==0){week();
+ if(runtime.S.d%7==0){week(portfolio);
    // Publish in the same tick as the final QA check.
    if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
-   // The report uses real recorded sales; it has no impact on revenue or cash.
-   // A completed month replaces that week's report; year-end replaces both.
-   if (runningAtStart && runtime.S.ph===3 && !runtime.S.over) {
-     const reports = queueCompletedSalesReports(runtime.S);
-     if (reports.length) {
-       // A launch or automatic release may already have intentionally paused
-       // the clock for its own results dialog. Never undo that pause after OK.
-       if (runtime.speed > 0 && !newlyPublished.length)
-         rememberSalesReportSpeed(runtime.S, runtime.speed);
-       setSpeed(0);
-       save(); // Preserve the acknowledgement across reloads.
-     }
+ }
+ if (portfolio && newlyPublished.length) runtime.S.pendingResultId=newlyPublished.at(-1).release.id;
+ return newlyPublished;
+}
+
+function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hidden&&runtime.S.settings?.pauseOnHidden!==false))return;
+ if (presentPortfolioResult()) return;
+ if (hasPendingSalesReports(runtime.S)) {
+   presentPendingSalesReports();
+   return;
+ }
+ const runningAtStart = runtime.speed;
+ // Autonomous HR managers resolve permitted cases before the global pause gate.
+ if(runtime.speed) handleStaffBacklog();
+ if (runtime.speed && (pendingDecision(runtime.S) || otherDecision(runtime.S))) {
+   const wasRunning = runtime.speed;
+   setSpeed(0);
+   showMandatoryReleaseDelay(wasRunning);
+   return;
+ }
+ const state=runtime.S;
+ const portfolio=!!state.otherGame;
+ state.d++;
+ const newlyPublished = eachGame(()=>advanceTitle(portfolio)) || [];
+ if (state.d%7===0) {
+   if (portfolio) {
+     accrueFinanceInterest(state);
+     checkBankruptcy();
+   }
+   if (runningAtStart && !state.over && queueCompletedSalesReports(state).length) {
+     if (runtime.speed>0 && !newlyPublished.length && !state.pendingResultId &&
+         !state.otherGame?.pendingResultId) rememberSalesReportSpeed(state,runtime.speed);
+     setSpeed(0);
+     save();
    }
    R()}
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
- else if(runtime.tab === 'ceo' && runtime.S.ui?.ceoTab === 'performance') R({ persist: false });
+ else if(runtime.tab === 'ceo' && (runtime.S.ui?.ceoTab === 'performance' || portfolio && runtime.S.ui?.ceoTab === 'overview')) R({ persist: false });
  else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||
    (runtime.tab === 'dev' && runtime.S.ui?.devTab === 'marketing')) R();
  else if((runtime.tab === 'finance' && ['live','analytics'].includes(runtime.S.ui?.financeTab)) ||
    (runtime.tab === 'department' && runtime.S.ui?.departmentId === 'finance' &&
     ['live','analytics'].includes(runtime.S.ui?.departmentTab))) R();
- if (runtime.speed && pendingDecision(runtime.S)) {
+ if (runtime.speed && (pendingDecision(runtime.S) || otherDecision(runtime.S))) {
    const wasRunning=runtime.speed;
    setSpeed(0);
    showMandatoryReleaseDelay(wasRunning);
@@ -540,6 +598,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runningAtStart>0)void autosaveAfterSimulation();
 }
 function setSpeed(s){if(![0,1,2].includes(s))return false;
+ if (s>0 && (runtime.S.over || presentPortfolioResult())) return false;
  if (s>0 && hasPendingSalesReports(runtime.S)) {
    runtime.speed=0;
    clearInterval(runtime.timer);runtime.timer=null;
@@ -547,15 +606,8 @@ function setSpeed(s){if(![0,1,2].includes(s))return false;
    hud();
    return false;
  }
- let blocked=s>0?pendingDecision(runtime.S):null;
- // Older saves may already have open HR cases when an autonomous manager
- // receives permission. Resolve eligible cases before the pending-action
- // gate prevents time from restarting; leave ineligible cases for the CEO.
- if(blocked?.kind==='hr-case' &&
-    runtime.S.departmentAutomation?.policies?.hr?.mode==='autonomous'){
-   const handled=processHRCaseBacklog(runtime.S);
-   if(handled){save();blocked=pendingDecision(runtime.S);}
- }
+ if (s>0) handleStaffBacklog();
+ const blocked=s>0 ? pendingDecision(runtime.S) || otherDecision(runtime.S) : null;
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;
  if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]/clockPace(runtime.S));

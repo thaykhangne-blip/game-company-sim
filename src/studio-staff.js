@@ -179,7 +179,8 @@ function refreshCandidates(state, random) {
 
 function hiringError(state, staff, role, fee) {
   if (!roleOf(role)) return 'Choose a valid staff role.';
-  if (role === 'advisor' && staff.employees.some(employee => employee.role === 'advisor'))
+  if (role === 'advisor' && (staff.employees.some(employee => employee.role === 'advisor') ||
+      state.otherGame?.staff?.employees.some(employee => employee.role === 'advisor')))
     return 'Only one Game advisor can be hired. Dismiss the current advisor before recruiting another.';
   if (staff.employees.length >= headcountLimit(staff)) return 'The studio is full. Upgrade the office to add staff places.';
   if (staff.employees.filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role)) return 'This role has reached its limit. Upgrade the office to hire more.';
@@ -190,6 +191,8 @@ function hiringError(state, staff, role, fee) {
 
 function hireProfile(state, preparation, profile, candidateId) {
   const { staff } = preparation;
+  if (state.otherGame?.staff)
+    staff.nextEmployeeId = Math.max(staff.nextEmployeeId,state.otherGame.staff.nextEmployeeId);
   const employee = { id: staff.nextEmployeeId++, name: profile.name, role: profile.role, skill: profile.skill,
     salary: salaryFor(profile.skill), hiredWeek: weekOf(state), training: null, trainingHistory: [] };
   staff.employees.push(employee);

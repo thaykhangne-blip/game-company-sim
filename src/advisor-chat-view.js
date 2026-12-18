@@ -64,7 +64,7 @@ function eventBubble(entry, state) {
     (pending ? '<div class="studio-chat-choices" role="group" aria-label="CEO response options">' +
       template.choices.map(option => '<button class="bt studio-chat-choice" type="button" onclick="respondCEOEvent(' +
         entry.id + ',\'' + option.id + '\')"' +
-        (state.cash < option.cost ? ' disabled title="Insufficient studio funds"' : '') + '>' +
+        (option.cost > 0 && state.cash < option.cost ? ' disabled title="Insufficient studio funds"' : '') + '>' +
         esc(option.label) + '</button>').join('') +
       '</div>' : '<div class="studio-chat-result"><strong>Decision: ' +
         esc(selected?.label || 'Answered') + '</strong><p>' + esc(entry.result) +

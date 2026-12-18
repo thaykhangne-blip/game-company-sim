@@ -84,13 +84,14 @@ function releaseResultMarkup(state, result) {
     '</section>';
 }
 
-function showReleaseResults(state, result) {
+function showReleaseResults(state, result, acknowledge=()=>{}) {
   if (!state?.g || !result?.ok || !result.release ||
       result.release.type !== 'launch' && !result.plan ||
       runtime.S !== state) return false;
-  modal(result.release.type === 'launch' ? '🚀 Launch results' : '🚀 Release results',
+  modal((result.release.type === 'launch' ? '🚀 Launch results' : '🚀 Release results') +
+    (state.otherGame ? ' · '+esc(state.g.n) : ''),
     releaseResultMarkup(state, result),
-    [['Continue', () => {}]], 'release-result-dialog');
+    [['Continue', acknowledge]], 'release-result-dialog');
   return true;
 }
 

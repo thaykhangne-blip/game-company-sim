@@ -82,6 +82,7 @@ function settingsScreen() {
       '<input id="setting-' + key + '" type="checkbox"' + (preferences[key] ? ' checked' : '') +
       ' onchange="changeSetting(\'' + key + '\',this.checked)"><span><strong>' + label + '</strong><small class="mu">' + description + '</small></span></label></div>').join('') +
     '</div></section><section class="c workspace-panel settings-data"><h3>Save data</h3>' +
+    (state.otherGame ? '<p class="mu">Saving, importing and restoring apply to both games and their teams.</p>' : '') +
     (runtime.saveValidationError && !runtime.saveProtection ?
       '<p class="bad" role="alert">Autosave paused: '+esc(
         runtime.saveValidationError.message||'The current game state did not pass validation.')+
@@ -123,7 +124,7 @@ function settingsScreen() {
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
     '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Use Save now to download a copy first.</p>' +
-    '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + 'Reset game…</button></section>';
+    '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + (state.otherGame ? 'Reset both games…' : 'Reset game…')+'</button></section>';
 }
 
 function copySaveDiagnostics() {
@@ -411,10 +412,13 @@ function resetAfterConfirmation() {
 }
 
 function confirmResetGame() {
-  modal('Reset this game?', '<p>This permanently removes your game, release history and progress.</p>' +
+  const both=!!runtime.S.otherGame;
+  modal(both ? 'Reset both games?' : 'Reset this game?', (both ?
+    '<p>This permanently removes both games, their teams and all studio progress.</p>' :
+    '<p>This permanently removes your game, release history and progress.</p>') +
     '<p>Your preferences will be kept. You’ll need a save file to restore your game.</p>', [
     ['Cancel', () => {}],
-    ['Reset game', () => settleSave(resetAfterConfirmation(), persisted => {
+    [both ? 'Reset both games' : 'Reset game', () => settleSave(resetAfterConfirmation(), persisted => {
       if (!persisted) {
         runtime.tab = 'settings';
         runtime.S.ui ||= {};

@@ -1,3 +1,4 @@
+import { validPortfolio, visitOther } from './portfolio-state.js';
 import { validTechnology } from './game-technology.js';
 import { validLaunchFeatures, migrateLaunchCategories } from './launch-features.js';
 import { runtime } from './state.js';
@@ -160,6 +161,9 @@ function validBanner(banner) {
 }
 
 function validCoreState(state) {
+  return validPortfolio(state,validGameState);
+}
+function validGameState(state) {
   if (!record(state) || !Number.isInteger(state.ph) || state.ph < 0 || state.ph > 3 ||
       !finite(state.cash) || !Number.isSafeInteger(state.rs) || !integer(state.d) ||
       !nonnegative(state.mau) || !finite(state.sat) || state.sat < 0 || state.sat > 100) return false;
@@ -574,6 +578,12 @@ function loadSavedBackup() {
 function parseGameSave(text, target = {tab:runtime.tab}) {
   const state = JSON.parse(decodeJson(text));
   if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
+  migrateGame(state,target);
+  visitOther(state,other=>migrateGame(other,{tab:other.ui?.tab || 'ceo'}));
+  if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
+  return state;
+}
+function migrateGame(state,target) {
   normalizeLegacyFields(state);
   migrateLaunchCategories(state);
   migrateFrameworkIcons(state);
@@ -617,10 +627,6 @@ function parseGameSave(text, target = {tab:runtime.tab}) {
       rate: .8, mid: 5.1, pity: 90, featured: 50, carry: true, featuredGuarantee: false };
   }
   normalizeNavigation(state, target);
-  // Validate both ends of migration. An old-but-valid envelope must not
-  // become a malformed current save because of partial optional fields.
-  if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
-  return state;
 }
 
 function load(json) {

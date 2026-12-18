@@ -31,7 +31,7 @@ function unavailableScreen(state, kind) {
 
 function staffOverview(state, summary) {
   return '<section class="c workspace-panel"><div class="workspace-stats">' +
-    metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
+    metric(state.otherGame?'Game headcount':'Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
     metric('Weekly salaries', money(summary.payroll)) + metric('Intern stipends', money(summary.internStipends||0)) +
     metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
@@ -180,8 +180,10 @@ function employeesTable(state, department) {
     '</tbody></table></div></section>';
 }
 function candidateProblem(state, summary, candidate) {
-  if (candidate.role === 'advisor' && summary.counts.advisor >= MAX_GAME_ADVISORS)
-    return 'Advisor position filled. Dismiss your current Game advisor to recruit another.';
+  if (candidate.role === 'advisor' && (summary.counts.advisor >= MAX_GAME_ADVISORS ||
+      state.otherGame?.staff?.employees.some(e=>e.role==='advisor')))
+    return summary.counts.advisor ? 'Advisor position filled. Dismiss your current Game advisor to recruit another.' :
+      'Advisor position filled. Transfer the advisor from your other game in Manage teams.';
   if (summary.headcount >= summary.headcountLimit) return 'Studio is full. Upgrade the office to hire more staff.';
   if (summary.counts[candidate.role] >= summary.roleLimit) return 'Role limit reached. Upgrade the office to hire more staff.';
   if (state.cash < candidate.fee) return 'Insufficient cash for the recruitment fee.';
@@ -236,11 +238,11 @@ function recruitmentScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
   if (unavailable) return unavailable;
   const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Recruitment ' + '' + '</h2></div>' +
+  return '<header class="workspace-header"><div><h2>Recruitment' + (state.otherGame?' · '+esc(state.g.n):'') + '</h2></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">View employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
     '<section class="c workspace-panel"><div class="m workspace-stats">' +
-    metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
+    metric(state.otherGame?'Game headcount':'Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
     metric('Standard role limit', summary.roleLimit + ' each · Advisor ' + MAX_GAME_ADVISORS) +
     metric('Weekly payroll', money(summary.payroll)) +
     metric('Available funds', money(state.cash)) + '</div>' + notices(state) + '</section>' +

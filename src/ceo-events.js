@@ -174,7 +174,7 @@ function resolveCEOEvent(state, id, choiceId) {
   const template = CEO_EVENT_CATALOG.find(item => item.id === entry.templateId);
   const selected = template?.choices.find(item => item.id === choiceId);
   if (!selected) return {ok: false, error: 'Invalid choice.'};
-  if (state.cash < selected.cost) return {ok: false, error: 'The studio cannot afford that option.'};
+  if (selected.cost > 0 && state.cash < selected.cost) return {ok: false, error: 'The studio cannot afford that option.'};
   if (selected.cost) {
     state.cash -= selected.cost;
     recordFinance(state, -selected.cost, 'expense', 'CEO decisions', template.title);

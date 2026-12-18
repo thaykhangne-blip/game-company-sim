@@ -1,3 +1,4 @@
+import { studioKey, gameFields } from './portfolio-state.js';
 // Shared, versioned layout for the browser and the save API. Section names are
 // generated here. A patch never contains a MongoDB update or a database path.
 export const HYBRID_VERSION = 1;
@@ -21,13 +22,28 @@ function safeName(key) {
 }
 
 export function isLiveField(key, value) {
+  if (key.startsWith('second/')) key=key.slice(7);
   if (key.startsWith('@') || live.has(key)) return true;
   return !key.includes('#') && JSON.stringify(value).length < 1600;
 }
 
 // Keep record order and the exact JSON key order, including optional legacy
 // fields. Rolling histories change at the ends instead of shifting every row.
+// Use stable per-game keys, regardless of which workspace was last open.
+// Keep the exact original root order for the cloud snapshot checksum.
 export function splitSave(state) {
+  if (!state?.otherGame) return splitRecord(state);
+  check(object(state.otherGame) && [1,2].includes(state.gameId));
+  const studio=Object.fromEntries(Object.entries(state).filter(([key])=>studioKey(key)));
+  const current=gameFields(state), other=state.otherGame;
+  const [first,second]=state.gameId===1 ? [current,other] : [other,current];
+  const parts=splitRecord({...studio,...first});
+  for (const [key,value] of Object.entries(splitRecord(second))) parts['second/'+key]=value;
+  parts['@portfolio']=[state.gameId,Object.keys(state)];
+  return parts;
+}
+
+function splitRecord(state) {
   check(object(state));
   const parts=Object.create(null), layout=[], buckets=Object.create(null);
   function add(key,value) {
@@ -67,6 +83,28 @@ export function splitSave(state) {
 }
 
 export function assembleSave(parts) {
+  if (!Object.hasOwn(parts,'@portfolio')) return assembleRecord(parts);
+  const marker=parts['@portfolio'];
+  check(Array.isArray(marker) && [1,2].includes(marker[0]) && Array.isArray(marker[1]));
+  const first=Object.create(null), second=Object.create(null);
+  for (const [key,value] of Object.entries(parts)) {
+    if (key.startsWith('second/')) second[key.slice(7)]=value;
+    else if (key!=='@portfolio') first[key]=value;
+  }
+  const root=assembleRecord(first), next=assembleRecord(second);
+  check(root.gameId===1 && next.gameId===2 && !Object.keys(next).some(studioKey));
+  const studio=Object.fromEntries(Object.entries(root).filter(([key])=>studioKey(key)));
+  const all=marker[0]===1 ? {...root,otherGame:next} :
+    {...studio,...next,otherGame:gameFields(root)};
+  const keys=marker[1];
+  check(keys.length===Object.keys(all).length && new Set(keys).size===keys.length);
+  return Object.fromEntries(keys.map(key=>{
+    check(Object.hasOwn(all,safeName(key)));
+    return [key,all[key]];
+  }));
+}
+
+function assembleRecord(parts) {
   const remaining=new Set(Object.keys(parts));
   function take(key) {
     check(remaining.delete(key));

@@ -1,3 +1,5 @@
+import { portfolioPanel } from './portfolio-ui.js';
+import { otherTitle } from './portfolio-state.js';
 import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
@@ -15,11 +17,11 @@ function ceoOfficeScreen() {
   const state = runtime.S;
   const active = (state.releasePlans || []).find(plan =>
     ['draft', 'qa', 'ready'].includes(plan.status));
-  const employees = state.staff?.employees || [];
-  const happiness = employees.length ? Math.round(employees.reduce((sum, e) =>
-    sum + currentProfile(state,e).happiness, 0) / employees.length) : null;
-  const fatigue = employees.length ? Math.round(employees.reduce((sum, e) =>
-    sum + currentProfile(state,e).fatigue, 0) / employees.length) : null;
+  const games=state.otherGame ? [state,otherTitle(state)] : [state];
+  const profiles=games.flatMap(game=>(game.staff?.employees||[]).map(e=>currentProfile(game,e)));
+  const average=key=>profiles.length ? Math.round(profiles.reduce((sum,p)=>sum+p[key],0)/profiles.length) : null;
+  const happiness=average('happiness'), fatigue=average('fatigue');
+  const staffed=new Set(games.flatMap(game=>departmentRoster(game).filter(d=>d.employees.length).map(d=>d.id)));
   const history = managementHistory(state, 5);
   const departments = departmentRoster(state);
   const week = Math.floor(state.d / 7) + 1;
@@ -47,19 +49,19 @@ function ceoOfficeScreen() {
   const header = '<header class="workspace-header"><div><h2>CEO Office</h2>' +
     '</div>' +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></header>';
-  const overview = '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
+  const overview = (state.otherGame ? portfolioPanel(state) : '') + '<section class="c workspace-panel ceo-company-overview"><h3>Company at a glance</h3>' +
     '<div class="m workspace-stats"><div><span class="mu">Available cash</span><b>' +
       $f(state.cash) + '</b></div><div><span class="mu">Employees</span><b>' +
-      employees.length + '</b></div><div><span class="mu">Happiness</span><b>' +
+      profiles.length + '</b></div><div><span class="mu">Happiness</span><b>' +
       (happiness === null ? '—' : happiness + '/100') +
     '</b></div><div><span class="mu">Fatigue</span><b>' +
       (fatigue === null ? '—' : fatigue + '/100') +
     '</b></div><div><span class="mu">Departments</span><b>' +
-      departments.filter(dept => dept.employees.length).length + ' / ' + departments.length +
+      staffed.size + ' / ' + departments.length +
     '</b></div><div><span class="mu">Game week</span><b>' + week +
     '</b></div></div></section>' +
     '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
-    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +
+    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT' + (state.otherGame && live ? ' · '+esc(state.g.n) : '') + '</small>' +
     '<h3>' + esc(projectTitle) + '</h3><p class="mu">' + esc(status) +
     (active?.targetWeek ? ' · Target week ' + active.targetWeek : '') +
     (approval ? ' · ' + esc(approval) : '') + '</p></div>' +
@@ -84,7 +86,7 @@ function ceoOfficeScreen() {
       esc(label) + uiIcon(icons[id]) + (id==='decisions' && approvals ?
         '<span class="pending-design-mark" aria-hidden="true">!</span>' : '') +
       '</button>').join('') + '</nav>';
-  const content = selected==='overview' ? overview + (live ? liveOverviewCalendar(state) : '') :
+  const content = selected==='overview' ? overview + (!state.otherGame ? portfolioPanel(state) : '') + (live ? liveOverviewCalendar(state) : '') :
     selected==='performance' ? '<div class="ceo-live-overview" data-ceo-live-overview>' +
       liveOverview(state) + '</div>' :
     selected==='reviews' ? executiveReleaseReviewScreen(state) ||

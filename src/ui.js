@@ -1,3 +1,5 @@
+import { resetSchedulePage } from './schedule-calendar.js';
+import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
 import { uiIcon } from './ui-icons.js';
 import { launchAction } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
@@ -17,7 +19,7 @@ import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
 import { gachaCard } from './gacha.js';
-import { news, presentPendingSalesReports } from './simulation.js';
+import { news, presentPendingSalesReports, setSpeed } from './simulation.js';
 import { save } from './storage.js';
 import { stageCatalog } from './design.js';
 import { designImpactCard, stageDesignSummary } from './design-ui.js';
@@ -114,39 +116,58 @@ function mc(index) {
   if (!runtime.modalOpen) presentPendingSalesReports();
 }
 function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
-function setup() {
-  if (runtime.S.g || runtime.S.ph !== 0) return;
+function setup(second=false) {
+  if (second ? !canExpand(runtime.S) : runtime.S.g || runtime.S.ph !== 0) return;
+  if (second) setSpeed(0);
   const form = '<div class="studio-create-form">' +
-    '<p class="mu">Starting funds: <b>' + $f(C.cash) + '</b></p>' +
-    '<div class="studio-create-fields">' +
+    (second ? '<p class="mu">Studio funds · <b>'+$f(runtime.S.cash)+'</b> shared with '+esc(runtime.S.g.n)+'</p>' :
+      '<p class="mu">Starting funds: <b>' + $f(C.cash) + '</b></p>') +
+    '<div class="studio-create-fields">' + (second ? '' :
       '<label class="studio-create-field" for="studio-name"><span>Company name</span>' +
         '<input id="studio-name" type="text" maxlength="' + COMPANY_NAME_LIMIT +
           '" value="Aurora Games" autocomplete="organization" required></label>' +
       '<label class="studio-create-field" for="ceo-name"><span>CEO name</span>' +
         '<input id="ceo-name" type="text" maxlength="' + CEO_NAME_LIMIT +
-          '" value="Alex Morgan" autocomplete="name" required></label>' +
+          '" value="Alex Morgan" autocomplete="name" required></label>') +
       '<label class="studio-create-field studio-create-field-full" for="gn"><span>Game title</span>' +
-        '<input id="gn" type="text" maxlength="22" value="Starfall Chronicles" required></label>' +
+        '<input id="gn" type="text" maxlength="22" value="' + (second ? '' : 'Starfall Chronicles') + '" required></label>' +
     '</div>' +
     '<fieldset class="studio-create-options"><legend>Game logo</legend>' +
       LOGOS.map((logo, i) => '<label class="opt"><input type="radio" name="lg" value="' +
-        esc(logo) + '" ' + (i ? '' : 'checked') + '><span>' + esc(logo) + '</span></label>').join('') +
+        esc(logo) + '" ' + (i===(second ? 1 : 0) ? 'checked' : '') + '><span>' + esc(logo) + '</span></label>').join('') +
     '</fieldset>' +
     '<fieldset class="studio-create-options"><legend>Brand color</legend>' +
       COLS.map((color, i) => '<label class="opt"><input type="radio" name="cl" value="' +
-        esc(color) + '" ' + (i ? '' : 'checked') + '><span style="background:' +
+        esc(color) + '" ' + (i===(second ? 1 : 0) ? 'checked' : '') + '><span style="background:' +
         esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
     '</fieldset>' +
+    (second ? '<label class="portfolio-crew"><input type="checkbox" id="hire-launch-crew"'+
+      (runtime.S.cash<crewCost?' disabled':'')+'><span><b>Hire a launch team · '+$f(crewCost)+'</b>'+
+      '<small>Designer, artist, engineer, community manager and tester · $4K base pay / week</small></span></label>'+
+      '<small class="mu">Or recruit and transfer staff later in CEO Office → Manage teams.</small>' : '')+
     '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
     
   '</div>';
-  modal('Create your studio & game', form, [['Create game', () => {
+  modal(second ? 'Start a second game' : 'Create your studio & game', form, [['Create game', () => {
+    const gameName = normalizeStudioField(($('#gn')?.value || '').replace(/[<>&"]/g, ''), 22);
+    if (second) {
+      const issue=startSecondGame(runtime.S,{n:gameName,logo:$('input[name=lg]:checked').value,
+        col:$('input[name=cl]:checked').value},$('#hire-launch-crew')?.checked);
+      if (issue) {
+        $('#studio-create-error').textContent=issue;
+        $('#gn').focus();
+        return false;
+      }
+      resetSchedulePage(runtime.S);
+      runtime.tab='dev';
+      R();hud();
+      return;
+    }
     if (runtime.S.g || runtime.S.ph !== 0) return false;
     const studio = {
       name: normalizeStudioField($('#studio-name')?.value, COMPANY_NAME_LIMIT),
       ceo: normalizeStudioField($('#ceo-name')?.value, CEO_NAME_LIMIT)
     };
-    const gameName = normalizeStudioField(($('#gn')?.value || '').replace(/[<>&"]/g, ''), 22);
     const missing = !studio.name ? $('#studio-name') : !studio.ceo ? $('#ceo-name') :
       !gameName ? $('#gn') : null;
     if (!validStudioIdentity(studio) || !gameName) {
@@ -275,7 +296,13 @@ function pauseActionNotice() {
   const decision=hasReport ? {kind:'sales-report',area:'finance',
     message:'Review your completed sales report to resume time.'} :
     pendingDecision(runtime.S);
-  if(!decision)return '';
+  if(!decision) {
+    const other=otherDecision(runtime.S);
+    return other ? '<div class="time-pause-notice" role="status" data-time-pause-kind="other-game">'+
+      '<span class="time-pause-icon">'+uiIcon('pause')+'</span><span class="time-pause-copy"><b>Paused · '+
+      esc(runtime.S.otherGame.g.n)+'</b><small>'+esc(other.message)+'</small></span>'+
+      '<button type="button" class="bt on" onclick="switchGame()">Switch game</button></div>' : '';
+  }
   const isLaunch=runtime.S.ph!==3;
   const reviewing=runtime.S.ui?.tab==='live' && (
     decision.kind==='executive-approval' && ['brief','releases'].includes(runtime.S.ui.liveTab) ||
@@ -341,12 +368,14 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
    });
  } else {
    const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
-   const label = studio ? studio.name : g.n;
-   const sublabel = studio ? g.n + ' · CEO ' + studio.ceo : '';
+   const nextGame=runtime.S.otherGame;
+   const label = nextGame ? g.n : studio ? studio.name : g.n;
+   const sublabel = nextGame ? '⇄ '+nextGame.g.n+(otherDecision(runtime.S)?' !':'') :
+     studio ? g.n + ' · CEO ' + studio.ceo : '';
    const speedLabels = pace===1 ? ['Pause','Normal speed','Triple speed'] :
      ['Pause','Tutorial speed '+pace+'×','Tutorial speed '+(pace*3)+'×'];
-   $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
-   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+   $('#top').innerHTML=(nextGame ? '<button type="button" class="brand game-switch" onclick="switchGame()" aria-label="Switch to '+esc(nextGame.g.n)+'">' : '<div class="brand">')+'<i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
+   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span>'+(nextGame?'</button>':'</div>')+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
    '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+speedLabels.map((label,i)=>
      '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
      '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):(i===1?pace:pace*3)+'x')+'</button>').join('')+'</div>'+
