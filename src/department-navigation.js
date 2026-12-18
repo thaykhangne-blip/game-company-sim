@@ -69,9 +69,9 @@ function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = fal
   const name = launch ? 'Launch-a-Game' : active?.name || (active ? suggested : 'Release history');
   const game = !launch || state.gameId ? state.g?.n : '';
   const label = (game ? game+' - ' : '') + name;
-  const detail = launch ? devTitle : liveTitle;
-  const tooltip = label + (!launch && name!==suggested ? ' · '+suggested : '') +
-    ' (workspace)' + (detail ? ' · '+detail : '');
+  const tooltip = launch ? label + (devTitle ? ': '+devTitle : ' (workspace)') :
+    label + (name!==suggested ? ' · '+suggested : '') +
+    ' (workspace)' + (liveTitle ? ' · '+liveTitle : '');
   const alert = launch ? devAlert : liveAlert || ceoAlert;
   const route = state.gameId ? 'openGameWorkspace('+id+','+(active?.id || 0)+')' : "selectTab('"+tab+"')";
   return '<button type="button" class="bt project-workspace-tab' +

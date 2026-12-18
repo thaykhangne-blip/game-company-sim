@@ -1284,11 +1284,12 @@ function R({ persist = true } = {}) {
     renderAdvisorChat();
     return;
   }
-  const alerts=projectAlerts(runtime.S);
-  if (runtime.S.otherGame) alerts.background=projectAlerts(otherTitle(runtime.S));
   // Don't unmount the menu under a tap when the running simulation repaints.
-  if (!runtime.speed || !navigation.querySelector?.('[data-ceo-nav][open]'))
+  if (!runtime.speed || !navigation.querySelector?.('[data-ceo-nav][open]')) {
+    const alerts=projectAlerts(runtime.S);
+    if (runtime.S.otherGame) alerts.background=projectAlerts(otherTitle(runtime.S));
     navigation.innerHTML=departmentNavigationBar(runtime.S,alerts);
+  }
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
   if (socialScroll) {
     if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;
