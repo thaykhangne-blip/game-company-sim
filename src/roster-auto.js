@@ -7,37 +7,16 @@ import { developmentCost } from './development-costs.js';
 import { researchProductionQuote } from './research-progression.js';
 import { canDevelopLive } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
-import { generateRosterDraft, generateRosterField } from './roster-random.js';
+import { generateRosterDraft } from './roster-random.js';
 import { quoteRosterCommissionPlan, defaultRosterCommissionPlan } from './roster-commission-plan.js';
 import { rosterJobKey } from './roster-production.js';
 import { recordFinance } from './finance-model.js';
-import { launchRosterStatus } from './launch-roster.js';
+import { leastRepresented, rosterProfilePlan } from './roster-profile-balance.js';
 
 const KINDS = ['4c', '5c', '4w', '5w'];
 const profileFields = type => type[1] === 'w' ?
   [['functions', 'role'], ['types', 'type']] :
   [['roles', 'role'], ['elements', 'element'], ['types', 'type']];
-const pickUnit = random => {
-  const value = random();
-  return Number.isFinite(value) ? Math.max(0, Math.min(1 - Number.EPSILON, value)) : 0;
-};
-
-function leastRepresented(state, type, frameworkKey, field, random) {
-  const values = state?.framework?.[frameworkKey];
-  if (!Array.isArray(values) || !values.length ||
-      values.some(value => typeof value !== 'string' || !value.trim())) return null;
-  // Include unfinished commissions, not just completed members: repeatedly
-  // clicking Auto should fill a different gap rather than duplicate work
-  // already in the pipeline.
-  const members = (state.items || []).filter(item => item?.t?.[1] === type[1]);
-  const scored = values.map(value => ({
-    value, count: members.filter(item => item[field] === value).length
-  }));
-  const min = Math.min(...scored.map(entry => entry.count));
-  const tied = scored.filter(entry => entry.count === min);
-  return tied[Math.floor(pickUnit(random) * tied.length)].value;
-}
-
 function chooseAutoRosterType(state) {
   if (!state || state.ph !== 1) return null;
   const list = Array.isArray(state.items) ? state.items : [];
@@ -85,22 +64,21 @@ function previewAutoRoster(state, type) {
     (RO[type] ? developmentCost(state,RO[type][2]) : null) };
 }
 
-function autoCommissionRosterModel(state, request = 'auto', random = Math.random) {
+function autoCommissionRosterModel(state, request = 'auto', random) {
   const type = request === 'auto' ? chooseAutoRosterType(state) : request;
-  if (typeof random !== 'function') return { ok: false, error: 'A valid random source is required.' };
+  if (random !== undefined && typeof random !== 'function') return { ok: false, error: 'A valid random source is required.' };
   const quoted = quoteAutoRoster(state,type);
   if (!quoted.ok) return quoted;
-  const draft = generateRosterDraft(state,type,{},random);
+  const weapon = type.endsWith('w');
+  const source = random ?? Math.random;
+  const profile = weapon ? {
+    role:leastRepresented(state,type,'functions','role',source),
+    type:leastRepresented(state,type,'types','type',source)
+  } : rosterProfilePlan(state,type,{random})?.profile;
+  if (!profile) return { ok:false, error:'Complete the character framework first.' };
+  const draft = generateRosterDraft(state,type,{},source,profile);
   if (!draft?.name || !STYLES.includes(draft.style))
     return { ok:false, error:'Unable to generate a unique Standard roster member.' };
-  for (const [frameworkKey, field] of profileFields(type)) {
-    draft[field === 'type' ? 'weaponType' : field] =
-      leastRepresented(state,type,frameworkKey,field,random);
-  }
-  draft.complexity = 0;
-  draft.features = [];
-  draft.lore = generateRosterField(state,type,'lore',draft,random);
-  const weapon = type.endsWith('w');
   const element = weapon ? undefined : draft.element;
   const role = draft.role, weaponType = draft.weaponType;
   if (!draft.lore || !role || !weaponType || (!weapon && !element) ||

@@ -23,8 +23,7 @@ function rosterCommissionSection(kind = 'character', key = kind, editing = null)
     '<legend><span class="config-step">' + (key === 'character' ? '5' : key === 'weapon' ? '6' : '•') +
       '</span> ' + title + '</legend>' +
     (editing ? '<p class="config-caption">Only the active unfinished stage can be changed.</p>' :
-      '<p class="config-caption">Choose all ' + count + ' stages before commissioning.</p>' +
-      '<p class="config-caption">Upgrades increase cost; stages still require QA.</p>') +
+      '<p class="config-caption">You will not need to approve stages again. QA still runs on each stage.</p>') +
     (editing ? '' : '<div class="roster-commission-presets">' + advisorButton('roster-plan', key) +
     '<label for="' + plan.prefix + '-plan-preset">' +
     '<b>Quick setup — apply to all ' + count + ' stages</b>' +

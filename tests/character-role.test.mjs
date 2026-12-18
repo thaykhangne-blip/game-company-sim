@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime, init } from '../src/state.js';
 import { RO } from '../src/config.js';
 import {
@@ -35,7 +36,9 @@ function fixture(type = '5c') {
   return { state, item, job, option: rosterCatalog(job, 0).options[0] };
 }
 
-test('concept role selection is previewed without mutation and survives approval, delivery and reload', () => {
+test('concept role selection is previewed without mutation and survives approval, delivery and reload', t => {
+  // Include real storage round trips instead of falling back to a stale memory save.
+  gameFixture(t,1);
   const { state, item, job, option } = fixture();
   const before = structuredClone(state);
   const original = quoteRosterStage(state, item.id, 0, option.id, 'quality-focus');
@@ -49,7 +52,7 @@ test('concept role selection is previewed without mutation and survives approval
   assert.equal(job.stages[0].characterRole, 'Support');
   assert.equal(state.cash, before.cash - quote.cost);
   work();
-  save();
+  assert.equal(save(), true);
   assert.equal(load(), true);
   const restored = runtime.S.items[0];
   assert.equal(restored.role, 'Support');
@@ -66,7 +69,7 @@ test('concept role selection is previewed without mutation and survives approval
   assert.equal(restored.done, 1);
   assert.equal(restored.production.characterRole, 'Support');
   assert.equal(restored.production.stages[0].characterRole, 'Support');
-  save();
+  assert.equal(save(), true);
   assert.equal(load(), true);
   assert.equal(runtime.S.items[0].production.characterRole, 'Support');
 });

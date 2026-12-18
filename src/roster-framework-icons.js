@@ -43,6 +43,10 @@ function frameworkIcon(framework, kind, name) {
 function frameworkIconLabel(framework, kind, name) {
   return frameworkIcon(framework, kind, name) + ' ' + name;
 }
+function combatProfileLabel(framework,profile) {
+  return [['roles',profile.role],['elements',profile.element],['types',profile.type]]
+    .filter(([,value])=>value).map(([group,value])=>frameworkIconLabel(framework,group,value)).join(' · ');
+}
 function buildFrameworkIconMap(framework, values = {}) {
   const result = {};
   for (const kind of ICON_FIELDS) {
@@ -98,5 +102,5 @@ function applyLegacyFrameworkIcons(state, values) {
   return true;
 }
 
-export { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel,
+export { combatProfileLabel, ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel,
   buildFrameworkIconMap, validFrameworkIcons, migrateFrameworkIcons, applyLegacyFrameworkIcons };

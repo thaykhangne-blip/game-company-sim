@@ -231,7 +231,7 @@ function generateRosterField(state, type, field, currentDraft = {}, random = Mat
   return source ? pick(source, random) : null;
 }
 
-function generateRosterDraft(state, type, currentDraft = {}, random = Math.random) {
+function generateRosterDraft(state, type, currentDraft = {}, random = Math.random, profile = null) {
   if (!validType(type) || typeof random !== 'function') return null;
   const weapon = type[1] === 'w';
   if (!profileCategories(state, weapon)) return null;
@@ -239,11 +239,12 @@ function generateRosterDraft(state, type, currentDraft = {}, random = Math.rando
   const draft = {
     name: generateName(state, weapon, previous, random),
     style: pick(STYLES, random),
-    role: generateRosterField(state, type, 'role', previous, random),
-    ...(weapon ? {} : { element: generateRosterField(state, type, 'element', previous, random) }),
-    weaponType: generateRosterField(state, type, 'weaponType', previous, random),
-    complexity: Math.floor(unit(random) * 3),
-    features: generateRosterField(state, type, 'features', previous, random)
+    role: profile?.role ?? generateRosterField(state, type, 'role', previous, random),
+    ...(weapon ? {} : { element: profile?.element ?? generateRosterField(state, type, 'element', previous, random) }),
+    weaponType: profile?.type ?? generateRosterField(state, type, 'weaponType', previous, random),
+    // Regenerating a recommended concept keeps the player's paid scope.
+    complexity: profile ? previous.complexity ?? 0 : Math.floor(unit(random) * 3),
+    features: profile ? [...(previous.features || [])] : generateRosterField(state, type, 'features', previous, random)
   };
   draft.lore = generateLore(state, weapon, draft, random);
   return draft;

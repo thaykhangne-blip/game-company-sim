@@ -609,6 +609,8 @@ test('CEO proposed lineup lists a 5-star hero with named signature and optional 
   assert.match(html,/5★ /);
   assert.ok(html.includes(hero.n));
   assert.ok(html.includes('Signature: 5★ '+sig.n));
+  assert.ok(html.includes('ceo-character-profile'));
+  assert.ok(html.includes(preview.entries[0].fit.message));
   assert.ok(html.includes('4★ Character: '+preview.entries[2].item.n));
   assert.ok(html.includes('4★ Weapon: '+preview.entries[3].item.n));
   assert.match(html,/id="ceo-characters4" checked/);
@@ -619,6 +621,8 @@ test('CEO proposed lineup lists a 5-star hero with named signature and optional 
     state.items.find(item=>item.id===row.item.id));
   for(let i=0;i<preview.entries.length;i++){
     assert.ok(commissioned[i],'the proposal item was actually commissioned');
+    for(const field of ['role','element','type','style'])
+      assert.equal(commissioned[i][field],preview.entries[i].item[field]);
     assert.equal(commissioned[i].n,preview.entries[i].item.n,
       'production must use the exact names approved by the CEO');
     assert.ok(plan.contentKeys.includes('r:'+commissioned[i].id));

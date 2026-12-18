@@ -1,7 +1,27 @@
+import { FEATURES, RO } from './config.js';
+import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { createRosterJob } from './roster-production.js';
 
+// Use the same development-year and research adjustments for menu prices,
+// option comparisons, the full preview and the final commission.
+function quoteRosterScope(state, t, complexity = 0, selectedFeatures = []) {
+  const base = Object.hasOwn(RO, t) ? RO[t] : null;
+  if (!base || ![0, 1, 2].includes(complexity) || !Array.isArray(selectedFeatures) ||
+      selectedFeatures.some(i => !Number.isInteger(i) || i < 0 || i >= FEATURES.length) ||
+      new Set(selectedFeatures).size !== selectedFeatures.length) return null;
+  const features = selectedFeatures.map(index => FEATURES[index]);
+  const snapshot = researchProductionQuote(state, t[1] === 'w' ? 'weapon' : 'character',
+    developmentCost(state, base[2] + features.reduce((total, feature) => total + feature[1], 0) + complexity * base[2] * .5),
+    base[3] + features.reduce((total, feature) => total + feature[2], 0) + complexity * base[3] * .5);
+  return {
+    cost: snapshot.cost, need: snapshot.need,
+    appeal: features.reduce((total, feature) => total + feature[3], 0) + complexity * 4,
+    features: features.map(feature => feature[0]), complexity,
+    ...(state.ph === 3 ? { researchSnapshot: snapshot } : {})
+  };
+}
 // One commission can approve the full character OR weapon pipeline. Quotes
 // never touch state/cash; real production still runs each stage and its QA.
 function quoteRosterCommissionPlan(item, choices, state = null) {
@@ -58,5 +78,5 @@ function quoteWeaponCommissionPlan(item, choices) {
   return item?.t?.endsWith('w') ? quoteRosterCommissionPlan(item, choices) : null;
 }
 
-export { quoteRosterCommissionPlan, defaultRosterCommissionPlan,
+export { quoteRosterScope, quoteRosterCommissionPlan, defaultRosterCommissionPlan,
   quoteCharacterCommissionPlan, defaultCharacterCommissionPlan, quoteWeaponCommissionPlan };

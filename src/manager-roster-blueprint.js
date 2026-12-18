@@ -2,7 +2,7 @@
 // identities through the normal roster production engine; draft previews do
 // not charge cash or change RNG, IDs, assignments or save state.
 import { STYLES } from './config.js';
-import { balancedRosterProfile } from './roster-profile-balance.js';
+import { rosterProfilePlan, characterFit, signatureFunction } from './roster-profile-balance.js';
 import { generateRosterField } from './roster-random.js';
 import { pairedRelease,validPairTargets,limitedRosterStatus } from './release-roster-policy.js';
 
@@ -43,13 +43,15 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
   for(const item of existing)add(item,true);
   const create=(type,signatureHero=null)=>{
     const id=++nextId;
-    const random=rosterRandom(state,plan,type,id);
-    const profile=balancedRosterProfile(sim,type,random,{planId:plan.id});
-    if(!profile)return null;
-    if(signatureHero)profile.type=signatureHero.type;
+    const weapon=type.endsWith('w');
+    const suggestion=rosterProfilePlan(sim,type,{planId:plan.id,
+      random:weapon?rosterRandom(state,plan,type,id):undefined});
+    if(!suggestion)return null;
+    const profile=signatureHero?
+      {type:signatureHero.type,role:signatureFunction(sim,signatureHero)}:suggestion.profile;
+    if(!profile.role)return null;
     const identity=rosterIdentity(sim,plan,type,id,profile);
     if(!identity)return null;
-    const weapon=type.endsWith('w');
     const item={id,t:type,r:Number(type[0]),n:identity.name,
       role:profile.role,type:profile.type,
       ...(!weapon?{element:profile.element}:{}),
@@ -58,7 +60,9 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
       ...(weapon?{weaponTier:type==='5w'?'limited':'standard'}:
         {bannerTier:type==='5c'?'limited':'standard',characterOrigin:'original'}),
       commissionPlanId:plan.id,managerProfileVersion:3};
-    return add(item,false);
+    const row=add(item,false);
+    if(!weapon)row.fit=characterFit(suggestion,profile);
+    return row;
   };
   const fiveStars=()=>entries.filter(row=>row.item.t==='5c' &&
     ['limited','special'].includes(row.item.bannerTier));

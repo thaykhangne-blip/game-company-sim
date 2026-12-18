@@ -6,6 +6,7 @@ import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from '../src/live-content-c
 import { runtime } from '../src/state.js';
 import { commissionUpdate } from '../src/simulation.js';
 import { createUpdatePlan, availableReleaseContent, saveReleasePlan, releaseReadiness, cosmeticTargetAvailable } from '../src/release-planning.js';
+import { defaultRosterCommissionPlan } from '../src/roster-commission-plan.js';
 import { createRosterJob } from '../src/roster-production.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -161,15 +162,30 @@ test('character commission chooses original or a released-hero variant with an e
   assert.equal(fields.get('#rr').value,'Damage');
   assert.equal(fields.get('#rt').value,'Sword');
   assert.equal(chooseCharacterBase('5c',token),true);
+  assert.equal(setCharacterOrigin('5c','original',token),true);
+  assert.equal(fields.get('#rn').value,'Original Name');
+  assert.equal(setCharacterOrigin('5c','variant',token),true);
+  assert.equal(commission('5c'),false,'a live five-star variant must also have its signature');
+  fields.set('#r-add-signature',{checked:true,disabled:true});
+  fields.set('#r-hero-weapon-complexity',{value:'0'});
+  fields.set('#r-hero-weapon-function',{value:'Damage'});
+  fields.set('#r-hero-weapon-style',{value:'Heroic'});
+  fields.set('#roster-paired-plan',{});
+  defaultRosterCommissionPlan('weapon').forEach((stage,i)=>{
+    fields.set('#roster-paired-plan-option-'+i,{value:stage.optionId});
+    fields.set('#roster-paired-plan-priority-'+i,{value:stage.priorityId});
+  });
   assert.equal(commission('5c'),true,fields.get('#roster-commission-error')?.textContent);
-  const created = state.items.at(-1);
+  const created = state.items.at(-2);
+  assert.equal(state.items.at(-1).signatureCharacterId,created.id);
   assert.equal(created.characterOrigin,'variant');
   assert.equal(created.baseCharacterId,1);
   assert.equal(created.baseCharacterName,'Nova');
   assert.equal(created.done,0);
   assert.ok(state.jobs['r:'+created.id], 'variant is a separately commissioned character');
   assert.equal(load(JSON.stringify(state)),true);
-  assert.equal(runtime.S.items.at(-1).baseCharacterId,1);
+  assert.equal(runtime.S.items.at(-2).baseCharacterId,1);
+  assert.equal(runtime.S.items.at(-1).signatureCharacterId,created.id);
 });
 
 test('advisor recommendations identify next actions and link to the correct Live Operations screen', t => {

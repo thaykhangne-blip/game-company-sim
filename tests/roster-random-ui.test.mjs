@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, FEATURES, RO, STYLES } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { addItem, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan,
+import { addItem, applyCharacterPick, rosterQuote, randomizeRosterField, randomizeRoster, refreshCharacterCommissionPlan,
   refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature,
   toggleRosterSignature, chooseRosterSignature, delItem, rosterDetails,
   reconfigureRosterItem } from '../src/roster.js';
@@ -925,4 +925,60 @@ test('Reconfiguration cannot reopen completed steps or create new roster work in
   assert.deepEqual(ledger(state), before);
   mc(1);
   assert.equal(runtime.modalOpen, false);
+});
+
+
+test('using the roster pick is editable, preserves paid scope and leaves the game untouched',t=>{
+  const {fields,state,container,token}=surfaces(t);
+  const before=structuredClone(state);
+  addItem('4c');
+  const first=token();
+  fields.get('#rn').value='My hero';
+  fields.get('#rl').value='My own notes';
+  fields.get('#rc').value='1';
+  fields.get('#rf3').checked=true;
+  assert.ok(applyCharacterPick('4c',first));
+  assert.match(container.innerHTML,/Use pick/);
+  assert.match(fields.get('#character-preview').innerHTML,/coverage-meter/);
+  assert.doesNotMatch(fields.get('#character-preview').innerHTML,/<Shade>|<Keeper>|<Core>/);
+  const reviewed=draft(fields);
+  assert.ok(state.framework.roles.includes(reviewed.role));
+  assert.equal(reviewed.name,'My hero');
+  assert.equal(reviewed.lore,'My own notes');
+  assert.equal(reviewed.complexity,1);
+  assert.deepEqual(reviewed.features,[3]);
+  assert.deepEqual(state,before);
+  assert.ok(randomizeRoster('4c',first));
+  const regenerated=draft(fields);
+  assert.ok(regenerated.lore.includes(regenerated.role));
+  assert.equal(regenerated.complexity,1);
+  assert.deepEqual(regenerated.features,[3]);
+  mc(1);
+  addItem('4c');
+  assert.equal(applyCharacterPick('4c',first),false);
+  assert.equal(fields.get('#rr').value,'');
+  assert.deepEqual(ledger(state),ledger(before));
+});
+
+test('recommended signature function follows combat changes until manually overridden',t=>{
+  const {fields,state}=surfaces(t);
+  state.framework={roles:['Damage','Healer','Shielder'],elements:['Fire'],
+    types:['Bow'],functions:['Damage','Healing','Defense']};
+  addItem('5c');
+  fields.get('#rr').value='Healer';
+  fields.get('#r-add-signature').checked=true;
+  assert.equal(toggleHeroSignature('5c'),true);
+  const fn=fields.get('#r-hero-weapon-function');
+  assert.equal(fn.value,'Healing');
+  fields.get('#rr').value='Shielder';
+  rosterQuote('5c');
+  assert.equal(fn.value,'Defense');
+  fn.value='Damage';
+  fn.dataset.manual='true';
+  fields.get('#rr').value='Healer';
+  rosterQuote('5c');
+  assert.equal(fn.value,'Damage');
+  mc(0);
+  assert.equal(state.items[1].role,'Damage');
+  assert.equal(state.items[1].signatureCharacterId,state.items[0].id);
 });

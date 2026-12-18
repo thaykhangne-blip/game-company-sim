@@ -1,6 +1,6 @@
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
-import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES, STYLES } from './config.js';
+import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { managerHeadFor } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
@@ -10,9 +10,11 @@ import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { recordFinance } from './finance-model.js';
+import { quoteRosterScope } from './roster-commission-plan.js';
 import { createRosterJob } from './roster-production.js';
 import { generateRosterField } from './roster-random.js';
-import { managerRosterBlueprint } from './manager-roster-blueprint.js';
+import { managerRosterBlueprint, rosterRandom as managerRosterRandom,
+  rosterIdentity as managerRosterIdentity } from './manager-roster-blueprint.js';
 import { requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
 import { balancedRosterProfile } from './roster-profile-balance.js';
 import { frameworkIcon } from './roster-framework-icons.js';
@@ -117,24 +119,6 @@ function featureCommissionBlocker(state,plan,budgetAvailable=null) {
       ' for the cheapest eligible feature.';
   return 'A feature could not be commissioned. Check the Release Planner for conflicts.';
 }
-// Reuse the player's roster language and name pools. A local deterministic
-// generator keeps preview/rollback attempts from advancing the game RNG.
-function managerRosterRandom(state,plan,type,id) {
-  let seed=2166136261;
-  for (const character of String(state?.rs||0)+':'+plan.id+':'+type+':'+id)
-    seed=Math.imul(seed^character.charCodeAt(0),16777619)>>>0;
-  return () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-}
-function managerRosterIdentity(state,plan,type,id,profile) {
-  const random=managerRosterRandom(state,plan,type,id);
-  const name=generateRosterField(state,type,'name',{},random);
-  if(!name)return null;
-  const style=generateRosterField(state,type,'style',{},random)||STYLES[0];
-  const lore=generateRosterField(state,type,'lore',{
-    name,style,role:profile.role,weaponType:profile.type,element:profile.element
-  },random);
-  return {name,style,lore:lore||'Commissioned for '+plan.name};
-}
 function renameLegacyManagerRoster(state,plan) {
   let renamed=0;
   for(const item of state.items||[]) {
@@ -225,9 +209,7 @@ function migrateManagerRosterProfiles(state) {
 
 function rosterQuote(state,type) {
   const kind=type.endsWith('w')?'weapon':'character';
-  const raw=RO[type];
-  return raw && canDevelopLive(state,kind) ? researchProductionQuote(state,
-    kind,developmentCost(state,raw[2]),raw[3]) : null;
+  return canDevelopLive(state,kind) ? quoteRosterScope(state,type)?.researchSnapshot : null;
 }
 function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
   const type=proposed?.t||(kind==='weapon'?'5w':'5c');
@@ -261,6 +243,7 @@ function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
   const job=createRosterJob(item);
   job.qualityManaged=true;job.releaseManaged=true;job.researchSnapshot=clone(quote);
   for(const stage of job.stages){stage.approved=true;stage.choice='Delegated manager production';}
+  if(!weapon)job.stages[0].characterRole=item.role;
   state.items.push(item);state.jobs['r:'+id]=job;
   state.iid=Math.max(state.iid||0,id);
   state.cash-=quote.cost;

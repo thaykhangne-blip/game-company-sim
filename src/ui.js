@@ -3,7 +3,6 @@ import { launchAction } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
-import { developmentCost, developmentYear } from './development-costs.js';
 import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-workspace-nav.js';
 import { departmentNavigationBar } from './department-navigation.js';
 import { ceoOfficeScreen } from './ceo-office-ui.js';
@@ -54,6 +53,8 @@ import { marketingScreen } from './marketing-ui.js';
 import { STAFF_ROLES, staffSummary, validStaffState } from './studio-staff.js';
 import { gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
+import { quoteRosterScope } from './roster-commission-plan.js';
+import { combatProfileLabel } from './roster-framework-icons.js';
 import { chooseAutoRosterType, previewAutoRoster, autoCommissionRosterModel } from './roster-auto.js';
 import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandardBannerNeedsAttention } from './banners.js';
 
@@ -420,8 +421,8 @@ function autoCommissionRoster(request = 'auto') {
   runtime.S.ui ||= {};
   runtime.S.ui.rosterAutoNotice = result.ok ?
     'Created ' + result.item.n + ' · ' + result.type[0] + '★ ' +
-    (result.type.endsWith('w') ? 'weapon' : 'Standard character') +
-    ' · Ready for production and testing.' : result.error;
+    (result.type.endsWith('w') ? 'weapon · Ready for production and testing.' :
+      'Standard character · ' + combatProfileLabel(runtime.S.framework,result.item)) : result.error;
   runtime.S.ui.rosterAutoError = !result.ok;
   R(); hud();
   return result.ok;
@@ -453,11 +454,15 @@ function rosterCtl(kind = null) {
       '</small></div></div><div class="roster-rarity-options">' +
       types.map(type => {
         const option = RO[type], count = state.items.filter(item => item.t === type).length;
-        const basePrice = developmentCost(state, option[2]), auto = previewAutoRoster(state, type);
+        const scope = quoteRosterScope(state,type), auto = previewAutoRoster(state,type);
+        const pair = live && type==='5c' ? quoteRosterScope(state,'5w') : null;
+        const basePrice = scope.cost + (pair?.cost || 0);
         return '<article class="roster-commission-row roster-choice-card" data-roster-choice="' + type +
           '"><div class="roster-choice-details"><span class="roster-choice-icon" aria-hidden="true">' +
           (type.endsWith('w') ? '⚔️' : '👤') + '</span><div><b>' + esc(option[0]) +
-          '</b><small class="mu">' + count + ' commissioned · ' + option[3] +
+          '</b><small class="mu">' + count + ' commissioned · ' +
+          (pair ? 'Includes signature weapon · ' : '') +
+          Number((scope.need+(pair?.need||0)).toFixed(2)) +
           ' base work points</small></div></div><div class="roster-choice-actions">' +
           '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
           (!allowed || state.cash < basePrice ? 'disabled' : '') +
