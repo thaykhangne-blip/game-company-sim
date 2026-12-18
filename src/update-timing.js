@@ -1,7 +1,7 @@
 // Staff-aware and commercially balanced scheduling for Live Operations.
 // Recommendations are forecasts. Actual development and Release QA must
 // finish; an unfinished update triggers compulsory two-week deadline extensions.
-import { liveUpdateRoleCapacity, staffSummary } from './studio-staff.js';
+import { liveUpdateRoleCapacity, staffSummary, qaWorkRate } from './studio-staff.js';
 import { marketCompetition } from './market-competition.js';
 import { polishResearchBonus, polishResearchLevel } from './polish-research.js';
 
@@ -86,7 +86,7 @@ function productionWindow(state,kind='major',plan=null) {
   const byRole=Object.fromEntries(ROLES.map(role=>[role,
     round(((workload[role]||0) + .6 * backlog[role]) / effective[role])]));
   const missing=ROLES.filter(role=>workload[role]>0&&capacity[role]<=0).length;
-  const testing=(8+2*Math.max(1,(plan?.contentKeys?.length||0)+(plan?.bugFixIds?.length||0)||2))/effective.eng;
+  const testing=(8+2*Math.max(1,(plan?.contentKeys?.length||0)+(plan?.bugFixIds?.length||0)||2))/(effective.eng * qaWorkRate(state));
   const weeks=clamp(Math.ceil(Math.max(...Object.values(byRole)) +
     testing*1.1 + 1.5 + missing*1.4),MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS);
   return { weeks, byRole, backlog, capacity, workload, missingRoles:missing, testingWeeks:round(testing) };

@@ -223,19 +223,24 @@ test('training displays the real fee, slot limit, reduced work and later salary 
   assert.match(html, /finishes in week 3/);
   assert.match(html, /2 work points \/ week/);
   assert.match(html, /Weekly salary becomes \$1,000/);
-  assert.match(html, /All training slots are in use/);
-  const second = state.staff.employees[1], before = economicState(state);
-  assert.equal(startStaffTraining(second.id), false);
+  assert.match(html, /1 \/ 4/);
+  assert.match(html, /openGroupTraining/);
+  for (const other of state.staff.employees.slice(1)) assert.equal(startStaffTraining(other.id), true);
+  assert.match(staffScreen(), /4 \/ 4/);
+  const extra = hireBaselineEmployee(state,'eng').employee;
+  assert.match(staffScreen(), /All training slots are in use/);
+  const before = economicState(state);
+  assert.equal(startStaffTraining(extra.id), false);
   assert.deepEqual(economicState(state), before);
   state.d = 14;
-  assert.equal(advanceStaffWeek(state).completed.length, 1);
+  assert.equal(advanceStaffWeek(state).completed.length, 4);
   html = staffScreen();
   assert.match(html, /4\.6 work points \/ week/);
   assert.match(html, /Training history \(1\)/);
   assert.match(html, /Completed in week 3/);
   assert.equal(employee.skill, 2);
   assert.equal(employee.salary, 1000);
-  assert.equal(state.cash, cash - 2000);
+  assert.equal(state.cash, cash - 4 * 2000 - 2000);
 });
 
 test('training cancellation and employee dismissal wait for confirmation and never refund fees', t => {
@@ -297,6 +302,11 @@ test('facility screens expose actual immediate benefits, rising prices, upkeep a
   assert.match(html, /Studio office/);
   assert.match(html, /Training room/);
   assert.match(html, /QA lab/);
+  assert.match(html, /Training slots.*4<span class="office-next"> → 6/);
+  assert.match(html, /Risk reduction.*0 pp<span class="office-next"> → 3 pp/);
+  assert.match(html, /openGroupTraining/);
+  assert.match(html, /<td>24<\/td>/);
+  assert.match(html, /<td>\+35%<\/td>/);
   assert.match(html, /Staff capacity.*40<span class="office-next"> → 60/);
   assert.match(html, /Per standard role.*10<span class="office-next"> → 15/);
   assert.match(html, /\$25,000/);

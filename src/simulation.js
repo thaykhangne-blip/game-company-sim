@@ -24,7 +24,7 @@ import { recordCashChange } from './cash-feedback.js';
 import { runPlayerEconomyDay } from './player-economy.js';
 import { resolvePlayerPulls, gachaPlayerResponse } from './gacha-pulls.js';
 import { finishStageTest, finishReleaseQATest, qualityJobReady, rosterComposition } from './quality.js';
-import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek, dismissEmployee } from './studio-staff.js';
+import { roleCapacity, liveUpdateRoleCapacity, staffEffects, staffPayroll, migrateStaffState, advanceStaffWeek, dismissEmployee, qaWorkRate } from './studio-staff.js';
 import { weeklyBenefitsCost } from './hr-careers.js';
 import { migrateWorkforce, prepareWorkforceWeek } from './workforce-teams.js';
 import { workPriorityWeight } from './cross-department-coordination.js';
@@ -67,6 +67,7 @@ function work() {
   reconcileReleasePlanning(runtime.S);
   migrateStages();
   if (runtime.S.rosterVersion !== 1 || runtime.S.jobs.roster) migrateRosterState(runtime.S);
+  const qaRate = qaWorkRate(runtime.S);
   const active = Object.fromEntries(Object.entries(runtime.S.jobs).map(([key, job]) =>
     [key, job.stages ? currentStage(job) : null]));
   for (const role of ['des', 'art', 'eng', 'cm']) {
@@ -103,7 +104,8 @@ function work() {
       const cap = active[key]?.end ?? job.need;
       const liveSprint = runtime.S.ph === 3 && (job.releaseManaged === true ||
         key.startsWith('releaseqa:') || key.startsWith('bugfix:'));
-      const throughput = liveSprint ? sprintCapacity : capacity;
+      const rate = key === 'qa' || key.startsWith('releaseqa:') ? qaRate : 1;
+      const throughput = (liveSprint ? sprintCapacity : capacity) * rate;
       job.prog = Math.min(cap, job.prog + throughput * weights[index] / totalWeight);
       if (job.need - job.prog < 1e-8) job.prog = job.need;
     }

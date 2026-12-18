@@ -26,10 +26,10 @@ const STAFF_ROLES = [
 const FACILITIES = [
   { id: 'office', name: 'Studio office', maxLevel: 10, baseCost: 25000, upkeepPerLevel: 750,
     description: 'Each level adds 20 staff places and 5 per standard role. One Game advisor per studio.' },
-  { id: 'training', name: 'Training room', maxLevel: 3, baseCost: 18000, upkeepPerLevel: 400,
-    description: 'Each level adds one simultaneous employee training slot. The studio starts with one slot.' },
-  { id: 'qa', name: 'QA lab', maxLevel: 3, baseCost: 22000, upkeepPerLevel: 600,
-    description: 'Each level lowers new test failure risk by three percentage points, up to nine. Tests retain a 1% minimum risk.' }
+  { id: 'training', name: 'Training room', maxLevel: 10, baseCost: 18000, upkeepPerLevel: 400,
+    description: 'Start with 4 seats. Each level adds 2 more, up to 24.' },
+  { id: 'qa', name: 'QA lab', maxLevel: 10, baseCost: 22000, upkeepPerLevel: 600,
+    description: 'Levels 1–3 cut test risk by 3 percentage points each, with a 1% floor. Levels 4–10 speed up launch and release QA by 5% each.' }
 ];
 
 const PRODUCTION_ROLES = STAFF_ROLES.filter(role => role.production).map(role => role.id);
@@ -56,7 +56,15 @@ export function officeCapacity(level) {
 const roleLimit = staff => officeCapacity(staff.facilities.office).roleLimit;
 const hiringRoleLimit = (staff, role) => role === 'advisor' ? MAX_GAME_ADVISORS : roleLimit(staff);
 const headcountLimit = staff => officeCapacity(staff.facilities.office).headcountLimit;
-const trainingSlots = staff => 1 + staff.facilities.training;
+export const trainingSeats = level => 4 + 2 * level;
+const trainingSlots = staff => trainingSeats(staff.facilities.training);
+
+// Preserve the original risk curve and the tester bonus. Advanced labs
+// accelerate QA work without changing any saved test result or work target.
+export function qaLabBenefits(level = 0) {
+  return { riskReduction: 3 * Math.min(level, 3), speedBonus: 5 * Math.max(0, level - 3) };
+}
+export const qaWorkRate = state => 1 + qaLabBenefits(state?.staff?.facilities?.qa).speedBonus / 100;
 const activeTraining = employee => record(employee.training);
 
 function syncCounts(state) {
@@ -252,13 +260,11 @@ function dismissEmployee(state, id) {
   return { ok: true, employee, cost: 0 };
 }
 
-function trainingDetails(state, staff, id) {
-  const employee = positive(id) ? staff.employees.find(employee => employee.id === id) : null;
-  const used = staff.employees.filter(activeTraining).length, slots = trainingSlots(staff);
+function trainingDetails(state, employee, slots, used) {
   const cost = employee ? 2000 * employee.skill : 0;
   const problem = !employee ? 'Choose a current employee.' : currentProfile(state, employee).leave ? 'Complete or cancel scheduled leave before training.' : activeTraining(employee) ? 'This employee is already training.' :
     employee.skill >= 5 ? 'This employee has reached the maximum skill level.' :
-      used >= slots ? 'All training slots are in use. Wait or upgrade the training room.' :
+      used >= slots ? 'All training slots are in use.' :
         !finite(state.cash) || state.cash < cost ? 'There is not enough cash to pay for this training.' : '';
   // The duration counts weekly work cycles. Starting partway through a week
   // still finishes at the second upcoming weekly boundary, not after 14 days.
@@ -268,27 +274,56 @@ function trainingDetails(state, staff, id) {
     slots, used, capacityMultiplier: .5, startsWeek: weekOf(state), finishWeek: weekOf(state) + 2 };
 }
 
+// Build a whole roster from one validation pass, even in a 240-person studio.
+function trainingOptions(state) {
+  const staff = viewStaff(state);
+  const slots = trainingSlots(staff), used = staff.employees.filter(activeTraining).length;
+  return staff.employees.map(employee => ({ employee, ...trainingDetails(state, employee, slots, used) }));
+}
+
 function trainingQuote(state, id) {
+  const staff = prepared(state)?.staff;
+  if (!staff) return { ok: false, available: false, error: 'The saved staff records are invalid.',
+    employeeId: null, cost: 0, weeks: 2, slots: 0, used: 0 };
+  return trainingDetails(state, staff.employees.find(e => e.id === id), trainingSlots(staff),
+    staff.employees.filter(activeTraining).length);
+}
+
+function trainEmployees(state, ids) {
   const preparation = prepared(state);
-  return preparation ? trainingDetails(state, preparation.staff, id) : { ok: false, available: false,
-    error: 'The saved staff records are invalid.', employeeId: null, cost: 0, weeks: 2, slots: 0, used: 0 };
+  if (!preparation) return error('The saved staff records are invalid.');
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length)
+    return error('Choose each employee once.');
+  const { staff } = preparation;
+  const used = staff.employees.filter(activeTraining).length, slots = trainingSlots(staff);
+  if (ids.length > slots - used) return error(used === slots ?
+    'All training slots are in use.' : 'There are not enough open training slots.');
+  // Validate every selection and the combined fee before starting any course.
+  const byId = new Map(staff.employees.map(employee => [employee.id, employee]));
+  const courses = [];
+  let cost = 0;
+  for (const id of ids) {
+    const employee = byId.get(id);
+    const quote = trainingDetails(state, employee, slots, used);
+    if (!quote.ok) return error(quote.error);
+    const nextId = employee.trainingHistory.reduce((highest, entry) => Math.max(highest, entry.id), 0) + 1;
+    if (!positive(nextId)) return error('No more training IDs are available.');
+    courses.push({ employee, training: { id: nextId, startedWeek: quote.startsWeek, finishWeek: quote.finishWeek,
+      fromSkill: quote.fromSkill, toSkill: quote.toSkill, cost: quote.cost } });
+    cost += quote.cost;
+  }
+  if (state.cash < cost) return error('There is not enough cash to train this group.');
+  for (const { employee, training } of courses) employee.training = training;
+  state.cash -= cost;
+  recordFinance(state, -cost, 'expense', 'Staff training', courses.length === 1 ?
+    'Employee skills training' : 'Skills training for ' + courses.length + ' employees');
+  install(state, preparation);
+  return { ok: true, courses, cost, finishWeek: courses[0].training.finishWeek };
 }
 
 function trainEmployee(state, id) {
-  const preparation = prepared(state);
-  if (!preparation) return error('The saved staff records are invalid.');
-  const quote = trainingDetails(state, preparation.staff, id);
-  if (!quote.ok) return error(quote.error);
-  const employee = preparation.staff.employees.find(employee => employee.id === id);
-  const nextId = employee.trainingHistory.reduce((highest, entry) => Math.max(highest, entry.id), 0) + 1;
-  if (!positive(nextId)) return error('No more training IDs are available.');
-  const training = { id: nextId, startedWeek: quote.startsWeek, finishWeek: quote.finishWeek,
-    fromSkill: quote.fromSkill, toSkill: quote.toSkill, cost: quote.cost };
-  employee.training = training;
-  state.cash -= quote.cost;
-  recordFinance(state,-quote.cost,'expense','Staff training','Employee skills training');
-  install(state, preparation);
-  return { ok: true, employee, training, cost: quote.cost };
+  const result = trainEmployees(state, [id]);
+  return result.ok ? { ok: true, ...result.courses[0], cost: result.cost } : result;
 }
 
 function rememberTraining(employee, entry) {
@@ -408,7 +443,7 @@ function effectsFor(staff, state) {
       managerCapacityFraction(state, employee), 0) + .35 * internCapacity(state,role);
   return { serverCostMultiplier: rounded(1 - Math.min(.25, .02 * skills('ops'))),
     marketingMultiplier: rounded(1 + Math.min(.3, .015 * skills('marketing'))),
-    qualityBonus: 3 * staff.facilities.qa + Math.min(6, skills('tester') * .65),
+    qualityBonus: qaLabBenefits(staff.facilities.qa).riskReduction + Math.min(6, skills('tester') * .65),
     facilityUpkeep: FACILITIES.reduce((sum, facility) => sum + facility.upkeepPerLevel * staff.facilities[facility.id], 0) };
 }
 
@@ -483,5 +518,5 @@ function validStaffState(state) {
 }
 
 export { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, salaryFor, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
-  hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
+  hireBaselineEmployee, dismissEmployee, trainingQuote, trainingOptions, trainEmployee, trainEmployees, cancelEmployeeTraining, advanceStaffWeek,
   facilityUpgradeQuote, upgradeFacility, roleCapacity, liveUpdateRoleCapacity, staffPayroll, staffEffects, staffSummary };

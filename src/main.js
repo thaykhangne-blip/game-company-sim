@@ -37,7 +37,7 @@ import { removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, sa
 import { normalizeNavigation, selectTab, selectCEOTab, selectDevelopmentTab, selectDepartment, selectDepartmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { changeSetting, changeAppearance, copySaveDiagnostics, manualSave, importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
 import { researchTopic, setResearchFocus } from './training-ui.js';
-import { refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
+import { openGroupTraining, refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
 import { openBannerEditor, openBannerDraftEditor, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner, linkReleaseBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, removeBannerDraft,
@@ -88,7 +88,7 @@ Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatch
   openWatchPlanner,updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
   saveWatchLivestream,publishWatchShowcase,selectWatchVideo,
   advanceWatchScene,visitPremiere,dismissPremiere});
-Object.assign(window,{selectTrainingTab,refreshRecruitment,recruitStaff,startStaffTraining,
+Object.assign(window,{selectTrainingTab,openGroupTraining,refreshRecruitment,recruitStaff,startStaffTraining,
   confirmCancelStaffTraining,confirmDismissStaff,upgradeStaffFacility,
   setHRWorkMode,scheduleHRLeaveFromForm,cancelHRLeave,giveHRBonus,resolveHRCase,
   promoteHRStaff,mentorHRStaff,offerHRRetention,applyHRBenefits,

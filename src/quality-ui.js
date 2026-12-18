@@ -17,7 +17,8 @@ function qualityPriorityPreview(job, priorityId) {
   const risk = qualityRiskForPriority(priorityId, { qualityBonus: bonus / 100 });
   return '<p class="mu"><b>' + esc(policy.name) +
     '</b> · Current defect risk: <b>' + count(risk * 100, 0) +
-    '%</b>. Failed tests may add repair work.</p>';
+    '%</b>' + (bonus > 0 ? ' (base ' + count(policy.risk * 100, 0) + '% before QA lab and testers)' : '') +
+    '. Failed tests may add repair work.</p>';
 }
 
 function stageQualityFeedback(job, index) {

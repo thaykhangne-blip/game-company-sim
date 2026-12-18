@@ -2,7 +2,7 @@
 // remain in the active project or CEO-linked tools; these pages never mutate
 // game state, allocate resources or duplicate the original workspaces.
 import { DEPARTMENTS, departmentRoster } from './organization-model.js';
-import { staffSummary } from './studio-staff.js';
+import { staffSummary, qaLabBenefits } from './studio-staff.js';
 import { currentProfile, hrTeamSupport } from './employee-wellbeing.js';
 import { marketingHype } from './marketing-activities.js';
 import { financeYear, dayYear } from './finance-model.js';
@@ -73,13 +73,14 @@ function departmentMetrics(state, id) {
       ['Active update', plan?.name || 'None'], ['Department head', shared.manager],
       ['Assigned payroll, base / week', money(basePay)]];
   } else if (id === 'qa') {
+    const lab = qaLabBenefits(staff.facilities.qa);
     const qaJobs = running.filter(([key]) => key === 'qa' || key.startsWith('releaseqa:'));
     const qa = state.ph === 3 ? plan?.qa?.status || 'No update' :
       state.ph < 2 ? 'Not in QA phase' : state.qa ? 'Passed' : state.jobs?.qa ? 'Running' : 'Not started';
     shared.metrics = [...wellbeing.slice(0,1),
       card('Release QA', qa, 'Actual project testing status'),
       card('Active QA jobs', count(qaJobs.length), 'Tests in progress'),
-      card('QA lab', 'Level ' + count(staff.facilities.qa), 'Facility testing investment'),
+      card('QA lab', 'Level ' + count(staff.facilities.qa), lab.riskReduction + ' pp less risk · +' + lab.speedBonus + '% QA speed'),
       card('Testing specialists', count(row.employees.filter(e => e.role === 'tester').length),
         'Testers assigned to QA'),
       card('QA work left', count(qaJobs.reduce((total, [,job]) =>

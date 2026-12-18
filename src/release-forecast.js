@@ -2,7 +2,7 @@
 // Work advances one stage per job per week. Assume timely decisions, no future
 // hires or rework, and a shared queue for each specialist role.
 import { ASPECT_STAGES } from './config.js';
-import { roleCapacity, liveUpdateRoleCapacity } from './studio-staff.js';
+import { roleCapacity, liveUpdateRoleCapacity, qaWorkRate } from './studio-staff.js';
 import { gameWeek, releasePolish } from './update-timing.js';
 import { launchWork } from './launch-features.js';
 import { releaseReadiness, hasPackagedScope } from './release-planning.js';
@@ -49,7 +49,7 @@ function schedule(state,jobs,testing,target) {
     }
     weeks++;
   }
-  const finish=gameWeek(state)+weeks+(testing ? Math.ceil(testing/rate('eng')) : 0);
+  const finish=gameWeek(state)+weeks+(testing ? Math.ceil(testing/(rate('eng') * qaWorkRate(state))) : 0);
   return {finish,buffer:target?target-finish:null};
 }
 

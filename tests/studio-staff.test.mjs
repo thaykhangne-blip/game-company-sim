@@ -2,7 +2,7 @@ import test from 'node:test';
 import { setTeamRotation } from '../src/workforce-teams.js';
 import assert from 'node:assert/strict';
 import { STAFF_ROLES, FACILITIES, migrateStaffState, validStaffState, refreshCandidates, recruitEmployee,
-  hireBaselineEmployee, dismissEmployee, trainingQuote, trainEmployee, cancelEmployeeTraining, advanceStaffWeek,
+  hireBaselineEmployee, dismissEmployee, trainingQuote, trainingOptions, trainEmployee, trainEmployees, cancelEmployeeTraining, advanceStaffWeek,
   facilityUpgradeQuote, upgradeFacility, roleCapacity, staffPayroll, staffEffects, staffSummary } from '../src/studio-staff.js';
 
 function fixture(counts = {}) {
@@ -159,11 +159,13 @@ test('training takes two weekly work cycles, halves output, retains salary and c
 test('training slots, tuition and skill cap remain enforced across cancellation, restart and several courses', () => {
   const state = fixture(), engineer = baseline(state, 'eng'), artist = baseline(state, 'art');
   assert.equal(trainEmployee(state, engineer.id).ok, true);
+  const others = ['des','cm','tester'].map(role => baseline(state,role).id);
+  assert.equal(trainEmployees(state, others).ok, true);
   const busy = JSON.stringify(state);
   assert.equal(trainingQuote(state, artist.id).available, false);
   assert.equal(trainEmployee(state, artist.id).ok, false); assert.equal(JSON.stringify(state), busy);
   assert.equal(upgradeFacility(state, 'training').ok, true);
-  assert.equal(staffSummary(state).trainingSlots, 2);
+  assert.equal(staffSummary(state).trainingSlots, 6);
   assert.equal(trainEmployee(state, artist.id).ok, true);
   const cash = state.cash;
   assert.equal(cancelEmployeeTraining(state, engineer.id).ok, true);
@@ -204,7 +206,7 @@ test('dismissal releases a slot and payroll without refunding recruitment or tui
 });
 
 test('facilities apply their exact price, upkeep and bounded effects while existing work remains unchanged', () => {
-  const state = fixture(); state.cash=2500000; state.jobs = { qa: { need: 20, prog: 4 } };
+  const state = fixture(); state.cash=5000000; state.jobs = { qa: { need: 20, prog: 4 } };
   const jobs = structuredClone(state.jobs), opening = state.cash;
   let spent = 0;
   for (const facility of FACILITIES) {
@@ -220,9 +222,9 @@ test('facilities apply their exact price, upkeep and bounded effects while exist
   }
   assert.equal(state.cash, opening - spent);
   const summary = staffSummary(state);
-  assert.equal(summary.headcountLimit, 240); assert.equal(summary.roleLimit, 60); assert.equal(summary.trainingSlots, 4);
-  assert.equal(summary.facilityUpkeep, 750 * 10 + (400 + 600) * 3);
-  assert.equal(summary.weeklyCost, 10500); assert.equal(staffPayroll(state), 0);
+  assert.equal(summary.headcountLimit, 240); assert.equal(summary.roleLimit, 60); assert.equal(summary.trainingSlots, 24);
+  assert.equal(summary.facilityUpkeep, 750 * 10 + (400 + 600) * 10);
+  assert.equal(summary.weeklyCost, 17500); assert.equal(staffPayroll(state), 0);
   assert.equal(staffEffects(state).qualityBonus, 9);
   assert.deepEqual(state.jobs, jobs, 'facilities do not rewrite or complete existing production');
   assert.equal(validStaffState(state), true);
@@ -287,7 +289,8 @@ test('save validation rejects malformed profiles, duplicate IDs, mismatched coun
     saved => { saved.staff.candidates[0].fee = 0; },
     saved => { saved.staff.candidates[0].skill = 5; },
     saved => { saved.staff.candidates[1].id = saved.staff.candidates[0].id; },
-    saved => { saved.staff.facilities.qa = 4; },
+    saved => { saved.staff.facilities.qa = 11; },
+    saved => { saved.staff.facilities.training = 11; },
     saved => { saved.staff.facilities.training = -1; },
     saved => { saved.staff.lastWeek = 99; },
     saved => { saved.st.eng = 2; }
@@ -364,4 +367,71 @@ test('a studio can still recruit other specialties after its advisor slot is fil
   assert.equal(hireBaselineEmployee(state, 'des').ok, true);
   assert.equal(staffSummary(state).counts.advisor, 1);
   assert.equal(staffSummary(state).headcount, 3);
+});
+
+test('group training validates the whole selection before touching cash, slots or the ledger', () => {
+  const state = fixture({eng:3, art:2});
+  const [a,b,c,d,e] = state.staff.employees.map(employee => employee.id);
+  const refuse = ids => {
+    const before = structuredClone(state);
+    assert.equal(trainEmployees(state, ids).ok, false);
+    assert.deepEqual(state, before);
+  };
+  refuse([]); refuse(null); refuse([a,a]); refuse([a,9999]); refuse([a,b,c,d,e]);
+  state.cash = 3999;
+  refuse([a,b]);
+  state.cash = 100000;
+  assert.equal(trainEmployee(state, c).ok, true);
+  refuse([a,c]); refuse([a,b,d,e]);
+  state.employeeWellbeing.employees[d].leave = { startWeek:2, endWeek:3 };
+  refuse([b,d]);
+  state.staff.employees[4].skill=5;
+  state.staff.employees[4].salary=1600;
+  refuse([b,e]);
+  assert.equal(validStaffState(state), true);
+  assert.deepEqual(trainingOptions(state).filter(q=>q.ok).map(q=>q.employeeId), [a,b]);
+});
+
+test('group enrollment posts one game expense, with independent costs, cancellations and completion', () => {
+  const state = fixture();
+  state.gameId = 2;
+  const first = baseline(state), second = candidate(state,'finance',3), third = baseline(state,'tester');
+  const cash = state.cash;
+  const result = trainEmployees(state, [first.id, second.id, third.id]);
+  assert.equal(result.ok, true);
+  assert.equal(result.cost, 10000);
+  assert.equal(state.cash, cash - 10000);
+  assert.equal(staffSummary(state).trainingCount, 3);
+  assert.deepEqual(state.finance.entries.filter(e=>e.category==='Staff training').map(e=>[e.amount,e.gameId]), [[-10000,2]]);
+  assert.equal(cancelEmployeeTraining(state,third.id).ok,true);
+  assert.equal(state.cash,cash-10000);
+  assert.equal(trainEmployee(state,third.id).training.id,2);
+  const restored=JSON.parse(JSON.stringify(state));
+  migrateStaffState(restored);
+  restored.d=14;
+  assert.equal(advanceStaffWeek(restored).completed.length,3);
+  assert.deepEqual(restored.staff.employees.map(e=>[e.skill,e.salary]), [[2,1000],[4,1400],[2,1000]]);
+  assert.equal(advanceStaffWeek(restored).completed.length,0);
+  assert.equal(validStaffState(restored),true);
+});
+
+test('training seats scale with the office and active courses survive upgrading past the old limit', () => {
+  const state = fixture({des:60,eng:60,cm:60,art:60});
+  state.cash=5000000;
+  state.staff.facilities.office=10;
+  const ids=state.staff.employees.map(e=>e.id);
+  for (let level=0;level<=10;level++) {
+    if (level>0) assert.equal(upgradeFacility(state,'training').ok,true);
+    assert.equal(staffSummary(state).trainingSlots,4+2*level);
+    if (level===3) assert.equal(trainEmployees(state,ids.slice(0,4)).ok,true);
+  }
+  assert.equal(trainEmployees(state,ids.slice(4,24)).ok,true);
+  assert.equal(trainEmployee(state,ids[24]).ok,false);
+  assert.equal(trainingOptions(state).filter(q=>q.ok).length,0);
+  const invalid=structuredClone(state);
+  invalid.staff.facilities.training=9;
+  assert.equal(validStaffState(invalid),false);
+  state.d=14;
+  assert.equal(advanceStaffWeek(state).completed.length,24);
+  assert.equal(trainingOptions(state).filter(q=>q.ok).length,240);
 });

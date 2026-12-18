@@ -240,8 +240,35 @@ try {
     'window.runtime.S.staff?.employees?.length===1'), 'restored HR decisions');
   assert.equal(await evaluate('window.runtime.S.employeeWellbeing.employees[1].happiness > 70'),
     true, 'mentorship effects survive reload');
+  const group = await evaluate(`(() => {
+    window.hire('art', 1);
+    window.selectTrainingTab('facilities');
+    for (const id of ['qa','training']) document.querySelector('.'+id+'-capacity button.on').click();
+    document.querySelector('.training-capacity button[onclick^="openGroupTraining"]').click();
+    const panel=document.querySelector('#md .training-dialog');
+    const select=panel.querySelector('[data-fill]'), search=panel.querySelector('input[type=search]');
+    const start=panel.querySelector('.modal-actions button'), state=window.runtime.S;
+    search.value='artist';
+    search.dispatchEvent(new Event('input'));
+    select.click();
+    const filtered=panel.querySelectorAll('input:checked').length;
+    search.value='';
+    search.dispatchEvent(new Event('input'));
+    select.click();
+    const total=panel.querySelectorAll('input:checked').length;
+    const fits=panel.scrollWidth<=panel.clientWidth && panel.getBoundingClientRect().width<=innerWidth;
+    const cash=state.cash;
+    start.click();
+    return {filtered,total,fits,fee:cash-state.cash,active:state.staff.employees.filter(e=>e.training).length};
+  })()`);
+  assert.deepEqual(group,{filtered:1,total:2,fits:true,fee:4000,active:2});
+  assert.equal(await evaluate('window.manualSave()'),true);
+  await send('Page.reload', { ignoreCache: true }, sessionId);
+  await waitFor(() => evaluate('window.runtime?.S?.staff?.employees?.filter(e=>e.training).length===2'),
+    'both training courses restored');
+  assert.deepEqual(await evaluate('window.runtime.S.staff.facilities'),{office:0,training:1,qa:1});
   assert.deepEqual(exceptions, []);
-  console.log('HR career browser smoke passed: benefit clicks, mentorship, leave forecast and persisted reload.');
+  console.log('HR career browser smoke passed: benefits, mentorship, leave, group training and facility reload.');
 
 
 } finally {

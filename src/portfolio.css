@@ -27,7 +27,7 @@
   .game-team-list section {padding:10px 12px}
   .game-team-list {max-height:52dvh}
 }
-body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog,.manager-config-dialog)) #advisor-chat-root {
+body:has(#md:not([hidden]) :is(.game-team-dialog,.training-dialog,.studio-create-dialog,.manager-config-dialog)) #advisor-chat-root {
   visibility:hidden;
 }
 
@@ -103,22 +103,68 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.studio-create-dialog,.manager-
 /* Each title upgrades its own office. */
 #main #training-facilities > .workspace-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 #main .office-capacity {grid-column:1 / -1;min-width:0}
-#main .office-capacity .workspace-header :is(h3,p,.bt) {margin:0}
+#main .facility-card .workspace-header :is(h3,p,.bt) {margin:0}
 .office-levels {display:flex;gap:5px;margin-block:14px}
 .office-levels i {height:6px;flex:1;border-radius:4px;background:var(--ui-edge)}
 .office-levels i.built {background:var(--brand)}
 .office-levels i.next {box-shadow:inset 0 0 0 1px var(--brand)}
-.office-next,.office-capacity [aria-current="step"] {color:var(--brand)}
-.office-capacity summary {font-size:13px;font-weight:650;cursor:pointer}
-#main .office-capacity .workspace-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
-#main .office-capacity table {min-width:490px;width:100%;margin-top:10px}
-@media(max-width:740px) {
+.office-next,.facility-card [aria-current="step"] {color:var(--brand)}
+.facility-card summary {font-size:13px;font-weight:650;cursor:pointer}
+#main .facility-card .workspace-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+#main .facility-card table {min-width:490px;width:100%;margin-top:10px}
+@media(max-width:1050px) {
   #main #training-facilities > .workspace-grid {grid-template-columns:minmax(0,1fr)}
   #main #training-facilities > section .workspace-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:620px) {
-  #main .office-capacity .workspace-stats {grid-template-columns:minmax(0,1fr);gap:6px}
-  #main .office-capacity .workspace-stats > div {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
-  #main .office-capacity .workspace-stats b {font-size:16px;margin:0}
-  #main .office-capacity .bt {width:100%}
+  #main .facility-card .workspace-stats {grid-template-columns:minmax(0,1fr);gap:6px}
+  #main .facility-card .workspace-stats > div {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+  #main .facility-card .workspace-stats b {font-size:16px;margin:0}
+  #main .facility-card .bt {width:100%}
+}
+#main .facility-card {min-width:0}
+#main .facility-card .workspace-actions {margin:0;flex-wrap:wrap}
+#main .facility-card .workspace-stats b {font-size:clamp(15px,1.08vw,18px)}
+#main .facility-card details {margin-top:14px}
+#md > .training-dialog {max-width:700px}
+#md .training-picker {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.training-filters,.training-totals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#md .training-filters :is(input,select) {width:100%;min-width:0;margin:0;font-size:14px;height:40px}
+.training-tools {display:flex;align-items:center;gap:8px;font-size:14px}
+.training-tools b {margin-right:auto}
+#md .training-tools .bt {margin:0;padding:7px 12px;min-height:34px;font-size:13px}
+.training-list {max-height:clamp(145px,37dvh,365px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:12px}
+#md .training-list label:not([hidden]) {display:grid;grid-template-columns:20px minmax(0,1fr) auto 78px;
+  align-items:center;gap:12px;cursor:pointer;padding:10px 14px;margin:0;font-size:14px}
+.training-list label+label {border-top:1px solid var(--line)}
+.training-list label:has(:checked) {background:var(--ui-active-soft)}
+#md .training-list label:has(:disabled) {color:var(--mu);cursor:default}
+#md .training-list input {margin:0;width:18px;height:18px;accent-color:var(--brand)}
+.training-list label span {overflow-wrap:anywhere}
+.training-list label>b,.training-unavailable {text-align:right;font-variant-numeric:tabular-nums}
+.training-unavailable {grid-column:3/5}
+.training-picker small {font-size:13px;color:var(--mu);line-height:1.4;display:block}
+.training-list p {padding:12px;text-align:center}
+.training-totals {grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px}
+.training-totals b {display:block;font-size:16px;margin-top:4px}
+#md .training-dialog .modal-actions .bt:first-child:not(:disabled) {background:var(--brand);color:white;border-color:var(--brand)}
+@media(max-width:540px) {
+  #md > .training-dialog {padding:16px}
+  #md .training-picker {gap:10px}
+  #md .training-list label:not([hidden]) {grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;padding:10px;font-size:13px}
+  .training-list :is(input,label>span:first-of-type) {grid-row:1/3}
+  .training-skill,.training-unavailable {text-align:right;font-size:12px;grid-column:3}
+  .training-unavailable {grid-row:1 / 3;max-width:105px}
+  .training-picker small,.training-tools {font-size:12px}
+  #md .training-tools .bt {font-size:12px;padding:6px 8px}
+  .training-totals b {font-size:14px}
+  #md .training-dialog .modal-actions .bt:first-child {flex:2 1 140px}
+  #md .training-dialog .modal-actions .bt:last-child {flex:1 0 70px}
+  #md .training-filters :is(input,select) {font-size:13px;padding:6px}
+}
+@media(max-width:360px) {
+  #md .training-filters {grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px}
+  #md .training-filters :is(input,select) {font-size:12px;padding:4px}
+  #md .training-tools {gap:5px}
 }

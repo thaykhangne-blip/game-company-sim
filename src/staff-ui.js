@@ -6,7 +6,8 @@ import { careerAllowance, CAREER_LEVELS } from './hr-careers.js';
 import { departmentRoster, managerWeeklyAllowance } from './organization-model.js';
 import { employeeCareerControls, careerFeedbackNotice } from './hr-career-ui.js';
 import { esc } from './utils.js';
-import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingQuote,
+import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingOptions, trainEmployees,
+  trainingSeats, qaLabBenefits,
   officeCapacity, officeLimitMessage, facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
   cancelEmployeeTraining, dismissEmployee, upgradeFacility, liveUpdateRoleCapacity } from './studio-staff.js';
 import { modal, R, hud } from './ui.js';
@@ -95,8 +96,8 @@ function trainingHistory(employee) {
       ' · ' + money(entry.cost) + ' paid</li>').join('') + '</ul></details>';
 }
 
-function employeeRows(state, employee) {
-  const quote = trainingQuote(state, employee.id), training = employee.training;
+function employeeRows(state, employee, quote) {
+  const training = employee.training;
   const role = state.organization?.managerIds?.finance === employee.id ? 'Finance manager' :
     roleOf(employee.role)?.name || employee.role;
   const hrProfile = currentProfile(state, employee);
@@ -162,7 +163,7 @@ function employeeRows(state, employee) {
       '</div></div></details></td></tr>';
 }
 
-function employeesTable(state, department) {
+function employeesTable(state, department, quotes) {
   const employees=[...department.employees].sort((a,b)=>a.role.localeCompare(b.role)||
     String(teamOf(state,a)||'').localeCompare(String(teamOf(state,b)||''))||a.id-b.id);
   return '<section class="c workspace-panel staff-department-section" data-staff-department="' +
@@ -179,7 +180,7 @@ function employeesTable(state, department) {
     '<th scope="col">Skill</th><th scope="col">Career grade</th>' +
     '<th scope="col">Weekly salary</th><th scope="col">Contribution</th>' +
     '<th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>' +
-    (employees.length ? employees.map(employee=>employeeRows(state,employee)).join('') :
+    (employees.length ? employees.map(employee=>employeeRows(state,employee,quotes.get(employee.id))).join('') :
       '<tr class="staff-department-empty"><td colspan="9" class="mu">' +
       'No employees assigned to this department.</td></tr>') +
     '</tbody></table></div></section>';
@@ -220,6 +221,8 @@ function recruitment(state, summary) {
     }).join('') : '<p class="mu">No candidates available.</p>') + '</section>';
 }
 
+const trainButton = () => '<button type="button" class="bt" onclick="openGroupTraining()">Train staff</button>';
+
 function staffScreen() {
   const state=runtime.S,unavailable=unavailableScreen(state,'Staff');
   if(unavailable) return unavailable;
@@ -227,11 +230,11 @@ function staffScreen() {
   // Unmigrated historical saves can expose synthetic legacy staff through
   // staffSummary before storage migration. Keep rendering pure and place those
   // employees in their default department without rewriting the save.
+  const quotes = new Map(trainingOptions(state).map(q => [q.employeeId, q]));
   const departments=departmentRoster({...state,
     staff:{...(state.staff||{}),employees:summary.employees}});
-  return '<header class="workspace-header"><div><h2>Staff &amp; Careers</h2>' +
-    '<p class="mu">Select an employee to manage training and career.</p></div>' +
-    '<div class="workspace-actions">' +
+  return '<header class="workspace-header"><h2>Staff &amp; Careers</h2>' +
+    '<div class="workspace-actions">' + trainButton() +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'teams\')">Manage teams</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Manage facilities</button>' +
@@ -240,7 +243,7 @@ function staffScreen() {
     '<details class="c workspace-panel staff-role-capacity-drawer" data-detail-key="staff-role-capacity">' +
     '<summary>Role capacity &amp; limits</summary>' + roleCards(summary) + '</details>' +
     '<div class="staff-department-tables">' +
-    departments.map(dept=>employeesTable(state,dept)).join('') +
+    departments.map(dept=>employeesTable(state,dept,quotes)).join('') +
     '</div>';
 }
 function recruitmentScreen() {
@@ -258,41 +261,50 @@ function recruitmentScreen() {
     recruitment(state, summary);
 }
 
-function facilityBenefit(id, level) {
-  if (id === 'training') return (1 + level) + ' simultaneous training slot' + (level ? 's' : '');
-  return (3 * level) + ' percentage point reduction in test failure risk';
+function facilityStats(id, level, summary) {
+  if (id === 'office') {
+    const cap = officeCapacity(level);
+    return [['Staff capacity', cap.headcountLimit], ['Per standard role', cap.roleLimit]];
+  }
+  if (id === 'training') return [['Training slots', trainingSeats(level)],
+    ['Open slots', Math.max(0, trainingSeats(level) - summary.trainingCount)]];
+  const lab = qaLabBenefits(level);
+  return [['Risk reduction', lab.riskReduction + ' pp'], ['QA speed', '+' + lab.speedBonus + '%']];
 }
 
-function officeCard(facility, quote, summary) {
-  const maximum = quote.level >= facility.maxLevel;
-  const next = officeCapacity(quote.nextLevel);
+function facilityCard(facility, quote, summary) {
+  const { id, name, maxLevel, description } = facility;
+  const maximum = quote.level >= maxLevel;
+  const stats = level => facilityStats(id, level, summary);
+  const current = stats(quote.level), next = stats(quote.nextLevel);
   const change = (label, value, after) => '<div><span class="mu">' + label +
     '</span><b>' + value + (maximum ? '' : '<span class="office-next"> → ' + after + '</span>') + '</b></div>';
-  const steps = Array.from({length:facility.maxLevel}, (_,i) =>
+  const steps = Array.from({length:maxLevel}, (_,i) =>
     '<i class="' + (i < quote.level ? 'built' : i === quote.level ? 'next' : '') + '"></i>').join('');
-  return '<article class="c workspace-panel office-capacity">' +
-    '<div class="workspace-header"><h3>Studio office</h3><span class="research-status">Level ' +
-    quote.level + ' / ' + facility.maxLevel + '</span></div>' +
+  const note = id === 'office' ? Math.max(0, summary.headcountLimit - summary.headcount) +
+    ' open places · One Game advisor per studio' : description;
+  const columns = id === 'office' ? ['Staff','Per role'] : id === 'training' ? ['Training slots'] : ['Risk reduction','QA speed'];
+  return '<article class="c workspace-panel facility-card ' + id + '-capacity">' +
+    '<div class="workspace-header"><h3>' + esc(name) + '</h3><span class="research-status">Level ' +
+    quote.level + ' / ' + maxLevel + '</span></div>' +
     '<div class="office-levels" aria-hidden="true">' + steps + '</div>' +
     '<div class="workspace-stats">' +
-    change('Staff capacity',summary.headcountLimit,next.headcountLimit) +
-    change('Per standard role',summary.roleLimit,next.roleLimit) +
+    current.map(([label,value], i) => change(label, value, next[i][1])).join('') +
     change('Weekly upkeep',money(quote.upkeep),money(quote.upkeepAfter)) + '</div>' +
-    '<div class="workspace-header"><p class="mu">' + (summary.headcountLimit >= summary.headcount ?
-      (summary.headcountLimit - summary.headcount) + ' open places' : 'Office full') +
-    ' · One Game advisor per studio</p>' +
+    '<div class="workspace-header"><p class="mu">' + esc(note) + '</p><div class="workspace-actions">' +
+    (id === 'training' ? trainButton() : '') +
     (maximum ? '<button type="button" class="bt" disabled>Maximum level</button>' :
-      '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'office\')"' +
-      disabled(quote.available) + '>Upgrade to level ' + quote.nextLevel + ' · ' + money(quote.cost) + '</button>') +
-    '</div>' + (!maximum && !quote.available ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
-    '<details data-detail-key="office-levels"><summary>All office levels</summary>' +
-    '<div class="staff-table-scroll"><table class="staff-table"><thead><tr><th>Level</th><th>Staff</th>' +
-    '<th>Per role</th><th>Upgrade cost</th><th>Upkeep / week</th></tr></thead><tbody>' +
-    Array.from({length:facility.maxLevel+1},(_,level) => {
-      const cap = officeCapacity(level);
+      '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + id + '\')" aria-label="Upgrade ' +
+      esc(name) + '"' + disabled(quote.available) + '>Upgrade to level ' + quote.nextLevel + ' · ' + money(quote.cost) + '</button>') +
+    '</div></div>' + (!maximum && !quote.available ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
+    '<details data-detail-key="' + id + '-levels"><summary>All ' + (id === 'office' ? 'office' : id === 'training' ? 'training room' : name) + ' levels</summary>' +
+    '<div class="staff-table-scroll"><table class="staff-table"><thead><tr><th>Level</th>' +
+    columns.map(label => '<th>' + label + '</th>').join('') + '<th>Upgrade cost</th><th>Upkeep / week</th></tr></thead><tbody>' +
+    Array.from({length:maxLevel+1},(_,level) => {
+      const values = stats(level);
       return '<tr' + (level === quote.level ? ' aria-current="step"' : '') + '><th>' +
-        level + (level === quote.level ? ' · Current' : '') + '</th><td>' + cap.headcountLimit +
-        '</td><td>' + cap.roleLimit + '</td><td>' + money(facility.baseCost * level) +
+        level + (level === quote.level ? ' · Current' : '') + '</th>' +
+        columns.map((_,i) => '<td>' + values[i][1] + '</td>').join('') + '<td>' + money(facility.baseCost * level) +
         '</td><td>' + money(facility.upkeepPerLevel * level) + '</td></tr>';
     }).join('') + '</tbody></table></div></details></article>';
 }
@@ -303,19 +315,8 @@ function facilitiesScreen() {
   const summary = staffSummary(state);
   return '<header class="workspace-header"><div><h2>Studio facilities' + (state.otherGame ? ' · ' + esc(state.g.n) : '') + '</h2></div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button></header>' +
-    staffOverview(state, summary) + '<div class="workspace-grid">' + FACILITIES.map(facility => {
-      const quote = facilityUpgradeQuote(state, facility.id), maximum = quote.level >= facility.maxLevel;
-      if (facility.id === 'office') return officeCard(facility,quote,summary);
-      return '<article class="c workspace-panel"><div class="workspace-header"><h3>' + esc(facility.name) + '</h3><span class="research-status">Level ' +
-        quote.level + ' / ' + facility.maxLevel + '</span></div><p class="mu">' + esc(facility.description) + '</p>' +
-        '<div class="config-frame"><h4>Current facility</h4><p>' + facilityBenefit(facility.id, quote.level) + '</p><p>Weekly upkeep: <b>' + money(quote.upkeep) + '</b></p></div>' +
-        (maximum ? '' : '<div class="config-frame"><h4>Next upgrade: level ' + quote.nextLevel + '</h4><p>' +
-          facilityBenefit(facility.id, quote.nextLevel) + '</p><p>One-time cost: <b>' + money(quote.cost) + '</b></p><p>Weekly upkeep after upgrade: <b>' + money(quote.upkeepAfter) +
-          '</b> (+' + money(quote.upkeepAfter - quote.upkeep) + ' / week)</p></div>') +
-        (!quote.available && !maximum ? '<p class="bad">' + esc(quote.error) + '</p>' : '') +
-        '<button type="button" class="bt on" onclick="upgradeStaffFacility(\'' + facility.id + '\')" aria-label="Upgrade ' + esc(facility.name) + '"' +
-        disabled(quote.available) + '>' + (maximum ? 'Maximum level' : 'Upgrade for ' + money(quote.cost)) + '</button></article>';
-    }).join('') + '</div>';
+    staffOverview(state, summary) + '<div class="workspace-grid">' + FACILITIES.map(facility =>
+      facilityCard(facility, facilityUpgradeQuote(state, facility.id), summary)).join('') + '</div>';
 }
 
 function resultNotice(result, message) {
@@ -349,6 +350,106 @@ function startStaffTraining(id) {
   if (!ready()) return false;
   const result = trainEmployee(runtime.S, id);
   return resultNotice(result, result.ok ? result.employee.name + ' began two weekly work cycles of training for ' + money(result.cost) + '. Their contribution is halved until completion in week ' + result.training.finishWeek + '; salary continues.' : '');
+}
+
+function openGroupTraining() {
+  if (!ready() || runtime.modalOpen) return false;
+  const state = runtime.S, game = state.g, staff = state.staff;
+  const summary = staffSummary(state), open = summary.trainingSlots - summary.trainingCount;
+  const departments = departmentRoster({ ...state, staff: { employees: summary.employees } })
+    .filter(dept => dept.employees.length);
+  const assignments = new Map(departments.flatMap(dept => dept.employees.map(e => [e.id, dept.id])));
+  const options = trainingOptions(state).sort((a,b) => Number(b.ok) - Number(a.ok) ||
+    a.cost - b.cost || a.employee.name.localeCompare(b.employee.name));
+  const title = 'Train staff' + (state.otherGame ? ' · ' + esc(game.n) : '');
+  if (!open || !options.length) {
+    const next = Math.min(...summary.employees.filter(e => e.training).map(e => e.training.finishWeek));
+    const expandable = summary.facilities.training < FACILITIES.find(f => f.id === 'training').maxLevel;
+    modal(title, '<p>' + (!options.length ? 'Recruit employees to start training.' :
+      'All ' + summary.trainingSlots + ' slots are in use. Next opening in week ' + next + '.') + '</p>',
+      [!options.length ? ['Recruit employees', () => window.selectTrainingTab('recruitment')] :
+        expandable ? ['View facilities', () => window.selectTrainingTab('facilities')] :
+          ['Manage staff', () => window.selectTrainingTab('staff')], ['Close', () => {}]], 'training-dialog');
+    return true;
+  }
+  const finish = options[0].finishWeek;
+  const body = '<div class="training-picker">' +
+    '<div class="training-filters"><input type="search" placeholder="Name or role" aria-label="Search name or role">' +
+    '<select aria-label="Department"><option value="">All departments</option>' +
+    departments.map(d => '<option value="' + d.id + '">' + esc(d.name) + '</option>').join('') + '</select></div>' +
+    '<div class="training-tools"><b aria-live="polite"></b><button type="button" class="bt" data-fill>Fill slots</button>' +
+    '<button type="button" class="bt" data-clear>Clear</button></div>' +
+    '<div class="training-list" role="group" aria-label="Employees">' + options.map(q => {
+      const e = q.employee;
+      const role = state.organization?.managerIds?.finance === e.id ? 'Finance manager' : roleOf(e.role).name;
+      const reason = e.training ? 'Training until week ' + e.training.finishWeek :
+        e.skill >= 5 ? 'Max skill' : currentProfile(state,e).leave ? 'Leave scheduled' : 'Insufficient funds';
+      return '<label><input type="checkbox" value="' + e.id + '"' + disabled(q.ok) + '>' +
+        '<span><b>' + esc(e.name) + '</b><small>' + esc(role) + '</small></span>' +
+        (q.ok ? '<span class="training-skill">Skill ' + q.fromSkill + ' → ' + q.toSkill + '</span><b>' +
+          money(q.cost) + '</b>' : '<small class="training-unavailable">' + reason + '</small>') + '</label>';
+    }).join('') + '<p class="mu" hidden>No matching employees</p></div>' +
+    '<div class="training-totals" aria-live="polite"></div>' +
+    '<small>Staff contribute half for two weeks. Fees are nonrefundable.</small></div>';
+  let selected = [], handled = false;
+  const confirm = () => {
+    if (handled) return;
+    handled = true;
+    if (runtime.S !== state || state.g !== game || state.staff !== staff) return;
+    // Do not charge a changed fee or train a replacement employee.
+    if (weekOf(state) + 2 !== finish || selected.some(q => staff && (
+      !staff.employees.includes(q.employee) || q.employee.skill !== q.fromSkill))) {
+      resultNotice({ ok:false, error:'Staff or dates changed. Select the group again.' });
+      return;
+    }
+    const result = trainEmployees(state, selected.map(q => q.employeeId));
+    resultNotice(result, result.ok ? selected.length + (selected.length === 1 ? ' employee' : ' employees') +
+      ' started training for ' + money(result.cost) + '. Finishes in week ' + result.finishWeek + '.' : '');
+  };
+  modal(title, body, [['Start training', confirm], ['Cancel', () => { handled = true; }]], 'training-dialog');
+  const dialog = document.querySelector('#md .training-dialog');
+  const search = dialog.querySelector('input[type=search]'), department = dialog.querySelector('select');
+  const list = dialog.querySelector('.training-list'), start = dialog.querySelector('.modal-actions button');
+  const fill = dialog.querySelector('[data-fill]'), clear = dialog.querySelector('[data-clear]');
+  const rows = Array.from(list.querySelectorAll('label'), (label, i) => ({
+    label, check: label.querySelector('input'), option: options[i],
+    text: Array.from(label.querySelector('span').children, el => el.textContent.toLowerCase()).join(' '), department: assignments.get(options[i].employeeId)
+  }));
+  function refresh() {
+    selected = rows.filter(row => row.check.checked).map(row => row.option);
+    const cost = selected.reduce((sum,q) => sum + q.cost, 0);
+    const raises = selected.reduce((sum,q) => sum + q.salaryAfter - q.employee.salary, 0);
+    const term = search.value.trim().toLowerCase();
+    for (const row of rows) {
+      row.label.hidden = !!(department.value && row.department !== department.value) || !row.text.includes(term);
+      row.check.disabled = !row.check.checked && (!row.option.ok || selected.length >= open || cost + row.option.cost > state.cash);
+    }
+    list.querySelector('p').hidden = rows.some(row => !row.label.hidden);
+    fill.disabled = !rows.some(row => !row.label.hidden && !row.check.disabled && !row.check.checked);
+    start.disabled = clear.disabled = !selected.length;
+    dialog.querySelector('.training-tools b').textContent = selected.length + ' / ' + open + ' selected';
+    dialog.querySelector('.training-totals').innerHTML = metric('Training fee', money(cost)) +
+      metric('Pay / week', '+' + money(raises)) + metric('Finish', 'Week ' + finish);
+    start.textContent = selected.length ? 'Train ' + selected.length + ' · ' + money(cost) : 'Start training';
+  }
+  fill.onclick = () => {
+    // Rows are sorted by tuition, so partial budgets fill as many seats as possible.
+    let left = open - selected.length;
+    let cash = state.cash - selected.reduce((sum,q) => sum + q.cost, 0);
+    for (const {label, check, option} of rows) {
+      if (!left) break;
+      if (label.hidden || check.checked || check.disabled || option.cost > cash) continue;
+      check.checked = true;
+      cash -= option.cost;
+      left--;
+    }
+    refresh();
+  };
+  clear.onclick = () => { for (const row of rows) row.check.checked = false; refresh(); };
+  list.onchange = refresh;
+  search.oninput = department.onchange = () => { list.scrollTop = 0; refresh(); };
+  refresh();
+  return true;
 }
 
 function confirmEmployeeAction(id, type) {
@@ -387,5 +488,5 @@ function upgradeStaffFacility(id) {
   return resultNotice(result, result.ok ? result.facility.name + ' upgraded to level ' + result.level + ' for ' + money(result.cost) + '. Its weekly upkeep is now ' + money(result.upkeep) + '.' : '');
 }
 
-export { staffScreen, recruitmentScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
+export { openGroupTraining, staffScreen, recruitmentScreen, facilitiesScreen, refreshRecruitment, recruitStaff, startStaffTraining,
   confirmCancelStaffTraining, confirmDismissStaff, upgradeStaffFacility };

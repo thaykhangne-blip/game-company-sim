@@ -7,9 +7,11 @@ import { currentStage } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { unlockResearch } from '../src/research.js';
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan, releaseReadiness } from '../src/release-planning.js';
-import { migrateStaffState, upgradeFacility, staffEffects } from '../src/studio-staff.js';
+import { migrateStaffState, upgradeFacility, staffEffects, dismissEmployee, trainEmployee } from '../src/studio-staff.js';
 import { qualityPriorityPreview, qualityOverview, stageQualityFeedback } from '../src/quality-ui.js';
 import { facilitiesScreen } from '../src/staff-ui.js';
+import { launchForecast } from '../src/release-forecast.js';
+import { productionWindow } from '../src/update-timing.js';
 import { load } from '../src/storage.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 
@@ -65,6 +67,21 @@ test('QA lab risk reduction and researched decimal release-QA work compose throu
   assert.equal(startReleaseQA(state, plan.id).ok, true);
   const qa = state.jobs['releaseqa:' + plan.id];
   assert.equal(plan.qa.need, 10.8);
+  // One engineer in training keeps both runs below the QA work cap.
+  let ordinary;
+  for (const level of [3,10]) {
+    const copy = runtime.S = structuredClone(state);
+    copy.staff.facilities.qa = level;
+    const job = copy.jobs['releaseqa:' + plan.id];
+    const [trainee, ...others] = copy.staff.employees.filter(e => e.role === 'eng');
+    for (const engineer of others) assert.equal(dismissEmployee(copy, engineer.id).ok, true);
+    assert.equal(trainEmployee(copy, trainee.id).ok, true);
+    work();
+    assert.ok(job.prog > 0 && job.prog < job.need);
+    if (level === 3) ordinary = job.prog;
+    else assert.ok(Math.abs(job.prog - 1.35 * ordinary) < 1e-8);
+  }
+  runtime.S = state;
   state.d += 7; work();
   assert.equal(qa.qualityTest.risk, .06, 'release QA receives the same9percentage-point reduction');
   for (let cycle = 0; state.jobs['releaseqa:' + plan.id] && cycle < 4; cycle++) { state.d += 7; work(); }
@@ -78,8 +95,9 @@ test('QA lab risk reduction and researched decimal release-QA work compose throu
   const setup = saveReleasePlan(restored, { name: final.name, notes: final.notes,
     contentKeys: [...final.contentKeys], bannerChoice: false, targetWeek: wk() }, plan.id);
   assert.equal(setup.ok, true, setup.error);
+  const pointsBeforeRelease = restored.research.points;
   assert.equal(publishReleasePlan(restored, plan.id).ok, true);
-  assert.equal(restored.research.points, 30);
+  assert.equal(restored.research.points - pointsBeforeRelease, 20, 'two patches award 10 RP each');
   assert.equal(restored.releases.length, 1);
 });
 
@@ -96,4 +114,32 @@ test('testing previews and facility benefits explain the active lab risk without
   assert.match(facilities, /percentage point/);
   assert.match(facilities, /1%/);
   assert.equal(JSON.stringify(state), before);
+});
+
+test('advanced labs speed up launch testing and forecasts without bypassing the test or inflating production', t => {
+  const {state} = gameFixture(t,2);
+  state.st.eng=1;
+  migrateStaffState(state);
+  state.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',
+    stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
+  const forecast=()=>launchForecast(state,{areas:[],cost:0}).finish;
+  const slow=forecast(), original=productionWindow(state);
+  const baseline=structuredClone(state);
+  for (let level=3;level<=10;level++) {
+    const current=runtime.S=structuredClone(baseline);
+    current.staff.facilities.qa=level;
+    work();
+    assert.equal(current.jobs.qa.prog,0,'lab upgrades never bypass approval');
+    current.jobs.qa.stages[0].approved=true;
+    work();
+    assert.equal(current.jobs.qa.prog,4*(1+.05*(level-3)));
+    assert.equal(current.jobs.qa.need,30);
+    assert.ok(!current.qa);
+    assert.equal(staffEffects(current).qualityBonus,9);
+  }
+  runtime.S=state;
+  state.staff.facilities.qa=10;
+  assert.ok(forecast()<slow);
+  assert.ok(productionWindow(state).testingWeeks<original.testingWeeks);
+  assert.deepEqual(productionWindow(state).byRole,original.byRole);
 });
