@@ -55,12 +55,11 @@ function activeEntry(entry, destination) {
   return entry === destination;
 }
 function projectTab(state, { devAlert = false, liveAlert = false, ceoAlert = false,
-  devTitle = '', liveTitle = '' } = {}, foreground = true) {
+  devTitle = '', liveTitle = '' } = {}) {
   const active = pendingReleasePlan(state);
   const launch = state.ph !== 3;
   const tab = launch ? 'dev' : 'live';
-  const selected = foreground && state.ui?.tab === tab;
-  // A saved background view of release history is not a running project.
+  const selected = state.ui?.tab === tab;
   if (!launch && !active && !selected) return '';
   const id = state.gameId || 1;
   const version = active ? previewReleaseVersion(state,active.contentKeys || [],
@@ -105,7 +104,7 @@ function officeMenu(state, games, selected) {
       '</strong><small>'+esc(phase)+' · '+(game.staff?.employees?.length || 0)+' staff</small>'+
       (game.ph===3 ? '<small data-office-sales="'+id+'">'+salesLabel(game)+'</small>' : '')+
       '</span>'+(decision ? '<span class="pending-design-mark" aria-label="Action required" title="'+
-      esc(decision.message)+'">!</span>' : current ? '<span class="office-check" aria-hidden="true">✓</span>' : '')+
+      esc(current ? decision.message : 'Action required')+'">!</span>' : current ? '<span class="office-check" aria-hidden="true">✓</span>' : '')+
       '</button>';
   }).join('');
   return '<details class="rnd-nav-dropdown office-dropdown" data-ceo-nav>'+
@@ -129,7 +128,7 @@ export function refreshOfficeSales(state) {
 }
 
 function departmentNavigationBar(state, alerts = {}) {
-  const { watchAttention = false, background = {} } = alerts;
+  const { watchAttention = false } = alerts;
   const games = state.otherGame ? [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId) : [state];
   const destination = currentDestination(state);
   const ceo = state.ui?.tab === 'ceo';
@@ -157,7 +156,7 @@ function departmentNavigationBar(state, alerts = {}) {
       '<span class="pending-design-mark" aria-label="Social action required">!</span>' : '') +
     '</button>' : '';
   return officeMenu(state,games,ceo) +
-    games.map(game=>projectTab(game,game===state ? alerts : background,game===state)).join('') +
+    projectTab(state,alerts) +
     '<details class="rnd-nav-dropdown department-nav-dropdown" data-department-nav>' +
     '<summary class="bt rnd-nav-toggle' + (selected === 'department' ? ' on' : '') +
     '" aria-label="Departments and tools">' + uiIcon('departments') + 'Departments' +

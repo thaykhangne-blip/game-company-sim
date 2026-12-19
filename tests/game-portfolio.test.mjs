@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { metricBreakdown } from '../src/game-metrics.js';
+import { MARKET_STUDIOS, gameRankings, studioRankings } from '../src/market-model.js';
+import { recordFinance } from '../src/finance-model.js';
 import { runtime } from '../src/state.js';
 import { startSecondGame, canExpand, moveEmployee, otherDecision } from '../src/game-portfolio.js';
 import { swapTitles, otherTitle, visitOther } from '../src/portfolio-state.js';
@@ -15,7 +18,7 @@ import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-
 import { recordRelease } from '../src/releases.js';
 import { openGameOffice, openGameWorkspace, switchGame } from '../src/portfolio-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
-import { selectLiveTab } from '../src/navigation.js';
+import { selectLiveTab, selectCEOTab, selectDepartment, selectDepartmentTab } from '../src/navigation.js';
 import { departmentNavigationBar } from '../src/department-navigation.js';
 import { openNewLiveUpdate, submitNewLiveUpdate } from '../src/live-update-creation.js';
 import { advanceCEOEvents, resolveCEOEvent, ceoTemplate } from '../src/ceo-events.js';
@@ -60,7 +63,7 @@ test('expansion is optional for an existing live studio and never restarts the t
   assert.equal(reload(old).otherGame.g.n,s.g.n);
 });
 
-test('CEO Office lists games in launch order and links a live update alongside a new launch',t=>{
+test('CEO Office lists games in launch order and shows only the selected workspace',t=>{
   const {state:s,fields}=studio(t);
   assert.equal(openGameOffice(1),true);
   assert.equal(s.ui.ceoTab,'overview');
@@ -70,7 +73,8 @@ test('CEO Office lists games in launch order and links a live update alongside a
   assert.equal(s.ui.tab,'dev');
   const nav=fields.get('#nav').innerHTML;
   assert.match(nav,/data-office-game="1".*data-office-game="2"/);
-  assert.match(nav,/data-project-tab="update" data-game-id="1".*Roadmap studio - Update 1\.1\.0.*data-project-tab="launch" data-game-id="2".*Dawn Harbor - Launch-a-Game/);
+  assert.doesNotMatch(nav,/data-project-tab="update"|Update 1\.1\.0/);
+  assert.match(nav,/data-project-tab="launch" data-game-id="2".*Dawn Harbor - Launch-a-Game/);
   assert.doesNotMatch(nav,/Create new game/);
   assert.equal(openGameWorkspace(1,update.plan.id+1),false);
   assert.equal(s.gameId,2);
@@ -99,16 +103,16 @@ test('the overview follows the selected title through development, launch and sw
   };
   assert.deepEqual(overview(2),{
     Stage:'Pre-production','Launch week':'Week 18','5★ characters ready':'1 / 3',
-    '4★ characters ready':'0 / 5',Hype:'38/100','Team size':'5'
+    '4★ characters ready':'0 / 5','Active players':'—',Satisfaction:'—',Hype:'38/100','Team size':'5'
   });
   const first=overview(1);
   assert.deepEqual(first,{
-    'Live version':'1.0.0','Active players':'31.0K',Satisfaction:'85%',
+    'Live version':'1.0.0','Active players':'31.0K',Satisfaction:'85%',Hype:'0/100',
     'Sales today':'$2.9K','Sales last week':'$16.5K','Team size':'20'
   });
   Object.assign(s.otherGame,{ph:3,mau:439,sat:62,drev:128,lr:900});
   assert.deepEqual(overview(2),{
-    'Live version':'1.0.0','Active players':'439',Satisfaction:'62%',
+    'Live version':'1.0.0','Active players':'439',Satisfaction:'62%',Hype:'38/100',
     'Sales today':'$128','Sales last week':'$900','Team size':'5'
   });
   assert.deepEqual(overview(1),first);
@@ -128,11 +132,14 @@ test('two updates with the same plan ID retain their own workspace across switch
   selectLiveTab('releases');
   assert.equal(openGameWorkspace(2,second.plan.id),true);
   assert.equal(s.ui.liveTab,'features');
-  assert.match(fields.get('#nav').innerHTML,/Roadmap studio - A New Dawn.*Dawn Harbor - Harvest Moon/);
+  assert.match(fields.get('#nav').innerHTML,/Dawn Harbor - Harvest Moon/);
+  assert.doesNotMatch(fields.get('#nav').innerHTML,/A New Dawn/);
   runtime.S=reload(s);
   assert.equal(openGameWorkspace(1,first.plan.id),true);
   assert.equal(runtime.S.gameId,1);
   assert.equal(runtime.S.ui.liveTab,'releases');
+  assert.match(fields.get('#nav').innerHTML,/Roadmap studio - A New Dawn/);
+  assert.doesNotMatch(fields.get('#nav').innerHTML,/Harvest Moon/);
   runtime.S.otherGame.releasePlans[0].status='published';
   assert.equal(openGameWorkspace(2,second.plan.id),false);
   assert.doesNotMatch(departmentNavigationBar(runtime.S),/data-project-tab="update" data-game-id="2"/);
@@ -246,6 +253,7 @@ test('second title launches in the background and both games book their own sale
   assert.equal(s.otherGame.releases[0].name,'Roadmap studio');
   for(const game of [s,otherTitle(s)]){
     assert.ok(game.drev>0);
+    assert.ok(Math.abs(gameRankings(s).find(row=>row.gameId===game.gameId).revenue-game.drev)<.02);
     assert.ok(Math.abs(weeklyPlatformFees(game)-game.drev*.22)<.02);
   }
   mc(0);
@@ -321,4 +329,121 @@ test('a transfer never duplicates an employee or charges another hiring fee',t=>
   assert.equal(s.staff.employees.length,0);
   assert.equal(reload(s).otherGame.staff.employees.length,25);
   assert.equal(s.cash,cost);
+});
+
+test('the header follows the selected title and keeps the studio resources in a separate group',t=>{
+  const {state:s,fields}=studio(t);
+  s.research.points=42;
+  s.socialPublicity.hype=17;
+  s.otherGame.socialPublicity.hype=79;
+  Object.assign(s.otherGame,{mau:47321,sat:93});
+  const top = id=>{
+    openGameOffice(id);
+    const html=fields.get('#top').innerHTML;
+    const [shared,selected]=html.split('class="hud-group hud-game"');
+    assert.match(shared,/data-stat="cash".*data-stat="date".*data-stat="research".*42 RP/);
+    assert.match(selected,/data-stat="phase".*data-stat="players".*data-stat="satisfaction".*data-stat="hype"/);
+    assert.equal((selected.match(/aria-controls="game-metrics"/g)||[]).length,3);
+    return selected;
+  };
+  assert.match(top(1),/47\.3K.*93%.*79\/100/);
+  const launch=top(2);
+  assert.match(launch,/Pre-production.*—.*—.*17\/100/);
+  assert.doesNotMatch(launch,/47\.3K|79\/100/);
+  const detail=metricBreakdown(s,'players');
+  assert.match(detail,/Roadmap studio.*47,321.*93%.*79\/100.*Dawn Harbor.*Pre-production.*17\/100/);
+  assert.doesNotMatch(detail,/average|avg /i);
+  assert.equal((detail.match(/class="metric-selected"/g)||[]).length,2);
+});
+
+test('CEO and department subtabs are remembered independently per game, including after reload',t=>{
+  const {state:s,fields}=studio(t);
+  openGameOffice(1);
+  selectCEOTab('performance');
+  selectDepartment('hr'); selectDepartmentTab('facilities');
+  selectDepartment('market-research'); selectDepartmentTab('games');
+  selectDepartment('finance'); selectDepartmentTab('analytics');
+  openGameOffice(2);
+  assert.equal(s.ui.ceoTab,'overview');
+  selectDepartment('hr'); assert.equal(s.ui.departmentTab,'metrics');
+  selectDepartmentTab('teams');
+  openGameOffice(1);
+  assert.equal(s.ui.ceoTab,'performance');
+  selectDepartment('hr');
+  assert.equal(s.ui.departmentTab,'facilities');
+  assert.match(fields.get('#main').innerHTML,/id="training-facilities"/);
+  selectDepartment('finance');
+  assert.equal(s.ui.departmentTab,'analytics');
+  runtime.S=reload(s);
+  selectDepartment('market-research');
+  assert.equal(runtime.S.ui.departmentTab,'games');
+  assert.match(fields.get('#main').innerHTML,/Yearly game ranking/);
+  openGameOffice(2);
+  selectDepartment('hr');
+  assert.equal(runtime.S.ui.departmentTab,'teams');
+  selectDepartmentTab('metrics');
+  selectDepartment('development');
+  selectDepartment('hr');
+  assert.equal(runtime.S.ui.departmentTab,'metrics');
+});
+
+test('annual leaderboards share one market and separate titles without double counting studio income',t=>{
+  const {state:s}=studio(t);
+  const sale = (amount,category='Base game sales')=>{
+    s.cash+=amount;
+    recordFinance(s,amount,'revenue',category);
+  };
+  const first=s.otherGame;
+  first.market.lastDay=s.d;
+  first.market.years[1]={orbit:5000};
+  s.market.years[1]={orbit:100};
+  swapTitles(s);
+  sale(2900);
+  swapTitles(s);
+  assert.equal(gameRankings(s).length,MARKET_STUDIOS.length+1);
+  assert.deepEqual(gameRankings(s).filter(r=>r.player).map(r=>r.name),['Roadmap studio']);
+  s.ph=3;
+  recordRelease(s,{type:'launch',key:'launch',name:game.n});
+  s.studio={name:'River Works',ceo:'Sam'};
+  sale(3200,'Gacha purchases');
+  sale(800,'Other income');
+  const snapshot=JSON.stringify(s), games=gameRankings(s), studios=studioRankings(s);
+  assert.equal(studios.length,MARKET_STUDIOS.length+1);
+  assert.equal(studios[0].name,'River Works');
+  assert.equal(studios[0].revenue,6100);
+  assert.equal(games.length,MARKET_STUDIOS.length+2);
+  assert.deepEqual(games.slice(0,3).map(r=>[r.rank,r.name,r.revenue]),[
+    [1,'Astral Terminal',5000],[2,'Dawn Harbor',3200],[3,'Roadmap studio',2900]
+  ]);
+  assert.equal(JSON.stringify(s),snapshot);
+  swapTitles(s);
+  assert.deepEqual(gameRankings(s),games);
+  assert.deepEqual(studioRankings(s),studios);
+  delete s.finance.years[1].gameSales;
+  const restored=reload(s);
+  assert.deepEqual(restored.finance.years[1].gameSales,{1:2900,2:3200});
+  assert.deepEqual(gameRankings(restored),games);
+  for(let i=0;i<1501;i++) {
+    restored.cash--;
+    recordFinance(restored,-1,'expense','Payroll');
+  }
+  assert.deepEqual(gameRankings(reload(restored)),games);
+  delete restored.finance.years[1].gameSales;
+  assert.ok(gameRankings(restored).filter(r=>r.player).every(r=>r.partial && r.revenue===0));
+});
+
+test('rankings follow the year, exclude future launches and keep a chosen past year',t=>{
+  const {state:s}=studio(t);
+  s.d=350; s.ph=3;
+  recordRelease(s,{type:'launch',key:'launch',name:game.n});
+  selectDepartment('market-research');
+  assert.equal(s.ui.marketRankingYear,2);
+  assert.equal(gameRankings(s,1).filter(row=>row.player).length,1);
+  assert.equal(gameRankings(s,2).filter(row=>row.player).length,2);
+  s.ui.marketRankingHistory=true; s.ui.marketRankingYear=1;
+  selectDepartmentTab('games');
+  assert.equal(s.ui.marketRankingYear,1);
+  s.ui.departmentTabs.hr='not-a-tab';
+  selectDepartment('hr');
+  assert.equal(s.ui.departmentTab,'metrics');
 });

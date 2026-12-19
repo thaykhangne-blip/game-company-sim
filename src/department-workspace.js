@@ -19,7 +19,7 @@ const sectionIcons={
   metrics:'catalog', research:'research', recruitment:'hire', staff:'people', facilities:'building',
   teams:'departments', wellbeing:'heart', leave:'planner', managers:'office', policies:'qa', cases:'inbox',
   overview:'brief', live:'chart', analytics:'bars', ledger:'budget', annual:'planner',
-  ranking:'trophy', releases:'update', banners:'banners', trends:'chart',
+  ranking:'trophy', games:'chart', releases:'update', banners:'banners', trends:'chart',
   media:'news', watch:'play', reviews:'chat', critics:'star'
 };
 const sectionName=(id,key) => key==='metrics' ? 'Overview' :

@@ -2080,23 +2080,22 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
 /* Leave room to read and edit while the project header stays pinned. */
 @media(max-width:600px){
   body #top:not(:empty){
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.1fr);gap:5px;
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;
     padding:7px 10px;align-items:stretch}
   body #top .brand{
-    grid-column:span 2;min-width:0;margin:0;gap:6px}
+    grid-column:1;min-width:0;margin:0;gap:6px}
   body #top .brand strong{font-size:15px}
   body #top .hud-speed-controls{
-    grid-row:1;grid-column:3/-1;gap:4px}
-  body #top .hud-speed-controls .bt{min-width:40px;padding-inline:7px}
+    grid-row:1;grid-column:2;gap:4px}
+  body #top .hud-speed-controls .bt{min-width:33px;padding-inline:6px}
   body #top .st[data-stat]{
     padding:4px 5px;min-width:0;min-height:40px;grid-template-rows:auto auto;gap:3px}
   body #top .st :is(b,span:first-child){
     white-space:normal;overflow-wrap:anywhere;line-height:1.2}
   body #top .st b{font-size:12px;text-wrap:balance}
-  body #top:not(:has([data-stat="research"])) [data-stat="date"]{
-    grid-column:span 2}
+  body #top .hud-group,body #game-metrics{grid-column:1/-1}
   body #top #account-indicator{
-    min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding:4px;margin:0}
+    grid-column:3;grid-row:1;max-width:76px;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding:4px;margin:0}
   body #nav{padding-block:5px}
 }
 

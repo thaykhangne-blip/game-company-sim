@@ -59,6 +59,41 @@ function migrateFinance(state) {
   pruneRevenueDays(finance, state.d);
   return finance;
 }
+// Rankings count gross game purchases, independently of studio income,
+// refunds and transfers. A year can outlive the rolling transaction log.
+const isGameSale = category => category === 'Base game sales' || category === 'Gacha purchases';
+export function annualGameSales(state, year) {
+  const totals = state?.finance?.years?.[year];
+  const revenue = money((totals?.categories?.['Base game sales'] || 0) +
+    (totals?.categories?.['Gacha purchases'] || 0));
+  if (!revenue || !state.otherGame) return { revenue, byGame: {1:revenue, 2:0} };
+  if (totals.gameSales) return { revenue, byGame: totals.gameSales };
+  // Older saves tagged transactions only after the second project began.
+  const second = state.gameId === 2 ? state : state.otherGame;
+  const launch = second.releases?.find(release => release.type === 'launch')?.day ??
+    (second.launchPublishedWeek ? (second.launchPublishedWeek-1)*7 : second.market?.startDay);
+  if (second.ph !== 3 || launch >= year * YEAR_DAYS) return { revenue, byGame: {1:revenue, 2:0} };
+  const entries = state.finance.entries || [];
+  const byGame = {1:0, 2:0};
+  for (const entry of entries) {
+    if (dayYear(entry.day) !== Number(year) || entry.kind !== 'revenue' || !isGameSale(entry.category)) continue;
+    const id = entry.gameId === 2 ? 2 : 1;
+    byGame[id] = money(byGame[id] + entry.amount);
+  }
+  // If the ledger covers game 2's entire run, all earlier sales belong to
+  // game 1. Otherwise keep only verified amounts and flag the gap in the UI.
+  if (entries.length < LEDGER_LIMIT || entries.at(-1)?.day < launch)
+    byGame[1] = money(revenue - byGame[2]);
+  return { revenue, byGame };
+}
+
+export function restoreGameSales(state) {
+  if (!state.otherGame) return;
+  for (const [year, totals] of Object.entries(state.finance.years)) {
+    if (!totals.gameSales) totals.gameSales = annualGameSales(state, year).byGame;
+  }
+}
+
 function validFinanceState(state) {
   const f = state?.finance;
   if (f == null) return true; // Existing games created before accounting.
@@ -83,6 +118,9 @@ function validFinanceState(state) {
   return Object.entries(f.years).every(([year, item]) =>
     /^[1-9]\d{0,7}$/.test(year) && record(item) &&
     ['revenue', 'expense', 'refunds', 'interest'].every(k => nonnegative(item[k])) &&
+    (item.gameSales === undefined || record(item.gameSales) && Object.keys(item.gameSales).length === 2 &&
+      nonnegative(item.gameSales[1]) && nonnegative(item.gameSales[2]) &&
+      money(item.gameSales[1] + item.gameSales[2]) <= item.revenue + .01) &&
     record(item.categories) && Object.keys(item.categories).length <= CATEGORIES.length &&
     Object.entries(item.categories).every(([name, total]) =>
       CATEGORIES.includes(name) && valid(total)));
@@ -96,6 +134,11 @@ function append(state, amount, kind, category, note = '', day = state.d) {
   const year = String(dayYear(day));
   const totals = f.years[year] ||= emptyYear();
   if (kind === 'revenue') {
+    if (state.otherGame && isGameSale(category)) {
+      totals.gameSales ||= annualGameSales(state, year).byGame;
+      const id = state.gameId;
+      totals.gameSales[id] = money(totals.gameSales[id] + rounded);
+    }
     totals.revenue = money(totals.revenue + rounded);
     f.revenueDays[String(day)] = money((f.revenueDays[String(day)] || 0) + rounded);
   }

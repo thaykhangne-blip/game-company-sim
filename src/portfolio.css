@@ -168,3 +168,84 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.training-dialog,.studio-create
   #md .training-filters :is(input,select) {font-size:12px;padding:4px}
   #md .training-tools {gap:5px}
 }
+
+/* Studio resources stay together when the selected game changes. */
+#top .hud-group {display:flex;align-items:stretch;gap:5px;min-width:0}
+#top .hud-game {border-left:1px solid var(--ui-edge-strong);padding-left:12px;margin-left:4px}
+#top .game-metric {appearance:none;cursor:pointer;text-align:left;color:inherit;font:inherit;margin:0}
+#top .game-metric>span:first-child {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#top .game-metric>span:first-child::after {content:"";width:5px;height:5px;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 1px 3px 0}
+#top .game-metric[aria-expanded=true]>span:first-child::after {transform:rotate(225deg);margin:3px 1px 0 0}
+#top .game-metric[aria-expanded=true],#top .game-metric:focus-visible {box-shadow:inset 0 0 0 2px var(--brand)}
+#game-metrics:not([hidden]) {display:grid;flex:1 0 100%;order:10;grid-template-columns:repeat(auto-fit,minmax(min(100%,465px),1fr));
+  gap:8px;min-width:0;max-height:38dvh;overflow:auto;overscroll-behavior:contain}
+.metric-game {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(92px,auto));align-items:center;
+  border-radius:12px;background:var(--ui-surface-muted);border:1px solid var(--line);padding:5px;gap:4px}
+.metric-game[aria-current] {border-color:var(--brand)}
+.metric-game>div {min-width:0;padding:7px 10px;border-radius:8px}
+.metric-game>div:not(:first-child) {text-align:right}
+.metric-game strong,.metric-game small {display:block;overflow-wrap:anywhere;font-size:14px;font-variant-numeric:tabular-nums}
+.metric-game small {color:var(--mu);font-size:12px}
+.metric-game .metric-selected {background:var(--ui-active-soft)}
+.metric-game .metric-selected small {color:var(--brand)}
+#main .market-leaderboard :is(.market-headline-stats,.market-rank-info) {overflow-wrap:anywhere}
+#main .ceo-game-overview .workspace-stats {grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+@media(max-width:1450px) {
+  #top .hud-group .st {min-width:86px;padding-inline:9px}
+  #top .hud-group .st[data-stat=satisfaction] {min-width:110px}
+  #top .hud-group .st[data-stat=date] {min-width:145px}
+  #top .hud-game {padding-left:8px;margin-left:1px}
+}
+@media(max-width:1230px) {
+  #top .brand {flex:1 1 45%;min-width:0}
+  #top .hud-group {order:3;flex:3 1 40%}
+  #top .hud-group .st {flex:1 1 auto}
+  #top .hud-game {order:4;flex:4 1 50%}
+  #top .hud-speed-controls {margin-left:auto}
+  #main .ceo-game-overview .workspace-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #main .ceo-game-overview .workspace-stats>div:nth-child(7):last-child {grid-column:span 2}
+}
+@media(max-width:825px) {
+  #top .hud-group {flex:1 1 100%;display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:4px}
+  #top .hud-game {border:0;margin:0;padding:0;grid-template-columns:1.2fr 1fr 1.25fr 1fr}
+  #top .hud-group .st[data-stat] {padding:4px 8px;min-width:0;min-height:40px;grid-template-rows:auto auto}
+  #top .hud-group .st b {white-space:normal;font-size:14px;line-height:1.2}
+  #top .hud-group .game-metric>span:first-child {gap:2px}
+}
+@media(max-width:570px) {
+  #main .ceo-game-overview .workspace-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #top .hud-game {grid-template-columns:1fr 1fr 1.28fr .91fr}
+  #top .hud-group .st[data-stat] {padding-inline:5px}
+  #top .hud-group .st>b {font-size:13px}
+  #top .hud-group .st>span:first-child {font-size:10px;line-height:14px}
+  #top .brand {margin:0}
+  #top .brand-copy {max-width:100%}
+  #top .brand-copy strong {font-size:15px}
+  #top .brand-copy small {font-size:10px}
+  #top .hud-speed-controls {gap:3px}
+  #top .hud-speed-controls .bt {min-width:33px;padding-inline:7px}
+  .metric-game {grid-template-columns:1fr 1fr 1fr;gap:0}
+  .metric-game>div {padding:4px 7px}
+  .metric-game>div:first-child {display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1}
+  .metric-game>div:not(:first-child) {text-align:left}
+  .metric-game small {font-size:11px}
+}
+@media(max-width:390px) {
+  #top .hud-group .game-metric>span:first-child::after {display:none}
+  #top .hud-group .st>span:first-child {line-height:12px}
+  #top .hud-group .st[data-stat] {padding-inline:4px}
+  #top .hud-group .st>span:first-child {font-size:9px}
+  #top .hud-group .st>b {font-size:12px}
+}
+
+@media(max-width:700px) {
+  #main .market-leaderboard .market-headline-stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+  #main .market-leaderboard .market-headline-stats>div {padding:10px;grid-column:auto;gap:3px}
+  #main .market-leaderboard .market-headline-stats>div:first-child {grid-column:1/-1;flex-direction:row;
+    align-items:center;gap:7px;flex-wrap:wrap}
+  #main .market-leaderboard .market-headline-stats strong {font-size:16px}
+  #main .market-leaderboard .market-ranking-row {grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:10px}
+  #main .market-leaderboard .market-ranking-row>strong {grid-column:auto}
+  #main .market-leaderboard .market-rank-number {font-size:17px}
+}

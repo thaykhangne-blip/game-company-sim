@@ -562,6 +562,8 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
      save();
    }
    R()}
+ else if(runtime.tab === 'department' && runtime.S.ui?.departmentId === 'market-research' &&
+   ['ranking','games'].includes(runtime.S.ui.departmentTab)) R({persist:false});
  else if(runtime.tab === 'social' && runtime.S.ui?.socialTab === 'media') refreshSocialTimeline(runtime.S);
  else if(runtime.tab === 'ceo' && (runtime.S.ui?.ceoTab === 'performance' || portfolio && runtime.S.ui?.ceoTab === 'overview')) R({ persist: false });
  else if((runtime.tab === 'live' && runtime.S.ui?.liveTab === 'marketing') ||

@@ -1,11 +1,11 @@
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { dayYear, gameDate } from './finance-model.js';
-import { MARKET_STUDIOS, marketTrend, studioRankings, competitorCalendar, marketPeriod } from './market-model.js';
+import { MARKET_STUDIOS, marketTrend, studioRankings, gameRankings, competitorCalendar, marketPeriod } from './market-model.js';
 import { currentGameVersion } from './releases.js';
 import { rivalBanners, marketCompetition } from './market-competition.js';
 
-const MARKET_TABS = [['ranking', 'Ranking'], ['releases', 'Releases / updates'],
+const MARKET_TABS = [['ranking', 'Studio Ranking'], ['games', 'Game Ranking'], ['releases', 'Releases / updates'],
   ['banners', 'Rival banners'], ['trends', 'Consumer trends']];
 const VIEW_OPTIONS = [['day', 'Day'], ['month', 'Month'], ['year', 'Year']];
 // Keep the simulation caveat accessible without making it compete with data.
@@ -24,7 +24,7 @@ function marketSharePanel(state) {
       Math.round(98 - 83 * point.share / peak)]);
   const line = coordinates.map(([x,y],i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
   return '<section class="c workspace-panel market-share-panel"><div class="workspace-header"><div>' +
-    '<h3>Your market position</h3></div>' +
+    '<h3>Your market position' + (state.otherGame ? ' · ' + esc(state.g.n) : '') + '</h3></div>' +
     '<button type="button" class="bt" onclick="selectMarketTab(\'banners\')">View rival banners</button></div>' +
     '<div class="market-share-stats"><div><small>Audience share</small><strong>' +
       model.sharePercent.toFixed(2) + '%</strong></div>' +
@@ -128,35 +128,49 @@ function marketRanking(state) {
   const currentYear = dayYear(state.d);
   const year = Number.isSafeInteger(state.ui?.marketRankingYear) && state.ui.marketRankingYear > 0 ?
     Math.min(currentYear, state.ui.marketRankingYear) : currentYear;
-  const rankings = studioRankings(state, year);
-  const own = rankings.find(studio => studio.player);
-  const top = Math.max(1, ...rankings.map(studio => studio.revenue));
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Yearly studio ranking</h3></div>' +
+  const games = state.ui?.marketTab === 'games';
+  const unit = games ? 'game' : 'studio';
+  const rankings = games ? gameRankings(state,year) : studioRankings(state,year);
+  const own = rankings.filter(row => row.player);
+  const top = Math.max(1, ...rankings.map(row => row.revenue));
+  const partial = own.some(row => row.partial);
+  const positions = own.map(row => '#' + row.rank).join(' · ') || '—';
+  const summary = games ? own.map(row =>
+    '<div><small>' + esc(row.name) + '</small><strong>' + (partial ? '≥ ' : '') + $f(row.revenue) +
+    '</strong><span>Rank #' + row.rank + '</span></div>').join('') :
+    '<div><small>Your annual sales</small><strong>' + $f(own[0]?.revenue || 0) +
+    '</strong><span>All released games</span></div>';
+  return '<section class="c workspace-panel market-leaderboard"><div class="workspace-header"><div><h3>Yearly ' +
+    unit + ' ranking</h3></div>' +
     '<div class="market-period-navigation"><button type="button" class="bt" onclick="setMarketRankingYear(' +
       (year - 1) + ')"' + (year <= 1 ? ' disabled' : '') + ' aria-label="Previous year">‹</button>' +
     '<b>Year ' + year + '</b><button type="button" class="bt" onclick="setMarketRankingYear(' +
       (year + 1) + ')"' + (year >= currentYear ? ' disabled' : '') +
     ' aria-label="Next year">›</button></div></div>' +
     '<div class="market-headline-stats">' +
-      '<div><small>Your studio</small><strong>' + (own ? '#' + own.rank : '—') +
-      '</strong><span>out of ' + rankings.length + ' studios</span></div>' +
-      '<div><small>Your annual sales</small><strong>' + $f(own?.revenue || 0) +
-      '</strong><span>Excludes savings interest</span></div>' +
-      '<div><small>Year status</small><strong>' + (year === currentYear ? 'In progress' : 'Completed') +
-      '</strong><span>12 months per game year</span></div></div>' +
-    marketSharePanel(state) +
-    '<div class="market-ranking-list" role="list" aria-label="Studio ranking by annual revenue">' +
-    rankings.map(row => '<article role="listitem" class="market-ranking-row ' + (row.player ? 'is-player' : '') +
-      '"><span class="market-rank-number">' + row.rank + '</span><div class="market-rank-info"><b>' +
-        esc(row.name) + (row.player ? ' · You' : '') + '</b><small>' + esc(row.game) + ' · ' +
-        esc(themeName(row.theme)) + '</small><div class="market-revenue-bar"><i data-motion-chart="market:rank:' +
-        year + ':' + esc(row.name) + '" data-motion-axis="width" style="width:' +
+      '<div><small>Your ' + (games ? 'games' : 'studio') + '</small><strong>' + positions +
+      '</strong><span>' + (own.length ? 'out of ' + rankings.length + ' ' + unit + 's' : 'No releases yet') +
+      '</span></div>' + summary +
+      (!games || own.length < 2 ? '<div><small>Year status</small><strong>' +
+        (year === currentYear ? 'In progress' : 'Completed') +
+        '</strong><span>12 months per game year</span></div>' : '') + '</div>' +
+    (partial ? '<p class="mu">Some older sales are only recorded for the studio. Game ranks use confirmed sales.</p>' : '') +
+    '<div class="market-ranking-list" role="list" aria-label="' + (games ? 'Game' : 'Studio') + ' ranking by annual revenue">' +
+    rankings.map(row => {
+      const subtitle = games ? row.studio + ' · ' + themeName(row.theme) :
+        row.player ? row.game || 'No releases yet' : row.game + ' · ' + themeName(row.theme);
+      return '<article role="listitem" class="market-ranking-row ' + (row.player ? 'is-player' : '') +
+        '"><span class="market-rank-number">' + row.rank + '</span><div class="market-rank-info"><b>' +
+        esc(row.name) + (row.player ? ' · You' : '') + '</b><small>' + esc(subtitle) +
+        '</small><div class="market-revenue-bar"><i data-motion-chart="market:rank:' +
+        unit + ':' + year + ':' + esc(row.id) + '" data-motion-axis="width" style="width:' +
         Math.round(100 * row.revenue / top) + '%"></i></div></div><strong>' +
-        $f(row.revenue) + '</strong></article>').join('') + '</div>' +
+        (row.partial ? '≥ ' : '') + $f(row.revenue) + '</strong></article>';
+    }).join('') + '</div>' +
     marketContextNote('About the simulated ranking',
       'Competitor revenue is generated inside this fictional simulation. ' +
-      'The leaderboard uses sales booked during each in-game year; future years remain hidden until they begin.' +
-      (year === currentYear ? ' This year is not finished yet.' : '')) + '</section>';
+      'Rankings use annual game sales before expenses. Studio totals combine all titles.') + '</section>' +
+    (games ? '' : marketSharePanel(state));
 }
 function marketCalendar(state) {
   const view = VIEW_OPTIONS.some(([id]) => id === state.ui?.marketView) ? state.ui.marketView : 'month';

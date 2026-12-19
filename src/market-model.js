@@ -1,4 +1,4 @@
-import { YEAR_DAYS, MONTH_DAYS, dayYear, dayMonth, gameDate, financeYear } from './finance-model.js';
+import { YEAR_DAYS, MONTH_DAYS, dayYear, dayMonth, gameDate, annualGameSales } from './finance-model.js';
 
 // All competitors and releases are fictional. Their daily revenue is stable
 // across reloads and does not consume the player's gameplay random number seed.
@@ -204,16 +204,43 @@ function advanceMarket(state) {
   }
   return market;
 }
-function studioRankings(state, year = dayYear(state?.d || 0)) {
+function rankingRows(state, year, games) {
   const y = Math.max(1, Math.floor(year));
-  const rivals = MARKET_STUDIOS.map(studio => ({ id: studio.id, name: studio.name,
-    game: studio.game, theme: studio.theme, revenue: state?.market?.years?.[String(y)]?.[studio.id] || 0,
-    player: false }));
-  if (state?.g) rivals.push({ id: 'player', name: state.g.studioName || 'Your Studio',
-    game: state.g.n, theme: state.g.theme || 'fantasy',
-    revenue: financeYear(state, y).revenue, player: true });
-  return rivals.sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name))
-    .map((studio, index) => ({ ...studio, rank: index + 1 }));
+  // The second project only has rival data since it began. The original
+  // project's market is the consistent studio-wide timeline.
+  const market = (state?.gameId === 2 ? state.otherGame : state)?.market;
+  const rows = MARKET_STUDIOS.map(studio => ({ id: studio.id,
+    name: games ? studio.game : studio.name, game: studio.game, studio: studio.name,
+    theme: studio.theme, revenue: market?.years?.[y]?.[studio.id] || 0, player: false }));
+  if (state?.g) {
+    const name = state.studio?.name || state.g.studioName || 'Your Studio';
+    const {revenue, byGame} = annualGameSales(state,y);
+    const titles = [state,state.otherGame].filter(game => {
+      if (game?.ph !== 3) return false;
+      const launch = game.releases?.find(release => release.type === 'launch')?.day ??
+        (game.launchPublishedWeek ? (game.launchPublishedWeek-1)*7 : game.market?.startDay || 0);
+      return launch < y * YEAR_DAYS;
+    }).sort((a,b) => a.gameId - b.gameId);
+    if (games) {
+      const partial = revenue - byGame[1] - byGame[2] > .005;
+      for (const game of titles) {
+        const id = game.gameId || 1;
+        rows.push({id:'player-'+id, gameId:id, name:game.g.n, game:game.g.n, studio:name,
+          theme:game.g.theme, revenue:byGame[id], player:true, partial});
+      }
+    } else {
+      rows.push({id:'player', name, studio:name, game:titles.map(g=>g.g.n).join(' · '),
+        revenue, player:true});
+    }
+  }
+  return rows.sort((a,b) => b.revenue - a.revenue || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map((row,index) => ({...row,rank:index+1}));
+}
+function studioRankings(state, year = dayYear(state?.d || 0)) {
+  return rankingRows(state,year,false);
+}
+export function gameRankings(state, year = dayYear(state?.d || 0)) {
+  return rankingRows(state,year,true);
 }
 function competitorCalendar(fromDay, throughDay, currentDay) {
   const start = Math.max(0, Math.floor(fromDay));

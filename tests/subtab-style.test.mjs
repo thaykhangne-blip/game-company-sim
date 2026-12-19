@@ -21,7 +21,7 @@ test('all workspace subtabs use Development button styling and active-page seman
     ['Development before launch', prelaunchNav, 'Features', 9],
     ['Live Operations', liveScreen(), 'Banners', 12],
     ['Finance', financeScreen(), 'Annual reports', 5],
-    ['Market', marketScreen(), 'Consumer trends', 4],
+    ['Market', marketScreen(), 'Consumer trends', 5],
     ['Social', socialScreen(), 'App Store', 4],
     ['Training', trainingScreen(), 'Staff & Careers', 9]
   ];

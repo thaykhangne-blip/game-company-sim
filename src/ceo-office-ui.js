@@ -1,11 +1,11 @@
 import { PHASES } from './config.js';
 import { currentGameVersion } from './releases.js';
 import { launchRosterStatus } from './launch-roster.js';
-import { marketingHype } from './marketing-activities.js';
+import { gameMetrics, metricText } from './game-metrics.js';
 import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
-import { esc, $f, n } from './utils.js';
+import { esc, $f } from './utils.js';
 import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
 import { staffSummary } from './studio-staff.js';
@@ -18,11 +18,14 @@ import { executiveReleaseReviewScreen } from './executive-release-review-ui.js';
 // Both the bank and the finance ledger are shared. Use the selected game's
 // own daily sales and last completed week, just as Live performance does.
 function gameStats(state) {
+  const stats = gameMetrics(state);
+  const audience = [['Active players', metricText('players',stats.players)],
+    ['Satisfaction', metricText('satisfaction',stats.satisfaction)],
+    ['Hype', metricText('hype',stats.hype)]];
   const team = ['Team size', state.staff?.employees?.length ?? staffSummary(state).headcount];
   if (state.ph === 3) return [
     ['Live version', currentGameVersion(state)],
-    ['Active players', n(state.mau)],
-    ['Satisfaction', Math.trunc(state.sat) + '%'],
+    ...audience,
     ['Sales today', $f(state.drev)],
     ['Sales last week', $f(state.lr)],
     team
@@ -33,7 +36,7 @@ function gameStats(state) {
     ['Launch week', state.lw ? 'Week ' + state.lw : 'Not set'],
     ['5★ characters ready', roster.fiveStar + ' / ' + roster.requiredFiveStar],
     ['4★ characters ready', roster.fourStar + ' / ' + roster.requiredFourStar],
-    ['Hype', Math.round(marketingHype(state)) + '/100'],
+    ...audience,
     team
   ];
 }
@@ -51,6 +54,7 @@ export function refreshGameOverview(state) {
   if (!panel) return;
   const stats = gameStats(state);
   panel.querySelectorAll('.workspace-stats b').forEach((node,index) => {
+    if (!stats[index]) return;
     const value = String(stats[index][1]);
     if (node.textContent !== value) node.textContent = value;
   });

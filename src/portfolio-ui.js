@@ -3,7 +3,7 @@ import { pendingReleasePlan } from './release-planning.js';
 import { $, $f, esc } from './utils.js';
 import { setSpeed } from './simulation.js';
 import { resetSchedulePage } from './schedule-calendar.js';
-import { selectCEOTab, selectTab, selectTrainingTab } from './navigation.js';
+import { selectTab, selectTrainingTab } from './navigation.js';
 import { R, hud, modal, mclose } from './ui.js';
 import { otherTitle, swapTitles } from './portfolio-state.js';
 import { moveEmployee, transferBlocker } from './game-portfolio.js';
@@ -27,7 +27,9 @@ function focusGame(id) {
 }
 
 export function openGameOffice(id) {
-  return focusGame(id) && selectCEOTab('overview');
+  if (!focusGame(id)) return false;
+  selectTab('ceo');
+  return true;
 }
 
 export function openGameWorkspace(id,planId) {

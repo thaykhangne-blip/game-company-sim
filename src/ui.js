@@ -6,7 +6,6 @@ import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
 import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-workspace-nav.js';
-import { otherTitle } from './portfolio-state.js';
 import { departmentNavigationBar, refreshOfficeSales } from './department-navigation.js';
 import { ceoOfficeScreen, refreshGameOverview } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
@@ -15,7 +14,7 @@ import { authorizationFor, initializeNewExecutivePlanning, isExecutiveAuthorized
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
-import { marketingHype } from './marketing-activities.js';
+import { metricTiles, metricButton, refreshMetricPanel } from './game-metrics.js';
 import { $, n, esc, cl, $f } from './utils.js';
 import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
 import { frameworkCard } from './roster.js';
@@ -302,7 +301,7 @@ function pauseActionNotice() {
     const other=otherDecision(runtime.S);
     return other ? '<div class="time-pause-notice" role="status" data-time-pause-kind="other-game">'+
       '<span class="time-pause-icon">'+uiIcon('pause')+'</span><span class="time-pause-copy"><b>Paused · '+
-      esc(runtime.S.otherGame.g.n)+'</b><small>'+esc(other.message)+'</small></span>'+
+      esc(runtime.S.otherGame.g.n)+'</b><small>Switch games to review the pending action.</small></span>'+
       '<button type="button" class="bt on" onclick="switchGame()">Switch game</button></div>' : '';
   }
   const isLaunch=runtime.S.ph!==3;
@@ -354,13 +353,16 @@ function pauseActionNotice() {
     esc(decision.message)+'</small></span>'+
     (reviewing?'':'<button type="button" class="bt on" onclick="'+target[0]+'">'+esc(target[1])+'</button>')+'</div>';
 }
+let mountedGame, mountedPace;
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';if (typeof window !== 'undefined') window.updateAccountIndicator?.();return}
- const T=[['💰','Cash',$f(runtime.S.cash)],['🚧','Phase',PHASES[runtime.S.ph]],['👥','Players',runtime.S.ph==3?n(runtime.S.mau):'-'],['😊','Satisfaction',runtime.S.ph==3?(runtime.S.sat|0)+'%':'-'],['✨','Hype',Math.round(marketingHype(runtime.S))+'/100'],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)]];
- if(runtime.S.ph===3)T.push(['🔬','Research',n(runtime.S.research?.points||0)+' RP']);
+ const shared = [['💰','Cash',$f(runtime.S.cash)],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)],
+   ['🔬','Research',n(runtime.S.research?.points||0)+' RP']];
+ const selected = [['🚧','Phase',PHASES[runtime.S.ph]],...metricTiles(runtime.S)];
+ const T = [...shared,...selected];
  const pace = clockPace(runtime.S);
  // At 15× the next day can arrive between touchstart and click. Keep the
  // active clock mounted so a tap on Pause survives the daily HUD refresh.
- const running = pace>1 && runtime.speed &&
+ const running = runtime.speed && mountedGame===g && mountedPace===pace &&
    $('#top .hud-speed-controls [onclick="setSpeed('+runtime.speed+')"][aria-pressed="true"]');
  const stats = running && document.querySelectorAll('#top .st b');
  if (stats?.length===T.length) {
@@ -369,18 +371,31 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
      if (node.textContent!==value) node.textContent=value;
    });
  } else {
+   mountedGame=g; mountedPace=pace;
    const studio = validStudioIdentity(runtime.S.studio) ? runtime.S.studio : null;
    const label = studio && !runtime.S.otherGame ? studio.name : g.n;
    const sublabel = studio ? (runtime.S.otherGame ? studio.name : g.n)+' · CEO '+studio.ceo : '';
    const speedLabels = pace===1 ? ['Pause','Normal speed','Triple speed'] :
      ['Pause','Tutorial speed '+pace+'×','Tutorial speed '+(pace*3)+'×'];
+   const tile = item => {
+     const [icon,name,value,key] = item;
+     if (key) return metricButton(item);
+     const cash = name === 'Cash';
+     return '<div class="st" data-stat="'+name.toLowerCase()+'"'+(cash?' id="cash-stat"':'')+'><span>'+
+       icon+' '+name+'</span><b'+(cash?' id="cash-amount"':'')+'>'+value+'</b>'+
+       (cash?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>';
+   };
    $('#top').innerHTML='<div class="brand"><i>'+esc(g.logo||'🎮')+'</i><span class="brand-copy"><strong title="'+esc(label)+'">'+esc(label)+'</strong>'+
-   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+T.map(t=>'<div class="st" data-stat="'+esc(t[1].toLowerCase())+'"'+(t[1]==='Cash'?' id="cash-stat"':'')+'><span>'+t[0]+' '+t[1]+'</span><b'+(t[1]==='Cash'?' id="cash-amount"':'')+'>'+t[2]+'</b>'+(t[1]==='Cash'?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>').join('')+
+   (sublabel ? '<small title="'+esc(sublabel)+'">'+esc(sublabel)+'</small>' : '')+'</span></div>'+
+   '<div class="hud-group hud-shared" role="group" aria-label="Studio resources">'+shared.map(tile).join('')+'</div>'+
+   '<div class="hud-group hud-game" role="group" aria-label="'+esc(g.n)+' metrics">'+selected.map(tile).join('')+'</div>'+
    '<div class="hud-speed-controls" role="group" aria-label="Game speed">'+speedLabels.map((label,i)=>
      '<button type="button" class="bt '+(runtime.speed===i?'on':'')+'" aria-pressed="'+(runtime.speed===i)+
      '" aria-label="'+label+'" title="'+label+'" onclick="setSpeed('+i+')">'+(i===0?uiIcon('pause'):(i===1?pace:pace*3)+'x')+'</button>').join('')+'</div>'+
-   '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>';
+   '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
+   '<section id="game-metrics" aria-label="Metrics by game" hidden></section>';
  }
+ refreshMetricPanel(runtime.S);
  refreshOfficeSales(runtime.S);
  if (runtime.tab==='ceo' && runtime.S.ui?.ceoTab==='overview') refreshGameOverview(runtime.S);
  updateCashFeedback(runtime.S,$('#cash-feedback'));
@@ -1296,7 +1311,6 @@ function R({ persist = true } = {}) {
   // Don't unmount the menu under a tap when the running simulation repaints.
   if (!runtime.speed || !navigation.querySelector?.('[data-ceo-nav][open]')) {
     const alerts=projectAlerts(runtime.S);
-    if (runtime.S.otherGame) alerts.background=projectAlerts(otherTitle(runtime.S));
     navigation.innerHTML=departmentNavigationBar(runtime.S,alerts);
   }
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();

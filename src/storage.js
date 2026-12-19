@@ -40,7 +40,7 @@ import { validAdvisorChat } from './advisor-chat.js';
 import { validCEOEvents, migrateCEOEvents } from './ceo-events.js';
 import { validSocialState, migrateSocialState } from './social-model.js';
 import { validSocialPublicity, migrateSocialPublicity } from './social-publicity.js';
-import { validFinanceState, migrateFinance } from './finance-model.js';
+import { validFinanceState, migrateFinance, restoreGameSales } from './finance-model.js';
 import { validSalesReportsState, migrateSalesReports } from './sales-reports.js';
 import { validMarketState, migrateMarket } from './market-model.js';
 import { validLiveHealth, migrateLiveHealth } from './live-pressure.js';
@@ -580,6 +580,7 @@ function parseGameSave(text, target = {tab:runtime.tab}) {
   if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
   migrateGame(state,target);
   visitOther(state,other=>migrateGame(other,{tab:other.ui?.tab || 'ceo'}));
+  restoreGameSales(state);
   if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
   return state;
 }
