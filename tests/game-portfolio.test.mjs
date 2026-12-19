@@ -8,6 +8,11 @@ import { projectCash, projectResearch, setReservations } from '../src/company-re
 import { hrTeamSupport } from '../src/employee-wellbeing.js';
 import { hireIntern } from '../src/workforce-teams.js';
 import { unlockResearch } from '../src/research.js';
+import { appointManager, removeManager } from '../src/department-managers.js';
+import { ALLOCATION, controlsAllocation, forecastReservations } from '../src/finance-allocation.js';
+import { delegateFinanceAllocation, stopFinanceAllocation, advanceDepartmentAutomationWeek,
+  setDepartmentAutomationPolicy, reviewManagerRequest, pendingManagerRequests } from '../src/department-automation.js';
+import { departmentSubtabs } from '../src/navigation.js';
 import { staffScreen } from '../src/staff-ui.js';
 import { reserveTransfer, recordFinance } from '../src/finance-model.js';
 import { runtime } from '../src/state.js';
@@ -471,7 +476,8 @@ test('HR keeps the whole studio roster while project production follows assignme
     const html=staffScreen();
     assert.match(html,/Studio headcount.*21 \/ 40/);
     assert.equal((html.match(/data-staff-employee-id=/g)||[]).length,21);
-    assert.match(html,/Assign staff.*Allocate resources/);
+    assert.match(html,/Assign staff/);
+    assert.doesNotMatch(html,/Allocate resources|openStudioResources/);
     assert.equal(hrTeamSupport(s).fatigueRecovery,recovery);
     swapTitles(s);
   }
@@ -590,4 +596,128 @@ test('legacy concurrent courses stay intact above the shared limit and cannot be
   assert.match(setReservations(restored,limits),/Training slots/);
   assert.equal(trainEmployee(restored,restored.staff.employees[4].id).ok,false);
   assert.equal(companyStaff(reload(restored)).trainingCount,8);
+});
+
+function financeHead(s) {
+  const manager=hireBaselineEmployee(s,'finance').employee;
+  assert.ok(appointManager(s,'finance',manager.id).ok);
+  return manager;
+}
+
+test('only Finance has allocation controls and the subtab survives navigation and reload',t=>{
+  const {state:s,fields}=studio(t);
+  assert.ok(!departmentSubtabs(otherTitle(s),'finance').includes('resources'));
+  assert.ok(departmentSubtabs(s,'finance').includes('resources'));
+  openGameOffice(2);
+  assert.doesNotMatch(fields.get('#main').innerHTML,/openStudioResources/);
+  selectDepartment('hr');
+  for (const tab of ['recruitment','teams','staff','facilities']) {
+    selectDepartmentTab(tab);
+    assert.doesNotMatch(fields.get('#main').innerHTML,/openStudioResources/);
+  }
+  selectDepartment('finance');
+  selectDepartmentTab('resources');
+  assert.match(fields.get('#main').innerHTML,/Resource allocation.*Allocate resources.*Appoint manager/);
+  selectDepartment('hr');
+  selectDepartment('finance');
+  assert.equal(s.ui.departmentTab,'resources');
+  assert.equal(reload(s).ui.financeTab,'resources');
+});
+
+test('a Finance manager can rebalance both games from either workspace without spending or moving employees',t=>{
+  const {state:s}=studio(t);
+  assert.equal(delegateFinanceAllocation(s,2).ok,false);
+  financeHead(s);
+  s.research.points=s.research.earned=100;
+  const current=s.gameId, cash=s.cash, staff=JSON.stringify(companyStaff(s).employees);
+  const forecast=forecastReservations(s);
+  assert.equal(forecast[2].research,0);
+  assert.ok(forecast[1].research>0 && forecast[1].research<100);
+  assert.ok(forecast[2].qa>forecast[1].qa);
+  assert.ok(forecast[1].cash+forecast[2].cash<cash);
+  swapTitles(s);
+  assert.deepEqual(forecastReservations(s),forecast);
+  assert.equal(delegateFinanceAllocation(s,current).ok,true);
+  assert.equal(s.gameId,1);
+  assert.deepEqual(s.studioResources,forecast);
+  assert.ok(controlsAllocation(s.otherGame));
+  assert.equal(reload(s).otherGame.departmentAutomation.policies.finance.mode,'autonomous');
+  swapTitles(s);
+  assert.equal(s.cash,cash);
+  assert.equal(JSON.stringify(companyStaff(s).employees),staff);
+  assert.equal(advanceDepartmentAutomationWeek(s).count,0);
+  assert.equal(pendingManagerRequests(s).length,0);
+  s.d+=7;
+  s.research.points=s.research.earned=200;
+  assert.equal(advanceDepartmentAutomationWeek(s).count,1);
+  assert.equal(s.studioResources[1].research,120);
+  assert.equal(advanceDepartmentAutomationWeek(s).count,0);
+  assert.equal(s.departmentAutomation.audit.filter(row=>row.action===ALLOCATION && row.outcome==='executed').length,2);
+  const saved=reload(assembleSave(splitSave(JSON.parse(JSON.stringify(s)))));
+  assert.deepEqual(saved.studioResources,s.studioResources);
+});
+
+test('delegation has one owner, pauses for unavailable managers and yields to manual edits',t=>{
+  const {state:s}=studio(t);
+  financeHead(s);
+  assert.ok(delegateFinanceAllocation(s,2).ok);
+  swapTitles(s);
+  const head=financeHead(s);
+  assert.ok(delegateFinanceAllocation(s,1).ok);
+  assert.ok(!controlsAllocation(s.otherGame));
+  s.d+=7;
+  s.employeeWellbeing.employees[head.id].leave={type:'recovery',startWeek:12,endWeek:12,weeks:1,approvedWeek:11};
+  assert.equal(advanceDepartmentAutomationWeek(s).count,0);
+  s.d+=7;
+  assert.equal(advanceDepartmentAutomationWeek(s).count,1);
+  stopFinanceAllocation(s);
+  const manual=structuredClone(s.studioResources);
+  manual[1].qa=manual[2].qa=50;
+  assert.equal(setReservations(s,manual),'');
+  s.d+=7;
+  assert.equal(advanceDepartmentAutomationWeek(s).count,0);
+  assert.deepEqual(s.studioResources,manual);
+  assert.ok(removeManager(s,'finance').ok);
+  assert.equal(delegateFinanceAllocation(s,1).ok,false);
+});
+
+test('supervised Finance only proposes, rechecks current resources on approval and respects revoked permission',t=>{
+  const {state:s}=studio(t);
+  financeHead(s);
+  const before=structuredClone(s.studioResources);
+  const policy={mode:'supervised',permissions:[ALLOCATION]};
+  assert.ok(setDepartmentAutomationPolicy(s,'finance',policy).ok);
+  const [req]=pendingManagerRequests(s);
+  assert.equal(req.action,ALLOCATION);
+  s.d+=7;
+  assert.equal(advanceDepartmentAutomationWeek(s).count,0);
+  assert.equal(pendingManagerRequests(s).length,1);
+  assert.deepEqual(s.studioResources,before);
+  s.cash=1200;
+  assert.ok(reviewManagerRequest(s,req.id,'approve').ok);
+  assert.equal(s.studioResources[2].cash,0);
+  assert.equal(s.studioResources[1].cash,0);
+  s.d+=7;
+  assert.equal(advanceDepartmentAutomationWeek(s).count,1);
+  const [next]=pendingManagerRequests(s);
+  stopFinanceAllocation(s);
+  assert.equal(reviewManagerRequest(s,next.id,'approve').ok,false);
+  assert.equal(pendingManagerRequests(s).length,0);
+});
+
+test('a background Finance manager reallocates on the weekly simulation boundary',t=>{
+  const {state:s}=studio(t);
+  financeHead(s);
+  assert.ok(delegateFinanceAllocation(s,2).ok);
+  swapTitles(s);
+  s.d=76;
+  s.ceoEvents.nextDay=s.otherGame.ceoEvents.nextDay=200;
+  s.research.points=s.research.earned=500;
+  runtime.speed=1;
+  tick();
+  assert.equal(s.d,77);
+  assert.equal(s.gameId,1);
+  assert.equal(s.studioResources[1].research,300);
+  assert.equal(s.otherGame.departmentAutomation.audit.filter(row=>row.action===ALLOCATION).length,2);
+  assert.deepEqual(reload(s).studioResources,s.studioResources);
 });

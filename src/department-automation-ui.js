@@ -9,6 +9,7 @@ import { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, policyFor,
 
 const money = v => '$' + Math.round(v || 0).toLocaleString('en-US');
 const actionLabels = Object.freeze({
+  'allocate-resources': ['Balance project reserves', 'Review both games each week. This manager takes over allocation for the studio.'],
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
   'commission-content': ['Commission approved update scope', 'After CEO Brief approval, create and package production work for this department within the approved budget.'],
   'burnout-case': ['Handle burnout', 'Schedule recovery for an employee with an open burnout case.'],
@@ -33,6 +34,7 @@ const actionName = key => actionLabels[key]?.[0] || key;
 const internshipRoles = {des:'Design',art:'Art',eng:'Engineering',cm:'Community',
   tester:'QA',ops:'Live Operations',marketing:'Marketing'};
 function actionDetail(row) {
+  if (row.action==='allocate-resources') return 'Apply current project needs across both games';
   if (row.action==='internship')
     return (internshipRoles[row.payload?.role]||'Specialist')+' · 12-week internship';
   if (row.action==='team-rotation')
@@ -82,7 +84,7 @@ function managerPolicyControls(state,id) {
       (mode===p.mode ? ' selected' : '') + '>' + esc(modeLabels[mode]) + '</option>').join('') +
     '</select></label>' +
     '<fieldset class="manager-permissions"><legend>Manager permissions</legend>' +
-    DEPARTMENT_PERMISSIONS[id].map(action =>
+    DEPARTMENT_PERMISSIONS[id].filter(action=>action!=='allocate-resources' || state.otherGame).map(action =>
       '<label class="manager-permission-row" for="auto-permission-' + id + '-' + action + '">' +
       '<span class="manager-permission-copy"><strong>' + esc(actionName(action)) +
       '</strong><small>' + esc(actionLabels[action][1]) + '</small></span>' +
@@ -107,7 +109,7 @@ function managerActivityHistory(state) {
     '<summary>Recent management activity</summary>' +
     (audit.length ? '<div class="department-observations">' + audit.map(entry =>
       '<div><span>Week ' + (Math.floor(entry.day/7)+1) + ' · ' +
-      esc(entry.department) + ' · ' + esc(entry.action) + '</span><b>' +
+      esc(entry.department) + ' · ' + esc(actionName(entry.action)) + '</span><b>' +
       esc(entry.outcome) + ' · ' + money(entry.cost) + '</b></div>').join('') +
       '</div>' : '<p class="mu">No actions recorded yet.</p>') +
     '</details>';

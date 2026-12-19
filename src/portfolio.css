@@ -285,3 +285,29 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.training-dialog,.studio-create
   #md .resource-row[data-pool=cash]>output:before {content:'Free  '}
   #md .resource-row[data-pool=cash] label:before {content:attr(data-title);display:block;color:var(--mu);margin-bottom:4px}
 }
+
+/* Shared reserves in Finance */
+.finance-reserves {border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}
+.reserve-line {display:grid;grid-template-columns:1.25fr 1fr 1fr .85fr;gap:8px 12px;align-items:center;
+  text-align:right;font-size:14px;padding:12px 16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reserve-line>* {min-width:0}
+.reserve-line>:first-child {text-align:left}
+.reserve-line+.reserve-line {border-top:1px solid var(--line)}
+.reserve-line small {display:block;color:var(--mu);font-size:12px;line-height:1.45}
+.reserve-labels {background:var(--ui-surface-muted);font-size:13px}
+.reserve-bar {display:flex;height:5px;background:var(--ui-edge);border-radius:5px;grid-column:1/-1;overflow:hidden}
+.reserve-bar i:first-child,.reserve-labels b:nth-child(2)::before {background:#2586f6}
+.reserve-bar i+i,.reserve-labels b:nth-child(3)::before {background:#a27af5}
+.reserve-labels b:nth-child(2)::before,.reserve-labels b:nth-child(3)::before {
+  content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+#main .finance-delegation article {display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+#main .finance-delegation article b {display:block;margin:4px 0}
+#main :is(.finance-delegation,.finance-allocation) .workspace-actions {align-items:center;flex-wrap:wrap;margin:0}
+#main :is(.finance-delegation,.finance-allocation) .bt {margin:0}
+#main .finance-allocation .workspace-header {flex-wrap:wrap}
+@media(max-width:600px) {
+  .reserve-line {font-size:12px;gap:6px;padding:10px 7px;grid-template-columns:1fr 1fr 1fr .9fr}
+  .reserve-line small {font-size:10px}
+  #main .finance-allocation {padding:12px}
+}

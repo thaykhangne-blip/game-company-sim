@@ -1,4 +1,3 @@
-import { poolRemaining, resourceRows, setReservations } from './company-resources.js';
 import { runtime } from './state.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { $, $f, esc } from './utils.js';
@@ -72,8 +71,7 @@ export function openGameTeams(message='') {
   const filter=$('#md .assignment-tools input')?.value || '';
   modal('Assign staff','<p class="mu">'+(a.headcount+b.headcount)+' / '+a.headcountLimit+
     ' studio employees · '+$f(a.payroll+b.payroll)+' / week</p>'+
-    '<div class="assignment-tools"><input type="search" placeholder="Find a name or role" aria-label="Find a name or role">'+
-    '<button class="bt" type="button" onclick="openStudioResources()">Allocate resources</button></div>'+
+    '<div class="assignment-tools"><input type="search" placeholder="Find a name or role" aria-label="Find a name or role"></div>'+
     '<div role="status">'+esc(message)+'</div><div class="portfolio-grid game-team-list">'+
     teamColumn(first,second,a,b)+teamColumn(second,first,b,a)+'</div>',
     [['Done',()=>{}]],'game-team-dialog');
@@ -108,57 +106,4 @@ export function recruitForGame(id) {
 
 export function manageGameStaff(id) {
   if (focusGame(id)) selectTrainingTab('staff');
-}
-
-export function openStudioResources() {
-  const state=runtime.S;
-  if (!state?.otherGame || state.over) return;
-  setSpeed(0);
-  const games=titles(state), rows=resourceRows(state);
-  const number=value=>value.toLocaleString('en-US');
-  const content='<p class="mu">Reserve a minimum for each game. Both games can use the rest.</p>'+
-    '<div class="resource-grid"><div class="resource-row resource-head"><b>Studio pool</b>'+
-    games.map(g=>'<b>'+teamName(g)+'</b>').join('')+'<b>Free</b></div>'+
-    rows.map(({key,label,total,used})=>'<div class="resource-row" data-pool="'+key+'">'+
-      '<div><b>'+label+'</b><small>'+number(total)+' total</small></div>'+
-      games.map((g,i)=>'<label data-title="'+esc(g.g.n)+'"><input type="number" min="0" step="1" inputmode="numeric" max="'+total+
-        '" data-game="'+g.gameId+'" aria-label="'+esc(g.g.n)+' · '+label+'" value="'+state.studioResources[g.gameId][key]+'">'+
-        (key==='training'||key==='interns'||key==='office'?'<small>'+used[i]+' used</small>':'')+'</label>').join('')+
-      '<output></output></div>').join('')+'</div>'+
-    '<div class="resource-footer"><small>Occupied seats count first. Spending uses the game’s reserve first. Payroll and bills always get paid.</small>'+
-    '<button class="bt" type="button" data-clear>Clear reserves</button></div>'+
-    '<div class="bad" role="alert"></div>';
-  function readForm() {
-    const values={1:{},2:{}};
-    for (const {key,total,used} of rows) {
-      const row=dialog.querySelector('[data-pool="'+key+'"]');
-      const amounts=games.map(({gameId})=>values[gameId][key]=row.querySelector('[data-game="'+gameId+'"]').valueAsNumber);
-      const free=poolRemaining(total,used,amounts);
-      const valid=amounts.every(n=>Number.isSafeInteger(n) && n>=0) && free>=0;
-      row.classList.toggle('bad',!valid);
-      row.querySelector('output').textContent=Number.isFinite(free)?number(free):'—';
-    }
-    return values;
-  }
-  function apply() {
-    if (runtime.S!==state || !state.otherGame) return;
-    const issue=setReservations(state,readForm());
-    if (issue) {
-      dialog.querySelector('[role=alert]').textContent=issue;
-      return false;
-    }
-    R();hud();
-  }
-  modal('Allocate resources',content,[['Save allocation',apply],['Cancel',()=>{}]],'game-team-dialog resource-dialog');
-  const dialog=$('#md .resource-dialog');
-  function refresh() {
-    dialog.querySelector('[role=alert]').textContent='';
-    readForm();
-  }
-  dialog.oninput=refresh;
-  dialog.querySelector('[data-clear]').onclick=()=>{
-    for (const input of dialog.querySelectorAll('input')) input.value=0;
-    refresh();
-  };
-  refresh();
 }

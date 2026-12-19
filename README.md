@@ -23,7 +23,8 @@ After launch, open the **CEO Office** dropdown and choose **Create new game**. T
 Both games run on one clock and share cash, savings, research and facilities. Either game can pause time for a decision. One save includes the entire studio.
 
 - In **Human Resources → Staff & Careers**, view the entire payroll and choose **Assign staff**. Each employee works on one game at a time and keeps their skill, salary and career history when moved.
-- Use **Allocate resources** in HR or the CEO Office to reserve cash, research points, office seats, internships, training slots and QA lab time. Leave a value at zero to keep that resource shared. Existing occupants count toward the reservation. When both games run QA together, they split unreserved lab time.
+- Open **Finance → Resources → Allocate resources** to reserve cash, research points, office seats, internships, training slots and QA lab time. Leave a value at zero to keep that resource shared. Existing occupants count toward the reservation. When both games run QA together, they split unreserved lab time.
+- Select **Delegate weekly** beside an available Finance manager to preview their plan. Confirm to rebalance now and each week. Only one manager handles allocation at a time. They leave some capacity free and pause while unavailable. **Stop delegation** keeps current reserves. Saving a manual allocation also ends delegation.
 - Spending draws on that project’s reserve first. Payroll and running costs can draw on any remaining cash. Research unlocks and facility upgrades benefit both games.
 
 ## Grow your team

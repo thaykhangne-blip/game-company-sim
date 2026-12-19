@@ -45,6 +45,7 @@ import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
 import { initialFinance } from './finance-model.js';
 import { initialMarket } from './market-model.js';
+import { refreshFinanceResources } from './finance-allocation-ui.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen, eventWorkspace } from './live-ui.js';
@@ -407,6 +408,8 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  }
  refreshMetricPanel(runtime.S);
  refreshOfficeSales(runtime.S);
+ if (runtime.tab==='department' && runtime.S.ui?.departmentId==='finance' && runtime.S.ui.departmentTab==='resources')
+   refreshFinanceResources(runtime.S);
  if (runtime.tab==='ceo' && runtime.S.ui?.ceoTab==='overview') refreshGameOverview(runtime.S);
  updateCashFeedback(runtime.S,$('#cash-feedback'));
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();

@@ -1,3 +1,4 @@
+import { financeResources } from './finance-allocation-ui.js';
 import { runtime } from './state.js';
 import { inlineAdvisor } from './advisor-ui.js';
 import { financeLiveReport } from './finance-live-report.js';
@@ -6,7 +7,7 @@ import { esc, $f } from './utils.js';
 import { YEAR_DAYS, MONTH_DAYS, SAVINGS_APR, dayYear, gameDate,
   financeYear, financeLifetime, financePeriod } from './finance-model.js';
 
-const FINANCE_TABS = [['overview', 'Overview'], ['live', 'Live Report'], ['analytics', 'Analytics'], ['ledger', 'Transactions'], ['annual', 'Annual reports']];
+const FINANCE_TABS = [['overview', 'Overview'], ['resources','Resources'], ['live', 'Live Report'], ['analytics', 'Analytics'], ['ledger', 'Transactions'], ['annual', 'Annual reports']];
 const safe = value => Number.isFinite(value) ? value : 0;
 const fmt = value => $f(safe(value));
 const signed = value => (value >= 0 ? '+' : '−') + $f(Math.abs(value));
@@ -131,16 +132,17 @@ function financeAnnual(state) {
 }
 function financeScreen(embedded=false) {
   const state = runtime.S;
-  const selected = FINANCE_TABS.some(([id]) => id === state.ui?.financeTab) ?
+  const tabs=FINANCE_TABS.filter(([id])=>id!=='resources' || state.otherGame);
+  const selected = tabs.some(([id]) => id === state.ui?.financeTab) ?
     state.ui.financeTab : 'overview';
   const nav = embedded ? '' : '<nav class="subnav" aria-label="Finance sections">' +
-    FINANCE_TABS.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
+    tabs.map(([id, name]) => '<button type="button" class="bt subnav-button ' +
       (selected === id ? 'on' : '') + '" ' + (selected === id ? 'aria-current="page" ' : '') +
       'onclick="selectFinanceTab(\'' + id + '\')">' + name + '</button>').join('') + '</nav>';
   return (embedded ? '' : '<header class="workspace-header"><div><h2>💵 Finance</h2>' +
     '</div></header>') +
     nav + '<div class="finance-screen">' +
-    (selected === 'live' ? financeLiveReport(state) : selected === 'analytics' ? financeAnalytics(state) : selected === 'ledger' ? financeLedger(state) :
+    (selected === 'resources' ? financeResources(state) : selected === 'live' ? financeLiveReport(state) : selected === 'analytics' ? financeAnalytics(state) : selected === 'ledger' ? financeLedger(state) :
       selected === 'annual' ? financeAnnual(state) : financeSummary(state)) + '</div>';
 }
 export { FINANCE_TABS, financeScreen, financeSummary, financeLedger, financeAnnual };

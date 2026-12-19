@@ -15,7 +15,7 @@ const HR_TABS = [...TRAINING_TABS, ['teams','Teams'], ['wellbeing','Wellbeing'],
   ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
 const LIVE_TAB_IDS = LIVE_TABS.map(([id]) => id);
 const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
-const FINANCE_TAB_IDS = ['overview', 'live', 'analytics', 'ledger', 'annual'];
+const FINANCE_TAB_IDS = ['overview', 'resources', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'games', 'releases', 'banners', 'trends'];
 // Market Research and Social & Community are workspace destinations, not
 // staffing departments; the six operational department IDs stay untouched.
@@ -33,6 +33,7 @@ const DEPARTMENT_SUBTABS = Object.freeze({
 });
 function departmentSubtabs(state,id){
   const tabs=DEPARTMENT_SUBTABS[id];
+  if (id==='finance' && !state?.otherGame) return tabs.filter(tab=>tab!=='resources');
   return id==='development' && state?.ph!==3 ? tabs.filter(tab=>tab!=='research') : tabs;
 }
 // The same tool can be opened from a department menu, an old save or a
@@ -172,7 +173,7 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
     state.ui.ceoTab = 'performance';
   }
   state.ui.liveTab = destination.liveTab || (LIVE_TAB_IDS.includes(savedLiveTab) ? savedLiveTab : 'brief');
-  if (!FINANCE_TAB_IDS.includes(state.ui.financeTab)) state.ui.financeTab = 'overview';
+  if (!FINANCE_TAB_IDS.includes(state.ui.financeTab) || (!state.otherGame && state.ui.financeTab==='resources')) state.ui.financeTab = 'overview';
   if (state.ui.financeRevenueView != null && !['day', 'month', 'year'].includes(state.ui.financeRevenueView)) delete state.ui.financeRevenueView;
   if (!MARKET_TAB_IDS.includes(state.ui.marketTab)) state.ui.marketTab = 'ranking';
   if (!['day','month','year'].includes(state.ui.marketView)) state.ui.marketView = 'month';
@@ -295,7 +296,7 @@ function selectLiveTab(key) {
 }
 function selectFinanceTab(key) {
   const ui=normalizeNavigation();
-  ui.financeTab=FINANCE_TAB_IDS.includes(key)?key:'overview';
+  ui.financeTab=FINANCE_TAB_IDS.includes(key) && departmentSubtabs(runtime.S,'finance').includes(key)?key:'overview';
   ui.departmentId='finance'; ui.departmentTab=ui.financeTab;
   selectTab('department');
 }

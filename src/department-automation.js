@@ -1,4 +1,6 @@
-import { projectCash } from './company-resources.js';
+import { ALLOCATION, controlsAllocation, forecastReservations } from './finance-allocation.js';
+import { otherTitle, swapTitles } from './portfolio-state.js';
+import { projectCash, setReservations } from './company-resources.js';
 // v0.18: explicit, persisted manager policies and one validated execution path.
 // This module never creates release scope, skips QA, schedules banners, or publishes games.
 import { DEPARTMENTS } from './organization-model.js';
@@ -21,7 +23,7 @@ const DEPARTMENT_PERMISSIONS = Object.freeze({
   marketing: ['work-recovery', 'campaign'],
   hr: ['work-recovery', 'burnout-case', 'resolve-cases', 'leave', 'coaching',
     'training', 'hiring', 'team-rotation', 'internship', 'outsourcing'],
-  finance: ['work-recovery']
+  finance: ['work-recovery', ALLOCATION]
 });
 const HR_CASE_ACTIONS = Object.freeze({
   burnout:['recovery','rebalance'],
@@ -138,9 +140,18 @@ function setDepartmentAutomationPolicy(state,id,settings) {
     return fail('Choose an authorization mode and permitted actions.');
   if (!validDepartmentAutomationState(state)) return fail('Management settings need recovery.');
   migrateDepartmentAutomation(state);
+  if (id==='finance' && settings.permissions.includes(ALLOCATION) && !state.otherGame)
+    return fail('Resource allocation requires two projects.');
   const old=state.departmentAutomation.policies[id];
   const next={mode:settings.mode,permissions:[...settings.permissions]};
   if (JSON.stringify(old)===JSON.stringify(next)) return {ok:true,changed:false};
+  if (id==='finance') {
+    expireAllocationRequests(state);
+    // There is only one studio pool. Changing its owner must not affect
+    // workload permissions or the other game's remaining manager settings.
+    if (next.mode!=='manual' && next.permissions.includes(ALLOCATION))
+      stopFinanceAllocation(otherTitle(state));
+  }
   state.departmentAutomation.policies[id]=next;
   writeAudit(state,id,'policy','configured',0,'policy:'+state.departmentAutomation.nextAuditId);
   recordManagementDecision(state,{kind:'manager-policy',summary:'CEO updated '+id+' automation policy',
@@ -148,11 +159,58 @@ function setDepartmentAutomationPolicy(state,id,settings) {
   const handled=id==='hr'&&next.permissions.includes('resolve-cases') ?
     processHRCaseBacklog(state) : 0;
   const workforceActions=id==='hr'&&next.mode!=='manual' ? processHRWorkforce(state) : 0;
+  if (id==='finance' && controlsAllocation(state)) processFinanceAllocation(state);
   return {ok:true,changed:true,handled,workforceActions};
 }
+function expireAllocationRequests(state) {
+  for (const req of state.departmentAutomation?.requests || []) {
+    if (req.action!==ALLOCATION || !['suggested','pending'].includes(req.status)) continue;
+    req.status='expired';req.finishedDay=state.d;
+    req.reason='Allocation authority changed.';
+    writeAudit(state,'finance',ALLOCATION,'expired',0,req.key,req.id);
+  }
+}
+
+export function stopFinanceAllocation(state) {
+  if (!state) return;
+  const p=policyFor(state,'finance');
+  if (!p.permissions.includes(ALLOCATION)) return;
+  const permissions=p.permissions.filter(k=>k!==ALLOCATION);
+  setDepartmentAutomationPolicy(state,'finance',{mode:permissions.length?p.mode:'manual',permissions});
+}
+
+// The CEO may select the other project's manager without navigating away.
+export function delegateFinanceAllocation(state,gameId) {
+  if (!state?.otherGame || state.over || ![1,2].includes(gameId)) return fail('Choose an active project.');
+  const swap=state.gameId!==gameId;
+  if (swap) swapTitles(state);
+  try {
+    if (!managementCoverage(state,'finance').available) return fail('Choose an available Finance manager.');
+    const p=policyFor(state,'finance');
+    return setDepartmentAutomationPolicy(state,'finance',{mode:'autonomous',
+      permissions:[...new Set([...p.permissions,ALLOCATION])]});
+  } finally {
+    if (swap) swapTitles(state);
+  }
+}
+
+function processFinanceAllocation(state) {
+  if (!state.otherGame || state.over || !controlsAllocation(state) ||
+      !managementCoverage(state,'finance').available) return 0;
+  // Keep at most one proposal in the CEO inbox. Recompute on approval
+  // against the current balances and actual seat occupancy.
+  const waiting=state.departmentAutomation.requests.find(req=>req.action===ALLOCATION &&
+    ['suggested','pending'].includes(req.status));
+  if (waiting && waiting.managerId===state.organization.managerIds.finance) return 0;
+  if (waiting) expireAllocationRequests(state);
+  const result=submitManagerAction(state,'finance',ALLOCATION,{});
+  return result.ok && !result.duplicate ? 1 : 0;
+}
+
 function actionArgsValid(action,p) {
   if (!object(p) || Object.keys(p).length>4 ||
       JSON.stringify(p).length>300) return false;
+  if (action===ALLOCATION) return !Object.keys(p).length;
   if (action==='work-recovery') return ['recovery','balanced'].includes(p.mode) &&
     Object.keys(p).length===1;
   if (action==='burnout-case') return positive(p.caseId) && Object.keys(p).length===1;
@@ -180,6 +238,12 @@ function actionArgsValid(action,p) {
 }
 function applyCanonical(state,dept,action,payload) {
   switch(action) {
+    case ALLOCATION: {
+      const plan=forecastReservations(state);
+      if (!plan) return fail('Resource allocation requires two active games.');
+      const error=setReservations(state,plan);
+      return error ? fail(error) : {ok:true};
+    }
     case 'work-recovery':
       if (state.employeeWellbeing?.workModes?.[dept]===payload.mode)
         return fail('This work mode is already active.');
@@ -243,7 +307,8 @@ function actionQuote(state,department,action,payload) {
   if (!DEPARTMENT_PERMISSIONS[department]?.includes(action) ||
       !actionArgsValid(action,payload)) return fail('Action is outside this department or has invalid options.');
   try {
-    const preview=clone(state);
+    // Allocation replaces one top-level field. Forecasting never mutates nested state.
+    const preview=action===ALLOCATION ? {...state} : clone(state);
     const result=applyCanonical(preview,department,action,payload);
     if (!result?.ok) return fail(result?.error || 'This action is not available.');
     const cost=Math.max(0,Math.round((state.cash-preview.cash)*100)/100);
@@ -252,6 +317,10 @@ function actionQuote(state,department,action,payload) {
   } catch { return fail('The current game state cannot validate this proposed action.'); }
 }
 function uniqueKey(state,department,action,payload) {
+  if (action===ALLOCATION) {
+    const change=state.departmentAutomation.audit.findLast(entry=>entry.department==='finance' && entry.action==='policy');
+    return 'w'+weekOf(state)+':finance:'+ALLOCATION+':policy'+(change?.id||0);
+  }
   return 'w'+weekOf(state)+':'+department+':'+action+':'+
     Object.entries(payload).sort(([a],[b])=>a.localeCompare(b))
       .map(([k,v])=>k+'='+String(v)).join(':');
@@ -327,8 +396,13 @@ function reviewManagerRequest(state,id,decision) {
   const a=state?.departmentAutomation, req=a?.requests.find(r=>r.id===id);
   if (!req || !['pending','suggested'].includes(req.status))
     return fail('This request has already been handled or is unavailable.');
-  // A pending contractor, internship or rotation request must not survive a
-  // revoked HR permission, a move to manual mode, or a manager's departure.
+  // Recheck authority before applying proposals to the current studio.
+  if (decision==='approve' && req.action===ALLOCATION &&
+      (!controlsAllocation(state) || !managementCoverage(state,'finance').available ||
+       state.organization.managerIds.finance!==req.managerId)) {
+    expireAllocationRequests(state);
+    return fail('Finance delegation is no longer available.');
+  }
   if(decision==='approve' && req.department==='hr' &&
       ['team-rotation','internship','outsourcing'].includes(req.action)){
     const policy=policyFor(state,'hr'),coverage=managementCoverage(state,'hr');
@@ -542,6 +616,7 @@ function advanceDepartmentAutomationWeek(state) {
   for (const dept of DEPARTMENTS) {
     if (policyFor(state,dept.id).mode==='manual' ||
         !managementCoverage(state,dept.id).available) continue;
+    if (dept.id==='finance') count+=processFinanceAllocation(state);
     if(dept.id==='hr') {
       count+=processHRCaseBacklog(state);
       count+=processHRWorkforce(state);

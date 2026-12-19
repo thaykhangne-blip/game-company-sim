@@ -103,8 +103,7 @@ function ceoOfficeScreen() {
   const approvals = pendingManagerRequests(state).length;
   const header = '<header class="workspace-header office-heading"><h2>CEO Office - ' + gameName + '</h2>' +
     '<div class="workspace-actions">' +
-    (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>'+
-      '<button type="button" class="bt" onclick="openStudioResources()">Allocate resources</button>' : '') +
+    (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '') +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
   const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
     '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +

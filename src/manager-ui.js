@@ -104,7 +104,8 @@ function managerScreen() {
       const policy=policyFor(state,dept.id);
       const isSelected=dept.id===selected?.id;
       const permissionCount=policy?.permissions?.length||0;
-      const permissionTotal=DEPARTMENT_PERMISSIONS[dept.id]?.length||0;
+      const permissionTotal=DEPARTMENT_PERMISSIONS[dept.id]?.filter(action=>
+        action!=='allocate-resources' || state.otherGame).length||0;
       return '<tr class="manager-table-row' + (isSelected ? ' is-selected' : '') +
         '" data-manager-department="' + dept.id + '">' +
         '<th scope="row">' + esc(dept.name) + '</th>' +

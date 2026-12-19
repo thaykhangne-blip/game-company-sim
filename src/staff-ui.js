@@ -36,8 +36,7 @@ function allocations(state) {
   if (!state.otherGame) return '';
   return '<div class="studio-allocations"><span><b>'+esc(state.g.n)+'</b> · '+state.staff.employees.length+
     ' staff &nbsp; / &nbsp; <b>'+esc(state.otherGame.g.n)+'</b> · '+state.otherGame.staff.employees.length+' staff</span>'+
-    '<button type="button" class="bt" onclick="openGameTeams()">Assign staff</button>'+
-    '<button type="button" class="bt" onclick="openStudioResources()">Allocate resources</button></div>';
+    '<button type="button" class="bt" onclick="openGameTeams()">Assign staff</button></div>';
 }
 
 function staffOverview(state, summary) {
@@ -389,7 +388,6 @@ function openGroupTraining() {
       state.otherGame ? 'No open training slots for '+esc(game.n)+'. Check current courses and reserved slots.' :
       'All ' + summary.trainingSlots + ' slots are in use. Next opening in week ' + next + '.') + '</p>',
       [!options.length ? ['Recruit employees', () => window.selectTrainingTab('recruitment')] :
-        state.otherGame ? ['Allocate resources', () => window.openStudioResources()] :
         expandable ? ['View facilities', () => window.selectTrainingTab('facilities')] :
           ['Manage staff', () => window.selectTrainingTab('staff')], ['Close', () => {}]], 'training-dialog');
     return true;
