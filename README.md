@@ -18,13 +18,17 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 ## Run two games
 
-After launch, open the **CEO Office** dropdown and choose **Create new game**. Hire a five-person launch team for $10,000 or use **Manage teams** to move employees. Each game has its own managers, production, players and update calendar. Select a game in the **CEO Office** dropdown to see its overview. Each active launch or update has its own workspace tab with the game and project names.
+After launch, open the **CEO Office** dropdown and choose **Create new game**. The studio keeps its employees. Check **Assign existing staff after creation** to move people into the project, or hire five additional employees for $10,000. Each game has its own managers, production, players and update calendar. Select a game in the **CEO Office** dropdown to see its overview. Only the selected game’s launch or update tab is shown.
 
-Both games run on one clock and share cash, savings and research. Either game can pause time for a decision. One save includes the entire studio.
+Both games run on one clock and share cash, savings, research and facilities. Either game can pause time for a decision. One save includes the entire studio.
+
+- In **Human Resources → Staff & Careers**, view the entire payroll and choose **Assign staff**. Each employee works on one game at a time and keeps their skill, salary and career history when moved.
+- Use **Allocate resources** in HR or the CEO Office to reserve cash, research points, office seats, internships, training slots and QA lab time. Leave a value at zero to keep that resource shared. Existing occupants count toward the reservation. When both games run QA together, they split unreserved lab time.
+- Spending draws on that project’s reserve first. Payroll and running costs can draw on any remaining cash. Research unlocks and facility upgrades benefit both games.
 
 ## Grow your team
 
-Each game starts with space for 40 staff, up to 10 per standard role. Open **Human Resources → Facilities → Studio office** to add 20 places and 5 per role at each level. Level 10 holds 240 staff, up to 60 per role. Both games share one Game advisor.
+Your studio starts with space for 40 staff, up to 10 per standard role. Open **Human Resources → Facilities → Studio office** to add 20 places and 5 per role at each level. Level 10 holds 240 staff, up to 60 per role. Both games share one Game advisor. Existing two-game saves combine purchased facility levels up to level 10. Staff and active courses are kept even if the studio exceeds capacity.
 
 Hire **Finance specialists** in Recruitment. Under **Managers → Finance**, promote an employee or hire a Finance manager. Specialists and manager expertise can reduce that game’s platform fees from 22% to 20% of sales.
 

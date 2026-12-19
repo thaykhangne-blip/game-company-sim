@@ -1,3 +1,4 @@
+import { projectResearch } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
@@ -148,7 +149,7 @@ function researchScreen(embedded=false) {
     '<span class="workspace-phase">Active laboratory</span></header>') +
     '<section class="c research-compact-overview"><div class="research-compact-heading">' +
     '<div><h3>Technology portfolio</h3></div>' +
-    '<div class="research-points-balance"><strong>' + n(balance) + ' RP</strong><span>Available research points</span></div></div>' +
+    '<div class="research-points-balance"><strong>' + n(projectResearch(state)) + ' RP</strong><span>Available research points</span></div></div>' +
     '<div class="research-compact-stats"><span><b>' + completedTotal + '/' + RESEARCH.length +
       '</b> technologies unlocked</span>' +
       '<span><b>' + n(invested) + '</b> RP invested</span>' +

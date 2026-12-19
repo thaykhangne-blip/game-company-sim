@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
@@ -80,7 +81,7 @@ function wellbeingScreen() {
         '</td><td>' + percent(p.loyalty) + '</td><td>' +
         Math.round(effectiveMultiplier(state, e) * 100) + '%</td>' +
         '<td><button class="bt" type="button" onclick="giveHRBonus(' + e.id +
-        ')"' + (p.lastBonusWeek != null && week - p.lastBonusWeek < 4 || state.cash < 1000 ? ' disabled' : '') +
+        ')"' + (p.lastBonusWeek != null && week - p.lastBonusWeek < 4 || projectCash(state) < 1000 ? ' disabled' : '') +
         '>Bonus · $1,000</button></td></tr>';
     }).join('') +
     '</tbody></table></div></section>';

@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { C, ASP, RO } from './config.js';
 import { recordFinance } from './finance-model.js';
 import { pendingReleasePlan, releaseReadiness } from './release-planning.js';
@@ -297,7 +298,7 @@ function saveBanner(state, input, editId, excludeDraftId = null) {
       'This overlaps another ' + type.name.toLowerCase() + '. Different banner types may run together.');
   }
   const cost = existing ? 0 : C.bannerCost;
-  if (!Number.isFinite(state.cash) || (cost > 0 && state.cash < cost)) return saveError('The studio cannot afford this banner.');
+  if (!Number.isFinite(state.cash) || (cost > 0 && projectCash(state) < cost)) return saveError('The studio cannot afford this banner.');
   if (existing) {
     Object.assign(existing, candidate);
     if (!rerun) { delete existing.rerunOf; if (!['limited', 'weapon'].includes(kind)) delete existing.rerun; }

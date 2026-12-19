@@ -1,3 +1,4 @@
+import { projectResearch } from './company-resources.js';
 // Research is still purchased by research.js. This module only describes the
 // additional branches and the bounded effects captured when new work starts.
 import { tiersFor, featureTopic } from './technology-research.js';
@@ -129,7 +130,7 @@ const ADVANCED_FEATURES = [
 const productionKinds = ['character', 'weapon', 'roster', 'event', 'chapter', 'feature', 'patch', 'improvement', 'cosmetic'];
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const unlocked = (state, id) => record(state?.research?.unlocked) && state.research.unlocked[id] === true;
-const pointsOf = state => Number.isFinite(state?.research?.points) ? Math.max(0, state.research.points) : 0;
+const pointsOf = state => Number.isFinite(state?.research?.points) ? projectResearch(state) : 0;
 const rounded = value => Number(value.toFixed(6));
 
 function researchProductionModifiers(state, kind) {

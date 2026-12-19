@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { recordFinance } from './finance-model.js';
 import { migrateSocialPublicity } from './social-publicity.js';
 
@@ -173,7 +174,7 @@ function quoteMarketingActivity(state, id) {
   if (recent && day - recent.day < COOLDOWN_DAYS)
     return { ok: false, error: 'You can repeat this activity in ' +
       (COOLDOWN_DAYS - day + recent.day) + ' days.' };
-  if (!finite(state.cash) || state.cash < activity.cost)
+  if (!finite(state.cash) || projectCash(state) < activity.cost)
     return { ok: false, error: 'Not enough funds for this campaign.' };
   const score = marketingHype(state);
   // Diminishing publicity above 60; high spend cannot guarantee a win.

@@ -1,3 +1,4 @@
+import { consumeReserve, projectResearch, reservedElsewhere } from './company-resources.js';
 import { migrateTechnologyTiers, technologyTiers, featureTopic, hasTechnology } from './technology-research.js';
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
@@ -68,7 +69,7 @@ function requiredResearch(kind) {
 
 function researchStatus(state, id) {
   const topic = RESEARCH.find(topic => topic.id === id);
-  const points = nonnegative(state?.research?.points);
+  const points = nonnegative(projectResearch(state));
   if (!topic) return { id, topic: null, unlocked: false, available: false, cost: 0, missing: [], points, reason: 'Unknown research topic.' };
   const level = topic.maxLevel ? polishResearchLevel(state) : 0;
   const unlocked = topic.maxLevel ? level >= topic.maxLevel : unlockedTopics(state)[id] === true;
@@ -76,7 +77,7 @@ function researchStatus(state, id) {
   const missing = topic.requires.filter(required => unlockedTopics(state)[required] !== true);
   const available = state?.ph === 3 && !unlocked && !missing.length && points >= cost;
   const reason = unlocked ? 'Research completed.' : state?.ph !== 3 ? 'Research unlocks after the game goes live.' :
-    missing.length ? 'Complete prerequisite research first.' : points < cost ? 'More research points are needed.' : '';
+    missing.length ? 'Complete prerequisite research first.' : points < cost ? (reservedElsewhere(state,'research') ? 'Check the other project’s RP reservation.' : 'More research points are needed.') : '';
   return { id, topic, unlocked, available, cost, missing, points, reason,
     level, maxLevel: topic.maxLevel || 1, nextLevel: topic.maxLevel ? Math.min(level+1,topic.maxLevel) : 1 };
 }
@@ -87,6 +88,7 @@ function unlockResearch(state, id) {
   // Validation is complete before spending. Retrying an unlocked topic cannot charge twice.
   const research = migrateResearchState(state);
   research.points -= status.cost;
+  consumeReserve(state,'research',status.cost);
   research.upgradesCompleted++;
   if (status.topic.maxLevel) {
     research.levels ||= {};

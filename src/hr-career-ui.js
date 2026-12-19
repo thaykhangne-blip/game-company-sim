@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { R, hud } from './ui.js';
@@ -45,11 +46,11 @@ function employeeCareerControls(state,employee) {
     '<button type="button" class="bt on" onclick="promoteHRStaff(' + employee.id +
       ')"' + (quote.ok ? '' : ' disabled') + '>Promote</button>' +
     '<button type="button" class="bt" onclick="mentorHRStaff(' + employee.id +
-      ')"' + (coachingAllowed && state.cash>=650 ? '' : ' disabled') +
+      ')"' + (coachingAllowed && projectCash(state)>=650 ? '' : ' disabled') +
       '>Mentor · $650</button>' +
     (profile.riskWeeks>=3 || profile.noticeUntilWeek!=null ?
       '<button type="button" class="bt" onclick="offerHRRetention(' + employee.id +
-        ')"' + (retentionAllowed && state.cash>=2400 ? '' : ' disabled') +
+        ')"' + (retentionAllowed && projectCash(state)>=2400 ? '' : ' disabled') +
         '>Retention · $2,400</button>' : '') +
     '</div></div>';
 }
@@ -107,14 +108,14 @@ function hrCaseOptions(state, item, employee) {
   const buttons = [
     ['Recovery leave', 'recovery', !p.leave && !employee.training],
     ['Reduce workload', 'rebalance', true],
-    ['Mentorship · $650', 'coaching', state.cash >= 650 &&
+    ['Mentorship · $650', 'coaching', projectCash(state) >= 650 &&
       (p.lastCoachingWeek == null || week - p.lastCoachingWeek >= 8)],
-    ['Bonus · $1,000', 'bonus', state.cash >= 1000 &&
+    ['Bonus · $1,000', 'bonus', projectCash(state) >= 1000 &&
       (p.lastBonusWeek == null || week - p.lastBonusWeek >= 4)]
   ];
   if (['career', 'morale', 'retention', 'resignation'].includes(item.type)) {
     buttons.push(['Promote', 'promotion', quote.ok]);
-    buttons.push(['Retention · $2,400', 'retention', state.cash >= 2400 &&
+    buttons.push(['Retention · $2,400', 'retention', projectCash(state) >= 2400 &&
       (p.lastRetentionWeek == null || week - p.lastRetentionWeek >= 24)]);
   }
   if (['retention', 'resignation'].includes(item.type))

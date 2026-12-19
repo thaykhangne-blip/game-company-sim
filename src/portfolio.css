@@ -249,3 +249,39 @@ body:has(#md:not([hidden]) :is(.game-team-dialog,.training-dialog,.studio-create
   #main .market-leaderboard .market-ranking-row>strong {grid-column:auto}
   #main .market-leaderboard .market-rank-number {font-size:17px}
 }
+
+/* Studio resources and cross-project staff assignments */
+#md .resource-grid {margin-block:16px 12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#md .resource-row {display:grid;grid-template-columns:1.15fr 1fr 1fr .8fr;align-items:center;
+  gap:14px;padding:12px 16px;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#md .resource-row+.resource-row {border-top:1px solid var(--line)}
+#md .resource-head {background:var(--ui-surface-muted);font-size:13px}
+#md .resource-head b:last-child,#md .resource-row output {text-align:right}
+#md .resource-row :is(div,label,b) {min-width:0;margin:0}
+#md .resource-row label {display:block}
+#md .resource-row input {width:100%;min-width:0;box-sizing:border-box;margin:0;padding:9px;
+  border-radius:9px;font-weight:600;font-variant-numeric:tabular-nums;appearance:textfield}
+#md .resource-row input::-webkit-inner-spin-button {appearance:none}
+#md .resource-row.bad input {border-color:currentColor}
+#md .resource-row small,#md .resource-footer small {display:block;color:var(--mu);font-size:12px;line-height:1.5;margin-top:3px}
+#md .resource-row output {font-weight:700}
+#md .resource-footer,.assignment-tools {display:flex;align-items:center;gap:12px;justify-content:space-between}
+#md .resource-footer button,.assignment-tools button {flex:none;margin:0}
+#md .resource-dialog [role=alert]:not(:empty) {margin-top:10px}
+#md .game-person[hidden] {display:none}
+#md .assignment-tools input {width:min(100%,360px);min-width:0}
+#main .studio-allocations {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#main .studio-allocations .bt {margin:0}
+#main .studio-allocations span {margin-right:auto;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px) {
+  #md>.game-team-dialog {padding:14px}
+  #md .resource-row {font-size:12px;padding:9px 7px;gap:6px;grid-template-columns:1.1fr 1fr 1fr .85fr}
+  #md .resource-row input {font-size:13px;padding:8px 4px}
+  #md .resource-row small {font-size:11px}
+  #md .resource-footer,.assignment-tools {flex-wrap:wrap;gap:6px}
+  #md .resource-row[data-pool=cash] {grid-template-columns:1fr 1fr}
+  #md .resource-row[data-pool=cash]>div {grid-row:1}
+  #md .resource-row[data-pool=cash]>output {grid-row:1;grid-column:2}
+  #md .resource-row[data-pool=cash]>output:before {content:'Free  '}
+  #md .resource-row[data-pool=cash] label:before {content:attr(data-title);display:block;color:var(--mu);margin-bottom:4px}
+}

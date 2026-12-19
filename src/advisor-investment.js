@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { CATALOG } from './feature-areas.js';
 import { forGroup, technologyCost } from './game-technology.js';
 import { launchTechnologyFor, selectedLaunchFeatures } from './launch-features.js';
@@ -20,7 +21,7 @@ const DEMAND_BONUS = Object.freeze({
 const money = value => '$' + Math.round(Math.max(0, value)).toLocaleString('en-US');
 const validTier = index => Number.isInteger(index) && index >= 0 && index < INV.length;
 const cap = (x, low, high) => Math.max(low, Math.min(high, x));
-const cashOf = state => Number.isFinite(state?.cash) ? Math.max(0, state.cash) : 0;
+const cashOf = state => Number.isFinite(state?.cash) ? Math.max(0, projectCash(state)) : 0;
 
 function marketInvestmentSignal(state, aspect) {
   if (!Object.hasOwn(BASE_PRIORITY, aspect)) return null;

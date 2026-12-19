@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { featureTopic, lockedTechnology } from './technology-research.js';
 import { forGroup, optionById, shippedTechnology, technologyChange, technologyCost,
   technologySummary, validTechnology } from './game-technology.js';
@@ -121,7 +122,7 @@ function featureSelectionQuote(state,plan) {
   const history=picks.length?featureHistory(state):null;
   const previous=plan?.technologyPicks?.length?shippedTechnology(state):[];
   const selected=picks.map(id=>configuredFeature(liveFeatureById(id),plan.technologyPicks,previous,history));
-  const limit=Math.max(0,Math.min(state.cash,(plan?.executive?.directives.budget??state.cash)-
+  const limit=Math.max(0,Math.min(projectCash(state),(plan?.executive?.directives.budget??projectCash(state))-
     (plan?.delegatedScope?.spent||0)));
   let cost=0,work=0,error='';
   if(!validTechnology(plan?.technologyPicks,picks,previous))

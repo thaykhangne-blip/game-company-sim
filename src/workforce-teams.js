@@ -1,3 +1,4 @@
+import { internshipSeats, projectCash, projectSeats } from './company-resources.js';
 // Functional team rotations, paid internships and bounded overflow contractors.
 // Kept independent from the production engine and compatible with old saves.
 import { recordFinance } from './finance-model.js';
@@ -15,7 +16,7 @@ const finite = value => typeof value === 'number' && Number.isFinite(value);
 const weekOf = state => Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
 const staffFor = (state,role) => (state?.staff?.employees || [])
   .filter(employee => employee.role === role).sort((a,b) => a.id-b.id);
-const internshipLimit = state => 4 + 2 * (state?.staff?.facilities?.office || 0);
+const internshipLimit = state => projectSeats(state,'interns',internshipSeats(state?.staff?.facilities?.office || 0));
 const internNames = ['Ari Vale','Mina Park','Kai Rowan','Lena Hart','Niko Lin','Rin Moon',
   'Sora Reed','Jun Stone','Ada Mori','Theo Lake','Iris Lane','Maya Aster'];
 
@@ -123,7 +124,7 @@ function hireIntern(state,role) {
   if(!staffFor(state,role).length)
     return {ok:false,error:'Hire a permanent specialist in this function to mentor interns first.'};
   if(w.interns.length>=internshipLimit(state))return {ok:false,error:'Internship places are full. Upgrade the studio office.'};
-  if(!finite(state.cash)||state.cash<INTERN_FEE+INTERN_STIPEND)return {ok:false,error:'Not enough funds for an intern.'};
+  if(!finite(state.cash)||projectCash(state)<INTERN_FEE+INTERN_STIPEND)return {ok:false,error:'Not enough funds for an intern.'};
   if(!positive(w.nextInternId+1))return {ok:false,error:'Internship IDs exhausted.'};
   const current=weekOf(state),id=w.nextInternId++;
   const count=side=>w.interns.filter(i=>i.role===role&&i.team===side).length+
@@ -209,7 +210,7 @@ function prepareWorkforceWeek(state,capacities={}) {
       if(extra<1)continue;
       const price=Math.ceil(1000+extra*650);
       // Protect liquidity: no infinite emergency hiring or debt-funded contracts.
-      if(state.cash-cost-price<20000||price>state.cash*.06)continue;
+      if(projectCash(state)-cost-price<20000||price>projectCash(state)*.06)continue;
       capacity[role]=extra;cost+=price;outsourced++;
     }
   }

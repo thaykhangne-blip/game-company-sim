@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 /* Unscheduled banner commissions live outside state.bans until placed on the
  * calendar. This preserves the legacy save validator, launch requirement,
  * overlap rules, and actual banner revenue simulation. */
@@ -53,7 +54,7 @@ function validatedDraft(state, input, editDraftId = null) {
 export function createBannerDraft(state, input) {
   const checked = validatedDraft(state,input);
   if (!checked.ok) return checked;
-  if (state.cash < C.bannerCost) return draftError('The studio cannot afford this banner.');
+  if (projectCash(state) < C.bannerCost) return draftError('The studio cannot afford this banner.');
   if (bannerDrafts(state).length >= 24) return draftError('Schedule or remove an existing banner before creating more.');
   state.ui ||= {};
   const nextId = Math.max(0, positive(state.ui.bannerDraftSequence) ? state.ui.bannerDraftSequence : 0,

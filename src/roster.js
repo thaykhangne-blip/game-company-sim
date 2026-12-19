@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, rnd } from './state.js';
 import { $, esc, options, $f } from './utils.js';
@@ -393,7 +394,7 @@ function rosterQuote(type) {
   const baseAndStages = quote.cost + (plan?.extraCost || 0);
   const fullCost = baseAndStages + (companion?.total || 0);
   const valid = (!choices || !!plan) && (!companion || !!companion.plan);
-  const affordable = valid && runtime.S.cash >= fullCost;
+  const affordable = valid && projectCash(runtime.S) >= fullCost;
   const signature = weapon && !!$('#r-signature-toggle')?.checked;
   const character = signature ? compatibleSignatureTarget(runtime.S,
     Number($('#r-signature-character')?.value),$('#rt')?.value) : null;
@@ -410,7 +411,7 @@ function rosterQuote(type) {
       !(character?.t==='5c' && ['limited','special'].includes(character.bannerTier)))
     signatureNote+='<small>Pair with a Limited or Special 5★ hero to include this weapon in the update.</small>';
   panel.innerHTML = creatorQuote({quote,plan,companion,fullCost,affordable,valid,
-    cash:runtime.S.cash,tier,weapon,signatureNote});
+    cash:projectCash(runtime.S),tier,weapon,signatureNote});
   const submit = $('#md .modal-actions button');
   if (submit) submit.textContent = (weapon?'Create weapon':companion?'Create pair':'Create hero')+' · '+$f(fullCost);
 
@@ -443,7 +444,7 @@ function rosterReconfigurationQuote(clearError = true) {
   }
   const stage = job.stages[edit.index], noChange = quote.revision && !quote.changed;
   const price = noChange ? 0 : quote.cost;
-  const affordable = state.cash >= price;
+  const affordable = projectCash(state) >= price;
   panel.innerHTML = '<h3>Review changes</h3>' +
     '<p><b>' + esc(stage.name) + '</b> · Step ' + (edit.index + 1) + ' of ' + job.stages.length +
       ' · ' + (stage.approved ? 'Already approved' : 'Awaiting approval') + '</p>' +
@@ -458,9 +459,9 @@ function rosterReconfigurationQuote(clearError = true) {
     (noChange ? '<p class="mu">Select a different approach, priority' +
       (kind === 'character' && edit.index === 0 ? ' or combat role' : '') +
       ' to save a revision.</p>' : '') +
-    (!affordable ? '<p class="bad">Need ' + $f(price - state.cash) +
+    (!affordable ? '<p class="bad">Need ' + $f(price - projectCash(state)) +
       ' more to approve this change.</p>' :
-      '<p class="ok">Available after this change: ' + $f(state.cash - price) + '</p>') +
+      '<p class="ok">Available after this change: ' + $f(projectCash(state) - price) + '</p>') +
     '<p class="mu">Other stages and the original character or weapon details remain unchanged.</p>';
   if (submit) {
     submit.disabled = noChange || !affordable;
@@ -1072,7 +1073,7 @@ function commission(t) {
   } else if (!Number.isSafeInteger(nextId) || nextId <= 0 ||
       (paired && !Number.isSafeInteger(nextId + 1))) {
     error = 'Cannot commission another roster item with the current save data.';
-  } else if (state.cash < totalCost) {
+  } else if (projectCash(state) < totalCost) {
     error = 'Not enough money for the complete commission. Choose cheaper options or fewer extras.';
   }
   if (error) {

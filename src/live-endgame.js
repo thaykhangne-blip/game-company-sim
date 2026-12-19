@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Optional version-bound end-game rotations. A published rotation remains active
 // until a later version ships a replacement; skipping a version is always valid.
 import { checkpointReady } from './release-scope.js';
@@ -92,7 +93,7 @@ function beginEndgameRotation(state) {
   if (!check.plan) return { ok: false, error: check.error };
   if (endgameForPlan(state,check.plan)) return { ok: false, error: 'This release already has an End-game rotation.' };
   const cost = 40000;
-  if (!Number.isFinite(state.cash) || state.cash < cost)
+  if (!Number.isFinite(state.cash) || projectCash(state) < cost)
     return { ok: false, error: 'The initial End-game commission costs $40,000.' };
   const endgame = migrateEndgame(state);
   const old = activeEndgame(state), modes = old ? old.modes.map(mode => ({ ...mode })) : [defaultMode('gauntlet')];
@@ -114,7 +115,7 @@ function rework(state,rotation,modes,changed) {
   const job = state.jobs?.[endgameJobKey(rotation.id)];
   if (!job) return { ok: false, error: 'Missing End-game production work. Restore the job before editing.' };
   const fee = changed && job.prog > 0 ? 6000 : 0;
-  if (state.cash < fee) return { ok: false, error: 'This revision requires $6,000 for rework.' };
+  if (projectCash(state) < fee) return { ok: false, error: 'This revision requires $6,000 for rework.' };
   if (rotation.revisions >= 100) return { ok: false, error: 'This challenge has reached its revision limit.' };
   state.cash -= fee;
   job.need = job.prog > 0 ? Math.max(job.need,modeWork(modes)) + (changed ? 12 : 0) : modeWork(modes);

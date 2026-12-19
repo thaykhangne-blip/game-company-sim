@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Approve a complete development pipeline in one transaction. Stages still
 // execute sequentially; this only saves the design decisions ahead of time.
 import { developmentCost } from './development-costs.js';
@@ -109,7 +110,7 @@ function quoteDesignPlan(state, key, choices) {
 function approveDesignPlan(state, key, choices) {
   const plan = quoteDesignPlan(state, key, choices);
   if (!plan) return { ok: false, error: 'The plan is missing stages or contains an invalid choice. Completed stages remain locked.' };
-  if (!Number.isFinite(state.cash) || state.cash < plan.cost)
+  if (!Number.isFinite(state.cash) || projectCash(state) < plan.cost)
     return { ok: false, error: 'Not enough funds to approve the full plan. Choose a cheaper approach.' };
   const job = state.jobs[key];
   // One all-or-nothing charge, and no stage can be charged again by this flow.

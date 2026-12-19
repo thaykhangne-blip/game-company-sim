@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
 import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget, validLaunchFeatures } from './launch-features.js';
 import { validGoals } from './proposal-goals.js';
@@ -41,7 +42,7 @@ const weekOf = state => Math.floor(dayOf(state) / 7) + 1;
 const clone = o => JSON.parse(JSON.stringify(o));
 const active = plan => ['draft', 'qa', 'ready'].includes(plan?.status);
 const round = n => Math.round(Number.isFinite(n) ? n : 0);
-const defaultBudget = state => Math.min(MAX_BUDGET, Math.max(50000, round((state?.cash || 0) * .65)));
+const defaultBudget = state => Math.min(MAX_BUDGET, Math.max(50000, round((projectCash(state) || 0) * .65)));
 function defaultDirectives(state, kind = 'launch', plan = null) {
   const hotfix = plan?.updateKind === 'hotfix';
   const majorSeries = plan?.updateKind === 'major' && plan?.versionBump === 'major';
@@ -170,7 +171,7 @@ function manualPlanningReport(state, plan = null) {
     return { version: 1, mode, kind: 'live', planId: plan.id,
       name: plan.name || 'Update', createdWeek: plan.createdWeek || week,
       targetWeek: plan.targetWeek || null, proposedBy: 'ceo', management, directives: clone(directives),
-      workforce, financial: { cash: round(state.cash), budget: directives.budget,
+      workforce, financial: { cash: round(projectCash(state)), budget: directives.budget,
         weeklyPayroll: workforce.weeklyPayroll, leadWeeks,
         illustrativePayroll: leadWeeks === null ? null : workforce.weeklyPayroll * leadWeeks },
       sections: { development: included, bugFixIds: [...(plan.bugFixIds || [])],
@@ -187,12 +188,12 @@ function manualPlanningReport(state, plan = null) {
   if(management.proposal)
     management.proposal.entries=management.proposal.entries.filter(row=>launchTarget(row.key));
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
-    gameConceptStatus(state).ready && validLaunchFeatures(state) && state.cash >= cost &&
+    gameConceptStatus(state).ready && validLaunchFeatures(state) && projectCash(state) >= cost &&
     cost <= directives.budget;
   return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
     targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: scope,
-    workforce, financial: { cash: round(state.cash), budget: directives.budget,
+    workforce, financial: { cash: round(projectCash(state)), budget: directives.budget,
       plannedInvestment: cost, workPoints:quote.work, withinBudget: cost === null ? null : cost <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
     sections: { features:[...selectedLaunchFeatures(state)], technology:[...(state.launchTechnology||[])], development: Object.entries(state?.inv || {}).map(([key, value]) =>

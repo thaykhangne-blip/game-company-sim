@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { ASP, MK } from './config.js';
 import { rosterComposition } from './quality.js';
 import { recordFinance } from './finance-model.js';
@@ -59,7 +60,7 @@ function commitMarketingCampaign(state, id) {
   if (state.mk != null || state.marketingCampaign != null) return { ok: false, error: 'The launch campaign is already committed and cannot be charged or changed again.' };
   const quote = quoteMarketingCampaign(state, id);
   if (!quote.ok) return quote;
-  if (!finite(state.cash) || quote.cost > 0 && state.cash < quote.cost) return { ok: false, error: 'The studio cannot afford this campaign. Choose a smaller package or the organic launch.' };
+  if (!finite(state.cash) || quote.cost > 0 && projectCash(state) < quote.cost) return { ok: false, error: 'The studio cannot afford this campaign. Choose a smaller package or the organic launch.' };
   const saved = { version: 1, id: quote.campaign.id, tier: quote.campaign.tier, cost: quote.cost,
     baseReach: quote.baseReach, fit: quote.fit, reach: quote.reach, quality: quote.quality,
     composition: quote.composition, genre: state.g.theme || state.g.genre || '', genreMatch: quote.genreMatch,

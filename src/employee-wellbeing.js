@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { DEPARTMENTS, departmentForRole, managerWeeklyAllowance } from './organization-model.js';
 import { recordFinance } from './finance-model.js';
 import { teamWorkFraction } from './workforce-teams.js';
@@ -220,7 +221,7 @@ function grantEmployeeBonus(state, employeeId, amount) {
     return { ok: false, error: 'Choose an employee and a bonus between $100 and $10,000.' };
   if (profile.lastBonusWeek !== null && weekOf(state) - profile.lastBonusWeek < 4)
     return { ok: false, error: 'This employee received a bonus in the last four weeks.' };
-  if (state.cash < amount) return { ok: false, error: 'The company cannot afford this bonus.' };
+  if (projectCash(state) < amount) return { ok: false, error: 'The company cannot afford this bonus.' };
   state.cash -= amount;
   recordFinance(state, -amount, 'expense', 'Employee bonuses', 'Bonus paid to ' + employee.name);
   profile.happiness = clamp(profile.happiness + Math.min(12, 3 + amount / 500));
@@ -242,7 +243,7 @@ function addCase(hr, employee, type, week) {
 }
 // HR specialists contribute actual work to studio wellbeing. The bonus is
 // intentionally capped so HR hiring cannot make burnout/retention irrelevant.
-function hrTeamSupport(state, week = weekOf(state)) {
+function hrCapacity(state, week) {
   const points=(state.staff?.employees || []).filter(employee =>
     employee.role === 'hr' && departmentId(state,employee) === 'hr' &&
     !isOnLeave(state,employee,week)).reduce((sum, employee) =>
@@ -252,7 +253,10 @@ function hrTeamSupport(state, week = weekOf(state)) {
   const manager=managerId ? state.staff?.employees?.find(e=>e.id===managerId) : null;
   const lead=manager?.role === 'hr' && !isOnLeave(state,manager,week) ?
     Math.max(0,(state.organization?.managerProfiles?.[managerId]?.management||1)-1)*.6 : 0;
-  const capacity=points+lead;
+  return points+lead;
+}
+function hrTeamSupport(state, week = weekOf(state)) {
+  const capacity=hrCapacity(state,week)+(state.otherGame ? hrCapacity(state.otherGame,week) : 0);
   return {capacity, fatigueRecovery:Math.min(3,Math.ceil(capacity/2)),
     moraleBonus:Math.min(2,Math.floor(capacity/4))};
 }

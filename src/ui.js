@@ -1,3 +1,4 @@
+import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
 import { uiIcon } from './ui-icons.js';
@@ -54,7 +55,7 @@ import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
 import { financeTeamSupport } from './platform-fees.js';
-import { STAFF_ROLES, staffSummary, validStaffState, officeLimitMessage, MAX_GAME_ADVISORS } from './studio-staff.js';
+import { STAFF_ROLES, staffSummary, companyStaff, validStaffState, officeLimitMessage, MAX_GAME_ADVISORS } from './studio-staff.js';
 import { gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
 import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
 import { quoteRosterScope } from './roster-commission-plan.js';
@@ -143,9 +144,10 @@ function setup(second=false) {
         esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
     '</fieldset>' +
     (second ? '<label class="portfolio-crew"><input type="checkbox" id="hire-launch-crew"'+
-      (runtime.S.cash<crewCost?' disabled':'')+'><span><b>Hire a launch team · '+$f(crewCost)+'</b>'+
+      (projectCash(runtime.S)<crewCost?' disabled':'')+'><span><b>Hire 5 more employees · '+$f(crewCost)+'</b>'+
       '<small>Designer, artist, engineer, community manager and tester · $4K base pay / week</small></span></label>'+
-      '<small class="mu">Or recruit and transfer staff later in CEO Office → Manage teams.</small>' : '')+
+      '<label class="portfolio-crew"><input type="checkbox" id="assign-game-team"><span><b>Assign existing staff after creation</b>'+
+      '<small>'+companyStaff(runtime.S).headcount+' studio employees · No hiring fee</small></span></label>' : '')+
     '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
     
   '</div>';
@@ -161,7 +163,9 @@ function setup(second=false) {
       }
       resetSchedulePage(runtime.S);
       runtime.tab='dev';
+      const assign=$('#assign-game-team')?.checked;
       R();hud();
+      if (assign) window.openGameTeams();
       return;
     }
     if (runtime.S.g || runtime.S.ph !== 0) return false;
@@ -267,7 +271,7 @@ function hint(){
     else if(!invSet())text='Choose launch features in '+prefix+'Release Planner.';
     else if(needStaff.length)text='Recruit '+needStaff.map(role=>ROLE[role]).join(', ')+
       ' in Departments → Human Resources → Recruitment.';
-    else if(state.cash<planCost())text='Over budget. Adjust features in '+prefix+'Release Planner.';
+    else if(projectCash(state)<planCost())text='Over budget. Adjust features in '+prefix+'Release Planner.';
     else if(!isExecutiveAuthorized(state))text='Review and approve the launch proposal in '+prefix+'CEO Brief.';
     else text='Start production in '+prefix+'Release Planner.';
   }else if(next){
@@ -365,10 +369,14 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  const running = runtime.speed && mountedGame===g && mountedPace===pace &&
    $('#top .hud-speed-controls [onclick="setSpeed('+runtime.speed+')"][aria-pressed="true"]');
  const stats = running && document.querySelectorAll('#top .st b');
+ const budgetHint=name=>!runtime.S.otherGame || !['Cash','Research'].includes(name) ? '' :
+   (name==='Cash' ? $f(projectCash(runtime.S)) : n(projectResearch(runtime.S))+' RP')+' available for '+g.n;
  if (stats?.length===T.length) {
    stats.forEach((node,i)=>{
      const value=String(T[i][2]);
      if (node.textContent!==value) node.textContent=value;
+     const title=budgetHint(T[i][1]);
+     if (title && node.parentElement) node.parentElement.title=title;
    });
  } else {
    mountedGame=g; mountedPace=pace;
@@ -381,7 +389,9 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
      const [icon,name,value,key] = item;
      if (key) return metricButton(item);
      const cash = name === 'Cash';
-     return '<div class="st" data-stat="'+name.toLowerCase()+'"'+(cash?' id="cash-stat"':'')+'><span>'+
+     const budget=budgetHint(name);
+     const hint=budget ? ' title="'+esc(budget)+'"' : '';
+     return '<div class="st" data-stat="'+name.toLowerCase()+'"'+hint+(cash?' id="cash-stat"':'')+'><span>'+
        icon+' '+name+'</span><b'+(cash?' id="cash-amount"':'')+'>'+value+'</b>'+
        (cash?'<span id="cash-feedback" class="cash-feedback-stack" aria-hidden="true"></span>':'')+'</div>';
    };
@@ -420,7 +430,7 @@ function rosterTotals() {
 function phaseProgress(index) {
   if (index < 3 && index < runtime.S.ph) return 100;
   if (index > runtime.S.ph) return 0;
-  if (index === 0) return 100 * [gameConceptStatus(runtime.S).ready, !missing().length, invSet(), runtime.S.cash >= planCost()].filter(Boolean).length / 4;
+  if (index === 0) return 100 * [gameConceptStatus(runtime.S).ready, !missing().length, invSet(), projectCash(runtime.S) >= planCost()].filter(Boolean).length / 4;
   if (index === 1) {
     let {total,done}=launchWork(runtime.S,launchQuote(runtime.S).areas);
     const gacha = runtime.S.jobs.gacha;
@@ -445,9 +455,10 @@ function stepper(){return '<div class="lifecycle">'+PHASES.map((p,i)=>{const v=p
 function liveCycle(){const jobs=Object.entries(runtime.S.jobs).filter(([k,j])=>(k.startsWith('i:')||k.startsWith('u:')||k.startsWith('r:'))&&j.prog<j.need);const total=jobs.reduce((n,[k,j])=>n+j.need,0),done=jobs.reduce((n,[k,j])=>n+j.prog,0);return '<div class="live-cycle"><b>Live-service cycle</b><div class="live-loop"><span>Feedback</span><span>Planning</span><span>Development</span><span>Release</span></div><div class="life-title"><span>Active content workload · '+jobs.length+' jobs</span><b>'+(total?Math.floor(100*done/total)+'%':'Idle')+'</b></div>'+bars(done,total,'live:workload')+'</div>';}
 
 function team() {
-  const state = runtime.S, summary = staffSummary(state), required = need();
+  const state = runtime.S, summary = companyStaff(state), required = need();
+  const crew=staffSummary(state).employees, seat=crew.length<projectSeats(state,'office',summary.headcountLimit);
   const valid = validStaffState(state), full = summary.headcount >= summary.headcountLimit;
-  const canPay = Number.isFinite(state.cash) && state.cash >= C.fee;
+  const canPay = Number.isFinite(state.cash) && projectCash(state) >= C.fee;
   const amount = value => Number(value.toFixed(2));
   return '<section class="c workspace-panel"><div class="workspace-header"><h3>Team</h3><div class="workspace-actions">' +
     '<button class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button>' +
@@ -462,12 +473,12 @@ function team() {
     (state.ui?.staffError ? '<p class="bad" role="alert">' + esc(state.ui.staffError) + '</p>' : '') +
     (state.ui?.staffMessage ? '<p class="ok" role="status">' + esc(state.ui.staffMessage) + '</p>' : '') +
     '<div class="workspace-grid">' + STAFF_ROLES.map(role => {
-      const employee = summary.employees.filter(employee => employee.role === role.id).at(-1);
+      const employee = crew.filter(employee => employee.role === role.id).at(-1);
       const limit = role.id === 'advisor' ? MAX_GAME_ADVISORS : summary.roleLimit;
       const advisorTaken = role.id === 'advisor' && (summary.counts.advisor ||
         state.otherGame?.staff?.employees.some(e=>e.role==='advisor'));
       const atLimit = advisorTaken || summary.counts[role.id] >= limit;
-      const available = !!state.g && valid && canPay && !full && !atLimit;
+      const available = !!state.g && valid && canPay && seat && !full && !atLimit;
       const impact = role.production ? amount(summary.capacity[role.id]) + ' work points / week' : role.id === 'ops' ?
         amount((1 - summary.effects.serverCostMultiplier) * 100) + '% server-cost saving' :
         role.id === 'finance' ? financeTeamSupport(state).rateLabel + ' platform fee rate' :
@@ -536,7 +547,7 @@ function rosterCtl(kind = null) {
           Number((scope.need+(pair?.need||0)).toFixed(2)) +
           ' base work points</small></div></div><div class="roster-choice-actions">' +
           '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
-          (!allowed || state.cash < basePrice ? 'disabled' : '') +
+          (!allowed || projectCash(state) < basePrice ? 'disabled' : '') +
           '>Customize · ' + $f(basePrice) + '+</button>' +
           (!live ? '<button class="bt roster-auto-button" onclick="autoCommissionRoster(\'' + type +
           '\')" ' + (!auto.ok ? 'disabled' : '') +
@@ -576,7 +587,7 @@ function aspectContent(aspect) {
       (improvement ? '<p>Improvement: ' + improvement.prog.toFixed(0) + ' / ' + Number(improvement.need.toFixed(2)) + ' work points</p>' + bars(improvement.prog, improvement.need, 'improve:' + key) + stageView(improvement, 'improve:' + key) :
         runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Develop an improvement through its own stages. The completed release raises this aspect’s quality and earns research points.</p><p>' + quote.need +
           ' work points' + (quote.workMultiplier < 1 ? ' · research reduces the original ' + quote.baseNeed + ' points by 5%' : '') +
-          '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (runtime.S.cash < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
+          '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (projectCash(runtime.S) < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
           '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Completed stages are locked. Improvements unlock after launch.') + '</p>');
   } else body = '<p class="mu">Choose features, then start production in Release Planner.</p><div class="pipeline-preview">' + ASPECT_STAGES[key].map(([label], index) => '<div><span class="stage-number">' + (index + 1) + '</span><span>' + label + '</span></div>').join('') + '</div>';
   const names=runtime.S.launchFeatures && launchQuote(runtime.S).areas.find(area=>area.key===key)?.selected.map(item=>item.label).join(' · ');
@@ -623,7 +634,7 @@ function overviewTasks({ embedded = false } = {}) {
     const quote=launchQuote(state);
     rows.push(overviewTask('Launch features',quote.count+' selected · '+quote.work+' WP',quote.count>0,'features'));
     rows.push(overviewTask('Fund the approved plan', 'Budget ' + $f(planCost()) +
-      ' · Available ' + $f(state.cash), state.cash >= planCost(), 'overview'));
+      ' · Available ' + $f(projectCash(state)), projectCash(state) >= planCost(), 'overview'));
   } else {
     for (const [key, label] of ASP) {
       const job = state.jobs['a:' + key] || state.jobs['i:' + key];
@@ -801,7 +812,7 @@ function readinessCheck(label, done, note, tab = null) {
     '</button>' : '') + '</div>';
 }
 function readinessPeople() {
-  const staff = staffSummary(runtime.S);
+  const staff = companyStaff(runtime.S);
   return '<section class="c dashboard-compact" data-overview-section="team-quickview">' +
     '<div class="workspace-header"><div><h3>Studio resources</h3><p class="mu">' +
     (validStudioIdentity(runtime.S.studio) ? '<strong>' + esc(runtime.S.studio.name) +
@@ -820,11 +831,11 @@ function readinessPreproduction(quote) {
   const themeReady=concept.theme || concept.legacy, mechanicsReady=concept.mechanics || concept.legacy;
   const team=missing(), haveStaff=!team.length, planned=quote.count>0;
   const budget=auth && auth.status!=='legacy' ? auth.directives.budget : state.cash;
-  const limit=Math.min(state.cash,budget), affordable=planned && quote.cost<=limit;
+  const limit=Math.min(projectCash(state),budget), affordable=planned && quote.cost<=limit;
   const approved=isExecutiveAuthorized(state);
   const checks=[themeReady,mechanicsReady,haveStaff,planned,affordable,approved];
   const funds=!planned ? 'Select features to calculate cost' :
-    $f(quote.cost)+' of '+$f(limit)+(budget<state.cash?' CEO budget':' available cash')+
+    $f(quote.cost)+' of '+$f(limit)+(budget<projectCash(state)?' CEO budget':' available cash')+
     (affordable?'':' · '+$f(quote.cost-limit)+' over');
   return '<section class="c dashboard-compact" data-overview-section="planning-controls">' +
     '<div class="workspace-header"><h3>Before production</h3><span class="research-status">' +

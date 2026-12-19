@@ -98,13 +98,13 @@ test('the Finance appointment dialog and hiring rules agree on candidates and th
     financeTeamSupport(s).rateLabel+' of game sales');
 });
 
-test('office upgrades and Finance discounts stay with the selected game through transfers and cloud saves',t=>{
+test('the office is shared and Finance discounts follow assigned specialists through cloud saves',t=>{
   const {state:s}=studio(t);
   assert.equal(startSecondGame(s,{n:'Moonrise',logo:'🌊',col:'#147af0'}),'');
   s.ph=3;
   assert.ok(upgradeFacility(s,'office').ok);
   assert.equal(staffSummary(s).headcountLimit,60);
-  assert.equal(staffSummary(otherTitle(s)).headcountLimit,40);
+  assert.equal(staffSummary(otherTitle(s)).headcountLimit,60);
   const person=hireBaselineEmployee(s,'finance').employee;
   for(let i=0;i<2;i++) {
     s.cash+=100000;

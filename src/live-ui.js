@@ -1,3 +1,4 @@
+import { projectCash, projectResearch } from './company-resources.js';
 import { ringState, ringGroups } from './release-workspace-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
 import { runtime } from './state.js';
@@ -75,7 +76,7 @@ function liveAlerts(state) {
     label: 'No active release plan', detail: 'Create your next update in Release Planner.',
     route: 'releases', priority: 'info'
   });
-  if ((state.research?.points || 0) >= 20) signals.push({
+  if (projectResearch(state) >= 20) signals.push({
     label: 'Research points are available', detail: 'Unlock new content options in R&D Lab → Research.',
     route: 'research', priority: 'info'
   });
@@ -450,7 +451,7 @@ function liveImprovementsScreen(state) {
         '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
         (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
-          (!canCommissionForRelease(state,'improvement') || state.cash < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
+          (!canCommissionForRelease(state,'improvement') || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
           '<small class="ok">Maximum quality</small>') + '</div>' +
         '</section>';
     }).join('') + '</div></section>';

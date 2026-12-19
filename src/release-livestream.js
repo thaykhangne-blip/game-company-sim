@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { generatePost } from './social-model.js';
 import { migrateSocialPublicity } from './social-publicity.js';
 import { recordFinance } from './finance-model.js';
@@ -36,7 +37,7 @@ function grantShowcaseHype(state,viewers=0){
 }
 function hostReleaseLivestream(state, release) {
   if (!state || !release?.version || !release?.name || !Array.isArray(state.posts) ||
-      !finite(state.cash) || state.cash < LIVESTREAM_COST) return null;
+      !finite(state.cash) || projectCash(state) < LIVESTREAM_COST) return null;
   const quote = livestreamQuote(state, true);
   const message = '🔴 LIVE: ' + release.name + ' · Version ' + release.version +
     ' is here! Join our developer livestream for a first look at the update and the new content.';

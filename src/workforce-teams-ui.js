@@ -48,7 +48,8 @@ function workforceTeamsScreen(state=runtime.S) {
   if(!state?.g)return '<section class="c empty-state">Create a game to organize teams.</section>';
   const data=workforceSummary(state),notice=state.ui?.workforceError||state.ui?.workforceMessage;
   return (state.otherGame?'<section class="c workspace-panel portfolio-start"><h3>'+esc(state.g.n)+
-    '</h3><button type="button" class="bt" onclick="openGameTeams()">Move staff between games</button></section>':'')+
+    '</h3><button type="button" class="bt" onclick="openGameTeams()">Move staff between games</button>'+
+    '<button type="button" class="bt" onclick="openStudioResources()">Allocate resources</button></section>':'')+
     '<section class="c workspace-panel"><div class="workspace-header"><div>'+
     '<h3>Functional teams</h3><p class="mu">Squads alternate active and lighter-duty weeks within each specialty. Reserve staff keep 45% throughput while recovering fatigue.</p></div>'+
     '<button class="bt" type="button" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>'+
@@ -63,7 +64,7 @@ function workforceTeamsScreen(state=runtime.S) {
     '<option value="off"'+(data.outsourcing==='off'?' selected':'')+'>Disabled</option>'+
     '</select></label></div>'+
     '<div class="workspace-stats">'+
-    '<div><small>Permanent staff</small><strong>'+((state.staff?.employees||[]).length)+'</strong></div>'+
+    '<div><small>'+(state.otherGame?'Assigned staff':'Permanent staff')+'</small><strong>'+((state.staff?.employees||[]).length)+'</strong></div>'+
     '<div><small>Internships</small><strong>'+data.internCount+' / '+data.internLimit+'</strong></div>'+
     '<div><small>Outsource cost this week</small><strong>'+
        $f(data.lastOutsourcing?.week===data.week ? data.lastOutsourcing.cost:0)+'</strong></div>'+

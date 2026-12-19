@@ -1,3 +1,6 @@
+import { projectCash, officeCapacity, trainingSeats, labShare, projectSeats } from './company-resources.js';
+import { otherTitle } from './portfolio-state.js';
+export { officeCapacity, trainingSeats };
 import { recordFinance } from './finance-model.js';
 import { migrateOrganizationState, managerWeeklyAllowance, managerCapacityFraction } from './organization-model.js';
 import { migrateEmployeeWellbeing, effectiveMultiplier, availableFraction, staffPayMultiplier, currentProfile } from './employee-wellbeing.js';
@@ -50,21 +53,19 @@ const salaryWithRaises = (skill, raises = 0) => Math.round(salaryFor(skill) * Ma
 const feeFor = skill => 2000 + 1200 * (skill - 1);
 const rounded = value => Number(value.toFixed(6));
 const error = message => ({ ok: false, error: message });
-export function officeCapacity(level) {
-  return {headcountLimit:40 + 20 * level, roleLimit:10 + 5 * level};
-}
 const roleLimit = staff => officeCapacity(staff.facilities.office).roleLimit;
 const hiringRoleLimit = (staff, role) => role === 'advisor' ? MAX_GAME_ADVISORS : roleLimit(staff);
 const headcountLimit = staff => officeCapacity(staff.facilities.office).headcountLimit;
-export const trainingSeats = level => 4 + 2 * level;
 const trainingSlots = staff => trainingSeats(staff.facilities.training);
+const openToProject = (state,staff) => projectSeats(state,'training',trainingSlots(staff));
 
 // Preserve the original risk curve and the tester bonus. Advanced labs
 // accelerate QA work without changing any saved test result or work target.
-export function qaLabBenefits(level = 0) {
-  return { riskReduction: 3 * Math.min(level, 3), speedBonus: 5 * Math.max(0, level - 3) };
+export function qaLabBenefits(level = 0, state, splitLab) {
+  const share=labShare(state,splitLab);
+  return { riskReduction: rounded(3 * Math.min(level, 3)*share), speedBonus: rounded(5 * Math.max(0, level-3)*share) };
 }
-export const qaWorkRate = state => 1 + qaLabBenefits(state?.staff?.facilities?.qa).speedBonus / 100;
+export const qaWorkRate = (state,splitLab) => 1 + qaLabBenefits(state?.staff?.facilities?.qa,state,splitLab).speedBonus / 100;
 const activeTraining = employee => record(employee.training);
 
 function syncCounts(state) {
@@ -203,10 +204,13 @@ function hiringError(state, staff, role, fee) {
   if (role === 'advisor' && (staff.employees.some(employee => employee.role === 'advisor') ||
       state.otherGame?.staff?.employees.some(employee => employee.role === 'advisor')))
     return 'Only one Game advisor can be hired. Dismiss the current advisor before recruiting another.';
-  if (staff.employees.length >= headcountLimit(staff)) return officeLimitMessage(staff.facilities.office);
-  if (staff.employees.filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role))
+  const elsewhere = state.otherGame?.staff?.employees || [];
+  if (staff.employees.length + elsewhere.length >= headcountLimit(staff)) return officeLimitMessage(staff.facilities.office);
+  if (staff.employees.length >= projectSeats(state,'office',headcountLimit(staff)))
+    return 'Office seats are reserved for the other game. Adjust resource allocation.';
+  if ([...staff.employees,...elsewhere].filter(employee => employee.role === role).length >= hiringRoleLimit(staff, role))
     return officeLimitMessage(staff.facilities.office,true);
-  if (!finite(state.cash) || state.cash < fee) return 'There is not enough cash to pay this recruitment fee.';
+  if (!finite(state.cash) || projectCash(state) < fee) return 'There is not enough cash to pay this recruitment fee.';
   if (!positive(staff.nextEmployeeId) || !Number.isSafeInteger(staff.nextEmployeeId + 1)) return 'No more employee IDs are available.';
   return '';
 }
@@ -265,7 +269,7 @@ function trainingDetails(state, employee, slots, used) {
   const problem = !employee ? 'Choose a current employee.' : currentProfile(state, employee).leave ? 'Complete or cancel scheduled leave before training.' : activeTraining(employee) ? 'This employee is already training.' :
     employee.skill >= 5 ? 'This employee has reached the maximum skill level.' :
       used >= slots ? 'All training slots are in use.' :
-        !finite(state.cash) || state.cash < cost ? 'There is not enough cash to pay for this training.' : '';
+        !finite(state.cash) || projectCash(state) < cost ? 'There is not enough cash to pay for this training.' : '';
   // The duration counts weekly work cycles. Starting partway through a week
   // still finishes at the second upcoming weekly boundary, not after 14 days.
   return { ok: !problem, available: !problem, error: problem, employeeId: employee?.id ?? null,
@@ -277,7 +281,7 @@ function trainingDetails(state, employee, slots, used) {
 // Build a whole roster from one validation pass, even in a 240-person studio.
 function trainingOptions(state) {
   const staff = viewStaff(state);
-  const slots = trainingSlots(staff), used = staff.employees.filter(activeTraining).length;
+  const slots = openToProject(state, staff), used = staff.employees.filter(activeTraining).length;
   return staff.employees.map(employee => ({ employee, ...trainingDetails(state, employee, slots, used) }));
 }
 
@@ -285,7 +289,7 @@ function trainingQuote(state, id) {
   const staff = prepared(state)?.staff;
   if (!staff) return { ok: false, available: false, error: 'The saved staff records are invalid.',
     employeeId: null, cost: 0, weeks: 2, slots: 0, used: 0 };
-  return trainingDetails(state, staff.employees.find(e => e.id === id), trainingSlots(staff),
+  return trainingDetails(state, staff.employees.find(e => e.id === id), openToProject(state, staff),
     staff.employees.filter(activeTraining).length);
 }
 
@@ -295,7 +299,7 @@ function trainEmployees(state, ids) {
   if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length)
     return error('Choose each employee once.');
   const { staff } = preparation;
-  const used = staff.employees.filter(activeTraining).length, slots = trainingSlots(staff);
+  const used = staff.employees.filter(activeTraining).length, slots = openToProject(state, staff);
   if (ids.length > slots - used) return error(used === slots ?
     'All training slots are in use.' : 'There are not enough open training slots.');
   // Validate every selection and the combined fee before starting any course.
@@ -312,7 +316,7 @@ function trainEmployees(state, ids) {
       fromSkill: quote.fromSkill, toSkill: quote.toSkill, cost: quote.cost } });
     cost += quote.cost;
   }
-  if (state.cash < cost) return error('There is not enough cash to train this group.');
+  if (projectCash(state) < cost) return error('There is not enough cash to train this group.');
   for (const { employee, training } of courses) employee.training = training;
   state.cash -= cost;
   recordFinance(state, -cost, 'expense', 'Staff training', courses.length === 1 ?
@@ -377,7 +381,7 @@ function facilityDetails(state, staff, id) {
   const nextLevel = facility ? Math.min(facility.maxLevel, level + 1) : 0;
   const cost = facility ? facility.baseCost * (level + 1) : 0;
   const problem = !facility ? 'Choose a valid studio facility.' : level >= facility.maxLevel ? 'This facility is already at its maximum level.' :
-    !finite(state.cash) || state.cash < cost ? 'There is not enough cash for this facility upgrade.' : '';
+    !finite(state.cash) || projectCash(state) < cost ? 'There is not enough cash for this facility upgrade.' : '';
   return { ok: !problem, available: !problem, error: problem, id, level, nextLevel, cost,
     upkeep: facility ? facility.upkeepPerLevel * level : 0,
     upkeepAfter: facility ? facility.upkeepPerLevel * nextLevel : 0 };
@@ -395,6 +399,7 @@ function upgradeFacility(state, id) {
   const quote = facilityDetails(state, preparation.staff, id);
   if (!quote.ok) return error(quote.error);
   preparation.staff.facilities[id] = quote.nextLevel;
+  if (state.otherGame) state.otherGame.staff.facilities[id] = quote.nextLevel;
   state.cash -= quote.cost;
   recordFinance(state,-quote.cost,'expense','Facilities','Studio facility upgrade');
   install(state, preparation);
@@ -436,19 +441,20 @@ function staffPayroll(state) {
       staffPayMultiplier(state, employee)), 0);
 }
 
-function effectsFor(staff, state) {
+function effectsFor(staff, state, splitLab) {
   const skills = role => staff.employees.filter(employee => employee.role === role).reduce((sum, employee) =>
     sum + employee.skill * (activeTraining(employee) ? .5 : 1) *
       effectiveMultiplier(state, employee) * teamWorkFraction(state,employee) *
       managerCapacityFraction(state, employee), 0) + .35 * internCapacity(state,role);
   return { serverCostMultiplier: rounded(1 - Math.min(.25, .02 * skills('ops'))),
     marketingMultiplier: rounded(1 + Math.min(.3, .015 * skills('marketing'))),
-    qualityBonus: qaLabBenefits(staff.facilities.qa).riskReduction + Math.min(6, skills('tester') * .65),
-    facilityUpkeep: FACILITIES.reduce((sum, facility) => sum + facility.upkeepPerLevel * staff.facilities[facility.id], 0) };
+    qualityBonus: qaLabBenefits(staff.facilities.qa,state,splitLab).riskReduction + Math.min(6, skills('tester') * .65),
+    facilityUpkeep: FACILITIES.reduce((sum, facility) => sum + facility.upkeepPerLevel * staff.facilities[facility.id], 0) /
+      (state?.studioResources ? 2 : 1) };
 }
 
-function staffEffects(state) {
-  return effectsFor(viewStaff(state), state);
+function staffEffects(state,splitLab) {
+  return effectsFor(viewStaff(state), state,splitLab);
 }
 
 function staffSummary(state) {
@@ -460,11 +466,23 @@ function staffSummary(state) {
     interns, internStipends,
     ...officeCapacity(staff.facilities.office),
     counts: Object.fromEntries(STAFF_ROLES.map(role => [role.id, staff.employees.filter(employee => employee.role === role.id).length])),
-    trainingCount: staff.employees.filter(activeTraining).length, trainingSlots: trainingSlots(staff),
+    trainingCount: staff.employees.filter(activeTraining).length, trainingSlots: openToProject(state, staff),
     payroll, facilityUpkeep: effects.facilityUpkeep, weeklyCost: payroll + effects.facilityUpkeep + internStipends,
     capacity: Object.fromEntries(PRODUCTION_ROLES.map(role => [role, roleCapacity(state, role)])),
     facilities: { ...staff.facilities }, effects, candidateWeek: staff.candidateWeek,
     canRefreshCandidates: staff.candidateWeek < weekOf(state) };
+}
+
+// HR reports all employees. Production still uses just the assigned roster.
+export function companyStaff(state) {
+  const a=staffSummary(state), other=otherTitle(state);
+  if (!other) return a;
+  const b=staffSummary(other);
+  return {...a, employees:[...a.employees,...b.employees],headcount:a.headcount+b.headcount,
+    counts:Object.fromEntries(STAFF_ROLES.map(({id})=>[id,a.counts[id]+b.counts[id]])),
+    payroll:a.payroll+b.payroll,internStipends:a.internStipends+b.internStipends,
+    facilityUpkeep:a.facilityUpkeep+b.facilityUpkeep, weeklyCost:a.weeklyCost+b.weeklyCost,
+    trainingCount:a.trainingCount+b.trainingCount,trainingSlots:trainingSeats(a.facilities.training)};
 }
 
 function validTraining(entry, state) {

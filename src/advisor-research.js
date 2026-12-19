@@ -1,3 +1,4 @@
+import { projectResearch } from './company-resources.js';
 // Read-only, deterministic research advisor. Uses only published release metrics,
 // recorded per-version analytics and the current simulated market; never invents
 // missing history or spends RP on behalf of the player.
@@ -149,7 +150,7 @@ function recommendResearchNext(state) {
   const next = RESEARCH.find(topic => topic.id === path.path[0]);
   if (!next) return null;
   const status = researchStatus(state, next.id);
-  const available = Math.max(0, number(state.research?.points));
+  const available = Math.max(0, number(projectResearch(state)));
   const shortfall = Math.max(0, status.cost - available);
   const branch = researchBranch(next.id);
   const qualityPriority = evidence.weak && qualityTargets.includes(goal.id);

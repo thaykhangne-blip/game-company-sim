@@ -1,3 +1,4 @@
+import { consumeReserve, unreservedCash } from './company-resources.js';
 // Persistent accounting for a fictional game studio. Cash is still the source
 // of truth; finance records explain movements rather than replacing gameplay.
 const YEAR_DAYS = 336; // 12 in-game months × 28 days; each month is four weeks.
@@ -157,6 +158,7 @@ function append(state, amount, kind, category, note = '', day = state.d) {
 // that occurred before this recorded change, not another copy of the same sale.
 function recordFinance(state, amount, kind, category, note = '') {
   if (!valid(amount) || Math.abs(amount) < .005) return null;
+  if (kind === 'expense') consumeReserve(state,'cash',-amount);
   if (!record(state.finance)) state.finance = initialFinance(state, state.cash - (kind === 'interest' ? 0 : amount));
   const f = state.finance;
   const delta = kind === 'interest' ? 0 : amount;
@@ -183,7 +185,7 @@ function reserveTransfer(state, amount, direction) {
   if (!record(state.finance)) migrateFinance(state);
   const value = money(amount);
   if (value <= 0) return { ok: false, error: 'Minimum transfer is $0.01.' };
-  if (direction === 'deposit' && state.cash < value)
+  if (direction === 'deposit' && unreservedCash(state) < value)
     return { ok: false, error: 'Not enough operating cash to move into savings.' };
   if (direction === 'withdraw' && state.finance.savings < value)
     return { ok: false, error: 'Not enough money in savings.' };

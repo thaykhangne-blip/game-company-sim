@@ -1,3 +1,4 @@
+import { initResources, officeCapacity, reservedElsewhere } from './company-resources.js';
 import { freshState } from './state.js';
 import { gameFields, otherTitle, swapTitles, visitOther } from './portfolio-state.js';
 import { guidedStudio } from './tutorial-model.js';
@@ -33,6 +34,10 @@ export function startSecondGame(state, game, hireCrew=false) {
   if (name.toLowerCase()===state.g.n.trim().toLowerCase()) return 'Choose a different game title.';
   if (hireCrew && state.cash<crewCost) return 'Not enough cash to hire the launch team.';
   organize(state);
+  const summary=staffSummary(state);
+  if (hireCrew && (summary.headcount+launchCrew.length>summary.headcountLimit ||
+      launchCrew.some(role=>summary.counts[role]>=summary.roleLimit)))
+    return 'Upgrade the studio office or assign existing employees instead.';
   const next = freshState(state.d);
   next.gameId = 2;
   next.g = {n:name,logo:game.logo,col:game.col,theme:null,mechanics:null,mon:1};
@@ -46,6 +51,7 @@ export function startSecondGame(state, game, hireCrew=false) {
   initializeNewExecutivePlanning(next);
   state.gameId = 1;
   state.otherGame = gameFields(next);
+  initResources(state);
   swapTitles(state);
   // Use actual entry-level hires, with normal fees, benefits and payroll.
   if (hireCrew) for (const role of launchCrew) hireBaselineEmployee(state,role);
@@ -60,8 +66,10 @@ export function transferBlocker(source, destination, employee, summary=staffSumm
   if (source.employeeWellbeing?.employees?.[id]?.noticeUntilWeek) return 'Serving notice';
   if (source.employeeWellbeing?.cases?.some(c=>c.employeeId===id && c.status==='open')) return 'Open HR case';
   if (pendingCEOEvent(source)?.employeeId===id) return 'Waiting in Chat';
-  if (summary.headcount>=summary.headcountLimit) return 'Office full';
-  if (summary.counts[employee.role]>=summary.roleLimit) return 'Role full';
+  // Transfers move one existing seat and never add to company headcount.
+  const held=reservedElsewhere(destination,'office');
+  if (held && summary.headcount>=officeCapacity(destination.staff.facilities.office).headcountLimit-held)
+    return 'Office seats reserved';
   if (summary.employees.some(person=>person.id===id)) return 'Employee already assigned';
   return '';
 }

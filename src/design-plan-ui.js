@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // One modal, one consultation (optional), and one approval per production pipeline.
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
@@ -96,7 +97,7 @@ function consultDesignPlanAdvisor() {
     return false;
   }
   const pending = pendingDesignStages(runtime.S, session.key);
-  let remaining = runtime.S.cash;
+  let remaining = projectCash(runtime.S);
   const choices = [];
   for (const { index, key } of pending) {
     const choice = recommendStage(runtime.S, key, Math.max(0, remaining / (pending.length - choices.length)));
@@ -127,7 +128,7 @@ function refreshDesignPlan() {
     if (button) button.disabled = true;
     return false;
   }
-  const affordable = runtime.S.cash >= quote.cost;
+  const affordable = projectCash(runtime.S) >= quote.cost;
   if (output) output.innerHTML = '<h3>Complete pipeline preview</h3>' +
     '<p><b>' + quote.count + ' stages configured together</b></p>' +
     '<div class="design-quote-metrics"><div><span>One-time design cost</span><strong>' +
@@ -137,8 +138,8 @@ function refreshDesignPlan() {
     quote.satisfaction + ' · Banner sales ' + (quote.sales >= 0 ? '+' : '') +
     quote.sales + '% (before global caps)</p>' +
     '<p class="' + (affordable ? 'mu' : 'bad') + '">' +
-    (affordable ? 'Cash after approval: ' + $f(runtime.S.cash - quote.cost) :
-      'Insufficient funds: need ' + $f(quote.cost - runtime.S.cash) + ' more.') + '</p>';
+    (affordable ? 'Cash after approval: ' + $f(projectCash(runtime.S) - quote.cost) :
+      'Insufficient funds: need ' + $f(quote.cost - projectCash(runtime.S)) + ' more.') + '</p>';
   if (button) button.disabled = !affordable;
   return affordable;
 }

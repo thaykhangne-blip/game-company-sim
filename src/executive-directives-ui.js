@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
 import { packagePreview } from './release-forecast.js';
@@ -832,7 +833,7 @@ function applyManagerAlternative(id, department, key) {
 function openLaunchExecutiveReview() {
   const state = runtime.S;
   if (state.ph !== 0 || !state.g || !gameConceptStatus(state).ready ||
-      missing().length || !invSet() || state.cash < planCost())
+      missing().length || !invSet() || projectCash(state) < planCost())
     return false;
   const authorization = authorizationFor(state);
   if (authorization?.status !== 'legacy' && authorization?.status !== 'approved') {

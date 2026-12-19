@@ -1,3 +1,4 @@
+import { initResources } from './company-resources.js';
 import { validPortfolio, visitOther } from './portfolio-state.js';
 import { validTechnology } from './game-technology.js';
 import { validLaunchFeatures, migrateLaunchCategories } from './launch-features.js';
@@ -580,6 +581,7 @@ function parseGameSave(text, target = {tab:runtime.tab}) {
   if (!validCoreState(state)) throw new Error('Save failed structural validation before migration.');
   migrateGame(state,target);
   visitOther(state,other=>migrateGame(other,{tab:other.ui?.tab || 'ceo'}));
+  initResources(state);
   restoreGameSales(state);
   if (!validCoreState(state)) throw new Error('Migrated save failed validation.');
   return state;

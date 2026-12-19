@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { RO } from './config.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES, ROSTER_QUALITIES } from './roster-catalog.js';
@@ -152,7 +153,7 @@ function approveRosterStage(state, id, index, optionId, priorityId = 'balanced',
   if (![1, 2, 3].includes(state.ph)) return { ok: false, error: 'Roster production is not available in this phase.' };
   if (!canConfigureRoster(state, id, index)) return { ok: false, error: 'Only the current unfinished stage can be configured. Completed stages are locked.' };
   if (quote.revision && !quote.changed) return { ok: false, error: 'This configuration is already approved. Choose a different role, approach or priority to reconfigure it.' };
-  if (!Number.isFinite(state.cash) || state.cash < quote.cost) {
+  if (!Number.isFinite(state.cash) || projectCash(state) < quote.cost) {
     return { ok: false, error: 'The studio cannot afford this approach. Choose a cheaper approach or priority.' };
   }
   // Validate first; one approval is one charge, and other items are unaffected.

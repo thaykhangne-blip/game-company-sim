@@ -1,7 +1,8 @@
+import { validResources } from './company-resources.js';
 // One save envelope. Only the selected game is expanded at the root, so all
 // existing project systems can keep operating on a single game. The other
 // record never owns another copy of the studio bank, calendar or preferences.
-const common = new Set(['studio','d','cash','finance','settings','over','salesReports','research']);
+const common = new Set(['studio','d','cash','finance','settings','over','salesReports','research','studioResources']);
 export const studioKey = key => common.has(key);
 
 export function gameFields(state) {
@@ -36,7 +37,7 @@ export function swapTitles(state) {
 }
 
 export function validPortfolio(state, validateGame) {
-  if (!state || typeof state !== 'object') return false;
+  if (!state || typeof state !== 'object' || !validResources(state)) return false;
   if (!Object.hasOwn(state,'otherGame')) return state.gameId === undefined && validateGame(state);
   const second = state.otherGame;
   if (!state.g || !second?.g || ![1,2].includes(state.gameId) || second.gameId !== 3-state.gameId ||

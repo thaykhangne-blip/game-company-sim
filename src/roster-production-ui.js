@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { ROLE } from './config.js';
@@ -143,7 +144,7 @@ function refreshRosterStageQuote(clearError = true) {
   }
   const unchanged = quote.revision && !quote.changed;
   const cost = unchanged ? 0 : quote.cost;
-  const affordable = runtime.S.cash >= cost;
+  const affordable = projectCash(runtime.S) >= cost;
   const staff = runtime.S.st[job.stages[index].role] || 0;
   const choice = friendlyRosterOption(job.kind, index,
     { id: quote.optionId, label: quote.choice, description: quote.description });
@@ -158,8 +159,8 @@ function refreshRosterStageQuote(clearError = true) {
     '</strong></div><div><span>Completion</span><strong>' + esc(estimated) +
     '</strong></div></div>' +
     '<p class="' + (affordable ? 'mu' : 'bad') + '">' +
-    (affordable ? 'Money left after approval: ' + $f(runtime.S.cash - cost) :
-      'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
+    (affordable ? 'Money left after approval: ' + $f(projectCash(runtime.S) - cost) :
+      'Need ' + $f(cost - projectCash(runtime.S)) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
     (!staff ? '<p class="bad">This step needs a specialist. Hire someone in HR → Recruitment to make progress.</p>' : '') +
     '<details class="roster-advanced-summary"><summary>See detailed effects and workload</summary>' +

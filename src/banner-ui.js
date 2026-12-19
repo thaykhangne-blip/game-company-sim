@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { guidedStudio } from './tutorial-model.js';
 import { uiIcon } from './ui-icons.js';
 import { C, RO } from './config.js';
@@ -603,7 +604,7 @@ function refreshBannerEditor(token) {
   editorInput(session, 'bw').disabled = type.persistent || session.lockedSchedule;
   draft.w = type.persistent ? null : draft.w;
   session.draft = draft;
-  const cost = session.banner || session.draftBeingEdited ? 0 : C.bannerCost, affordable = cost === 0 || runtime.S.cash >= cost;
+  const cost = session.banner || session.draftBeingEdited ? 0 : C.bannerCost, affordable = cost === 0 || projectCash(runtime.S) >= cost;
   const quote = editorInput(session, 'banner-editor-quote');
   const rerun = draft.rerun && draft.pool.length > 0 ?
     rerunForecast(session.state, { ...draft, s: session.stageDraft ? draft.s + 52 : draft.s, item: draft.pool[0] }, session.banner?.id) : null;
@@ -611,7 +612,7 @@ function refreshBannerEditor(token) {
     '</strong></div><div><span>Pool members</span><strong>' + draft.pool.length + '</strong></div><div><span>5★ rate</span><strong>' +
     (session.banner?.rate ?? runtime.S.gacha?.rate ?? .8) + '%</strong></div></div><p>' +
     (session.stageDraft ? 'No start week yet · Select one when scheduling this banner.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
-    '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to save this banner.') +
+    '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(projectCash(runtime.S) - cost) : 'Need ' + $f(cost - projectCash(runtime.S)) + ' more to save this banner.') +
     '</p>' +
     (type.id==='limited' ? '<p class="mu">Featured lineup · '+(draft.pool[0] ? '1' : '0')+'/1 five-star · '+Math.max(0,draft.pool.length-(draft.pool[0]?1:0))+'/3 four-stars</p>' : '') +
     (draft.rerun && session.stageDraft ? '<p class="mu">Rerun impact is checked when scheduled.</p>' :

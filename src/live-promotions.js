@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { recordFinance } from './finance-model.js';
 import { checkpointReady } from './release-scope.js';
 
@@ -58,7 +59,7 @@ function quotePromotion(state, { planId, presetId, level = 1, packId = null, sta
   });
   if (overlapping) return { ok:false, error:'This shop pack already has a promotion during those weeks.' };
   const cost = round(preset.baseCost * (1 + .35 * level));
-  if (!Number.isFinite(state.cash) || state.cash < cost)
+  if (!Number.isFinite(state.cash) || projectCash(state) < cost)
     return { ok:false, error:'Insufficient studio funds for this promotion.' };
   return { ok:true, plan, preset, pack, level, startWeek, cost, amount:preset.levels[level] };
 }

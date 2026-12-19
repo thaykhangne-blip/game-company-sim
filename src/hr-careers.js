@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // v0.15 HR career/benefit actions. The historic skill-based salary in
 // studio-staff.js stays unchanged; career allowances are a separate payroll
 // component so every existing employee/save keeps its validated salary.
@@ -54,7 +55,7 @@ function employeeProgress(state, id) {
         'Wait until this employee returns from leave.' :
       profile.lastPromotionWeek !== null && profile.lastPromotionWeek !== undefined &&
         week - profile.lastPromotionWeek < 8 ? 'Promotions require an eight-week review interval.' :
-      !(state.cash >= next.fee) ? 'The studio cannot afford this promotion.' : '';
+      !(projectCash(state) >= next.fee) ? 'The studio cannot afford this promotion.' : '';
   return { ok: !issue, available: !issue, error: issue, employee, profile,
     grade: currentLevel, next, cost: next.fee, tenure };
 }
@@ -78,7 +79,7 @@ function coachEmployee(state, id) {
   if (!employee || !profile) return fail('Choose an active employee.');
   if (profile.lastCoachingWeek !== null && profile.lastCoachingWeek !== undefined &&
       week - profile.lastCoachingWeek < 8) return fail('Coaching is available once every eight weeks.');
-  if (!(state.cash >= 650)) return fail('Coaching costs $650.');
+  if (!(projectCash(state) >= 650)) return fail('Coaching costs $650.');
   state.cash -= 650;
   recordFinance(state, -650, 'expense', 'Staff development', 'Mentorship for ' + employee.name);
   profile.lastCoachingWeek = week;
@@ -98,7 +99,7 @@ function retentionOffer(state, id) {
   if (profile.lastRetentionWeek !== null && profile.lastRetentionWeek !== undefined &&
       week - profile.lastRetentionWeek < 24) return fail('A retention package was offered within the last 24 weeks.');
   const cost = 2400;
-  if (!(state.cash >= cost)) return fail('This retention offer requires $2,400.');
+  if (!(projectCash(state) >= cost)) return fail('This retention offer requires $2,400.');
   state.cash -= cost;
   recordFinance(state, -cost, 'expense', 'Staff retention', 'Retention package for ' + employee.name);
   profile.lastRetentionWeek = week;

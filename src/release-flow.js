@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Workspace routing is a view of the existing gates. The simulation still
 // validates every action when the player takes it.
 import { gameConceptStatus } from './game-concept.js';
@@ -23,7 +24,7 @@ export function launchAction(state,quote,missingStaff) {
   if(state.ph===0) {
     if(!gameConceptStatus(state).ready)return launch(0,'Review CEO Brief','brief',true);
     if(!quote.count)return launch(1,'Choose features','features',true);
-    if(quote.cost>state.cash)return launch(1,'Reduce feature cost','features',true);
+    if(quote.cost>projectCash(state))return launch(1,'Reduce feature cost','features',true);
     if(plan?.status!=='legacy' && quote.cost>plan?.directives?.budget)
       return launch(0,'Review budget','brief',true);
     if(!isExecutiveAuthorized(state))return launch(0,'Review CEO Brief','brief',true);
@@ -77,7 +78,7 @@ export function updateAction(state,plan,r,board,proposal){
     if(!plan.targetWeek)return action(4,'Set release week','openReleaseSchedule('+id+')','date',true);
     if(!r.bannersReady)return live(4,'Set up banners','banners',true);
     if(!r.eventsReady)return live(4,'Schedule events','events',true);
-    if(!r.livestreamReady || plan.livestream && state.cash<livestreamQuote(state,true).cost)
+    if(!r.livestreamReady || plan.livestream && projectCash(state)<livestreamQuote(state,true).cost)
       return action(4,'Review livestream','openReleasePlanEditor('+id+')','package',true);
     if(r.ready && r.due && !plan.delayCount && !plan.autoPublish)
       return action(5,'Publish release','publishReleasePlanNow('+id+')','publish',true);

@@ -1,8 +1,9 @@
+import { projectResearch } from './company-resources.js';
 // Read-only departmental dashboards. Production, staffing and financial actions
 // remain in the active project or CEO-linked tools; these pages never mutate
 // game state, allocate resources or duplicate the original workspaces.
 import { DEPARTMENTS, departmentRoster } from './organization-model.js';
-import { staffSummary, qaLabBenefits } from './studio-staff.js';
+import { companyStaff, staffSummary, qaLabBenefits } from './studio-staff.js';
 import { currentProfile, hrTeamSupport } from './employee-wellbeing.js';
 import { marketingHype } from './marketing-activities.js';
 import { financeYear, dayYear } from './finance-model.js';
@@ -30,8 +31,10 @@ function observations(values) {
 function departmentMetrics(state, id) {
   const row = departmentRoster(state).find(dept => dept.id === id);
   if (!row) return null;
-  const staff = staffSummary(state);
-  const profiles = state.employeeWellbeing?.employees;
+  const company = (id==='hr' || id==='finance') && state.otherGame;
+  const staff = company ? companyStaff(state) : staffSummary(state);
+  const profiles = company ? {...state.otherGame.employeeWellbeing?.employees,...state.employeeWellbeing?.employees} :
+    state.employeeWellbeing?.employees;
   const week = Math.floor(number(state.d) / 7) + 1;
   const plan = pendingReleasePlan(state);
   const jobs = Object.entries(state.jobs || {});
@@ -42,6 +45,10 @@ function departmentMetrics(state, id) {
     const fatigue = average(employees, profiles, 'fatigue', 10);
     return { happiness, fatigue };
   };
+  if (company && id==='hr') {
+    const other=departmentRoster(state.otherGame).find(dept=>dept.id==='hr');
+    row.employees=[...row.employees,...other.employees];
+  }
   const team = grade(row.employees);
   const shared = {
     id, name: row.name, headcount: row.employees.length,
@@ -65,7 +72,7 @@ function departmentMetrics(state, id) {
     shared.metrics = [...wellbeing.slice(0,1),
       card('Production jobs', count(production.length), 'Unfinished game content and systems'),
       card('Work remaining', count(left) + ' pts', 'Across unfinished development jobs'),
-      ...(state.ph===3?[card('Research points', count(state.research?.points), 'Available R&D budget')]:[]),
+      ...(state.ph===3?[card('Research points', count(projectResearch(state)), 'Available R&D budget')]:[]),
       card('Game quality', quality, 'Average completed aspect rating'),
       card('Design capacity', (number(staff.capacity.des) + number(staff.capacity.art) +
         number(staff.capacity.eng)).toFixed(1) + ' pts/wk', 'Combined designer, artist and engineer capacity')];
@@ -73,7 +80,7 @@ function departmentMetrics(state, id) {
       ['Active update', plan?.name || 'None'], ['Department head', shared.manager],
       ['Assigned payroll, base / week', money(basePay)]];
   } else if (id === 'qa') {
-    const lab = qaLabBenefits(staff.facilities.qa);
+    const lab = qaLabBenefits(staff.facilities.qa,state);
     const qaJobs = running.filter(([key]) => key === 'qa' || key.startsWith('releaseqa:'));
     const qa = state.ph === 3 ? plan?.qa?.status || 'No update' :
       state.ph < 2 ? 'Not in QA phase' : state.qa ? 'Passed' : state.jobs?.qa ? 'Running' : 'Not started';
@@ -123,7 +130,8 @@ function departmentMetrics(state, id) {
   } else if (id === 'hr') {
     const employees = staff.employees;
     const all = grade(employees);
-    const open = (state.employeeWellbeing?.cases || []).filter(item => item.status === 'open').length;
+    const open = [...(state.employeeWellbeing?.cases || []),...(state.otherGame?.employeeWellbeing?.cases || [])]
+      .filter(item => item.status === 'open').length;
     const leaves = employees.filter(employee => {
       const leave = profiles?.[employee.id]?.leave;
       return leave && leave.startWeek <= week && week <= leave.endWeek;
@@ -137,10 +145,10 @@ function departmentMetrics(state, id) {
       card('Open HR cases', count(open), 'Require a decision in HR Operations'),
       card('Employees on leave', count(leaves), 'Currently unavailable staff'),
       card('In training', count(staff.trainingCount), 'Of ' + staff.trainingSlots + ' training slots'),
-      card('HR specialists', count(row.employees.filter(e => e.role === 'hr').length),
+      card('HR specialists', count(employees.filter(e => e.role === 'hr').length),
         'Dedicated employee wellbeing team'),
       card('HR team support', '-' + hrTeamSupport(state).fatigueRecovery + ' fatigue / week',
-        'Additional staff recovery from your HR team')];
+        company ? 'Recovery across both games' : 'Additional staff recovery from your HR team')];
     shared.details = [['Workforce utilization', staff.headcount + ' / ' + staff.headcountLimit],
       ['Weekly payroll', money(staff.payroll)], ['Weekly facilities', money(staff.facilityUpkeep)],
       ['Department head', shared.manager]];

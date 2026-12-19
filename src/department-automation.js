@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // v0.18: explicit, persisted manager policies and one validated execution path.
 // This module never creates release scope, skips QA, schedules banners, or publishes games.
 import { DEPARTMENTS } from './organization-model.js';
@@ -456,7 +457,7 @@ function hrWorkforceCandidates(state) {
       permanent:permanent.length};
   }).filter(row=>row.permanent>0 && row.pressure>1.2)
     .sort((a,b)=>b.pressure-a.pressure||a.role.localeCompare(b.role));
-  if(activePlan && actions.includes('internship') && state.cash>=50000 &&
+  if(activePlan && actions.includes('internship') && projectCash(state)>=50000 &&
       (w.interns||[]).length<Math.min(4,4+2*(state.staff?.facilities?.office||0))) {
     const queued=new Set((state.departmentAutomation?.requests||[])
       .filter(req=>req.department==='hr'&&req.action==='internship'&&
@@ -470,7 +471,7 @@ function hrWorkforceCandidates(state) {
   // the workforce engine continues enforcing its liquidity and workload checks.
   if(activePlan && actions.includes('outsourcing') &&
       w.outsourcing==='off' && overloaded.some(row=>row.pressure>1.5) &&
-      state.cash>=50000)
+      projectCash(state)>=50000)
     candidates.push({action:'outsourcing',payload:{outsourcing:'auto'}});
   return candidates;
 }

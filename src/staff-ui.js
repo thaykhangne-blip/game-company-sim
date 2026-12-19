@@ -1,3 +1,4 @@
+import { projectCash, projectSeats } from './company-resources.js';
 import { financeTeamSupport } from './platform-fees.js';
 import { runtime } from './state.js';
 import { currentProfile } from './employee-wellbeing.js';
@@ -6,7 +7,7 @@ import { careerAllowance, CAREER_LEVELS } from './hr-careers.js';
 import { departmentRoster, managerWeeklyAllowance } from './organization-model.js';
 import { employeeCareerControls, careerFeedbackNotice } from './hr-career-ui.js';
 import { esc } from './utils.js';
-import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, trainingOptions, trainEmployees,
+import { STAFF_ROLES, FACILITIES, MAX_GAME_ADVISORS, validStaffState, staffSummary, companyStaff, trainingOptions, trainEmployees,
   trainingSeats, qaLabBenefits,
   officeCapacity, officeLimitMessage, facilityUpgradeQuote, refreshCandidates, recruitEmployee, trainEmployee,
   cancelEmployeeTraining, dismissEmployee, upgradeFacility, liveUpdateRoleCapacity } from './studio-staff.js';
@@ -31,18 +32,27 @@ function unavailableScreen(state, kind) {
   return '';
 }
 
+function allocations(state) {
+  if (!state.otherGame) return '';
+  return '<div class="studio-allocations"><span><b>'+esc(state.g.n)+'</b> · '+state.staff.employees.length+
+    ' staff &nbsp; / &nbsp; <b>'+esc(state.otherGame.g.n)+'</b> · '+state.otherGame.staff.employees.length+' staff</span>'+
+    '<button type="button" class="bt" onclick="openGameTeams()">Assign staff</button>'+
+    '<button type="button" class="bt" onclick="openStudioResources()">Allocate resources</button></div>';
+}
+
 function staffOverview(state, summary) {
   return '<section class="c workspace-panel"><div class="workspace-stats">' +
-    metric(state.otherGame?'Game headcount':'Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
+    metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
     metric('Weekly salaries', money(summary.payroll)) + metric('Intern stipends', money(summary.internStipends||0)) +
     metric('Weekly facility upkeep', money(summary.facilityUpkeep)) +
     metric('Weekly staff and facilities', money(summary.weeklyCost)) +
     metric('Training slots in use', summary.trainingCount + ' / ' + summary.trainingSlots) + '</div>' +
-    '<p class="mu staff-training-note">Training reduces availability.</p>' + notices(state) + '</section>';
+    (state.otherGame ? allocations(state) : '<p class="mu staff-training-note">Training reduces availability.</p>') + notices(state) + '</section>';
 }
 
 function roleCards(summary) {
-  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits ' + '' + '</h3>' +
+  return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Role capacity and limits</h3>' +
+    (runtime.S.otherGame ? '<p class="mu">Studio limits · Output for '+esc(runtime.S.g.n)+'</p>' : '') +
     '</div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button></div>' +
     '<div class="role-capacity-grid">' + STAFF_ROLES.map(role => {
@@ -97,6 +107,9 @@ function trainingHistory(employee) {
 }
 
 function employeeRows(state, employee, quote) {
+  // Show the complete roster. Costly actions stay bound to the owning game.
+  const remote=!quote && state.otherGame;
+  if (remote) state=remote;
   const training = employee.training;
   const role = state.organization?.managerIds?.finance === employee.id ? 'Finance manager' :
     roleOf(employee.role)?.name || employee.role;
@@ -109,7 +122,7 @@ function employeeRows(state, employee, quote) {
   const status = training ? 'Training' : employee.skill >= 5 ? 'Max skill' : 'Available';
   const team=teamOf(state,employee);
   const duty=team ? (teamWorkFraction(state,employee)<1?'Light duty':'Active') : '—';
-  const trainingContent = training ?
+  const trainingContent = remote ? '' : training ?
     '<div class="staff-training-summary"><h5>Training in progress</h5>' +
     '<p>Skill ' + training.fromSkill + ' → ' + training.toSkill + ' · finishes in week ' +
     training.finishWeek + ' · ' + Math.max(0, training.finishWeek - weekOf(state)) +
@@ -123,7 +136,7 @@ function employeeRows(state, employee, quote) {
       '.</p><p class="mu">Uses one training slot. Contribution is halved during training; salary becomes ' +
       money(quote.salaryAfter) + ' / week after completion.</p>' +
       (!quote.available ? '<p class="mu">' + esc(quote.error) + '</p>' : '') + '</div>';
-  const trainingAction = training ?
+  const trainingAction = remote ? '' : training ?
     '<button type="button" class="bt staff-action-secondary" onclick="confirmCancelStaffTraining(' +
       employee.id + ')" aria-label="Cancel training for ' + esc(employee.name) +
       '">Cancel training</button>' : employee.skill < 5 ?
@@ -134,13 +147,14 @@ function employeeRows(state, employee, quote) {
       disabled(quote.available) + '>Train · ' + money(quote.cost) + '</button>' : '';
   const remaining = training ? Math.max(0, training.finishWeek - weekOf(state)) : 0;
   return '<tr class="staff-employee-row" data-staff-employee-id="' + employee.id + '">' +
-    '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong><small>' +
+    '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong>' +
+    (state.gameId ? '<small>'+esc(state.g.n)+'</small>' : '')+'<small>' +
     (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) +
     (onNotice ? ' · Leaving week ' + hrProfile.noticeUntilWeek :
       onboarding ? ' · Onboarding' : '') +
     '</small></th>' +
     '<td>' + esc(role) + '</td>' +
-    '<td>' + (team?'Team '+team+'<small>'+duty+'</small>':'—') + '</td>' +
+    '<td>' + (team?'Team '+team+' <small>'+duty+'</small>':'—') + '</td>' +
     '<td class="staff-skill-cell"><strong>' + employee.skill + '</strong> / 5</td>' +
     '<td class="staff-career-cell"><strong>' + esc(grade.label) + '</strong></td>' +
     '<td class="staff-money-cell">' + money(actualSalary) +
@@ -150,6 +164,8 @@ function employeeRows(state, employee, quote) {
       employee.skill >= 5 ? ' is-max' : ' is-available') + '">' + status + '</span>' +
     (training ? '<small class="staff-status-detail">' + remaining + ' cycle' +
       (remaining === 1 ? '' : 's') + ' left</small>' : '') + '</td>' +
+    (remote ? '<td class="staff-actions-cell"><button type="button" class="bt" onclick="manageGameStaff('+state.gameId+')">Manage in '+
+      esc(state.g.n)+'</button></td></tr>' :
     '<td class="staff-actions-cell"><div class="staff-row-actions">' + trainingAction +
     '<button type="button" class="bt staff-action-dismiss" onclick="confirmDismissStaff(' +
       employee.id + ')" aria-label="Dismiss ' + esc(employee.name) + '">Dismiss</button>' +
@@ -160,16 +176,17 @@ function employeeRows(state, employee, quote) {
       esc(employee.name) + '</summary><div class="staff-training-body">' +
       employeeCareerControls(state,employee) +
       '<div class="staff-training-content">' + trainingContent + trainingHistory(employee) +
-      '</div></div></details></td></tr>';
+      '</div></div></details></td></tr>');
 }
 
 function employeesTable(state, department, quotes) {
-  const employees=[...department.employees].sort((a,b)=>a.role.localeCompare(b.role)||
+  const employees=[...department.employees].sort((a,b)=>Number(quotes.has(b.id))-Number(quotes.has(a.id))||
+    a.role.localeCompare(b.role)||
     String(teamOf(state,a)||'').localeCompare(String(teamOf(state,b)||''))||a.id-b.id);
   return '<section class="c workspace-panel staff-department-section" data-staff-department="' +
     department.id + '">' +
     '<div class="workspace-header"><div><h3>' + esc(department.name) + '</h3>' +
-    '<p class="mu">' + (department.managerId ?
+    '<p class="mu">' + (state.otherGame ? 'Studio employees' : department.managerId ?
       'Department head appointed' : 'CEO-managed') + '</p></div>' +
     '<span class="research-status">' + employees.length + ' employee' +
     (employees.length===1?'':'s') + '</span></div>' +
@@ -188,11 +205,13 @@ function employeesTable(state, department, quotes) {
 function candidateProblem(state, summary, candidate) {
   if (candidate.role === 'advisor' && (summary.counts.advisor >= MAX_GAME_ADVISORS ||
       state.otherGame?.staff?.employees.some(e=>e.role==='advisor')))
-    return summary.counts.advisor ? 'Advisor position filled. Dismiss your current Game advisor to recruit another.' :
+    return !state.otherGame?.staff?.employees.some(e=>e.role==='advisor') ? 'Advisor position filled. Dismiss your current Game advisor to recruit another.' :
       'Advisor position filled. Transfer the advisor from your other game in Manage teams.';
   if (summary.headcount >= summary.headcountLimit) return officeLimitMessage(summary.facilities.office);
+  if (state.otherGame && state.staff.employees.length >= projectSeats(state,'office',summary.headcountLimit))
+    return 'Office seats reserved for the other game.';
   if (summary.counts[candidate.role] >= summary.roleLimit) return officeLimitMessage(summary.facilities.office,true);
-  if (state.cash < candidate.fee) return 'Insufficient cash for the recruitment fee.';
+  if (projectCash(state) < candidate.fee) return 'Insufficient cash for the recruitment fee.';
   return '';
 }
 
@@ -226,12 +245,13 @@ const trainButton = () => '<button type="button" class="bt" onclick="openGroupTr
 function staffScreen() {
   const state=runtime.S,unavailable=unavailableScreen(state,'Staff');
   if(unavailable) return unavailable;
-  const summary=staffSummary(state);
+  const summary=companyStaff(state);
   // Unmigrated historical saves can expose synthetic legacy staff through
   // staffSummary before storage migration. Keep rendering pure and place those
   // employees in their default department without rewriting the save.
   const quotes = new Map(trainingOptions(state).map(q => [q.employeeId, q]));
   const departments=departmentRoster({...state,
+    organization:{...state.organization,assignments:{...state.otherGame?.organization?.assignments,...state.organization?.assignments}},
     staff:{...(state.staff||{}),employees:summary.employees}});
   return '<header class="workspace-header"><h2>Staff &amp; Careers</h2>' +
     '<div class="workspace-actions">' + trainButton() +
@@ -249,15 +269,15 @@ function staffScreen() {
 function recruitmentScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Recruitment');
   if (unavailable) return unavailable;
-  const summary = staffSummary(state);
+  const summary = companyStaff(state);
   return '<header class="workspace-header"><div><h2>Recruitment' + (state.otherGame?' · '+esc(state.g.n):'') + '</h2></div>' +
     '<div class="workspace-actions"><button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">View employees</button>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'facilities\')">Increase capacity</button></div></header>' +
     '<section class="c workspace-panel"><div class="m workspace-stats">' +
-    metric(state.otherGame?'Game headcount':'Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
+    metric('Studio headcount', summary.headcount + ' / ' + summary.headcountLimit) +
     metric('Standard role limit', summary.roleLimit + ' each · Advisor ' + MAX_GAME_ADVISORS) +
     metric('Weekly payroll', money(summary.payroll)) +
-    metric('Available funds', money(state.cash)) + '</div>' + notices(state) + '</section>' +
+    metric('Available funds', money(projectCash(state))) + '</div>' + allocations(state) + notices(state) + '</section>' +
     recruitment(state, summary);
 }
 
@@ -312,8 +332,8 @@ function facilityCard(facility, quote, summary) {
 function facilitiesScreen() {
   const state = runtime.S, unavailable = unavailableScreen(state, 'Facility');
   if (unavailable) return unavailable;
-  const summary = staffSummary(state);
-  return '<header class="workspace-header"><div><h2>Studio facilities' + (state.otherGame ? ' · ' + esc(state.g.n) : '') + '</h2></div>' +
+  const summary = companyStaff(state);
+  return '<header class="workspace-header"><div><h2>Studio facilities</h2></div>' +
     '<button type="button" class="bt" onclick="selectTrainingTab(\'staff\')">Manage staff</button></header>' +
     staffOverview(state, summary) + '<div class="workspace-grid">' + FACILITIES.map(facility =>
       facilityCard(facility, facilityUpgradeQuote(state, facility.id), summary)).join('') + '</div>';
@@ -355,7 +375,7 @@ function startStaffTraining(id) {
 function openGroupTraining() {
   if (!ready() || runtime.modalOpen) return false;
   const state = runtime.S, game = state.g, staff = state.staff;
-  const summary = staffSummary(state), open = summary.trainingSlots - summary.trainingCount;
+  const summary = staffSummary(state), open = Math.max(0,summary.trainingSlots - summary.trainingCount);
   const departments = departmentRoster({ ...state, staff: { employees: summary.employees } })
     .filter(dept => dept.employees.length);
   const assignments = new Map(departments.flatMap(dept => dept.employees.map(e => [e.id, dept.id])));
@@ -366,8 +386,10 @@ function openGroupTraining() {
     const next = Math.min(...summary.employees.filter(e => e.training).map(e => e.training.finishWeek));
     const expandable = summary.facilities.training < FACILITIES.find(f => f.id === 'training').maxLevel;
     modal(title, '<p>' + (!options.length ? 'Recruit employees to start training.' :
+      state.otherGame ? 'No open training slots for '+esc(game.n)+'. Check current courses and reserved slots.' :
       'All ' + summary.trainingSlots + ' slots are in use. Next opening in week ' + next + '.') + '</p>',
       [!options.length ? ['Recruit employees', () => window.selectTrainingTab('recruitment')] :
+        state.otherGame ? ['Allocate resources', () => window.openStudioResources()] :
         expandable ? ['View facilities', () => window.selectTrainingTab('facilities')] :
           ['Manage staff', () => window.selectTrainingTab('staff')], ['Close', () => {}]], 'training-dialog');
     return true;
@@ -422,7 +444,7 @@ function openGroupTraining() {
     const term = search.value.trim().toLowerCase();
     for (const row of rows) {
       row.label.hidden = !!(department.value && row.department !== department.value) || !row.text.includes(term);
-      row.check.disabled = !row.check.checked && (!row.option.ok || selected.length >= open || cost + row.option.cost > state.cash);
+      row.check.disabled = !row.check.checked && (!row.option.ok || selected.length >= open || cost + row.option.cost > projectCash(state));
     }
     list.querySelector('p').hidden = rows.some(row => !row.label.hidden);
     fill.disabled = !rows.some(row => !row.label.hidden && !row.check.disabled && !row.check.checked);
@@ -435,7 +457,7 @@ function openGroupTraining() {
   fill.onclick = () => {
     // Rows are sorted by tuition, so partial budgets fill as many seats as possible.
     let left = open - selected.length;
-    let cash = state.cash - selected.reduce((sum,q) => sum + q.cost, 0);
+    let cash = projectCash(state) - selected.reduce((sum,q) => sum + q.cost, 0);
     for (const {label, check, option} of rows) {
       if (!left) break;
       if (label.hidden || check.checked || check.disabled || option.cost > cash) continue;

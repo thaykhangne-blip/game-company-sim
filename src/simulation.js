@@ -1,3 +1,4 @@
+import { projectCash, concurrentQA } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { otherDecision } from './game-portfolio.js';
 import { swapTitles } from './portfolio-state.js';
@@ -62,12 +63,12 @@ import { showSalesReport } from './sales-report-ui.js';
 // Internal simulation notifications no longer clutter the social timeline.
 function news(t){return false}
 function post(t,s,a){return false}
-function work() {
+function work(splitLab) {
   if (runtime.S.ph < 1) return;
   reconcileReleasePlanning(runtime.S);
   migrateStages();
   if (runtime.S.rosterVersion !== 1 || runtime.S.jobs.roster) migrateRosterState(runtime.S);
-  const qaRate = qaWorkRate(runtime.S);
+  const qaRate = qaWorkRate(runtime.S,splitLab);
   const active = Object.fromEntries(Object.entries(runtime.S.jobs).map(([key, job]) =>
     [key, job.stages ? currentStage(job) : null]));
   for (const role of ['des', 'art', 'eng', 'cm']) {
@@ -125,7 +126,7 @@ function work() {
       if (stage.qualityTest?.status === 'rework' && job.prog > boundary + 1e-8 &&
           job.prog < job.need - 1e-8) break;
       const result = finishStageTest(runtime.S, key, index, {
-        qualityBonus: staffEffects(runtime.S).qualityBonus / 100,
+        qualityBonus: staffEffects(runtime.S,splitLab).qualityBonus / 100,
         recoverMissed: job.prog > boundary + 1e-8
       });
       if (result.changed && result.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(result.feedback));
@@ -138,7 +139,7 @@ function work() {
     if (job.prog < job.need) continue;
     if (job.releaseReady) continue;
     if (key.startsWith('releaseqa:')) {
-      const quality = finishReleaseQATest(runtime.S, Number(key.slice(10)), { qualityBonus: staffEffects(runtime.S).qualityBonus / 100 });
+      const quality = finishReleaseQATest(runtime.S, Number(key.slice(10)), { qualityBonus: staffEffects(runtime.S,splitLab).qualityBonus / 100 });
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
@@ -319,7 +320,7 @@ function live() {
   recordLiveAnalyticsDay(runtime.S,{beforePlayers,acquiredPlayers,lostPlayers:churn,
     baseRevenue,gachaRevenue:runtime.S.bannerRevenue,economyReport:economy});
 }
-function week(deferStudio=false){
+function week(deferStudio=false,splitLab){
  if(runtime.S.lastProcessedWeek>=wk())return false;
  const busyRoles = activeWorkRoles(runtime.S);
  migrateStaffState(runtime.S);
@@ -359,7 +360,7 @@ function week(deferStudio=false){
  runtime.S.lc=k;runtime.S.lr=runtime.S.wr;runtime.S.hist.push({rev:runtime.S.wr,mau:runtime.S.mau,sat:runtime.S.sat});runtime.S.wr=0;runtime.S.hist=runtime.S.hist.slice(-100);
  // The elapsed week's salary and work use the pre-completion skill. Training
  // ends after that work, so its higher capacity and salary begin next week.
- work();social();
+ work(splitLab);social();
  migrateStaffState(runtime.S);
  const staffWeek=advanceStaffWeek(runtime.S);
  const hrWeek=advanceEmployeeWellbeingWeek(runtime.S, wk(), busyRoles);
@@ -471,7 +472,7 @@ function handleStaffBacklog() {
   });
   if(handled)save();
 }
-function advanceTitle(portfolio) {
+function advanceTitle(portfolio,splitLab) {
  const newlyPublished = [];
  advanceMarket(runtime.S);decaySocialPublicity(runtime.S);advanceMarketingActivities(runtime.S);
  // An approved release authorizes the manager to replace finished campaigns
@@ -523,7 +524,7 @@ function advanceTitle(portfolio) {
  if(runtime.S.ph==3){live();recordMarketShare(runtime.S)}
  // Simulated player activity does not use the gameplay RNG.
  advanceSocialActivity(runtime.S);
- if(runtime.S.d%7==0){week(portfolio);
+ if(runtime.S.d%7==0){week(portfolio,splitLab);
    // Publish in the same tick as the final QA check.
    if(runtime.S.ph===3)newlyPublished.push(...processScheduledReleases(runtime.S));
  }
@@ -549,7 +550,9 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  const state=runtime.S;
  const portfolio=!!state.otherGame;
  state.d++;
- const newlyPublished = eachGame(()=>advanceTitle(portfolio)) || [];
+ // Freeze contention before either game can finish QA and release the lab.
+ const splitLab=state.d%7===0 && concurrentQA(state);
+ const newlyPublished = eachGame(()=>advanceTitle(portfolio,splitLab)) || [];
  if (state.d%7===0) {
    if (portfolio) {
      accrueFinanceInterest(state);
@@ -649,7 +652,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   else if (type === 'cosmetic' && preset?.target && !target)
     error = 'Choose a released or currently planned ' + preset.target + ' for this cosmetic.';
   else if (feature) error = featureBlocker(runtime.S,pendingReleasePlan(runtime.S),feature);
-  if (!error && (!quote || runtime.S.cash < quote.cost)) error = 'The studio cannot afford this update.';
+  if (!error && (!quote || projectCash(runtime.S) < quote.cost)) error = 'The studio cannot afford this update.';
   if (error) { runtime.S.ui.updateError = error; R(); return false; }
   delete runtime.S.ui.updateError;
   runtime.S.updates ??= [];

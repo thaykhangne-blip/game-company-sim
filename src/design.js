@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { stageEditStatus, quoteStageEdit, recordStageRevision } from './stage-edit.js';
@@ -109,7 +110,7 @@ function approveDesign(state, jobKey, index, optionId, priorityId = 'balanced') 
   if (!phaseAllowsJob(state, jobKey)) return { ok: false, error: 'This stage is not available in the current phase.' };
   if (!canConfigureDesign(state, jobKey, index)) return { ok: false, error: 'Only the current unfinished stage can be configured. Completed stages are locked.' };
   if (quote.revision && !quote.changed) return { ok: false, error: 'This configuration is already approved. Choose a different approach or priority to reconfigure it.' };
-  if (!Number.isFinite(state.cash) || state.cash < quote.cost) {
+  if (!Number.isFinite(state.cash) || projectCash(state) < quote.cost) {
     return { ok: false, error: 'The studio cannot afford this design. Choose a cheaper approach or priority.' };
   }
 

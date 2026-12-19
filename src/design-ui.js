@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
@@ -150,7 +151,7 @@ function refreshDesignQuote(clearError = true) {
   const forecast = designImpact(runtime.S, { planned: true, extra: quote });
   const unchanged = quote.revision && !quote.changed;
   const cost = unchanged ? 0 : quote.cost;
-  const affordable = runtime.S.cash >= cost;
+  const affordable = projectCash(runtime.S) >= cost;
   const capped = Math.abs(forecast.rawSatisfaction - forecast.satisfaction) > 0.001 || Math.abs(forecast.rawSales - forecast.sales) > 0.001;
   const choice = friendlyDesignOption(quote.catalogKey, { id: quote.optionId, label: quote.choice, description: quote.description });
   const priorityName = priorityNames[quote.priorityId] || quote.priority;
@@ -160,7 +161,7 @@ function refreshDesignQuote(clearError = true) {
     '<p class="design-choice-summary">' + esc(choice.description) + '</p>' +
     '<div class="design-quote-metrics"><div><span>Cost to approve</span><strong>' + $f(cost) + '</strong></div>' +
     '<div><span>Estimated time</span><strong>' + esc(time) + '</strong><small>At current staffing</small></div></div>' +
-    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Money left after approval: ' + $f(runtime.S.cash - cost) : 'Need ' + $f(cost - runtime.S.cash) + ' more to approve this configuration.') + '</p>' +
+    '<p class="' + (affordable ? 'mu' : 'bad') + '">' + (affordable ? 'Money left after approval: ' + $f(projectCash(runtime.S) - cost) : 'Need ' + $f(cost - projectCash(runtime.S)) + ' more to approve this configuration.') + '</p>' +
     stageReconfigurationSummary(quote) +
     '<details class="design-technical-details"><summary>See detailed effects and workload</summary>' +
     '<div class="design-quote-metrics"><div><span>Stage workload</span><strong>' + amount(quote.need) +

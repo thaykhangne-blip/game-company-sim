@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { MARKETING_CAMPAIGNS, quoteMarketingCampaign, commitMarketingCampaign, marketingSummary } from './marketing.js';
@@ -29,7 +30,7 @@ function launchMarketingScreen() {
     (state.ui?.marketingError ? '<p class="bad" role="alert">' + esc(state.ui.marketingError) + '</p>' : '') +
     '<div class="workspace-grid">' +
     MARKETING_CAMPAIGNS.map(campaign => {
-      const quote = quoteMarketingCampaign(state, campaign.id), affordable = quote.cost === 0 || state.cash >= quote.cost;
+      const quote = quoteMarketingCampaign(state, campaign.id), affordable = quote.cost === 0 || projectCash(state) >= quote.cost;
       return '<article class="config-frame"><h4>' + esc(campaign.name) + '</h4><p><b>Audience:</b> ' + esc(campaign.audience) + '</p>' +
         '<p><b>Creative:</b> ' + esc(campaign.creative) + '</p><p><b>Channel:</b> ' + esc(campaign.channel) + '</p>' +
         '<div class="m">' + metric('Cost', $f(quote.cost)) + metric('Base reach', count(quote.baseReach)) + metric('Fit', quote.fit.toFixed(2) + '×') +

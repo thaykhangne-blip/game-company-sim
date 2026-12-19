@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { metricBreakdown } from '../src/game-metrics.js';
 import { MARKET_STUDIOS, gameRankings, studioRankings } from '../src/market-model.js';
-import { recordFinance } from '../src/finance-model.js';
+import { companyStaff, staffSummary, qaWorkRate, trainEmployees, upgradeFacility } from '../src/studio-staff.js';
+import { projectCash, projectResearch, setReservations } from '../src/company-resources.js';
+import { hrTeamSupport } from '../src/employee-wellbeing.js';
+import { hireIntern } from '../src/workforce-teams.js';
+import { unlockResearch } from '../src/research.js';
+import { staffScreen } from '../src/staff-ui.js';
+import { reserveTransfer, recordFinance } from '../src/finance-model.js';
 import { runtime } from '../src/state.js';
 import { startSecondGame, canExpand, moveEmployee, otherDecision } from '../src/game-portfolio.js';
 import { swapTitles, otherTitle, visitOther } from '../src/portfolio-state.js';
@@ -446,4 +452,142 @@ test('rankings follow the year, exclude future launches and keep a chosen past y
   s.ui.departmentTabs.hr='not-a-tab';
   selectDepartment('hr');
   assert.equal(s.ui.departmentTab,'metrics');
+});
+
+test('HR keeps the whole studio roster while project production follows assignments',t=>{
+  const {state:s}=studio(t,false);
+  const original=companyStaff(s);
+  assert.equal(original.headcount,20);
+  assert.equal(staffSummary(s).headcount,0);
+  const id=original.employees.find(e=>e.role==='eng').id;
+  assert.equal(moveEmployee(s,1,id),'');
+  assert.equal(companyStaff(s).headcount,20);
+  assert.equal(companyStaff(s).payroll,original.payroll);
+  assert.ok(roleCapacity(s,'eng')>0);
+  assert.equal(hireBaselineEmployee(s,'hr').ok,true);
+  const recovery=hrTeamSupport(s).fatigueRecovery;
+  assert.ok(recovery>0);
+  for (let i=0;i<2;i++) {
+    const html=staffScreen();
+    assert.match(html,/Studio headcount.*21 \/ 40/);
+    assert.equal((html.match(/data-staff-employee-id=/g)||[]).length,21);
+    assert.match(html,/Assign staff.*Allocate resources/);
+    assert.equal(hrTeamSupport(s).fatigueRecovery,recovery);
+    swapTitles(s);
+  }
+  assert.equal(companyStaff(reload(s)).headcount,21);
+});
+
+test('office, internship and training reservations count actual occupants and reject overbooking atomically',t=>{
+  const {state:s}=studio(t);
+  const limits=structuredClone(s.studioResources);
+  Object.assign(limits[1],{office:35,training:3,interns:4});
+  assert.equal(setReservations(s,limits),'');
+  assert.match(hireBaselineEmployee(s,'ops').error,/reserved/);
+  assert.match(moveEmployee(s,1,s.otherGame.staff.employees[0].id),/reserved/);
+  assert.equal(hireIntern(s,'eng').ok,false);
+  const before=s.cash;
+  const ids=s.staff.employees.map(e=>e.id);
+  assert.equal(trainEmployees(s,ids.slice(0,2)).ok,false);
+  assert.equal(s.cash,before);
+  assert.equal(trainEmployee(s,ids[0]).ok,true);
+  const invalid=structuredClone(limits);
+  invalid[1].training=4;
+  assert.match(setReservations(s,invalid),/Training slots/);
+  invalid[1].training=-1;
+  assert.match(setReservations(s,invalid),/whole numbers/);
+  assert.deepEqual(s.studioResources,limits);
+  swapTitles(s);
+  assert.equal(hireIntern(s,'eng').ok,true);
+  assert.equal(trainEmployees(s,s.staff.employees.slice(0,3).map(e=>e.id)).ok,true);
+  assert.equal(companyStaff(s).trainingCount,4);
+  assert.equal(trainEmployee(s,s.staff.employees[4].id).ok,false);
+  assert.ok(upgradeFacility(s,'training').ok);
+  assert.ok(upgradeFacility(s,'office').ok);
+  swapTitles(s);
+  assert.equal(hireBaselineEmployee(s,'ops').ok,true);
+  assert.equal(trainEmployee(s,ids[1]).ok,true);
+  assert.equal(companyStaff(s).trainingSlots,6);
+  assert.deepEqual(reload(s).studioResources,limits);
+});
+
+test('project spending consumes its own reservation, protects the other title and preserves shared research',t=>{
+  const {state:s}=studio(t);
+  s.research.points=s.research.earned=100;
+  const limits=structuredClone(s.studioResources);
+  Object.assign(limits[1],{cash:Math.floor(s.cash)-1000,research:90});
+  assert.equal(setReservations(s,limits),'');
+  const starting=s.cash;
+  assert.equal(projectCash(s),1000);
+  assert.equal(hireBaselineEmployee(s,'hr').ok,false);
+  assert.equal(upgradeFacility(s,'qa').ok,false);
+  assert.equal(reserveTransfer(s,1100,'deposit').ok,false);
+  assert.equal(s.cash,starting);
+  assert.equal(projectResearch(s),10);
+  s.ph=3;
+  assert.equal(unlockResearch(s,'events').ok,false);
+  assert.equal(s.research.points,100);
+  swapTitles(s);
+  const hire=hireBaselineEmployee(s,'hr');
+  assert.ok(hire.ok);
+  assert.equal(s.studioResources[1].cash,limits[1].cash-hire.cost);
+  assert.ok(unlockResearch(s,'events').ok);
+  assert.equal(s.studioResources[1].research,90-(100-s.research.points));
+  swapTitles(s);
+  assert.ok(s.research.unlocked.events);
+  assert.equal(projectResearch(s),10);
+  assert.equal(projectCash(s),1000);
+  s.cash-=3000;
+  recordFinance(s,-3000,'expense','Payroll','Scheduled payroll');
+  assert.equal(projectCash(s),0);
+  assert.equal(s.studioResources[1].cash,s.cash);
+  const saved=reload(assembleSave(splitSave(JSON.parse(JSON.stringify(s)))));
+  assert.deepEqual(saved.studioResources,s.studioResources);
+  assert.ok(!Object.hasOwn(saved.otherGame,'studioResources'));
+  saved.studioResources[1].training=999;
+  assert.throws(()=>reload(saved),/validation/);
+});
+
+test('an older studio merges facilities once, shares upgrades and pays a single upkeep',t=>{
+  const {state:s}=studio(t);
+  delete s.studioResources;
+  Object.assign(s.staff.facilities,{office:2,training:1,qa:5});
+  Object.assign(s.otherGame.staff.facilities,{office:1,training:1,qa:6});
+  const merged=reload(s);
+  assert.deepEqual(merged.staff.facilities,{office:3,training:2,qa:10});
+  assert.deepEqual(merged.otherGame.staff.facilities,merged.staff.facilities);
+  assert.deepEqual(reload(merged).staff.facilities,merged.staff.facilities);
+  assert.equal(companyStaff(merged).headcount,25);
+  const single=staffSummary({...merged,studioResources:undefined,otherGame:undefined});
+  assert.equal(companyStaff(merged).facilityUpkeep,single.facilityUpkeep);
+  const limits=structuredClone(merged.studioResources);
+  limits[1].qa=80;limits[2].qa=20;
+  assert.equal(setReservations(merged,limits),'');
+  assert.equal(qaWorkRate(merged),1.07);
+  swapTitles(merged);
+  assert.equal(qaWorkRate(merged),1.28);
+  limits[1].qa=81;
+  assert.match(setReservations(merged,limits),/QA lab/);
+  assert.equal(qaWorkRate(merged),1.28);
+  assert.equal(setReservations(merged,reload(s).studioResources),'');
+  merged.jobs.qa={need:12,prog:0};
+  merged.otherGame.jobs['releaseqa:2']={need:12,prog:1};
+  assert.equal(qaWorkRate(merged),1.175);
+});
+
+test('legacy concurrent courses stay intact above the shared limit and cannot be overbooked',t=>{
+  const {state:s}=studio(t);
+  delete s.studioResources;
+  const other=otherTitle(s);
+  for (const title of [other,{...s,otherGame:undefined}]) {
+    assert.ok(trainEmployees(title,title.staff.employees.slice(0,4).map(e=>e.id)).ok);
+  }
+  const restored=reload(s);
+  assert.equal(companyStaff(restored).trainingCount,8);
+  assert.equal(companyStaff(restored).trainingSlots,4);
+  const limits=structuredClone(restored.studioResources);
+  limits[2].training=1;
+  assert.match(setReservations(restored,limits),/Training slots/);
+  assert.equal(trainEmployee(restored,restored.staff.employees[4].id).ok,false);
+  assert.equal(companyStaff(reload(restored)).trainingCount,8);
 });

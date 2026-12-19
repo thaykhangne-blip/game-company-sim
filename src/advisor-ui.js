@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { save } from './storage.js';
 import { appendAdvisorChat, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
@@ -83,7 +84,7 @@ function dataFromDraft(state, context, target = '') {
     const kind = key === 'character' ? 'character' : 'weapon';
     const base = RO[type][2] + (key === 'paired' ? RO[type[0] + 'w'][2] :
       $('#r-add-signature')?.checked ? RO[type[0] + 'w'][2] : 0);
-    const budget = Math.max(0, state.cash - base);
+    const budget = Math.max(0, projectCash(state) - base);
     if (context === 'roster-step') {
       if (!parsedStep) return null;
       const stageKey = parsedStep[1], stageIndex = Number(parsedStep[2]);

@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Leadership is a career assignment on a real employee, not an extra advisor or work role.
 import { DEPARTMENTS, migrateOrganizationState, managerHeadFor, managerWeeklyAllowance } from './organization-model.js';
 import { recruitEmployee } from './studio-staff.js';
@@ -30,7 +31,7 @@ function managerCandidateQuote(state, departmentId, employeeId) {
   const assigned = state?.organization?.assignments?.[employee.id];
   if (assigned !== departmentId) return fail('Assign the employee to this department before promotion.');
   const fee = 3000 + 500 * (employee.skill - 1);
-  if (state.cash < fee) return fail('Not enough funds for the leadership appointment.');
+  if (projectCash(state) < fee) return fail('Not enough funds for the leadership appointment.');
   return { ok: true, department: dept, employee, fee, ratings: leadershipRatings(employee) };
 }
 function appointManager(state, departmentId, employeeId) {
@@ -104,7 +105,7 @@ function trainManager(state, departmentId, area) {
   if (head.profile.lastCoachingWeek != null && week-head.profile.lastCoachingWeek < 8)
     return fail('Leadership coaching is limited to once every eight weeks.');
   const fee = 1200 * head.profile[area];
-  if (state.cash < fee) return fail('Insufficient cash for leadership coaching.');
+  if (projectCash(state) < fee) return fail('Insufficient cash for leadership coaching.');
   state.cash -= fee;
   recordFinance(state,-fee,'expense','Leadership training',head.employee.name+' — '+area);
   head.profile[area]++;

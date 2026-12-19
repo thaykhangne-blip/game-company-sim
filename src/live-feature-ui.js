@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { areaButton, catalogArea, chooseFeatureArea } from './feature-area-ui.js';
 import { featureTopic } from './technology-research.js';
 import { technologyPanels } from './game-technology-ui.js';
@@ -59,10 +60,10 @@ function featureRow(context,feature) {
     repeated?repeated+' commissioned':!plan?'Create an update first':locked?'Production closed':
     plan.updateKind==='hotfix' && type!=='patch'?'Feature update only':blocker||
     (!pick && !canCommissionForRelease(state,type)?'Approve CEO Brief':
-      !pick && state.cash<quote.cost?'Insufficient funds':
+      !pick && projectCash(state)<quote.cost?'Insufficient funds':
       upgrade?'Upgrade':feature.launchId?'Basic feature':'Available');
   const enabled=!!plan && !locked && !existing && (!isFeature || !repeated) && !blocker &&
-    (pick || canCommissionForRelease(state,type) && state.cash>=quote.cost);
+    (pick || canCommissionForRelease(state,type) && projectCash(state)>=quote.cost);
   const next=(successors.get(id)||[]).filter(item=>!history.shipped.has(item.id));
   const action=existing ?
     '<button type="button" class="bt" onclick="openLiveProject(\'update\','+existing.id+')">View</button>' :

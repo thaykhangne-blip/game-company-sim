@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
 import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES } from './config.js';
@@ -68,7 +69,7 @@ function updateJob(state,plan,type,entry,remainingBudget,managed=true) {
   const spec=UPDATE_TYPES[type], base=entry||spec;
   const quote=type==='feature'?liveFeatureQuote(state,entry):researchProductionQuote(state,type,
     developmentCost(state,base.cost ?? spec.cost),base.need ?? spec.need);
-  if (!quote || quote.cost>remainingBudget || quote.cost>state.cash) return null;
+  if (!quote || quote.cost>remainingBudget || quote.cost>projectCash(state)) return null;
   if (type==='event' && entry.category==='flagship' &&
       state.updates.some(row=>row.type==='event' && row.eventCategory==='flagship' &&
       row.commissionPlanId===plan.id)) return null;
@@ -110,7 +111,7 @@ function featureCommissionBlocker(state,plan,budgetAvailable=null) {
     .filter(cost=>Number.isFinite(cost) && cost>=0);
   if(!costs.length)return 'Feature production prices are unavailable.';
   const availableBudget=budgetAvailable===null ?
-    Math.max(0,Math.min(state.cash||0,(plan.executive?.directives?.budget||0)-
+    Math.max(0,Math.min(projectCash(state)||0,(plan.executive?.directives?.budget||0)-
       (plan.delegatedScope?.spent||0))) : Math.max(0,budgetAvailable);
   const cheapest=Math.min(...costs);
   if(cheapest>availableBudget)
@@ -215,7 +216,7 @@ function rosterQuote(state,type) {
 function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
   const type=proposed?.t||(kind==='weapon'?'5w':'5c');
   const weapon=type.endsWith('w'),raw=RO[type],quote=rosterQuote(state,type);
-  if(!quote || quote.cost>remainingBudget || quote.cost>state.cash)return null;
+  if(!quote || quote.cost>remainingBudget || quote.cost>projectCash(state))return null;
   const id=proposed?.id ??
     Math.max(state.iid||0,...state.items.map(item=>item.id||0),0)+1;
   if(state.items.some(item=>item.id===id))return null;
@@ -260,7 +261,7 @@ function improvementJob(state,plan,remainingBudget) {
   const quote=researchProductionQuote(state,'improvement',
     developmentCost(state,12000*(1+Math.floor(state.q[aspect]))),
     20+Math.round(state.q[aspect])*10);
-  if(!quote || quote.cost>remainingBudget || quote.cost>state.cash)return null;
+  if(!quote || quote.cost>remainingBudget || quote.cost>projectCash(state))return null;
   state.improvementId=(state.improvementId||0)+1;
   const key='improvement:'+aspect+':'+state.improvementId;
   state.jobs['i:'+aspect]={need:quote.need,prog:0,lb:label,
@@ -278,7 +279,7 @@ function commissionOnCopy(state,plan) {
   state.items ||= [];
   state.jobs ||= {};
   const {targets,goals={}}=plan.executive.directives;
-  const maxSpend=Math.max(0,Math.min(plan.executive.directives.budget-(plan.delegatedScope?.spent||0),state.cash));
+  const maxSpend=Math.max(0,Math.min(plan.executive.directives.budget-(plan.delegatedScope?.spent||0),projectCash(state)));
   let spent=0;
   const keys=[...plan.contentKeys], counts={},gaps=[];
   const bugIds=[...(plan.bugFixIds||[])];
@@ -410,7 +411,7 @@ function commissionOnCopy(state,plan) {
         // required signature cannot be commissioned with the remaining funds.
         if(!sig||!heroQuote||!weaponQuote ||
            heroQuote.cost+weaponQuote.cost>remaining() ||
-           heroQuote.cost+weaponQuote.cost>state.cash){
+           heroQuote.cost+weaponQuote.cost>projectCash(state)){
           gaps.push('Characters: a 5★ hero and signature weapon must fit the approved budget.');
           break;
         }
@@ -425,7 +426,7 @@ function commissionOnCopy(state,plan) {
            !state.items.some(hero=>hero.id===row.item.signatureCharacterId))
           continue;
         const q=rosterQuote(state,row.item.t);
-        if(!q||q.cost>remaining()||q.cost>state.cash){
+        if(!q||q.cost>remaining()||q.cost>projectCash(state)){
           gaps.push('Roster: not enough approved funds for '+row.item.t[0]+'★ '+row.item.n+'.');
           continue;
         }
@@ -582,7 +583,7 @@ function scopeSignature(state,plan) {
     bugFixIds:[...(plan.bugFixIds||[])].sort(),
     reportedBugs:reportedBugList(state).filter(issue=>issue.observed&&!issue.planId)
       .map(issue=>issue.id).slice(0,10),
-    budgetAvailable:Math.floor(Math.max(0,Math.min(state.cash||0,budgetLeft))/1000),
+    budgetAvailable:Math.floor(Math.max(0,Math.min(projectCash(state)||0,budgetLeft))/1000),
     q:ASP.map(([id])=>state.q?.[id])
   });
 }
@@ -630,6 +631,7 @@ function commissionApprovedScope(state,plan){
     return result;
   }
   state.cash=preview.cash;
+  if (preview.studioResources) state.studioResources=preview.studioResources;
   state.updateId=preview.updateId;
   state.iid=preview.iid;
   state.improvementId=preview.improvementId;

@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { launchTarget } from './launch-features.js';
 // Deterministic, side-effect-free planning advice. Only verified player decisions
 // count as preferences; forced deadline choices and absent old-save history do not.
@@ -70,7 +71,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
       directives.strategy === 'roster' && ['characters','weapons'].includes(key) ||
       directives.strategy === 'audience' && key === 'events' ||
       directives.quality === 'polish' && ['patches','improvements'].includes(key);
-    const hasBudgetHeadroom = state.cash >= Math.max(20000, (state?.staff?.employees?.length || 0) * 3500);
+    const hasBudgetHeadroom = projectCash(state) >= Math.max(20000, (state?.staff?.employees?.length || 0) * 3500);
     const majorMinimums = plan?.updateKind === 'major' ?
       (plan.versionBump === 'major' ?
         {features:5,characters:2,weapons:2,events:7} : {events:1}) : {};

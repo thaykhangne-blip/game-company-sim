@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { RELEASE_REWARDS } from './releases.js';
@@ -218,7 +219,7 @@ function planCard(plan,dashboard) {
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
   const delayed = (plan.delayCount || 0) > 0;
-  const canPublish = !delayed && readiness.ready && readiness.due && scheduled && (!stream.enabled || state.cash >= stream.cost);
+  const canPublish = !delayed && readiness.ready && readiness.due && scheduled && (!stream.enabled || projectCash(state) >= stream.cost);
   const plannedVersion = plan.status === 'published' ? plan.version : previewReleaseVersion(state, plan.contentKeys, plan.updateKind, plan.versionBump);
   const polish = context.polish || releasePolish(state, plan);
   const label = needsApproval ? 'CEO reapproval required' : !readiness.planningReady ? 'Choose content' : packageEmpty ? 'Choose package content' : qa.status === 'running' ? 'Release QA' : readiness.qaPassed ? !readiness.bannersReady || !readiness.eventsReady ? 'Finish release setup' : !scheduled ? 'QA passed' :
@@ -297,7 +298,7 @@ function planCard(plan,dashboard) {
       (stream.enabled ? 'Included · ' + $f(stream.cost) + ' on publication · +' + stream.hype + ' hype' :
         'Not included') +
       ' · Configure in Edit package</span></div>') + '</div>' +
-      (stream.enabled && state.cash < stream.cost ?
+      (stream.enabled && projectCash(state) < stream.cost ?
         '<p class="bad">Insufficient livestream funds.</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
       '</section>' :

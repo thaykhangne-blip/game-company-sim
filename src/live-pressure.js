@@ -1,3 +1,4 @@
+import { labShare } from './company-resources.js';
 import { marketCompetition } from './market-competition.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 import { polishSalesEffect } from './update-timing.js';
@@ -57,7 +58,7 @@ function recordLiveRelease(state, release) {
     selected.filter(id=>health.issues.some(issue=>issue.id===id)));
   health.issues = health.issues.filter(issue => !repaired.has(issue.id));
   const tech = clamp(finite(state.q?.tech) || 2, 0, 5);
-  const lab = Math.min(3, finite(state.staff?.facilities?.qa));
+  const lab = Math.min(3, finite(state.staff?.facilities?.qa))*labShare(state);
   const qualityRisk = (5 - tech) * .55 + (3 - lab) * .16 +
     (release.type === 'launch' ? 1 : release.type === 'feature' ? .6 : -.45);
   const variance = (hash((state.rs || 1) + ':' + release.key + ':defects') % 4) / 3 - .5;

@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // One-click Standard roster commissions used during initial game production.
 // The generated member uses the same pricing, complete stage plan, financial
 // ledger, quality gates and save schema as manually commissioned roster items.
@@ -52,7 +53,7 @@ function quoteAutoRoster(state, type) {
   if (!plan || !Number.isFinite(total) || !Number.isSafeInteger(state.iid + 1) ||
       state.iid + 1 < 1 || (state.items || []).some(item => item.id === state.iid + 1))
     return { ok: false, error: 'Cannot create a valid roster production plan.' };
-  if (state.cash < total)
+  if (projectCash(state) < total)
     return { ok: false, error: 'Not enough studio funds. This automatic commission costs ' + Math.round(total).toLocaleString('en-US') + '.' };
   return { ok: true, type, kind, spec, choices: defaultRosterCommissionPlan(kind), cost: total };
 }

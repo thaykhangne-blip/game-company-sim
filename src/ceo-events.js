@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 // Periodic CEO decisions live in the shared studio inbox. All decisions and
 // their consequences are persisted; no popup or real-world messaging is used.
 import { recordFinance } from './finance-model.js';
@@ -174,7 +175,7 @@ function resolveCEOEvent(state, id, choiceId) {
   const template = CEO_EVENT_CATALOG.find(item => item.id === entry.templateId);
   const selected = template?.choices.find(item => item.id === choiceId);
   if (!selected) return {ok: false, error: 'Invalid choice.'};
-  if (selected.cost > 0 && state.cash < selected.cost) return {ok: false, error: 'The studio cannot afford that option.'};
+  if (selected.cost > 0 && projectCash(state) < selected.cost) return {ok: false, error: 'The studio cannot afford that option.'};
   if (selected.cost) {
     state.cash -= selected.cost;
     recordFinance(state, -selected.cost, 'expense', 'CEO decisions', template.title);

@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { incrementalImpact, shippedTechnology, technologyAudience, technologySummary } from './game-technology.js';
 import { validFeaturePicks } from './live-feature-plan.js';
 import { ASP, RO, UPDATE_TYPES } from './config.js';
@@ -786,7 +787,7 @@ function publishReleasePlan(state, id, options = {}) {
   if (state.releases?.some(release => release.key === 'plan:' + id || release.planId === id)) return fail('This release has already been published.');
   const show = livestreamQuote(state, plan.livestream === true &&
     plan.livestreamHosted !== true);
-  if (show.enabled && (!Array.isArray(state.posts) || !finite(state.cash) || state.cash < show.cost))
+  if (show.enabled && (!Array.isArray(state.posts) || !finite(state.cash) || projectCash(state) < show.cost))
     return fail('Not enough funds for the optional livestream. Add funds or turn off the livestream before publishing.');
   if (!validFlagshipPackage(state,plan.id,plan.contentKeys))
     return fail('Only one flagship event can be published in a version.');
@@ -986,7 +987,7 @@ function processScheduledReleases(state) {
     }
     // If a livestream became unaffordable during the delay, publication
     // proceeds without the optional promotional event.
-    if (delayed && plan.livestream === true && livestreamQuote(state, true).cost > state.cash)
+    if (delayed && plan.livestream === true && livestreamQuote(state, true).cost > projectCash(state))
       plan.livestream = false;
     const result = publishReleasePlan(state, plan.id, {scheduled:true});
     if (result.ok) {

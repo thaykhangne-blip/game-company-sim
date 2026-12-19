@@ -1,3 +1,4 @@
+import { projectCash, projectResearch, reservedElsewhere } from './company-resources.js';
 import { PHASES } from './config.js';
 import { currentGameVersion } from './releases.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -41,17 +42,29 @@ function gameStats(state) {
   ];
 }
 
+function availableBudget(state) {
+  if (!reservedElsewhere(state,'cash') && !reservedElsewhere(state,'research')) return '';
+  return 'Available for '+state.g.n+' · '+$f(projectCash(state))+' · '+projectResearch(state).toLocaleString('en-US')+' RP';
+}
+
 function gameOverview(state, gameName) {
+  const budget=availableBudget(state);
   const cards = gameStats(state).map(([label,value]) =>
     '<div><span class="mu">' + label + '</span><b>' + esc(value) + '</b></div>').join('');
   return '<section class="c workspace-panel ceo-game-overview"><h3>' + gameName +
-    ' at a glance</h3><div class="m workspace-stats">' + cards + '</div></section>';
+    ' at a glance</h3><div class="m workspace-stats">' + cards + '</div>' +
+    (state.otherGame ? '<p class="mu project-budget"'+(budget?'':' hidden')+'>'+esc(budget)+'</p>' : '')+'</section>';
 }
 
 // Between weekly renders, update the numbers without rebuilding the calendar.
 export function refreshGameOverview(state) {
   const panel = document.querySelector('#ceo-overview .ceo-game-overview');
   if (!panel) return;
+  const budget=panel.querySelector?.('.project-budget');
+  if (budget) {
+    budget.textContent=availableBudget(state);
+    budget.hidden=!budget.textContent;
+  }
   const stats = gameStats(state);
   panel.querySelectorAll('.workspace-stats b').forEach((node,index) => {
     if (!stats[index]) return;
@@ -90,7 +103,8 @@ function ceoOfficeScreen() {
   const approvals = pendingManagerRequests(state).length;
   const header = '<header class="workspace-header office-heading"><h2>CEO Office - ' + gameName + '</h2>' +
     '<div class="workspace-actions">' +
-    (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '') +
+    (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>'+
+      '<button type="button" class="bt" onclick="openStudioResources()">Allocate resources</button>' : '') +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
   const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
     '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +

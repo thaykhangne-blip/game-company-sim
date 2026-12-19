@@ -1,3 +1,4 @@
+import { projectCash } from './company-resources.js';
 import { areaButton, catalogArea } from './feature-area-ui.js';
 import { technologyPanels } from './game-technology-ui.js';
 import { C } from './config.js';
@@ -52,7 +53,7 @@ function featureCatalog(state) {
   if(state.ph!==0)return '<section class="c live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
     '<button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div>'+groups+'</section>';
   const auth=state.executivePlanning?.launch;
-  const limit=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,state.cash):state.cash;
+  const limit=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,projectCash(state)):projectCash(state);
   return '<section class="c launch-catalog-header live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
     '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button>'+
     '<button class="bt on" onclick="selectDevelopmentTab(\'brief\')">Review CEO Brief</button></div></div>'+
@@ -60,7 +61,7 @@ function featureCatalog(state) {
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
     '<span>Workload <b>'+work+' WP</b></span>'+
     '<span title="One starting specialist produces 4 work points per week">Person-weeks <b>'+work/C.pts+'</b></span></div>'+
-    (cost>limit?'<p class="bad" role="alert">'+(limit===state.cash?'Available funds':'CEO budget')+
+    (cost>limit?'<p class="bad" role="alert">'+(limit===projectCash(state)?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
     groups+'</section>';
 }

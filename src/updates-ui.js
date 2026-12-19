@@ -1,3 +1,4 @@
+import { projectCash, projectResearch } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
@@ -38,8 +39,8 @@ function updateCard(type) {
     '<p class="ok">Release reward: +' +
     RELEASE_REWARDS[type] + ' RP</p>' + (!researchAllowed ? researchRequirement(type) : '') +
     '<button class="bt on" onclick="commissionUpdate(\'' + type + '\')"' +
-    (!allowed || state.cash < quote.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
-    '</button>' + (allowed && state.cash < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
+    (!allowed || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
+    '</button>' + (allowed && projectCash(state) < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
 }
 
 function eventPresetCards() {
@@ -54,7 +55,7 @@ function eventPresetCards() {
     '<div class="workspace-grid live-preset-grid">' +
     LIVE_EVENT_PRESETS.filter(preset => preset.category === category).map(preset => {
       const quote = researchProductionQuote(state, 'event', developmentCost(state,preset.cost),preset.need);
-      const unavailable = !allowed || state.cash < quote.cost ||
+      const unavailable = !allowed || projectCash(state) < quote.cost ||
         category === 'flagship' && flagships >= 1;
       return '<article class="research-card live-preset-card"><div class="live-preset-head"><span>' +
         preset.icon + '</span><h4>' + esc(preset.name) + '</h4></div>' +
@@ -101,7 +102,7 @@ function cosmeticPresetCards() {
         '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · +' +
         RELEASE_REWARDS.cosmetic + ' RP</p>' +
         '<button type="button" class="bt on" onclick="commissionCosmeticPreset(\'' +
-        preset.id + '\')"' + (!allowed || state.cash < quote.cost ||
+        preset.id + '\')"' + (!allowed || projectCash(state) < quote.cost ||
         (preset.target && !eligible.length) ? ' disabled' : '') +
         '>Commission cosmetic</button></article>';
     }).join('') + '</div></section>';
@@ -144,7 +145,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
       type === 'event' ? eventPresetCards() : type === 'cosmetic' ? cosmeticPresetCards() : updateCard(type)).join('') + '</div>' +
     (includeFeatures ? featureCards() : '') + '</details>';
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
-    esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + (state.research?.points || 0) +
+    esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + projectResearch(state) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
     '' +
     '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button>' +
