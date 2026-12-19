@@ -11,7 +11,8 @@ const money = v => '$' + Math.round(v || 0).toLocaleString('en-US');
 const actionLabels = Object.freeze({
   'allocate-resources': ['Balance project reserves', 'Review both games each week. This manager takes over allocation for the studio.'],
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
-  'commission-content': ['Commission approved update scope', 'After CEO Brief approval, create and package production work for this department within the approved budget.'],
+  'launch-stages': ['Configure launch stages'],
+  'commission-content': ['Commission approved update scope', 'Create and package approved work within the update budget.'],
   'burnout-case': ['Handle burnout', 'Schedule recovery for an employee with an open burnout case.'],
   'resolve-cases': ['Resolve HR cases', 'Resolve eligible cases automatically in Autonomous mode. Only the CEO can accept a departure.'],
   leave: ['Approve leave', 'Schedule an eligible employee leave request.'],
@@ -76,6 +77,15 @@ function executiveAutomationInbox(state) {
 function managerPolicyControls(state,id) {
   const p=policyFor(state,id);
   if (!p) return '';
+  const labels={...actionLabels};
+  if (id==='development') labels['commission-content']=[
+    'Configure launch stages and commission updates',
+    'Supervised or Autonomous managers plan every approved feature stage, then gacha stages once you set the rates. They also package approved updates.'
+  ];
+  if (id==='qa') labels['commission-content']=[
+    'Configure launch QA and commission patches',
+    'Supervised or Autonomous managers plan the launch QA stage and package approved quality patches.'
+  ];
   return '<div class="manager-policy-controls" data-policy-department="' + id + '">' +
     '<h5>Delegation</h5>' +
     '<label class="config-field" for="auto-mode-' + id + '"><span>Decision mode</span>' +
@@ -86,8 +96,8 @@ function managerPolicyControls(state,id) {
     '<fieldset class="manager-permissions"><legend>Manager permissions</legend>' +
     DEPARTMENT_PERMISSIONS[id].filter(action=>action!=='allocate-resources' || state.otherGame).map(action =>
       '<label class="manager-permission-row" for="auto-permission-' + id + '-' + action + '">' +
-      '<span class="manager-permission-copy"><strong>' + esc(actionName(action)) +
-      '</strong><small>' + esc(actionLabels[action][1]) + '</small></span>' +
+      '<span class="manager-permission-copy"><strong>' + esc(labels[action][0]) +
+      '</strong><small>' + esc(labels[action][1]) + '</small></span>' +
       '<input type="checkbox" id="auto-permission-' + id + '-' + action + '"' +
       (p.permissions.includes(action) ? ' checked' : '') + '></label>').join('') +
     '</fieldset><button type="button" class="bt on" onclick="saveDepartmentPolicy(\'' +
@@ -131,6 +141,7 @@ function saveDepartmentPolicy(id) {
   const result=setDepartmentAutomationPolicy(runtime.S,id,settings);
   const handled=result?.handled||0;
   const note='Manager permissions saved.' +
+    (result.stages ? ' Configured '+result.stages+' launch stage'+(result.stages===1?'':'s')+'.' : '') +
     (handled ? ' ' + handled + ' HR case(s) ' +
       (settings.mode==='autonomous' ? 'resolved.' : 'submitted for review.') : '') +
     (result?.workforceActions ? ' ' + result.workforceActions +

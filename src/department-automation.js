@@ -1,5 +1,7 @@
 import { ALLOCATION, controlsAllocation, forecastReservations } from './finance-allocation.js';
-import { otherTitle, swapTitles } from './portfolio-state.js';
+import { configureLaunchDesigns } from './manager-launch-stages.js';
+import { guidedStudio } from './tutorial-model.js';
+import { otherTitle, swapTitles, visitOther } from './portfolio-state.js';
 import { projectCash, setReservations } from './company-resources.js';
 // v0.18: explicit, persisted manager policies and one validated execution path.
 // This module never creates release scope, skips QA, schedules banners, or publishes games.
@@ -130,6 +132,33 @@ function writeAudit(state,department,action,outcome,cost,key,requestId=null) {
   a.audit.push({id:a.nextAuditId++,day:state.d || 0,department,action,outcome,cost,key,requestId});
   if (a.audit.length>MAX_AUDIT) a.audit.splice(0,a.audit.length-MAX_AUDIT);
 }
+// Run at the handoff, before an unconfigured stage can pause the clock.
+// A supervised head can carry out a CEO-approved launch brief. Legacy saves
+// without that approval need autonomous authority and a no-cost plan.
+export function configureManagerLaunchStages(state, department) {
+  const owner=state?.ph===1 ? 'development' : state?.ph===2 ? 'qa' : null;
+  if (!owner || !state.g || (department && department!==owner) || state.over || guidedStudio(state)) return 0;
+  const policy=policyFor(state,owner), approval=state.executivePlanning?.launch;
+  if (!policy.permissions.includes('commission-content') ||
+      (policy.mode!=='autonomous' && !(policy.mode==='supervised' && approval?.status==='approved')) ||
+      (approval && !['approved','legacy'].includes(approval.status))) return 0;
+  const keys=Object.keys(state.jobs || {}).filter(key=>
+    (owner==='development' ? key.startsWith('a:') || key==='gacha' : key==='qa') &&
+    state.jobs[key]?.stages?.some(stage=>!stage.approved));
+  if (!keys.length || !managementCoverage(state,owner).available) return 0;
+  const {count,cost}=configureLaunchDesigns(state,approval,keys);
+  if (count) writeAudit(state,owner,'launch-stages','executed',cost,
+    'launch-stages:'+state.departmentAutomation.nextAuditId);
+  return count;
+}
+
+export function resumeLaunchStages(state) {
+  let count=configureManagerLaunchStages(state);
+  if (state.otherGame?.ph===1 || state.otherGame?.ph===2)
+    count+=visitOther(state,other=>configureManagerLaunchStages(other));
+  return count;
+}
+
 function setDepartmentAutomationPolicy(state,id,settings) {
   if (!DEPARTMENT_PERMISSIONS[id] || !object(settings) ||
       !AUTOMATION_MODES.includes(settings.mode) || !Array.isArray(settings.permissions) ||
@@ -144,7 +173,10 @@ function setDepartmentAutomationPolicy(state,id,settings) {
     return fail('Resource allocation requires two projects.');
   const old=state.departmentAutomation.policies[id];
   const next={mode:settings.mode,permissions:[...settings.permissions]};
-  if (JSON.stringify(old)===JSON.stringify(next)) return {ok:true,changed:false};
+  if (JSON.stringify(old)===JSON.stringify(next)) {
+    const stages=configureManagerLaunchStages(state,id);
+    return stages ? {ok:true,changed:true,stages} : {ok:true,changed:false};
+  }
   if (id==='finance') {
     expireAllocationRequests(state);
     // There is only one studio pool. Changing its owner must not affect
@@ -160,7 +192,8 @@ function setDepartmentAutomationPolicy(state,id,settings) {
     processHRCaseBacklog(state) : 0;
   const workforceActions=id==='hr'&&next.mode!=='manual' ? processHRWorkforce(state) : 0;
   if (id==='finance' && controlsAllocation(state)) processFinanceAllocation(state);
-  return {ok:true,changed:true,handled,workforceActions};
+  const stages=configureManagerLaunchStages(state,id);
+  return {ok:true,changed:true,handled,workforceActions,...(stages ? {stages} : {})};
 }
 function expireAllocationRequests(state) {
   for (const req of state.departmentAutomation?.requests || []) {
@@ -612,7 +645,7 @@ function advanceDepartmentAutomationWeek(state) {
   if (!DEPARTMENTS.some(d=>policyFor(state,d.id).mode!=='manual'))
     return {ok:true,changed:false,count:0};
   a.lastAutoWeek=week;
-  let count=0;
+  let count=configureManagerLaunchStages(state) ? 1 : 0;
   for (const dept of DEPARTMENTS) {
     if (policyFor(state,dept.id).mode==='manual' ||
         !managementCoverage(state,dept.id).available) continue;

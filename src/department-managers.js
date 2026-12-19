@@ -1,3 +1,4 @@
+import { configureManagerLaunchStages } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 // Leadership is a career assignment on a real employee, not an extra advisor or work role.
 import { DEPARTMENTS, migrateOrganizationState, managerHeadFor, managerWeeklyAllowance } from './organization-model.js';
@@ -51,6 +52,7 @@ function appointManager(state, departmentId, employeeId) {
     summary:'Promoted ' + employee.name + ' to head of ' + quote.department.name,
     details:{employeeId:employee.id,department:departmentId,fee}});
   primeManagerPlanningAfterAppointment(state);
+  configureManagerLaunchStages(state,departmentId);
   return { ok:true, employee, department:quote.department, fee, allowance:managerWeeklyAllowance(state,employee) };
 }
 export function acceptsManagerApplicant(departmentId, role) {
@@ -81,6 +83,7 @@ function hireManagerCandidate(state, departmentId, candidateId) {
     summary:'Hired ' + hired.employee.name + ' to head ' + dept.name,
     details:{employeeId:hired.employee.id,department:departmentId,fee:hired.cost}});
   primeManagerPlanningAfterAppointment(state);
+  configureManagerLaunchStages(state,departmentId);
   return { ok:true, employee:hired.employee, department:dept, fee:hired.cost,
     allowance:managerWeeklyAllowance(state,hired.employee) };
 }

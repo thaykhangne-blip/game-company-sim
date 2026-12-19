@@ -96,13 +96,16 @@ test('mixed reports keep CEO-owned sections and history cannot override directiv
   assert.equal(JSON.stringify(state),before,'preview never alters state');
   assert.equal(report.management.sections.find(s=>s.id==='development').owner,'manager');
   assert.equal(report.management.sections.find(s=>s.id==='marketing').owner,'ceo');
-  assert.equal(report.directives.targets.features,1);
+  const proposal=plan.executive.managerPlan.entries.find(row=>row.key==='features');
+  assert.equal(proposal.baseline,1);
+  assert.equal(report.directives.targets.features,proposal.recommended);
+  assert.notEqual(proposal.recommended,proposal.baseline);
   assert.equal(managerTargetFeedback(state,plan.id,'development','features','accept').ok,true);
   assert.equal(validManagementLegacy(state),true);
   const revision=saveExecutiveDirectives(state,{...plan.executive.directives,
-    targets:{...plan.executive.directives.targets,features:2}},plan.id);
+    targets:{...plan.executive.directives.targets,features:proposal.baseline}},plan.id);
   assert.equal(revision.ok,true,revision.error);
-  assert.equal(manualPlanningReport(state,plan).directives.targets.features,2);
+  assert.equal(manualPlanningReport(state,plan).directives.targets.features,proposal.baseline);
   assert.equal(approveExecutivePlan(state,plan.id).ok,true);
   assert.equal(plan.executive.approvedReport.management.sections.find(s=>s.id==='development').owner,'manager');
   assert.equal(validOrganizationState(state),true);

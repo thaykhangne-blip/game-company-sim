@@ -2,6 +2,8 @@
 // commitments become more expensive as the studio and industry mature.
 // Capture the price at quote/approval time: never reprice existing jobs,
 // completed stages, historical transactions or research snapshots on load.
+// Gacha setup has a fixed price, independent of annual feature pricing.
+export const GACHA_SETUP_COST = 15000;
 const DAYS_PER_YEAR = 336;
 const BASE_DEVELOPMENT_MULTIPLIER = 1.5;
 const ANNUAL_DEVELOPMENT_GROWTH = 1.15;

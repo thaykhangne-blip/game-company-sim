@@ -45,7 +45,7 @@ import { modal, hud, R } from './ui.js';
 import { advanceLiveHealth, livePressure, satisfactionAfterRelease } from './live-pressure.js';
 import { advanceLivePromotions } from './live-promotions.js';
 import { pendingDecision } from './pending-decision.js';
-import { advanceDepartmentAutomationWeek, processHRCaseBacklog } from './department-automation.js';
+import { advanceDepartmentAutomationWeek, processHRCaseBacklog, resumeLaunchStages } from './department-automation.js';
 import { continueManagerMarketing } from './manager-marketing-continuity.js';
 import { advanceWatch, nextWatchPremiere, videoMetrics } from './watch-model.js';
 import { livestreamQuote, hostReleaseLivestream, grantLivestreamHype, grantShowcaseHype } from './release-livestream.js';
@@ -613,7 +613,10 @@ function setSpeed(s){if(![0,1,2].includes(s))return false;
    hud();
    return false;
  }
- if (s>0) handleStaffBacklog();
+ if (s>0) {
+   handleStaffBacklog();
+   if (resumeLaunchStages(runtime.S)) R();
+ }
  const blocked=s>0 ? pendingDecision(runtime.S) || otherDecision(runtime.S) : null;
  runtime.speed=blocked?0:s;
  clearInterval(runtime.timer);runtime.timer=null;

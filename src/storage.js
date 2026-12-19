@@ -34,7 +34,7 @@ import { validWorkforce, migrateWorkforce } from './workforce-teams.js';
 import { validManagementLegacy, migrateManagementLegacy } from './management-legacy.js';
 import { validExecutivePlanningState, migrateExecutivePlanning } from './executive-planning.js';
 import { migrateManagerRosterNames, migrateManagerRosterProfiles } from './manager-release-commission.js';
-import { validDepartmentAutomationState, migrateDepartmentAutomation } from './department-automation.js';
+import { validDepartmentAutomationState, migrateDepartmentAutomation, resumeLaunchStages } from './department-automation.js';
 import { validGameConcept, migrateGameConcept } from './game-concept.js';
 import { validStudioIdentity } from './studio-identity.js';
 import { validAdvisorChat } from './advisor-chat.js';
@@ -641,6 +641,7 @@ function load(json) {
     const text = json !== undefined ? json : runtime.mem || readSaved(SAVE_KEY);
     if (!text) return false;
     runtime.S = parseGameSave(text, runtime);
+    resumeLaunchStages(runtime.S);
     runtime.saveValidationError = null;
     return true;
   } catch (error) {

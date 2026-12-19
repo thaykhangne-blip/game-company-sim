@@ -1,3 +1,4 @@
+import { resumeLaunchStages } from './department-automation.js';
 import { uiIcon } from './ui-icons.js';
 import { runtime, init } from './state.js';
 import { cloudIdentity, cloudSyncState, cloudStatusText } from './cloud-save.js';
@@ -363,6 +364,7 @@ async function importSave(file) {
 
 function performImportSave(candidate) {
   delete candidate.firstGameGuide;
+  resumeLaunchStages(candidate);
   const accountImport = runtime.storageMode === 'cloud';
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
     validationError:runtime.saveValidationError, mem: runtime.mem };
