@@ -32,7 +32,8 @@ import { createUpdatePlan } from '../src/release-planning.js';
 import { selectLiveTab, selectCEOTab, selectDepartment, selectDepartmentTab } from '../src/navigation.js';
 import { departmentNavigationBar } from '../src/department-navigation.js';
 import { openNewLiveUpdate, submitNewLiveUpdate } from '../src/live-update-creation.js';
-import { advanceCEOEvents, resolveCEOEvent, ceoTemplate } from '../src/ceo-events.js';
+import { openStudioChat, renderAdvisorChat, respondCEOEvent, selectChatChannel } from '../src/advisor-chat-view.js';
+import { advanceCEOEvents, ceoTemplate } from '../src/ceo-events.js';
 
 const game={n:'Dawn Harbor',logo:'🌊',col:'#147af0'};
 const reload=state=>parseGameSave(JSON.stringify(state));
@@ -228,22 +229,123 @@ test('one clock advances background sales, both payrolls and savings exactly onc
   assert.equal(reload(s).salesReports.pending.length,1);
 });
 
-test('background CEO decisions pause both games, identify the title and resume after a reply',t=>{
+function requestFor(game, templateId, day) {
+  const template=ceoTemplate(templateId);
+  const employee=template.employee && game.staff.employees[0];
+  const entry={id:game.ceoEvents.nextId++,day,channel:template.channel,templateId,
+    status:'pending',sender:template.sender || employee.name};
+  if (employee) entry.employeeId=employee.id;
+  game.ceoEvents.entries.push(entry);
+  return entry;
+}
+
+test('a background request opens from the pause notice without leaving the launch editor',t=>{
   const {state:s,fields}=studio(t);
+  fields.set('#advisor-chat-root',{innerHTML:''});
+  renderAdvisorChat();
+  const editor=fields.get('#main');
+  editor.innerHTML='unfinished draft';
   visitOther(s,other=>{
     other.ceoEvents.nextDay=other.d;
     assert.ok(advanceCEOEvents(other));
   });
   assert.equal(otherDecision(s).kind,'ceo-event');
   assert.equal(setSpeed(1),false);
-  assert.match(fields.get('#hint').innerHTML,/Roadmap studio/);
-  assert.equal(switchGame(),true);
-  const event=s.ceoEvents.entries.at(-1);
+  assert.match(fields.get('#hint').innerHTML,/Roadmap studio.*openStudioChat\(\)/);
+  assert.doesNotMatch(fields.get('#hint').innerHTML,/switchGame/);
+  const root=fields.get('#advisor-chat-root');
+  assert.match(root.innerHTML,/studio-chat-bang/);
+  assert.ok(openStudioChat());
+  assert.match(root.innerHTML,/data-ceo-game="1".*studio-chat-game">Roadmap studio/);
+  const event=s.otherGame.ceoEvents.entries.at(-1);
   const free=ceoTemplate(event.templateId).choices.find(option=>!option.cost);
   s.cash=-1;
-  assert.equal(resolveCEOEvent(s,event.id,free.id).ok,true);
+  assert.ok(respondCEOEvent(event.id,free.id,1));
+  assert.equal(event.status,'resolved');
+  assert.equal(runtime.speed,0);
+  assert.deepEqual([s.gameId,runtime.tab,s.ui.devTab],[2,'dev','brief']);
+  assert.equal(editor.innerHTML,'unfinished draft');
+  assert.doesNotMatch(root.innerHTML,/studio-chat-bang/);
   assert.equal(setSpeed(1),true);
   setSpeed(0);
+});
+
+test('same-ID requests share a channel but spend only their own budget and affect their own team',t=>{
+  const {state:s,fields}=studio(t);
+  const root={innerHTML:''};
+  fields.set('#advisor-chat-root',root);
+  const local=requestFor(s,'prototype-review',s.d);
+  const remote=requestFor(s.otherGame,'prototype-review',s.d);
+  const localSkill=s.staff.employees[0].skill;
+  const colleague=s.otherGame.staff.employees[0];
+  const [cash,skill,sat,otherSat]=[s.cash,colleague.skill,s.sat,s.otherGame.sat];
+  const limits=structuredClone(s.studioResources);
+  limits[2].cash=cash-1000;
+  assert.equal(setReservations(s,limits),'');
+  assert.equal(setSpeed(2),false);
+  assert.match(fields.get('#hint').innerHTML,/Roadmap studio and Dawn Harbor/);
+  assert.ok(openStudioChat());
+  assert.match(root.innerHTML,/studio-chat-bang"[^>]*>2</);
+  assert.match(root.innerHTML,/studio-chat-pending"[^>]*>2</);
+  assert.match(root.innerHTML,/respondCEOEvent\(1,'support',1\)" disabled/);
+  assert.match(root.innerHTML,/respondCEOEvent\(1,'support',2\)">/);
+  assert.equal(respondCEOEvent(1,'support'),false,'ambiguous reply');
+  assert.equal(respondCEOEvent(1,'support',1),false,'reserved for game 2');
+  assert.equal(s.cash,cash);
+  limits[1].cash=7000;
+  limits[2].cash=cash-7000;
+  assert.equal(setReservations(s,limits),'');
+  renderAdvisorChat();
+  assert.match(root.innerHTML,/respondCEOEvent\(1,'support',1\)">/);
+  assert.ok(respondCEOEvent(1,'support',1));
+  assert.equal(local.status,'pending');
+  assert.equal(remote.status,'resolved');
+  assert.equal(setSpeed(1),false);
+  assert.equal(respondCEOEvent(1,'support',1),false,'duplicate reply');
+  assert.equal(s.cash,cash-6000);
+  assert.equal(s.studioResources[1].cash,1000);
+  assert.equal(s.studioResources[2].cash,cash-7000);
+  assert.deepEqual([s.sat,s.ceoEvents.salesMultiplier,s.staff.employees[0].skill],[sat,1,localSkill]);
+  assert.deepEqual([s.otherGame.sat,s.otherGame.ceoEvents.salesMultiplier,colleague.skill],[otherSat+1,1.07,skill+1]);
+  const saved=reload(assembleSave(splitSave(JSON.parse(JSON.stringify(s)))));
+  assert.equal(saved.otherGame.ceoEvents.entries[0].choiceId,'support');
+  assert.equal(saved.ceoEvents.entries[0].status,'pending');
+  assert.ok(switchGame());
+  assert.ok(respondCEOEvent(1,'focus',2));
+  assert.equal(s.gameId,1);
+  assert.equal(local.choiceId,'focus');
+  assert.equal(s.otherGame.sat,sat-1);
+  assert.equal(root.innerHTML.match(/studio-chat-result/g).length,2);
+  assert.doesNotMatch(root.innerHTML,/studio-chat-bang/);
+  assert.equal(reload(s).otherGame.ceoEvents.entries[0].choiceId,'focus');
+});
+
+test('shared chat visits the oldest pending channel first and keeps unrelated project alerts separate',t=>{
+  const {state:s,fields}=studio(t);
+  const root={innerHTML:''};
+  fields.set('#advisor-chat-root',root);
+  assert.ok(openStudioChat());
+  fields.set('#advisor-chat-input',{value:'Draft for Dawn Harbor'});
+  requestFor(s,'publisher-offer',s.d);
+  requestFor(s.otherGame,'first-interview',s.d-1);
+  renderAdvisorChat();
+  assert.match(root.innerHTML,/id="advisor-chat-fab"[^>]*onclick="openStudioChat\(\)"/);
+  fields.delete('#advisor-chat-input');
+  assert.ok(openStudioChat());
+  assert.match(root.innerHTML,/Interview invitation/);
+  assert.ok(respondCEOEvent(1,'interview',1));
+  assert.match(root.innerHTML,/Partnership proposal/);
+  assert.match(root.innerHTML,/studio-chat-bang/);
+  assert.ok(respondCEOEvent(1,'independent',2));
+  assert.equal(s.gameId,2);
+  assert.ok(selectChatChannel('press'));
+  assert.match(root.innerHTML,/Roadmap studio.*Give a candid interview/);
+  assert.ok(selectChatChannel('advisor'));
+  assert.doesNotMatch(root.innerHTML,/data-ceo-event/);
+  assert.match(root.innerHTML,/Draft for Dawn Harbor/);
+  assert.ok(visitOther(s,game=>createUpdatePlan(game,'Next release','major','minor',20)).ok);
+  assert.equal(setSpeed(1),false);
+  assert.match(fields.get('#hint').innerHTML,/other-game.*switchGame\(\)/);
 });
 
 test('second title launches in the background and both games book their own sales and fees',t=>{

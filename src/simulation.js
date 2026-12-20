@@ -622,6 +622,7 @@ function setSpeed(s){if(![0,1,2].includes(s))return false;
  clearInterval(runtime.timer);runtime.timer=null;
  if(runtime.speed)runtime.timer=setInterval(tick,C.tick[runtime.speed]/clockPace(runtime.S));
  if(blocked?.kind==='release-extension')showMandatoryReleaseDelay(s);
+ if(blocked?.kind==='ceo-event')renderAdvisorChat();
  hud();return !blocked}
 function commissionUpdate(type, featureId, targetId = null) {
   const update = typeof type === 'string' && Object.hasOwn(UPDATE_TYPES, type) ? UPDATE_TYPES[type] : null;

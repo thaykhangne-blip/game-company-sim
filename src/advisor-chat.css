@@ -150,6 +150,10 @@ html[data-reduced-motion="true"] #advisor-chat-panel{animation:none}
 .studio-chat-pending{display:grid;place-items:center;min-width:17px;height:17px;
   border-radius:50%;background:#ffbf56;color:#271638;font-size:11px;font-weight:900}
 .studio-chat-urgent{color:#ffce76!important;font-weight:800}
+html[data-appearance="light"] .studio-chat-urgent{color:#985000!important}
+.studio-chat-game{padding:3px 7px;border-radius:6px;font-size:11px;font-weight:750;
+  background:var(--ui-active);color:var(--tx);overflow-wrap:anywhere}
+.advisor-chat-message.is-event .advisor-chat-message-meta{align-items:center;overflow-wrap:anywhere}
 .advisor-chat-message.is-event .advisor-chat-message-body{max-width:calc(100% - 42px);width:100%}
 .advisor-chat-message.is-event .advisor-chat-bubble{border-color:#a294ce4d;width:100%}
 .studio-chat-choices{display:grid;gap:7px;margin-top:12px}
@@ -161,8 +165,6 @@ html[data-reduced-motion="true"] #advisor-chat-panel{animation:none}
 .studio-chat-result strong{color:#a7f0c1}
 .studio-chat-result p{margin:4px 0 0!important;color:#d4d3ea}
 .studio-chat-error{margin:0;padding:9px 13px;background:#61283e;color:#ffd5db;font-size:11px}
-.studio-chat-footer{flex:0 0 auto;margin:0;background:#292741;border-top:1px solid #ffffff1a;
-  padding:12px 14px;color:#bab5d4;font-size:11px;line-height:1.5}
 @media(max-width:620px){
   .studio-chat-tab{padding:10px 7px;font-size:10px}
   .studio-chat-tabs{gap:0;padding-inline:5px}

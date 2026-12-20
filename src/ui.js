@@ -1,6 +1,7 @@
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
+import { studioRequests } from './studio-inbox.js';
 import { uiIcon } from './ui-icons.js';
 import { launchAction, launchDesignAction } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
@@ -299,9 +300,18 @@ function hint(){
 function pauseActionNotice() {
   if (!runtime.S?.g || runtime.speed!==0 || runtime.modalOpen) return '';
   const hasReport=runtime.S.salesReports?.pending?.length>0;
-  const decision=hasReport ? {kind:'sales-report',area:'finance',
+  let decision=hasReport ? {kind:'sales-report',area:'finance',
     message:'Review your completed sales report to resume time.'} :
     pendingDecision(runtime.S);
+  if (runtime.S.otherGame && !runtime.S.over && !hasReport && decision?.kind!=='release-extension') {
+    const requests=studioRequests(runtime.S);
+    if (requests.length) {
+      const {game,entry}=requests[0];
+      decision={kind:'ceo-event',area:'chat',message:requests.length===1 ?
+        game.g.n+' · '+entry.sender+' needs your decision.' :
+        'Decisions needed for '+requests.map(request=>request.game.g.n).join(' and ')+'.'};
+    }
+  }
   if(!decision) {
     const other=otherDecision(runtime.S);
     return other ? '<div class="time-pause-notice" role="status" data-time-pause-kind="other-game">'+

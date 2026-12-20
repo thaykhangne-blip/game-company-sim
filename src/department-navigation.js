@@ -103,7 +103,7 @@ function officeMenu(state, games, selected) {
       esc(game.g.logo || '🎮')+'</span><span class="office-game-copy"><strong>'+esc(game.g.n)+
       '</strong><small>'+esc(phase)+' · '+(game.staff?.employees?.length || 0)+' staff</small>'+
       (game.ph===3 ? '<small data-office-sales="'+id+'">'+salesLabel(game)+'</small>' : '')+
-      '</span>'+(decision ? '<span class="pending-design-mark" aria-label="Action required" title="'+
+      '</span>'+(decision && decision.kind!=='ceo-event' ? '<span class="pending-design-mark" aria-label="Action required" title="'+
       esc(current ? decision.message : 'Action required')+'">!</span>' : current ? '<span class="office-check" aria-hidden="true">✓</span>' : '')+
       '</button>';
   }).join('');
