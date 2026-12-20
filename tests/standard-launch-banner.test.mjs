@@ -12,7 +12,7 @@ import { bannerScreen } from '../src/banner-ui.js';
 
 const heroes = () => Array.from({ length: 8 }, (_, index) => ({
   id: index + 1, t: index < 3 ? '5c' : '4c', r: index < 3 ? 5 : 4,
-  n: 'Launch hero ' + index, done: 1, pw: 70
+  n: 'Launch hero ' + index, done: 1, pw: 70, bannerTier: index===2 ? 'limited' : 'standard'
 }));
 const standard = (state, week = state.lw) => saveBanner(state, {
   name: 'Permanent starting pool', kind: 'standard', pool: [1, 2], s: week, w: null
@@ -24,7 +24,7 @@ test('only a valid Standard banner scheduled for launch with completed pool memb
   state.lw = 12; state.items = heroes();
   assert.equal(launchStandardBannerStatus(state).ready, false);
   assert.equal(launchStandardBannerNeedsAttention(state), true);
-  const limited = saveBanner(state, { name: 'Limited hero', kind: 'limited', pool: [1], s: 12, w: 3 });
+  const limited = saveBanner(state, { name: 'Limited hero', kind: 'limited', pool: [3,4,5,6], s: 12, w: 3 });
   assert.equal(limited.ok, true, limited.error);
   assert.equal(launchStandardBannerStatus(state).ready, false, 'a Limited banner is optional, not a substitute');
   const later = standard(state, 13);
@@ -100,7 +100,7 @@ test('initial launch rejects no banners and Limited-only banners even with roste
   const before = structuredClone(state);
   assert.equal(launchGame(), false);
   assert.deepEqual(state, before, 'failed launch has no financial or release side effects');
-  const limited = saveBanner(state, { name: 'Limited debut', kind: 'limited', pool: [1], s: state.lw, w: 3 });
+  const limited = saveBanner(state, { name: 'Limited debut', kind: 'limited', pool: [3,4,5,6], s: state.lw, w: 3 });
   assert.equal(limited.ok, true, limited.error);
   assert.equal(launchGame(), false, 'a Limited-only lineup does not pass the gate');
   const scheduled = standard(state);
@@ -118,7 +118,7 @@ test('1.0.0 launch displays the same release results box with real launch stats 
   state.lw = Math.floor(state.d / 7) + 1;
   const permanent = standard(state);
   const limited = saveBanner(state, { name: 'Opening limited', kind: 'limited',
-    pool: [3], s: state.lw, w: 3 });
+    pool: [3,4,5,6], s: state.lw, w: 3 });
   assert.equal(permanent.ok, true, permanent.error);
   assert.equal(limited.ok, true, limited.error);
 

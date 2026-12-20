@@ -1,3 +1,8 @@
+import { work } from '../src/simulation.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
+import { saveBanner } from '../src/banners.js';
+import { aspectQualityLoss } from '../src/update-timing.js';
+
 import { toggleFeaturePick } from '../src/live-feature-plan.js';
 import { packagePreview, updateForecast } from '../src/release-forecast.js';
 import test from 'node:test';
@@ -10,7 +15,7 @@ import { appointManager } from '../src/department-managers.js';
 import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
   validExecutivePlanningState } from '../src/executive-planning.js';
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
-import { createUpdatePlan,saveReleasePlan,releaseReadiness,startReleaseQA,validReleasePlanningState } from '../src/release-planning.js';
+import { processScheduledReleases,setReleaseBannerLinked,createUpdatePlan,saveReleasePlan,releaseReadiness,startReleaseQA,validReleasePlanningState } from '../src/release-planning.js';
 import { requiresFlagshipEvent,flagshipPackageStatus } from '../src/release-scope.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard } from '../src/live-ui.js';
@@ -791,4 +796,54 @@ test('manager feature proposals show real eligible upgrades and respect named CE
     assert.ok(state.jobs['u:'+item.id].stages.every(stage=>stage.approved));
   }
   assert.equal(load(JSON.stringify(state)),true);
+});
+
+test('after quality drops the manager improves the weakest area first',t=>{
+  const {state,plan}=project(t);
+  for (const key of Object.keys(state.q)) state.q[key]=4.8;
+  state.q.audio=2.8;
+  const directives={...plan.executive.directives,targets:{
+    features:1,patches:0,characters:1,weapons:1,events:1,improvements:1}};
+  const saved=saveExecutiveDirectives(state,directives,plan.id);
+  assert.ok(saved.ok,saved.error);
+  const result=approveExecutivePlan(state,plan.id);
+  assert.ok(result.ok,result.error);
+  assert.ok(state.jobs['i:audio']);
+  assert.equal(state.q.audio,2.8,'commissioning an improvement has no early quality effect');
+  assert.equal(state.jobs['i:gameplay'],undefined);
+});
+test('one version with several improvements applies its polish loss once after the upgrades',t=>{
+  const {state,plan}=project(t);
+  Object.assign(state.q,{art:2,tech:2,gameplay:5,comm:5,story:5,audio:5});
+  const directives={...plan.executive.directives,targets:{
+    features:1,patches:0,characters:1,weapons:1,events:1,improvements:2}};
+  const saved=saveExecutiveDirectives(state,directives,plan.id);
+  assert.ok(saved.ok,saved.error);
+  const result=approveExecutivePlan(state,plan.id);
+  assert.ok(result.ok,result.error);
+  assert.ok(state.jobs['i:art'] && state.jobs['i:tech']);
+  for(let i=0;i<180 && !releaseReadiness(state,plan).contentReady;i++) work();
+  assert.equal(state.q.art,2);
+  const start=startReleaseQA(state,plan.id);
+  assert.ok(start.ok,start.error);
+  for(let i=0;i<100 && !releaseReadiness(state,plan).qaPassed;i++) work();
+  assert.ok(releaseReadiness(state,plan).qaPassed,releaseReadiness(state,plan).reason);
+  for (const event of state.updates.filter(u=>u.type==='event')) {
+    const result=setEventWeek(state,event.id,plan.targetWeek);
+    assert.ok(result.ok,result.error);
+  }
+  const weapon=state.items.find(item=>item.t==='5w');
+  const banner=saveBanner(state,{kind:'weapon',name:'Signature',pool:[weapon.id],s:plan.targetWeek,w:2});
+  assert.ok(banner.ok,banner.error);
+  const link=setReleaseBannerLinked(state,plan.id,banner.banner.id,true);
+  assert.ok(link.ok,link.error);
+  state.d=(plan.targetWeek-1)*7;
+  const published=processScheduledReleases(state);
+  assert.equal(published.length,1,releaseReadiness(state,plan).reason);
+  const loss=aspectQualityLoss(published[0].release.polishScore);
+  assert.ok(loss>0);
+  assert.equal(state.q.art,3-loss);
+  assert.equal(state.q.tech,3-loss);
+  assert.equal(state.q.story,5-loss);
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
 });

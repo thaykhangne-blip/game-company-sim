@@ -253,9 +253,11 @@ function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
   return {key:'r:'+id,cost:quote.cost,item};
 }
 function improvementJob(state,plan,remainingBudget) {
-  const selected=ASP.find(([aspect])=>
+  // After each release every area can be improved again. Address the
+  // weakest first so the first catalog entry cannot monopolize the budget.
+  const selected=ASP.filter(([aspect])=>
     Number.isFinite(state.q?.[aspect]) && state.q[aspect]<5 &&
-    !state.jobs?.['i:'+aspect]);
+    !state.jobs?.['i:'+aspect]).sort(([a],[b])=>state.q[a]-state.q[b])[0];
   if (!selected || !canDevelopLive(state,'improvement'))return null;
   const [aspect,label]=selected;
   const quote=researchProductionQuote(state,'improvement',

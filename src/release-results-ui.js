@@ -45,6 +45,8 @@ function releaseResultMarkup(state, result) {
     ['Research earned', '+' + round(release.researchPoints || 0) + ' RP']
   ] : [
     ['Polish', Number.isFinite(release.polishScore) ? release.polishScore + '/100' : '—'],
+    ...(Number.isFinite(release.aspectQualityLoss) ?
+      [['Quality per area', '−'+release.aspectQualityLoss.toFixed(1)+' after release']] : []),
     ['Satisfaction change', signed(release.satisfactionGain)],
     ['Current satisfaction', num(state.sat).toFixed(1) + '/100'],
     ['Current players', round(state.mau)],

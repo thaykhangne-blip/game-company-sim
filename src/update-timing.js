@@ -176,6 +176,13 @@ function scopedPolish(state,plan,lead,reference) {
     scopeOverloadPenalty:scope.overloadPenalty,
     atFeatureThreshold:pressure.atThreshold };
 }
+// Quality is displayed in tenths out of five. Even a perfectly polished
+// update opens one tenth for maintenance. Every 20 missing polish points
+// adds another tenth, rounded to the nearest display step.
+export function aspectQualityLoss(score) {
+  if (!Number.isFinite(score)) return 0;
+  return (1+Math.round((100-clamp(score,0,100))/20))/10;
+}
 function releasePolish(state,plan,releaseWeek=plan?.targetWeek){
   const created=Number.isSafeInteger(plan?.createdWeek)?plan.createdWeek:gameWeek(state);
   const reference=Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?

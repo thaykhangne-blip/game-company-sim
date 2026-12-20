@@ -6,7 +6,7 @@ import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
 import { openReleaseAudience } from './release-audience.js';
-import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow } from './update-timing.js';
+import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow, aspectQualityLoss } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote, hostReleaseLivestream } from './release-livestream.js';
 import { videoForPlan, moveLivestreamForDelay } from './watch-model.js';
@@ -883,6 +883,17 @@ function publishReleasePlan(state, id, options = {}) {
   // publication-day outcomes. Historic releases remain read-only and are never
   // assigned invented CEO approvals.
   plan.executiveReview=compileExecutiveReleaseReview(state,plan,true);
+  // Delivery, reviews and launch-day reception use the work just shipped.
+  // Apply maintenance once per published version, never per item, forecast
+  // or save migration. Old undated plans have no measured polish.
+  if (polish) {
+    release.aspectQualityLoss=aspectQualityLoss(polish.score);
+    for (const [key] of ASP) {
+      const quality=state.q?.[key];
+      if (Number.isFinite(quality))
+        state.q[key]=Math.max(0,Number((quality-release.aspectQualityLoss).toFixed(2)));
+    }
+  }
   recordManagementDecision(state, { kind: 'release-outcome', planId: plan.id,
     summary: 'Published ' + plan.name,
     details: { releaseId: release.id, publishedWeek: plan.publishedWeek,

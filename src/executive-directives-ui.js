@@ -1,3 +1,4 @@
+import { managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
@@ -215,6 +216,17 @@ function proposedFeatures(state,plan,targets,managed) {
     (suggested.length?'<span>Manager picks · '+names(suggested)+'</span>':'')+
     '</div>';
 }
+function launchRosterEstimate(state) {
+  const order=managerLaunchRosterStatus(state);
+  if (!order?.missing.length) return '';
+  const {goal,cost,remaining}=order;
+  const note=remaining<cost ? 'Order on hold. '+money(cost-remaining)+' more needed in the project budget or available cash.' :
+    order.ready ? 'Queued when production starts.' : 'Choose a framework to queue the roster during production.';
+  return '<p class="'+(remaining<cost?'bad':'mu')+'" data-launch-roster-estimate>Development manager · '+
+    '5★ '+goal['5c']+' characters and '+goal['5w']+' weapons · '+
+    '4★ '+goal['4c']+' characters and '+goal['4w']+' weapons · '+money(cost)+
+    ' remaining. '+note+'</p>';
+}
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
@@ -230,7 +242,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
       '</tr></thead><tbody>'+rows+
-      '</tbody></table></div>';
+      '</tbody></table></div>'+launchRosterEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
   const approved=plan.executive?.status==='approved';
@@ -845,6 +857,7 @@ function openLaunchExecutiveReview() {
       return status({ok:false,error:state.ui.executiveError},'');
     }
     modal('Confirm launch production', executiveReportView(report, {compact:true}) +
+      launchRosterEstimate(state) +
       '<p class="mu">Approval starts production and charges the selected features once.</p>',
       [['Approve & Begin Production', () => {
         // Both steps are validated before the real budget/production functions

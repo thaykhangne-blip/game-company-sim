@@ -12,6 +12,7 @@ const actionLabels = Object.freeze({
   'allocate-resources': ['Balance project reserves', 'Review both games each week. This manager takes over allocation for the studio.'],
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
   'launch-stages': ['Configure launch stages'],
+  'launch-roster': ['Build launch roster'],
   'commission-content': ['Commission approved update scope', 'Create and package approved work within the update budget.'],
   'burnout-case': ['Handle burnout', 'Schedule recovery for an employee with an open burnout case.'],
   'resolve-cases': ['Resolve HR cases', 'Resolve eligible cases automatically in Autonomous mode. Only the CEO can accept a departure.'],
@@ -79,8 +80,8 @@ function managerPolicyControls(state,id) {
   if (!p) return '';
   const labels={...actionLabels};
   if (id==='development') labels['commission-content']=[
-    'Configure launch stages and commission updates',
-    'Supervised or Autonomous managers plan every approved feature stage, then gacha stages once you set the rates. They also package approved updates.'
+    'Configure launch stages, build the roster and commission updates',
+    'In Supervised or Autonomous mode, the manager uses your framework to order Standard characters and weapons within the CEO budget.'
   ];
   if (id==='qa') labels['commission-content']=[
     'Configure launch QA and commission patches',
@@ -142,6 +143,7 @@ function saveDepartmentPolicy(id) {
   const handled=result?.handled||0;
   const note='Manager permissions saved.' +
     (result.stages ? ' Configured '+result.stages+' launch stage'+(result.stages===1?'':'s')+'.' : '') +
+    (result.roster ? ' Queued '+result.roster+' roster item'+(result.roster===1?'':'s')+'.' : '') +
     (handled ? ' ' + handled + ' HR case(s) ' +
       (settings.mode==='autonomous' ? 'resolved.' : 'submitted for review.') : '') +
     (result?.workforceActions ? ' ' + result.workforceActions +

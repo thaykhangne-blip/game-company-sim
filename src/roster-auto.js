@@ -8,7 +8,7 @@ import { developmentCost } from './development-costs.js';
 import { researchProductionQuote } from './research-progression.js';
 import { canDevelopLive } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
-import { generateRosterDraft } from './roster-random.js';
+import { generateRosterDraft, generateRosterField } from './roster-random.js';
 import { quoteRosterCommissionPlan, defaultRosterCommissionPlan } from './roster-commission-plan.js';
 import { rosterJobKey } from './roster-production.js';
 import { recordFinance } from './finance-model.js';
@@ -65,16 +65,31 @@ function previewAutoRoster(state, type) {
     (RO[type] ? developmentCost(state,RO[type][2]) : null) };
 }
 
-function autoCommissionRosterModel(state, request = 'auto', random) {
-  const type = request === 'auto' ? chooseAutoRosterType(state) : request;
+// The manager can prepare a whole batch before committing any job or cost.
+// Manual auto-create uses this same path for a single Standard member.
+export function prepareAutoRoster(state, type, random, {entry, hero, preferredType} = {}) {
   if (random !== undefined && typeof random !== 'function') return { ok: false, error: 'A valid random source is required.' };
   const quoted = quoteAutoRoster(state,type);
   if (!quoted.ok) return quoted;
   const weapon = type.endsWith('w');
   const source = random ?? Math.random;
-  const profile = rosterProfilePlan(state,type,{random})?.profile;
+  const profile = rosterProfilePlan(state,type,{random, signatureHero:hero})?.profile;
   if (!profile) return { ok:false, error:'Complete the combat framework first.' };
+  if (!weapon && entry) {
+    profile.role = entry.role;
+    profile.element = entry.element;
+  }
+  if (preferredType) profile.type = preferredType;
+  if (!state.framework.types.includes(profile.type) ||
+      !state.framework[weapon ? 'functions' : 'roles'].includes(profile.role) ||
+      (!weapon && !state.framework.elements.includes(profile.element)) ||
+      (hero && hero.type !== profile.type))
+    return {ok:false,error:'Roster profile does not match the combat framework.'};
   const draft = generateRosterDraft(state,type,{},source,profile);
+  if (draft && entry) {
+    draft.name = entry.name;
+    draft.lore = generateRosterField(state,type,'lore',draft,source);
+  }
   if (!draft?.name || !STYLES.includes(draft.style))
     return { ok:false, error:'Unable to generate a unique Standard roster member.' };
   const element = weapon ? undefined : draft.element;
@@ -90,6 +105,7 @@ function autoCommissionRosterModel(state, request = 'auto', random) {
     style:draft.style, lore:draft.lore, appeal:0, complexity:0,
     features:[], cost:quoted.spec.cost, need:quoted.spec.need,
     ...(!weapon ? { characterOrigin:'original', bannerTier:'standard' } : { weaponTier:'standard' }),
+    ...(hero && type==='5w' ? {signatureCharacterId:hero.id} : {}),
     productionCost:quoted.cost
   };
   const planned = quoteRosterCommissionPlan(item,quoted.choices,state);
@@ -97,14 +113,25 @@ function autoCommissionRosterModel(state, request = 'auto', random) {
     return { ok:false, error:'Automatic production planning changed. No commission was created.' };
   item.need = planned.job.need;
   planned.job.qualityManaged = true;
-  // Every change is made only after quote, available-funds and stage validation.
-  state.items.push(item);
-  state.jobs[rosterJobKey(id)] = planned.job;
-  state.iid = id;
-  state.cash -= quoted.cost;
-  recordFinance(state,-quoted.cost,'expense','Roster production',
-    'Auto-created Standard '+RO[type][0]+': '+item.n);
   return { ok:true, item, job:planned.job, cost:quoted.cost, type };
+}
+
+// Synchronous commit of validated plans. All callers finish preparing the
+// entire order and checking funds before applying the first line.
+export function commitAutoRoster(state, {item, job, cost, type}) {
+  state.items.push(item);
+  state.jobs[rosterJobKey(item.id)] = job;
+  state.iid = item.id;
+  state.cash -= cost;
+  recordFinance(state,-cost,'expense','Roster production',
+    'Auto-created Standard '+RO[type][0]+': '+item.n);
+}
+
+function autoCommissionRosterModel(state, request = 'auto', random) {
+  const type = request === 'auto' ? chooseAutoRosterType(state) : request;
+  const result = prepareAutoRoster(state,type,random);
+  if (result.ok) commitAutoRoster(state,result);
+  return result;
 }
 
 export { KINDS, chooseAutoRosterType, leastRepresented,

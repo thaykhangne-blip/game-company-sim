@@ -8,6 +8,14 @@ function resetRosterForFramework(state) {
     banners: Array.isArray(state.bans) ? state.bans.length : 0,
     jobs: 0
   };
+  const launch=state.executivePlanning?.launch;
+  if (state.ph===1 && launch?.status==='approved') {
+    // A cancelled editor keeps the previous categories for reference. Do
+    // not buy the discarded roster again until the player saves a framework.
+    launch.awaitingFramework=true;
+    const spent=state.items.reduce((sum,item)=>sum+(item.productionCost ?? item.cost ?? 0),0);
+    launch.retiredRosterCost=(launch.retiredRosterCost||0)+spent;
+  }
   state.items = [];
   for (const key of Object.keys(state.jobs || {})) {
     if (key === 'roster' || key.startsWith('r:')) {

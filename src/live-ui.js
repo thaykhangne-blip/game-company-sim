@@ -1,3 +1,4 @@
+import { aspectQualityLoss, releasePolish } from './update-timing.js';
 import { projectCash, projectResearch } from './company-resources.js';
 import { ringState, ringGroups } from './release-workspace-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
@@ -426,9 +427,15 @@ function liveContentWorkspace(state, category) {
 }
 
 function liveImprovementsScreen(state) {
+  const plan=pendingReleasePlan(state);
+  const forecast=Number.isSafeInteger(plan?.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
+    releasePolish(state,plan) : null;
   const jobs = liveProjectReadiness(state).groups.improvements;
   return '<section class="c live-improvement-screen" data-live-category="improvements">' +
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
+    '<p class="mu">At release, improvements add up to 1 point each. Higher polish reduces the loss afterward.</p>' +
+    (forecast ? '<p data-quality-forecast>Forecast · '+forecast.score+'/100 polish · −'+
+      aspectQualityLoss(forecast.score).toFixed(1)+' quality per area after release</p>' : '') +
     '</div></div>' +
     (jobs.length ? '<div class="live-work-list">' + jobs.map(entry => {
       const job = state.jobs?.['i:' + entry.area];

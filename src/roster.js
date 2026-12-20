@@ -1,3 +1,4 @@
+import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
 import { runtime, rnd } from './state.js';
@@ -271,6 +272,8 @@ function saveFramework() {
   framework.iconEditUsed = true;
   state.framework = framework;
   frameworkEditSession = null;
+  if (state.executivePlanning?.launch) delete state.executivePlanning.launch.awaitingFramework;
+  configureManagerLaunchStages(state,'development');
   R(); hud();
 }
 function editLegacyFrameworkIcons() {
@@ -301,6 +304,21 @@ function saveLegacyFrameworkIcons() {
   R(); hud();
   return true;
 }
+function managerRosterSummary(state) {
+  const order=managerLaunchRosterStatus(state);
+  if (!order) return '';
+  const {goal,missing,cost,ready,remaining}=order;
+  const short=remaining<cost;
+  const note=!missing.length ? 'All targets commissioned.' : !ready ?
+    'Save a complete framework to queue production.' : short ?
+    'Order on hold. '+$f(cost-remaining)+' more needed in the project budget or available cash.' :
+    state.ph===0 ? 'Queued when production starts.' : 'The manager will retry when you resume.';
+  return '<div class="framework-summary-field" data-launch-roster-manager><b>Development manager · Standard roster</b>'+
+    '<span>5★ '+goal['5c']+' characters · '+goal['5w']+' weapons &nbsp; / &nbsp; 4★ '+
+    goal['4c']+' characters · '+goal['4w']+' weapons</span>'+
+    '<span class="'+(short?'bad':'mu')+'" role="status">'+
+    (missing.length ? missing.length+' remaining · '+$f(cost)+' · ' : '')+note+'</span></div>';
+}
 function frameworkCard() {
   const state = runtime.S, f = state.framework || {}, locked = state.ph >= 2;
   const iconRows = (kind, names) => (names || []).map(name =>
@@ -321,6 +339,7 @@ function frameworkCard() {
       'Configure the elements, combat roles, weapon types and their icons.')+'</p>'+
     fields +
     (entries.length ? '<div class="framework-summary-field"><b>Custom entries</b><div class="framework-category-list">'+entries.join('')+'</div></div>' : '') +
+    managerRosterSummary(state) +
     (legacyEdit ? '<button class="bt on" onclick="editLegacyFrameworkIcons()">Edit category icons · one time</button>' : '') +
     (locked ? '<span class="research-status">Categories locked</span>' :
       '<button class="bt'+(legacyEdit ? '' : ' on')+'" onclick="frameworkEditor()">'+

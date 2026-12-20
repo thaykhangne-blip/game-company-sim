@@ -50,7 +50,7 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
     budget: defaultBudget(state), notes: '',
     ...(kind==='live'?{rosterExtras:{characters4:false,weapons4:false}}:{}),
     targets: kind === 'launch' ?
-      { features: 0, patches: 0, characters: 3, weapons: 0, events: 0, improvements: 0 } :
+      { features: 0, patches: 0, characters: 3, weapons: 3, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
       { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
@@ -75,6 +75,8 @@ function validApproval(value, state, { allowLegacy = false } = {}) {
       !['draft', 'revision', 'approved', ...(allowLegacy ? ['legacy'] : [])].includes(value.status) ||
       !integer(value.revision) || value.revision > 10000 ||
       !validDirectives(value.directives,allowLegacy) || !validManagerProposal(value.managerPlan)) return false;
+  if (value.retiredRosterCost !== undefined && !integer(value.retiredRosterCost)) return false;
+  if (value.awaitingFramework !== undefined && typeof value.awaitingFramework!=='boolean') return false;
   if (value.approvedDay !== null && value.approvedDay !== undefined &&
       (!integer(value.approvedDay) || value.approvedDay > dayOf(state))) return false;
   if (value.approvedRevision !== null && value.approvedRevision !== undefined &&

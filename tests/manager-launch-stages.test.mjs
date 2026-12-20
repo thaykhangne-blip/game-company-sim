@@ -66,8 +66,11 @@ test('authorized Development covers every launch feature and the later gacha job
   permit(s);
   assert.equal(beginProd(),false,'CEO still approves the scope');
   start(s);
-  assert.equal(Object.keys(s.jobs).length,6);
-  for (const key of Object.keys(s.jobs)) {
+  const aspects=Object.keys(s.jobs).filter(key=>key.startsWith('a:'));
+  assert.equal(aspects.length,6);
+  assert.equal(s.items.length,16);
+  assert.equal(Object.keys(s.jobs).length,22);
+  for (const key of aspects) {
     assert.equal(s.jobs[key].prog,0);
     checkStages(s,key);
   }
@@ -152,6 +155,7 @@ test('opening a pre-fix save fills missing stages within the original budget, wi
 });
 test('appointing a manager after setting policy covers only selected features and QA retains its own handoff',t=>{
   const {s}=setup(t);
+  delete s.framework; // The CEO can choose the framework later.
   assert.ok(setLaunchSelection(s,['bosses']));
   permit(s);
   start(s);
@@ -219,7 +223,7 @@ test('a speed brief uses fast delivery and automatic QA still needs a passing re
   assert.equal(s.jobs['a:story'].stages[2].design.priorityId,'fast-delivery');
   for (let i=0;i<100 && Object.keys(s.jobs).length;i++) work();
   s.gacha={currency:'Gems'};
-  s.items=Array.from({length:8},(_,i)=>({t:i<3?'5c':'4c',done:true}));
+  assert.equal(s.items.filter(row=>row.done).length,16);
   assert.equal(toPost(),true);
   checkStages(s,'qa',1);
   assert.equal(s.jobs.qa.prog,0);
