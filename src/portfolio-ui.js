@@ -54,7 +54,7 @@ function teamColumn(game,destination,team,other) {
     '<button type="button" class="bt" onclick="recruitForGame('+game.gameId+')">+ Recruit</button>'+
     (team.employees.map(person=>{
       const blocker=transferBlocker(game,destination,person,other);
-      const role=STAFF_ROLES.find(r=>r.id===person.role)?.name;
+      const role=person.role==='advisor' ? 'Game advisor · Both games' : STAFF_ROLES.find(r=>r.id===person.role)?.name;
       return '<div class="game-person"><div><b>'+esc(person.name)+'</b><small>'+esc(role)+
         ' · Skill '+person.skill+'</small></div>'+(blocker ? '<small>'+esc(blocker)+'</small>' :
         '<button type="button" class="bt" aria-label="Move '+esc(person.name)+' to '+esc(destination.g.n)+

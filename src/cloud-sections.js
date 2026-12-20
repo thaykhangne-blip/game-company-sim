@@ -9,7 +9,7 @@ const histories = new Map([
 ]);
 const live = new Set(['cash','d','ph','mau','sat','hype','settings','rs','drev','act','wr','lr','lc',
   'updateBoost','iid','bid','updateId','improvementId','gachaPulls/wallets','gachaPulls/byBanner',
-  'gachaPulls/totals','playerEconomy/wallets','finance/years','finance/revenueDays','bans','liveAnalytics',
+  'gachaPulls/totals','playerEconomy/wallets','finance/years','finance/revenueDays','finance/gameSalesDays','bans','liveAnalytics',
   'staff','market','endgame','employeeWellbeing']);
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 function check(ok) {

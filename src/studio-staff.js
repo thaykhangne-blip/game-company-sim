@@ -23,7 +23,7 @@ const STAFF_ROLES = [
   { id: 'finance', name: 'Finance specialist', production: false,
     description: 'Negotiates lower platform fees on this game’s sales. A Finance manager can secure a further discount.' },
   { id: 'advisor', name: 'Game advisor', production: false,
-    description: 'Only one may be hired at a time. Offers recommendations on design, roster, economy, launch and updates; training improves judgement.' }
+    description: 'One Game advisor supports all studio games. Choose a game in Chat for design, economy and release advice.' }
 ];
 
 const FACILITIES = [

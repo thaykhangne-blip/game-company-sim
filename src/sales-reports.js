@@ -1,5 +1,5 @@
 // Completed live-game sales snapshots. Reports never invent revenue or adjust cash.
-import { YEAR_DAYS, MONTH_DAYS } from './finance-model.js';
+import { YEAR_DAYS, MONTH_DAYS, gameSalesHistory } from './finance-model.js';
 
 const DAYS_PER_WEEK = 7;
 // On overlapping boundaries, show only the highest-order report.
@@ -56,7 +56,32 @@ function hasPendingSalesReports(state) {
 function currentSalesReport(state) {
   return state?.salesReports?.pending?.[0] || null;
 }
-function capturePeriod(state, period, endDay) {
+// Resolve a saved report against its exact day range, including reports
+// already awaiting OK in a legacy save. No second copy of the chart is saved.
+export function reportGames(state, report) {
+  if (!state?.otherGame) return [];
+  const period = PERIODS.find(p => p.kind === report.kind);
+  const history = gameSalesHistory(state.finance);
+  const games = [state, state.otherGame].sort((a,b) => a.gameId-b.gameId)
+    .map(game => {
+      const points = report.points.map((_, i) => {
+        const start = report.startDay + i * period.bucketDays;
+        let sales = 0;
+        for (let day = start; day < start + period.bucketDays; day++)
+          sales += history[day]?.[game.gameId] || 0;
+        return money(sales);
+      });
+      return {id:game.gameId, name:game.g.n, live:game.ph === 3, points,
+        total:money(points.reduce((sum, value) => sum + value, 0))};
+    });
+  const remaining = report.points.map((point, i) =>
+    Math.max(0, money(point.value - games[0].points[i] - games[1].points[i])));
+  if (remaining.some(Boolean)) games.push({id:0, name:'Unattributed', points:remaining,
+    total:money(remaining.reduce((sum, value) => sum + value, 0))});
+  return games;
+}
+
+function capturePeriod(state, period, endDay, history) {
   const startDay = endDay - period.days + 1;
   const finance = state.finance;
   const salesByDay = finance?.revenueDays || {};
@@ -70,7 +95,7 @@ function capturePeriod(state, period, endDay) {
     let sales = 0;
     for (let day = Math.max(from, trackedFrom); day <= to; day++) {
       const value = salesByDay[String(day)];
-      if (validAmount(value)) sales += value;
+      if (validAmount(value)) sales += Math.max(0, value - (history[day]?.other || 0));
     }
     sales = money(sales);
     total += sales;
@@ -93,8 +118,9 @@ function queueCompletedSalesReports(state) {
   if (reports.pending.length) return [];
   // Update comparison baselines for every completed period, even when its
   // smaller dialog is superseded. "vs previous week/month" then stays exact.
+  const history = gameSalesHistory(state.finance);
   const completed = PERIODS.filter(period => state.d % period.days === 0)
-    .map(period => capturePeriod(state, period, state.d));
+    .map(period => capturePeriod(state, period, state.d, history));
   if (!completed.length) return [];
   const highest = completed.at(-1); // year > month > week
   reports.pending.push(highest);

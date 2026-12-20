@@ -1,9 +1,10 @@
 import { projectCash } from './company-resources.js';
+import { gameFields, otherTitle } from './portfolio-state.js';
 import { runtime } from './state.js';
 import { save } from './storage.js';
 import { appendAdvisorChat, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
 import { openAdvisorChat, closeAdvisorChat, renderAdvisorChat, registerAdvisorChatResponder,
-  advisorChatApplyMessage } from './advisor-chat-view.js';
+  advisorChatApplyMessage, selectedAdvisorGame } from './advisor-chat-view.js';
 import { $, esc, $f } from './utils.js';
 import { RO, ASP } from './config.js';
 import { stageDesignKey } from './design.js';
@@ -49,7 +50,7 @@ function advisorToolbar(context, target = '') {
   return '<section class="advisor-toolbar" data-advisor-context="' + esc(context) + '">' +
     '<div><strong>✦ Game design advisor</strong><small>' + (available.hired ?
       esc(available.advisor.name) + ' · Skill ' + available.skill + '/5 (' + available.level + ')' :
-      'No advisor · Hire in Recruitment') + '</small></div>' +
+      'Hire a Game advisor in Recruitment') + '</small></div>' +
     '<button type="button" class="bt advisor-call" onclick="askStudioAdvisor(\'' +
       esc(context) + '\',\'' + esc(target) + '\')">' +
       (available.hired ? 'Message advisor' : 'Open advisor chat') + '</button></section>';
@@ -180,7 +181,7 @@ function askStudioAdvisor(context, target = '') {
   const state = runtime.S, status = advisorStatus(state);
   if (!state?.g) return false;
   renderAdvisorChat();
-  lastConversationContext = { context, target };
+  lastConversationContext = { state, gameId: state.gameId, context, target };
   if (!status.hired) {
     lastAdvice = null;
     advisorChatApplyMessage(null);
@@ -212,7 +213,7 @@ function askStudioAdvisor(context, target = '') {
   // the current editor and the latest advisor snapshot.
   const editor = $('#md')?.querySelector?.('[data-advisor-context]') ||
     $('#main')?.querySelector?.('[data-advisor-inline]') || $('#md')?.firstElementChild || $('#main');
-  lastAdvice = canApply && message ? { state, context, target, data,
+  lastAdvice = canApply && message ? { state, gameId: state.gameId, context, target, data,
     advisorId: status.advisor.id, skill: status.skill,
     sourceNode: editor, sourceUi: state.ui?.tab, messageId: message.id } : null;
   advisorChatApplyMessage(lastAdvice?.messageId || null);
@@ -223,6 +224,8 @@ function askStudioAdvisor(context, target = '') {
 function chatReply(state, question) {
   const query = question.toLowerCase(), trend = marketTrend(state.d);
   const pick = (context, target = '') => {
+    // An editor left open in the workspace belongs only to that game.
+    if (state !== runtime.S && (context === 'roster' || context === 'banner')) return null;
     const data = dataFromDraft(state, context, target);
     return data?.recommendation ? summarize(context, data) : null;
   };
@@ -252,7 +255,12 @@ function chatReply(state, question) {
         '. Choose the features in Launch-a-Game → Features.',
       details: 'Advisors compare the current simulated market, competing studios, year-adjusted costs and a payroll reserve.' };
   }
-  if (/budget|cash|finance|savings|money|runway/.test(query)) return pick('savings');
+  if (/budget|cash|finance|savings|money|runway/.test(query)) {
+    const advice = pick('savings');
+    if (state.otherGame && advice) advice.details = state.g.n + ' can spend ' + $f(projectCash(state)) +
+      ' including its allocation. Savings use unreserved studio cash.';
+    return advice;
+  }
   if (/gacha|pity|pull|monetiz|rate/.test(query)) return pick('gacha');
   if (/theme|world|setting/.test(query) && state.ph === 0) return pick('theme');
   if (/mechanic|combat|rpg type/.test(query) && state.ph === 0) return pick('mechanics');
@@ -283,7 +291,7 @@ function chatReply(state, question) {
   if (/hire|staff|advisor|training|recruit/.test(query))
     return { title: 'Staff & training',
       reason: 'Review staff workloads, recruit missing specialists or train existing employees.' };
-  if (lastConversationContext) {
+  if (lastConversationContext?.state === state && lastConversationContext.gameId === state.gameId) {
     const followup = pick(lastConversationContext.context, lastConversationContext.target);
     if (followup) return followup;
   }
@@ -292,9 +300,15 @@ function chatReply(state, question) {
       'release priorities. Ask from an editor to compare design options.',
     details: 'This is a local simulation chatbot; it does not connect to an external AI service.' };
 }
-function advisorChatAnswer(question) {
-  const state = runtime.S, status = advisorStatus(state);
-  if (!state?.g || !status.hired) return false;
+function advisorChatAnswer(question, gameId) {
+  const studio = runtime.S;
+  if (!studio?.g || !gameId) return false;
+  // Read the selected game's own release, staff and market alongside shared
+  // resources. Never swap the workspace or save the temporary reverse view.
+  const state = gameId === (studio.gameId || 1) ? studio :
+    gameId === studio.otherGame?.gameId ? {...otherTitle(studio), otherGame: gameFields(studio)} : null;
+  const status = advisorStatus(state);
+  if (!state || !status.hired) return false;
   const input = String(question || '').trim().slice(0, ADVISOR_QUESTION_LIMIT);
   if (!input) return false;
   const reply = chatReply(state, input) || { title: 'No recommendation available',
@@ -303,8 +317,13 @@ function advisorChatAnswer(question) {
   appendAdvisorChat(state, { role: 'advisor', name: status.advisor.name, skill: status.skill,
     context: 'chat', title: reply.title, text: reply.reason, details: reply.details,
     steps: reply.steps, actionTab: reply.nextTab });
-  lastAdvice = null;
-  advisorChatApplyMessage(null);
+  if (state !== studio) {
+    // A legacy game may have just created its first conversation.
+    studio.otherGame.advisorChat = state.advisorChat;
+  } else {
+    lastAdvice = null;
+    advisorChatApplyMessage(null);
+  }
   save();
   return true;
 }
@@ -339,7 +358,8 @@ function setPlanChoice(key, index, optionId, priorityId) {
 }
 function applyStudioAdvisor() {
   const entry = lastAdvice, state = runtime.S;
-  if (!entry || entry.state !== state || !advisorStatus(state).hired ||
+  if (!entry || entry.state !== state || entry.gameId !== state.gameId ||
+      selectedAdvisorGame() !== (state.gameId || 1) || !advisorStatus(state).hired ||
       advisorStatus(state).skill !== entry.skill ||
       advisorStatus(state).advisor?.id !== entry.advisorId ||
       entry.sourceUi !== state.ui?.tab || entry.sourceNode?.isConnected === false) return false;

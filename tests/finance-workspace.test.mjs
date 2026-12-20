@@ -92,5 +92,5 @@ test('old saves import with transparent tracking start instead of fake past sale
   assert.equal(financeLifetime(runtime.S).revenue, 0);
   assert.equal(financeLifetime(runtime.S).expense, 0);
   assert.equal(runtime.S.market.lastDay, 70);
-  assert.match(financeScreen(), /Detailed transaction tracking started/);
+  assert.ok(financeScreen().includes('Transactions recorded since ' + gameDate(70)));
 });

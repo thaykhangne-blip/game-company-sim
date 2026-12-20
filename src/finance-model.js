@@ -37,7 +37,10 @@ function pruneRevenueDays(finance, day) {
   const oldest = Math.max(0, day - REVENUE_HISTORY_DAYS + 1);
   finance.revenueHistorySinceDay = Math.max(finance.revenueHistorySinceDay, oldest);
   for (const key of Object.keys(finance.revenueDays)) {
-    if (+key < oldest) delete finance.revenueDays[key];
+    if (+key < oldest) {
+      delete finance.revenueDays[key];
+      if (finance.gameSalesDays) delete finance.gameSalesDays[key];
+    }
   }
 }
 function migrateFinance(state) {
@@ -57,12 +60,36 @@ function migrateFinance(state) {
       finance.revenueDays[key] = money((finance.revenueDays[key] || 0) + entry.amount);
     }
   }
+  if (state.otherGame && !finance.gameSalesDays) finance.gameSalesDays = gameSalesHistory(finance);
   pruneRevenueDays(finance, state.d);
   return finance;
 }
 // Rankings count gross game purchases, independently of studio income,
 // refunds and transfers. A year can outlive the rolling transaction log.
 const isGameSale = category => category === 'Base game sales' || category === 'Gacha purchases';
+// A busy two-game studio can exhaust the transaction log in less than a
+// year. Retain the split for the same rolling window as daily revenue.
+function addDailyIncome(days, day, gameId, category, amount) {
+  const row = days[day] ||= {1:0, 2:0, other:0};
+  const key = isGameSale(category) ? (gameId === 2 ? 2 : 1) : 'other';
+  row[key] = money(row[key] + amount);
+}
+export function gameSalesHistory(finance = {}) {
+  if (finance.gameSalesDays) return finance.gameSalesDays;
+  const days = {};
+  // Before expansion, sales have no gameId and belong to the original game.
+  // Missing ledger entries remain unattributed instead of inflating game 1.
+  for (const entry of finance.entries || []) {
+    if (entry.kind === 'revenue' && entry.amount > 0 && finance.revenueDays?.[entry.day] > 0)
+      addDailyIncome(days, entry.day, entry.gameId, entry.category, entry.amount);
+  }
+  // Keep old saves loadable even if their ledger disagrees with the
+  // recorded daily total. Such a day has no reliable project split.
+  for (const [day, row] of Object.entries(days))
+    if (money(row[1]+row[2]+row.other) > finance.revenueDays[day]) delete days[day];
+  return days;
+}
+
 export function annualGameSales(state, year) {
   const totals = state?.finance?.years?.[year];
   const revenue = money((totals?.categories?.['Base game sales'] || 0) +
@@ -112,6 +139,12 @@ function validFinanceState(state) {
       Number(day) >= f.revenueHistorySinceDay && Number(day) <= state.d &&
       nonnegative(amount))) return false;
   }
+  if (f.gameSalesDays !== undefined && (!record(f.gameSalesDays) ||
+      Object.keys(f.gameSalesDays).length > REVENUE_HISTORY_DAYS ||
+      !Object.entries(f.gameSalesDays).every(([day, row]) =>
+        Object.hasOwn(f.revenueDays || {}, day) && record(row) && Object.keys(row).length === 3 &&
+        nonnegative(row[1]) && nonnegative(row[2]) && nonnegative(row.other) &&
+        money(row[1]+row[2]+row.other) <= f.revenueDays[day] + .01))) return false;
   if (!f.entries.every(e => record(e) && dayValid(e.id) && e.id > 0 && e.id <= f.id &&
       dayValid(e.day) && e.day <= state.d && valid(e.amount) && e.amount !== 0 &&
       moneyKind.has(e.kind) && CATEGORIES.includes(e.category) && typeof e.note === 'string' &&
@@ -140,6 +173,7 @@ function append(state, amount, kind, category, note = '', day = state.d) {
       const id = state.gameId;
       totals.gameSales[id] = money(totals.gameSales[id] + rounded);
     }
+    if (f.gameSalesDays) addDailyIncome(f.gameSalesDays, day, state.gameId, category, rounded);
     totals.revenue = money(totals.revenue + rounded);
     f.revenueDays[String(day)] = money((f.revenueDays[String(day)] || 0) + rounded);
   }

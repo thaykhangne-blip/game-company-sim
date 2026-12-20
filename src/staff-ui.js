@@ -147,7 +147,7 @@ function employeeRows(state, employee, quote) {
   const remaining = training ? Math.max(0, training.finishWeek - weekOf(state)) : 0;
   return '<tr class="staff-employee-row" data-staff-employee-id="' + employee.id + '">' +
     '<th scope="row" class="staff-name-cell"><strong>' + esc(employee.name) + '</strong>' +
-    (state.gameId ? '<small>'+esc(state.g.n)+'</small>' : '')+'<small>' +
+    (state.gameId ? '<small>'+(employee.role==='advisor' ? 'Both games' : esc(state.g.n))+'</small>' : '')+'<small>' +
     (employee.legacy ? 'Existing studio employee' : 'Hired in week ' + employee.hiredWeek) +
     (onNotice ? ' · Leaving week ' + hrProfile.noticeUntilWeek :
       onboarding ? ' · Onboarding' : '') +
@@ -204,8 +204,8 @@ function employeesTable(state, department, quotes) {
 function candidateProblem(state, summary, candidate) {
   if (candidate.role === 'advisor' && (summary.counts.advisor >= MAX_GAME_ADVISORS ||
       state.otherGame?.staff?.employees.some(e=>e.role==='advisor')))
-    return !state.otherGame?.staff?.employees.some(e=>e.role==='advisor') ? 'Advisor position filled. Dismiss your current Game advisor to recruit another.' :
-      'Advisor position filled. Transfer the advisor from your other game in Manage teams.';
+    return state.otherGame ? 'Your Game advisor already supports both games.' :
+      'Advisor position filled. Dismiss your current Game advisor to recruit another.';
   if (summary.headcount >= summary.headcountLimit) return officeLimitMessage(summary.facilities.office);
   if (state.otherGame && state.staff.employees.length >= projectSeats(state,'office',summary.headcountLimit))
     return 'Office seats reserved for the other game.';

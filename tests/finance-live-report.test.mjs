@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { $f } from '../src/utils.js';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
 import { tick } from '../src/simulation.js';
@@ -186,8 +187,8 @@ test('banner lifetime sales include active, ended and archived banners, not oper
   assert.match(html, /data-finance-banner-id="1"/);
   assert.match(html, /Past &amp; Proud/);
   assert.match(html, /data-finance-banner-id="4"/);
-  assert.match(html, /Lifetime banner sales/);
-  assert.match(html, /Included in total revenue/);
+  assert.ok(html.includes('All banners</small><strong>' + $f(sales.total) + '</strong>'));
+  assert.ok(html.includes('Today</small><strong>' + $f(sales.today) + '</strong>'));
   assert.equal(JSON.stringify(state), before, 'rendering banners cannot change funds or earnings');
   state.d++;
   assert.equal(financeBannerSales(state).today, 0, 'yesterday’s sales do not count as today’s');
@@ -220,12 +221,13 @@ test('game clock refreshes Finance Live Report on every day, not just weekly tur
   assert.equal(state.d, before + 1);
   const html = fields.get('#main').innerHTML;
   assert.match(html, /id="finance-live-report"/);
-  assert.match(html, /id="finance-banner-sales"/);
-  assert.ok(financeRevenueSeries(state, 'day').latest.value > 0);
+  assert.doesNotMatch(html, /id="finance-banner-sales"/, 'banner ranking belongs to Analytics');
+  const booked = financeRevenueSeries(state, 'day').latest.value;
+  assert.ok(booked > 0);
   const day = state.d;
   tick();
   assert.equal(state.d, day + 1);
-  assert.match(fields.get('#main').innerHTML, /Latest completed day/);
+  assert.ok(fields.get('#main').innerHTML.includes('Latest completed day</small><strong>' + $f(booked) + '</strong>'));
 });
 
 
@@ -282,9 +284,10 @@ test('expanded banner sales share one continuous table and retain ranking', t =>
   state.gachaPulls = {byBanner:Object.fromEntries(state.bans.map(banner => [
     banner.id,{id:banner.id,kind:'limited',revenue:25000-banner.id*200}
   ]))};
-  const html = financeAnalytics(state);
-  assert.doesNotMatch(html, /Banner economics/);
-  assert.equal((html.match(/class="finance-banner-table"/g)||[]).length,1,
+  const analytics = financeAnalytics(state);
+  assert.doesNotMatch(analytics, /Banner economics/);
+  const html = analytics.match(/<section [^>]*id="finance-banner-sales"[^>]*>.*?<\/section>/s)[0];
+  assert.equal((html.match(/<table [^>]*class="[^"]*\bfinance-banner-table\b[^"]*"/g)||[]).length,1,
     'expanding must not create a second table with repeated headings');
   assert.equal((html.match(/<thead>/g)||[]).length,1);
   assert.match(html, /<colgroup><col class="banner-col-name"><col class="banner-col-status"><col class="banner-col-today"><col class="banner-col-total"><\/colgroup>/,

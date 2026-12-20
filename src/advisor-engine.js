@@ -1,6 +1,7 @@
 // Local, deterministic strategy AI for the studio simulator. It never calls
 // a remote service or alters cash, jobs or saved settings when consulted.
 // Advice combines game quality, audience trends, time, cost and advisor skill.
+import { projectCash, unreservedCash } from './company-resources.js';
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { ROSTER_PIPELINES, ROSTER_PRIORITIES } from './roster-catalog.js';
 import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
@@ -24,9 +25,11 @@ const hash = text => {
   return value >>> 0;
 };
 function advisorStatus(state) {
-  const employees = Array.isArray(state?.staff?.employees) ?
-    state.staff.employees.filter(employee => employee.role === 'advisor' &&
-      Number.isInteger(employee.skill) && employee.skill >= 1 && employee.skill <= 5) : [];
+  // One employment record, salary and training schedule serve both titles.
+  const employees = [state, state?.otherGame].flatMap(game =>
+    Array.isArray(game?.staff?.employees) ? game.staff.employees.filter(employee =>
+      employee.role === 'advisor' && Number.isInteger(employee.skill) &&
+      employee.skill >= 1 && employee.skill <= 5) : []);
   const ranked = employees.map(employee => ({ id: employee.id, name: employee.name,
     skill: employee.skill, trained: !!employee.training,
     effective: Math.max(1, employee.skill - (employee.training ? 1 : 0)) }))
@@ -44,7 +47,7 @@ function judgement(state, key, skill) {
   return ((hash(key + '|' + Math.floor((state?.d || 0) / 28)) % 1001) / 500 - 1) * maxError;
 }
 function financialPressure(state) {
-  const cash = finite(state?.cash) ? Math.max(0, state.cash) : 0;
+  const cash = finite(state?.cash) ? Math.max(0, projectCash(state)) : 0;
   return cash < 30000 ? 3 : cash < 100000 ? 1.8 :
     cash < 500000 ? 1 : cash < 2_000_000 ? .65 : .4;
 }
@@ -86,7 +89,7 @@ function optionValue(state, type, context, entry) {
   return q.combat * combatWeight + q.polish * 1.5 +
     q.visuals * visualsWeight + q.identity * 1.6 + fit - budgetPenalty - workloadPenalty;
 }
-function advisorChoice(state, type, key, options, priorities, budget = state?.cash ?? 0) {
+function advisorChoice(state, type, key, options, priorities, budget = projectCash(state) ?? 0) {
   const status = advisorStatus(state);
   if (!status.hired || !Array.isArray(options) || !Array.isArray(priorities)) return null;
   const costLimit = Math.max(0, finite(budget) ? budget : 0);
@@ -126,7 +129,7 @@ function recommendRosterStage(state, kind, index, budget) {
   return catalog ? advisorChoice(state, 'roster', kind + ':' + index,
     catalog.options, ROSTER_PRIORITIES, budget) : null;
 }
-function recommendRosterPlan(state, kind, budget = state?.cash || 0) {
+function recommendRosterPlan(state, kind, budget = projectCash(state) || 0) {
   if (!advisorStatus(state).hired || !ROSTER_PIPELINES[kind]) return null;
   let available = Math.max(0, finite(budget) ? budget : 0);
   const results = [];
@@ -170,7 +173,7 @@ function recommendCampaign(state) {
   if (!advisorStatus(state).hired || !state?.g) return null;
   const skill = advisorStatus(state).skill;
   const choices = MARKETING_CAMPAIGNS.map(campaign => quoteMarketingCampaign(state, campaign.id))
-    .filter(q => q.ok && q.cost <= state.cash);
+    .filter(q => q.ok && q.cost <= projectCash(state));
   choices.sort((a, b) => {
     const score = q => q.reach / 200 - q.cost / 850 * financialPressure(state) +
       judgement(state, 'campaign:' + q.campaign.id, skill);
@@ -211,11 +214,11 @@ function recommendUpdate(state) {
   const active = pendingReleasePlan(state), researched = canDevelopLive(state, id);
   const topic = RESEARCH.find(item => item.id === requiredResearch(id));
   const destination = id === 'event' ? 'events' : 'features';
-  const cash = Number.isFinite(state.cash) ? state.cash : 0;
+  const cash = projectCash(state) || 0;
   const steps = [
     active ? 'Continue your existing update: ' + active.name + '.' :
-      'Open Live Operations → Overview and create a new update.',
-    ...(!researched && topic ? ['Open HR → Research and unlock ' + topic.name +
+      'Start an update in CEO Office.',
+    ...(!researched && topic ? ['Open R&D Lab → Research and unlock ' + topic.name +
       ' (' + researchStatus(state,topic.id).cost + ' RP).'] : []),
     ...(cash < quote.cost ? ['Set aside ' + Math.ceil(quote.cost - cash) +
       ' more cash before commissioning.'] : []),
@@ -315,7 +318,7 @@ function recommendPacks(state, packs) {
 }
 function recommendSavings(state) {
   if (!advisorStatus(state).hired) return null;
-  const reserve = Math.max(0, Math.floor(Math.max(0, state.cash) *
+  const reserve = Math.max(0, Math.floor(Math.max(0, unreservedCash(state)) *
     (advisorStatus(state).skill >= 4 ? .12 : .05) / 100) * 100);
   return { amount: reserve,
     reason: 'This is a suggested liquid reserve deposit, not an investment return promise. Keep enough cash for payroll, production and upcoming releases. Deposits are optional.' };
