@@ -2,7 +2,7 @@ import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { nextVersion } from './releases.js';
 import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
-import { checkpointRequired } from './release-scope.js';
+import { REQUIREMENTS } from './release-scope.js';
 import { setSpeed } from './simulation.js';
 import { modal, hud, R } from './ui.js';
 import { selectLiveTab } from './navigation.js';
@@ -17,12 +17,16 @@ function newLiveUpdateOptions(state) {
   ];
 }
 
+const scopeNames = {
+  features:'features', limitedCharacters:'limited 5★ characters', limitedWeapons:'signature weapons',
+  cosmetics:'cosmetic', flagshipEvents:'flagship event', smallEvents:'smaller events', promotions:'promotion'
+};
 function newLiveVersionOptions(state) {
   return [
     { id: 'minor', name: 'Feature-series update', version: nextVersion(state, 'event'),
-      description: 'Add content to the current version series.' },
+      description: '1 limited 5★ character with signature weapon, 1 flagship event and a banner.' },
     { id: 'major', name: 'Major version (2.0 / 3.0)', version: nextVersion(state, 'major'),
-      description: 'Start the next major version.' }
+      description: REQUIREMENTS.map(row=>row.minimum+' '+scopeNames[row.key]).join(', ')+' and a banner.' }
   ];
 }
 
@@ -52,7 +56,7 @@ function openNewLiveUpdate() {
     '"></label>' +
     '<input type="hidden" name="new-live-update-kind" value="major">' +
     '<fieldset class="config-frame new-update-version-frame" id="new-live-version-choice">' +
-    '<legend>Version series ' + '' + '</legend>' +
+    '<legend>Version series</legend>' +
     '<div class="new-update-version-grid">' + versions.map((option, index) =>
       '<label class="new-update-choice new-update-version-choice"><input type="radio" name="new-live-version-bump" value="' +
       option.id + '"' + (index === 0 ? ' checked' : '') +
@@ -122,12 +126,13 @@ function refreshNewLiveReleaseTiming() {
     (kind==='major' && ($('input[name="new-live-version-bump"]:checked')?.value||'minor')==='minor' ?
       ' Aim for 3–8 items to protect Polish.' : '');
   const polish = valid ? releasePolish(runtime.S,
-    { updateKind: kind, createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
+    { updateKind: kind, versionBump:$('input[name="new-live-version-bump"]:checked')?.value || 'minor',
+      createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
   output.textContent = polish ? 'Projected Polish: ' + polish.score + '/100' +
     ' · Satisfaction ' + (polish.satisfaction > 0 ? '+' : '') + polish.satisfaction.toFixed(2) +
     ' · Sales ' + (polish.salesMultiplier >= 1 ? '+' : '') +
     Math.round((polish.salesMultiplier - 1) * 100) + '%' :
-    'Choose week ' + min + ' or later.';
+    'Choose week ' + min + '–' + (gameWeek(runtime.S)+MAX_UPDATE_LEAD_WEEKS) + '.';
   return valid;
 }
 

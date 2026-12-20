@@ -6,7 +6,7 @@ import { bannerDrafts, createBannerDraft, updateBannerDraft, removeBannerDraft a
 import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { BANNER_TYPES, bannerPlanningStatus, bannerState, bannerPool, activeBanners, saveBanner, removeBanner,
-  launchStandardBannerStatus, launchStandardBannerSummary, featuredReservedInVersion } from './banners.js';
+  launchStandardBannerStatus, launchStandardBannerSummary, bannerScheduleConflicts, featuredReservedInVersion } from './banners.js';
 import { rosterImpact } from './roster-production.js';
 import { designImpactCard } from './design-ui.js';
 import { news } from './simulation.js';
@@ -25,8 +25,13 @@ import { bannerItemName, bannerItemMarkup, displayBannerName } from './banner-la
 let editorSession = null;
 let editorSequence = 0;
 let draftSelection = null;
+let draggedDraft = null;
 const typeFor = kind => BANNER_TYPES.find(type => type.id === kind);
 const statusLabel = { scheduled: 'Scheduled', active: 'Live', ended: 'Ended', invalid: 'Unavailable' };
+function featuredItem(kind,pool) {
+  if (kind !== 'limited' && kind !== 'weapon') return null;
+  return pool.find(item => item.t === (kind === 'limited' ? '5c' : '5w'));
+}
 const signed = value => (value > 0 ? '+' : '') + value;
 
 function bannerType(state, banner) {
@@ -107,6 +112,9 @@ function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
 function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
   const visible = view.current.length;
   const scheduling = bannerPlanningStatus(state), drafts = bannerDrafts(state);
+  const selected = drafts.includes(draftSelection) ? draftSelection : null;
+  const selectedName = selected ? displayBannerName(state,selected) : '';
+  const headline = selected && bannerItemName(state,featuredItem(selected.kind,bannerPool(state,selected)));
   const { releaseWeek } = view;
   const firstLabel = !releaseWeek ? 'Current week' : state.ph === 2 ? 'Launch week' : 'Release week';
   const header = '<div class="banner-timeline-head">' +
@@ -124,19 +132,29 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
       type.id + '" data-banner-slot="' + slot + '"><div class="banner-timeline-label"><strong>' +
       esc(slot === 1 && ['limited', 'weapon'].includes(type.id) ? type.name + ' · 2' : type.name) +
       '</strong><small>' + (['limited', 'weapon'].includes(type.id) && slot === 1 ? 'Optional second banner' :
-        entries.length + ' in view') + '</small></div>' +
+        entries.length + ' in view') + '</small>' +
+      (selected?.kind === type.id && scheduling.editable ?
+        '<b class="banner-placement-name">' + esc(headline || selected.name) + '</b>' : '') + '</div>' +
       view.weekNumbers.map((week, index) => {
+        const placing = selected?.kind === type.id;
         const writable = scheduling.editable && week >= scheduling.minWeek &&
           drafts.some(draft => draft.kind === type.id);
-        return '<button type="button" class="banner-timeline-cell banner-timeline-drop' +
+        const target = placing && writable && !bannerScheduleConflicts(state,{...selected,s:week,slot});
+        const otherRow = placing && writable && !target && ['limited','weapon'].includes(type.id) &&
+          !bannerScheduleConflicts(state,{...selected,s:week,slot:1-slot});
+        const label = selected && !placing && writable ? 'Select draft' :
+          otherRow ? 'Place in row '+(2-slot) : placing && writable && !target ? 'Conflict' : '+ Place';
+        return '<button type="button" class="banner-timeline-cell banner-timeline-drop' + (target ? ' is-target' : '') +
           (week === view.currentWeek ? ' is-current' : '') +
           '" style="grid-column:' + (index + 2) +
           '" data-banner-drop-kind="' + type.id + '" data-banner-drop-week="' + week +
-          '" aria-label="Place ' + esc(type.name) + ' in week ' + week +
+          '" aria-label="Place ' + esc(placing ? selectedName : type.name) + ' in week ' + week +
           '" onclick="placeBannerDraft(\'' + type.id + '\',' + week + ',null,' + slot +
           ')" ondragover="allowBannerDraftDrop(event,\'' + type.id + '\',' + week +
           ')" ondrop="dropBannerDraft(event,\'' + type.id + '\',' + week + ',' + slot +
-          ')"' + (writable ? '' : ' disabled') + '>+ Place</button>';
+          ')"' + (writable ? '' : ' disabled') + '>' +
+          label +
+          (writable ? '<span class="banner-placement-week"> · W' + week + '</span>' : '') + '</button>';
       }).join('') +
       entries.map(entry => {
         const { banner, status } = entry;
@@ -148,9 +166,10 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
         const typeName = banner.name || type.name;
         // Only timed Limited Character and Weapon banners expose their featured
         // member directly in the calendar; Standard/Beginner pool cards stay as-is.
-        const featuredName = ['limited', 'weapon'].includes(type.id) ? bannerItemName(state, pool[0]) : null;
+        const featured = featuredItem(type.id,pool);
+        const featuredName = bannerItemName(state, featured);
         const range = type.persistent ? 'Permanent from week ' + banner.s :
-          'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
+          banner.w===1 ? 'Week ' + banner.s : 'Weeks ' + banner.s + ' to ' + (banner.s + banner.w - 1);
         const canChange = !entry.outsideVersion && canEdit(state, banner, scheduling);
         const canRemove = !entry.outsideVersion &&
           scheduling.editable && status === 'scheduled';
@@ -159,6 +178,7 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (entry.outsideVersion ? ' is-outside-version' : '') +
           (entry.continuesBefore ? ' continues-before' : '') +
           (entry.continuesAfter ? ' continues-after' : '') +
+          (entry.span === 1 ? ' is-narrow' : '') +
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
           '" data-banner-timeline-id="' + banner.id +
           '" tabindex="-1" aria-label="' + esc(typeName + (featuredName ? ', ' + featuredName : '') + ', ' + statusLabel[status] + ', ' +
@@ -172,7 +192,7 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (entry.continuesBefore ? '‹ ' : '') + (rerunForecast(state, banner) ? '↻ ' : '') + esc(typeName) +
           (entry.continuesAfter ? ' ›' : '') + '</strong>' +
           (featuredName ? '<span class="banner-timeline-featured" title="' + esc(featuredName) +
-            '">' + bannerItemMarkup(state, pool[0]) + '</span>' : '') +
+            '">' + bannerItemMarkup(state, featured) + '</span>' : '') +
           '<small>' + esc(range) + '</small>' +
           (pool.find(item => item.t?.[1] === 'c') ?
             '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
@@ -189,7 +209,7 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
   return '<div class="banner-timeline-controls">' +
     '<div><b>Weeks ' + view.startWeek + '–' + view.endWeek + '</b>' +
     '<small>' + visible + ' active or planned banner' + (visible === 1 ? '' : 's') +
-    ' · ' + view.current.length + ' in the schedule</small></div>' +
+    '</small></div>' +
     '<div class="banner-timeline-actions">' +
     '<button type="button" class="bt" onclick="moveBannerCalendar(-1)"' +
     (view.hasPrevious ? '' : ' disabled') + ' aria-label="Previous week">' + uiIcon('left') + 'Previous week</button>' +
@@ -199,6 +219,8 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
     (view.nextScheduledWeek !== null && view.nextScheduledWeek > view.endWeek + TIMELINE_WEEKS ?
       '<button type="button" class="bt" onclick="jumpToNextBanner()">Jump to week ' +
       view.nextScheduledWeek + '</button>' : '') + '</div></div>' +
+    (selected && scheduling.editable ? '<div class="banner-placement" role="status"><b>Placing</b> ' +
+      esc(selectedName) + ' · ' + esc(typeFor(selected.kind).name) + '</div>' : '') +
     '<div class="banner-timeline-scroll" id="banner-weeks-' + view.startWeek + '" tabindex="0" aria-label="Banner timeline, scroll horizontally to see each week">' +
     '<div class="banner-timeline-board" role="group" aria-label="Banner types by week">' +
     header + lanes + '</div></div>' +
@@ -217,7 +239,7 @@ function bannerCalendarScreen(state = runtime.S, planning = bannerPlanningStatus
     '<div class="workspace-header"><div><h3>' + (mode === 'version' ? 'Version banner calendar' : 'Banner calendar') + '</h3><p class="mu">Drag a banner onto a week, or select + Place.' +
     (view.releaseWeek ? (state.ph === 2 ? ' Launch week: ' : ' Release week: ') + view.releaseWeek + '.' : '') +
     '</p></div></div><div id="banner-timeline-view">' + bannerCalendarGrid(state, view) + '</div>' +
-    (mode === 'version' && state.ui?.bannerError ?
+    (state.ui?.bannerError ?
       '<p class="bad banner-calendar-feedback" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '</section>' + queue +
     '<details class="c banner-history" data-detail-key="banner:history">' +
@@ -329,22 +351,40 @@ function activeDraft(id) {
 }
 
 function selectBannerDraft(id) {
-  if (!activeDraft(id)) return false;
-  draftSelection = {state:runtime.S,id};
-  R(); return true;
+  const draft = activeDraft(id);
+  if (!draft || !bannerPlanningStatus(runtime.S).editable) return false;
+  draftSelection = draft;
+  runtime.S.ui.bannerError = '';
+  R();
+  focusDraftLane(draft);
+  return true;
+}
+function focusDraftLane(draft) {
+  if (guidedStudio(runtime.S)) return;
+  const cell = document.querySelector?.('[data-banner-drop-kind="' + draft.kind + '"].is-target');
+  const lane = cell?.closest?.('.banner-timeline-lane') ||
+    document.querySelector?.('[data-banner-lane="' + draft.kind + '"]');
+  if (!lane) return;
+  cell?.focus?.({preventScroll:true});
+  lane.scrollIntoView?.({block:'center',inline:'nearest',behavior:runtime.S.settings?.reducedMotion?'auto':'smooth'});
 }
 function pickedDraft(kind) {
-  if (draftSelection?.state === runtime.S) {
-    const chosen = activeDraft(draftSelection.id);
-    if (chosen?.kind === kind) return chosen;
-  }
-  return bannerDrafts(runtime.S).find(draft => draft.kind === kind) || null;
+  if (draftSelection && activeDraft(draftSelection.id) === draftSelection) return draftSelection;
+  // A tap must never spend the fee on an arbitrary same-kind draft.
+  const matches = bannerDrafts(runtime.S).filter(draft => draft.kind === kind);
+  return matches.length === 1 ? matches[0] : null;
 }
 function placeBannerDraft(kind,week,id=null,slot=0) {
   const draft = id == null ? pickedDraft(kind) : activeDraft(id);
+  if (id == null && draft && draft.kind !== kind) {
+    const matches = bannerDrafts(runtime.S).filter(row=>row.kind===kind);
+    if (matches.length===1) return selectBannerDraft(matches[0].id);
+  }
   if (!draft || draft.kind !== kind) {
-    runtime.S.ui ||= {}; runtime.S.ui.bannerError = 'Select an unscheduled ' + kind + ' banner first.';
-    R(); return false;
+    runtime.S.ui ||= {}; runtime.S.ui.bannerError = 'Select a banner from the unscheduled queue first.';
+    R();
+    document.querySelector?.('#banner-queue')?.scrollIntoView?.({block:'center'});
+    return false;
   }
   const result = scheduleBannerDraft(runtime.S,draft.id,week,slot);
   runtime.S.ui ||= {};
@@ -352,24 +392,29 @@ function placeBannerDraft(kind,week,id=null,slot=0) {
   if (result.ok) {
     draftSelection = null;
     // scheduleBannerDraft performs release-link validation atomically.
-    news('🗓 Banner scheduled: ' + esc(result.banner.name) + ' · Week ' + week + '.');
+    news('🗓 Banner scheduled: ' + esc(displayBannerName(runtime.S,result.banner)) + ' · Week ' + week + '.');
   }
-  R(); hud(); return result.ok;
+  R(); hud();
+  if (!result.ok) document.querySelector?.('.banner-calendar-feedback')?.scrollIntoView?.({block:'nearest'});
+  else if (!guidedStudio(runtime.S)) focusBannerCalendar(result.banner.id);
+  return result.ok;
 }
 function startBannerDraftDrag(event,id) {
   const draft = activeDraft(id);
   if (!draft || !bannerPlanningStatus(runtime.S).editable) {
     event?.preventDefault?.(); return false;
   }
-  draftSelection = {state:runtime.S,id};
+  // Dragging, then cancelling, must not replace the selected tap target.
+  draggedDraft = draft;
+  event?.currentTarget?.addEventListener?.('dragend',()=>{ draggedDraft=null; },{once:true});
   event?.dataTransfer?.setData('application/x-gacha-banner-draft',String(id));
   event?.dataTransfer?.setData('text/plain',String(id));
   if (event?.dataTransfer) event.dataTransfer.effectAllowed = 'move';
   return true;
 }
 function allowBannerDraftDrop(event,kind,week) {
-  const draft = pickedDraft(kind), planning = bannerPlanningStatus(runtime.S);
-  if (!draft || !planning.editable || week < planning.minWeek) return false;
+  const draft = draggedDraft, planning = bannerPlanningStatus(runtime.S);
+  if (!draft || draft.kind !== kind || activeDraft(draft.id)!==draft || !planning.editable || week < planning.minWeek) return false;
   event?.preventDefault?.();
   if (event?.dataTransfer) event.dataTransfer.dropEffect = 'move';
   return true;
@@ -377,34 +422,38 @@ function allowBannerDraftDrop(event,kind,week) {
 function dropBannerDraft(event,kind,week,slot=0) {
   event?.preventDefault?.();
   const raw = event?.dataTransfer?.getData('application/x-gacha-banner-draft');
-  const id = raw ? Number(raw) : pickedDraft(kind)?.id;
+  const draft = draggedDraft;
+  draggedDraft = null;
+  const id = raw ? Number(raw) : draft?.id;
+  if (!id || activeDraft(id)!==draft || draft?.kind!==kind) return false;
   return placeBannerDraft(kind,week,id,slot);
 }
 function removeBannerDraft(id) {
   const result = discardBannerDraft(runtime.S,id);
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = result.ok ? '' : result.error;
-  if (result.ok && draftSelection?.id === id) draftSelection = null;
+  if (result.ok && draftSelection === result.draft) draftSelection = null;
   R(); hud(); return result.ok;
 }
 function bannerDraftShelf(state, planning) {
   const drafts = bannerDrafts(state);
-  const chosen = draftSelection?.state === state ? draftSelection.id : null;
+  const chosen = drafts.includes(draftSelection) ? draftSelection.id : null;
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
     '<div class="workspace-header"><div><h3>Unscheduled banners</h3>' +
-    '<p class="mu">Drag onto the calendar or use + Place. Setup cost ' +
-    $f(C.bannerCost) + ' is charged only when scheduled; removing a placement returns it here and refunds the fee.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
+    '<p class="mu">' + $f(C.bannerCost) + ' per placement. Remove to refund.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
       '" ondragstart="startBannerDraftDrag(event,' + draft.id + ')" role="listitem">' +
       '<strong>' + esc(draft.name) + '</strong>' +
-      (draft.kind === 'weapon' ? '<div>' + bannerItemMarkup(state, bannerPool(state, draft)[0]) + '</div>' : '') +
+      (['limited','weapon'].includes(draft.kind) ?
+        '<div class="banner-draft-featured">' + bannerItemMarkup(state, featuredItem(draft.kind,bannerPool(state,draft))) + '</div>' : '') +
       '<small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
       ' · ' + (draft.w ? draft.w + ' weeks' : 'Permanent') + ' · ' + draft.pool.length +
       ' pool member(s)</small><div class="workspace-actions">' +
       '<button type="button" class="bt ' + (chosen === draft.id ? 'on' : '') +
-      '" onclick="selectBannerDraft(' + draft.id + ')">Select</button>' +
+      '" aria-pressed="' + (chosen === draft.id) + '" onclick="selectBannerDraft(' + draft.id + ')"' +
+      (planning.editable ? '' : ' disabled') + '>' + (chosen === draft.id ? 'Selected' : 'Select') + '</button>' +
       '<button type="button" class="bt" onclick="editBannerDraft(' + draft.id + ')"' +
        (planning.editable ? '' : ' disabled') + '>Edit</button>' +
        '<button type="button" class="bt" onclick="removeBannerDraft(' + draft.id + ')"' +
@@ -452,6 +501,8 @@ function bannerScreen() {
   if (!state.g || state.ph < 2) return '<section class="c empty-state"><h3>Banner planning opens in post-production</h3><p>Set the launch week in Release Planner after production.</p><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
   const planning = bannerPlanningStatus(state);
   const standard = state.ph === 2 ? launchStandardBannerStatus(state) : null;
+  const waiting = standard && bannerDrafts(state).filter(row => row.kind === 'standard');
+  const scheduled = standard && state.bans?.find(row => row.kind === 'standard');
   const globalAction = pendingDecision(state);
   // The persistent pause banner already tells the player to configure banners.
   // Keep the disabled controls, but do not repeat the same instruction here.
@@ -462,14 +513,16 @@ function bannerScreen() {
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Release Planner' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
-    '<div class="workspace-header"><div><h3>Standard banner for launch ' + '' + '</h3>' +
+    '<div class="workspace-header"><div><h3>Standard banner for launch</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +
     '<span class="' + (standard.ready ? 'ok' : 'bad') + '">' +
     (standard.ready ? '✓ Launch requirement met' : '! Required before launch') + '</span></div>' +
-    (standard.ready ? '' :
-      '' +
-      '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')"' +
-      (planning.editable ? '' : ' disabled') + '>Create Standard banner</button>') + '</section>' : '';
+    (standard.ready || !planning.editable ? '' : scheduled ?
+      '<button type="button" class="bt on" onclick="openBannerEditor(' + scheduled.id + ')">Edit Standard banner</button>' :
+      waiting.length === 1 ? '<button type="button" class="bt on" onclick="placeBannerDraft(\'standard\',' +
+        standard.launchWeek + ',' + waiting[0].id + ')">Place in week ' + standard.launchWeek + ' · ' + $f(C.bannerCost) + '</button>' :
+      waiting.length ? '<a class="bt" href="#banner-queue">Choose Standard banner</a>' :
+      '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')">Create Standard banner</button>') + '</section>' : '';
   return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step">' + uiIcon('plus') + '<span>Create</span></a>' +
@@ -478,7 +531,6 @@ function bannerScreen() {
     launchGate + bannerDemandNotice(state, planning) +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
-    (state.ui?.bannerError && state.ph !== 3 ? '<p class="bad" role="alert">' + esc(state.ui.bannerError) + '</p>' : '') +
     '<h3>Create a banner</h3>' +
     '<div class="banner-type-grid">' + BANNER_TYPES.map(type => '<section class="c banner-type-card banner-kind-' + type.id + '"><h3>' + esc(type.name) +
       '</h3><p class="mu">' + esc(type.description) + '</p><p>' + (type.persistent ? 'Permanent · multiple pool members' :
@@ -567,8 +619,8 @@ function poolMarkup(session, type, draft) {
       (draft.pool.includes(item.id) ? ' selected' : '') + '>' + esc(bannerItemName(session.state,item)) + ' · ' + item.r + '★' +
       (item.t?.[1] === 'c' ? ' · ' + esc(characterBannerTierLabel(item)) : '') +
       (item.releasePending ? ' · awaiting publication' : '') + '</option>').join('') + '</select></label>';
-  const selectAll = type.id === 'standard' && session.state.ph === 2 && guidedStudio(session.state)
-    ? '<button type="button" class="bt" id="include-launch-roster">Include launch roster</button>' : '';
+  const selectAll = type.id === 'standard' && session.state.ph === 2
+    ? '<button type="button" class="bt" id="include-launch-roster">Include Standard roster</button>' : '';
   return selectAll + '<div class="banner-pool-options">' + session.poolItems.map(item => '<label class="banner-pool-option" for="banner-pool-' + item.id + '"><input type="checkbox" id="banner-pool-' +
     item.id + '"' + (draft.pool.includes(item.id) ? ' checked' : '') + ' onchange="' + onchange + '"><span><b>' + esc(item.e || '✦') + ' ' + bannerItemMarkup(session.state, item) +
     '</b>' + (item.t?.[1] === 'c' ? characterBannerTierBadge(item) : '') +
@@ -686,9 +738,17 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
     if (editorSession === session) editorSession = null;
   }]], 'design-dialog config-dialog banner-editor-dialog');
   refreshBannerEditor(session.token);
-  $('#include-launch-roster')?.addEventListener?.('click', () => {
-    if (activeEditor(session.token) !== session) return;
-    for (const input of document.querySelectorAll('#banner-editor-pool input[type=checkbox]')) input.checked = true;
+  // The pool is re-rendered when changing banner type. Keep the handler
+  // on the stable parent, and preserve any individually selected extras.
+  $('#banner-editor-pool')?.addEventListener?.('click', event => {
+    if (event.target.id !== 'include-launch-roster' || activeEditor(session.token) !== session) return;
+    const guided=guidedStudio(session.state);
+    for (const item of session.poolItems) {
+      const tier=characterBannerTier(item) || item.weaponTier || 'standard';
+      if (!guided && tier !== 'standard') continue;
+      const input = editorInput(session,'banner-pool-'+item.id);
+      if (input) input.checked = true;
+    }
     refreshBannerEditor(session.token);
   });
   return true;
@@ -732,7 +792,7 @@ function saveBannerEditor() {
   if (!result.ok) return editorError(result.error || 'This banner could not be saved.');
   runtime.S.ui ||= {};
   runtime.S.ui.bannerError = '';
-  news('🗓 Banner ' + (session.stageDraft ? (session.draftBeingEdited ? 'draft updated: ' : 'created for scheduling: ') : session.banner ? 'updated: ' : 'scheduled: ') + esc((result.banner || result.draft).name) + '.');
+  news('🗓 Banner ' + (session.stageDraft ? (session.draftBeingEdited ? 'draft updated: ' : 'created for scheduling: ') : session.banner ? 'updated: ' : 'scheduled: ') + esc(displayBannerName(runtime.S,result.banner || result.draft)) + '.');
   // Legacy direct-placement path. Drafts placed by calendar are linked
   // atomically by scheduleBannerDraft instead.
   const pendingPlanId = runtime.S.ui?.releaseBannerPlanId;
@@ -741,8 +801,10 @@ function saveBannerEditor() {
     if (!linked.ok) runtime.S.ui.bannerError = linked.error;
   }
   editorSession = null;
+  if (result.draft) draftSelection = result.draft;
   mclose();
   R(); hud();
+  if (result.draft) focusDraftLane(result.draft);
   return true;
 }
 

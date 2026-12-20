@@ -13,7 +13,7 @@ import { displayBannerName } from './banner-labels.js';
 import { selectLiveTab } from './navigation.js';
 import { liveProjectReadiness, awaitingPackageApproval } from './live-project-readiness.js';
 import { plannerActions, forecastView, proposalView } from './release-workspace-ui.js';
-import { updateAction } from './release-flow.js';
+import { updateAction, outstandingWork } from './release-flow.js';
 import { updateForecast, packagePreview } from './release-forecast.js';
 import { featureSelectionQuote } from './live-feature-plan.js';
 import {
@@ -116,6 +116,7 @@ function productionGroups(content, planId) {
     const items = byArea.get(group.id);
     const ready = items.filter(item => item.ready === true).length;
     const remaining = items.reduce((sum,item) => sum + Math.max(0, item.remaining || 0), 0);
+    const complete=ready===items.length;
     return '<section class="release-production-group" data-release-production-group="' + group.id + '">' +
       '<header class="release-production-group-header">' +
       '<div class="release-production-group-heading"><h4>' + esc(group.label) + '</h4>' +
@@ -125,9 +126,11 @@ function productionGroups(content, planId) {
         '<button type="button" class="bt release-production-open" onclick="selectLiveTab(\'' +
         group.id + '\')">Open production</button>' :
         '<span class="ok release-production-complete">✓ All ready</span>') + '</header>' +
+      (complete ? '<details data-detail-key="delivered:'+planId+':'+group.id+'"><summary>View '+items.length+
+        (items.length===1?' item':' items')+'</summary>' : '') +
       '<div class="release-production-group-items">' +
       items.map(item => contentSummary(item, 'release-plan:' + planId + ':' + item.key)).join('') +
-      '</div></section>';
+      '</div>'+(complete?'</details>':'')+'</section>';
   }).join('');
 }
 
@@ -136,9 +139,20 @@ function productionGroups(content, planId) {
 function livePlannerContext(state,plan,board) {
   const ready=board.readinessById.get(plan.id);
   const proposal=packagePreview(state,plan);
-  const action=updateAction(state,plan,ready,board,proposal);
+  const gaps=outstandingWork(state,plan,ready);
+  const action=updateAction(state,plan,ready,board,proposal,gaps);
   const polish=hasPackagedScope(plan)?releasePolish(state,plan):null;
-  return {action,proposal,ready,polish,forecast:updateForecast(state,plan,ready,proposal,polish)};
+  return {action,proposal,ready,polish,gaps,forecast:updateForecast(state,plan,ready,proposal,polish)};
+}
+// Only show missing commitments. Counts come from packaged content,
+// including unfinished work, so the player can plan before production ends.
+function scopeLinks(rows) {
+  if (!rows?.length) return '';
+  return '<div class="release-requirements" role="group" aria-label="Missing package requirements">'+
+    '<b>Still needed</b>'+rows.map(row=>
+      '<button type="button" class="bt" data-requirement="'+row.key+'" onclick="'+row.next.run+'">'+
+        esc(row.label)+' <strong>'+row.count+'/'+row.minimum+'</strong>'+
+        (row.hint?' · '+row.hint:'')+'</button>').join('')+'</div>';
 }
 function livePlannerActions(state,plan,picks,context) {
   const auth=authorizationFor(state,plan);
@@ -153,9 +167,13 @@ function livePlannerActions(state,plan,picks,context) {
     '" onclick="reopenReleaseCEOBrief('+plan.id+')">Edit planning parameters</button>' : '';
   const detail=picks ? picks.selected.length+' selected · '+$f(picks.cost)+' · '+work(picks.work)+' WP on approval' :
     approval ? (plan.updateKind==='hotfix'?'Small hotfix':plan.versionBump==='major'?'Major update':'Feature update') :
-    plan.status==='draft'?'Production':'Feature selection locked';
+    context.ready.qaPassed ? (action.step===5 ?
+      (plan.autoPublish || plan.delayCount ? 'Auto-release' : 'Manual release')+' · Week '+plan.targetWeek :
+      'QA passed · Release setup') :
+    context.ready.qa.status==='running' ? 'Release QA in progress' :
+      context.ready.contentReady ? 'Ready for QA' : 'Production';
   return plannerActions({mode:'live',approved:!approval,title:plan.name,detail,editable,action,brief,catalog})+
-    forecastView(forecast)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
+    scopeLinks(context.gaps)+forecastView(forecast)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
     (!proposal && picks?.error?'<p class="bad" role="alert">'+esc(picks.error)+'</p>':'');
 }
 
@@ -269,18 +287,27 @@ function planCard(plan,dashboard) {
     (readiness.qaPassed ? 'Passed' : qa.status === 'running' ? 'In progress' : 'Not started') + '</span></div>' +
     (qa.status === 'running' || readiness.qaPassed ? bars(readiness.qaPassed ? 1 : qa.prog, readiness.qaPassed ? 1 : qa.need, 'release-plan:' + plan.id + ':qa') : '') +
     stageQualityFeedback(state.jobs['releaseqa:' + plan.id] || (plan.qa?.quality ? { qualityManaged: true, qualityTest: plan.qa.quality } : null), -1) +
-    (!canQA && !readiness.qaPassed && qa.status !== 'running' ? '<button class="bt" onclick="startReleasePlanQA(' + plan.id + ')" disabled>Start release QA</button>' : '') +
-    (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in Overview to progress release QA.</p>' : '') + '</section>' +
+    (!canQA && !readiness.qaPassed && qa.status !== 'running' && readiness.reason ?
+      '<p class="mu">'+esc(readiness.reason)+'</p>' : '') +
+    (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in HR → Recruitment to progress release QA.</p>' : '') + '</section>' +
     (readiness.qaPassed ?
       '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
       '<h4>Release setup</h4>' +
       (plan.updateKind === 'hotfix' ? '<p class="mu">No banner required.</p>' :
+      plan.bannerRequired!==true && readiness.bannerChoice!==true ?
+      '<div class="release-banner-task" data-optional-banner-setup="'+plan.id+'"><b>'+
+        (readiness.bannerChoice===null?'Include banners?':'Banners skipped')+'</b>'+
+        '<button type="button" class="bt" onclick="chooseReleaseBanners('+plan.id+',true)">Add banners</button>'+
+        (readiness.bannerChoice===null?'<button type="button" class="bt" onclick="chooseReleaseBanners('+
+          plan.id+',false)">Skip banners</button>':'')+'</div>' :
       '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
       '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
       (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
       '</b> · ' + banners.length + ' linked</p>' +
       '<button type="button" class="bt" onclick="selectLiveTab(\'banners\')">' +
-      (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button></div>') +
+      (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button>' +
+      (plan.bannerRequired!==true && !banners.length ? '<button type="button" class="bt" onclick="chooseReleaseBanners('+
+        plan.id+',false)">Skip banners</button>' : '')+'</div>') +
       (readiness.eventSchedule?.count ?
         '<section class="release-event-setup" data-release-event-setup="' + plan.id + '">' +
         '<div class="release-plan-item-heading"><b>Schedule packaged events' +
@@ -308,8 +335,8 @@ function planCard(plan,dashboard) {
         '<button class="bt" type="button" disabled>Choose release week</button></section>')) +
     '<div class="release-plan-actions">'+editPackage+
     (delayed ? '<span class="release-auto-locked" role="status">Auto-release · Week ' + plan.targetWeek + '</span>' :
-      action.area==='publish' ? '' : '<button class="bt" onclick="publishReleasePlanNow(' + plan.id + ')"' +
-      (canPublish ? '' : ' disabled') + '>Publish release</button>') +
+      action.area==='publish' || !canPublish ? '' :
+        '<button class="bt" onclick="publishReleasePlanNow(' + plan.id + ')">Publish release</button>') +
     discard+'</div>' +
     '</article>';
 }
@@ -622,7 +649,7 @@ function saveReleaseSchedule() {
 function chooseReleaseBanners(id, include) {
   const result = chooseBanners(runtime.S, id, include);
   if (!planFeedback(result, include ? 'Banner setup selected. Create and link your lineup before release.' :
-    'Banners skipped. Set a release week before publishing.')) return false;
+    'Banners skipped.')) return false;
   if (include) {
     runtime.S.ui ||= {};
     runtime.S.ui.releaseBannerPlanId = id;

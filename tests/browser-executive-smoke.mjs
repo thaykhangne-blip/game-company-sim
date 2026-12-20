@@ -563,6 +563,11 @@ try {
   assert.equal(await evaluate('window.runtime.S.g.theme'), 'fantasy');
   assert.equal(await evaluate('window.runtime.S.g.mechanics'), 'action-rpg');
   await evaluate('document.querySelector(".launch-brief-features button").click()');
+  assert.equal(await evaluate('window.runtime.S.ui.devTab'),'features',
+    'a fresh brief should open feature selection in one click');
+  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
+  await evaluate('document.querySelector(".launch-catalog-header .workspace-actions button").click()');
+  assert.equal(await evaluate('window.runtime.S.ui.devTab'),'overview');
   assert.equal(await evaluate('document.querySelectorAll("[data-open-catalog=launch]").length'),1);
   await evaluate('document.querySelector("[data-open-catalog=launch]").click()');
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
@@ -579,7 +584,10 @@ try {
     assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
   }
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option[aria-pressed=true]").length'),6);
-  await evaluate('window.selectDevelopmentTab("overview")');
+  await evaluate('window.selectDevelopmentTab("brief")');
+  await evaluate('document.querySelector(".launch-brief-features button").click()');
+  assert.equal(await evaluate('window.runtime.S.ui.devTab'),'overview',
+    'a brief with selected features should open the planner');
   assert.equal(await evaluate('document.querySelectorAll("[data-readiness-tab=features]").length'),1);
   assert.equal(await evaluate('document.querySelectorAll("[data-readiness-tab=gameplay]").length'),0);
   await evaluate('window.hire("des",1);window.hire("art",1);window.hire("eng",1);window.hire("cm",1)');

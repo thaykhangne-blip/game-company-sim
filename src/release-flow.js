@@ -1,12 +1,16 @@
 import { projectCash } from './company-resources.js';
 // Workspace routing is a view of the existing gates. The simulation still
 // validates every action when the player takes it.
+import { ASP } from './config.js';
+import { activeStage } from './readiness-dashboard.js';
+import { pendingDesignStages } from './design-plan.js';
+import { canConfigureRoster } from './roster-production.js';
 import { gameConceptStatus } from './game-concept.js';
 import { launchRosterStatus } from './launch-roster.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { pendingDesignTabs } from './navigation.js';
-import { majorPackageDecision } from './release-scope.js';
+import { majorPackageDecision, packageGaps, flagshipPackageStatus } from './release-scope.js';
 import { hasPackagedScope, availableReleaseContent } from './release-planning.js';
 import { pendingLiveDesign, unpackagedReleaseContent } from './pending-decision.js';
 import { canDevelopLive } from './research.js';
@@ -18,6 +22,28 @@ const action=(step,label,run,area='',blocking=false)=>({step,label,run,area,bloc
 const launch=(step,label,area,blocking=false)=>action(step,label,"selectDevelopmentTab('"+area+"')",area,blocking);
 const live=(step,label,area,blocking=false)=>action(step,label,"selectLiveTab('"+area+"')",area,blocking);
 const focus=(step,label,section,blocking=false)=>action(step,label,"focusReleaseSection('"+section+"')",section,blocking);
+
+// Route directly to the existing editor. Approval, costs and validation
+// still happen there, whether the player arrived from the planner or pause notice.
+export function launchDesignAction(state,area) {
+  if (area==='economy' && !state.gacha)
+    return action(2,'Configure gacha','gachaConfig()',area,true);
+  const aspect=ASP.find(([id])=>id===area);
+  const key=aspect?'a:'+area:area==='economy'?'gacha':area==='qa'?'qa':null;
+  const step=area==='qa'?3:2;
+  if (key && pendingDesignStages(state,key).length)
+    return action(step,'Configure '+(aspect?.[1] || (key==='qa'?'launch QA':'gacha stages')),
+      "configureDesignPlan('"+key+"')",area,true);
+  if (area==='roster') {
+    for (const item of state.items || []) {
+      const stage=activeStage(state.jobs?.['r:'+item.id]);
+      if (stage && !stage.approved && canConfigureRoster(state,item.id,stage.index))
+        return action(step,'Review '+item.n,'configureRosterStage('+item.id+','+stage.index+')',area,true);
+    }
+  }
+  if (area==='qa') return action(step,'Review QA','openReadinessQA()',area,true);
+  return launch(step,area==='roster'?'Review roster':'Review design',area,true);
+}
 
 export function launchAction(state,quote,missingStaff) {
   const plan=state.executivePlanning?.launch;
@@ -32,9 +58,8 @@ export function launchAction(state,quote,missingStaff) {
     return action(1,'Begin production','openLaunchExecutiveReview()','start');
   }
   if(state.ph===1){
-    if(!state.gacha)return launch(2,'Configure gacha','economy',true);
     const area=Object.keys(pendingDesignTabs(state))[0];
-    if(area)return launch(2,area==='roster'?'Review roster':'Review design',area,true);
+    if(area)return launchDesignAction(state,area);
     if(!launchRosterStatus(state).ready && state.items.every(row=>row.done))
       return launch(2,'Complete roster','roster',true);
     if(!state.jobs.gacha && !Object.keys(state.jobs).some(key=>key.startsWith('a:')) &&
@@ -42,7 +67,8 @@ export function launchAction(state,quote,missingStaff) {
       return action(3,'Start Release QA','toPost()','qa',true);
     return focus(2,'Review progress','production');
   }
-  if(!state.qa)return launch(3,'Review QA','qa',!!pendingDesignTabs(state).qa);
+  if(!state.qa)return pendingDesignTabs(state).qa ? launchDesignAction(state,'qa') :
+    action(3,'Review QA','openReadinessQA()','qa');
   const attention=postProductionAttention(state);
   if(attention.roster)return launch(4,'Complete roster','roster',true);
   if(state.mk==null)return launch(4,'Choose campaign','marketing',true);
@@ -52,11 +78,51 @@ export function launchAction(state,quote,missingStaff) {
   return focus(5,'View release schedule','schedule');
 }
 
-export function updateAction(state,plan,r,board,proposal){
+const requirementLabels = {
+  features:'Choose features', limitedCharacters:'Complete roster', limitedWeapons:'Add signatures',
+  signaturePairs:'Complete roster',
+  flagshipEvents:'Plan flagship event', smallEvents:'Plan smaller events',
+  cosmetics:'Create cosmetic', promotions:'Add promotion'
+};
+// A commission can already exist outside the current package. Prefer
+// attaching it in the package editor before sending the player to buy more.
+function canAttach(state,plan,row,content) {
+  if (row.tab==='events' && content.type==='event') {
+    const flagship=flagshipPackageStatus(state,plan,[content.key]).count===1;
+    return (row.key==='flagshipEvents')===flagship;
+  }
+  if (row.tab==='roster' && content.itemId) {
+    const item=state.items.find(entry=>entry.id===content.itemId);
+    return item?.t==='5c' && row.key!=='limitedWeapons' && ['limited','special'].includes(item.bannerTier) ||
+      item?.t==='5w' && row.key!=='limitedCharacters' && item.weaponTier==='limited';
+  }
+  return row.tab==='features' && content.type==='feature' || row.tab==='cosmetics' && content.type==='cosmetic';
+}
+function requirementAction(state,row) {
+  const research = row.tab==='events' && !canDevelopLive(state,'event') ? 'Research events' :
+    row.tab==='roster' && !canDevelopLive(state,'roster') ? 'Research roster expansion' : '';
+  if (research)
+    return {...action(1,research,"selectTab('research')",row.tab,true),research:true};
+  return live(1,requirementLabels[row.key] || 'Complete package',row.tab,true);
+}
+
+export function outstandingWork(state,plan,r) {
+  if (r.scopeReady || !r.planningReady || !isExecutiveAuthorized(state,plan)) return [];
+  const available=availableReleaseContent(state).filter(item=>item.reservedBy==null);
+  return packageGaps(plan,r).map(row=>{
+    const attach=available.some(item=>canAttach(state,plan,row,item));
+    const next=attach ? action(1,'Edit package','openReleasePlanEditor('+plan.id+')','package',true) :
+      requirementAction(state,row);
+    const hint=attach?'Edit package':next.research?'Research':'';
+    return {...row,next,hint};
+  });
+}
+
+export function updateAction(state,plan,r,board,proposal,work=outstandingWork(state,plan,r)){
   const id=plan.id,hotfix=plan.updateKind==='hotfix';
   const edit=()=>action(1,'Complete package','openReleasePlanEditor('+id+')','package',true);
-  const flagship=()=>canDevelopLive(state,'event') ? live(1,'Plan flagship event','events',true) :
-    action(1,'Research events',"selectTab('research')",'events',true);
+  const resolve=row=>work.find(item=>item.key===row.key)?.next || requirementAction(state,row);
+  const flagship=()=>resolve({key:'flagshipEvents',tab:'events'});
   if(!isExecutiveAuthorized(state,plan)){
     if(proposal?.error && plan.featurePicks?.length)return live(1,'Review selections','features',true);
     if(!hotfix && !hasPackagedScope(plan) && !plan.featurePicks?.length &&
@@ -75,6 +141,8 @@ export function updateAction(state,plan,r,board,proposal){
     return live(1,'Choose features','features',true);
   }
   if(r.qaPassed){
+    if(r.bannerChoice===null && !hotfix && plan.bannerRequired!==true)
+      return focus(4,'Choose banner option','schedule',true);
     if(!plan.targetWeek)return action(4,'Set release week','openReleaseSchedule('+id+')','date',true);
     if(!r.bannersReady)return live(4,'Set up banners','banners',true);
     if(!r.eventsReady)return live(4,'Schedule events','events',true);
@@ -87,14 +155,13 @@ export function updateAction(state,plan,r,board,proposal){
   if(r.qa.status==='running')return focus(3,'Review QA','qa');
   const required=majorPackageDecision(state,plan);
   const unmet=required?.[0]||(!r.unfinished.length && r.majorScope.required && r.majorScope.missing[0]);
-  if(unmet?.tab==='events' && !canDevelopLive(state,'event'))return flagship();
-  if(unmet)return live(1,'Complete package',unmet.tab,true);
+  if(unmet)return resolve(unmet);
   const task=pendingLiveDesign(state);
   if(task)return action(2,'Review design',"openLiveProject('pending')",task.area,true);
   const pending=board.tiles.find(tile=>tile.pending && tile.id!=='qa');
   if(pending)return live(2,'Review '+pending.label.toLowerCase(),pending.id,true);
   if(!r.flagship.ready)return flagship();
-  if(!r.limitedRoster.ready)return live(1,'Complete roster','roster',true);
+  if(!r.limitedRoster.ready)return resolve({tab:'roster',key:'signaturePairs'});
   if(r.contentReady)return action(3,'Start Release QA','startReleasePlanQA('+id+')','qa',true);
   return focus(2,'Review progress','production');
 }

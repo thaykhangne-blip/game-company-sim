@@ -2,7 +2,7 @@ import { projectCash, projectSeats, projectResearch } from './company-resources.
 import { resetSchedulePage } from './schedule-calendar.js';
 import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
 import { uiIcon } from './ui-icons.js';
-import { launchAction } from './release-flow.js';
+import { launchAction, launchDesignAction } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
@@ -310,7 +310,8 @@ function pauseActionNotice() {
       '<button type="button" class="bt on" onclick="switchGame()">Switch game</button></div>' : '';
   }
   const isLaunch=runtime.S.ph!==3;
-  const reviewing=runtime.S.ui?.tab==='live' && (
+  const reviewing=runtime.S.ui?.tab==='dev' && runtime.S.ui.devTab==='overview' &&
+    ['design','milestone'].includes(decision.kind) || runtime.S.ui?.tab==='live' && (
     decision.kind==='executive-approval' && ['brief','releases'].includes(runtime.S.ui.liveTab) ||
     runtime.S.ui.liveTab==='releases' && ['design','release-package','release-qa','release-setup','release'].includes(decision.kind));
   const target=isLaunch && decision.kind!=='sales-report' ?
@@ -323,12 +324,12 @@ function pauseActionNotice() {
       'audio':["selectDevelopmentTab('audio')",'Open Audio'],
       'tech':["selectDevelopmentTab('tech')",'Open Technology'],
       'comm':["selectDevelopmentTab('comm')",'Open Community'],
-      'economy':["selectDevelopmentTab('economy')",'Open Promotion'],
+      'economy':["selectDevelopmentTab('economy')",'Open Gacha'],
       'roster':["selectDevelopmentTab('roster')",'Open Roster'],
       'marketing':["selectDevelopmentTab('marketing')",'Open Marketing'],
       'banners':["selectDevelopmentTab('banners')",'Open Banners'],
       'events':["selectDevelopmentTab('events')",'Open Events'],
-      'qa':["selectDevelopmentTab('qa')",'Open Bug Fixing'],
+      'qa':["openReadinessQA()",'Review QA'],
       'training':[decision.kind==='manager-approval'?"selectTrainingTab('managers')":"selectTrainingTab('cases')",
         decision.kind==='manager-approval'?'Review managers':'Review HR cases'],
       'chat':["openStudioChat()",'Open CEO chat']
@@ -350,6 +351,10 @@ function pauseActionNotice() {
       'training':[decision.kind==='manager-approval'?"selectTrainingTab('managers')":"selectTrainingTab('cases')",
         decision.kind==='manager-approval'?'Review managers':'Review HR cases']
     }[decision.area] || ["selectLiveTab('releases')",'Open Release Planner']);
+  if (isLaunch && decision.kind==='design') {
+    const next=launchDesignAction(runtime.S,decision.area);
+    target.splice(0,2,next.run,next.label);
+  }
   if(!isLaunch && decision.kind==='design' && decision.area!=='releases')
     target.splice(0,2,"openLiveProject('pending')",'Review design');
   return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
@@ -810,8 +815,8 @@ function readinessCheck(label, done, note, tab = null) {
     (done ? 'is-ready' : 'needs-work') + '" aria-hidden="true">' + (done ? '✓' : '○') +
     '</span><div class="readiness-check-text"><b>' + esc(label) +
     (needsAttention ? pendingMark(1) : '') + '</b><small>' + esc(note) +
-    '</small></div>' + (tab ? '<button class="bt" type="button" onclick="selectDevelopmentTab(\'' +
-    tab + '\')">Open ' + esc(DEVELOPMENT_TABS.find(([key]) => key === tab)?.[1] || 'area') +
+    '</small></div>' + (tab && !done ? '<button class="bt" type="button" onclick="selectDevelopmentTab(\'' +
+    tab + '\')">Open ' + esc(tab==='qa'?'Release QA':tab==='economy'?'Gacha':DEVELOPMENT_TABS.find(([key]) => key === tab)?.[1] || 'area') +
     '</button>' : '') + '</div>';
 }
 function readinessPeople() {
@@ -872,7 +877,7 @@ function readinessProduction() {
     '</p></div><span class="research-status">' + (ready ? 'Ready to advance' : 'Production in progress') +
     '</span></div><div class="readiness-check-grid">' +
     readinessCheck('Features', aspectReady,
-      aspectReady ? 'All areas complete' : 'Review unfinished work in Features') +
+      aspectReady ? 'All areas complete' : 'Review unfinished work in Features','features') +
     readinessCheck('Gacha system', !!state.gacha && !state.jobs.gacha,
       state.gacha ? (state.jobs.gacha ? 'In production' : 'Complete') :
         'Configure pull cost and rarity rates', 'economy') +
@@ -890,7 +895,8 @@ function readinessQA() {
     '<div class="workspace-header"><div><h3>QA &amp; polish</h3></div>' +
     '<span class="research-status">' + status + ' · ' + progress + '%</span></div>' +
     (qaJob && !state.qa ? bars(qaJob.prog, qaJob.need, 'qa:launch') +
-      '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="qa:launch">' +
+      '<details class="dashboard-drawer dashboard-inline-drawer" data-detail-key="qa:launch"' +
+      (waitingDesign ? ' open' : '') + '>' +
       '<summary><b>Configure or review the QA stage</b><span class="mu">Stage details</span></summary>' +
       stageView(qaJob, 'qa') + '</details>' :
       '<p class="mu">' + (state.qa ? 'QA has passed.' :
@@ -923,7 +929,7 @@ function readinessLaunch() {
       eventWarning || 'All launch events scheduled', 'events') : '') + '</div>' +
     '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
     '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
-    (state.ui.lw || state.lw || wk() + 4) + '" onchange="runtime.S.ui.lw=+this.value">' +
+    (state.ui.lw > wk() ? state.ui.lw : state.lw || wk() + 4) + '" required step="1" oninput="this.setCustomValidity(\'\')" onchange="runtime.S.ui.lw=+this.value">' +
     '<button class="bt" onclick="setLaunch()">' + (state.lw ? 'Change date' : 'Set date') +
     '</button><small class="mu">Current week ' + wk() + '</small></div></section>';
 }
@@ -955,10 +961,9 @@ function developmentOverview() {
   const state = runtime.S;
   const quote=launchQuote(state);
   return readinessBoard(state,quote) +
-    launchFeatureBreakdown(state,quote) +
     (phase === 0 ? readinessPreproduction(quote) : phase === 1 ? readinessProduction() :
       phase === 2 ? readinessLaunch() : readinessLive()) +
-    readinessPeople();
+    launchFeatureBreakdown(state,quote) + readinessPeople();
 }
 
 

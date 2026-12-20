@@ -1,6 +1,7 @@
 import { aspectQualityLoss, releasePolish } from './update-timing.js';
 import { projectCash, projectResearch } from './company-resources.js';
 import { ringState, ringGroups } from './release-workspace-ui.js';
+import { configureDesignPlan } from './design-plan-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
 import { runtime } from './state.js';
 import { esc, $f, n } from './utils.js';
@@ -285,7 +286,9 @@ function liveProjectDashboard(state,board=liveProjectReadiness(state),context=nu
       (needsAction ? ' has-pending' : tile.complete ? ' is-complete' : tile.optional ? ' is-optional' : '') +
       '" style="--readiness-progress:' + percent + '%" data-live-readiness="' + tile.id +
       '" data-ring-state="'+mode+'" data-readiness-percent="' + percent + '" '+(locked?'disabled ':'')+'onclick="' +
-      (tile.id === 'qa' ? 'openLiveProject(\'qa\')' : 'selectLiveTab(\'' + tile.id + '\')') +
+      (tile.id === 'qa' ? 'openLiveProject(\'qa\')' :
+        tile.id==='banners' && context?.ready.bannerChoice===null ? "focusReleaseSection('schedule')" :
+        'selectLiveTab(\'' + tile.id + '\')') +
       '" aria-label="' + esc(tile.label + ': ' + percent + '% ready. ' + status +
         (tile.scopeMissing?.length ? '; missing requirements: ' + tile.scopeMissing.map(rule =>
           rule.label + ' ' + rule.count + '/' + rule.minimum).join(', ') : '') +
@@ -470,6 +473,7 @@ function openLiveProject(action, id = 0, type = '') {
   if(action==='pending'){
     const task=pendingLiveDesign(runtime.S);
     if(!task)return false;
+    if (configureDesignPlan(task.key)) return true;
     const [kind,value]=task.key.split(':');
     if(kind==='i')return openLiveProject('aspect',0,value);
     return openLiveProject(kind==='r'?'roster':'update',Number(value));

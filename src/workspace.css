@@ -1258,6 +1258,17 @@ html[data-reduced-motion="true"] .grouped-subnav .subnav-chevron{transition:none
 .banner-draft-card:active{cursor:grabbing}
 .banner-draft-card.is-selected{border-color:var(--g);box-shadow:inset 0 0 0 1px #ffda8177}
 .banner-draft-card strong{font-size:13px;overflow-wrap:anywhere}
+.banner-draft-featured,.banner-placement{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.banner-draft-featured{font-weight:650}
+.banner-placement{padding:8px 12px;border-radius:8px;margin-bottom:8px;background:var(--ui-active)}
+.banner-placement b{margin-right:6px}
+#main .banner-timeline-drop.is-target{background:color-mix(in srgb,var(--brand) 8%,transparent);color:var(--tx)}
+.banner-timeline-block.is-narrow .banner-timeline-portraits{display:none}
+.banner-placement-name,.banner-placement-week{display:none}
+@media(max-width:840px){
+  .banner-placement-name{display:block;overflow-wrap:anywhere;font-size:12px;line-height:1.3}
+  .banner-placement-week{display:inline;white-space:pre}
+}
 .banner-draft-card small{font-size:11px;color:var(--mu);line-height:1.4}
 .banner-draft-card .workspace-actions{margin-top:auto;gap:4px}
 .banner-draft-card .bt{font-size:11px;padding:6px 9px}
@@ -2017,6 +2028,12 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
 #main .planner-scope span,#main .planner-picks{color:var(--mu);font-size:14px;font-variant-numeric:tabular-nums}
 #main .planner-actions .workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 #main .planner-actions .bt{margin:0}
+#main .release-requirements{display:flex;align-items:center;flex-wrap:wrap;
+  gap:6px;margin:0 0 14px;font-size:12px;color:var(--mu)}
+#main .release-requirements>b{margin-right:4px}
+#main .release-requirements .bt{margin:0;min-height:32px;padding:6px 10px;font-size:12px;line-height:1.4}
+#main .release-requirements strong{margin-left:4px;font-variant-numeric:tabular-nums}
+#main .release-production-group details>summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--mu)}
 #main .planner-actions .bt[data-open-catalog]:not(.on){
   border-color:color-mix(in srgb,var(--ui-active-border,#1686ef) 68%,var(--ui-edge))}
 #main .ceo-proposal-table[data-proposal-scope="launch"] tbody th{width:48%;min-width:0}
@@ -2058,7 +2075,7 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
   #main .live-release-readiness .readiness-circle-grid{
     min-width:0;grid-template-columns:repeat(11,minmax(0,1fr));gap:7px}
   #main .live-release-readiness .readiness-circle-tile{padding-inline:4px}
-  #main .live-release-readiness .readiness-circle-name{font-size:13px;overflow-wrap:anywhere}
+  #main .live-release-readiness .readiness-circle-name{font-size:12px;letter-spacing:-.02em;overflow-wrap:anywhere}
   #main .live-release-readiness .readiness-circle-ring{width:76px;height:76px}
   #main .live-release-readiness .readiness-circle-inner{width:63px;height:63px}
 }

@@ -113,18 +113,19 @@ function pendingDecision(state) {
       return {kind:'design',area:task?.area||'releases',count,
         message:'Review the next production stage in '+(task?.label||'Release Planner')+'.'};
     }
-    const title = ({tech:'Technology',comm:'Community',qa:'Bug Fixing',
+    const title = ({tech:'Technology',comm:'Community',qa:'Release QA',
       economy:'Promotion',roster:'Roster'})[area] ||
       area.slice(0,1).toUpperCase()+area.slice(1);
     return { kind: 'design', area, count: waiting.reduce((sum, [, n]) => sum + n, 0),
       message: area === 'economy' && !state.gacha ?
         'Configure Gacha in Launch-a-Game → Promotion to continue.' :
+        area==='qa' ? 'Configure the final QA stage in Launch-a-Game → Bug Fixing.' :
         isLaunchAspect(area) ? 'Review '+title+' in Launch-a-Game → Features.' :
         'Review the pending ' + title + ' decision in Launch-a-Game → ' + title + '.' };
   }
   if (state.ph === 1 && state.gacha && !state.jobs.gacha &&
       !Object.keys(state.jobs || {}).some(key => key.startsWith('a:')) &&
-      state.items?.length && state.items.every(item => item.done)) {
+      Array.isArray(state.items) && state.items.every(item => item.done)) {
     const roster = launchRosterStatus(state);
     if (!roster.ready) return { kind:'launch', area:'roster',
       message:'Finish the required launch characters in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };

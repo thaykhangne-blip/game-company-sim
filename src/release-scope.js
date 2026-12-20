@@ -121,6 +121,22 @@ function majorScopeStatus(state,plan,keys=plan?.contentKeys||[]) {
 }
 
 
+// Planner counts must use the actual package, not the number of projects
+// in the studio. A mismatched signature can fail QA even with both counts met.
+function packageGaps(plan,readiness) {
+  const {majorScope,flagship,limitedRoster}=readiness;
+  const rows=majorScope.required ? [...majorScope.missing] : [];
+  if (!flagship.ready && !rows.some(row=>row.key==='flagshipEvents'))
+    rows.push({key:'flagshipEvents',label:'Flagship event',tab:'events',count:flagship.count,minimum:1,remaining:1});
+  if (!limitedRoster.ready && !rows.some(row=>row.tab==='roster')) {
+    const minimum=plan.versionBump==='major'?2:1;
+    const count=limitedRoster.pairs.length;
+    rows.push({key:'signaturePairs',label:'5★ signature pairs',tab:'roster',
+      count,minimum,remaining:Math.max(0,minimum-count)});
+  }
+  return rows;
+}
+
 // New x.0 updates may not start their clock with only part of the promised
 // package. All seven confirmed targets must be included (not merely created).
 // The content picker accepts unfinished commissions, so this does not require
@@ -150,6 +166,6 @@ function majorScopeDecision(state,plan,readiness) {
   return working ? null : readiness.majorScope.missing;
 }
 
-export {REQUIREMENTS,CHECKPOINT_LIMITS,isMajorSeries,requiresFlagshipEvent,flagshipPackageStatus,
+export {REQUIREMENTS,packageGaps,CHECKPOINT_LIMITS,isMajorSeries,requiresFlagshipEvent,flagshipPackageStatus,
   majorScopeStatus,majorPackageDecision,majorScopeDecision,
   checkpointRequired,checkpointReady,checkpointTargetValid,checkpointPlanValid,checkpointPlanningStatus};
