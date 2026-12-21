@@ -1,6 +1,7 @@
 // v0.19: one shared, read-only capacity forecast for manager/CEO negotiation.
 // Jobs still run through the original simulation work() allocator, not this model.
-import { liveUpdateRoleCapacity, staffPayroll } from './studio-staff.js';
+import { liveUpdateRoleCapacity, companyStaff } from './studio-staff.js';
+import { ROSTER_PIPELINES } from './roster-catalog.js';
 import { departmentForRole } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
 import { currentProfile } from './employee-wellbeing.js';
@@ -124,7 +125,17 @@ function makeNegotiation(state,plan) {
   });
   const bottlenecks=rows.filter(r=>['critical','tight','uncovered'].includes(r.severity));
   const fatigued=rows.filter(r=>r.headcount && r.fatigue>=60);
-  const payroll=Math.max(0,number(staffPayroll(state)));
+  // Payroll draws from the shared bank. Capacity stays local to the project.
+  const payroll=Math.max(0,number(companyStaff(state).payroll));
+  // work() advances a job by at most one stage per weekly tick. Even a
+  // fully staffed team needs these sequential steps, final QA and the
+  // pre-release deadline check. Independent pipelines can run in parallel.
+  const targets=plan.executive?.directives?.targets;
+  const stages=draftForecast && !plan.contentKeys?.length ?
+    Math.max(targets?.characters ? ROSTER_PIPELINES.character.length : 0,
+      targets?.weapons ? ROSTER_PIPELINES.weapon.length : 0) : 0;
+  const minimumLead=stages ? stages+2 : 0;
+  const scheduleRisk=weeksLeft!==null && weeksLeft<minimumLead;
   const weeksInBudget=payroll>0?Math.max(0,number(state.cash))/payroll:Infinity;
   const runwayPressure=weeksLeft!==null && payroll>0 &&
     weeksInBudget<weeksLeft+4;
@@ -135,6 +146,10 @@ function makeNegotiation(state,plan) {
       managerName:coverage.available?coverage.head.employee.name:null,
       title,detail,route});
   };
+  if(scheduleRisk)
+    add('qa','Allow time for roster production',
+      'At least '+minimumLead+' weeks are needed for '+stages+
+      ' roster stages, QA and release preparation. Review the date before approval.','brief');
   if(bottlenecks.length)
     add('development','Resolve production bottleneck',
       bottlenecks.map(x=>x.label).join(', ')+
@@ -148,7 +163,7 @@ function makeNegotiation(state,plan) {
   if(runwayPressure)
     add('finance','Protect cash runway',
       'Current cash covers about '+Math.floor(weeksInBudget)+
-      ' weeks of payroll before other expenses. Recheck budget and outsourcing plans.',
+      ' weeks of studio payroll before other expenses. Review staffing and outsourcing.',
       'finance');
   if(bottlenecks.length && weeksLeft!==null && weeksLeft<=3)
     add('qa','Protect release testing',
@@ -160,8 +175,8 @@ function makeNegotiation(state,plan) {
       'releases');
   return {planId:plan.id,week:now,leadWeeks:weeksLeft,productionWeeks,
     source,activeJobs,rows,bottlenecks:bottlenecks.map(row=>row.role),
-    payroll,runwayPressure,recommendations,
-    state:bottlenecks.length?'at-risk':fatigued.length?'fatigued':'on-track'};
+    payroll,runwayPressure,minimumLead,scheduleRisk,recommendations,
+    state:bottlenecks.length || scheduleRisk || runwayPressure?'at-risk':fatigued.length?'fatigued':'on-track'};
 }
 export { ROLES, planningDemand, remainingByRole, currentWorkDemand, makeNegotiation,
   workPriorityWeight };

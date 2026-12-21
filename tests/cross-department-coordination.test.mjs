@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { migrateStaffState } from '../src/studio-staff.js';
+import { staffPayroll, migrateStaffState } from '../src/studio-staff.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { migrateWorkforce } from '../src/workforce-teams.js';
@@ -27,6 +27,27 @@ function draft(state,id=19){
       budget:200000,notes:'',targets:{...GOALS},rosterExtras:{characters4:false,weapons4:false}
     }}};
 }
+test('CEO forecast counts both payrolls and warns about sequential roster stages',t=>{
+  const state=setup(t),plan=draft(state);
+  plan.targetWeek=plan.createdWeek+8;
+  const local=staffPayroll(state);
+  state.cash=local*14;
+  const solo=makeNegotiation(state,plan);
+  assert.equal(solo.runwayPressure,false);
+  assert.equal(solo.minimumLead,10);
+  assert.equal(solo.scheduleRisk,true);
+  assert.match(coordinationPanel(state,plan),/At least 10 weeks/);
+  state.otherGame=structuredClone(state);
+  state.otherGame.gameId=2;
+  const portfolio=makeNegotiation(state,plan);
+  assert.equal(portfolio.payroll,2*local);
+  assert.equal(portfolio.runwayPressure,true);
+  assert.ok(portfolio.recommendations.some(r=>r.department==='finance'));
+  assert.deepEqual(portfolio.rows,solo.rows,'second team cannot supply project capacity');
+  plan.targetWeek+=2;
+  assert.equal(makeNegotiation(state,plan).scheduleRisk,false);
+});
+
 test('department proposal renders owned roster markup rather than literal HTML tags',t=>{
   const state=setup(t),plan=draft(state);
   const markup=departmentUpdateProposalTable(state,plan,plan.executive.directives);
@@ -133,7 +154,7 @@ test('near-deadline release jobs receive more of the same capacity only after CE
   assert.equal(workPriorityWeight(state,plan,'u:201'),1);
   const total=8,w1=workPriorityWeight(state,plan,'u:200');
   const w2=workPriorityWeight(state,plan,'u:201');
-  assert.equal(total*w1/(w1+w2)+total*w2/(w1+w2),total,
+  assert.ok(Math.abs(total*w1/(w1+w2)+total*w2/(w1+w2)-total)<1e-12,
     'priority redistributes the same weekly capacity');
   plan.executive.status='draft';
   assert.equal(workPriorityWeight(state,plan,'u:200'),1);
