@@ -131,7 +131,9 @@ function pendingDecision(state) {
       message:'Finish the required launch characters in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
     return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Release Planner.' };
   }
-  if (state.ph === 2 && state.qa && !state.jobs.qa) {
+  // Launch QA keeps its completed job as a historical record. The passed
+  // flag, not removal of that job, opens the post-production handoff.
+  if (state.ph === 2 && state.qa) {
     if (state.mk == null) return { kind: 'launch', area: 'marketing',
       message: 'Choose the launch campaign in Launch-a-Game → Marketing.' };
     if (!state.lw) return { kind: 'launch', area: 'overview',

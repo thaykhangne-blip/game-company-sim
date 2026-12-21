@@ -48,3 +48,14 @@ test('manager approvals navigate to HR Managers, not the HR Cases subtab',()=>{
   assert.match(source,/decision\.kind==='manager-approval'\?"selectTrainingTab\('managers'\)"/);
   assert.match(source,/decision\.kind==='manager-approval'\?'Review managers'/);
 });
+
+test('completed retained launch QA still pauses for the campaign and release date',t=>{
+  const {state}=gameFixture(t,2);
+  state.jobs.qa={need:30,prog:30,roles:['eng'],lb:'QA and polish'};
+  state.qa=0;
+  assert.equal(pendingDecision(state),null,'QA still must pass');
+  state.qa=1;
+  assert.equal(pendingDecision(state)?.area,'marketing','retained completed job does not hide launch handoff');
+  state.mk=0;
+  assert.equal(pendingDecision(state)?.area,'overview');
+});
