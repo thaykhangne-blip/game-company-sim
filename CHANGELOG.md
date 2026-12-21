@@ -12,6 +12,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Align completed sales reports to Finance's zero-based calendar; preserve pending reports from older saves and reset comparison baselines once.
 - Keep rolling income attribution even before studio expansion, and limit manager draft budgets to the selected project's accessible cash.
 - Add a deterministic three-year accounting and save-delta endurance test. This is not a substitute for real concurrent production, live MongoDB or complete browser verification.
+- Limit optional manager scope expansion when the project has insufficient cash, unavailable specialists or high fatigue; existing CEO decisions and required content minimums remain authoritative.
+- Refresh escalating research-cost, release-week calendar and long-horizon strategy fixtures for current gameplay. Both three-year strategy comparisons pass; this does not demonstrate actual concurrent production.
 - Stabilization is not complete while broad regression failures remain. See the [Roadmap](ROADMAP.md).
 
 ## Game technology and live research

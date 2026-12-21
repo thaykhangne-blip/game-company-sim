@@ -264,6 +264,9 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 
 - [x] Ship the two-title foundation, shared staff, facilities, budgets and concurrent schedules.
 - [x] Add a deterministic three-calendar-year ledger and incremental-save regression with 36 monthly round trips.
+- [x] Refresh single-title three-year strategy benchmarks for current release metadata; verify varied content, payroll and marketing outcomes.
+- [x] Protect optional manager scope recommendations against low project cash and specialist fatigue or unavailability.
+- [ ] Resolve remaining full-suite regressions, including modern feature release package/QA fixtures; verify concurrent production and real cloud recovery before merge.
 - [ ] Resolve remaining full-suite failures; verify real Chromium smoke, MongoDB integration, and simultaneous releases, staff transfers, CEO decisions and recovery across three years of actual gameplay.
 - [ ] Compare founder-only, mixed and delegated management over full production cycles; extend mediation and negotiation.
 

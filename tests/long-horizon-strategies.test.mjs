@@ -6,6 +6,7 @@ import { C } from '../src/config.js';
 import { live,week } from '../src/simulation.js';
 import { load } from '../src/storage.js';
 import { recordRelease } from '../src/releases.js';
+import { openReleaseAudience } from '../src/release-audience.js';
 import { initialFinance,recordFinance,financeLifetime,validFinanceState } from '../src/finance-model.js';
 import { SPENDING_PROFILES } from '../src/player-economy.js';
 import { migrateStaffState,validStaffState,staffPayroll } from '../src/studio-staff.js';
@@ -183,12 +184,20 @@ function scenario(t,{
       const charge=depth===5?160000:8000;
       state.cash-=charge;spentOnContent+=charge;
       recordFinance(state,-charge,'expense','Content development',label+' scheduled QA/production budget');
+      // Model the publication evidence that modern releases actually supply.
+      // Previously this fixture added scope after recordRelease and omitted
+      // measured polish, so competition treated even expensive releases as
+      // unpolished and version discovery never ran.
+      const contentKeys=Array.from({length:depth},(_,k)=>'u:'+(published*10+k+1));
+      const plan={id:published,contentKeys};
+      const beforePlayers=state.mau;
       const release=recordRelease(state,{key:'scenario:'+i,
-        type:depth===5?'feature':'patch',name:'Studio version '+published});
-      // Economic stress fixtures describe pre-completed/shipped scopes. Full
-      // design, staffing and Release QA gates are independently tested by the
-      // end-to-end production pipeline tests.
-      release.contentKeys=Array.from({length:depth},(_,k)=>'u:'+(published*10+k+1));
+        type:depth===5?'feature':'patch',name:'Studio version '+published,
+        planId:plan.id,contentKeys,researchPoints:depth===5?30:10,
+        updateKind:depth===5?'major':'hotfix',versionBump:'minor',
+        polishScore:depth===5?88:70});
+      // Still an economic fixture, not a substitute for real production/QA.
+      openReleaseAudience(state,plan,release,beforePlayers);
     }
     const pre=state.cash;
     live();
