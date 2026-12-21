@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn
 
-**[Play in your browser](https://gachasim.vercel.app/)** · Single-player management sim · Playable alpha
+**[Play in your browser](https://gachasim.vercel.app/)** · Single-player management sim · Two-title playable alpha
 
 Run a studio from its first pitch through years of live updates. Decide which characters to commission, when to rerun a banner, and whether another week of polish is worth the payroll.
 
@@ -20,7 +20,7 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 After launch, open the **CEO Office** dropdown and choose **Create new game**. The studio keeps its employees. Check **Assign existing staff after creation** to move people into the project, or hire five additional employees for $10,000. Each game has its own managers, production, players and update calendar. Select a game in the **CEO Office** dropdown to see its overview. Only the selected game’s launch or update tab is shown.
 
-Both games run on one clock and share cash, savings, research and facilities. Either game can pause time for a decision. One save includes the entire studio.
+Both games run on one clock and share cash, savings, research and facilities. Weekly, monthly and yearly studio sales reports use completed calendar periods and show each game’s contribution. The shared CEO inbox and advisor can be used without switching workspaces. Either game can pause time for a decision. One save includes the entire studio.
 
 - In **Human Resources → Staff & Careers**, view the entire payroll and choose **Assign staff**. Each employee works on one game at a time and keeps their skill, salary and career history when moved.
 - Open **Finance → Resources → Allocate resources** to reserve cash, research points, office seats, internships, training slots and QA lab time. Leave a value at zero to keep that resource shared. Existing occupants count toward the reservation. When both games run QA together, they split unreserved lab time.
@@ -51,7 +51,7 @@ Open [localhost:8000](http://localhost:8000/) and choose **Play as guest**.
 
 ## Development
 
-Use Node.js 22 or later. The browser check also needs Chrome or Chromium.
+Use Node.js 22 or later. The browser check also needs Chrome or Chromium. The v0.20 stabilization branch restores the full test workflow: broad regression failures remain release blockers. MongoDB integration runs in CI with a disposable MongoDB service.
 
 ```sh
 npm install

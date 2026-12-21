@@ -1,10 +1,10 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version:** **v0.19.2**  
-**Next planned initiative:** Continue v0.19 long-horizon reliability and workforce balancing after the v0.19.0 coordination and post-release review foundation. Staff conflict mediation and deeper manager negotiation remain follow-ups.  
-**Latest update:** v0.19.2 adds an Apple-inspired Light UI and preserves the current Dark UI. The visual preference is saved through Settings, defaults to Dark for older saves and leaves the simulation unchanged.  
-**Scope:** One studio operating one gacha game. In-game release versions are separate from the application's version.
+**Application version (stabilization branch):** **v0.20.0**  
+**Next planned initiative:** v0.20 multi-title stabilization. Restore full CI, resolve historical regressions, verify real concurrent gameplay and cloud recovery, and finish manager balancing.  
+**Latest shipped foundation:** Two concurrent titles, shared studio resources, project-specific managers, shared executive inbox and advisor, cloud accounts, and a guided first game.  
+**Scope:** One studio operating up to two gacha games. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
 
@@ -25,7 +25,10 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Finance, Market and Social | Shipped (v0.12.0 feedback) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
 | Studio Chat and CEO events | Shipped (v0.11.5) | Floating unified Chat for Advisor, Employees, Press and Companies; periodic fictional office/industry requests with choices and saved consequences, distinct from the scheduled in-game Events system. Pending CEO decisions place a ! on Chat and pause game time. |
 | Save protection | Shipped (v0.13.0) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
-| Multiple titles per studio | **Not implemented** | Remains a target for a future v1.0 milestone |
+| Multiple titles per studio | **Foundation shipped** | Two games share a studio clock, bank, RP, facilities and save; separate teams, schedules, managers and metrics. Further endurance coverage pending. |
+| Cloud accounts | Shipped | Guest browser storage or authenticated cloud saves, incremental field synchronization and previous-save recovery. |
+| First-game tutorial | Shipped | Guided first launch and update for new accounts; optional fresh start afterward. |
+| Shared executive chat and sales reports | Shipped | Cross-game CEO notifications, one advisor with game selection, studio reports and per-game revenue attribution. |
 
 **Launch-a-Game project subtabs:** CEO Brief · Release Planner · Production (Features, Gameplay, Story, Art, Audio, Technology, Community, QA & Polish) · Content (Roster, Economy) · Engagement (Events, Banners, Marketing). The launch and update projects share the navigation structure. The planner tracks initial production, final QA, launch campaign, launch week and the required Standard banner; commissioned events require calendar dates. The launch still uses its original production and economy systems.
 
@@ -35,7 +38,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **Cross-department coordination and long-horizon balance (v0.19).** v0.18 adds per-department permissioned execution, approval escalations and bounded audit history; shared resource scheduling and deeper executive reporting remain planned. Current application version: **v0.19.0**. The game stays a single-title playable alpha until the later multi-title milestone.
+**Next active program:** **v0.20 — Multi-title Studio Management & Stabilization.** Shared resource scheduling and studio-wide reporting are implemented. Full regression results and real multi-year manager/production reliability remain release gates.
 
 ### Planned milestones (in delivery order)
 
@@ -48,7 +51,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | **P1** | **v0.18** | Implemented | Policy-controlled department automation | Shared validated action path, per-department permissioned modes (without user-configured spending limits), audit log, safe approvals/escalations and repeat-action protection. |
 | **P1** | **v0.19** | In progress (v0.19.0 foundation) | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
 | **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
-| **Future v1.0** | Later | Planned | Multi-title studio management | Multiple simultaneous games sharing staff, departments, facilities, budgets, and release schedules; not part of the v0.14–v0.19 scope. |
+| **P0** | **v0.20** | Stabilization in progress | Multi-title studio management | Full regression green, concurrent production and cloud recovery endurance, consistent accounting and viable manual/mixed/delegated gameplay. |
 
 ### One production workflow, regardless of manager staffing
 
@@ -255,11 +258,14 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Provide Chromium browser smoke checks and Node regression tests through GitHub Actions, including the v0.11.2 recovery journeys.
 - [ ] Extend full keyboard/accessibility testing, supported mobile widths and complete release-to-release browser journeys.
 - [ ] Reduce tightly coupled modules and legacy inline `onclick` compatibility code.
-- [ ] Implement the department-first primary menu and safely migrate existing navigation, notification destinations and saved selected tabs (v0.14 required; see departmental navigation plan above).
+- [x] Implement the department-first primary menu and saved destination migration (v0.14 foundation).
 
 ### Long-term studio growth
 
-- [ ] Expand from one live game to multiple titles, with shared staff, facilities, budgets and simultaneous release schedules.
+- [x] Ship the two-title foundation, shared staff, facilities, budgets and concurrent schedules.
+- [x] Add a deterministic three-calendar-year ledger and incremental-save regression with 36 monthly round trips.
+- [ ] Resolve remaining full-suite failures; verify real Chromium smoke, MongoDB integration, and simultaneous releases, staff transfers, CEO decisions and recovery across three years of actual gameplay.
+- [ ] Compare founder-only, mixed and delegated management over full production cycles; extend mediation and negotiation.
 
 ## Definition of done
 
@@ -267,4 +273,4 @@ A milestone is complete only after its behavior is implemented, previous saves a
 
 ## Current limits
 
-The game is a **management simulation**, not a playable RPG. Player purchases are modeled through representative simulated wallets; competitors, market-share estimates, social posts and reviews are fictional. Saves live in the current browser/site origin without cloud sync. The prior monthly-simulation prototype's save files are not supported by the current migration system.
+The game is a **management simulation**, not a playable RPG. Player purchases are modeled through representative simulated wallets; competitors, market-share estimates, social posts and reviews are fictional. Guest saves live in the current browser/site origin; account saves use cloud synchronization. Missing historical sales attribution remains unknown rather than being reconstructed from estimates. The prior monthly-simulation prototype's save files are not supported by the current migration system.

@@ -4,6 +4,16 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.20.0 — Multi-title Studio Management & Stabilization (in progress)
+
+- Document the previously shipped two-game foundation: independent teams, production and calendars; shared cash, research, facilities, staff allocation and account save.
+- Document the shared CEO inbox and Game Advisor, studio reporting, guided first game and incremental cloud saves.
+- Restore full regression and browser CI for pull requests without disabling or suppressing failing checks.
+- Align completed sales reports to Finance's zero-based calendar; preserve pending reports from older saves and reset comparison baselines once.
+- Keep rolling income attribution even before studio expansion, and limit manager draft budgets to the selected project's accessible cash.
+- Add a deterministic three-year accounting and save-delta endurance test. This is not a substitute for real concurrent production, live MongoDB or complete browser verification.
+- Stabilization is not complete while broad regression failures remain. See the [Roadmap](ROADMAP.md).
+
 ## Game technology and live research
 
 - Choose graphics settings, sound options, text languages and voice tracks in **Production → Features**. The CEO Brief and Release Planner use the same costs and work points.
