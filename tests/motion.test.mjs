@@ -89,14 +89,14 @@ test('live, market and audience charts expose stable per-series identifiers for 
   state.hist = Array.from({ length: 4 }, (_,i) => ({
     mau: 10000 + i * 200, rev: 3000 + i * 150
   }));
-  assert.match(liveOverview(state), /data-motion-chart="live:mau:week:/);
-  assert.match(liveOverview(state), /data-motion-chart="live:rev:week:/);
+  assert.match(liveOverview(state), /data-live-trend="mau"/);
+  assert.match(liveOverview(state), /data-live-trend="rev"/);
   state.d = 0;
   const keys = [...liveOverview(state).matchAll(/data-motion-chart="(live:[^"]+)"/g)]
     .map(match => match[1]);
-  assert.equal(keys.length, 8);
+  assert.equal(keys.length, 5);
   assert.equal(new Set(keys).size, keys.length,
-    'each column has a unique animation ID even before week one');
+    'each gauge has a unique animation ID even before week one');
   assert.match(marketRanking(state), /data-motion-chart="market:rank:/);
   assert.match(marketTrends(state), /data-motion-chart="market:audience-fit"/);
   const prior = JSON.stringify(state);
@@ -108,7 +108,7 @@ test('screen navigation animates once; regular rerenders and reduced-motion sett
   const { state, fields } = gameFixture(t,3);
   // The shared game fixture defaults to OS-reduced motion for older tests.
   globalThis.matchMedia = () => ({ matches: false });
-  state.ui = { tab: 'live', liveTab: 'overview' };
+  state.ui = { tab: 'live', liveTab: 'brief' };
   runtime.tab = 'live';
   const classes = new Set(), main = fields.get('#main');
   main.classList = { add: name => classes.add(name), remove: name => classes.delete(name),

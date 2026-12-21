@@ -26,7 +26,7 @@ test('studio can publish automatic contextual hype with a single action and no t
   assert.match(page,/data-studio-post-composer="true"/);
   assert.match(page,/data-studio-post-type="hype"/);
   assert.match(page,/onclick="submitStudioPost\(\)"/);
-  assert.match(page,/generated automatically/);
+  assert.ok(page.includes(caption));
   assert.match(page,/x-studio-post-preview/);
   assert.doesNotMatch(page,/<textarea|contenteditable|type="text"/);
   assert.deepEqual(state,initial,'preview is pure and cannot grant hype');

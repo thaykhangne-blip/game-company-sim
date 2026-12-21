@@ -43,7 +43,7 @@ function fixture(t, { phase = 3, game = true, access = 'Earned and purchased' } 
 test('economy requires a created game and rejects a policy action before creation', t => {
   const state = fixture(t, { game: false });
   const cash = state.cash;
-  assert.match(economyScreen(), /Create a game to plan its economy/);
+  assert.match(economyScreen(), /Create a game to configure its economy/);
   assert.equal(setEconomyPolicy('generous'), false);
   assert.match(state.ui.economyError, /Create a game/);
   assert.equal(state.playerEconomy, undefined);
@@ -90,7 +90,7 @@ test('current reports distinguish sample actions from weighted estimates and sho
   assert.match(html, /Based on 64 sample player wallets/);
   assert.match(html, /Estimated population pulls/);
   assert.match(html, /Simulated sample pulls/);
-  assert.match(html, /Pulls and purchases are estimates based on sample players/);
+  assert.match(html, /wallet sample sales are weighted to actual players/);
   assert.match(html, /Earned Crystals/);
   assert.match(html, /Purchased Crystals/);
   assert.match(html, /Earned tickets/);

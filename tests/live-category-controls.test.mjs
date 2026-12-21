@@ -1,3 +1,4 @@
+import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -47,7 +48,7 @@ test('active improvement stages are displayed beside the top progress, not repea
     stages: [{ name: 'Planning', role: 'des', need: 10, approved: false }] };
   const html = tab(state, 'improvements');
   assert.match(html, /data-detail-key="live:improvement:gameplay"/);
-  assert.match(html, /Choose steps in the progress card above/);
+  assert.match(html, /configureStage\('i:gameplay',0\)/);
   assert.equal((html.match(/class="stage-list"/g) || []).length, 1);
 });
 
@@ -113,7 +114,7 @@ test('readiness remains in Release Planner and Live tabs include End-game and Pr
   assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 11,
     'all eleven Live Operations readiness areas are available without an update');
   const overview = liveOverview(state);
-  assert.match(overview, /Create update/);
+  assert.match(ceoOfficeScreen(), /Create new update/);
   assert.doesNotMatch(overview, /data-live-readiness=/);
   assert.doesNotMatch(tab(state,'brief'),/id="live-overview"/);
 });

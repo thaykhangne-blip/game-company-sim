@@ -97,7 +97,7 @@ test('new published version starts an independent analytics period with real per
   assert.equal(beginVersionAnalytics(state,second),false,'release replay cannot duplicate the period');
   const before=JSON.stringify(state);
   const html=financeAnalytics(state);
-  assert.match(html,/Advanced Live Analytics/);
+  assert.match(html,/<h3>Analytics<\/h3>/);
   assert.match(html,/The Great Expansion/);
   assert.match(html,/Release-to-release performance/);
   assert.match(html,/Player participation &amp; pull funnel/);
@@ -182,8 +182,9 @@ test('Analytics banner sales shows lifetime revenue without changing historical 
 test('new banner commissions store their actual setup fee while old banners stay compatible',t=>{
   const {state}=gameFixture(t,2);
   state.lw=11;
-  state.items=[{id:1,n:'Sunblade',t:'5c',r:5,done:1}];
-  const result=saveBanner(state,{kind:'limited',name:'Sunblade',item:1,pool:[1],s:11,w:2});
+  state.items=[{id:1,n:'Sunblade',t:'5c',r:5,done:1,bannerTier:'limited'},
+    ...[2,3,4].map(id=>({id,n:'Hero '+id,t:'4c',r:4,done:1}))];
+  const result=saveBanner(state,{kind:'limited',name:'Sunblade',item:1,pool:[1,2,3,4],s:11,w:2});
   assert.equal(result.ok,true,result.error);
   assert.equal(result.banner.setupCost,C.bannerCost);
   assert.equal(result.cost,C.bannerCost);
@@ -209,7 +210,7 @@ test('real live daily simulation populates analytics and refreshes Finance Analy
   assert.match(fields.get('#main').innerHTML,/id="analytics-versions"/);
   assert.equal(load(JSON.stringify(state)),true);
   const before=runtime.S.liveAnalytics.eras.at(-1).grossRevenue;
-  assert.ok(financeAnalytics(runtime.S).includes('Live Analytics'));
+  assert.ok(financeAnalytics(runtime.S).includes('<h3>Analytics</h3>'));
   assert.equal(runtime.S.liveAnalytics.eras.at(-1).grossRevenue,before,'views do not resimulate day');
 });
 

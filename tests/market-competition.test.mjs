@@ -179,7 +179,7 @@ test('Market screens expose audience share, named rival banners and actionable r
   state.ui.marketTab = 'trends';
   html = marketTrends(state);
   assert.match(html, /Competitive pressure/);
-  assert.match(html, /Recommended response/);
+  assert.match(html, /Suggested response/);
   assert.match(html, /About these forecasts/);
   assert.match(html, /Trends change monthly and do not guarantee sales/);
   assert.doesNotMatch(html, /selectLiveTab\('projects'\)/,

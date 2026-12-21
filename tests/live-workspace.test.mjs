@@ -1,10 +1,11 @@
+import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { TOP_TABS, normalizeNavigation, selectLiveTab, selectDevelopmentTab } from '../src/navigation.js';
 import { V, TABS } from '../src/ui.js';
-import { liveScreen, liveOverview, liveAlerts, LIVE_TABS } from '../src/live-ui.js';
+import { liveScreen, liveOverview, liveOverviewCalendar, liveAlerts, LIVE_TABS } from '../src/live-ui.js';
 import { financeScreen } from '../src/finance-ui.js';
 import { marketScreen } from '../src/market-ui.js';
 import { load } from '../src/storage.js';
@@ -22,7 +23,7 @@ test('Live update remains a project workspace while Overview moves to CEO Office
   assert.match(archive, /read-only after launch/);
   assert.match(archive, /Open Live Operations/);
   assert.doesNotMatch(archive, /onclick="addItem|onclick="configureStage|onclick="improve\(/);
-  assert.match(financeScreen(), /Revenue, costs, profit, losses and interest/);
+  assert.match(financeScreen(), /Studio finances/);
   assert.match(marketScreen(), /Yearly studio ranking/);
 });
 
@@ -89,17 +90,17 @@ test('saved Release QA destination migrates into Release Planner', t => {
 test('CEO-owned live Overview includes update creation and performance charts', t => {
   const { state } = gameFixture(t, 3);
   state.hist = [{ mau: 1100, rev: 14000, sat: 74 }, { mau: 1250, rev: 16000, sat: 76 }];
-  const html = liveOverview(state);
+  const html = liveOverview(state) + ceoOfficeScreen();
   assert.match(html, /Live performance/);
   assert.match(html, /Active players/);
   assert.match(html, /Weekly revenue/);
-  assert.match(html, /Create update/);
+  assert.match(html, /Create new update/);
   assert.equal((html.match(/class="live-dashboard-chart live-viz-chart"/g) || []).length, 3);
   assert.match(html, /data-live-trend="sat"/);
   assert.match(html, /data-live-gauge="reach"/);
   assert.match(html, /data-live-pulse="finance"/);
   assert.match(html, /data-live-pulse="players"/);
-  assert.match(html, /selectLiveTab\('releases'\)/);
+  assert.match(html, /openNewLiveUpdate\(\)/);
   assert.doesNotMatch(html, /data-live-readiness=|Launch campaign history/);
   assert.match(html, /aria-label="Combined live events and banners calendar"/);
   assert.match(html, /data-live-calendar-week=/);
@@ -147,7 +148,7 @@ test('Overview combines published live Events and Banners without showing unship
     {id:82,kind:'weapon',name:'Secret Unreleased Banner',pool:[2],item:2,
       s:now+3,w:3,rate:.8,releasePlanId:92}
   );
-  const before=JSON.stringify(state), html=liveOverview(state);
+  const before=JSON.stringify(state), html=liveOverviewCalendar(state);
   assert.match(html,/aria-label="Combined live events and banners calendar"/);
   assert.match(html,/Live Festival/);
   assert.match(html,/Live Hero Banner/);

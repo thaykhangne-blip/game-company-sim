@@ -5,7 +5,7 @@ import { gameWeek, minimumUpdateWeek, releasePolish } from '../src/update-timing
 import { createUpdatePlan, saveReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
 import { releaseSatisfaction } from '../src/release-satisfaction.js';
 import { eventCalendarScreen } from '../src/live-events-ui.js';
-import { eventWorkspace, liveOverview } from '../src/live-ui.js';
+import { eventWorkspace, liveOverviewCalendar } from '../src/live-ui.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { bannerTimeline } from '../src/banner-calendar.js';
 import { bannerScreen, jumpToNextBanner } from '../src/banner-ui.js';
@@ -73,7 +73,7 @@ test('Events is scoped to the current version; previously published commissions 
   assert.equal(setEventWeek(state,2,now+6).ok,true);
   assert.match(eventWorkspace(state), /Next Festival/);
   assert.doesNotMatch(eventWorkspace(state), /Previous Festival|Previous unfinished event/);
-  assert.match(liveOverview(state), /Previous Festival/);
+  assert.match(liveOverviewCalendar(state), /Previous Festival/);
 });
 
 test('Banners displays only the active version while Overview keeps existing live lineups', t => {
@@ -98,6 +98,6 @@ test('Banners displays only the active version while Overview keeps existing liv
   assert.match(html, /Version Banner/);
   assert.equal(jumpToNextBanner(), false, 'the release banner is already on the first page');
   state.ui.liveTab = 'overview';
-  const overview = liveOverview(state);
+  const overview = liveOverviewCalendar(state);
   assert.match(overview, /Old Banner/);
 });
