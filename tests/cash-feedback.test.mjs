@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { CASH_FEEDBACK_LIFETIME, CASH_FEEDBACK_LIMIT, createCashFeedback,
   observeCash, resetCashFeedback } from '../src/cash-feedback.js';
 import { runtime, init } from '../src/state.js';
+import { swapTitles } from '../src/portfolio-state.js';
 import { hud } from '../src/ui.js';
 
 function fixture() {
@@ -271,4 +272,28 @@ test('cash change floats above the nav without covering modal dialogs', () => {
   assert.ok(modalLayer > hudLayer, 'game modal dialogs must stay above the HUD');
   assert.match(cashCss, /#cash-stat\s*\{[^}]*z-index:\s*1/);
   assert.match(cashCss, /#cash-stat\s+\.cash-feedback-stack\s*\{[^}]*z-index:\s*8/);
+});
+
+test('studio cash feedback survives simulation and UI swaps without dropping another title’s transactions', () => {
+  const {controller,state,overlay}=fixture();
+  state.gameId=1;
+  state.otherGame={gameId:2,g:{n:'Second title'}};
+  const panel=overlay();
+  controller.updateCashFeedback(state,panel);
+  state.cash+=120;
+  controller.recordCashChange(state,120,'Sales');
+  state.cash-=50;
+  controller.recordCashChange(state,-50,'Payroll');
+  swapTitles(state);
+  state.cash+=90;
+  controller.recordCashChange(state,90,'Sales');
+  state.cash-=40;
+  controller.recordCashChange(state,-40,'Payroll');
+  swapTitles(state);
+  const records=controller.updateCashFeedback(state,panel);
+  assert.deepEqual(records.map(r=>[r.amount,r.reason]),[[120,'Sales'],[-50,'Payroll'],[90,'Sales'],[-40,'Payroll']]);
+  assert.equal(records.reduce((sum,r)=>sum+r.amount,0),state.cash-1000);
+  swapTitles(state);
+  assert.deepEqual(controller.observeCash(state),records,'changing the workspace is not a cash transaction');
+  assert.deepEqual(controller.observeCash(structuredClone(state)),[],'loading another save resets the baseline');
 });

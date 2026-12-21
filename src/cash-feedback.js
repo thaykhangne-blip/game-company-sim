@@ -50,13 +50,16 @@ function createCashFeedback({ clock = defaultClock, schedule = (callback, delay)
   }
 
   function synchronize(state, now) {
-    const changed = trackedState !== state || trackedGame !== state?.g;
+    // The bank belongs to the studio. The simulation swaps to both games
+    // during each tick, so use the founding title as the stable identity.
+    const game = state?.gameId===2 && state.otherGame ? state.otherGame.g : state?.g;
+    const changed = trackedState !== state || trackedGame !== game;
     if (changed) {
       cancelExpiry();
       clearAttached();
       events = [];
       trackedState = state;
-      trackedGame = state?.g;
+      trackedGame = game;
       balance = validNumber(state?.cash) ? state.cash : null;
     }
     prune(now);
