@@ -1,3 +1,4 @@
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -19,8 +20,7 @@ import { saveBanner } from '../src/banners.js';
 import { setReleaseBannerLinked } from '../src/release-planning.js';
 
 function packageWithTwoProjects(state) {
-  const created = createUpdatePlan(state, 'New version with two features', 'major');
-  assert.equal(created.ok, true, created.error);
+  const draft = legacyFeatureDraft(state, 'New version with two features');
   state.updates = [{ id: 1, type: 'patch', name: 'Feature A', done: false },
     { id: 2, type: 'feature', name: 'Feature B', done: false }];
   const job = (name, prog) => ({ need: 10, prog, roles: ['eng'], lb: name,
@@ -28,8 +28,8 @@ function packageWithTwoProjects(state) {
   state.jobs['u:1'] = job('Feature A', 10);
   state.jobs['u:2'] = job('Feature B', 9);
   assert.equal(completeReleaseContent(state, 'u:1', state.jobs['u:1']), true);
-  const saved = saveReleasePlan(state, { name: created.plan.name, notes: '',
-    contentKeys: ['u:1', 'u:2'] }, created.plan.id);
+  const saved = saveReleasePlan(state, { name: draft.name, notes: '',
+    contentKeys: ['u:1', 'u:2'] }, draft.id);
   assert.equal(saved.ok, true, saved.error);
   return saved.plan;
 }
@@ -82,7 +82,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     assert.match(liveScreen(), /data-release-plan-qa="/);
     assert.match(liveScreen(), /QA approval pending/);
     R();
-    assert.match(fields.get('#nav').innerHTML, /Live Operations:/);
+    assert.match(fields.get('#nav').innerHTML, /Update [0-9]+\./);
     assert.match(fields.get('#nav').innerHTML, /pending-design-mark/);
     assert.equal(state.salesReports.pending[0]?.kind, 'week',
       'the completed week first requires sales report acknowledgement');
@@ -90,7 +90,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     mc(0);
     assert.equal(state.salesReports.pending.length, 0);
     R();
-    assert.match(fields.get('#hint').innerHTML, /Time paused: Everything for/);
+    assert.match(fields.get('#hint').innerHTML, /Time paused[\s\S]*Everything for/);
     assert.equal(setSpeed(1), false, 'QA must be started before the clock resumes');
     assert.equal(runtime.speed, 0);
     assert.equal(state.d, 77, 'attempting to resume cannot skip the action');
@@ -105,7 +105,7 @@ test('Live clock pauses at the final planned production completion and marks Rel
     assert.equal(state.d, 78);
     assert.equal(setSpeed(0), true);
     R();
-    assert.doesNotMatch(fields.get('#hint').innerHTML, /Time paused: Everything for/);
+    assert.doesNotMatch(fields.get('#hint').innerHTML, /Time paused[\s\S]*Everything for/);
   } finally {
     clearInterval(runtime.timer);
     runtime.timer = null;
@@ -186,7 +186,7 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     assert.equal(gate.kind, 'release-setup');
     assert.equal(gate.area, 'releases');
     assert.match(gate.message, /QA passed for/);
-    assert.match(gate.message, /Choose whether to include banners/);
+    assert.match(gate.message, /Complete banner setup in Release Planner/);
     assert.equal(liveAttentionTabs(state).qa, undefined, 'QA indicator clears on completion');
     assert.ok(liveAttentionTabs(state).releases.some(message => /choose whether/.test(message)));
     assert.match(liveScreen(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
@@ -196,7 +196,7 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
     mc(0);
     assert.equal(state.salesReports.pending.length, 0);
     R();
-    assert.match(fields.get('#hint').innerHTML, /Time paused: QA passed for/);
+    assert.match(fields.get('#hint').innerHTML, /Time paused[\s\S]*QA passed for/);
     assert.equal(setSpeed(2), false, '3x cannot skip post-QA setup');
     assert.equal(state.d, 77);
 
@@ -245,10 +245,11 @@ test('post-QA pause clears after linking chosen banners; scheduling alone is ins
   assert.equal(pendingDecision(state)?.area, 'banners',
     'a future automatic date cannot bypass a selected unfinished banner lineup');
 
-  state.items.push({ id: 101, n: 'Moonlight', t: '5c', r: 5,
+  state.items.push({ id: 101, n: 'Moonlight', t: '5c', r: 5, bannerTier:'limited',
     done: 1, pw: 80, role: 'Damage', type: 'Sword' });
+  state.items.push(...[102,103,104].map(id=>({id,n:'Hero '+id,t:'4c',r:4,done:1})));
   const banner = saveBanner(state, { kind: 'limited', name: 'Moonlight debut',
-    pool: [101], s: targetWeek, w: 3 });
+    pool: [101,102,103,104], s: targetWeek, w: 3 });
   assert.equal(banner.ok, true, banner.error);
   const linked = setReleaseBannerLinked(state, plan.id, banner.banner.id, true);
   assert.equal(linked.ok, true, linked.error);
@@ -272,9 +273,7 @@ test('post-QA pause ignores published, cancelled and prelaunch releases', t => {
 
 function eventReleaseAwaitingSetup(state, { delayed = false } = {}) {
   const week = Math.floor(state.d / 7) + 1;
-  const result = createUpdatePlan(state, 'Festival season', 'major', 'minor', week + 6);
-  assert.equal(result.ok, true, result.error);
-  const plan = result.plan;
+  const plan = legacyFeatureDraft(state, 'Festival season', week + 6);
   state.updates ||= [];
   state.updates.push({ id: 61, type: 'event', name: 'Festival season kickoff', bonus: 4,
     done: false, commissionPlanId: plan.id });
@@ -323,7 +322,7 @@ test('passed QA never auto-releases an unscheduled event; event calendar and ban
   assert.deepEqual(processScheduledReleases(restored),[]);
 });
 
-test('a delayed version also waits after QA and publishes early only after banner and event setup',t=>{
+test('a delayed version also waits after QA and publishes on the extended date after banner and event setup',t=>{
   const {state}=gameFixture(t,3),plan=eventReleaseAwaitingSetup(state,{delayed:true});
   const delayedWeek=plan.targetWeek;
   assert.ok(Math.floor(state.d/7)+1<delayedWeek,'extension still has time remaining');
@@ -338,7 +337,9 @@ test('a delayed version also waits after QA and publishes early only after banne
   assert.equal(processScheduledReleases(state).length,0);
   assert.equal(setEventWeek(state,61,delayedWeek).ok,true);
   assert.equal(pendingDecision(state),null);
+  assert.deepEqual(processScheduledReleases(state),[],'finished QA respects the extended date');
+  state.d=(delayedWeek-1)*7;
   const published=processScheduledReleases(state);
-  assert.equal(published.length,1,'publish immediately when setup completes after final QA');
-  assert.ok(plan.publishedWeek<delayedWeek);
+  assert.equal(published.length,1,'publish when the extended date arrives');
+  assert.equal(plan.publishedWeek,delayedWeek);
 });

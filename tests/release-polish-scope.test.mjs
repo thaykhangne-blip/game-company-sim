@@ -1,3 +1,4 @@
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -7,7 +8,7 @@ import { createUpdatePlan, saveReleasePlan, processScheduledReleases,
   validReleasePlanningState, completeReleaseContent, startReleaseQA, completeReleaseQA,
   setReleaseBannerChoice } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
-import { hireBaselineEmployee } from '../src/studio-staff.js';
+import { hireBaselineEmployee, salaryFor } from '../src/studio-staff.js';
 import { gameWeek, releasePolish, featurePolishPressure, polishSalesEffect,
   releasePolishSalesMultiplier, FEATURE_POLISH_THRESHOLD } from '../src/update-timing.js';
 
@@ -63,13 +64,15 @@ test('eight new features are included in the base Polish budget, nine trigger a 
 test('hiring and training Testers improves QA polish without removing scope penalties', t => {
   const {state}=gameFixture(t,3);
   const plan=createUpdatePlan(state,'QA skill update','major','minor',gameWeek(state)+10).plan;
+  featurePack(state,3,plan);
   const base=releasePolish(state,plan);
   const hired=hireBaselineEmployee(state,'tester',()=>.5);
   assert.equal(hired.ok,true,hired.error);
   const novice=releasePolish(state,plan);
   assert.ok(novice.qaBonus>0);
   assert.ok(novice.score>base.score);
-  state.staff.employees.find(e=>e.role==='tester').skill=5;
+  hired.employee.skill=5;
+  hired.employee.salary=salaryFor(5);
   const expert=releasePolish(state,plan);
   assert.ok(expert.score>=novice.score);
   assert.ok(expert.qaBonus>novice.qaBonus);
@@ -99,7 +102,7 @@ test('non-feature content, duplicate keys and bugfix-only updates do not consume
 test('the published release records the same overloaded Polish forecast as the planner',t=>{
   const {state}=gameFixture(t,3);
   const now=gameWeek(state);
-  const plan=createUpdatePlan(state,'Feature-heavy version','major','minor',now+12).plan;
+  const plan=legacyFeatureDraft(state,'Feature-heavy version',now+12);
   featurePack(state,9,plan);
   const quote=releasePolish(state,plan);
   assert.ok(quote.overloadPenalty>0);

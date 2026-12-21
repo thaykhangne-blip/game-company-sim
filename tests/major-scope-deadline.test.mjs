@@ -8,8 +8,7 @@ import { majorScopeDecision, majorScopeStatus, REQUIREMENTS } from '../src/relea
 import { liveProjectReadiness, liveAttentionTabs } from '../src/live-project-readiness.js';
 import { liveProjectDashboard, liveScreen } from '../src/live-ui.js';
 import { createUpdatePlan, saveReleasePlan, releaseReadiness, completeReleaseContent,
-  startReleaseQA, processScheduledReleases, setMajorCheckpointTarget,
-  confirmMajorCheckpointPlan, acknowledgeReleaseDelay, completeReleaseQA,
+  startReleaseQA, processScheduledReleases, acknowledgeReleaseDelay, completeReleaseQA,
   setReleaseBannerChoice, validReleasePlanningState } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { releasePolish } from '../src/update-timing.js';
@@ -27,7 +26,7 @@ function approveCheckpoint(state,plan) {
 function heldRoster(state,id,type,tier) {
   const n = (type === '5c' ? 'Limited character ' : 'Limited weapon ') + id;
   const item = { id, n, t:type, r:5, done:1, releasePending:true,
-    ...(type === '5c' ? {bannerTier:tier} : {weaponTier:tier}) };
+    type:'Sword', ...(type === '5c' ? {bannerTier:tier} : {weaponTier:tier,signatureCharacterId:id-100}) };
   state.items.push(item);
   const key='r:'+id, job={need:10,prog:10,itemId:id,releaseManaged:true,roles:['des'],lb:n};
   state.releaseContent[key]={key,jobKey:key,type:type === '5c' ? 'character' : 'weapon',
@@ -74,7 +73,7 @@ test('2.x major update stays paused until every planned requirement is packaged'
     [['limitedCharacters',1,2,'roster']]);
   assert.equal(pendingDecision(state)?.kind,'major-package',
     'all planned items must be packaged before time can run, even with work in progress');
-  assert.equal(liveAttentionTabs(state).roster,undefined);
+  assert.ok(liveAttentionTabs(state).roster.some(note=>/signature weapon/.test(note)));
   const oldSetInterval=globalThis.setInterval,oldClearInterval=globalThis.clearInterval;
   const timers=[];
   globalThis.setInterval=(callback,delay)=>{const timer={callback,delay};timers.push(timer);return timer;};
@@ -94,12 +93,12 @@ test('2.x major update stays paused until every planned requirement is packaged'
     assert.match(decision.message,/Edit package to resume time/);
     // Planner shows missing package content immediately. Other category
     // readiness alerts still wait until production is otherwise complete.
-    assert.equal(liveAttentionTabs(state).roster,undefined);
+    assert.ok(liveAttentionTabs(state).roster.some(note=>/signature weapon/.test(note)));
     const screen=liveScreen();
     assert.doesNotMatch(screen,/data-major-requirements=|data-major-package-gate=/,
       'major scope requirements must not duplicate Release Planner sections');
     assert.match(screen,/Limited characters[\s\S]*?1\/2/);
-    assert.match(fields.get('#hint').innerHTML,/Time paused: Add all planned content/);
+    assert.match(fields.get('#hint').innerHTML,/Time paused[\s\S]*Add all planned content/);
     state.jobs['u:13'].prog=state.jobs['u:13'].need;
     assert.equal(completeReleaseContent(state,'u:13',state.jobs['u:13']),true);
     assert.ok(liveAttentionTabs(state).roster.some(note=>/Limited characters 1\/2/.test(note)));
@@ -131,14 +130,15 @@ test('missing major-series categories flag their matching subtabs while minor pl
   const {state}=gameFixture(t,3);
   const empty=createUpdatePlan(state,'Empty 3.0','major','major').plan;
   assert.equal(pendingDecision(state)?.kind,'release-package','a new x.0 starts with Edit package rather than preselecting targets');
-  assert.equal(liveAttentionTabs(state).roster,undefined);
+  assert.ok(liveAttentionTabs(state).roster.some(note=>/signature weapon/.test(note)));
   empty.status='cancelled';
   const ordinary=createUpdatePlan(state,'Standard 1.x','major','minor').plan;
   state.updates=[{id:1,type:'feature',name:'One feature',done:false}];
   state.jobs['u:1']={need:10,prog:10,releaseManaged:true,roles:['eng'],lb:'One feature'};
   assert.equal(completeReleaseContent(state,'u:1',state.jobs['u:1']),true);
   assert.equal(saveReleasePlan(state,{name:ordinary.name,notes:'',contentKeys:['u:1']},ordinary.id).ok,true);
-  assert.equal(pendingDecision(state)?.kind,'release-qa','ordinary updates bypass 2.x quotas');
+  assert.equal(releaseReadiness(state,ordinary).majorScope.required,false);
+  assert.equal(pendingDecision(state)?.kind,'major-scope','the ordinary flagship and signature pair still apply');
   ordinary.status='cancelled';
   const major=createUpdatePlan(state,'Version 3.0','major','major').plan;
   approveCheckpoint(state,major);
@@ -150,7 +150,6 @@ test('missing major-series categories flag their matching subtabs while minor pl
     assert.ok((liveAttentionTabs(state)[category]||[]).length,category+' requires attention');
     const tile=liveProjectReadiness(state).tiles.find(tile=>tile.id===category);
     if (tile) assert.ok(tile.scopeMissing.length,'readiness ring alerts for '+category);
-    // Promotion has a Live subtab but no dedicated readiness ring.
   }
   major.status='cancelled';
   assert.equal(pendingDecision(state),null);
@@ -167,7 +166,7 @@ test('a fully scoped but overloaded 2.0 release extends by two weeks instead of 
   assert.ok(projected.score<initial);
   const html=releasePlannerScreen();
   assert.match(html,/data-polish-deadline-shortfall="\d+"/);
-  assert.match(html,/two-week delay/);
+  assert.match(html,/Delays reduce satisfaction/);
   assert.equal(pendingDecision(state),null);
   state.d=(targetWeek-2)*7;
   assert.equal(pendingDecision(state)?.kind,'release-extension');
@@ -196,10 +195,16 @@ test('a fully scoped but overloaded 2.0 release extends by two weeks instead of 
   assert.equal(finishReleaseQATest(state,plan.id,{roll:.99}).status,'passed');
   assert.equal(completeReleaseQA(state,plan.id).ok,true);
   assert.ok(week(state)<plan.targetWeek);
-  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,false);
+  for(const [id,kind,item] of [[1,'limited',1],[2,'weapon',101]]){
+    state.bans.push({id,kind,item,pool:[item],s:plan.targetWeek,w:3,rate:.8,releasePlanId:plan.id});
+    plan.bannerIds.push(id);plan.bannerOffsets[id]=0;
+  }
   for (const update of state.updates.filter(row =>
     row.type === 'event' && plan.contentKeys.includes('u:' + row.id)))
     assert.equal(setEventWeek(state,update.id,plan.targetWeek).ok,true);
+  assert.deepEqual(processScheduledReleases(state),[]);
+  state.d=(plan.targetWeek-1)*7;
   const finishedPolish=releasePolish(state,plan);
   const published=processScheduledReleases(state);
   assert.equal(published.length,1,'release publishes without another date click');

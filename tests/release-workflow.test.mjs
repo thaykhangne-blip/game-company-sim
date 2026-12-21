@@ -1,4 +1,5 @@
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runtime } from '../src/state.js';
@@ -96,6 +97,7 @@ test('real update work holds effects and rewards until engineer QA and the chose
 
 test('a bundle publishes an improvement and developed hero once while linked banners wait', t => {
   const { state } = gameFixture(t);
+  legacyFeatureDraft(state,'Coordinated release');
   const hero = readyHero(state);
   assert.equal(hero.done, 1);
   assert.equal(hero.releasePending, true);
@@ -110,7 +112,10 @@ test('a bundle publishes an improvement and developed hero once while linked ban
   qa(state, plan);
   assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
   assert.equal(bannerPlanningStatus(state).editable, true, 'QA and the Yes choice unlock banner setup');
-  const banner = saveBanner(state, { kind: 'limited', name: 'Aurora debut', pool: [hero.id], s: week(state) + 1, w: 3 });
+  hero.bannerTier='limited';
+  const supports=[1,2,3].map(()=>({id:++state.iid,n:'Support '+state.iid,t:'4c',r:4,done:1}));
+  state.items.push(...supports);
+  const banner = saveBanner(state, { kind: 'limited', name: 'Aurora debut', pool: [hero.id,...supports.map(i=>i.id)], s: plan.targetWeek, w: 3 });
   assert.equal(banner.ok, true, banner.error);
   assert.equal(setReleaseBannerLinked(state, plan.id, banner.banner.id, true).ok, true);
   assert.equal(activeBanners(state).length, 0, 'calendar advancement cannot publish roster content');

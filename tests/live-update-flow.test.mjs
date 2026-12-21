@@ -1,3 +1,5 @@
+import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -14,13 +16,12 @@ import { liveScreen, liveOverview, liveProjectDashboard } from '../src/live-ui.j
 import { selectLiveTab } from '../src/navigation.js';
 import { migrateExecutivePlanning } from '../src/executive-planning.js';
 import { currentGameVersion, nextVersion } from '../src/releases.js';
-import { REQUIREMENTS } from '../src/release-scope.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { load } from '../src/storage.js';
 import { createUpdatePlan, saveReleasePlan, availableReleaseContent, releaseReadiness,
   previewReleaseVersion, validReleasePlanningState, completeReleaseContent,
   startReleaseQA, completeReleaseQA, publishReleasePlan, cancelReleasePlan,
-  setMajorCheckpointTarget,confirmMajorCheckpointPlan } from '../src/release-planning.js';
+  confirmMajorCheckpointPlan } from '../src/release-planning.js';
 
 function preparedPatch(state, id = 1) {
   state.updates ||= [];
@@ -64,7 +65,7 @@ test('a named hotfix or major update starts as an empty, valid and QA-locked pla
   assert.equal(previewReleaseVersion(state, hotfix.plan.contentKeys, hotfix.plan.updateKind), '1.0.1');
   assert.equal(previewReleaseVersion(state, major.plan.contentKeys, major.plan.updateKind), '1.1.0');
   assert.equal(releaseReadiness(state, major.plan).contentReady, false);
-  assert.match(releaseReadiness(state, major.plan).reason, /Select bugs to fix|Quality patch/);
+  assert.match(releaseReadiness(state, major.plan).reason, /Include exactly one flagship event/);
   assert.equal(startReleaseQA(state, major.plan.id).ok, false);
   assert.equal(publishReleasePlan(state, major.plan.id).ok, false);
   assert.equal(validReleasePlanningState(state), true);
@@ -83,10 +84,10 @@ test('an empty update shell can be cancelled safely and the cancelled save reloa
   assert.equal(runtime.S.releasePlans[0].updateKind, 'major');
 });
 
-test('hotfix numbering stays 1.0.1 even with feature-like content; major numbering stays 1.1.0 for patches', t => {
+test('a legacy feature plan containing a patch ships as 1.1.0 and the next hotfix as 1.1.1', t => {
   const { state } = gameFixture(t, 3);
   const key = preparedPatch(state);
-  const major = createUpdatePlan(state, 'A major bundle', 'major').plan;
+  const major = legacyFeatureDraft(state, 'A major bundle');
   assert.equal(saveReleasePlan(state, { name: major.name, notes: major.notes,
     contentKeys: [key] }, major.id).ok, true);
   assert.equal(saveReleasePlan(state, { ...major, updateKind: 'hotfix' }, major.id).ok, false,
@@ -132,9 +133,8 @@ test('from 1.4.0, a major update can advance to either 1.5.0 or 2.0.0', t => {
   assert.equal(previewReleaseVersion(state, [], big.plan.updateKind, big.plan.versionBump), '2.0.0');
   assert.match(liveProjectDashboard(state), /Production readiness · v2\.0\.0/);
   assert.equal(validReleasePlanningState(state), true);
-  for(const rule of REQUIREMENTS)
-    assert.equal(setMajorCheckpointTarget(state,big.plan.id,rule.key,rule.minimum).ok,true);
-  assert.equal(confirmMajorCheckpointPlan(state,big.plan.id).ok,true);
+  assert.equal(big.plan.majorCheckpointPlan,undefined);
+  assert.equal(confirmMajorCheckpointPlan(state,big.plan.id).ok,false);
 
   // A reload and ordinary content edits must preserve the chosen version.
   assert.equal(load(JSON.stringify(state)), true);
@@ -215,7 +215,7 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   assert.equal(state.releasePlans[0].updateKind, 'major');
   assert.equal(state.releasePlans[0].versionBump, 'major');
   assert.equal(state.ui.liveTab,'brief', 'new updates open their CEO Brief project tab');
-  assert.match(fields.get('#main').innerHTML,/Executive Planning Report/);
+  assert.match(fields.get('#main').innerHTML,/Review &amp; approve/);
   selectLiveTab('releases');
   assert.match(fields.get('#main').innerHTML, /v2\.0\.0/);
   assert.equal(load(JSON.stringify(state)), true);
@@ -226,7 +226,7 @@ test('the Overview creation modal only offers feature and major version series',
   const { state, fields } = gameFixture(t, 3);
   migrateExecutivePlanning(state);
   assert.deepEqual(newLiveUpdateOptions(state).map(option => option.version), ['1.1.0']);
-  assert.match(liveOverview(state), /Create update in CEO Office/);
+  assert.match(ceoOfficeScreen(), /Create new update/);
   assert.equal(openNewLiveUpdate(), true);
   assert.doesNotMatch(fields.get('#md').innerHTML, /Minor bugfix|Small hotfix|v1\.0\.1/);
   assert.match(fields.get('#md').innerHTML, /Feature-series update/);
@@ -246,7 +246,7 @@ test('the Overview creation modal only offers feature and major version series',
   assert.equal(state.releasePlans[0].autoPublish, true);
   assert.equal(state.ui.liveTab, 'brief');
   assert.equal(state.ui.activeReleasePlanId, state.releasePlans[0].id);
-  assert.match(fields.get('#main').innerHTML, /Executive Planning Report/);
+  assert.match(fields.get('#main').innerHTML, /Review &amp; approve/);
   selectLiveTab('releases');
   assert.match(fields.get('#main').innerHTML, /data-live-readiness="features"/);
   assert.match(fields.get('#main').innerHTML, /data-live-readiness="qa"/);
@@ -272,7 +272,7 @@ test('Overview replaces Create new update with a planning link until the current
   }
   plan.status = 'draft';
   assert.equal(cancelReleasePlan(state, plan.id).ok, true);
-  assert.match(liveOverview(state), /Create update in CEO Office/);
+  assert.match(ceoOfficeScreen(), /Create new update/);
   assert.equal(openNewLiveUpdate(), true, 'cancellation unlocks creation');
 });
 
@@ -290,15 +290,15 @@ test('a stale creation modal cannot create a second update after a plan is start
   assert.match(fields.get('#new-live-update-error').textContent, /Finish or cancel your current update first/);
 });
 
-test('readiness rings appear in Release Planner only after creating the update and route to eight tabs', t => {
+test('readiness rings appear in Release Planner only after creating the update and route to eleven areas', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 8);
-  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 8);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 11);
+  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 11);
   createUpdatePlan(state, 'Major changes', 'major');
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 8);
-  const ids = ['features','roster','improvements','cosmetics','endgame','events','banners','qa'];
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 11);
+  const ids = ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing'];
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(match => match[1]), ids);
   for (const id of ids) {
     const action = id === 'qa' ? "openLiveProject('qa')" : "selectLiveTab('" + id + "')";

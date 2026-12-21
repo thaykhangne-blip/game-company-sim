@@ -1,3 +1,4 @@
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
@@ -198,10 +199,10 @@ test('release QA waits for completed content and its progress is visible in the 
   assert.equal(qa.need, 10);
   qa.prog = 4;
   const html = releasePlannerScreen();
-  assert.match(html, /4 \/ 10 work points/);
+  assert.match(html, /data-progress="release-plan:1:qa"[^>]*aria-valuenow="40"/);
   assert.match(html, /release-plan:1:qa/);
-  assert.match(html, /Publish release<\/button>/);
-  assert.match(html, /onclick="publishReleasePlanNow\(1\)" disabled/);
+  assert.doesNotMatch(html, /onclick="publishReleasePlanNow\(1\)"/);
+  assert.equal(releaseReadiness(state,release).qaPassed,false);
 });
 
 test('metadata edits preserve passed QA while selecting more content visibly resets it', t => {
@@ -467,7 +468,7 @@ test('release package editor lets the studio select a livestream before QA witho
   assert.equal(openReleaseSchedule(release.id), false);
   assert.equal(toggleReleaseLivestream(release.id, false), false);
   passQA(state, release);
-  assert.match(releasePlannerScreen(), /Include banners with this release/);
+  assert.match(releasePlannerScreen(), /Include banners\?/);
   assert.equal(toggleReleaseLivestream(release.id, true), true);
   assert.equal(release.livestream, true);
   assert.equal(chooseReleaseBanners(release.id, false), true);
@@ -513,9 +514,7 @@ test('version picker hides events already scheduled by published plans', t => {
 test('creation-time release dates never show a second date button before or after QA', t => {
   const { state } = fixture(t);
   const item = content(state, 1, true);
-  const scheduled = createUpdatePlan(state, 'Pre-scheduled season', 'major', 'minor', 7);
-  assert.equal(scheduled.ok, true, scheduled.error);
-  const release = scheduled.plan;
+  const release = legacyFeatureDraft(state,'Pre-scheduled season',7);
   const packaged = saveReleasePlan(state, {
     name: release.name, notes: '', contentKeys: [item]
   }, release.id);
@@ -528,9 +527,10 @@ test('creation-time release dates never show a second date button before or afte
 
   passQA(state, release);
   const afterQA = releasePlannerScreen();
-  assert.match(afterQA, /Include banners with this release/);
+  assert.match(afterQA, /Include banners\?/);
   assert.match(afterQA, /Developer livestream/);
-  assert.match(afterQA, /Auto-release · Week 7/);
+  assert.match(afterQA, /Release setup/);
+  assert.equal(release.autoPublish,true);
   assert.match(afterQA, /Release week 7 · Automatic/);
   assert.doesNotMatch(afterQA, /onclick="openReleaseSchedule\(1\)"/);
   assert.doesNotMatch(afterQA, />Choose release week<|>Change release week</);
@@ -657,8 +657,7 @@ test('Edit package includes reported bug fixing and commits selected repairs to 
 
 test('changing bug selections in Edit package after QA invalidates the old QA result',t=>{
   const {state,fields}=fixture(t);
-  const key=content(state,1,true),planResult=createUpdatePlan(state,'Seasonal fixes','major');
-  const plan=planResult.plan;
+  const key=content(state,1,true),plan=legacyFeatureDraft(state,'Seasonal fixes');
   assert.equal(saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[key]},plan.id).ok,true);
   passQA(state,plan);
   state.liveHealth={version:1,lastDay:state.d,nextId:2,issues:[
@@ -668,7 +667,7 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   assert.equal(openReleasePlanEditor(plan.id),true);
   fields.get('#rp-bug-0').checked=true;
   assert.equal(refreshReleasePlanEditor(),true);
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Changes mean repeating QA and release setup/);
+  assert.match(fields.get('#release-plan-preview').innerHTML,/Changes reset QA/);
   mc(0);
   assert.deepEqual(plan.bugFixIds,[1]);
   assert.equal(plan.qa.status,'idle');
@@ -679,6 +678,7 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
 
 test('production progress is grouped by type with one Open production action per unfinished group', t => {
   const { state } = fixture(t);
+  const active = legacyFeatureDraft(state,'Production groups');
   const patch = content(state,1,false);
   state.updates.push(
     { id:2, type:'feature', name:'Team loadouts', done:false, bonus:4 },
@@ -697,8 +697,9 @@ test('production progress is grouped by type with one Open production action per
     { id:1, type:'crashes', severity:2, introducedDay:state.d, observedDay:state.d }
   ] };
   assert.equal(shortlistBugFix(state,1,true).ok,true);
-  const release=plan(state,[patch,'u:2','r:11','improvement:gameplay:1','u:4','u:3'],
-    { bugFixIds:[1] });
+  const saved=saveReleasePlan(state,{name:active.name,contentKeys:[patch,'u:2','r:11','improvement:gameplay:1','u:4','u:3'],bugFixIds:[1]},active.id);
+  assert.equal(saved.ok,true,saved.error);
+  const release=saved.plan;
   const html=releasePlannerScreen();
   assert.deepEqual([...html.matchAll(/data-release-production-group="([^"]+)"/g)].map(match=>match[1]),
     ['features','roster','improvements','cosmetics','events','bugfix']);

@@ -1,5 +1,5 @@
 // Test fixtures explicitly start a release before commissioning new live work.
-// This mirrors the Overview > Create new update action in normal gameplay.
+// This mirrors the CEO Office > Create new update action in normal gameplay.
 import assert from 'node:assert/strict';
 import { createUpdatePlan, pendingReleasePlan, saveReleasePlan, completeReleaseContent, startReleaseQA, completeReleaseQA, setReleaseBannerChoice } from '../../src/release-planning.js';
 import { finishReleaseQATest } from '../../src/quality.js';
@@ -91,4 +91,22 @@ function enableLegacyPostQABanners(state) {
   return plan;
 }
 
-export { planBeforeCommission, savePlannedRelease, enableLegacyPostQABanners };
+// Historical feature releases used the 1.x numbering rule and optional
+// post-QA banners, before signature pairs, flagship events and CEO briefs.
+// Load a saved draft in that format. New plans still go through createUpdatePlan.
+function legacyFeatureDraft(state, name, targetWeek = null) {
+  const id = Math.max(state.releasePlanId || 0, ...(state.releasePlans || []).map(p=>p.id)) + 1;
+  const plan = { id, name, notes:'', createdDay:state.d, editedDay:state.d,
+    updateKind:'major', versionBump:'minor', status:'draft', targetWeek,
+    autoPublish:targetWeek!==null, contentKeys:[], bugFixIds:[], bannerIds:[],
+    bannerOffsets:{}, bannerChoice:null, livestream:false, qa:{ status:'idle', need:8 } };
+  if (targetWeek) {
+    plan.createdWeek=Math.floor(state.d/7)+1;
+    plan.minimumReleaseWeek=plan.createdWeek+6;
+  }
+  state.releasePlanId=id;
+  (state.releasePlans ||= []).push(plan);
+  return plan;
+}
+
+export { legacyFeatureDraft, planBeforeCommission, savePlannedRelease, enableLegacyPostQABanners };
