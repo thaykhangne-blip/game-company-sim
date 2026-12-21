@@ -305,3 +305,20 @@ test('launch and update briefs share a single Edit control and preserve required
   state.ph=1;
   assert.doesNotMatch(executiveWorkspace(state),/class="bt ceo-scope-toggle"/);
 });
+
+test('manager-first budget respects the other game reserve without spending or auto-approving', async t => {
+  const state=managed(t);
+  const {startSecondGame}=await import('../src/game-portfolio.js');
+  const {swapTitles}=await import('../src/portfolio-state.js');
+  const {recordRelease}=await import('../src/releases.js');
+  const {projectCash}=await import('../src/company-resources.js');
+  recordRelease(state,{type:'launch',key:'launch',name:state.g.n});
+  assert.equal(startSecondGame(state,{n:'Second title',logo:'🌙',col:'#123456'}),'');
+  swapTitles(state);
+  state.studioResources[2].cash=state.cash-10000;
+  const opening=state.cash;
+  const plan=create(state);
+  assert.ok(plan.executive.directives.budget<=projectCash(state));
+  assert.equal(plan.executive.status,'draft');
+  assert.equal(state.cash,opening);
+});

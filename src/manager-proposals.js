@@ -154,7 +154,7 @@ function managerPlanningDraft(state, directives, plan = null) {
         Number.isFinite(oldCash) && oldCash > 0) {
       const share = Math.max(.35, Math.min(.85, oldBudget / oldCash));
       proposed.budget = Math.max(1, Math.min(1000000000,
-        Math.round((state?.cash || 0) * share)));
+        Math.round(projectCash(state) * share)));
     }
   }
   const wellbeing = state?.employeeWellbeing?.employees || {};
@@ -163,6 +163,11 @@ function managerPlanningDraft(state, directives, plan = null) {
     sum + (Number.isFinite(wellbeing[employee.id]?.fatigue) ?
       wellbeing[employee.id].fatigue : 10), 0) / staff.length : 0;
   if (fatigue > 55) proposed.workforce = 'sustainable';
+  // A manager must not propose spending cash reserved for another game.
+  // This is a draft ceiling only; CEO approval still validates actual costs.
+  if (state.otherGame || state.studioResources)
+    proposed.budget = Math.max(1, Math.min(proposed.budget, Math.floor(projectCash(state))));
+
   const lastRelease = (state?.releasePlans || []).slice().reverse().find(row =>
     row.status === 'published' && Number.isFinite(row.satisfactionGain));
   if (lastRelease?.satisfactionGain < 0) proposed.quality = 'polish';
