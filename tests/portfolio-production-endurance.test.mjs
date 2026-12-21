@@ -1,3 +1,4 @@
+import { makeNegotiation } from '../src/cross-department-coordination.js';
 import test from 'node:test';
 import { chooseGameTheme, chooseGameMechanics } from '../src/game-concept.js';
 import { setLaunchSelection } from '../src/launch-features.js';
@@ -29,7 +30,7 @@ import { setReleaseBannerLinked } from '../src/release-planning.js';
 import { approveExecutivePlan,saveExecutiveDirectives } from '../src/executive-planning.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { pendingCEOEvent, ceoTemplate, resolveCEOEvent } from '../src/ceo-events.js';
-import { resolveEmployeeCase } from '../src/employee-wellbeing.js';
+import { currentProfile, resolveEmployeeCase } from '../src/employee-wellbeing.js';
 import { hireBaselineEmployee, companyStaff } from '../src/studio-staff.js';
 import { setReservations } from '../src/company-resources.js';
 import { validFinanceState, initialFinance, YEAR_DAYS } from '../src/finance-model.js';
@@ -519,3 +520,59 @@ function studioSeasons(t,lead){
   });
   t.diagnostic(JSON.stringify({lead,days:s.d-start,opening,cash:s.cash,results,campaigns,reports,reloads}));
 }
+
+for(const mode of ['founder','mixed','delegated'])test('repeat live operations '+mode,t=>{
+  t.mock.method(Date,'now',()=>123456789);
+  let {state:s}=gameFixture(t);
+  recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
+  runtime.S=s=parseGameSave(JSON.stringify(s));
+  ok(hireBaselineEmployee(s,'hr'));
+  const hr=s.staff.employees.find(e=>e.role==='hr');
+  s.organization.assignments[hr.id]='hr';
+  if(mode!=='founder'){
+    ok(appointManager(s,'hr',hr.id));
+    ok(setDepartmentAutomationPolicy(s,'hr',{mode:'autonomous',permissions:['resolve-cases']}));
+  }
+  if(mode==='delegated'){
+    const qa=s.staff.employees.find(e=>e.role==='eng');
+    s.organization.assignments[qa.id]='qa';
+    ok(appointManager(s,'qa',qa.id));
+    ok(setDepartmentAutomationPolicy(s,'qa',{mode:'autonomous',permissions:['commission-content','start-qa']}));
+  }
+  const start=s.d;
+  let manual=0,forecasts=0;
+  for(let i=0;i<2;i++){
+    const worker=s.staff.employees.filter(e=>e.role==='eng')[i+2];
+    const profile=currentProfile(s,worker);profile.fatigue=95;
+    const creation=createUpdatePlan(s,'Service '+i,'hotfix','minor',week(s)+8);ok(creation);
+    let p=creation.plan;
+    const forecast=makeNegotiation(s,p);
+    assert.ok(forecast.payroll>0);forecasts++;
+    ok(approveExecutivePlan(s,p.id));
+    if(!p.contentKeys.length){
+      assert.equal(commissionUpdate('patch'),true,s.ui.updateError);
+      const key='u:'+s.updates.at(-1).id;
+      ok(saveReleasePlan(s,{name:p.name,notes:'',contentKeys:[key],targetWeek:p.targetWeek,bannerChoice:false,autoPublish:true},p.id));
+      if(p.executive.status!=='approved')ok(approveExecutivePlan(s,p.id));
+    }
+    assert.equal(p.contentKeys.length,1);
+    for(let count=0;count<150;count++){
+      p=s.releasePlans[i];
+      if(runtime.modalOpen){mc(0);continue;}
+      if(p.status==='published'&&!s.salesReports.pending.length)break;
+      if(pendingDecision(s)){manual++;handle(s);continue;}
+      const day=s.d;
+      runtime.speed=1;tick();
+      if(s.d!==day && s.d%28===0){
+        runtime.S=s=parseGameSave(JSON.stringify(s));runtime.modalOpen=false;runtime.speed=0;runtime.MB=[];
+      }
+    }
+    assert.equal(s.releasePlans[i].status,'published');
+    assert.equal(s.releasePlans[i].qa.status,'passed');
+  }
+  const cases=s.employeeWellbeing.cases.filter(c=>c.type==='burnout');
+  t.diagnostic(JSON.stringify({mode,days:s.d-start,manual,forecasts,cash:s.cash,cases}));
+  assert.ok(cases.length>=2);
+  assert.ok(cases.every(c=>c.status==='resolved'));
+  assert.equal(s.releases.filter(r=>r.planId).length,2);
+});
