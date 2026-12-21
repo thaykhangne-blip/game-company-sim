@@ -148,13 +148,13 @@ function majorPackageDecision(state, plan) {
   return scope.ready ? null : scope.missing;
 }
 
-// A new 2.0 / 3.0 series can finish its commissioned production while still
-// missing required scope (for example 1/2 Limited characters). That is a
+// A feature or major-series release can finish its commissioned production
+// while still missing a flagship, signature pair or other required scope. That is a
 // player decision, not more autonomous work. Keep the clock running while
 // commissioned production is still underway and never freeze an empty plan.
 function majorScopeDecision(state,plan,readiness) {
   if (state?.ph !== 3 || !['draft','qa','ready'].includes(plan?.status) ||
-      !readiness?.majorScope?.required || readiness.scopeReady ||
+      !readiness?.majorScope || readiness.scopeReady ||
       !plan.contentKeys?.length || readiness.missing?.length ||
       readiness.unfinished?.length || !readiness.bugsReady ||
       !readiness.endgameReady || readiness.qa?.status !== 'idle')
@@ -163,7 +163,8 @@ function majorScopeDecision(state,plan,readiness) {
     /^(r:|u:|i:)/.test(key) && job?.releaseManaged === true &&
     Number.isFinite(job.need) && job.need > 0 &&
     Number.isFinite(job.prog) && job.prog < job.need - 1e-8);
-  return working ? null : readiness.majorScope.missing;
+  const gaps=packageGaps(plan,readiness);
+  return working || !gaps.length ? null : gaps;
 }
 
 export {REQUIREMENTS,packageGaps,CHECKPOINT_LIMITS,isMajorSeries,requiresFlagshipEvent,flagshipPackageStatus,

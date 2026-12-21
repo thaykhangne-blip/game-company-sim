@@ -149,7 +149,7 @@ function pendingDecision(state) {
     if(needsPlan)return {kind:'major-planning',area:'releases',
       message:'Choose the major update content for '+(needsPlan.name||'this update')+
         ' in Release Planner to start work.'};
-    // A major x.0 version may have no production left, but still need a
+    // A feature or major update may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
     for (const plan of plans) {
@@ -159,7 +159,7 @@ function pendingDecision(state) {
       const first=missing[0];
       const summary=missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ');
       return { kind:'major-scope', area:first.tab, count:missing.length,
-        message:'Work on ' + (plan.name || 'the major update') +
+        message:'Work on ' + (plan.name || 'the update') +
           ' is finished, but you still need: ' + summary +
           '. Open Live Operations → ' + (first.tab === 'roster' ? 'Roster' :
             first.tab === 'features' ? 'Features' :
