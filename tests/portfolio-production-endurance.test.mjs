@@ -58,7 +58,7 @@ function begin(s,cycle) {
   ok(saved);
   if(p.executive && p.executive.status!=='approved') ok(approveExecutivePlan(s,p.id));
 }
-function handle(s) {
+function handle(s, pairedBanners=false) {
   const choice=pendingDecision(s);
   if(!choice) return;
   switch(choice.kind) {
@@ -86,6 +86,14 @@ function handle(s) {
       const readiness=releaseReadiness(s,plan);
       if(!readiness.bannersReady) {
         const weapon=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='5w'&&i.weaponTier==='limited');
+        if(pairedBanners){
+          const hero=s.items.find(i=>i.id===weapon.signatureCharacterId);
+          const supports=s.items.filter(i=>i.t==='4c' && i.done).slice(0,3);
+          const limited=saveBanner(s,{kind:'limited',name:hero.n,
+            pool:[hero.id,...supports.map(i=>i.id)],s:date,w:3});
+          ok(limited);
+          ok(setReleaseBannerLinked(s,plan.id,limited.banner.id,true));
+        }
         const banner=saveBanner(s,{kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:3});
         ok(banner);
         ok(setReleaseBannerLinked(s,plan.id,banner.banner.id,true));
@@ -399,11 +407,18 @@ for(const mode of ['founder','mixed','delegated']) test('a real second-game laun
 
 // Mature studio stress case. A large opening reserve deliberately isolates
 // multi-year continuity from the separate new-studio balance benchmarks.
-test('three years of two live games, delegated campaigns, HR and finance survive monthly reloads',t=>{
+test('three years of two live games, delegated campaigns, HR and finance survive monthly reloads',
+  t=>studioSeasons(t,24));
+for (const lead of [8,12]) test('two live games target '+lead+'-week updates with permanent and limited banners',
+  t=>studioSeasons(t,lead));
+
+function studioSeasons(t,lead){
   t.mock.method(Date,'now',()=>987654321);
   let {state:s}=gameFixture(t);
   const {q,gacha,framework}=copy(s);
-  s.cash=12000000;
+  const regular=lead!==24;
+  const cycles=regular?4:6;
+  s.cash=regular?2500000:12000000;
   s.finance=initialFinance(s,s.cash);
   recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
   assert.equal(startSecondGame(s,{n:'Second title',logo:'🌊',col:'#147af0'},true),'');
@@ -414,6 +429,19 @@ test('three years of two live games, delegated campaigns, HR and finance survive
   for(const id of ['events','feature-lab','roster-expansion'])ok(unlockResearch(s,id));
   runtime.S=s=parseGameSave(JSON.stringify(s));
   both(s,g=>{
+    if(regular){
+      // Matched established titles. Only the requested lead time differs.
+      g.mau=50000;
+      g.items=Array.from({length:8},(_,i)=>({
+        id:i+1,t:i<3?'5c':'4c',r:i<3?5:4,n:'Launch hero '+(i+1),
+        role:i%2?'Support':'Damage',type:'Sword',element:'Flame',pw:70,done:1,
+        bannerTier:'standard'
+      }));
+      g.iid=8;
+      g.bans=[{id:1,kind:'standard',name:'Launch lineup',item:1,
+        pool:g.items.map(i=>i.id),s:week(g),w:null,rate:.8}];
+      g.bid=1;
+    }
     for(const [dept,role,permission] of [['development','des'],['operations','cm'],['marketing','marketing','campaign'],['hr','hr','resolve-cases'],['finance','finance','allocate-resources']]){
       if(dept==='finance'&&g.gameId===2)continue;
       let employee=g.staff.employees.find(e=>e.role===role);
@@ -425,9 +453,19 @@ test('three years of two live games, delegated campaigns, HR and finance survive
   });
   const start=s.d,opening=s.cash;
   let reports=0,results=0,reloads=0,campaigns=0,attempts=0;
-  for(let cycle=1;cycle<=6;cycle++){
+  let marketing=0,payroll=0,sales=0,lastEntry=s.finance.id;
+  function trackStudio(){
+    for(const e of s.finance.entries){
+      if(e.id<=lastEntry)continue;
+      if(e.category==='Live marketing')marketing-=e.amount;
+      if(e.category==='Payroll')payroll-=e.amount;
+      if(e.category==='Base game sales'||e.category==='Gacha purchases')sales+=e.amount;
+    }
+    lastEntry=s.finance.id;
+  }
+  for(let cycle=1;cycle<=cycles;cycle++){
     both(s,g=>{
-      const created=createUpdatePlan(g,'Season '+cycle,'major','minor',week(g)+24);
+      const created=createUpdatePlan(g,'Season '+cycle,'major','minor',week(g)+lead);
       ok(created);
       const p=created.plan;
       const targets={features:1,patches:0,characters:1,weapons:1,events:1,improvements:0};
@@ -442,13 +480,14 @@ test('three years of two live games, delegated campaigns, HR and finance survive
       assert.ok(++attempts<1900,'studio stalled at '+s.d);
       if(!runtime.modalOpen&&(s.pendingResultId||s.otherGame.pendingResultId||s.salesReports.pending.length)){tick();continue;}
       if(runtime.modalOpen){if(s.pendingResultId)results++;else if(s.salesReports.pending.length)reports++;mc(0);continue;}
-      both(s,g=>handle(g));
+      both(s,g=>handle(g,regular));
       let blocked=false;both(s,g=>{if(pendingDecision(g))blocked=true;});
       if(blocked)continue;
       const old=s.d, cash=s.cash, prior=s.finance.id;
       runtime.speed=1;tick();
       assert.equal(s.d,old+1);
       assert.ok(!s.over);
+      trackStudio();
       const delta=s.finance.entries.filter(e=>e.id>prior&&e.kind!=='interest').reduce((n,e)=>n+e.amount,0);
       assert.ok(Math.abs(s.cash-cash-delta)<.05,'unreconciled cash at '+s.d);
       if((s.d-start)%28===0){
@@ -458,16 +497,25 @@ test('three years of two live games, delegated campaigns, HR and finance survive
       }
     }
     both(s,g=>assert.equal(g.releases.filter(r=>r.planId).length,cycle));
-    t.diagnostic(JSON.stringify({cycle,days:s.d-start,cash:s.cash}));
+    trackStudio();
+    t.diagnostic(JSON.stringify({lead,cycle,days:s.d-start,cash:s.cash,marketing,payroll,sales,
+      active:[s.mau,s.otherGame.mau],satisfaction:[s.sat,s.otherGame.sat]}));
   }
-  assert.equal(s.d-start,YEAR_DAYS*3);
-  assert.equal(reloads,36);
-  assert.equal(reports,144);
-  assert.equal(results,12);
-  assert.equal(campaigns,12);
+  if(regular){
+    assert.ok(s.d-start>=YEAR_DAYS && s.d-start<=YEAR_DAYS*2);
+    both(s,g=>assert.ok(g.releasePlans.every(p=>p.bannerIds.length===2)));
+  }else assert.equal(s.d-start,YEAR_DAYS*3);
+  assert.equal(reloads,Math.floor((s.d-start)/28));
+  assert.equal(reports,(s.d-start)/7);
+  assert.equal(results,cycles*2);
+  assert.equal(campaigns,cycles*2);
+  assert.ok(marketing>0 && marketing<sales,
+    'automatic renewals must not consume all studio sales');
+  assert.ok(s.cash>0 && payroll>0);
+  if(regular)assert.ok(sales>payroll,'paid releases cover payroll before fees and production');
   both(s,g=>{
     if(g.gameId===1)assert.ok(g.departmentAutomation.audit.some(a=>a.action==='allocate-resources'&&a.outcome==='executed'));
     assert.ok(g.releasePlans.every(p=>p.status==='published'&&p.qa.status==='passed'));
   });
-  t.diagnostic(JSON.stringify({days:s.d-start,opening,cash:s.cash,results,campaigns,reports,reloads}));
-});
+  t.diagnostic(JSON.stringify({lead,days:s.d-start,opening,cash:s.cash,results,campaigns,reports,reloads}));
+}
