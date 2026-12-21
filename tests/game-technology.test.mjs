@@ -64,20 +64,20 @@ test('live research uses RP, respects prerequisites and persists across saves',t
   selectDepartment('development');
   assert.ok(selectDepartmentTab('research'));
   assert.match(departmentWorkspace(state),/Graphics III/);
-  assert.match(technologyPanels(state,plan).tech,/Research Graphics Tier I for 6 RP/);
+  assert.match(technologyPanels(state,plan).tech,/Research Graphics Tier I for 16 RP/);
   assert.equal(unlockResearch(state,'graphics-2').ok,false);
   assert.equal(state.research.points,120);
   unlock(state,1);
   assert.equal(unlockResearch(state,'graphics-1').ok,false);
-  assert.equal(state.research.points,114);
+  assert.equal(state.research.points,104);
   assert.equal(state.cash,before);
   assert.ok(load(JSON.stringify(state)));
   const live=runtime.S;
   assert.equal(researchStatus(live,'graphics-1').unlocked,true);
-  assert.equal(researchUnlockBudget(live,'graphics-3',RESEARCH).totalCost,32);
-  live.research.points=11;
+  assert.equal(researchUnlockBudget(live,'graphics-3',RESEARCH).totalCost,67);
+  live.research.points=26;
   assert.equal(unlockResearch(live,'graphics-2').ok,false);
-  live.research.points=32;
+  live.research.points=67;
   unlock(live,2);
   unlock(live,3);
   assert.equal(live.research.points,0);
@@ -128,6 +128,7 @@ test('tier requirements cover every advanced option, live picks, direct commissi
   const state=launch(t);
   setLaunchSelection(state,['battle-music','ultimates','voices']);
   const plan=update(state);
+  state.research.points=state.research.earned=1000;
   for(const topic of technologyTiers){
     for(const id of topic.options){
       assert.equal(optionTopic(id),topic);
@@ -261,7 +262,7 @@ test('each settings panel owns its options, quote, and three independent live re
   }
   assert.equal(planTechnology(state,plan,'spatial').ok,false);
   assert.equal(planTechnology(state,plan,'qhd').ok,false);
-  assert.equal(state.research.points,98);
+  assert.equal(state.research.points,28);
   assert.ok(load(JSON.stringify(state)));
   assert.deepEqual(runtime.S.releasePlans[0].technologyPicks,plan.technologyPicks);
   assert.equal(researchStatus(runtime.S,'graphics-1').unlocked,false);
@@ -271,18 +272,21 @@ test('each settings panel owns its options, quote, and three independent live re
 test('legacy technology research and draft upgrades survive import without spending RP',t=>{
   const state=launch(t);
   const plan=update(state);
+  state.research.points=state.research.earned=500;
   for(const branch of ['graphics','sound','languages']){
     unlock(state,1,branch);
     unlock(state,2,branch);
   }
   for(const id of ['uhd','surround-7','lip-sync'])assert.ok(planTechnology(state,plan,id).ok);
   state.research.unlocked={events:true,'feature-lab':true,'game-tech-1':true,'game-tech-2':true};
+  delete state.research.upgradesCompleted; // pre-escalation save
   const before=state.research.points;
   assert.ok(load(JSON.stringify(state)));
   assert.ok(load(JSON.stringify(runtime.S)));
   const restored=runtime.S;
   for(const topic of technologyTiers)assert.equal(hasTechnology(restored,topic),topic.tier<=2);
   assert.equal(restored.research.points,before);
+  assert.equal(restored.research.upgradesCompleted,4,'historical shared tiers count once each');
   assert.deepEqual(restored.releasePlans[0].technologyPicks,plan.technologyPicks);
   assert.equal(featureSelectionQuote(restored,restored.releasePlans[0]).error,'');
 });

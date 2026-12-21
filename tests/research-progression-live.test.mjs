@@ -196,7 +196,7 @@ test('QA automation only affects new QA starts; running and passed commitments s
 test('several real patch publications fund production research while every release reward remains once-only', t => {
   const { state, fields } = gameFixture(t); initialLaunchRelease(state);
   research(state, 'production-tooling'); assert.equal(state.research.points, 5);
-  for (let release = 1; release <= 6; release++) {
+  for (let release = 1; release <= 8; release++) {
     assert.equal(commissionUpdate('patch'), true); develop(state, 'u:' + release);
     const plan = planFor(state, ['u:' + release]); finishQA(state, plan);
     const result = publishReleasePlan(state, plan.id);
@@ -205,12 +205,12 @@ test('several real patch publications fund production research while every relea
     assert.equal(publishReleasePlan(state, plan.id).ok, false); assert.equal(state.research.points, points);
     if (release === 4) research(state, 'roster-expansion');
   }
-  assert.equal(state.research.points, 45);
-  research(state, 'roster-tooling'); assert.equal(state.research.points, 0);
+  assert.equal(state.research.points, 60);
+  research(state, 'roster-tooling'); assert.equal(state.research.points, 5);
   rosterFields(fields, 'Cycle-funded hero'); commission('4c');
   assert.equal(state.items[0].need, 6.992);
-  assert.equal(state.releases.length, 7); assert.equal(state.research.earned, 100);
-  assert.equal(commissionUpdate('patch'), true, 'zero RP still permits affordable baseline production');
+  assert.equal(state.releases.length, 9); assert.equal(state.research.earned, 120);
+  assert.equal(commissionUpdate('patch'), true, 'low RP still permits affordable baseline production');
 });
 
 test('an advanced feature goes through real stages, QA and publication before its single reward', t => {
@@ -235,7 +235,7 @@ test('Training displays branch budgets and concrete benefits without changing re
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
   const before = JSON.stringify(state), html = researchScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 205 RP', 'Technology roadmap']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 280 RP', 'Technology roadmap']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);

@@ -25,7 +25,7 @@ test('Release Polish methods is one research card with exactly four purchasable 
   for(let level=1;level<=4;level++){
     const before=researchStatus(state,POLISH_RESEARCH_ID);
     assert.equal(before.available,true);
-    assert.equal(before.cost,POLISH_RESEARCH_COSTS[level-1]);
+    assert.equal(before.cost,POLISH_RESEARCH_COSTS[level-1]+5*(level-1));
     assert.equal(before.nextLevel,level);
     const budget=researchUnlockBudget(state,POLISH_RESEARCH_ID,RESEARCH);
     assert.equal(budget.ok,true);
@@ -37,7 +37,7 @@ test('Release Polish methods is one research card with exactly four purchasable 
     assert.equal(purchased.bonus,level*2);
     assert.equal(polishResearchLevel(state),level);
     assert.equal(polishResearchBonus(state),level*2);
-    assert.equal(state.research.points,start-POLISH_RESEARCH_COSTS.slice(0,level).reduce((a,b)=>a+b,0));
+    assert.equal(state.research.points,start-POLISH_RESEARCH_COSTS.slice(0,level).reduce((a,b,i)=>a+b+5*i,0));
     assert.equal(state.research.unlocked[POLISH_RESEARCH_ID]===true,level===4);
   }
   const balance=state.research.points;
@@ -59,7 +59,7 @@ test('Research card shows level, correct next RP price and maximum 4/4',t=>{
   html=researchScreen();
   assert.match(html,/data-research-level="1"/);
   assert.match(html,/Currently \+2 Polish/);
-  assert.match(html,/Research Level 2 · 65 RP/);
+  assert.match(html,/Research Level 2 · 70 RP/);
   for(let i=2;i<=4;i++)assert.equal(unlockResearch(state,POLISH_RESEARCH_ID).ok,true);
   html=researchScreen();
   assert.match(html,/data-research-level="4"/);
@@ -106,8 +106,8 @@ test('old saves migrate without Polish level data and retain earned levels acros
   assert.equal(polishResearchLevel(runtime.S),2);
   assert.equal(polishResearchBonus(runtime.S),4);
   const budget=researchUnlockBudget(runtime.S,POLISH_RESEARCH_ID,RESEARCH);
-  assert.equal(budget.cost,90);
-  assert.equal(budget.shortfall,0);
+  assert.equal(budget.cost,100);
+  assert.equal(budget.shortfall,10);
   const snapshot=JSON.stringify(runtime.S);
   migrateResearchState(runtime.S);
   assert.equal(JSON.stringify(runtime.S),snapshot,'migration is idempotent after first load');
@@ -122,7 +122,7 @@ test('Polish research spends zero points on invalid phase or when short of the n
   state.ph=3;
   assert.equal(unlockResearch(state,POLISH_RESEARCH_ID).ok,true);
   assert.equal(state.research.points,10);
-  assert.equal(researchStatus(state,POLISH_RESEARCH_ID).cost,65);
+  assert.equal(researchStatus(state,POLISH_RESEARCH_ID).cost,70);
   assert.equal(unlockResearch(state,POLISH_RESEARCH_ID).ok,false);
   assert.equal(state.research.points,10);
   assert.equal(polishResearchLevel(state),1);
