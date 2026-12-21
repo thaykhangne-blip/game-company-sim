@@ -86,7 +86,7 @@ test('second Limited lane stays visible and accepts slot-specific placement even
   assert.match(html,/dropBannerDraft\(event,'limited',\d+,1\)/);
 });
 
-test('six columns show current and future only; finished banners move to history', t => {
+test('six columns default to the current week; finished banners move to history', t => {
   const { state } = gameFixture(t, 3);
   makeSchedule(state);
   const before = JSON.stringify(state);
@@ -105,17 +105,19 @@ test('six columns show current and future only; finished banners move to history
     [[4, 3, 3], [5, 6, 2]]);
   assert.equal(view.rows[4].entries.length,0,'second weapon row remains available');
   assert.equal(view.rows[5].entries.length, 0, 'far future banners appear on subsequent pages');
-  assert.equal(view.hasPrevious, false);
+  assert.equal(view.hasPrevious, true);
   assert.equal(view.hasNext, true);
   assert.equal(view.nextScheduledWeek, 40);
   assert.equal(JSON.stringify(state), before, 'calendar projection must not change sales, time or pools');
 });
 
-test('backward navigation stops at the current week and future weeks remain reachable', t => {
+test('backward navigation reaches prior weeks and stops at week one; future weeks remain reachable', t => {
   const { state } = gameFixture(t, 3);
   makeSchedule(state);
   const view = bannerTimeline(state, 5);
-  assert.equal(view.startWeek, 15, 'never render a historic week in the current/upcoming calendar');
+  assert.equal(view.startWeek, 5, 'past weeks remain reachable');
+  assert.equal(bannerTimeline(state, -5).startWeek, 1);
+  assert.equal(bannerTimeline(state, 1).hasPrevious, false);
   const later = bannerTimeline(state, 21);
   assert.equal(later.startWeek, 21);
   assert.equal(later.hasPrevious, true);
@@ -165,14 +167,17 @@ test('pagination, skip-to-next and current-week actions replace only the timelin
   const node = { innerHTML: '' };
   fields.set('#banner-timeline-view', node);
   const before = JSON.stringify(state);
-  assert.equal(moveBannerCalendar(-1), false);
+  assert.equal(moveBannerCalendar(-1), true);
+  assert.match(node.innerHTML, /Weeks 14–19/);
   assert.equal(moveBannerCalendar(1), true);
-  assert.match(node.innerHTML, /Weeks 21–26/);
+  assert.match(node.innerHTML, /Weeks 15–20/);
+  assert.equal(moveBannerCalendar(1), true);
+  assert.match(node.innerHTML, /Weeks 16–21/);
   assert.equal(jumpToNextBanner(), true);
   assert.match(node.innerHTML, /Weeks 40–45/);
   assert.match(node.innerHTML, /data-banner-timeline-id="6"/);
   assert.equal(moveBannerCalendar(-1), true);
-  assert.match(node.innerHTML, /Weeks 34–39/);
+  assert.match(node.innerHTML, /Weeks 39–44/);
   assert.equal(resetBannerCalendar(), true);
   assert.match(node.innerHTML, /Weeks 15–20/);
   assert.equal(resetBannerCalendar(), false);
