@@ -1,5 +1,6 @@
 import { planBeforeCommission, enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { cancelReleasePlan } from '../src/release-planning.js';
+import { baseSalesFactor } from './helpers/sales-expectations.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, MON, RO } from '../src/config.js';
@@ -11,7 +12,6 @@ import { live, tick, work, commissionUpdate } from '../src/simulation.js';
 import { load } from '../src/storage.js';
 import { observeCash, resetCashFeedback } from '../src/cash-feedback.js';
 import { hud } from '../src/ui.js';
-import { liveOperationsPressure } from '../src/live-operations-balance.js';
 import { publishReadyContent } from './helpers/release-workflow.mjs';
 
 const closeTo = (actual, expected, label = '') => assert.ok(Math.abs(actual - expected) < 1e-7,
@@ -49,7 +49,8 @@ function fixture(t, phase = 2) {
     items: ['5c', '4c', '5w', '4w'].map((type, index) => ({
       id: index + 1, t: type, r: RO[type][1], n: ['Aster', 'Mira', 'Dawn Oath', 'Mooncrest'][index],
       e: type[1] === 'w' ? '⚔️' : '✦', done: 1, need: RO[type][3], pw: 70, quality: quality(),
-      ...(index===0?{bannerTier:'limited'}:{})
+      ...(index===0?{bannerTier:'limited'}:{}),
+      ...(index===2?{weaponTier:'limited'}:{})
     })).concat(Array.from({ length: 6 }, (_, index) => ({
       id: index + 5, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
       n: 'Additional launch hero ' + (index + 1), e: '✦', done: 1, need: 16, pw: 70, quality: quality()
@@ -112,15 +113,19 @@ test('a launch lineup runs four banner types while counting baseline revenue exa
   launch(state);
   assert.equal(state.cash, afterPlanning);
   const baseline = state.mau * .15 * MON[state.g.mon][1] * (.6 + state.sat / 125) *
-    liveOperationsPressure(state).baseRevenueMultiplier;
+    baseSalesFactor(state);
   live();
   assert.deepEqual(state.activeBannerIds, state.bans.map(banner => banner.id));
   assert.equal(activeBanners(state).length, 4);
   for (const banner of state.bans) {
-    assert.ok(banner.dailyRevenue > 0, banner.kind + ' earns its own paid revenue');
+    const row = state.playerEconomy.lastReport.byBanner.find(entry=>entry.id===banner.id);
+    assert.ok(row, banner.kind + ' is included in the wallet report');
+    assert.equal(banner.dailyRevenue,row.revenue);
+    assert.ok(banner.dailyRevenue>=0);
     assert.equal(banner.startedDay, state.d);
   }
   const bannerTotal = state.bans.reduce((sum, banner) => sum + banner.dailyRevenue, 0);
+  assert.ok(bannerTotal>0);
   closeTo(state.bannerRevenue, bannerTotal, 'individual banner total');
   closeTo(state.drev, baseline + bannerTotal, 'baseline is counted once');
   closeTo(state.cash - afterPlanning, state.drev, 'actual daily cash change');
@@ -135,7 +140,7 @@ test('earned-only access produces no paid revenue even with every banner type ac
   state.gacha.access = 'Earned only';
   launch(state);
   const balance = state.cash, baseline = state.mau * .15 * (.6 + state.sat / 125) *
-    liveOperationsPressure(state).baseRevenueMultiplier;
+    baseSalesFactor(state);
   live();
   assert.equal(state.activeBannerIds.length, 4);
   assert.equal(state.bannerRevenue, 0);

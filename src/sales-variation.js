@@ -40,7 +40,9 @@ function releaseSalesMomentum(state) {
   const releases=Array.isArray(state?.releases)?state.releases:[];
   let pulse=0;
   for(const release of releases) {
-    if(!Number.isSafeInteger(release?.day)||release.day<0||release.day>day)continue;
+    // A record synthesized while importing an old save is historical.
+    // Replaying its launch surge would grant new sales on the next tick.
+    if(release?.legacy||!Number.isSafeInteger(release?.day)||release.day<0||release.day>day)continue;
     const age=day-release.day;
     if(age>42)continue;
     const lift=releaseSalesLift(release);
