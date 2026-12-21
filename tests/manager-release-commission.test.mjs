@@ -324,6 +324,28 @@ test('loading an older save upgrades only manager-generated limited placeholder 
   assert.deepEqual(runtime.S.releasePlans.find(row=>row.id===plan.id).contentKeys,packageIds);
 });
 
+test('marketing renewals respect the CEO, payroll reserve and rolling studio losses', t=>{
+  const {state,plan}=project(t);
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  const initial=state.marketingActivities.history.find(row=>row.planId===plan.id);
+  state.d=initial.endDay;
+  advanceMarketingActivities(state);
+  const before=state.cash;
+  plan.executive.directives.goals={...plan.executive.directives.goals,marketing:0};
+  assert.equal(continueManagerMarketing(state).started,false);
+  plan.executive.directives.goals.marketing=1;
+  const entry=(amount,category,kind)=>({amount,category,kind,day:state.d});
+  state.finance.entries=[entry(-50000,'Payroll','expense'),entry(25000,'Base game sales','revenue'),
+    entry(-5000,'Live marketing','expense')];
+  assert.equal(continueManagerMarketing(state).started,false,'monthly advertising allowance spent');
+  state.finance.entries.push(entry(200000,'Gacha purchases','revenue'));
+  state.cash=100000;
+  assert.equal(continueManagerMarketing(state).started,false,'reserve covers eight weeks of payroll');
+  state.cash=before;
+  assert.equal(state.marketingActivities.history.length,1);
+  assert.equal(continueManagerMarketing(state).started,true,'profitable studio can renew');
+});
+
 test('delegated marketing starts another eligible campaign when the previous one ends',t=>{
   const {state,plan}=project(t);
   const result=approveExecutivePlan(state,plan.id);
