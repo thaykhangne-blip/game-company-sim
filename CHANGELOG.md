@@ -16,6 +16,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Refresh escalating research-cost, release-week calendar and long-horizon strategy fixtures for current gameplay. Both three-year strategy comparisons pass; this does not demonstrate actual concurrent production.
 - Preserve shared cash HUD events across active/background game switches without creating extra transactions or changing the save format.
 - Add six overlapping maintenance releases across two live titles through the real clock, production and QA gates, HR/CEO decisions, shared reporting and weekly cloud-format restores; verify previous-slot recovery and corrupted-delta rejection. CI also exercises competing revisions using a disposable MongoDB collection.
+- Cloud account API checks #54 passed the MongoDB endurance and competing revision checks on the phase-3 head.
+- Stop the shared studio clock when either game completes modern production without required flagship content or a signature pair; retain legacy readiness rules.
+- Manager-generated major update proposals now prioritize a qualifying paid shop promotion if one is missing, rather than an ineligible goodwill campaign. Existing booked rewards remain intact.
+- Exercise two overlapping manager-led feature and major releases over 210 simulated days, including real QA, scheduled banners and events, promotion, weekly save restores and shared cash reconciliation. Refresh the advanced-feature research publication fixture with a complete modern package.
 - Stabilization is not complete while broad regression failures remain. See the [Roadmap](ROADMAP.md).
 
 ## Game technology and live research

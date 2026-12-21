@@ -268,8 +268,10 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Protect optional manager scope recommendations against low project cash and specialist fatigue or unavailability.
 - [x] Test overlapping maintenance production on two already-live games: six releases, actual QA, shared clock and cash reconciliation, weekly hybrid cloud-format reloads and previous-slot validation.
 - [x] Fix loss of shared cash notifications during background simulation or workspace switches.
-- [ ] Verify the new endurance scenario against the CI MongoDB service, including stale revision conflicts.
-- [ ] Resolve remaining full-suite regressions, including modern feature release package/QA fixtures; extend concurrent endurance to feature/major releases and full second-game launch before merge.
+- [x] Verify the new endurance scenario against the CI MongoDB service, including stale revision conflicts (Cloud account API checks #54, passed on the phase-3 branch head).
+- [x] Exercise manager-led concurrent feature/major releases across two already-live games: production, mandatory content, QA, banners, events, paid promotion, weekly save restores and daily shared-ledger reconciliation over 210 simulated days.
+- [x] Pause both titles when completed modern production lacks mandatory release scope; require qualifying paid pack offers for major-release manager recommendations. Keep existing booked community rewards and legacy release policies intact.
+- [ ] Resolve remaining full-suite regressions, including remaining outdated release fixtures, and cover full second-game launch before merge. The previous branch head failed Full regression despite seven focused CI workflows passing.
 - [ ] Resolve remaining full-suite failures; verify real Chromium smoke, MongoDB integration, and simultaneous releases, staff transfers, CEO decisions and recovery across three years of actual gameplay.
 - [ ] Compare founder-only, mixed and delegated management over full production cycles; extend mediation and negotiation.
 
