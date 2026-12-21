@@ -1,8 +1,8 @@
 # Gacha Tycoon Reborn — Roadmap
 
 **Project state:** Playable alpha · active development  
-**Application version (stabilization branch):** **v0.20.0**  
-**Next planned initiative:** v0.20 multi-title stabilization. Restore full CI, resolve historical regressions, verify real concurrent gameplay and cloud recovery, and finish manager balancing.  
+**Application version** · **v0.20.0**
+**Next priorities** · Improve long-term player retention under normal release schedules, extend browser coverage and evaluate department-level budgets.
 **Latest shipped foundation:** Two concurrent titles, shared studio resources, project-specific managers, shared executive inbox and advisor, cloud accounts, and a guided first game.  
 **Scope:** One studio operating up to two gacha games. In-game release versions are separate from the application's version.
 
@@ -14,7 +14,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 |---|---|---|
 | Studio and HR | Shipped | Recruitment, skills, training, advisors, facilities and payroll |
 | Department navigation and CEO foundations | Updated (v0.16.1) | CEO Office company overview with Create Update; dedicated launch/live project tabs for production and CEO briefs; six metrics-only departmental dashboards; legacy deep-link compatibility. |
-| CEO directives and executive authorization | **Shipped initial workflow (v0.16.0)** | Founder and Live CEO directives, consolidated report, one-time launch confirmation, approvals and package amendment reapproval. Post-release executive report follow-up remains. |
+| CEO directives and executive authorization | **Shipped initial workflow (v0.16.0)** | Founder and Live CEO directives, consolidated report, one-time launch confirmation, approvals and package amendment reapproval. Publication reviews compare targets, QA, polish, delays and satisfaction. |
 | Extended HR and automated management | **Expanded (v0.15.0)** | Wellbeing, work modes, leave, salary allowances, promotions, mentorship, benefits and resignation cases shipped; workplace disputes and managers/CEO approval/policy-bound automation remain planned |
 | R&D Lab & Research | Shipped (v0.13.0) | One dropdown for Launch-a-Game, Live Operations and Research; four research disciplines, 21 unlockable technologies, multi-tier prerequisite costs and production/QA efficiency previews | 
 | Launch-a-Game | Shipped | Original game development: six production aspects, Economy/Gacha, unified rarity-grouped roster commissions, automatic prelaunch Standard heroes/weapons, sequential work and QA |
@@ -25,7 +25,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Finance, Market and Social | Shipped (v0.12.0 feedback) | Version analytics, player spending and earned/paid pulls, banner setup contribution, market competitors, reviews and social feed; recorded game sales incur a separately reported 22% fictional blended distribution/payment fee every seven days, never an untracked retroactive charge |
 | Studio Chat and CEO events | Shipped (v0.11.5) | Floating unified Chat for Advisor, Employees, Press and Companies; periodic fictional office/industry requests with choices and saved consequences, distinct from the scheduled in-game Events system. Pending CEO decisions place a ! on Chat and pause game time. |
 | Save protection | Shipped (v0.13.0) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
-| Multiple titles per studio | **Foundation shipped** | Two games share a studio clock, bank, RP, facilities and save; separate teams, schedules, managers and metrics. Further endurance coverage pending. |
+| Multiple titles per studio | **Implemented** | Two games share a studio clock, bank, RP, facilities and save; separate teams, schedules, managers and metrics. Concurrent production and monthly restores tested over three in-game years. |
 | Cloud accounts | Shipped | Guest browser storage or authenticated cloud saves, incremental field synchronization and previous-save recovery. |
 | First-game tutorial | Shipped | Guided first launch and update for new accounts; optional fresh start afterward. |
 | Shared executive chat and sales reports | Shipped | Cross-game CEO notifications, one advisor with game selection, studio reports and per-game revenue attribution. |
@@ -38,7 +38,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 
 ## Next development priorities
 
-**Next active program:** **v0.20 — Multi-title Studio Management & Stabilization.** Shared resource scheduling and studio-wide reporting are implemented. Full regression results and real multi-year manager/production reliability remain release gates.
+**v0.20 — Multi-title Studio Management & Stabilization.** Full regression CI covers concurrent production, accounting, automatic spending, CEO decisions and cloud recovery. See the [balance audit](SIMULATION_BALANCE.md) for measured outcomes and remaining retention risks.
 
 ### Planned milestones (in delivery order)
 
@@ -46,12 +46,12 @@ This document tracks the **current state and future work**, not a user’s indiv
 |---|---|---|---|---|
 | **P0** | **v0.14** | **Shipped foundation** | Shared workflow, department foundations and navigation | Existing manual game mechanics preserved; versioned organization/plan/history records, safe migration, department assignments, departmental menu structure, legacy-route compatibility and baseline tests. |
 | **P1** | **v0.15** | **Expanded release — remaining polish** | Employee wellbeing and full HR | Happiness, fatigue, loyalty, effective capacity, work modes, leave, pay/careers and HR cases affect real game outcomes; no unavoidable burnout spiral. |
-| **P1** | **v0.16** | **Initial workflow shipped — final executive reviews pending** | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
+| **P1** | **v0.16** | **Shipped with publication reviews added in v0.19** | CEO directives and executive production approval | Founder and manager-ready plans use one proposal/report/approval workflow; CEO Office gains real directives, reports, decisions and approval screens; approval gates new production commitments, with legacy active projects grandfathered. |
 | **P1** | **v0.17** | Implemented | Managers and mixed-mode planning | Appoint/promote managers; unmanaged departments remain CEO-run; manager proposals reflect current directives and documented past choices, with CEO corrections. |
 | **P1** | **v0.18** | Implemented | Policy-controlled department automation | Shared validated action path, per-department permissioned modes (without user-configured spending limits), audit log, safe approvals/escalations and repeat-action protection. |
-| **P1** | **v0.19** | In progress (v0.19.0 foundation) | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
+| **P1** | **v0.19** | Foundation implemented | Cross-department coordination and balance | Shared resource scheduling, conflict resolution, release reviews and multi-year manual/partial/autonomous strategy regressions. |
 | **P2** | Parallel follow-up | Planned | UI, accessibility and architecture | Responsive tables/calendars, keyboard and reduced-motion coverage, additional browsers, less inline event handling; retain a UI-independent engine for a future SvelteKit + Svelte 5 + TypeScript migration. |
-| **P0** | **v0.20** | Stabilization in progress | Multi-title studio management | Full regression green, concurrent production and cloud recovery endurance, consistent accounting and viable manual/mixed/delegated gameplay. |
+| **P0** | **v0.20** | Implemented | Multi-title studio management | Full regression CI, concurrent production and recovery, studio accounting, CEO schedule warnings and delegated spending protection. |
 
 ### One production workflow, regardless of manager staffing
 
@@ -144,13 +144,13 @@ The *same structured plan* must serve launch 1.0 and Live updates, with launch-s
 #### v0.19 — Coordination, CEO gameplay and proof
 
 - [x] **15 · Cross-department negotiation and executive oversight (v0.19.0 foundation).** The CEO Brief now shows a deterministic, single-capacity role/workload forecast, departmental conflicts, named manager suggestions, and deliberate CEO recovery/polish versus delivery choices through the existing authorization API. Publication-day executive reviews compare approved targets, delivered content, QA, polish, satisfaction and mandatory delays. Further manager-led conflict mediation and explicit department budget allocation remain open follow-ups.
-- [ ] **16 · Balance, usability and reliability sweep (in progress).** v0.19.0 adds shared-workload/forecast, rendered HTML, published-review and save-compatibility regressions. Remaining: full multi-year founder-only/mixed/autonomous comparisons, staffing crunch/leave/low-cash balance, approval/reload/extension/QA stress cases and wider browser QA.
+- [x] **16 · Balance, usability and reliability sweep (v0.20).** Compare founder, mixed and delegated launches and repeat updates. Exercise three years of concurrent production, approval, QA, reports, reloads and ledger reconciliation. Keep broader browser coverage and longer-term audience tuning as follow-ups.
 
 **v0.19 done when:** Automation saves routine management time without erasing the CEO's role; production and financial outcomes remain plausible and deterministic, and the game is fully playable without managers.
 
 ### First actionable work batch (v0.14)
 
-**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval. The next major increment is v0.19 cross-department coordination, cross-year balancing and executive reviews; keep remaining HR and executive-review follow-ups explicitly tracked.**
+**Completed foundations:** [PR #196](https://github.com/thaykhangne-blip/game-company-sim/pull/196) department navigation, [PR #197](https://github.com/thaykhangne-blip/game-company-sim/pull/197) employee wellbeing, [PR #198](https://github.com/thaykhangne-blip/game-company-sim/pull/198) careers/retention, and [PR #199](https://github.com/thaykhangne-blip/game-company-sim/pull/199) CEO approval.
 
 1. **PR 01 — Audit + baseline tests:** Trace current staff/release flows and capture baseline output, payroll, launch/live QA, deadline and save behavior. Deliver a dependency map and green tests. No gameplay balance changes.
 2. **PR 02 — Schema + safe migration:** Introduce validated records and migration tests, with zero behavioral changes. Preserve IndexedDB backups and active old-version work.
@@ -274,9 +274,10 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Complete second-game launch alongside the first live title in founder-only, mixed and delegated production/QA modes, including seven real staff transfers, shared cash, live sales, launch campaign, Standard banner and weekly incremental reloads.
 - [x] Fix a completed retained launch QA record suppressing the required campaign/date/banner handoff.
 - [x] Compare same-scope founder/mixed/delegated launch production: 154/147/147 days, 15/1/0 manual design handoffs and 22/21/21 weekly reloads. CEO launch authorization, marketing and scheduling remain manual.
-- [ ] Resolve remaining full-suite regressions. Refresh legacy optional-banner fixtures without removing modern scope gates. Phase-4 head: 1,379 local tests, 1,281 passed, 97 failed, 1 MongoDB skip; seven focused CI workflows passed, full Node/browser workflow failed.
-- [ ] Resolve remaining full-suite failures; verify real Chromium smoke, MongoDB integration, and simultaneous releases, staff transfers, CEO decisions and recovery across three years of actual gameplay.
-- [ ] Extend the management comparison to repeated live updates, covering HR/finance/marketing policies, mediation and negotiation.
+- [x] Restore full Node, MongoDB and Chromium checks. Exercise both legacy optional-banner drafts and current signature, content and QA gates.
+- [x] Test 12 releases, 144 reports and 36 monthly reloads over 1,008 days of concurrent operations. Protect operating reserves when renewing campaigns.
+- [x] Compare two repeated updates per management mode, including burnout cases, negotiation forecasts and QA. Warn about impossible roster deadlines and combined payroll pressure.
+- [ ] Improve retention over repeated full-scope updates. Test staggered schedules and more varied content mixes. Keep dedicated interdepartmental mediation and additional browser engines as follow-ups.
 
 ## Definition of done
 

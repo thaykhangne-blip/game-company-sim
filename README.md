@@ -1,6 +1,6 @@
 # Gacha Tycoon Reborn
 
-**[Play in your browser](https://gachasim.vercel.app/)** · Single-player management sim · Two-title playable alpha
+**[Play in your browser](https://gachasim.vercel.app/)** · Single-player management sim · Two-title playable alpha · v0.20.0
 
 Run a studio from its first pitch through years of live updates. Decide which characters to commission, when to rerun a banner, and whether another week of polish is worth the payroll.
 
@@ -15,6 +15,10 @@ New accounts get a guided first game at 5× or 15× speed. Build your own combat
 ## After launch
 
 Check **CEO Office → Overview** for the selected game’s launch readiness or live stats and calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
+
+Before you approve an update, check the **CEO Brief** for payroll pressure and scheduling risks. A new roster can take eight sequential stages plus QA and release preparation. The forecast flags tight dates and leaves the final decision to you.
+
+Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
 
 ## Run two games
 
@@ -51,7 +55,7 @@ Open [localhost:8000](http://localhost:8000/) and choose **Play as guest**.
 
 ## Development
 
-Use Node.js 22 or later. The browser check also needs Chrome or Chromium. The v0.20 stabilization branch restores the full test workflow: broad regression failures remain release blockers. MongoDB integration runs in CI with a disposable MongoDB service. The portfolio endurance suite covers six maintenance releases, two overlapping feature/major releases and second-game launch in founder-only, mixed and delegated production/QA modes. The full suite remains the release gate.
+Use Node.js 22 or later and Chrome or Chromium. Pull requests run the full Node and browser suites. CI uses a disposable MongoDB 7 service for the cloud tests. The [balance audit](SIMULATION_BALANCE.md) compares release schedules, sales and operating costs for two live games. Production uses Vercel. GitHub Pages stays disabled.
 
 ```sh
 npm install
