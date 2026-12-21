@@ -12,6 +12,15 @@ import { stageCatalog, approveDesign, quoteDesign } from '../src/design.js';
 import { rosterCatalog, approveRosterStage } from '../src/roster-production.js';
 import { commission as rawCommission, rosterSpec, rosterQuote } from '../src/roster.js';
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, completeReleaseQA, releaseReadiness, publishReleasePlan, validReleasePlanningState } from '../src/release-planning.js';
+import { migrateStaffState } from '../src/studio-staff.js';
+import { migrateOrganizationState } from '../src/organization-model.js';
+import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
+import { appointManager } from '../src/department-managers.js';
+import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives } from '../src/executive-planning.js';
+import { createUpdatePlan,setReleaseBannerLinked } from '../src/release-planning.js';
+import { toggleFeaturePick } from '../src/live-feature-plan.js';
+import { setEventWeek } from '../src/live-event-calendar.js';
+import { saveBanner } from '../src/banners.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { updatesScreen } from '../src/updates-ui.js';
 import { researchScreen } from '../src/training-ui.js';
@@ -196,7 +205,7 @@ test('QA automation only affects new QA starts; running and passed commitments s
 test('several real patch publications fund production research while every release reward remains once-only', t => {
   const { state, fields } = gameFixture(t); initialLaunchRelease(state);
   research(state, 'production-tooling'); assert.equal(state.research.points, 5);
-  for (let release = 1; release <= 6; release++) {
+  for (let release = 1; release <= 8; release++) {
     assert.equal(commissionUpdate('patch'), true); develop(state, 'u:' + release);
     const plan = planFor(state, ['u:' + release]); finishQA(state, plan);
     const result = publishReleasePlan(state, plan.id);
@@ -205,37 +214,73 @@ test('several real patch publications fund production research while every relea
     assert.equal(publishReleasePlan(state, plan.id).ok, false); assert.equal(state.research.points, points);
     if (release === 4) research(state, 'roster-expansion');
   }
-  assert.equal(state.research.points, 45);
-  research(state, 'roster-tooling'); assert.equal(state.research.points, 0);
+  assert.equal(state.research.points, 60);
+  research(state, 'roster-tooling'); assert.equal(state.research.points, 5);
   rosterFields(fields, 'Cycle-funded hero'); commission('4c');
   assert.equal(state.items[0].need, 6.992);
-  assert.equal(state.releases.length, 7); assert.equal(state.research.earned, 100);
-  assert.equal(commissionUpdate('patch'), true, 'zero RP still permits affordable baseline production');
+  assert.equal(state.releases.length, 9); assert.equal(state.research.earned, 120);
+  assert.equal(commissionUpdate('patch'), true, 'low RP still permits affordable baseline production');
 });
 
-test('an advanced feature goes through real stages, QA and publication before its single reward', t => {
+test('an advanced feature goes through real stages, QA and complete modern publication before its single reward', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 1000;
-  unlockPath(state, 'branching-narratives'); research(state, 'production-tooling', 'qa-automation');
-  const before = state.research.points;
-  assert.equal(commissionUpdate('feature', 'branching-quests'), true);
-  const update = state.updates[0]; develop(state, 'u:1');
-  assert.equal(update.done, false); assert.equal(state.research.points, before);
-  const plan = planFor(state, ['u:1']); finishQA(state, plan);
-  assert.equal(state.research.points, before);
-  const result = publishReleasePlan(state, plan.id);
-  assert.equal(result.ok, true); assert.equal(result.release.researchPoints, 30);
-  assert.equal(update.done, true); assert.equal(state.research.points, before + 30);
-  assert.equal(update.production.stages.length, 4); assert.equal(update.researchSnapshot.need, 38);
-  const cash = state.cash; assert.equal(commissionUpdate('feature', 'branching-quests'), false); assert.equal(state.cash, cash);
-  assert.equal(load(JSON.stringify(state)), true); work();
-  assert.equal(runtime.S.research.points, before + 30); assert.equal(runtime.S.releases.length, 1);
+  unlockPath(state, 'branching-narratives'); research(state, 'production-tooling', 'qa-automation','roster-expansion');
+  migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);migrateExecutivePlanning(state);
+  const development=state.staff.employees.find(e=>e.role==='des');
+  const operations=state.staff.employees.find(e=>e.role==='cm');
+  state.organization.assignments[operations.id]='operations';
+  assert.equal(appointManager(state,'development',development.id).ok,true);
+  assert.equal(appointManager(state,'operations',operations.id).ok,true);
+  const created=createUpdatePlan(state,'Research-funded release','major','minor',week(state)+30);
+  assert.equal(created.ok,true,created.error);
+  const plan=created.plan;
+  const scopes={...plan.executive.directives,targets:{features:1,patches:0,characters:1,weapons:1,events:1,improvements:0},
+    goals:{cosmetics:0,endgame:0,promotions:0,marketing:0,livestream:0,bugfix:0}};
+  assert.equal(saveExecutiveDirectives(state,scopes,plan.id).ok,true);
+  assert.equal(toggleFeaturePick(state,plan,'branching-quests').ok,true);
+  const before=state.research.points;
+  const approved=approveExecutivePlan(state,plan.id);
+  assert.equal(approved.ok,true,approved.error);
+  const update=state.updates.find(u=>u.featureId==='branching-quests');
+  assert.ok(update);
+  // Run actual work for the named feature, flagship, hero and signature.
+  // Managers approved every production stage through the CEO handoff.
+  for(let count=0;count<100&&!releaseReadiness(state,plan).contentReady;count++){state.d+=7;work();}
+  assert.equal(update.done,false);assert.equal(state.research.points,before);
+  assert.equal(releaseReadiness(state,plan).contentReady,true,releaseReadiness(state,plan).reason);
+  assert.equal(startReleaseQA(state,plan.id).ok,true);
+  for(let count=0;count<100&&!releaseReadiness(state,plan).qaPassed;count++){state.d+=7;work();}
+  assert.equal(releaseReadiness(state,plan).qaPassed,true);
+  assert.equal(state.research.points,before);
+  const date=Math.max(week(state),plan.targetWeek);
+  const weapon=state.items.find(i=>i.t==='5w');
+  const banner=saveBanner(state,{kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:2});
+  assert.equal(banner.ok,true,banner.error);
+  assert.equal(setReleaseBannerLinked(state,plan.id,banner.banner.id,true).ok,true);
+  for(const event of state.updates.filter(u=>u.type==='event'))
+    assert.equal(setEventWeek(state,event.id,date).ok,true);
+  state.d=7*(date-1);
+  const result=publishReleasePlan(state,plan.id);
+  assert.equal(result.ok,true,result.error);
+  const expected=30+18+12+8;
+  assert.equal(result.release.researchPoints,expected);
+  assert.equal(update.done,true); assert.equal(state.research.points,before+expected);
+  assert.equal(update.production.stages.length,4);assert.equal(update.researchSnapshot.need,38);
+  assert.equal(publishReleasePlan(state,plan.id).ok,false,'publication cannot award RP twice');
+  // The next legitimate manager-approved package can spend its own budget.
+  // Only the duplicate named feature request must remain charge-free.
+  planBeforeCommission(state,'feature');
+  const cash=state.cash;
+  assert.equal(rawCommissionUpdate('feature','branching-quests'),false);assert.equal(state.cash,cash);
+  assert.equal(load(JSON.stringify(state)),true);work();
+  assert.equal(runtime.S.research.points,before+expected);assert.equal(runtime.S.releases.length,1);
 });
 
 test('Training displays branch budgets and concrete benefits without changing research or game state', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
   const before = JSON.stringify(state), html = researchScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 205 RP', 'Technology roadmap']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 280 RP', 'Technology roadmap']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);

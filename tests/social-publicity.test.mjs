@@ -32,7 +32,7 @@ test('studio announcement creates a single official post with replies and bounde
   assert.equal(launchSocialReach(state), Math.round(published.hype * 65));
   const before = structuredClone(state);
   const html = socialTimeline(state);
-  assert.match(html, /Announcements/);
+  assert.match(html, /Community feed/);
   assert.match(html, /A new story is arriving/);
   assert.match(html, /data-studio-post-composer="true"/);
   assert.doesNotMatch(html, /<textarea/);

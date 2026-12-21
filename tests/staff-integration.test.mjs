@@ -1,3 +1,4 @@
+import { baseSalesFactor } from './helpers/sales-expectations.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, MON } from '../src/config.js';
@@ -199,9 +200,11 @@ test('training started late in a week finishes after two weekly work cycles and 
   const afterFirst = structuredClone(state);
   assert.equal(week(), false);
   assert.deepEqual(state, afterFirst);
+  const trainingCapacity=roleCapacity(state,'des');
+  assert.ok(trainingCapacity>0 && trainingCapacity<3);
   state.d = 13; tick();
   assert.equal(state.d - startedDay, 8, 'two weekly work cycles are not a fixed fourteen-day duration');
-  assert.equal(job.prog, 4, 'the second training week still uses reduced capacity');
+  close(job.prog, 2+trainingCapacity);
   assert.equal(employee.skill, 2);
   assert.equal(employee.salary, 1000);
   assert.equal(employee.training, null);
@@ -209,8 +212,10 @@ test('training started late in a week finishes after two weekly work cycles and 
   assert.equal(state.cash, balance - 2400);
   assert.equal(state.lc, 1200, 'salary increases for the next work week');
   assert.deepEqual(state.staff.candidates, [], 'elapsed weeks do not generate a new recruitment list implicitly');
+  const trainedCapacity=roleCapacity(state,'des');
+  assert.ok(trainedCapacity>trainingCapacity*2);
   state.d = 20; tick();
-  close(job.prog, 8.6);
+  close(job.prog, 2+trainingCapacity+trainedCapacity);
   assert.equal(state.cash, balance - 3800);
   assert.equal(state.lc, 1400);
   assert.equal(employee.trainingHistory.length, 1);
@@ -240,7 +245,7 @@ test('operations affect only server costs and marketing affects acquisition with
   close(promoted.cashChange, ordinary.cashChange);
   assert.equal(promoted.bannerRevenue, 0);
   close(promoted.revenue, 10000 * .15 * MON[base.g.mon][1] * (.6 + 60 / 125) *
-    liveOperationsPressure(base).baseRevenueMultiplier);
+    baseSalesFactor(base));
   runtime.S = withStaff;
   assert.equal(upgradeFacility(withStaff, 'training').ok, true);
   assert.equal(trainEmployee(withStaff, marketer.id).ok, true);

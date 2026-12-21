@@ -1,5 +1,5 @@
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
-import { liveScreen } from '../src/live-ui.js';
+import { liveScreen, liveOverview } from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP } from '../src/config.js';
@@ -296,7 +296,7 @@ test('the committed campaign is charged once and its quoted reach is used by the
   assert.equal(state.releases.length, 1);
   runtime.S.ui.devTab = 'overview';
   runtime.S.ui.liveTab = 'overview';
-  assert.match(liveScreen(), /Live performance/);
+  assert.match(liveOverview(state), /Live performance/);
   assert.match(developmentScreen(), /Launch-a-Game archive/);
 });
 

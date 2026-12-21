@@ -109,8 +109,9 @@ function releaseCompetitiveQuality(state, release, day) {
 function competitionAge(state, day) {
   const launch = (state?.releases || []).find(release =>
     release?.type === 'launch' && Number.isSafeInteger(release.day) && release.day <= day);
-  const start = launch?.day ?? (Number.isSafeInteger(state?.launchPublishedWeek) &&
-    state.launchPublishedWeek > 0 ? (state.launchPublishedWeek - 1) * 7 : day);
+  // Legacy saves may have only the original launch week before migration.
+  const week=state?.launchPublishedWeek || state?.lw;
+  const start = launch?.day ?? (Number.isSafeInteger(week) && week>0 ? (week-1)*7 : day);
   return Math.max(0, day - start);
 }
 function marketCompetition(state) {

@@ -16,7 +16,7 @@ import { createRosterJob } from './roster-production.js';
 import { generateRosterField } from './roster-random.js';
 import { managerRosterBlueprint, rosterRandom as managerRosterRandom,
   rosterIdentity as managerRosterIdentity } from './manager-roster-blueprint.js';
-import { requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
+import { requiresFlagshipEvent, flagshipPackageStatus, isMajorSeries, majorScopeStatus } from './release-scope.js';
 import { balancedRosterProfile } from './roster-profile-balance.js';
 import { frameworkIcon } from './roster-framework-icons.js';
 import { saveReleasePlan } from './release-planning.js';
@@ -504,7 +504,8 @@ function commissionOnCopy(state,plan) {
   }
   // Commercial promotions are real scheduled offers (not made-up discounts).
   if(plan.updateKind!=='hotfix' && goals.promotions!==0 && !locked('promotions')){
-    if((state.livePromotions||[]).some(row=>row.planId===plan.id))
+    if(isMajorSeries(plan) ? majorScopeStatus(state,plan).counts.promotions>0 :
+      (state.livePromotions||[]).some(row=>row.planId===plan.id))
       optional.promotions='existing';
     else {
       const manager=managerForRing(state,'promotions');

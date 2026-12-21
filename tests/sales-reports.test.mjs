@@ -14,9 +14,9 @@ import { salesReportMarkup, reportTitle, salesReportChart } from '../src/sales-r
 
 function seedDailySales(state, endDay, price = 10) {
   state.d = endDay;
-  state.finance.revenueHistorySinceDay = 1;
+  state.finance.revenueHistorySinceDay = 0;
   state.finance.revenueDays = Object.fromEntries(
-    Array.from({ length: endDay }, (_, i) => [String(i + 1), price]));
+    Array.from({ length: endDay }, (_, i) => [String(i), price]));
 }
 
 test('weekly report: exactly seven real daily sales bars and no cash side effects', t => {
@@ -102,7 +102,7 @@ test('year-end shows yearly only, not monthly or weekly, with 12 monthly bars', 
 test('reports use tracked sales only and mark older missing days as partial', t => {
   const { state } = gameFixture(t, 3);
   seedDailySales(state, 14, 10);
-  state.finance.revenueHistorySinceDay = 11;
+  state.finance.revenueHistorySinceDay = 10;
   const report = queueCompletedSalesReports(state)[0];
   assert.equal(report.kind, 'week');
   assert.equal(report.total, 40);
@@ -187,13 +187,13 @@ test('weekly changes compare with the actual preceding week after a suppressed m
   assert.equal(beforeMonth.total, 70);
   acknowledgeSalesReport(state);
   seedDailySales(state, 28, 10);
-  for(let day=22;day<=28;day++) state.finance.revenueDays[String(day)] = 20;
+  for(let day=21;day<28;day++) state.finance.revenueDays[String(day)] = 20;
   const month = queueCompletedSalesReports(state)[0];
   assert.equal(month.kind, 'month');
   assert.equal(state.salesReports.lastTotals.week, 140);
   acknowledgeSalesReport(state);
   seedDailySales(state, 35, 10);
-  for(let day=29;day<=35;day++) state.finance.revenueDays[String(day)] = 30;
+  for(let day=28;day<35;day++) state.finance.revenueDays[String(day)] = 30;
   const weekAfterMonth = queueCompletedSalesReports(state)[0];
   assert.equal(weekAfterMonth.kind, 'week');
   assert.equal(weekAfterMonth.total, 210);
@@ -223,4 +223,25 @@ test('period reports are limited to the live game and completed weeks', t => {
   state.d = 27;
   assert.deepEqual(queueCompletedSalesReports(state), []);
   assert.equal(state.salesReports.pending.length, 0);
+});
+
+test('year boundary matches Finance and a legacy pending report keeps its original range', t => {
+  const { state } = gameFixture(t);
+  state.d = 336;
+  state.finance.revenueHistorySinceDay = 0;
+  state.finance.revenueDays = {0: 10, 335: 20, 336: 900};
+  const legacy = {
+    id:'week:329', kind:'week', startDay:323, endDay:329, total:70,
+    averageDay:10, previousTotal:null, partial:false,
+    points:Array.from({length:7},(_,i)=>({label:'Day '+(i+1),value:10,partial:false}))
+  };
+  state.salesReports = {version:1,lastCapturedDay:329,resumeSpeed:0,
+    lastTotals:{week:70,month:100,year:200},pending:[legacy]};
+  assert.equal(validSalesReportsState(state),true);
+  assert.deepEqual(acknowledgeSalesReport(state).report,legacy);
+  const [report] = queueCompletedSalesReports(state);
+  assert.equal(report.startDay,0);
+  assert.equal(report.total,30);
+  assert.equal(report.previousTotal,null);
+  assert.equal(validSalesReportsState(state),true);
 });

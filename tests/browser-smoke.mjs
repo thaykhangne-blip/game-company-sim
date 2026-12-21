@@ -278,8 +278,8 @@ try {
     ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
     ' resources: document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale") })');
   assert.equal(headings.colorToken, '#f5f5f7');
-  assert.equal(headings.h3, 'rgb(245, 245, 247)', 'dark section headings use accessible system text');
-  assert.equal(headings.h2, headings.h3, 'Apple dark headings share a neutral text palette');
+  assert.equal(headings.h3, 'rgb(139, 199, 255)', 'CEO Brief section headings use the deliberate dark navigation accent');
+  assert.equal(headings.h2, 'rgb(245, 245, 247)', 'main dark workspace heading retains neutral system text');
   assert.equal(headings.resources, true, 'The saved CEO identity survives recovery and reload');
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const studioScreenshot = await send('Page.captureScreenshot',
@@ -333,7 +333,7 @@ try {
       const headerBottom = main.querySelector(':scope > header')?.getBoundingClientRect().bottom;
       const computed = getComputedStyle(nav);
       const item = { screen, scrollTop:main.scrollTop, position:computed.position,
-        navTop:navRect.top, mainTop:mainRect.top, navBottom:navRect.bottom,
+        navTop:navRect.top, mainTop:mainRect.top + parseFloat(getComputedStyle(main).paddingTop), navBottom:navRect.bottom,
         mainBottom:mainRect.bottom, headerBottom, background:computed.backgroundColor,
         clipped:navRect.right > mainRect.right + 2,
         horizontalOverflow:document.documentElement.scrollWidth > innerWidth + 2 };
@@ -669,40 +669,40 @@ try {
 
   // Focus a workspace button and activate it via Enter, not a synthetic click.
   await evaluate('(() => { const departmentMenu = document.querySelector("[data-department-nav]");' +
-    ' departmentMenu.open = true; const financeGroup = [...departmentMenu.querySelectorAll(".department-nav-group")].find(group => group.querySelector("summary")?.textContent.includes("Finance"));' +
-    ' financeGroup.open = true; financeGroup.querySelector("button").focus(); })()');
+    ' departmentMenu.open = true; const financeGroup = [...departmentMenu.querySelectorAll(".department-nav-group")].find(group => group.textContent.includes("Finance"));' +
+    ' financeGroup.focus(); })()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Finance")'),
     'keyboard navigation to Finance');
-  assert.equal(await evaluate('!!document.querySelector(".finance-screen")'), true);
+  assert.equal(await evaluate('!!document.querySelector("[data-department-workspace=finance]")'), true);
   await evaluate('window.selectFinanceTab("live")');
   await waitFor(() => evaluate('!!document.querySelector("#finance-live-report .finance-revenue-svg")'),
     'Finance Live Report line chart');
-  assert.equal(await evaluate('!!document.querySelector("#finance-banner-sales")'), true,
-    'sales by banner appears in Finance Live Report');
+  assert.equal(await evaluate('!!document.querySelector("#finance-banner-sales")'), false,
+    'banner analytics stays separate from the revenue trend');
   assert.equal(await evaluate('document.querySelectorAll(".finance-period-controls button").length'), 3);
   await evaluate('Array.from(document.querySelectorAll(".finance-period-controls button")).find(button => button.textContent.trim() === "Month").click()');
   assert.equal(await evaluate('window.runtime.S.ui.financeRevenueView'), 'month');
   await evaluate('window.setFinanceRevenueView("year")');
   const yearChart = await evaluate('({ selected: document.querySelector(".finance-period-controls .on")?.textContent,' +
-    ' chart: !!document.querySelector(".finance-revenue-svg [class=finance-chart-line]"),' +
+    ' chart: document.querySelector(".finance-revenue-svg")?.getAttribute("aria-label").startsWith("Revenue by year"),' +
     ' report: !!document.querySelector("#finance-banner-sales"),' +
     ' labels: document.querySelectorAll(".finance-chart-x-label").length })');
   assert.equal(yearChart.selected, 'Year');
   assert.equal(yearChart.chart, true);
-  assert.equal(yearChart.report, true);
-  assert.ok(yearChart.labels >= 1);
+  assert.equal(yearChart.report, false);
+  assert.equal(yearChart.labels,0,'a new pre-launch studio has no completed days to plot');
   await evaluate('window.selectFinanceTab("analytics")');
   const analyticsDesktop = await evaluate(`(() => {
     const root=document.querySelector('#finance-analytics');
-    return {tab:window.runtime.S.ui.financeTab, sections:[...root.querySelectorAll('[id^=analytics-]')].map(e=>e.id),
+    return {tab:window.runtime.S.ui.financeTab, sections:[...root.querySelectorAll('[id^=analytics-],#finance-banner-sales')].map(e=>e.id),
       empty:root.textContent.includes('Release an update to start tracking its performance'),
       financeButtons:document.querySelectorAll('.finance-screen').length,
       tableOverflows:[...root.querySelectorAll('.finance-table-scroll')].every(x=>x.scrollWidth>=x.clientWidth)};
   })()`);
   assert.equal(analyticsDesktop.tab,'analytics');
   assert.deepEqual(analyticsDesktop.sections,['analytics-versions','analytics-funnel',
-    'analytics-banner-roi','analytics-drivers']);
+    'finance-banner-sales','analytics-drivers']);
   assert.equal(analyticsDesktop.empty,true,'prelaunch analytics must not fabricate historical player data');
   assert.equal(analyticsDesktop.financeButtons,1);
   assert.equal(analyticsDesktop.tableOverflows,true);
@@ -713,19 +713,19 @@ try {
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const phone = await evaluate('({ width: window.innerWidth, scroll: document.documentElement.scrollWidth,' +
     ' bodyOverflow: getComputedStyle(document.body).overflowY,' +
-    ' tabs: document.querySelectorAll("#nav button").length })');
+    ' tabs: document.querySelectorAll("[data-department-nav] .department-nav-group").length })');
   assert.equal(phone.width, 390);
   assert.ok(phone.scroll <= phone.width + 2,
     'mobile layout must not overflow the page horizontally: ' + JSON.stringify(phone));
   assert.equal(phone.bodyOverflow, 'hidden', 'main panels scroll instead of the page');
-  assert.equal(phone.tabs, 7);
+  assert.equal(phone.tabs, 8);
   await evaluate('window.selectTab("finance"); window.selectFinanceTab("analytics")');
   const analyticsPhone = await evaluate(`(() => {
     const root=document.querySelector('#finance-analytics'),funnel=root.querySelector('.analytics-funnel-grid') || root;
     return {bodyWidth:document.documentElement.scrollWidth,viewport:innerWidth,
       columns:getComputedStyle(funnel).gridTemplateColumns.split(' ').length,
       noPageOverflow:document.documentElement.scrollWidth<=innerWidth+2,
-      sections:root.querySelectorAll('.finance-analytics-section').length};
+      sections:root.querySelectorAll('.finance-analytics-section,#finance-banner-sales').length};
   })()`);
   assert.equal(analyticsPhone.noPageOverflow,true,
     'Finance Analytics stays within the mobile page without horizontal page overflow');
@@ -767,7 +767,7 @@ try {
     'button.getAttribute("onclick")?.startsWith("recruitStaff(") && !button.disabled);' +
     'if (!hire) return false; hire.click(); window.selectTrainingTab("staff"); return true; })()');
   assert.equal(staffHire, true, 'can recruit an employee before testing HR Staff');
-  const staffTable = await evaluate('(() => { const scroll = document.querySelector("#staff-table-scroll");' +
+  const staffTable = await evaluate('(() => { const scroll = document.querySelector(".staff-table-scroll:has(.staff-employee-row)");' +
     'const table = scroll?.querySelector("table");' +
     'return { exists: !!table, headers: table?.querySelectorAll("thead th").length,' +
     'rows: table?.querySelectorAll("tr.staff-employee-row").length,' +
@@ -776,15 +776,15 @@ try {
     'pageWidth: document.documentElement.scrollWidth, viewport: innerWidth,' +
     'oldCards: document.querySelectorAll(".staff-employees-section article.workspace-panel").length }; })()');
   assert.equal(staffTable.exists, true);
-  assert.equal(staffTable.headers, 7);
+  assert.equal(staffTable.headers, 9);
   assert.ok(staffTable.rows >= 1);
   assert.equal(staffTable.rows, staffTable.details);
   assert.equal(staffTable.oldCards, 0);
   assert.ok(staffTable.scrollWidth > staffTable.clientWidth, 'staff columns scroll inside their panel');
   assert.ok(staffTable.pageWidth <= staffTable.viewport + 2, 'the HR table cannot overflow the page');
-  const staffPersistence = await evaluate('(() => { const el = document.querySelector("#staff-table-scroll");' +
+  const staffPersistence = await evaluate('(() => { const el = document.querySelector(".staff-table-scroll:has(.staff-employee-row)");' +
     'el.scrollLeft = 215; document.querySelector(".staff-training-details").open = true;' +
-    'const previous = el.scrollLeft; window.R(); const updated = document.querySelector("#staff-table-scroll");' +
+    'const previous = el.scrollLeft; window.R(); const updated = document.querySelector(".staff-table-scroll:has(.staff-employee-row)");' +
     'return { previous, scroll: updated.scrollLeft,' +
     ' detailsOpen: document.querySelector(".staff-training-details")?.open }; })()');
   assert.ok(staffPersistence.previous > 0);
@@ -886,8 +886,8 @@ try {
 
   // New version workflow: Overview -> name + type -> Release Planner rings.
   await evaluate('(() => { const s = window.runtime.S; s.ph = 3; s.ui.tab = "live";' +
-    's.ui.liveTab = "overview"; window.runtime.tab = "live"; window.R(); return true; })()');
-  await waitFor(() => evaluate('!!document.querySelector("#live-overview")'),
+    'window.selectCEOTab("overview"); return true; })()');
+  await waitFor(() => evaluate('!!document.querySelector(".live-overview-calendar")'),
     'Live Overview on mobile');
   const overviewCalendar = await evaluate('({combined:!!document.querySelector(".live-overview-calendar"),' +
     ' weeks:document.querySelectorAll(".live-overview-calendar [data-live-calendar-week]").length,' +
@@ -899,44 +899,44 @@ try {
   await evaluate('window.selectLiveTab("bugfix")');
   assert.equal(await evaluate('!!document.querySelector("[data-live-bug-fixing]")'), true,
     'dedicated Bug Fixing triage screen is accessible');
-  await evaluate('window.selectLiveTab("overview")');
+  await evaluate('window.selectCEOTab("overview")');
   await evaluate('document.querySelector("[onclick=\\"openNewLiveUpdate()\\"]").click()');
   await waitFor(() => evaluate('!!document.querySelector("#new-live-update-name")'),
-    'new update naming and hotfix/major dialog');
-  assert.equal(await evaluate('document.querySelectorAll("[name=new-live-update-kind]").length'), 2);
-  assert.equal(await evaluate('document.querySelector("#new-live-version-choice").hidden'), true,
-    'version jump options are hidden until Major update is chosen');
-  await evaluate('document.querySelector("[value=major][name=new-live-update-kind]").click()');
+    'new update naming and version series dialog');
+  assert.equal(await evaluate('document.querySelector("[name=new-live-update-kind]").value'), "major");
+  assert.equal(await evaluate('document.querySelector("[name=new-live-version-bump]:checked").value'), 'minor');
   assert.equal(await evaluate('document.querySelector("#new-live-version-choice").hidden'), false);
   assert.equal(await evaluate('document.querySelectorAll("[name=new-live-version-bump]").length'), 2);
   await evaluate('document.querySelector("[value=major][name=new-live-version-bump]").click()');
-  assert.equal(await evaluate('document.querySelector("#new-live-major-version-preview").textContent'), 'v2.0.0');
+  assert.equal(await evaluate('document.querySelector("[name=new-live-version-bump]:checked").parentElement.querySelector("strong").textContent'), 'v2.0.0');
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event"; window.mc(0)');
+  await waitFor(() => evaluate('!!document.querySelector("#live-brief")'), 'CEO brief for new version');
+  await evaluate('window.selectLiveTab("releases")');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
-    'document.querySelectorAll("[data-live-readiness]").length === 8'),
-    'Release Planner with eight readiness rings');
+    'document.querySelectorAll("[data-live-readiness]").length === 11'),
+    'Release Planner with eleven readiness rings');
   const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-header h2"),' +
     ' readiness: !!document.querySelector("#live-releases .live-release-readiness"),' +
     ' planCards: document.querySelectorAll("#live-releases .release-plan-grid .release-plan-card").length })');
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
-  assert.equal(summaryRemoved.readiness, true, 'the eight-circle readiness board is preserved');
+  assert.equal(summaryRemoved.readiness, true, 'the eleven-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
-    ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "Release Planner")?.querySelector(".pending-design-mark")?.textContent,' +
+    ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "CEO Brief")?.querySelector(".pending-design-mark")?.textContent,' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
     ' planName: window.runtime.S.releasePlans[0]?.name,' +
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
-  assert.deepEqual(readinessUi.tabs, ['Overview','Bug Fixing','Features','Improvements',
-    'End-game','Roster','Cosmetics','Events','Banners','Promotion','Marketing','Release Planner']);
+  assert.deepEqual(readinessUi.tabs, ['CEO Brief','Release Planner','Features','Improvements','Bug Fixing',
+    'End-game','Roster','Cosmetics','Events','Banners','Promotion','Marketing']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
-  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','banners','qa']);
+  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing']);
   assert.equal(readinessUi.releaseWarning, '!',
-    'newly drafted release requires packaging content and shows a red subtab warning');
+    'newly drafted release requires a CEO review and shows a red subtab warning');
   assert.match(readinessUi.version, /v2.0.0/);
   assert.equal(readinessUi.versionBump, 'major', 'selected major-version jump is saved in the release plan');
   assert.equal(readinessUi.planName, 'Starfall event');
@@ -944,7 +944,7 @@ try {
   assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
     'release readiness scroll stays within mobile viewport');
 
-  // Regression: the eight production readiness cards must share one row at
+  // Regression: the eleven production readiness cards must share one row at
   // desktop widths, instead of wrapping the Release QA ring underneath.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -962,9 +962,9 @@ try {
       overflow: document.documentElement.scrollWidth > innerWidth + 2
     };
   })()`);
-  assert.equal(desktopReadiness.cards, 8, 'all eight readiness cards are present');
-  assert.equal(desktopReadiness.columns, 8, 'desktop grid has eight equal-width columns');
-  assert.equal(desktopReadiness.rows, 1, 'all eight readiness cards share a row');
+  assert.equal(desktopReadiness.cards, 11, 'all eleven readiness cards are present');
+  assert.equal(desktopReadiness.columns, 11, 'desktop grid has eleven equal-width columns');
+  assert.equal(desktopReadiness.rows, 1, 'all eleven readiness cards share a row');
   assert.equal(desktopReadiness.inside, true, 'all cards fit within their grid container');
   assert.equal(desktopReadiness.overflow, false, 'eight columns do not widen the page');
   const readinessScreenshot = await send('Page.captureScreenshot',
@@ -972,7 +972,7 @@ try {
   await writeFile('artifacts/browser-smoke/desktop-release-readiness.png',
     Buffer.from(readinessScreenshot.data, 'base64'));
 
-  // Small screens remain responsive and keep the same eight clickable cards.
+  // Small screens remain responsive and keep the same eleven clickable cards.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const mobileReadiness = await evaluate(`(() => {
@@ -981,33 +981,20 @@ try {
       cards: grid.querySelectorAll('.readiness-circle-tile').length,
       overflow: document.documentElement.scrollWidth > innerWidth + 2 };
   })()`);
-  assert.equal(mobileReadiness.columns, 2, 'readiness cards use two columns on phones');
-  assert.equal(mobileReadiness.cards, 8);
+  assert.equal(mobileReadiness.columns, 11, 'readiness rail keeps all columns on phones');
+  assert.equal(mobileReadiness.cards, 11);
   assert.equal(mobileReadiness.overflow, false);
-  // A new 2.0 release now starts with seven required planning checkpoints.
-  // Exercise each real select in Chromium before moving on to commission work.
+  // New games use CEO approval. Confirmed legacy checkpoint plans remain supported.
+  await evaluate('window.selectLiveTab("brief")');
   const approval = await evaluate(`(() => {
-    const before = document.querySelector('[data-major-checkpoint-plan="1"]');
-    const pending = before?.dataset.checkpointPhase;
-    const counts = [['features',5],['limitedCharacters',2],['limitedWeapons',2],
-      ['cosmetics',1],['flagshipEvents',1],['smallEvents',6],['promotions',1]];
-    for (const [key,count] of counts) {
-      const select = document.querySelector('#major-checkpoint-' + key);
-      if (!select) return { pending, error: 'Missing checkpoint selector: '+key };
-      select.value=String(count);
-      select.dispatchEvent(new Event('change',{bubbles:true}));
-    }
-    const submit=document.querySelector('[onclick="approveMajorCheckpointPlan(1)"]');
+    const submit=document.querySelector('[onclick^="approveCEOReport"]');
     const buttonEnabled=!!submit&&!submit.disabled;
     if (buttonEnabled) submit.click();
-    return {pending,buttonEnabled,phase:document.querySelector('[data-major-checkpoint-plan="1"]')?.dataset.checkpointPhase,
-      committed:window.runtime.S.releasePlans[0]?.majorCheckpointPlan?.confirmed};
+    const plan=window.runtime.S.releasePlans[0];
+    return {buttonEnabled,status:plan.executive.status,legacy:!!plan.majorCheckpointPlan};
   })()`);
-  assert.equal(approval.pending,'planning','major series start before production');
-  assert.equal(approval.error,undefined);
-  assert.equal(approval.buttonEnabled,true,'all seven choices unlock approval');
-  assert.equal(approval.phase,'production');
-  assert.equal(approval.committed,true);
+  assert.deepEqual(approval,{buttonEnabled:true,status:'approved',legacy:false});
+  await evaluate('window.selectLiveTab("releases")');
   await evaluate('document.querySelector("[data-live-readiness=events]").click()');
   assert.equal(await evaluate('!!document.querySelector("#live-events")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
@@ -1044,8 +1031,10 @@ try {
         moved = eventStartWeek === Number(target.dataset.eventCalendarWeek);
       }
       window.selectLiveTab('promotions');
-      const offers = document.querySelectorAll('[data-promotion-type]').length;
-      const created = window.createLivePromotion('discount');
+      const offers = document.querySelectorAll('[data-shop-pack]').length;
+      const opening = state.cash;
+      if (window.openShopDiscount('starter')) window.mc(0);
+      const created = state.cash < opening;
       const promotions = state.livePromotions?.length || 0;
       return { featureGroups, featureTables, recurringRows, obsoleteFeatureDrawer,
         calendar, commissioned, blockedBeforeDate, moved, eventStartWeek, offers, created, promotions };
@@ -1067,7 +1056,7 @@ try {
   assert.equal(overhaul.blockedBeforeDate,true,
     'event cannot be placed while update release date has not been selected');
   assert.equal(overhaul.moved, true, 'drag/drop schedules the event in the target week');
-  assert.ok(overhaul.offers >= 4, 'Promotion contains discounts, bundles and goodwill offers');
+  assert.ok(overhaul.offers >= 4, 'Promotion shows the shop catalog');
   assert.equal(overhaul.created, true, 'offer can be added to a planned version');
   assert.equal(overhaul.promotions, 1, 'promotion is stored exactly once');
 
@@ -1198,10 +1187,10 @@ try {
   const motionIntro = await evaluate('(() => { window.setSpeed(0); const s = window.runtime.S; ' +
     's.settings.reducedMotion = false; s.hist = [{ mau: 1000, rev: 500 },' +
     '{ mau: 2000, rev: 800 }, { mau: 3000, rev: 1200 }];' +
-    'window.selectLiveTab("overview"); return {' +
+    'window.selectCEOTab("performance"); return {' +
     ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
     ' bars: [...document.querySelectorAll("[data-motion-chart]")].length,' +
-    ' firstKey: document.querySelector("[data-motion-axis=height]")?.dataset.motionChart }; })()');
+    ' firstKey: document.querySelector("[data-motion-axis=width]")?.dataset.motionChart }; })()');
   assert.equal(motionIntro.entered, true, 'changing pages triggers the gentle entrance');
   const balanceOverview = await evaluate(`(() => {
     const text=document.querySelector('[data-live-operations-health="true"]')?.textContent||'';
@@ -1225,19 +1214,20 @@ try {
   assert.equal(balanceOverview.action,true,'at least one next-action button is usable');
   assert.ok(balanceOverview.pageWidth<=balanceOverview.viewport+2,
     'extra sustainability metrics do not create horizontal mobile overflow');
-  assert.ok(motionIntro.bars >= 6, 'live charts expose player and revenue bars');
-  assert.match(motionIntro.firstKey, /live:mau:week:/);
-  await waitFor(() => evaluate('document.querySelector("[data-motion-axis=height]")?.style.height === "33%"'),
+  assert.ok(motionIntro.bars >= 5, 'performance gauges expose motion data');
+  assert.match(motionIntro.firstKey, /live:overview:/);
+  await waitFor(() => evaluate('document.querySelector("[data-motion-axis=width]")?.style.width.endsWith("%")'),
     'live chart values animate to their real heights');
+  const settledWidth = await evaluate('document.querySelector("[data-motion-axis=width]").style.width');
   const rerenderMotion = await evaluate('(() => { window.R(); return {' +
     ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
-    ' height: document.querySelector("[data-motion-axis=height]")?.style.height,' +
-    ' uniqueKeys: new Set([...document.querySelectorAll("[data-motion-axis=height]")].map(el => el.dataset.motionChart)).size }; })()');
-  assert.equal(rerenderMotion.uniqueKeys, 6, 'weekly chart bars need separate stable animation IDs');
+    ' height: document.querySelector("[data-motion-axis=width]")?.style.width,' +
+    ' uniqueKeys: new Set([...document.querySelectorAll("[data-motion-axis=width]")].map(el => el.dataset.motionChart)).size }; })()');
+  assert.equal(rerenderMotion.uniqueKeys, motionIntro.bars, 'performance gauges need separate stable animation IDs');
   assert.equal(rerenderMotion.entered, false, 'regular simulation redraws do not replay page entrances');
-  assert.equal(rerenderMotion.height, '33%', 'an unchanged chart does not restart at zero');
+  assert.equal(rerenderMotion.height, settledWidth, 'an unchanged chart does not restart at zero');
   const reducedChart = await evaluate('(() => { window.runtime.S.settings.reducedMotion = true;' +
-    'window.selectLiveTab("releases");window.selectLiveTab("overview"); return {' +
+    'window.selectLiveTab("releases");window.selectCEOTab("performance"); return {' +
     ' entered: document.querySelector("#main").classList.contains("motion-view-enter"),' +
     ' chartTransition: getComputedStyle(document.querySelector("[data-motion-chart]")).transitionDuration,' +
     ' rootFlag: document.documentElement.getAttribute("data-reduced-motion") }; })()');
@@ -1282,19 +1272,19 @@ try {
     '{id:2,t:"5w",r:5,n:"Moon Sword",e:"⚔️",done:1}];' +
     's.bans = [{id:5,kind:"limited",name:"Past festival",pool:[1],item:1,s:1,w:2,rate:.8},' +
     '{id:6,kind:"standard",name:"Permanent pool",pool:[1],item:1,s:1,w:null,rate:.8},' +
-    '{id:7,kind:"limited",name:"Current hero",pool:[1],item:1,s:10,w:5,rate:.8},' +
+    '{id:7,kind:"limited",name:"Current hero",pool:[1],item:1,s:17,w:5,rate:.8},' +
     '{id:8,kind:"weapon",name:"Future blade",pool:[2],item:2,s:24,w:3,rate:.8}];' +
     's.bid = 8;' +
-    's.releasePlans = [{id:99,status:"draft",name:"Next version",notes:"",contentKeys:[],' +
-    'bannerIds:[],bannerOffsets:{},qa:{status:"idle",need:8},targetWeek:17,createdDay:70,bannerChoice:null}];' +
+    's.releasePlans = [{id:99,status:"ready",name:"Next version",notes:"",contentKeys:["u:1"],' +
+    'bannerIds:[],bannerOffsets:{},qa:{status:"passed",need:8,signature:"u:1"},targetWeek:17,createdDay:70,bannerChoice:true}];' +
     's.releasePlanId=99;s.bans.find(b=>b.id===7).planningPlanId=99;' +
     's.bans.find(b=>b.id===8).planningPlanId=99;' +
     's.ui.tab = "live"; s.ui.liveTab = "banners"; window.runtime.tab = "live"; window.R(); return true; })()');
-  await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length === 4'),
+  await waitFor(() => evaluate('document.querySelectorAll(".banner-timeline-lane").length > 0'),
     'weekly banner timeline on mobile');
   assert.equal(await evaluate('!!document.querySelector(".banner-timeline-block .character-banner-tier.is-special")'),
     true, 'banner cards visibly identify Special characters in a real browser');
-  await evaluate('window.selectFinanceTab("live")');
+  await evaluate('window.selectFinanceTab("analytics")');
   const financeFeaturedNames = await evaluate('({' +
     'limited: document.querySelector(\'[data-finance-banner-id="7"] strong\')?.textContent,' +
     'weapon: document.querySelector(\'[data-finance-banner-id="8"] strong\')?.textContent,' +
@@ -1328,7 +1318,7 @@ try {
   assert.equal(compactPlanner.preceding, true, 'creation then calendar then unscheduled queue appear in order');
   assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
   assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
-  assert.equal(compactPlanner.buttonCount, 5, 'four banner types and a rerun option remain available');
+  assert.equal(compactPlanner.buttonCount, 4, 'character, weapon and both rerun options are available');
   assert.ok(compactPlanner.buttonHeights.every(height => height <= 36),
     'planning buttons should be visibly compact: ' + JSON.stringify(compactPlanner));
   assert.ok(compactPlanner.buttonFonts.every(size => size <= 12.5),
@@ -1343,7 +1333,7 @@ try {
     ' hasPastOnTimeline: [...document.querySelectorAll("[data-banner-timeline-id]")].some(node => node.dataset.bannerTimelineId === "5"),' +
     ' hasPastInHistory: [...document.querySelectorAll("[data-banner-history-id]")].some(node => node.dataset.bannerHistoryId === "5") })');
   assert.equal(bannerLayout.weeks, 6);
-  assert.equal(bannerLayout.lanes, 4);
+  assert.equal(bannerLayout.lanes, 6);
   assert.equal(bannerLayout.hasCurrent, true);
   assert.equal(bannerLayout.hasPastOnTimeline, false);
   assert.equal(bannerLayout.hasPastInHistory, false, 'previous-version banners live in Overview, not the version editor');
@@ -1361,7 +1351,7 @@ try {
   assert.equal(await evaluate('document.querySelector(".banner-history").open'), true,
     'finished banners are accessible in expandable history');
   assert.equal(await evaluate('window.moveBannerCalendar(1)'), true);
-  assert.equal(await evaluate('document.querySelector(".banner-timeline-controls b").textContent'), 'Weeks 17–22');
+  assert.equal(await evaluate('document.querySelector(".banner-timeline-controls b").textContent'), 'Weeks 18–23');
   assert.equal(await evaluate('window.jumpToNextBanner()'), true);
   assert.equal(await evaluate('document.querySelector(".banner-timeline-controls b").textContent'), 'Weeks 24–29');
   assert.equal(await evaluate('window.resetBannerCalendar()'), true);

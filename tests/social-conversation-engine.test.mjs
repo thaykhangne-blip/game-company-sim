@@ -139,7 +139,7 @@ test('legacy topic filters do not change the newest-first community feed', t => 
   assert.equal(socialFeedSelection(state,'unknown'),false);
   const snapshot=structuredClone(state);
   const html=socialTimeline(state);
-  assert.match(html,/Announcements/);
+  assert.match(html,/Community feed/);
   assert.doesNotMatch(html,/Filter community topics|setSocialFeed\('discussions'\)/);
   assert.deepEqual(state,snapshot);
   assert.equal(socialTopicSelection(state,'all'),true);

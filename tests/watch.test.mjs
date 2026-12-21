@@ -95,6 +95,7 @@ test('character showcase remains optional and independent of release package',t=
   state.items.push({id:51,t:'5c',n:'Solara',r:5,done:1});
   const result=createShowcase(state,51,'Solara · Gameplay trailer',state.d+7);
   assert.equal(result.ok,true,result.error);
+  state.ui.socialTab='watch';
   assert.match(socialScreen(),/Solara · Gameplay trailer/);
   assert.equal(validWatchState(state),true);
 });
@@ -283,7 +284,8 @@ test('replay chat is in the right rail, outside the player and above Up next',t=
   assert.doesNotMatch(primary,/class="watch-live-chat"/);
   assert.match(side,/class="watch-live-chat"/);
   assert.match(side,/class="watch-chat-messages"/);
-  assert.ok(side.indexOf('Premiere chat replay')<side.indexOf('Up next'));
+  assert.match(side,/Premiere chat replay/);
+  assert.doesNotMatch(side,/Up next/);
   assert.match(side,/class="watch-chat-line"/);
   assert.match(side,/class="watch-chat-foot"/);
 });

@@ -16,6 +16,7 @@ on:
       - 'src/main.js'
       - 'src/ui.js'
       - 'tests/cloud-*.test.mjs'
+      - 'tests/portfolio-production-endurance.test.mjs'
       - 'tests/account-gateway.test.mjs'
       - 'package.json'
       - '.github/workflows/cloud-accounts.yml'
@@ -32,13 +33,14 @@ on:
       - 'tests/top-loading.test.mjs'
       - 'src/storage.js'
       - 'tests/cloud-*.test.mjs'
+      - 'tests/portfolio-production-endurance.test.mjs'
       - 'package.json'
       - '.github/workflows/cloud-accounts.yml'
   workflow_dispatch:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       mongo:
         image: mongo:7.0
@@ -63,5 +65,9 @@ jobs:
         env:
           GCS_TEST_MONGO: '1'
         run: node --test tests/cloud-*.test.mjs tests/account-gateway.test.mjs tests/top-loading.test.mjs
+      - name: Concurrent title production, cloud delta and MongoDB recovery endurance
+        env:
+          GCS_TEST_MONGO: '1'
+        run: node --test tests/portfolio-production-endurance.test.mjs
       - name: Verify legacy browser save compatibility
         run: node --test tests/save-recovery.test.mjs

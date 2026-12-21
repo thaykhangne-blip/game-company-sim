@@ -19,7 +19,8 @@ const adviceFor = (state, departmentId, directives, plan) => {
   const availableStaff = team.filter(employee => {
     const leave = state?.employeeWellbeing?.employees?.[employee.id]?.leave;
     const week = Math.floor(Math.max(0,state?.d || 0)/7)+1;
-    return !employee.training && !(leave && leave.startWeek <= week && week <= leave.endWeek);
+    return !employee.training && state?.employeeWellbeing?.employees?.[employee.id]?.noticeUntilWeek == null &&
+      !(leave && leave.startWeek <= week && week <= leave.endWeek);
   });
   const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId &&
     (plan || state.ph===3 || (launchTarget(key) && key!=='features')));
@@ -62,9 +63,12 @@ const adviceFor = (state, departmentId, directives, plan) => {
     const historical = total ? Math.round(sum/total) : null;
     // Alternative options are only suggestions. The current directive stays
     // untouched unless the CEO explicitly adopts an amendment.
-    const qualified = availableStaff.some(employee =>
+    const qualifiedStaff = availableStaff.filter(employee =>
       ({features:['des','eng'],patches:['tester'],characters:['des','art'],
         weapons:['des','art'],events:['ops'],improvements:['des','eng']})[key]?.includes(employee.role));
+    const qualified = qualifiedStaff.length > 0;
+    const fatigue = qualified ? qualifiedStaff.reduce((sum,employee) =>
+      sum + (state?.employeeWellbeing?.employees?.[employee.id]?.fatigue ?? 10),0) / qualifiedStaff.length : 0;
     const strategyFit =
       directives.strategy === 'balanced' && ['features','patches','events'].includes(key) ||
       directives.strategy === 'gameplay' && key === 'features' ||
@@ -77,9 +81,14 @@ const adviceFor = (state, departmentId, directives, plan) => {
         {features:5,characters:2,weapons:2,events:7} : {events:1}) : {};
     const forbidden = plan?.updateKind === 'hotfix' && key !== 'patches';
     const minimum = majorMinimums[key] || 0;
+    // Do not blindly replay a prosperous update's scope while the project
+    // has less runway or its specialists are exhausted/unavailable. Preserve
+    // mandatory minimums and the CEO's ability to manually choose more.
+    const canExpandScope = qualified && hasBudgetHeadroom && fatigue <= 55;
+    const historyCeiling = canExpandScope ? max : Math.min(max,Math.max(minimum,current));
     const historicalValue = historical === null ? null :
-      Math.max(minimum,Math.min(max,historical));
-    const heuristic = strategyFit && qualified && hasBudgetHeadroom && !forbidden ?
+      Math.max(minimum,Math.min(historyCeiling,historical));
+    const heuristic = strategyFit && canExpandScope && !forbidden ?
       Math.max(minimum,Math.min(max,current + 1)) : null;
     const alternative = forbidden || pairedRelease(plan) && key==='weapons' ? null :
       historicalValue !== null && historicalValue !== current ?
@@ -89,7 +98,11 @@ const adviceFor = (state, departmentId, directives, plan) => {
       alternative !== null ? 'Directive-led staffing estimate' : 'CEO directive';
     weighted[key] = {key, current, suggested:current, alternative,
       source, confidence:confidence >= 4 ? 'supported' : confidence ? 'limited' : 'low',
-      evidence:confidence, explanation:historical === null ?
+      evidence:confidence, explanation:!canExpandScope && (historical > current || strategyFit) ?
+        (!qualified ? 'No available specialist for additional scope.' :
+          !hasBudgetHeadroom ? 'Project cash is tight; retain existing scope and protect available runway.' :
+          'Specialists are fatigued; retain existing scope and prioritize recovery.') :
+        historical === null ?
         (alternative === null ? 'No relevant prior decisions or suitable workforce evidence.' :
           'Provisional option based on available staff and the current CEO strategy.') :
         'Past matching-strategy choice: ' + historical +
@@ -154,7 +167,7 @@ function managerPlanningDraft(state, directives, plan = null) {
         Number.isFinite(oldCash) && oldCash > 0) {
       const share = Math.max(.35, Math.min(.85, oldBudget / oldCash));
       proposed.budget = Math.max(1, Math.min(1000000000,
-        Math.round((state?.cash || 0) * share)));
+        Math.round(projectCash(state) * share)));
     }
   }
   const wellbeing = state?.employeeWellbeing?.employees || {};
@@ -163,6 +176,11 @@ function managerPlanningDraft(state, directives, plan = null) {
     sum + (Number.isFinite(wellbeing[employee.id]?.fatigue) ?
       wellbeing[employee.id].fatigue : 10), 0) / staff.length : 0;
   if (fatigue > 55) proposed.workforce = 'sustainable';
+  // A manager must not propose spending cash reserved for another game.
+  // This is a draft ceiling only; CEO approval still validates actual costs.
+  if (state.otherGame || state.studioResources)
+    proposed.budget = Math.max(1, Math.min(proposed.budget, Math.floor(projectCash(state))));
+
   const lastRelease = (state?.releasePlans || []).slice().reverse().find(row =>
     row.status === 'published' && Number.isFinite(row.satisfactionGain));
   if (lastRelease?.satisfactionGain < 0) proposed.quality = 'polish';

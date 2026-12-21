@@ -38,21 +38,21 @@ test('research preserves launch production and gates each live development categ
 });
 
 test('research spends once, validates prerequisites and never overdrafts', () => {
-  const state = live({ research: { points: 75, earned: 75, unlocked: {} } });
+  const state = live({ research: { points: 90, earned: 90, unlocked: {} } });
   assert.deepEqual(researchStatus(state, 'feature-lab').missing, ['events']);
   assert.equal(unlockResearch(state, 'feature-lab').ok, false);
-  assert.equal(state.research.points, 75);
+  assert.equal(state.research.points, 90);
   assert.equal(unlockResearch(state, 'events').ok, true);
-  assert.equal(state.research.points, 55);
+  assert.equal(state.research.points, 70);
   assert.equal(unlockResearch(state, 'feature-lab').ok, true);
-  assert.equal(state.research.points, 20);
+  assert.equal(state.research.points, 30);
   assert.equal(unlockResearch(state, 'feature-lab').ok, false);
   assert.equal(unlockResearch(state, 'world-expansion').ok, false);
   assert.equal(unlockResearch(state, 'unknown').ok, false);
-  assert.equal(state.research.points, 20);
+  assert.equal(state.research.points, 30);
   assert.equal(unlockResearch(state, 'roster-expansion').ok, true);
   assert.equal(state.research.points, 0);
-  assert.equal(state.research.earned, 75);
+  assert.equal(state.research.earned, 90);
   for (const kind of ['event', 'feature', 'character', 'weapon']) assert.equal(canDevelopLive(state, kind), true);
   assert.equal(canDevelopLive(state, 'chapter'), false);
 });

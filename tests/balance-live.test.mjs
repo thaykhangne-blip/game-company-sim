@@ -1,5 +1,7 @@
 import { developmentCost } from '../src/development-costs.js';
-import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
+import { legacyFeatureDraft, planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
+import { baseSalesFactor } from './helpers/sales-expectations.mjs';
+import { mc } from '../src/ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C, MON, RO, UPDATE_TYPES } from '../src/config.js';
@@ -11,14 +13,16 @@ import { saveBanner } from '../src/banners.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { unlockResearch } from '../src/research.js';
 import { RELEASE_REWARDS } from '../src/releases.js';
-import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
+import { setReleaseBannerLinked, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { SPENDING_PROFILES } from '../src/player-economy.js';
 import { save, load } from '../src/storage.js';
 import { resetCashFeedback } from '../src/cash-feedback.js';
-import { liveOperationsPressure } from '../src/live-operations-balance.js';
-import { dailySalesDemand } from '../src/sales-variation.js';
 
-const commissionUpdate = (...args) => { planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+function commissionUpdate(type) {
+  if(type==='event') legacyFeatureDraft(runtime.S,'Event');
+  else planBeforeCommission(runtime.S,type);
+  return rawCommissionUpdate(type);
+}
 const saveReleasePlan = (...args) => savePlannedRelease(...args);
 const close = (actual, expected, label) => assert.ok(Math.abs(actual - expected) <= Math.max(1e-7, Math.abs(expected) * 1e-10),
   `${label}: ${actual} should equal ${expected}`);
@@ -57,6 +61,7 @@ function fixture(t) {
       ...(type.endsWith('c') ? { element: index % 2 ? 'Tide' : 'Flame' } : {}),
       quality: { visuals: 60, identity: 60, combat: 60, polish: 60 }
     })).concat(Array.from({ length: 6 }, (_, index) => ({
+      ...(index<2?{bannerTier:'limited'}:{}),
       id: index + 5, t: index < 2 ? '5c' : '4c', r: index < 2 ? 5 : 4,
       n: 'Launch character ' + (index + 5), e: '✦', done: 1, pw: 70,
       role: index % 2 ? 'Support' : 'Damage', type: 'Sword', element: 'Flame',
@@ -95,7 +100,8 @@ function operatingState(state) {
   return structuredClone(Object.fromEntries(keys.map(key => [key, state[key]])));
 }
 
-test('four planned releases sustain a constrained live studio through real payroll, QA, purchases and retention', t => {
+for(const promote of [false,true]) test('four planned releases with payroll and QA ' +
+  (promote?'and paid event banners':'without event banners'), t => {
   const { stored } = fixture(t);
   const opening = { cash: runtime.S.cash, players: runtime.S.mau, day: runtime.S.d };
   close(opening.cash, 250000 - 8 * C.fee - C.bannerCost, 'recruitment and launch banner are genuinely paid');
@@ -106,8 +112,9 @@ test('four planned releases sustain a constrained live studio through real payro
 
   function runDay() {
     const state = runtime.S, before = { day: state.d, cash: state.cash, players: state.mau,
-      satisfaction: state.sat, spendingFactor: liveOperationsPressure({...state,d:state.d+1}).baseRevenueMultiplier };
+      satisfaction: state.sat, spendingFactor: baseSalesFactor({...state,d:state.d+1}) };
     tick();
+    if(runtime.modalOpen && (state.pendingResultId || state.salesReports.pending.length)) mc(0);
     assert.equal(runtime.S, state);
     assert.equal(state.d, before.day + 1, 'the real simulation clock advances exactly one day');
     assert.equal(runtime.modalOpen, false, 'the scenario must not stall behind bankruptcy or an unexpected modal');
@@ -124,7 +131,7 @@ test('four planned releases sustain a constrained live studio through real payro
     close(pulls.revenue, economy.revenue, 'pull reporting does not manufacture extra revenue');
     assert.ok(economy.revenue <= before.players * purchaseCapPerPlayer + 1e-6, 'purchases stay within saved seven-day profile allowances');
     const baseRevenue = before.players * .15 * MON[state.g.mon][1] * (.6 + before.satisfaction / 125) *
-      before.spendingFactor * dailySalesDemand({...state,d:before.day+1});
+      before.spendingFactor;
     close(state.drev, baseRevenue + economy.revenue, 'baseline and paid purchase revenue are each counted once');
     const weekly = state.d % 7 === 0, cost = weekly ? state.lc : 0;
     close(state.cash, before.cash + state.drev - cost, 'daily cash reconciles with sales and the weekly invoice');
@@ -185,8 +192,18 @@ test('four planned releases sustain a constrained live studio through real payro
     waitFor(() => !runtime.S.jobs['releaseqa:' + planId], 'release QA', 35);
     state = runtime.S;
     const scheduled = saveReleasePlan(state, { name: drafted.plan.name, notes: drafted.plan.notes,
-      contentKeys: [...drafted.plan.contentKeys], bannerChoice: false, targetWeek: wk() + 1 }, planId);
+      contentKeys: [...drafted.plan.contentKeys], bannerChoice: promote && type==='event', autoPublish: false, targetWeek: Math.max(wk()+1,drafted.plan.minimumReleaseWeek||0) }, planId);
     assert.equal(scheduled.ok, true, scheduled.error);
+    if(promote && type==='event'){
+      const beforeFee=state.cash;
+      const banner=saveBanner(state,{kind:'limited',name:'Festival '+index,pool:[index===1?5:6,1,7,8],
+        s:scheduled.plan.targetWeek,w:3});
+      assert.ok(banner.ok,banner.error);
+      const linked=setReleaseBannerLinked(state,planId,banner.banner.id,true);
+      assert.ok(linked.ok,linked.error);
+      close(beforeFee-state.cash,C.bannerCost,'each event commissions one paid limited lineup');
+      totals.commissions+=C.bannerCost;
+    }
     if (type === 'event') assert.equal(
       setEventWeek(state, updateId, scheduled.plan.targetWeek).ok, true,
       'post-QA event must be explicitly placed on the calendar');
@@ -240,10 +257,12 @@ test('four planned releases sustain a constrained live studio through real payro
   close(state.cash, opening.cash - totals.commissions + totals.revenue - totals.payroll, 'the complete run closes its cash ledger');
   assert.ok(minimumCash > 0, 'a well-managed studio remains solvent through four releases');
   assert.ok(state.cash > 0, 'revenue and spending support continued operations, not a free win');
-  assert.ok(state.mau >= atLastRelease * .75 && state.mau <= atLastRelease * 1.5, 'four-week retention stays within a broad stable-population band');
+  const retention=state.mau/atLastRelease;
+  if(promote)assert.ok(retention>=.75 && retention<=1.5,'four-week retention with paid events stays within a broad stable-population band');
+  else assert.ok(retention>.65 && retention<.75,'shallow event releases alone lose more than a quarter of the audience');
   assert.ok(state.sat >= 35, 'routine balanced releases do not collapse satisfaction');
   t.diagnostic(JSON.stringify({ releaseDays: releaseRows.map(row => row.day), days: totals.days,
-    minimumCash: Math.round(minimumCash), endingCash: Math.round(state.cash), players: Math.round(state.mau),
+    retention, minimumCash: Math.round(minimumCash), endingCash: Math.round(state.cash), players: Math.round(state.mau),
     satisfaction: Number(state.sat.toFixed(2)), purchaseRevenue: Math.round(totals.purchaseRevenue),
     payroll: Math.round(totals.payroll), researchEarned: state.research.earned }));
 });

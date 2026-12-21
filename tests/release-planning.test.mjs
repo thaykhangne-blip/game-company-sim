@@ -6,7 +6,8 @@ import { releaseSatisfaction } from '../src/release-satisfaction.js';
 import { stageCatalog } from '../src/design.js';
 import { initialLaunchRelease } from '../src/releases.js';
 import { initialFinance } from '../src/finance-model.js';
-import { livestreamQuote, LIVESTREAM_COST } from '../src/release-livestream.js';
+import { planWatchLivestream, advanceWatch } from '../src/watch-model.js';
+import { livestreamQuote, hostReleaseLivestream, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus, removeBanner, bannerState } from '../src/banners.js';
 import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
 import { bannerCalendarScreen } from '../src/banner-ui.js';
@@ -355,7 +356,7 @@ test('release packages auto-number versions from selected content without reserv
   assert.equal(state.releases[0].version, '1.0.0');
 });
 
-test('optional livestream costs money and raises community hype exactly once when publishing', () => {
+test('optional livestream costs money at premiere and is not charged again when publishing', () => {
   const state = fixture();
   state.posts = [];
   state.socialPostId = 0;
@@ -372,8 +373,16 @@ test('optional livestream costs money and raises community hype exactly once whe
   assert.deepEqual(state, original, 'drafting a livestream does not pay or create posts');
   passQA(state, plan);
   assert.equal(plan.livestream, true, 'post-QA setup enables the livestream');
-  state.d += 7;
   const cash = state.cash, beforePosts = state.posts.length;
+  const scheduled=planWatchLivestream(state,plan.id,{title:plan.name,day:state.d,highlights:[]});
+  assert.equal(scheduled.ok,true,scheduled.error);
+  assert.deepEqual(advanceWatch(state),[scheduled.video]);
+  const hosted=hostReleaseLivestream(state,{name:plan.name,version:'1.0.1'});
+  assert.ok(hosted);
+  plan.livestreamHosted=true;
+  plan.livestreamViewers=hosted.viewers;
+  assert.deepEqual(advanceWatch(state),[]);
+  state.d += 7;
   const result = publishReleasePlan(state, plan.id);
   assert.equal(result.ok, true, result.error);
   assert.equal(result.release.version, '1.0.1');

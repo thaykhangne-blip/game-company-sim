@@ -1,3 +1,4 @@
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -8,7 +9,7 @@ import { liveScreen } from '../src/live-ui.js';
 import { commissionUpdate } from '../src/simulation.js';
 import { recurringCommissionInPlan } from '../src/live-recurring-features.js';
 import { finishStageTest, finishReleaseQATest } from '../src/quality.js';
-import { createUpdatePlan, cancelReleasePlan, availableReleaseContent, saveReleasePlan,
+import {  cancelReleasePlan, availableReleaseContent, saveReleasePlan,
   completeReleaseContent, startReleaseQA, completeReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { load } from '../src/storage.js';
 
@@ -18,9 +19,7 @@ function fixture(t) {
   return state;
 }
 function newPlan(state,name) {
-  const result=createUpdatePlan(state,name,'major');
-  assert.equal(result.ok,true,result.error);
-  return result.plan;
+  return legacyFeatureDraft(state,name);
 }
 function htmlRow(html,id) {
   const index=html.indexOf('data-live-feature="'+id+'"');
@@ -110,7 +109,7 @@ test('Quality patch has its old costs and QA stages; Story chapter retains World
   const beforeChapter=state.cash;
   assert.equal(commissionUpdate('chapter'),false);
   assert.equal(state.cash,beforeChapter);
-  assert.match(htmlRow(liveScreen(),'story-chapter'),/Research: World expansion/);
+  assert.match(htmlRow(liveScreen(),'story-chapter'),/World expansion · 30 RP/);
   state.research.unlocked['world-expansion']=true;
   assert.equal(canDevelopFeature(state,'story-chapter'),true);
   assert.equal(commissionUpdate('chapter'),true,state.ui.updateError);

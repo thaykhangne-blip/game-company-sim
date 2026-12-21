@@ -1,4 +1,4 @@
-import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { cancelReleasePlan } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ test('planning opens after a launch week is chosen and only during unfinished li
     assert.equal(bannerPlanningStatus(state).editable, false, 'new production is not enough to unlock banners');
   }
   state.jobs = {};
-  const release = enablePostQABanners(state);
+  const release = enableLegacyPostQABanners(state);
   assert.deepEqual(bannerPlanningStatus(state), { editable: true, minWeek: 3, reason: '' });
   assert.equal(cancelReleasePlan(state, release.id).ok, true);
   assert.equal(bannerPlanningStatus(state).editable, false);
@@ -99,17 +99,17 @@ test('same-type overlap is rejected while adjacent finite banners and different 
   assert.deepEqual(state, persistent);
 });
 
-test('scheduled edits replace settings without another charge and still check conflicts', () => {
+test('scheduled edits replace settings without another charge and reject duplicate featured items', () => {
   const state = fixture();
   const first = saveBanner(state, plan()).banner;
   saveBanner(state, plan('limited', { s: 10, pool: [9,2,6,7] }));
   const cash = state.cash;
-  const edited = saveBanner(state, plan('limited', { name: 'Aster "returns" <&>', s: 7, w: 3, pool: [9,2,6,7] }), first.id);
+  const edited = saveBanner(state, plan('limited', { name: 'Aster "returns" <&>', s: 7, w: 3, pool: [1,2,6,7] }), first.id);
   assert.equal(edited.ok, true);
   assert.equal(edited.cost, 0);
   assert.equal(edited.banner, first);
   assert.equal(first.name, 'Aster "returns" <&>');
-  assert.equal(first.item, 9);
+  assert.equal(first.item, 1);
   assert.equal(state.cash, cash);
   const before = structuredClone(state);
   assert.equal(saveBanner(state, plan('limited', { s: 8, w: 3, pool:[9,2,6,7] }), first.id).ok, false);
@@ -126,7 +126,7 @@ test('free edits remain available during a temporary deficit while new purchases
   assert.equal(saveBanner(state, plan('limited', { name: 'Revised without spending', pool: [9,2,6,7] }), scheduled.id).ok, true);
   assert.equal(state.cash, -5000);
   Object.assign(state, { ph: 3, d: 35, jobs: { 'u:1': { ...activeJob } } });
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
   assert.equal(saveBanner(state, { name: 'Free permanent pool edit', pool: [2, 4] }, standard.id).ok, true);
   assert.equal(state.cash, -5000);
   const before = structuredClone(state);
@@ -139,7 +139,7 @@ test('active standard edits preserve start and runtime state while finite releas
   const standard = saveBanner(state, plan('standard')).banner;
   const limited = saveBanner(state, plan()).banner;
   Object.assign(state, { ph: 3, d: 42, jobs: { 'u:1': { ...activeJob } } });
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
   Object.assign(standard, { startedDay: 35, hype: 61, releasedPool: [1, 2, 3] });
   state.gacha.rate = 1.2;
   const cash = state.cash;
@@ -167,7 +167,7 @@ test('the live planning window closes when content finishes and does not stop sc
   const state = fixture();
   const banner = saveBanner(state, plan('standard')).banner;
   Object.assign(state, { ph: 3, d: 35, jobs: { 'r:9': { ...activeJob } } });
-  const release = enablePostQABanners(state);
+  const release = enableLegacyPostQABanners(state);
   assert.equal(bannerState(state, banner), 'active');
   assert.equal(saveBanner(state, { name: 'Updated pool', pool: [1, 4] }, banner.id).ok, true);
   state.jobs['r:9'].prog = 20;
@@ -179,7 +179,7 @@ test('the live planning window closes when content finishes and does not stop sc
   assert.deepEqual(activeBanners(state), [banner]);
   state.jobs['i:art'] = { ...activeJob };
   assert.equal(saveBanner(state, { name: 'Still locked', pool: [1] }, banner.id).ok, false);
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
   assert.equal(saveBanner(state, { name: 'Next update', pool: [1] }, banner.id).ok, true);
 });
 

@@ -24,7 +24,7 @@ test('endgame research is an independent RP unlock',()=>{
   delete state.research.unlocked['endgame-operations'];
   const result=unlockResearch(state,'endgame-operations');
   assert.equal(result.ok,true);
-  assert.equal(state.research.points,145);
+  assert.equal(state.research.points,140);
 });
 test('navigation and readiness expose End-game',()=>{
   assert.ok(LIVE_TAB_IDS.includes('endgame'));

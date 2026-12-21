@@ -4,6 +4,30 @@ Completed milestones for **Gacha Tycoon Reborn**. These entries describe what sh
 
 For the current game state and upcoming work, see the [README](README.md) and [ROADMAP](ROADMAP.md). Application versions (such as v0.13.0) are separate from in-game release versions.
 
+## v0.20.0 — Multi-title Studio Management & Stabilization
+
+- Document the previously shipped two-game foundation: independent teams, production and calendars; shared cash, research, facilities, staff allocation and account save.
+- Document the shared CEO inbox and Game Advisor, studio reporting, guided first game and incremental cloud saves.
+- Restore full regression and browser CI for pull requests without disabling or suppressing failing checks.
+- Align completed sales reports to Finance's zero-based calendar; preserve pending reports from older saves and reset comparison baselines once.
+- Keep rolling income attribution even before studio expansion, and limit manager draft budgets to the selected project's accessible cash.
+- Add a deterministic three-year accounting and save-delta endurance test.
+- Limit optional manager scope expansion when the project has insufficient cash, unavailable specialists or high fatigue; existing CEO decisions and required content minimums remain authoritative.
+- Refresh escalating research-cost, release-week calendar and long-horizon strategy fixtures for current gameplay.
+- Preserve shared cash HUD events across active/background game switches without creating extra transactions or changing the save format.
+- Add six overlapping maintenance releases across two live titles through the real clock, production and QA gates, HR/CEO decisions, shared reporting and weekly cloud-format restores; verify previous-slot recovery and corrupted-delta rejection. CI also exercises competing revisions using a disposable MongoDB collection.
+- Stop the shared studio clock when either game completes modern production without required flagship content or a signature pair; retain legacy readiness rules.
+- Manager-generated major update proposals now prioritize a qualifying paid shop promotion if one is missing, rather than an ineligible goodwill campaign. Existing booked rewards remain intact.
+- Exercise two overlapping manager-led feature and major releases over 210 simulated days, including real QA, scheduled banners and events, promotion, weekly save restores and shared cash reconciliation. Refresh the advanced-feature research publication fixture with a complete modern package.
+- Fix the launch QA handoff when the completed QA job is retained: campaign, launch date and banner decisions now pause the shared clock.
+- Exercise actual second-game construction through publication in founder-only, mixed and delegated production/QA modes (154/147/147 days). Each includes paid staffing, seven transfers, shared clock and daily ledger reconciliation, first-title sales and weekly save reloads. CEO authorization remains required.
+- Update historical optional-banner fixtures to use genuine pre-policy releases with real QA, and refresh navigation, duplicate headliner, unscheduling and Watch-premiere tests. Keep modern release gates and save compatibility.
+- Guard automatic campaign renewals with rolling studio sales and operating costs. Respect CEO marketing opt-outs and preserve manual purchases.
+- Warn the CEO when the roster pipeline, QA and release preparation cannot fit the proposed schedule. Count both teams in payroll forecasts.
+- Settle Watch hosting once at premiere, clear obsolete funding blocks after publication and prevent imported saves from replaying sales spikes or resetting competition age.
+- Compare founder, mixed and delegated teams through repeated releases and HR cases. Run a three-year dual-title production test and [compare eight- and twelve-week targets](SIMULATION_BALANCE.md) with paired banners, payroll, fees, reporting and reloads.
+- Refresh regression fixtures and Chromium journeys for current navigation, training, release readiness, Watch, Finance and calendars. Keep separate coverage for older drafts and current release rules.
+
 ## Game technology and live research
 
 - Choose graphics settings, sound options, text languages and voice tracks in **Production → Features**. The CEO Brief and Release Planner use the same costs and work points.

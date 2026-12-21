@@ -141,6 +141,7 @@ test('old saves migrate from available ledger entries without inventing earlier 
   sale(state, 71, 75);
   delete state.finance.revenueDays;
   delete state.finance.revenueHistorySinceDay;
+  delete state.finance.gameSalesDays;
   assert.equal(load(JSON.stringify(state)), true);
   assert.equal(runtime.S.finance.revenueDays['70'], 50);
   assert.equal(runtime.S.finance.revenueDays['71'], 75);

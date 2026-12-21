@@ -155,3 +155,42 @@ test('QA readiness rejects unpaired new limited roster while grandfathered plans
   delete historic.limitedRosterPolicy;
   assert.equal(limitedRosterStatus(state,historic,['r:807']).ready,true);
 });
+
+test('finished feature scope pauses the shared studio clock for missing flagship and signature pair',async t=>{
+  const {state}=newUpdate(t);
+  const {pendingDecision}=await import('../src/pending-decision.js');
+  const {completeReleaseContent}=await import('../src/release-planning.js');
+  const {tick,setSpeed}=await import('../src/simulation.js');
+  const {runtime}=await import('../src/state.js');
+  const plan=state.releasePlans[0];
+  assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  state.updates=[{id:1,type:'patch',name:'Quality patch',done:false}];
+  const job=state.jobs['u:1']={need:10,prog:0,roles:['eng'],lb:'Quality patch',releaseManaged:true};
+  const saved=saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:['u:1']},plan.id);
+  assert.equal(saved.ok,true,saved.error);
+  if(plan.executive.status!=='approved')assert.equal(approveExecutivePlan(state,plan.id).ok,true);
+  assert.equal(pendingDecision(state),null,'actual production may continue');
+  job.prog=job.need;
+  assert.equal(completeReleaseContent(state,'u:1',job),true);
+  const decision=pendingDecision(state);
+  assert.equal(decision.kind,'major-scope');
+  assert.equal(decision.area,'events');
+  assert.match(decision.message,/Flagship event 0\/1/);
+  assert.match(decision.message,/signature pairs 0\/1/);
+  const day=state.d;
+  assert.equal(setSpeed(1),false);
+  assert.equal(state.d,day);
+  const {startSecondGame,otherDecision}=await import('../src/game-portfolio.js');
+  const {swapTitles}=await import('../src/portfolio-state.js');
+  assert.equal(startSecondGame(state,{n:'Second office',logo:'🌊',col:'#147af0'},true),'');
+  assert.equal(state.gameId,2);
+  assert.equal(otherDecision(state)?.kind,'major-scope');
+  assert.equal(setSpeed(1),false,'background scope blocks the shared clock');
+  runtime.speed=1;tick();
+  assert.equal(state.d,day);
+  swapTitles(state);
+  // A pre-policy saved draft remains eligible for its original QA path.
+  delete plan.flagshipRequired;
+  delete plan.limitedRosterPolicy;
+  assert.equal(pendingDecision(state)?.kind,'release-qa');
+});

@@ -131,7 +131,9 @@ function pendingDecision(state) {
       message:'Finish the required launch characters in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
     return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Release Planner.' };
   }
-  if (state.ph === 2 && state.qa && !state.jobs.qa) {
+  // Launch QA keeps its completed job as a historical record. The passed
+  // flag, not removal of that job, opens the post-production handoff.
+  if (state.ph === 2 && state.qa) {
     if (state.mk == null) return { kind: 'launch', area: 'marketing',
       message: 'Choose the launch campaign in Launch-a-Game → Marketing.' };
     if (!state.lw) return { kind: 'launch', area: 'overview',
@@ -149,7 +151,7 @@ function pendingDecision(state) {
     if(needsPlan)return {kind:'major-planning',area:'releases',
       message:'Choose the major update content for '+(needsPlan.name||'this update')+
         ' in Release Planner to start work.'};
-    // A major x.0 version may have no production left, but still need a
+    // A feature or major update may have no production left, but still need a
     // required character, weapon, event, cosmetic, feature or promotion. Do
     // not let idle weeks slip by while Release QA is blocked by that decision.
     for (const plan of plans) {
@@ -159,7 +161,7 @@ function pendingDecision(state) {
       const first=missing[0];
       const summary=missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ');
       return { kind:'major-scope', area:first.tab, count:missing.length,
-        message:'Work on ' + (plan.name || 'the major update') +
+        message:'Work on ' + (plan.name || 'the update') +
           ' is finished, but you still need: ' + summary +
           '. Open Live Operations → ' + (first.tab === 'roster' ? 'Roster' :
             first.tab === 'features' ? 'Features' :

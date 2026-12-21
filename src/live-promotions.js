@@ -1,6 +1,6 @@
 import { projectCash } from './company-resources.js';
 import { recordFinance } from './finance-model.js';
-import { checkpointReady } from './release-scope.js';
+import { checkpointReady,isMajorSeries,majorScopeStatus } from './release-scope.js';
 
 // Promotional offers are tied to a release and only affect real in-game pack
 // purchases after that release is published. They never mint synthetic sales.
@@ -152,8 +152,12 @@ function recommendPromotion(state,planId,skill) {
   const plan = planOf(state,planId);
   if (!plan || !['draft','qa','ready'].includes(plan.status)) return null;
   const packs = packsOf(state).filter(pack => pack.enabled);
-  const types = skill >= 4 ? ['bonus','combo','discount','community'] :
+  const eligibleTypes = skill >= 4 ? ['bonus','combo','discount','community'] :
     skill >= 2 ? ['discount','bonus','community'] : ['community','discount'];
+  // A goodwill reward is not one of the required commercial promotions.
+  // Do not spend the CEO's budget on a proposal that leaves major QA blocked.
+  const requiresCommercial=isMajorSeries(plan)&&majorScopeStatus(state,plan).counts.promotions===0;
+  const types=requiresCommercial ? eligibleTypes.filter(type=>type!=='community') : eligibleTypes;
   const startWeek = promoMinWeek(state,plan) + (skill >= 4 ? 1 : 0);
   for (const type of types) {
     const preset = presetOf(type), candidates = preset.pack ? packs : [null];

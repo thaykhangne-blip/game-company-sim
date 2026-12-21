@@ -19,7 +19,7 @@ test('a required livestream displays an actionable global pause notification',t=
   assert.match(html,/data-time-pause-kind="watch-livestream"/);
   assert.match(html,/Time paused · Action required/);
   assert.match(html,/Schedule the developer livestream/);
-  assert.match(html,/onclick="selectSocialTab\('watch'\)"/);
+  assert.match(html,/onclick="selectSocialTab\('watch'\);openWatchPlanner\('livestream'\)"/);
   const ready=planWatchLivestream(state,plan.id,{title:'Version reveal',
     day:premiereWindow(state,plan).release,highlights:[]});
   assert.equal(ready.ok,true);

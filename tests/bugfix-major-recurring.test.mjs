@@ -7,7 +7,7 @@ import { reportedBugList,bugKey,shortlistBugFix,shortlistedBugIds } from '../src
 import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
 import { normalizeNavigation } from '../src/navigation.js';
-import { majorScopeStatus,REQUIREMENTS } from '../src/release-scope.js';
+import { majorScopeStatus } from '../src/release-scope.js';
 import { criticReview, CRITIC_OUTLETS } from '../src/critic-model.js';
 import { commissionUpdate } from '../src/simulation.js';
 import { featureCards } from '../src/updates-ui.js';
@@ -16,8 +16,7 @@ import { addPromotion } from '../src/live-promotions.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { createUpdatePlan,releaseReadiness,saveReleasePlan,
   startReleaseQA,completeReleaseQA,publishReleasePlan,cancelReleasePlan,
-  setReleaseBannerChoice,toggleReleaseBugFix,setMajorCheckpointTarget,
-  confirmMajorCheckpointPlan } from '../src/release-planning.js';
+  setReleaseBannerChoice,toggleReleaseBugFix } from '../src/release-planning.js';
 import { load } from '../src/storage.js';
 
 function reports(state) {
@@ -112,9 +111,7 @@ test('major-version checklist requires complete cross-discipline content and pro
   const {state}=gameFixture(t,3);
   state.cash=2000000;
   const plan=createUpdatePlan(state,'Second era','major','major',Math.floor(state.d/7)+9).plan;
-  for(const rule of REQUIREMENTS)
-    assert.equal(setMajorCheckpointTarget(state,plan.id,rule.key,rule.minimum).ok,true);
-  assert.equal(confirmMajorCheckpointPlan(state,plan.id).ok,true);
+  assert.equal(plan.majorCheckpointPlan,undefined);
   state.updates ||= [];
   assert.equal(plan.versionBump,'major');
   const add=(id,type,extra={})=>{
@@ -131,7 +128,7 @@ test('major-version checklist requires complete cross-discipline content and pro
   for(let i=0;i<4;i++){
     const id=i+50,character=i<2;
     state.items.push({id,n:'Roster '+id,t:character?'5c':'5w',r:5,done:0,
-      ...(character?{bannerTier:'limited'}:{weaponTier:'limited'})});
+      type:'Sword',...(character?{bannerTier:'limited'}:{weaponTier:'limited',signatureCharacterId:id-2})});
     state.jobs['r:'+id]={itemId:id,need:10,prog:0,roles:['eng'],releaseManaged:true};
     keys.push('r:'+id);
   }
@@ -244,14 +241,13 @@ test('removed or unconfirmed issues cannot leave stale shortlist warnings',t=>{
   assert.equal(shortlistBugFix(state,3,true).ok,false,'undiscovered reports remain unselectable');
 });
 
-test('Bug Fixing routes major 2.0 plans through mandatory checkpoints before Edit package',t=>{
+test('Bug Fixing opens Edit package directly for new major plans',t=>{
   const {state}=gameFixture(t,3);
   reports(state);
   const plan=createUpdatePlan(state,'Next era','major','major',Math.floor(state.d/7)+8);
   assert.equal(plan.ok,true,plan.error);
   state.ui.liveTab='bugfix';
   const html=liveScreen();
-  assert.match(html,/Finish release checkpoints/);
-  assert.match(html,/selectLiveTab\('releases'\)/);
-  assert.doesNotMatch(html,/onclick="openReleasePlanEditor\(1\)"/);
+  assert.doesNotMatch(html,/Finish release checkpoints/);
+  assert.match(html,/onclick="openReleasePlanEditor\(1\)"/);
 });

@@ -35,7 +35,7 @@ test('social posts, threads, and reactions are created once and retain determini
   assert.equal(state.cash, oldCash, 'social generation does not charge the studio');
   const initial = structuredClone(state);
   const rendered = socialTimeline(state);
-  assert.match(rendered, /Announcements/);
+  assert.match(rendered, /Community feed/);
   assert.match(rendered, /onclick="reactSocialPost/);
   assert.match(rendered, /onclick="toggleSocialThread/);
   assert.deepEqual(state, initial, 'opening timeline is read-only');

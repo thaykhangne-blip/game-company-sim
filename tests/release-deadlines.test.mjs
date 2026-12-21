@@ -1,3 +1,4 @@
+import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -134,7 +135,7 @@ test('a missed one-week warning requires a two-week extension without fabricatin
 
 test('the planner publishes a finished build only after real production and final QA', t => {
   const { state } = gameFixture(t, 3), now = gameWeek(state);
-  const plan = createUpdatePlan(state,'Quality-first version','major','minor',now+10).plan;
+  const plan = legacyFeatureDraft(state,'Quality-first version',now+10);
   const html = releasePlannerScreen();
   assert.match(html,/Projected Polish <strong>\d+\/100<\/strong>/);
   assert.match(html,/Recommended: \d+ weeks/);

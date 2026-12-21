@@ -6,8 +6,7 @@ import { releaseResultMarkup, showReleaseResults } from '../src/release-results-
 import { work } from '../src/simulation.js';
 import { liveUpdateRoleCapacity, roleCapacity } from '../src/studio-staff.js';
 import { bugFixJob } from '../src/live-bugfixes.js';
-import { createUpdatePlan, setMajorCheckpointTarget,
-  confirmMajorCheckpointPlan } from '../src/release-planning.js';
+import { createUpdatePlan, saveReleasePlan } from '../src/release-planning.js';
 import { REQUIREMENTS } from '../src/release-scope.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
@@ -60,14 +59,18 @@ test('the entire planned major package is required before the clock can start', 
   const { state } = gameFixture(t, 3);
   const plan = createUpdatePlan(state, 'Version 3.0', 'major', 'major').plan;
   assert.ok(plan);
-  for (const rule of REQUIREMENTS) {
-    assert.equal(setMajorCheckpointTarget(state, plan.id, rule.key,
-      rule.key === 'features' ? 8 : rule.minimum).ok, true);
-  }
-  assert.equal(confirmMajorCheckpointPlan(state, plan.id).ok, true);
+  // An existing confirmed blueprint must retain its original eight-feature target.
+  plan.planningRequired=true;
+  plan.majorCheckpointPlan={confirmed:true,confirmedDay:state.d,
+    targets:Object.fromEntries(REQUIREMENTS.map(rule=>[rule.key,rule.key==='features'?8:rule.minimum]))};
+  assert.equal(pendingDecision(state).kind,'major-package');
+  state.updates=[{id:1,type:'patch',name:'Maintenance',done:false}];
+  state.jobs['u:1']={need:10,prog:0,roles:['eng'],lb:'Maintenance',releaseManaged:true};
+  const edit=saveReleasePlan(state,{name:plan.name,contentKeys:['u:1']},plan.id);
+  assert.equal(edit.ok,true,edit.error);
   const decision = pendingDecision(state);
   assert.equal(decision.kind, 'major-package');
   assert.match(decision.message, /New features 0\/8/);
   assert.match(decision.message, /Edit package/);
-  assert.match(releasePlannerScreen(), /data-major-package-gate/);
+  assert.match(releasePlannerScreen(), /aria-label="Release package needs content"/);
 });

@@ -1,5 +1,5 @@
 import { developmentCost } from '../src/development-costs.js';
-import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
+import { planBeforeCommission, savePlannedRelease, legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, LIVE_FEATURES, UPDATE_TYPES } from '../src/config.js';
@@ -9,15 +9,20 @@ import { stageCatalog, stageDesignKey, approveDesign } from '../src/design.js';
 import { commission as rawCommission } from '../src/roster.js';
 import { rosterCatalog, approveRosterStage } from '../src/roster-production.js';
 import { commissionUpdate as rawCommissionUpdate, work, social } from '../src/simulation.js';
-import { canDevelopLive, unlockResearch } from '../src/research.js';
+import { canDevelopLive, unlockResearch, researchStatus } from '../src/research.js';
 import { initialLaunchRelease, recordPlayerReview } from '../src/releases.js';
 import { researchTopic } from '../src/training-ui.js';
 import { load } from '../src/storage.js';
 import { publishReadyContent } from './helpers/release-workflow.mjs';
 
-const commissionUpdate = (...args) => { if (canDevelopLive(runtime.S, args[0])) planBeforeCommission(runtime.S, args[0]); return rawCommissionUpdate(...args); };
-const commission = (...args) => { if (canDevelopLive(runtime.S, args[0]?.[1] === 'w' ? 'weapon' : 'character')) planBeforeCommission(runtime.S, 'roster'); return rawCommission(...args); };
-const improve = (...args) => { planBeforeCommission(runtime.S, 'improvement'); return rawImprove(...args); };
+function prepare(state,kind) {
+  if(kind!=='patch' && !(state.releasePlans||[]).some(p=>p.status==='draft'))
+    return legacyFeatureDraft(state,'Legacy live production');
+  return planBeforeCommission(state,kind);
+}
+const commissionUpdate = (...args) => { if (canDevelopLive(runtime.S, args[0])) prepare(runtime.S, args[0]); return rawCommissionUpdate(...args); };
+const commission = (...args) => { if (canDevelopLive(runtime.S, args[0]?.[1] === 'w' ? 'weapon' : 'character')) prepare(runtime.S, 'roster'); return rawCommission(...args); };
+const improve = (...args) => { prepare(runtime.S, 'improvement'); return rawImprove(...args); };
 function fixture(t, phase = 3) {
   const originals = Object.fromEntries(['document', 'matchMedia', 'localStorage'].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -113,6 +118,10 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.reviews.length, 3);
   runtime.modalOpen = false;
   assert.equal(researchTopic('events'), true);
+  assert.equal(researchTopic('roster-expansion'), false, 'the second research price has increased');
+  const extra = researchStatus(state,'roster-expansion').cost - state.research.points;
+  assert.ok(extra>0);
+  state.research.points+=extra; state.research.earned+=extra;
   assert.equal(researchTopic('roster-expansion'), true);
   assert.equal(state.research.points, 0);
 
@@ -125,7 +134,7 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(event.done, true);
   assert.equal(state.research.points, 18);
   fields.get('#rn').value = 'Aurora';
-  commission('5c');
+  assert.equal(commission('4c'),true,fields.get('#roster-commission-error').textContent);
   const hero = state.items.at(-1);
   assert.equal(hero.n, 'Aurora');
   assert.equal(state.research.points, 18);
@@ -133,7 +142,7 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(hero.done, 1);
   assert.equal(hero.production.stages.length, 8);
   assert.equal(state.research.points, 30);
-  assert.equal(state.research.earned, 70);
+  assert.equal(state.research.earned, 70+extra);
   assert.deepEqual(state.releases.map(release => release.key), ['launch', 'plan:1', 'plan:2']);
   assert.deepEqual(state.releases.map(release => release.version), ['1.0.0', '1.1.0', '1.2.0']);
   const completed = ledger(state);
@@ -169,6 +178,9 @@ test('a feature uses four configured stages, locks completed work and cannot be 
   initialLaunchRelease(state);
   state.research.points = state.research.earned = 55;
   assert.equal(unlockResearch(state, 'events').ok, true);
+  const extra=researchStatus(state,'feature-lab').cost-state.research.points;
+  assert.ok(extra>0);
+  state.research.points+=extra;state.research.earned+=extra;
   assert.equal(unlockResearch(state, 'feature-lab').ok, true);
   const feature = LIVE_FEATURES[0];
   let cash = state.cash;

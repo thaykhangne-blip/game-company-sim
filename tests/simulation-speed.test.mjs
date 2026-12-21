@@ -7,6 +7,7 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 
 test('guided launch and update shorten only the interval between normal days', t => {
   const {state,fields}=gameFixture(t,1);
+  state.jobs['a:gameplay']={prog:0,need:20,roles:['eng'],lb:'Production'};
   state.firstGameGuide={version:1,intro:3};
   const intervals=[];
   t.mock.method(globalThis,'setInterval',(_tick,ms)=>{ intervals.push(ms); return null; });

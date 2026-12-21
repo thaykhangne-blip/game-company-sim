@@ -166,8 +166,8 @@ test('hotfix and large 2.x generation versions retain separate polish rules',t=>
 });
 test('an existing content-ready release still enters Release QA rather than the package gate',t=>{
   const {state}=gameFixture(t,3);
-  const plan=createUpdatePlan(state,'Prepared content','major').plan;
-  const key=makeContent(state,1);
+  const plan=createUpdatePlan(state,'Prepared content','hotfix').plan;
+  const key=makeContent(state,1,'patch');
   packageKeys(state,plan,[key]);
   const job=state.jobs[key];job.prog=job.need;
   assert.equal(completeReleaseContent(state,key,job),true);
