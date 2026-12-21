@@ -292,3 +292,18 @@ test('Old bonus and goodwill campaigns remain visible and removable in the sched
   assert.doesNotMatch(html,/Additional promotional campaigns|data-promotion-type=|createLivePromotion\(/);
   assert.equal(JSON.stringify(state),before,'displaying saved campaigns must not alter state');
 });
+
+test('low-skill promotion advice meets commercial major scope or reports no eligible paid offer',t=>{
+  const {state}=gameFixture(t);
+  const major=createUpdatePlan(state,'Major release','major','major').plan;
+  const before=JSON.stringify(state);
+  const proposal=recommendPromotion(state,major.id,1);
+  assert.ok(proposal);
+  assert.equal(proposal.presetId,'discount');
+  assert.equal(JSON.stringify(state),before,'advice never charges or commissions');
+  state.gacha.access='Earned only';
+  assert.equal(recommendPromotion(state,major.id,1),null,'a goodwill campaign does not satisfy major commercial scope');
+  state.gacha.access='Earned and purchased';
+  assert.equal(addPromotion(state,proposal).ok,true);
+  assert.equal(recommendPromotion(state,major.id,1).presetId,'community','extra goodwill remains available after the required commercial offer');
+});
