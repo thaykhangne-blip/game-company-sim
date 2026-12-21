@@ -32,7 +32,7 @@ import { pendingCEOEvent, ceoTemplate, resolveCEOEvent } from '../src/ceo-events
 import { resolveEmployeeCase } from '../src/employee-wellbeing.js';
 import { hireBaselineEmployee, companyStaff } from '../src/studio-staff.js';
 import { setReservations } from '../src/company-resources.js';
-import { validFinanceState } from '../src/finance-model.js';
+import { validFinanceState, initialFinance, YEAR_DAYS } from '../src/finance-model.js';
 import { splitSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
 import { parseGameSave } from '../src/storage.js';
 import { mc } from '../src/ui.js';
@@ -395,4 +395,79 @@ for(const mode of ['founder','mixed','delegated']) test('a real second-game laun
   assert.equal(launchResults,1);
   assert.ok(syncs>0);
   t.diagnostic(JSON.stringify({mode,days:s.d-start,syncs,reportCount,firstIncome,launchResults,approvals,cash:s.cash}));
+});
+
+// Mature studio stress case. A large opening reserve deliberately isolates
+// multi-year continuity from the separate new-studio balance benchmarks.
+test('three years of two live games, delegated campaigns, HR and finance survive monthly reloads',t=>{
+  t.mock.method(Date,'now',()=>987654321);
+  let {state:s}=gameFixture(t);
+  const {q,gacha,framework}=copy(s);
+  s.cash=12000000;
+  s.finance=initialFinance(s,s.cash);
+  recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
+  assert.equal(startSecondGame(s,{n:'Second title',logo:'🌊',col:'#147af0'},true),'');
+  Object.assign(s,{ph:3,q,gacha,framework,mau:8000,sat:65,rs:5678});
+  recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
+  for(const role of ['des','art','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
+  s.research.points=s.research.earned=300;
+  for(const id of ['events','feature-lab','roster-expansion'])ok(unlockResearch(s,id));
+  runtime.S=s=parseGameSave(JSON.stringify(s));
+  both(s,g=>{
+    for(const [dept,role,permission] of [['development','des'],['operations','cm'],['marketing','marketing','campaign'],['hr','hr','resolve-cases'],['finance','finance','allocate-resources']]){
+      if(dept==='finance'&&g.gameId===2)continue;
+      let employee=g.staff.employees.find(e=>e.role===role);
+      if(!employee){const hired=hireBaselineEmployee(g,role);ok(hired);employee=hired.employee;}
+      g.organization.assignments[employee.id]=dept;
+      ok(appointManager(g,dept,employee.id));
+      if(permission)ok(setDepartmentAutomationPolicy(g,dept,{mode:'autonomous',permissions:[permission]}));
+    }
+  });
+  const start=s.d,opening=s.cash;
+  let reports=0,results=0,reloads=0,campaigns=0,attempts=0;
+  for(let cycle=1;cycle<=6;cycle++){
+    both(s,g=>{
+      const created=createUpdatePlan(g,'Season '+cycle,'major','minor',week(g)+24);
+      ok(created);
+      const p=created.plan;
+      const targets={features:1,patches:0,characters:1,weapons:1,events:1,improvements:0};
+      ok(saveExecutiveDirectives(g,{...p.executive.directives,targets,
+        goals:{cosmetics:0,promotions:0,marketing:1,endgame:0,livestream:0,bugfix:0}},p.id));
+      ok(approveExecutivePlan(g,p.id));
+      assert.ok(releaseReadiness(g,p).scopeReady,JSON.stringify(p.delegatedScope.gaps));
+      assert.ok(g.marketingActivities.history.some(a=>a.planId===p.id));
+      campaigns++;
+    });
+    while([s,s.otherGame].some(g=>g.pendingResultId||g.releasePlans.some(p=>p.status!=='published'))||s.salesReports.pending.length||runtime.modalOpen){
+      assert.ok(++attempts<1900,'studio stalled at '+s.d);
+      if(!runtime.modalOpen&&(s.pendingResultId||s.otherGame.pendingResultId||s.salesReports.pending.length)){tick();continue;}
+      if(runtime.modalOpen){if(s.pendingResultId)results++;else if(s.salesReports.pending.length)reports++;mc(0);continue;}
+      both(s,g=>handle(g));
+      let blocked=false;both(s,g=>{if(pendingDecision(g))blocked=true;});
+      if(blocked)continue;
+      const old=s.d, cash=s.cash, prior=s.finance.id;
+      runtime.speed=1;tick();
+      assert.equal(s.d,old+1);
+      assert.ok(!s.over);
+      const delta=s.finance.entries.filter(e=>e.id>prior&&e.kind!=='interest').reduce((n,e)=>n+e.amount,0);
+      assert.ok(Math.abs(s.cash-cash-delta)<.05,'unreconciled cash at '+s.d);
+      if((s.d-start)%28===0){
+        assert.ok(validFinanceState(s));
+        runtime.S=s=parseGameSave(JSON.stringify(s));reloads++;
+        runtime.modalOpen=false;runtime.speed=0;runtime.MB=[];
+      }
+    }
+    both(s,g=>assert.equal(g.releases.filter(r=>r.planId).length,cycle));
+    t.diagnostic(JSON.stringify({cycle,days:s.d-start,cash:s.cash}));
+  }
+  assert.equal(s.d-start,YEAR_DAYS*3);
+  assert.equal(reloads,36);
+  assert.equal(reports,144);
+  assert.equal(results,12);
+  assert.equal(campaigns,12);
+  both(s,g=>{
+    if(g.gameId===1)assert.ok(g.departmentAutomation.audit.some(a=>a.action==='allocate-resources'&&a.outcome==='executed'));
+    assert.ok(g.releasePlans.every(p=>p.status==='published'&&p.qa.status==='passed'));
+  });
+  t.diagnostic(JSON.stringify({days:s.d-start,opening,cash:s.cash,results,campaigns,reports,reloads}));
 });
