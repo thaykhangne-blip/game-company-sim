@@ -54,9 +54,11 @@ function savePlannedRelease(state, input, editId) {
   return approveSavedPackage(state, saveReleasePlan(state, normalized, id));
 }
 
-// A real passed QA release with an explicit Yes decision for testing the live
-// banner editor. It exercises the actual model gate rather than bypassing it.
-function enablePostQABanners(state) {
+// A pre-policy release with real passed QA and a player-controlled Yes/No
+// choice. These legacy banner-editor fixtures intentionally cover optional
+// banners; modern required flagship/signature/banner coverage lives in
+// release-roster-policy and portfolio-production-endurance.
+function enableLegacyPostQABanners(state) {
   assert.equal(state.ph, 3);
   state.g ||= { n: 'Banner planning fixture', mon: 1 };
   state.updates ||= [];
@@ -68,12 +70,15 @@ function enablePostQABanners(state) {
     designGroup: 'update:patch', releaseManaged: true };
   state.jobs[key] = job;
   assert.equal(completeReleaseContent(state, key, job), true);
-  const plan = planBeforeCommission(state, 'feature');
-  // Banner integration belongs to a feature-series version; minor hotfixes
-  // intentionally cannot contain banners.
-  const saved = saveReleasePlan(state, { name: plan.name, notes: '',
-    contentKeys: [key] }, plan.id);
+  // An old plan had no explicit update kind or new-version policy markers.
+  // Construct it through the original save path, never remove modern gates.
+  const saved = saveReleasePlan(state, { name: 'Legacy banner setup', notes: '',
+    contentKeys: [key] });
   assert.equal(saved.ok, true, saved.error);
+  const plan = saved.plan;
+  assert.equal(plan.bannerRequired, undefined);
+  assert.equal(plan.flagshipRequired, undefined);
+  assert.equal(plan.limitedRosterPolicy, undefined);
   const start = startReleaseQA(state, plan.id);
   assert.equal(start.ok, true, start.error);
   const qa = state.jobs['releaseqa:' + plan.id];
@@ -86,4 +91,4 @@ function enablePostQABanners(state) {
   return plan;
 }
 
-export { planBeforeCommission, savePlannedRelease, enablePostQABanners };
+export { planBeforeCommission, savePlannedRelease, enableLegacyPostQABanners };

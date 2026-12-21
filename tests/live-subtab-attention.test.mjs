@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { runtime } from '../src/state.js';
 import { liveAttentionTabs, liveProjectReadiness } from '../src/live-project-readiness.js';
 import { startReleaseQA } from '../src/release-planning.js';
@@ -66,7 +66,7 @@ test('Live Operations marks the specific subtabs with active unapproved producti
 test('Release Planner, Release QA and Banners badges follow their own actionable setup gates', t => {
   const { state, fields } = gameFixture(t, 3);
   state.ui.tab = 'live'; state.ui.liveTab = 'releases'; runtime.tab = 'live';
-  const plan = enablePostQABanners(state);
+  const plan = enableLegacyPostQABanners(state);
   const pendingBannerRing = liveProjectReadiness(state).tiles.find(tile => tile.id === 'banners');
   assert.equal(pendingBannerRing.percent,0);
   assert.equal(pendingBannerRing.pending,1,'missing linked banners create an actionable ring warning');

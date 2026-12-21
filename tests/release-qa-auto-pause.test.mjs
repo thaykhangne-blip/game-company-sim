@@ -13,7 +13,7 @@ import { createUpdatePlan, saveReleasePlan, completeReleaseContent, startRelease
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { load } from '../src/storage.js';
 import { releasePlannerScreen } from '../src/release-planning-ui.js';
-import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { finishReleaseQATest } from '../src/quality.js';
 import { saveBanner } from '../src/banners.js';
 import { setReleaseBannerLinked } from '../src/release-planning.js';
@@ -136,7 +136,7 @@ test('QA pause follows the empty-package planning gate, but never interrupts run
 
 test('automatic release scheduling is not stopped by the manual due-date pause', t => {
   const { state } = gameFixture(t, 3);
-  const plan = enablePostQABanners(state);
+  const plan = enableLegacyPostQABanners(state);
   assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
   const targetWeek = Math.floor(state.d / 7) + 2;
   const scheduled = saveReleasePlan(state, { name: plan.name, notes: plan.notes,
@@ -235,7 +235,7 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
 
 test('post-QA pause clears after linking chosen banners; scheduling alone is insufficient', t => {
   const { state } = gameFixture(t, 3);
-  const plan = enablePostQABanners(state);
+  const plan = enableLegacyPostQABanners(state);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
   assert.equal(pendingDecision(state)?.area, 'banners');
   const targetWeek = Math.floor(state.d / 7) + 3;
@@ -259,7 +259,7 @@ test('post-QA pause clears after linking chosen banners; scheduling alone is ins
 
 test('post-QA pause ignores published, cancelled and prelaunch releases', t => {
   const { state } = gameFixture(t, 3);
-  const plan = enablePostQABanners(state);
+  const plan = enableLegacyPostQABanners(state);
   assert.equal(pendingDecision(state)?.kind, 'release-setup');
   plan.status = 'cancelled';
   assert.equal(pendingDecision(state), null);

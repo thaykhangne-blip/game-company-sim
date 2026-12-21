@@ -73,7 +73,7 @@ test('Home is retired from navigation and legacy links open the active gameplay 
   selectTab('home');
   assert.equal(runtime.tab, 'live');
   assert.equal(runtime.S.ui.tab, 'live');
-  assert.match(view.main(), /Live Operations/);
+  assert.match(view.main(), /CEO Brief|Update/);
 });
 
 test('old saves opening Home migrate to the correct phase without losing tab settings', () => {
@@ -126,8 +126,8 @@ test('old saved navigation destinations migrate into the new workspace', () => {
     }
   }
   assert.deepEqual(normalizeNavigation({ ui: { tab: 'unknown', devTab: 'unknown', socialTab: 'unknown' } }, { tab: 'dev' }),
-    { tab: 'dev', departmentId: 'development', devTab: 'overview', socialTab: 'media', trainingTab: 'recruitment',
-      liveTab: 'overview', financeTab: 'overview', marketTab: 'ranking',
+    { tab: 'dev', departmentId: 'development', devTab: 'overview', socialTab: 'media', ceoTab:'overview', trainingTab: 'recruitment',
+      liveTab: 'brief', financeTab: 'overview', marketTab: 'ranking',
       marketView: 'month', marketRankingYear: 1 });
 });
 

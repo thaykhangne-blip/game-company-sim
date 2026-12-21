@@ -278,8 +278,8 @@ try {
     ' colorToken: getComputedStyle(document.documentElement).getPropertyValue("--heading-gold").trim(),' +
     ' resources: document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale") })');
   assert.equal(headings.colorToken, '#f5f5f7');
-  assert.equal(headings.h3, 'rgb(245, 245, 247)', 'dark section headings use accessible system text');
-  assert.equal(headings.h2, headings.h3, 'Apple dark headings share a neutral text palette');
+  assert.equal(headings.h3, 'rgb(139, 199, 255)', 'CEO Brief section headings use the deliberate dark navigation accent');
+  assert.equal(headings.h2, 'rgb(245, 245, 247)', 'main dark workspace heading retains neutral system text');
   assert.equal(headings.resources, true, 'The saved CEO identity survives recovery and reload');
   await mkdir('artifacts/browser-smoke', { recursive: true });
   const studioScreenshot = await send('Page.captureScreenshot',

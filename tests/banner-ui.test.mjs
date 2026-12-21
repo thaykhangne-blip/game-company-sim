@@ -1,4 +1,4 @@
-import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { setReleaseBannerChoice } from '../src/release-planning.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -130,7 +130,7 @@ function plan(state, kind, pool, s = 4, w = kind === 'standard' ? null : 3) {
 
 test('legacy banner routes resolve to Development and the compatibility renderer remains usable', t => {
   const { fields } = fixture(t);
-  assert.deepEqual(Object.keys(TABS), ['home', 'dev', 'live', 'finance', 'market', 'social', 'training', 'settings']);
+  assert.deepEqual(Object.keys(TABS), ['rnd','finance','market','social','training','settings']);
   const loaded = { ui: { tab: 'ban', devTab: 'story' } }, target = { tab: 'dev' };
   normalizeNavigation(loaded, target);
   assert.equal(target.tab, 'dev');
@@ -170,7 +170,7 @@ test('banner dialogs end with Save changes and Cancel, not a sticky footer bar',
   const buttons = /<p class="modal-actions"><button class="bt" onclick="mc\(0\)">Save changes<\/button><button class="bt" onclick="mc\(1\)">Cancel<\/button><\/p>/;
   assert.match(modal.innerHTML, buttons, 'creating a draft shows only Save changes and Cancel');
   const css = readFileSync(new URL('../src/studio-os.css', import.meta.url), 'utf8');
-  const footer = css.match(/#md \.banner-editor-dialog \.modal-actions\s*\{([^}]*)\}/)?.[1] || '';
+  const footer = css.match(/#md \.modal-actions\s*\{([^}]*)\}/)?.[1] || '';
   assert.match(footer, /position:\s*static/);
   assert.match(footer, /background:\s*transparent/);
   assert.match(footer, /border:\s*0/);
@@ -314,16 +314,17 @@ test('free banner edits remain available during a cash deficit while new banners
   assert.equal(state.bans.length, 1);
 });
 
-test('same-kind overlap is shown in the open draft and another kind can run concurrently', t => {
+test('reserved headliners are excluded from a new draft and another kind can run concurrently', t => {
   const { state, fields } = fixture(t);
   plan(state, 'limited', [1]);
   const balance = state.cash;
   openBannerEditor(null, 'limited');
+  assert.ok(!fields.get('#bi').options.some(o=>o.value==='1'),'reserved headliner excluded');
   fields.get('#bi').value = '1'; fields.get('#bs').value = '5';
   for(const id of [10,11,12])fields.get('#banner-pool-'+id).checked=true;
   fields.get('#banner-name').value = 'Keep my draft';
   mc(0);
-  assert.match(fields.get('#banner-editor-error').textContent, /overlaps/);
+  assert.match(fields.get('#banner-editor-error').textContent, /Choose one Limited or Special 5-star character/);
   assert.equal(fields.get('#banner-name').value, 'Keep my draft');
   assert.equal(state.cash, balance);
   fields.get('#banner-kind').value = 'weapon';
@@ -342,12 +343,12 @@ test('live banner planning requires passed QA and an explicit Yes choice', t => 
   assert.equal(openBannerEditor(), false);
   state.jobs['u:90'] = { need: 10, prog: 1, roles: ['eng'] };
   assert.equal(openBannerEditor(), false, 'unfinished work cannot unlock banners');
-  const release = enablePostQABanners(state);
+  const release = enableLegacyPostQABanners(state);
   assert.equal(openBannerEditor(), true);
   mc(1);
   assert.equal(setReleaseBannerChoice(state, release.id, false).ok, true);
   assert.equal(openBannerEditor(), false, 'choosing No locks the banner editor');
-  assert.match(bannerScreen(), /Choose Yes to include banners/);
+  assert.match(bannerScreen(), /Enable banners in this legacy release plan/);
 });
 
 test('active permanent banners allow free pool/name changes but retain schedule and runtime history', t => {
@@ -355,7 +356,7 @@ test('active permanent banners allow free pool/name changes but retain schedule 
   const banner = plan(state, 'standard', [1]);
   Object.assign(banner, { hype: 45, startedDay: 21, dailyRevenue: 432 });
   state.ph = 3; state.d = 21;
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
   const balance = state.cash;
   assert.equal(openBannerEditor(banner.id), true);
   assert.equal(fields.get('#banner-kind').disabled, true);
@@ -376,12 +377,15 @@ test('active permanent banners allow free pool/name changes but retain schedule 
   assert.equal(banner.dailyRevenue, 432);
 });
 
-test('active and ended timed banners stay locked while future banner removal refunds once', t => {
+test('old banners stay locked while current-version unscheduling refunds once', t => {
   const { state } = fixture(t);
   const active = plan(state, 'limited', [1]);
-  const future = plan(state, 'weapon', [2], 8);
+  const oldFuture = plan(state, 'weapon', [2], 8);
   state.ph = 3; state.d = 21;
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
+  assert.equal(deleteBanner(oldFuture.id),false,'future launch banners still belong to launch');
+  state.items.push({id:42,t:'5w',r:5,n:'New weapon',done:1,weaponTier:'limited'});
+  const future=plan(state,'weapon',[42],9);
   assert.equal(openBannerEditor(active.id), false);
   assert.doesNotMatch(bannerScreen(), /lineup and schedule are locked/, 'old banners are visible in Overview, not the new version editor');
   const balance = state.cash;
@@ -398,7 +402,7 @@ test('active and ended timed banners stay locked while future banner removal ref
 
 test('closing a live planning window rejects an open draft without erasing its fields', t => {
   const { state, fields, modal } = fixture(t, 3);
-  const release = enablePostQABanners(state);
+  const release = enableLegacyPostQABanners(state);
   openBannerEditor(null, 'limited');
   fields.get('#banner-name').value = 'Pending live plan'; fields.get('#bi').value = '1';
   assert.equal(setReleaseBannerChoice(state, release.id, false).ok, true);
@@ -407,7 +411,7 @@ test('closing a live planning window rejects an open draft without erasing its f
   assert.equal(runtime.modalOpen, true);
   assert.equal(modal.hidden, false);
   assert.equal(fields.get('#banner-name').value, 'Pending live plan');
-  assert.match(fields.get('#banner-editor-error').textContent, /Choose Yes/);
+  assert.match(fields.get('#banner-editor-error').textContent, /Enable banners in this legacy release plan/);
   assert.equal(state.cash, balance);
   assert.equal(state.bans.length, 0);
 });
@@ -595,7 +599,7 @@ test('a live version reserves its featured 5-star across scheduled banners and u
   const { state, fields } = fixture(t,3);
   state.items.push({id:40,t:'5c',r:5,done:1,n:'New Limited Hero',bannerTier:'limited'},
     {id:41,t:'5w',r:5,done:1,n:'New Limited Weapon',weaponTier:'limited'});
-  const plan=enablePostQABanners(state);
+  const plan=enableLegacyPostQABanners(state);
   const week=bannerPlanningStatus(state).minWeek;
   const character=createBannerDraft(state,{kind:'limited',name:'Hero first',pool:[40,10,11,12],w:3});
   const weapon=createBannerDraft(state,{kind:'weapon',name:'Weapon first',pool:[41],w:3});
@@ -620,7 +624,7 @@ test('a live version reserves its featured 5-star across scheduled banners and u
 
 test('Rerun banner offers separate character and weapon creation actions', t => {
   const {state,fields,modal} = fixture(t,3);
-  enablePostQABanners(state);
+  enableLegacyPostQABanners(state);
   const before = JSON.stringify(state);
   const html = bannerScreen();
   assert.match(html, /class="c banner-type-card banner-kind-rerun"/);
@@ -645,7 +649,7 @@ test('Rerun banner offers separate character and weapon creation actions', t => 
 
 test('a new version can select a previously featured character or weapon for a legitimate rerun', t => {
   const {state}=fixture(t,3);
-  const plan=enablePostQABanners(state);
+  const plan=enableLegacyPostQABanners(state);
   state.bans.push({id:50,kind:'limited',item:1,pool:[1,10,11,12],s:4,w:3,
     releasePlanId:plan.id+100});
   state.bans.push({id:51,kind:'weapon',item:2,pool:[2],s:4,w:3,

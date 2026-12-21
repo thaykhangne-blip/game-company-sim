@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { enablePostQABanners } from './helpers/planned-live-work.mjs';
+import { enableLegacyPostQABanners } from './helpers/planned-live-work.mjs';
 import { runtime } from '../src/state.js';
 import { load } from '../src/storage.js';
+import { planWatchLivestream } from '../src/watch-model.js';
 import { tick } from '../src/simulation.js';
 import { LIVESTREAM_COST } from '../src/release-livestream.js';
 import { saveReleasePlan, setReleaseBannerChoice, setReleaseLivestream,
@@ -13,7 +14,7 @@ import { saveReleasePlan, setReleaseBannerChoice, setReleaseLivestream,
 const week = state => Math.floor(state.d / 7) + 1;
 function prepared(t) {
   const { state } = gameFixture(t, 3);
-  const plan = enablePostQABanners(state);
+  const plan = enableLegacyPostQABanners(state);
   assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
   return { state, plan };
 }
@@ -67,32 +68,38 @@ test('actual game tick fires future release without a second UI click', t => {
   assert.equal(state.releases.length, count + 1);
 });
 
-test('automatic releases never skip QA banner choices or required livestream funds', t => {
+test('automatic releases require Watch and banner setup, and the scheduled premiere charges once', t => {
   const { state, plan } = prepared(t);
-  const target = week(state) + 1;
+  const target = week(state) + 1, releaseDay=(target-1)*7;
   schedule(state, plan, target);
   assert.equal(setReleaseBannerChoice(state, plan.id, true).ok, true);
   assert.equal(setReleaseLivestream(state, plan.id, true).ok, true);
-  state.d = (target - 1) * 7;
-  let results = processScheduledReleases(state);
-  assert.deepEqual(results, []);
-  assert.equal(plan.status, 'ready');
-  assert.match(plan.autoPublishError, /Banner setup required/);
-  assert.equal(state.releases.length, 0, 'no new update was published');
-  assert.equal(setReleaseBannerChoice(state, plan.id, false).ok, true);
-  state.cash = LIVESTREAM_COST - 1;
-  results = processScheduledReleases(state);
-  assert.deepEqual(results, []);
-  assert.match(plan.autoPublishError, /Not enough funds/);
-  assert.equal(plan.livestreamHosted, undefined);
-  state.cash += 1;
-  results = processScheduledReleases(state);
-  assert.equal(results.length, 1, 'the queued release retries after fixing the blocking condition');
-  assert.equal(plan.status, 'published');
-  assert.equal(plan.livestreamHosted, true);
-  assert.equal(state.cash, 0, 'livestream is charged once when release publishes');
-  assert.equal(plan.autoPublishError, undefined);
+  state.d=releaseDay;
   assert.deepEqual(processScheduledReleases(state), []);
+  assert.match(plan.autoPublishError,/Schedule the developer livestream/);
+  const video=planWatchLivestream(state,plan.id,{title:'Developer program',day:releaseDay,highlights:[]});
+  assert.equal(video.ok,true,video.error);
+  assert.deepEqual(processScheduledReleases(state), []);
+  assert.match(plan.autoPublishError,/Banner setup required/);
+  assert.equal(state.releases.length,0);
+  assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
+  const funds=structuredClone(state);
+  funds.cash=LIVESTREAM_COST-1;
+  assert.deepEqual(processScheduledReleases(funds),[]);
+  assert.match(funds.releasePlans[0].autoPublishError,/Not enough funds/);
+  const before=state.finance.id;
+  state.d=releaseDay-1;
+  // The normal clock premieres the stream before publishing the release.
+  tick();
+  assert.equal(plan.status,'published');
+  assert.equal(plan.livestreamHosted,true);
+  assert.equal(video.video.premiered,true);
+  const charges=()=>state.finance.entries.filter(e=>e.id>before&&e.category==='Live marketing'&&e.note.includes('Release livestream'));
+  assert.equal(charges().length,1);
+  assert.equal(charges()[0].amount,-LIVESTREAM_COST);
+  assert.equal(plan.autoPublishError,undefined);
+  assert.deepEqual(processScheduledReleases(state),[]);
+  assert.equal(charges().length,1);
 });
 
 test('manual scheduling remains opt-in and legacy saved plans cannot auto-publish unexpectedly', t => {
