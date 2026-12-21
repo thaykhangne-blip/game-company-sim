@@ -27,6 +27,27 @@ function schedule(state, plan, target, autoPublish = true) {
   return result.plan;
 }
 
+test('an organic Watch premiere cannot leave publication waiting for a second hosting attempt',t=>{
+  const {state,plan}=prepared(t);
+  const target=week(state)+1,day=(target-1)*7;
+  schedule(state,plan,target);
+  assert.equal(setReleaseLivestream(state,plan.id,true).ok,true);
+  const video=planWatchLivestream(state,plan.id,{title:'Community premiere',day,highlights:[]});
+  assert.ok(video.ok,video.error);
+  state.d=day-1;
+  state.cash=LIVESTREAM_COST-1;
+  state.finance.lastBalance=state.cash;
+  const before=state.finance.id;
+  tick();
+  assert.equal(video.video.premiered,true);
+  assert.ok(plan.livestreamViewers>0);
+  assert.ok(!plan.livestreamHosted);
+  assert.equal(plan.status,'published');
+  assert.equal(state.releases.at(-1).livestreamViewers,plan.livestreamViewers);
+  assert.deepEqual(processScheduledReleases(state),[]);
+  assert.equal(state.finance.entries.filter(e=>e.id>before&&e.note.includes('Release livestream')).length,0);
+});
+
 test('scheduled future Live updates publish automatically on the target in-game week exactly once', t => {
   const { state, plan } = prepared(t);
   const target = week(state) + 2;
