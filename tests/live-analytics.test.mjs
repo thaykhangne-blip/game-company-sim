@@ -108,6 +108,87 @@ test('new published version starts an independent analytics period with real per
   assert.equal(JSON.stringify(state),before,'analytics rendering is strictly read-only');
 });
 
+test('daily revenue peaks rise only on a better day and freeze across releases and reloads',t=>{
+  const {state}=gameFixture(t,3);
+  recordRelease(state,{key:'launch',type:'launch',name:'Launch'});
+  assert.match(versionComparison(state),/<th>Peak daily revenue<\/th>/);
+  assert.match(versionComparison(state),/<td>—<\/td>/);
+  day(state,71);
+  day(state,72,undefined,{baseRevenue:340,gachaRevenue:260});
+  assert.equal(day(state,72,undefined,{gachaRevenue:9000}),false);
+  day(state,73,undefined,{baseRevenue:0,gachaRevenue:10});
+  const first=state.liveAnalytics.eras[0];
+  assert.equal(first.peakDailyRevenue,600);
+  assert.equal(first.grossRevenue,900);
+  recordRelease(state,{key:'plan:7',type:'feature',name:'Next'});
+  assert.equal(day(state,73),false,'publishing cannot claim an already simulated day');
+  day(state,74,undefined,{baseRevenue:0,gachaRevenue:0});
+  assert.equal(state.liveAnalytics.eras[1].peakDailyRevenue,0);
+  day(state,75,undefined,{baseRevenue:1000,gachaRevenue:200});
+  assert.equal(load(JSON.stringify(state)),true);
+  const saved=runtime.S;
+  day(saved,76);
+  assert.deepEqual(saved.liveAnalytics.eras.map(r=>r.peakDailyRevenue),[600,1200]);
+  const table=versionComparison(saved);
+  assert.match(table,/<strong>\$600<\/strong><div class="analytics-revenue-track"><i style="width:50\.00%"/);
+  assert.match(table,/<strong>\$1\.2K<\/strong><div class="analytics-revenue-track"><i style="width:100\.00%"/);
+  assert.doesNotMatch(table,/Revenue \/ day|<strong>\$300<\/strong>/);
+});
+
+test('legacy peaks use only the selected game and actual tracked days, never studio totals',t=>{
+  const {state}=gameFixture(t,3);
+  recordRelease(state,{key:'launch',type:'launch',name:'Launch'});
+  day(state,71);
+  day(state,72,undefined,{baseRevenue:110,gachaRevenue:0});
+  delete state.liveAnalytics.eras[0].peakDailyRevenue;
+  const raw=structuredClone(state.liveAnalytics);
+  const finance={gameSalesDays:{
+    70:{1:10000,2:9000,other:0},
+    71:{1:290,2:50,other:3000},
+    72:{1:110,2:350,other:0},
+    73:{1:700,2:800,other:0}
+  }};
+  for(const [gameId,peak] of [[1,290],[2,350]]){
+    const game={gameId,finance,liveAnalytics:structuredClone(raw)};
+    const era=migrateLiveAnalytics(game).eras[0];
+    assert.equal(era.peakDailyRevenue,peak);
+    assert.equal(era.peakPartial,undefined);
+    game.finance={};
+    assert.equal(migrateLiveAnalytics(game).eras[0].peakDailyRevenue,peak);
+  }
+  const partial={gameId:1,finance:{gameSalesDays:{72:finance.gameSalesDays[72]}},liveAnalytics:structuredClone(raw)};
+  assert.equal(migrateLiveAnalytics(partial).eras[0].peakDailyRevenue,110);
+  assert.match(versionComparison(partial),/Partial history/);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.equal(runtime.S.liveAnalytics.eras[0].peakDailyRevenue,null);
+  assert.match(versionComparison(runtime.S),/<td>—<\/td>/);
+  day(runtime.S,73);
+  assert.equal(runtime.S.liveAnalytics.eras[0].peakDailyRevenue,290);
+  assert.match(versionComparison(runtime.S),/Partial history/);
+});
+
+test('a pre-peak save recovers its best daily sales from the ledger and keeps it after pruning',t=>{
+  const {state}=gameFixture(t,3);
+  recordRelease(state,{key:'launch',type:'launch',name:'Launch'});
+  tick();
+  tick();
+  tick();
+  const era=state.liveAnalytics.eras[0];
+  assert.equal(era.days,3);
+  const expected=Math.max(...Object.values(state.finance.gameSalesDays).map(row=>row[1]));
+  assert.ok(expected>0);
+  delete era.peakDailyRevenue;
+  delete state.finance.gameSalesDays;
+  assert.equal(load(JSON.stringify(state)),true);
+  const restored=runtime.S;
+  assert.equal(restored.liveAnalytics.eras[0].peakDailyRevenue,expected);
+  assert.equal(restored.liveAnalytics.eras[0].peakPartial,undefined);
+  restored.finance.entries=[];
+  restored.finance.revenueDays={};
+  assert.equal(load(JSON.stringify(restored)),true);
+  assert.equal(runtime.S.liveAnalytics.eras[0].peakDailyRevenue,expected);
+});
+
 test('legacy saves do not backfill invented release revenue or audience history',t=>{
   const {state}=gameFixture(t,3);
   state.releases=[{id:1,key:'launch',version:'1.0.0',type:'launch',name:'Past release',
@@ -137,6 +218,9 @@ test('invalid analytics snapshots are rejected by save validation atomically',t=
   const valid=JSON.stringify(state);
   const edits=[
     a=>{a.eras[0].grossRevenue=-1;},
+    a=>{a.eras[0].peakDailyRevenue=-1;},
+    a=>{a.eras[0].peakDailyRevenue=291;},
+    a=>{a.eras[0].peakDailyRevenue='290';},
     a=>{a.eras[0].retainedPlayerDays=a.eras[0].atRiskPlayerDays+100;},
     a=>{a.eras[0].payerPlayerDays=a.eras[0].activePlayerDays+1;},
     a=>{a.eras[0].trackingSinceDay=state.d+8;},
