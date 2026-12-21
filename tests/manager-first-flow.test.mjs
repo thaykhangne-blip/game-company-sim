@@ -322,3 +322,30 @@ test('manager-first budget respects the other game reserve without spending or a
   assert.equal(plan.executive.status,'draft');
   assert.equal(state.cash,opening);
 });
+
+test('past successful scope does not ratchet up a cash-constrained or fatigued development team', async t => {
+  const state=managed(t), plan=create(state);
+  const {recordManagementDecision}=await import('../src/management-legacy.js');
+  const directives=structuredClone(plan.executive.directives);
+  directives.targets.features=1;
+  recordManagementDecision(state,{actor:'ceo',kind:'update-approval',planId:plan.id,
+    summary:'Previously approved more features',details:{strategy:directives.strategy,targets:['features:5']}});
+  const quote=()=>managerPlanningAdvice(state,directives,plan).sections
+    .find(row=>row.id==='development').targets.features;
+  assert.equal(quote().alternative,5);
+  const opening=state.cash;
+  state.cash=10000;
+  const lowCashBefore=JSON.stringify(state);
+  assert.equal(quote().alternative,null);
+  assert.match(quote().explanation,/cash is tight/);
+  assert.equal(JSON.stringify(state),lowCashBefore);
+  state.cash=opening;
+  for(const employee of state.staff.employees)
+    state.employeeWellbeing.employees[employee.id].fatigue=75;
+  assert.equal(quote().alternative,null);
+  assert.match(quote().explanation,/fatigued/);
+  for(const employee of state.staff.employees)
+    state.employeeWellbeing.employees[employee.id].fatigue=10;
+  assert.equal(quote().alternative,5,'recovery allows historically successful scope again');
+  assert.equal(plan.executive.status,'draft');
+});
