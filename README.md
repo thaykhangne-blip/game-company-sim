@@ -51,7 +51,7 @@ Open [localhost:8000](http://localhost:8000/) and choose **Play as guest**.
 
 ## Development
 
-Use Node.js 22 or later. The browser check also needs Chrome or Chromium. The v0.20 stabilization branch restores the full test workflow: broad regression failures remain release blockers. MongoDB integration runs in CI with a disposable MongoDB service.
+Use Node.js 22 or later. The browser check also needs Chrome or Chromium. The v0.20 stabilization branch restores the full test workflow: broad regression failures remain release blockers. MongoDB integration runs in CI with a disposable MongoDB service. The portfolio endurance suite covers six maintenance releases, two overlapping feature/major releases and second-game launch in founder-only, mixed and delegated production/QA modes. The full suite remains the release gate.
 
 ```sh
 npm install

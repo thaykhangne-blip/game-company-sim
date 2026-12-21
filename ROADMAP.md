@@ -271,9 +271,12 @@ The complete archive of v0.8.x–v0.10.0 increments, including earlier changes t
 - [x] Verify the new endurance scenario against the CI MongoDB service, including stale revision conflicts (Cloud account API checks #54, passed on the phase-3 branch head).
 - [x] Exercise manager-led concurrent feature/major releases across two already-live games: production, mandatory content, QA, banners, events, paid promotion, weekly save restores and daily shared-ledger reconciliation over 210 simulated days.
 - [x] Pause both titles when completed modern production lacks mandatory release scope; require qualifying paid pack offers for major-release manager recommendations. Keep existing booked community rewards and legacy release policies intact.
-- [ ] Resolve remaining full-suite regressions, including remaining outdated release fixtures, and cover full second-game launch before merge. The previous branch head failed Full regression despite seven focused CI workflows passing.
+- [x] Complete second-game launch alongside the first live title in founder-only, mixed and delegated production/QA modes, including seven real staff transfers, shared cash, live sales, launch campaign, Standard banner and weekly incremental reloads.
+- [x] Fix a completed retained launch QA record suppressing the required campaign/date/banner handoff.
+- [x] Compare same-scope founder/mixed/delegated launch production: 154/147/147 days, 15/1/0 manual design handoffs and 22/21/21 weekly reloads. CEO launch authorization, marketing and scheduling remain manual.
+- [ ] Resolve remaining full-suite regressions. Refresh legacy optional-banner fixtures without removing modern scope gates. Phase-4 head: 1,379 local tests, 1,281 passed, 97 failed, 1 MongoDB skip; seven focused CI workflows passed, full Node/browser workflow failed.
 - [ ] Resolve remaining full-suite failures; verify real Chromium smoke, MongoDB integration, and simultaneous releases, staff transfers, CEO decisions and recovery across three years of actual gameplay.
-- [ ] Compare founder-only, mixed and delegated management over full production cycles; extend mediation and negotiation.
+- [ ] Extend the management comparison to repeated live updates, covering HR/finance/marketing policies, mediation and negotiation.
 
 ## Definition of done
 

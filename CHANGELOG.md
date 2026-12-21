@@ -20,6 +20,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Stop the shared studio clock when either game completes modern production without required flagship content or a signature pair; retain legacy readiness rules.
 - Manager-generated major update proposals now prioritize a qualifying paid shop promotion if one is missing, rather than an ineligible goodwill campaign. Existing booked rewards remain intact.
 - Exercise two overlapping manager-led feature and major releases over 210 simulated days, including real QA, scheduled banners and events, promotion, weekly save restores and shared cash reconciliation. Refresh the advanced-feature research publication fixture with a complete modern package.
+- Fix the launch QA handoff when the completed QA job is retained: campaign, launch date and banner decisions now pause the shared clock.
+- Exercise actual second-game construction through publication in founder-only, mixed and delegated production/QA modes (154/147/147 days). Each includes paid staffing, seven transfers, shared clock and daily ledger reconciliation, first-title sales and weekly save reloads. CEO authorization remains required.
+- Update historical optional-banner fixtures to use genuine pre-policy releases with real QA, and refresh navigation, duplicate headliner, unscheduling and Watch-premiere tests. Keep modern release gates and save compatibility.
 - Stabilization is not complete while broad regression failures remain. See the [Roadmap](ROADMAP.md).
 
 ## Game technology and live research

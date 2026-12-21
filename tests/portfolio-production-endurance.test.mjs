@@ -1,4 +1,12 @@
 import test from 'node:test';
+import { chooseGameTheme, chooseGameMechanics } from '../src/game-concept.js';
+import { setLaunchSelection } from '../src/launch-features.js';
+import { prepareAutoRoster, commitAutoRoster } from '../src/roster-auto.js';
+import { saveFramework } from '../src/roster.js';
+import { setDepartmentAutomationPolicy } from '../src/department-automation.js';
+import { saveGacha } from '../src/gacha.js';
+import { beginProd, toPost, setLaunch } from '../src/development.js';
+import { commitMarketingCampaign } from '../src/marketing.js';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { BSON, MongoClient } from 'mongodb';
@@ -6,7 +14,7 @@ import { prepareSave, readHybrid, saveStage, hybridResponse } from '../api/_lib/
 import { runCloudCodec } from '../src/cloud-codec.js';
 import { decodeAccountSave } from '../src/cloud-transport.js';
 import { runtime } from '../src/state.js';
-import { startSecondGame } from '../src/game-portfolio.js';
+import { startSecondGame, moveEmployee } from '../src/game-portfolio.js';
 import { swapTitles } from '../src/portfolio-state.js';
 import { recordRelease } from '../src/releases.js';
 import { tick, commissionUpdate } from '../src/simulation.js';
@@ -271,4 +279,120 @@ test('manager-led feature and major releases share production time without cross
   assert.ok(productionWeeks>0);
   assert.equal(results,2);
   t.diagnostic(JSON.stringify({days:s.d-start,productionWeeks,results,cash:s.cash,initial}));
+});
+
+for(const mode of ['founder','mixed','delegated']) test('a real second-game launch ('+mode+') advances alongside the first live game and preserves studio finances',t=>{
+  t.mock.method(Date,'now',()=>246813579);
+  let {state:s,fields}=gameFixture(t);
+  const originalName=s.g.n;
+  recordRelease(s,{type:'launch',key:'launch',name:originalName});
+  assert.equal(startSecondGame(s,{n:'New Horizon',logo:'🌊',col:'#147af0'},true),'');
+  assert.equal(s.ph,0);
+  assert.equal(s.otherGame.ph,3);
+  assert.ok(chooseGameTheme(s,'fantasy'));
+  assert.ok(chooseGameMechanics(s,'action-rpg'));
+  assert.ok(setLaunchSelection(s,['bosses','journal','portraits','sound-effects','cloud-sync','help']));
+  // The same form used in the game sets the combat framework and gacha rules.
+  for(const [key,value] of Object.entries({elements:'Flame, Frost',roles:'Damage, Support',types:'Sword, Staff',functions:'Attack, Healing'}))
+    fields.set('#fw-'+key,{value});
+  saveFramework();
+  assert.deepEqual(s.framework.elements,["Flame","Frost"]);
+  for(const role of ['des','art','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
+  for(const role of ['des','des','art','art','eng','eng','cm']) {
+    const employee=s.otherGame.staff.employees.find(e=>e.role===role);
+    assert.equal(moveEmployee(s,1,employee.id),'');
+  }
+  if(mode!=='founder'){
+    const manager=s.staff.employees.find(e=>e.role==='des');
+    ok(appointManager(s,'development',manager.id));
+    ok(setDepartmentAutomationPolicy(s,'development',{mode:'autonomous',permissions:['commission-content']}));
+  }
+  if(mode==='delegated'){
+    const qaManager=s.staff.employees.find(e=>e.role==='eng');
+    s.organization.assignments[qaManager.id]='qa';
+    ok(appointManager(s,'qa',qaManager.id));
+    ok(setDepartmentAutomationPolicy(s,'qa',{mode:'autonomous',permissions:['commission-content']}));
+  }
+  assert.equal(beginProd(),false,'CEO authorization remains required');
+  ok(approveExecutivePlan(s));
+  assert.equal(beginProd(),true);
+  if(mode==='founder'){
+    // Choose the same 16-member scope, using the actual founder commission
+    // model (the same one-click Standard creation used by the roster UI).
+    const add=(kind,options={})=>{const order=prepareAutoRoster(s,kind,undefined,options);ok(order);commitAutoRoster(s,order);return order.item;};
+    for(let i=0;i<3;i++){const hero=add('5c');add('5w',{hero});}
+    for(let i=0;i<5;i++){add('4c');add('4w');}
+  }
+  assert.equal(s.items.length,16);
+  for(const [id,value] of Object.entries({gc:'Gems',ga:'Earned and purchased',gp:160,gr:0.8,gm:5.1,gh:90,gf:50,gy:true,gg:false}))
+    fields.set('#'+id,{value,checked:value});
+  saveGacha();
+  assert.ok(s.jobs.gacha);
+  assert.equal(s.qa,0);
+  const start=s.d, totalStaff=companyStaff(s).headcount;
+  let attempts=0, syncs=0, reportCount=0, firstIncome=0, launchResults=0, approvals=0;
+  let previous=copy(s),parts=splitSave(previous);
+  // Keep the existing title selected; background launch decisions must
+  // halt the shared clock and require a real CEO action on title two.
+  swapTitles(s);
+  while(s.otherGame.ph!==3 || s.otherGame.pendingResultId || s.pendingResultId || s.salesReports.pending.length || runtime.modalOpen) {
+    assert.ok(++attempts<650,'second launch stalled: '+JSON.stringify({day:s.d,ph:s.otherGame.ph,decision:pendingDecision(s.otherGame),jobs:Object.fromEntries(Object.entries(s.otherGame.jobs).map(([k,j])=>[k,[j.prog,j.need]])),qa:s.otherGame.qa,lw:s.otherGame.lw,cash:s.cash}));
+    if(!runtime.modalOpen&&(s.pendingResultId||s.otherGame.pendingResultId||s.salesReports.pending.length)) {tick();continue;}
+    if(runtime.modalOpen){if(s.pendingResultId)launchResults++; else if(s.salesReports.pending.length)reportCount++;mc(0);if(s.gameId!==1)swapTitles(s);continue;}
+    both(s,g=>{
+      const choice=pendingDecision(g);
+      if(!choice)return;
+      if(g.gameId===2 && choice.kind==='milestone') {
+        assert.equal(toPost(),true); return;
+      }
+      if(g.gameId===2 && choice.kind==='launch') {
+        if(choice.area==='marketing')ok(commitMarketingCampaign(g,'community'));
+        else if(choice.area==='overview'){
+          fields.set('#launch-week',{value:week(g)+1});
+          assert.equal(setLaunch(),true);
+        } else if(choice.area==='banners') {
+          const pool=g.items.filter(i=>i.done).map(i=>i.id);
+          ok(saveBanner(g,{kind:'standard',name:'Standard',pool,s:g.lw,w:null}));
+        } else assert.fail(JSON.stringify(choice));
+        return;
+      }
+      if(g.gameId===2 && choice.kind==='design')approvals++;
+      handle(g);
+    });
+    let blocked=false;both(s,g=>{if(pendingDecision(g))blocked=true;});
+    if(blocked)continue;
+    const old=s.d,opening=s.cash, prior=s.finance.entries[0]?.id||0;
+    assert.equal(s.gameId,1);
+    runtime.speed=1;tick();
+    assert.equal(s.d,old+1);
+    assert.ok(!s.over);
+    assert.equal(companyStaff(s).headcount,totalStaff);
+    const entries=s.finance.entries.filter(e=>e.id>prior && e.kind!=='interest');
+    assert.ok(Math.abs(s.cash-opening-entries.reduce((n,e)=>n+e.amount,0))<.05,'shared ledger '+s.d);
+    firstIncome+=entries.filter(e=>e.amount>0&&e.gameId===1).reduce((n,e)=>n+e.amount,0);
+    if(s.d%7===0){
+      const snapshot=copy(s),assembled=applySaveDelta(parts,diffSave(previous,snapshot));
+      assert.deepEqual(assembled,snapshot);
+      const selected=s.gameId;
+      runtime.S=s=parseGameSave(JSON.stringify(assembled));
+      assert.equal(s.gameId,selected,'reload preserves title selected by the result dialog');
+      parts=splitSave(snapshot);previous=snapshot;syncs++;
+      runtime.modalOpen=false;runtime.speed=0;runtime.MB=[];
+    }
+  }
+  assert.equal(s.gameId,1);
+  assert.equal(s.g.n,originalName);
+  assert.equal(s.otherGame.g.n,'New Horizon');
+  assert.equal(s.releases.length,1);
+  assert.equal(s.otherGame.releases.length,1);
+  assert.equal(s.otherGame.releases[0].type,'launch');
+  assert.ok(s.otherGame.items.every(i=>i.done));
+  assert.ok(s.otherGame.qa);
+  if(mode==='delegated')assert.equal(approvals,0,'authorized managers cover the remaining production and QA designs');
+  else if(mode==='mixed')assert.equal(approvals,1,'manual final QA remained a CEO decision');
+  else assert.ok(approvals>1,'founder handles design and final QA decisions');
+  assert.ok(firstIncome>0,'title one earned actual sales during construction');
+  assert.equal(launchResults,1);
+  assert.ok(syncs>0);
+  t.diagnostic(JSON.stringify({mode,days:s.d-start,syncs,reportCount,firstIncome,launchResults,approvals,cash:s.cash}));
 });
