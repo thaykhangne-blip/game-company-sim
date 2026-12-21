@@ -30,6 +30,7 @@ function validSalesReportsState(state) {
       !(reports.lastCapturedDay === null || integer(reports.lastCapturedDay) &&
         reports.lastCapturedDay <= state.d) ||
       ![0, 1, 2].includes(reports.resumeSpeed) ||
+      (reports.calendarAligned !== undefined && reports.calendarAligned !== true) ||
       !record(reports.lastTotals) || !PERIODS.every(period =>
         reports.lastTotals[period.kind] === null || validAmount(reports.lastTotals[period.kind])) ||
       !Array.isArray(reports.pending) || reports.pending.length > 1) return false;
@@ -39,7 +40,8 @@ function validSalesReportsState(state) {
     if (!period || typeof item.id !== 'string' || item.id.length > 40 ||
         ids.has(item.id) || !integer(item.endDay) || item.endDay > state.d ||
         item.endDay % period.days !== 0 || !integer(item.startDay) ||
-        item.endDay - item.startDay + 1 !== period.days ||
+        (item.calendarAligned !== undefined && item.calendarAligned !== true) ||
+        item.endDay - item.startDay + (item.calendarAligned ? 0 : 1) !== period.days ||
         !validAmount(item.total) || !validAmount(item.averageDay) ||
         !(item.previousTotal === null || validAmount(item.previousTotal)) ||
         typeof item.partial !== 'boolean' || !Array.isArray(item.points) ||
@@ -82,7 +84,9 @@ export function reportGames(state, report) {
 }
 
 function capturePeriod(state, period, endDay, history) {
-  const startDay = endDay - period.days + 1;
+  // The clock has entered endDay; Finance uses zero-based calendar days.
+  // Today's transactions belong to the next period, not the completed one.
+  const startDay = endDay - period.days;
   const finance = state.finance;
   const salesByDay = finance?.revenueDays || {};
   const trackedFrom = Number.isSafeInteger(finance?.revenueHistorySinceDay) ?
@@ -106,7 +110,7 @@ function capturePeriod(state, period, endDay, history) {
   total = money(total);
   const reportState = migrateSalesReports(state);
   const previousTotal = reportState.lastTotals[period.kind];
-  return { id: period.kind + ':' + endDay, kind: period.kind, startDay, endDay,
+  return { calendarAligned: true, id: period.kind + ':' + endDay, kind: period.kind, startDay, endDay,
     total, averageDay: money(total / period.days), previousTotal,
     partial: startDay < trackedFrom, points };
 }
@@ -118,6 +122,12 @@ function queueCompletedSalesReports(state) {
   if (reports.pending.length) return [];
   // Update comparison baselines for every completed period, even when its
   // smaller dialog is superseded. "vs previous week/month" then stays exact.
+  // Legacy snapshots retain their original ranges and comparisons. Start a
+  // fresh comparison baseline when the calendar convention changes.
+  if (!reports.calendarAligned) {
+    reports.lastTotals = { week: null, month: null, year: null };
+    reports.calendarAligned = true;
+  }
   const history = gameSalesHistory(state.finance);
   const completed = PERIODS.filter(period => state.d % period.days === 0)
     .map(period => capturePeriod(state, period, state.d, history));

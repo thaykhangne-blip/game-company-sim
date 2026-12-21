@@ -173,7 +173,10 @@ function append(state, amount, kind, category, note = '', day = state.d) {
       const id = state.gameId;
       totals.gameSales[id] = money(totals.gameSales[id] + rounded);
     }
-    if (f.gameSalesDays) addDailyIncome(f.gameSalesDays, day, state.gameId, category, rounded);
+    // Keep daily attribution for single-title studios too; otherwise a
+    // busy ledger can forget non-game revenue before an annual report.
+    f.gameSalesDays ||= gameSalesHistory(f);
+    addDailyIncome(f.gameSalesDays, day, state.gameId, category, rounded);
     totals.revenue = money(totals.revenue + rounded);
     f.revenueDays[String(day)] = money((f.revenueDays[String(day)] || 0) + rounded);
   }

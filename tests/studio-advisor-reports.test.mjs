@@ -109,9 +109,11 @@ for (const [kind,day,buckets] of [['week',77,7],['month',84,4],['year',336,12]])
     book(s,60,'Gacha purchases');
     swapTitles(s);
     book(s,35);
-    s.d=day;
+    s.d=day-1;
     book(s,5,'Gacha purchases');
     book(s,800,'Other income');
+    s.d=day;
+    book(s,999); // opening-day sales belong to the next period
     const cash=s.cash;
     const [report]=queueCompletedSalesReports(s);
     assert.equal(report.kind,kind);
@@ -165,8 +167,9 @@ test('yearly contributions outlast the transaction cap and missing legacy detail
 test('the report includes a title in development without crediting it with sales', t=>{
   const {s}=portfolio(t);
   swapTitles(s);
-  s.d=77;
+  s.d=76;
   book(s,80);
+  s.d=77;
   const [report]=queueCompletedSalesReports(s);
   assert.match(salesReportMarkup(report,1,s),/Blue River.*In development/);
   assert.deepEqual(reportGames(s,report).map(g=>g.total),[80,0]);
