@@ -14,6 +14,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Add a deterministic three-year accounting and save-delta endurance test. This is not a substitute for real concurrent production, live MongoDB or complete browser verification.
 - Limit optional manager scope expansion when the project has insufficient cash, unavailable specialists or high fatigue; existing CEO decisions and required content minimums remain authoritative.
 - Refresh escalating research-cost, release-week calendar and long-horizon strategy fixtures for current gameplay. Both three-year strategy comparisons pass; this does not demonstrate actual concurrent production.
+- Preserve shared cash HUD events across active/background game switches without creating extra transactions or changing the save format.
+- Add six overlapping maintenance releases across two live titles through the real clock, production and QA gates, HR/CEO decisions, shared reporting and weekly cloud-format restores; verify previous-slot recovery and corrupted-delta rejection. CI also exercises competing revisions using a disposable MongoDB collection.
 - Stabilization is not complete while broad regression failures remain. See the [Roadmap](ROADMAP.md).
 
 ## Game technology and live research
