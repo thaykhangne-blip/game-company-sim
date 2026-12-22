@@ -3,7 +3,7 @@
 **Project state:** Playable alpha · active development  
 **Application version** · **v0.20.0**
 **Next priorities** · Improve long-term player retention under normal release schedules, extend browser coverage and evaluate department-level budgets.
-**Latest shipped foundation:** Two concurrent titles, shared studio resources, project-specific managers, shared executive inbox and advisor, cloud accounts, and a guided first game.  
+**Latest shipped foundation:** Two concurrent titles, shared studio resources, project-specific managers, shared executive inbox and advisor, cloud accounts, and an optional practice studio.<br>
 **Scope:** One studio operating up to two gacha games. In-game release versions are separate from the application's version.
 
 This document tracks the **current state and future work**, not a user’s individual save progress. For gameplay and setup, see the [README](README.md). For completed version-by-version details, see the [CHANGELOG](CHANGELOG.md).
@@ -27,7 +27,7 @@ This document tracks the **current state and future work**, not a user’s indiv
 | Save protection | Shipped (v0.13.0) | Corrupted/partial-save guards, blocked-storage detection, safe previous-autosave rotation, archived explicit replacements, rollback on failed restore/import/reset and browser recovery tests; [#100](https://github.com/thaykhangne-blip/game-company-sim/pull/100) |
 | Multiple titles per studio | **Implemented** | Two games share a studio clock, bank, RP, facilities and save; separate teams, schedules, managers and metrics. Concurrent production and monthly restores tested over three in-game years. |
 | Cloud accounts | Shipped | Guest browser storage or authenticated cloud saves, incremental field synchronization and previous-save recovery. |
-| First-game tutorial | Shipped | Guided first launch and update for new accounts; optional fresh start afterward. |
+| Practice tutorial | Available after login | Guide new and returning players through a launch and update in a separate studio. Replay, create a studio or resume the latest cloud save. |
 | Shared executive chat and sales reports | Shipped | Cross-game CEO notifications, one advisor with game selection, studio reports and per-game revenue attribution. |
 
 **Launch-a-Game project subtabs:** CEO Brief · Release Planner · Production (Features, Gameplay, Story, Art, Audio, Technology, Community, QA & Polish) · Content (Roster, Economy) · Engagement (Events, Banners, Marketing). The launch and update projects share the navigation structure. The planner tracks initial production, final QA, launch campaign, launch week and the required Standard banner; commissioned events require calendar dates. The launch still uses its original production and economy systems.
