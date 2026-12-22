@@ -93,7 +93,10 @@ function handle(s, pairedBanners=false) {
           assert.ok(limited,'manager queued this version’s character after QA');
           assert.equal(new Set(limited.pool).size,4);
           const support=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='4c');
-          if(support)assert.ok(limited.pool.includes(support.id));
+          if(support){
+            assert.equal(support.synergyPartnerId,weapon.signatureCharacterId);
+            assert.ok(limited.pool.includes(support.id));
+          }
           ok(scheduleBannerDraft(s,limited.id,date));
         }
         const signature=drafts.find(row=>row.kind==='weapon' && row.pool[0]===weapon.id);
@@ -467,6 +470,7 @@ function studioSeasons(t,lead){
     lastEntry=s.finance.id;
   }
   for(let cycle=1;cycle<=cycles;cycle++){
+    let newFourStars=0;
     both(s,g=>{
       const created=createUpdatePlan(g,'Season '+cycle,'major','minor',week(g)+lead);
       ok(created);
@@ -477,6 +481,7 @@ function studioSeasons(t,lead){
       ok(approveExecutivePlan(g,p.id));
       assert.ok(releaseReadiness(g,p).scopeReady,JSON.stringify(p.delegatedScope.gaps));
       assert.ok(g.marketingActivities.history.some(a=>a.planId===p.id));
+      newFourStars+=g.items.filter(item=>item.t==='4c' && p.contentKeys.includes('r:'+item.id)).length;
       campaigns++;
     });
     while([s,s.otherGame].some(g=>g.pendingResultId||g.releasePlans.some(p=>p.status!=='published'))||s.salesReports.pending.length||runtime.modalOpen){
@@ -501,7 +506,7 @@ function studioSeasons(t,lead){
     }
     both(s,g=>assert.equal(g.releases.filter(r=>r.planId).length,cycle));
     trackStudio();
-    t.diagnostic(JSON.stringify({lead,cycle,days:s.d-start,cash:s.cash,marketing,payroll,sales,
+    t.diagnostic(JSON.stringify({lead,cycle,newFourStars,days:s.d-start,cash:s.cash,marketing,payroll,sales,
       active:[s.mau,s.otherGame.mau],satisfaction:[s.sat,s.otherGame.sat]}));
   }
   if(regular){
