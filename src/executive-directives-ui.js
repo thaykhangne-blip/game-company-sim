@@ -1,3 +1,4 @@
+import { launchManagerPicks } from './launch-feature-ui.js';
 import { managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
@@ -242,7 +243,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
       '</tr></thead><tbody>'+rows+
-      '</tbody></table></div>'+launchRosterEstimate(state);
+      '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
   const approved=plan.executive?.status==='approved';

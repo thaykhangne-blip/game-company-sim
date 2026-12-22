@@ -339,7 +339,7 @@ function commissionOnCopy(state,plan) {
       continue;
     }
     counts[key]=assigned;
-    const suggested=key==='features' ? managerFeatureChoices(state,plan,target-assigned,remaining()) : [];
+    const suggested=key==='features' ? managerFeatureChoices(state,{...plan,contentKeys:keys},target-assigned,remaining()) : [];
     for(let i=assigned;i<target;i++){
       let created=null;
       const budget=maxSpend-spent;
