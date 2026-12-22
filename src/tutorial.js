@@ -1,7 +1,7 @@
 import { runtime } from './state.js';
 import { setSpeed } from './simulation.js';
 import { R } from './ui.js';
-import { practiceFrame, practiceAction } from './practice.js';
+import { practiceFrame, practiceAction, returningToGame } from './practice.js';
 import { guideChapter, guideChapters, guidedStudio } from './tutorial-model.js';
 import { tutorialStep } from './tutorial-steps.js';
 import { menuGuide } from './tutorial-menus.js';
@@ -66,8 +66,9 @@ function guideContent(s,step) {
       '<div class="guide-tabs">'+Object.keys(menuGuide).map(name=>button(name,name,name===step.menu)).join('')+
       '</div><dl>'+menuGuide[step.menu].map(([title,text])=>'<dt>'+esc(title)+'</dt><dd>'+esc(text)+'</dd>').join('')+'</dl>';
   }
-  if (step.skip) return '<h2>Leave practice?</h2><p>This practice studio will be discarded. You can start the tutorial again from your account.</p>'+
-    '<div class="guide-actions">'+button('leave','Back to account')+button('back','Stay',true)+'</div>';
+  if (step.skip) return '<h2>Leave practice?</h2><p>This practice studio will be discarded. '+
+    (returningToGame?'Your game will stay paused.':'You can start the tutorial again from your account.')+'</p>'+
+    '<div class="guide-actions">'+button('leave',returningToGame?'Return to game':'Back to account')+button('back','Stay',true)+'</div>';
   const index=guideChapter(s);
   const label = step.finish?'Tutorial complete': (index+1)+' / '+guideChapters.length+' · '+guideChapters[index];
   const status = step.running?'Running':step.finish?'✓':'Paused';
@@ -76,7 +77,7 @@ function guideContent(s,step) {
       '<i class="'+(i<index||step.finish?'done':i===index?'current':'')+'"></i>').join('')+'</div>'+
     '<h2 id="guide-title">'+esc(step.title)+'</h2>'+
     (step.text?'<p id="guide-hint">'+esc(step.text)+'</p>':'')+
-    (step.finish ? '<div class="guide-choices">'+button('ready','Ready to play',true)+
+    (step.finish ? '<div class="guide-choices">'+button('ready',returningToGame?'Return to game':'Ready to play',true)+
       button('replay','Play tutorial again')+'</div>' :
     '<div class="guide-actions">'+button('menus','Menus')+button('skip','Exit tutorial')+
     (step.review?button('peek','Hide tips'):'')+
@@ -155,14 +156,17 @@ export function startTutorial() {
     const dialog=document.querySelector('#md:not([hidden]) > div');
     if (dialog!==view.dialog) {view.dialog=dialog;view.page=0;}
     let next = view.menu ? {menu:view.menu} : view.skip ? {skip:true} : tutorialStep(s,view);
-    if (next.finish) next.text=practiceFrame?.dataset.studioPractice==='resume'
+    if (next.finish && returningToGame) {
+      next.title='Your first update is live';
+      next.text='Your game is still paused. Return to it or practice again from day one.';
+    } else if (next.finish) next.text=practiceFrame?.dataset.studioPractice==='resume'
       ? 'You shipped your first update. Continue with your cloud save or practice again from day one.'
       : 'You shipped your first update. Create your own studio or practice again from day one.';
     if (runtime.speed && !next.clock) setSpeed(0);
     if (next.clock && runtime.speed) next={...next,running:true,allow:'button[aria-label="Pause"]',
       title:next.activity,text:''};
     if (next.selector && !next.target?.getClientRects().length) {
-      next={retry:true,title:'Action unavailable',text:'Try again or exit to your account.'};
+      next={retry:true,title:'Action unavailable',text:'Try again or exit the tutorial.'};
     }
     if (view.peek && view.peek!==next.target) view.peek=null;
     if (view.peek) next.peek=true;

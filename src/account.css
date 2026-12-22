@@ -157,11 +157,11 @@ html[data-reduced-motion="true"] button:not(#account-indicator)[aria-busy="true"
 #main .studio-onboarding-kicker{display:block;margin:0 0 14px;
   font-size:11px;letter-spacing:.15em;font-weight:750;color:var(--mu)}
 #main .studio-onboarding .big{letter-spacing:.02em}
-#main .settings-account .settings-account-layout{
+#main .settings-account .settings-account-layout,#main .settings-tutorial{
   display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-#main .settings-account h3{margin:0 0 6px}
-#main .settings-account p{margin:0;line-height:1.5}
-#main .settings-account .bt{min-height:40px;margin:0;padding:9px 16px}
+#main :is(.settings-account,.settings-tutorial) h3{margin:0 0 6px}
+#main :is(.settings-account,.settings-tutorial) p{margin:0;line-height:1.5}
+#main :is(.settings-account,.settings-tutorial) .bt{min-height:40px;margin:0;padding:9px 16px}
 #main .settings-account .settings-logout{color:var(--tx);border:1px solid var(--ui-edge-strong);
   background:var(--pn2)}
 /* Cloud account action: still cloud at rest, two rotating arrows only while

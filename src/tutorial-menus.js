@@ -5,7 +5,7 @@ export const menuGuide = {
     ['Launch-a-Game / Update','Manage the current game. After launch, look for the version number.'],
     ['Departments','Find team dashboards, research, finances and player feedback.'],
     ['Chat','Answer requests or consult a hired advisor.'],
-    ['Settings','Adjust appearance, motion, autosave and backups.'],
+    ['Settings','Replay the tutorial, change appearance or manage saves.'],
     ['Account','Cloud sync and login controls are available in your real game.']
   ],
   Project: [

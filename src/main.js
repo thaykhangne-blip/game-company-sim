@@ -38,7 +38,7 @@ import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseT
 import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
 import { removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
 import { normalizeNavigation, selectTab, selectCEOTab, selectDevelopmentTab, selectDepartment, selectDepartmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
-import { changeSetting, changeAppearance, copySaveDiagnostics, manualSave, importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
+import { replayTutorial, changeSetting, changeAppearance, copySaveDiagnostics, manualSave, importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
 import { researchTopic, setResearchFocus } from './training-ui.js';
 import { openGroupTraining, refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
@@ -206,7 +206,7 @@ function resetMarketPeriod() {
 }
 Object.assign(window, { toggleFinanceBannerList, transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
-Object.assign(window, {openAccountPanel,closeAccountPanel,accountView,accountSubmit,
+Object.assign(window, {replayTutorial,openAccountPanel,closeAccountPanel,accountView,accountSubmit,
   accountStartTutorial,accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
   accountRetryStartup,accountRetrySync,accountDownloadBackup,accountReloadCloud,accountLogOut,
   updateAccountIndicator});
