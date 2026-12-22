@@ -8,6 +8,8 @@ Run a studio from its first pitch through years of live updates. Decide which ch
 
 After registration or login, choose **Play tutorial** above **Your game** to practice launching a title and shipping an update at 5× or 15× speed. Practice never changes guest or cloud saves. Exit to the account screen at any time. At the end, **Play tutorial again** starts a fresh run. **Ready to play** opens studio creation or resumes your latest cloud save at normal speeds.
 
+Guests and signed-in players can also use **Settings → Replay tutorial**. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
+
 1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in the **Pre-production** group, then return to the brief to approve the budget.
 2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.
 3. Set a launch week, schedule the standard banner, and pass QA before release. If time pauses, follow the **!** to the decision that needs you.

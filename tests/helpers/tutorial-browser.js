@@ -1,5 +1,5 @@
 // Drive the account screen and disposable practice documents separately.
-// Only the account API is mocked. All three runs use the real guided controls.
+// Only the account API is mocked. All runs use the real guided controls.
 import { runtime, freshState } from '../../src/state.js';
 import { accountSubmit, accountLogOut, openAccountPanel, accountView } from '../../src/account-ui.js';
 import { flushCloudSave } from '../../src/cloud-save.js';
@@ -26,10 +26,11 @@ function returningSave(revision) {
   return {revision,snapshot:JSON.stringify(state)};
 }
 
-async function enterPractice(replay=false) {
+async function enterPractice(replay=false,settings=false) {
   original=runtime.S;
   const previous=frame;
   if(replay)action('replay').click();
+  else if(settings)get('.settings-tutorial button').click();
   else play().click();
   await until(()=>child() && child()!==previous && child().contentDocument?.querySelector('#first-game-guide') &&
     get('.practice-loading').hidden,'Practice did not open');
@@ -41,7 +42,11 @@ async function enterPractice(replay=false) {
   doc.body.append(script);
   await until(()=>frame.contentWindow.practiceTest,'Practice test driver did not load');
   check(frame.contentWindow.runtime!==runtime && !get('#first-game-guide'),'Shared practice runtime');
-  check(play().disabled,'Account controls still enabled during practice');
+  if(settings) {
+    check(frame.dataset.studioPractice==='current' && !runtime.speed,'Did not pause for Settings practice');
+    check(get('.practice-loading button').textContent==='Return to game','Wrong loading exit');
+    check(!await window.replayTutorial() && child()===frame,'Nested practice window');
+  } else check(play().disabled,'Account controls still enabled during practice');
   await frame.contentWindow.practiceTest.begin();
 }
 
@@ -73,6 +78,17 @@ export async function begin() {
     }
     throw Error('Unexpected request during tutorial test');
   };
+  // The preceding mobile journey is in the second title’s Metacritic view.
+  const guest=runtime.S, day=guest.d, gameId=guest.gameId, other=guest.otherGame;
+  window.selectTab('settings');
+  await enterPractice(false,true);
+  action('skip').click();
+  check(action('leave').textContent==='Return to game','Wrong guest exit');
+  action('leave').click();
+  await until(()=>!child() && runtime.tab==='department','Guest did not return to the department');
+  check(runtime.S===guest && runtime.accountMode==='guest' && guest.d===day && guest.gameId===gameId &&
+    guest.otherGame===other && get('[data-department-subtab="critics"] #social-panel') &&
+    !writes && !reads && !runtime.speed,'Lost the guest title or social view');
   openAccountPanel();
   await signIn('register');
   await enterPractice();
@@ -80,6 +96,16 @@ export async function begin() {
 
 export async function advance() {
   if(!await frame.contentWindow.practiceTest.advance())return false;
+  if(run===3) {
+    check(action('ready').textContent==='Return to game' && action('replay'),'Wrong completion controls in Settings');
+    action('ready').click();
+    await until(()=>!child() && runtime.tab==='dev','Missing original workspace');
+    check(runtime.S===original && runtime.S.ui.devTab==='brief' && runtime.S.g.n==='Unsaved title' &&
+      !runtime.S.d && !runtime.speed && !runtime.S.firstGameGuide && !get('#first-game-guide') &&
+      runtime.accountMode==='cloud' && get('#account-root').hidden && !writes && reads===2,
+      'Settings tutorial reloaded the cloud save, changed the session or lost edits');
+    return true;
+  }
   check(runtime.S===original && runtime.accountMode!=='cloud' && !writes,'Practice affected the account');
   const hint=frame.contentDocument.querySelector('#guide-hint').textContent;
   check(hint.includes(run===0?'Create your own studio':'cloud save'),'Wrong handoff description');
@@ -119,5 +145,10 @@ export async function advance() {
     'Did not resume the latest cloud revision');
   check(!runtime.S.firstGameGuide && !get('#first-game-guide') && !get('#md:not([hidden]) .studio-create-form'),
     'Old guide resumed or opened studio creation');
-  return true;
+  run++;
+  window.selectDevelopmentTab('brief');
+  window.selectTab('settings');
+  runtime.S.g.n='Unsaved title';
+  await enterPractice(false,true);
+  return false;
 }
