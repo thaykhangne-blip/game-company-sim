@@ -6,6 +6,7 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## v0.20.0 — Multi-title Studio Management & Stabilization
 
+- Finance → Analytics shows the best recorded day for each version. Earlier saves recover peaks from available game sales. Incomplete records are marked, and unavailable peaks show a dash.
 - Document the previously shipped two-game foundation: independent teams, production and calendars; shared cash, research, facilities, staff allocation and account save.
 - Document the shared CEO inbox and Game Advisor, studio reporting, guided first game and incremental cloud saves.
 - Restore full regression and browser CI for pull requests without disabling or suppressing failing checks.

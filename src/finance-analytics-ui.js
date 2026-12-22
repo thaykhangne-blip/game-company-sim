@@ -15,19 +15,19 @@ const width = (part,total) => total>0?Math.max(0,Math.min(100,100*part/total)):0
 const moneyDelta = value => value===null || value===undefined ? '—' :
   (value>=0?'+':'−')+fmt(Math.abs(value));
 const signedClass = value => value==null?'':value<0?'finance-negative':'ok';
-const cell = (value,change,suffix='',money=false) => '<strong>'+esc(value)+'</strong>' +
+const cell = (value,change,suffix='') => '<strong>'+esc(value)+'</strong>' +
   (change==null?'':'<small class="'+signedClass(change)+'">'+
-  esc(money?moneyDelta(change):delta(change,suffix))+' vs prior</small>');
+  esc(delta(change,suffix))+' vs prior</small>');
 function versionComparison(state) {
   const list=liveVersionAnalytics(state),latest=list.slice(-12).reverse();
-  const max=Math.max(1,...latest.map(row=>row.perDay||0));
+  const max=Math.max(1,...latest.map(row=>row.peakDailyRevenue||0));
   return '<section class="c workspace-panel finance-analytics-section" id="analytics-versions">'+
     '<div class="workspace-header"><div><h3>Release-to-release performance</h3>'+
     '</div>'+
     '<span class="research-status">'+list.length+' release periods tracked</span></div>'+
     (latest.length?'<div class="finance-table-scroll"><table class="finance-table analytics-version-table">'+
       '<thead><tr><th>Version / period</th><th>Audience</th><th>Daily survival</th>'+
-      '<th>Avg. satisfaction</th><th>Revenue / day</th><th>Tracked revenue</th></tr></thead><tbody>'+
+      '<th>Avg. satisfaction</th><th>Peak daily revenue</th><th>Tracked revenue</th></tr></thead><tbody>'+
       latest.map(row=>'<tr data-analytics-version="'+esc(row.key)+'"><td><b>v'+esc(row.version)+'</b>'+
         '<small>'+esc(row.name)+'</small><small>Day '+(row.trackingSinceDay+1)+
         ' · '+row.days+' day'+(row.days===1?'':'s')+(row.partial?' · Partial history':'')+'</small></td>'+
@@ -35,9 +35,11 @@ function versionComparison(state) {
         ' net from period start</small></td>'+
         '<td>'+cell(rate(row.retention),row.change.retention,' pp')+'</td>'+
         '<td>'+cell(rate(row.avgSatisfaction),row.change.satisfaction,' pp')+'</td>'+
-        '<td>'+cell(row.perDay===null?'—':fmt(row.perDay),row.change.revenuePerDay,'',true)+
-        '<div class="analytics-revenue-track"><i style="width:'+width(row.perDay||0,max).toFixed(2)+
-        '%" data-motion-chart="analytics:version:'+esc(row.key)+'" data-motion-axis="width"></i></div></td>'+
+        '<td>'+(row.peakDailyRevenue==null?'—':
+          '<strong>'+fmt(row.peakDailyRevenue)+'</strong>'+
+          (row.peakPartial?'<small>Partial history</small>':'')+
+          '<div class="analytics-revenue-track"><i style="width:'+width(row.peakDailyRevenue,max).toFixed(2)+
+          '%" data-motion-chart="analytics:version:'+esc(row.key)+'" data-motion-axis="width"></i></div>')+'</td>'+
         '<td>'+fmt(row.grossRevenue)+'</td></tr>').join('')+
       '</tbody></table></div>':
       '<p class="mu">Release an update to start tracking its performance.</p>')+

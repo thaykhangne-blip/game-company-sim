@@ -1,3 +1,5 @@
+import { gameSalesHistory } from './finance-model.js';
+
 // Persistent per-version Live Operations analytics. These are modeled-player
 // observations, not web telemetry. Start at the day tracking becomes available:
 // older games must never get invented historical revenue, retention or funnels.
@@ -19,9 +21,42 @@ const versionRelease = release => record(release) &&
     ['patch','feature','chapter','event','improvement','cosmetic'].includes(release.type));
 const dayOf = state => integer(state?.d) ? state.d : 0;
 const initialLiveAnalytics = () => ({version:1,lastDay:null,eras:[]});
-function migrateLiveAnalytics(state) {
+function ensureLiveAnalytics(state) {
   if (!record(state.liveAnalytics)) state.liveAnalytics = initialLiveAnalytics();
   return state.liveAnalytics;
+}
+function migrateLiveAnalytics(state) {
+  const analytics=ensureLiveAnalytics(state);
+  // Older saves kept totals only. Recover daily records once, before the
+  // rolling ledger expires. A studio-wide daily total can include other games.
+  let history;
+  for (const era of analytics.eras) {
+    if (era.peakDailyRevenue !== undefined) continue;
+    era.peakDailyRevenue=null;
+    if (!era.days) continue;
+    if (era.days===1 || era.grossRevenue===0) {
+      era.peakDailyRevenue=era.grossRevenue;
+      continue;
+    }
+    history ??= gameSalesHistory(state.finance);
+    // A manual release can share a date with the previous period's last tick.
+    const first=era.lastDay-era.days+1;
+    let total=0;
+    for (const [day,row] of Object.entries(history)) {
+      if (Number(day)<first || Number(day)>era.lastDay) continue;
+      const value=row[state.gameId ?? 1];
+      if (!(value>0)) continue;
+      total+=value;
+      era.peakDailyRevenue=Math.max(era.peakDailyRevenue ?? 0,value);
+    }
+    // Each daily ledger component rounds to cents. Discard conflicting
+    // history, and flag a truncated period instead of presenting it as complete.
+    const tolerance=era.days*.01+1e-6;
+    if (total>era.grossRevenue+tolerance || era.peakDailyRevenue>era.grossRevenue+.01)
+      era.peakDailyRevenue=null;
+    if (era.peakDailyRevenue===null || total<era.grossRevenue-tolerance) era.peakPartial=true;
+  }
+  return analytics;
 }
 function makeEra(state, release, partial) {
   const day = dayOf(state);
@@ -30,7 +65,7 @@ function makeEra(state, release, partial) {
     key, version:String(release?.version || '1.0.0').slice(0,40),
     name:String(release?.name || 'Live game').slice(0,100),
     releaseDay:integer(release?.day) ? Math.min(day,release.day) : day,
-    trackingSinceDay:day, partial:!!partial, days:0,lastDay:null,
+    trackingSinceDay:day, partial:!!partial, days:0,lastDay:null,peakDailyRevenue:null,
     startPlayers:amount(state.mau),endPlayers:amount(state.mau),
     startSatisfaction:clamp(amount(state.sat),0,100),
     endSatisfaction:clamp(amount(state.sat),0,100),
@@ -39,14 +74,14 @@ function makeEra(state, release, partial) {
 }
 function beginVersionAnalytics(state, release) {
   if (state?.ph !== 3 || !versionRelease(release) || release.legacy === true) return false;
-  const analytics=migrateLiveAnalytics(state);
+  const analytics=ensureLiveAnalytics(state);
   if (analytics.eras.some(row=>row.key===release.key)) return false;
   analytics.eras.push(makeEra(state,release,false));
   if (analytics.eras.length>MAX_ERAS) analytics.eras.shift();
   return true;
 }
 function trackedEra(state) {
-  const analytics=migrateLiveAnalytics(state);
+  const analytics=ensureLiveAnalytics(state);
   if (analytics.eras.length) return analytics.eras.at(-1);
   const release=(Array.isArray(state.releases)?state.releases:[])
     .filter(versionRelease).sort((a,b)=>a.day-b.day || a.id-b.id).at(-1);
@@ -92,7 +127,7 @@ function recordLiveAnalyticsDay(state, {beforePlayers,acquiredPlayers,lostPlayer
   baseRevenue,gachaRevenue,economyReport} = {}) {
   if(state?.ph!==3 || !integer(state.d) || economyReport?.processed!==true ||
     economyReport.day!==state.d)return false;
-  const analytics=migrateLiveAnalytics(state);
+  const analytics=ensureLiveAnalytics(state);
   if(analytics.lastDay!==null && state.d<=analytics.lastDay)return false;
   const era=trackedEra(state),previous=amount(beforePlayers);
   const funnel=dayPlayerFunnel(economyReport);
@@ -108,6 +143,7 @@ function recordLiveAnalyticsDay(state, {beforePlayers,acquiredPlayers,lostPlayer
     earnedPullEquivalent:funnel.earned,paidPullEquivalent:funnel.paid
   };
   for(const field of FIELDS) era[field]=Math.min(MAX_TOTAL,era[field]+increments[field]);
+  era.peakDailyRevenue=Math.max(era.peakDailyRevenue ?? 0,amount(increments.grossRevenue));
   // A scheduled release may open before today's simulation. Manual launches
   // after the tick keep the opening totals and never borrow yesterday's churn.
   if (era.opening && era.releaseDay===state.d) {
@@ -141,6 +177,9 @@ function validLiveAnalyticsState(state) {
         finite(row[key])&&row[key]>=0&&row[key]<=
           (key.includes('Satisfaction')?100:MAX_TOTAL))||
       !FIELDS.every(key=>finite(row[key])&&row[key]>=0&&row[key]<=MAX_TOTAL)||
+      (row.peakDailyRevenue!=null && (!row.days || !finite(row.peakDailyRevenue) ||
+        row.peakDailyRevenue<0 || row.peakDailyRevenue>row.grossRevenue+.01)) ||
+      (row.peakPartial!==undefined && typeof row.peakPartial!=='boolean') ||
       (row.opening!==undefined && (!record(row.opening) ||
         !['discovery','newPlayers','returningPlayers','lostPlayers'].every(key=>
           finite(row.opening[key]) && row.opening[key]>=0 && row.opening[key]<=MAX_TOTAL) ||
