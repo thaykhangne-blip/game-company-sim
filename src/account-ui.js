@@ -324,7 +324,8 @@ export function accountCancelLogin(button) {
   });
 }
 async function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
-  showLoadingScreen(snapshot?'Opening your saved company…':'Preparing your studio…');
+  if(snapshot)showLoadingScreen('Opening your saved company…');
+  else showLoadingScreen('Preparing your studio…');
   await allowLoadingPaint();
   try {
     // Validate before switching storage modes so a malformed remote snapshot
