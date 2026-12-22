@@ -8,7 +8,7 @@ Run a studio from its first pitch through years of live updates. Decide which ch
 
 New accounts get a guided first game at 5× or 15× speed. Build your own combat framework or edit a preset. After the first update, keep the studio or start fresh without repeating the tutorial. Both options return to 1× and 3× speeds.
 
-1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features under **Production**, then return to the brief to approve the budget.
+1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in the **Pre-production** group, then return to the brief to approve the budget.
 2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.
 3. Set a launch week, schedule the standard banner, and pass QA before release. If time pauses, follow the **!** to the decision that needs you.
 
@@ -23,6 +23,8 @@ Before you approve an update, check the **CEO Brief** for payroll pressure and s
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
 
 After two content updates without a new 4★ character, your Development Manager can propose one when the team and budget allow. Check the roster for linked 5★ and 4★ characters. Featuring both on a limited banner adds 4%, 6% or 8% interest depending on the pairing. Only the strongest link counts. Pull rates and pity stay the same.
+
+**Release Planner** groups the rings by phase. Choose features in **Pre-production**, then commission and package work in **Production**. Starting Release QA locks the package. In **Post-production**, use Events and Promotions to set dates and offers. Use **Release details** to change notes or livestream plans.
 
 After QA, managers prepare eligible limited character and weapon banners in **Banners**. At launch, set a launch week first. Edit or remove drafts freely. Drag one onto the calendar to book it and pay the fee. You still need to schedule the standard launch banner.
 

@@ -72,17 +72,21 @@ function proposalView(proposal,id){
     '</details>';
 }
 
-const groups=[
-  ['Development',['features','roster','improvements','cosmetics','endgame']],
-  ['Release preparation',['events','economy','promotions','bugfix','qa']],
-  ['Publishing',['banners','marketing']]
-];
-function ringGroups(tiles,render){
+// One ring per area. Events and promotion packs are produced before QA.
+// Their dates and offers can still be scheduled during post-production.
+export const phaseLabels=['Pre-production','Production','Post-production'];
+function ringGroups(tiles,phase,render){
+  const scheduling=['events','promotions'];
+  const production=['roster','economy','improvements','cosmetics','endgame',
+    ...(phase===2?[]:scheduling),'bugfix'];
+  const setup=['qa','banners',...(phase===2?scheduling:[]),'marketing'];
   const map=new Map(tiles.map(tile=>[tile.id,tile]));
-  return groups.map(([label,ids])=>{
+  return [['features'],production,setup].map((ids,index)=>{
+    const label=phaseLabels[index];
     const rows=ids.filter(id=>map.has(id));
     if(!rows.length)return '';
-    return '<div class="release-ring-group" role="group" aria-label="'+label+'" style="--group-size:'+rows.length+'">'+
+    return '<div class="release-ring-group" role="group" aria-label="'+label+'"'+
+      (phase===index?' aria-current="true"':'')+' style="--group-size:'+rows.length+'">'+
       '<span class="ring-heading" aria-hidden="true">'+label+'</span>'+
       rows.map(key=>render(map.get(key))).join('')+'</div>';
   }).join('');

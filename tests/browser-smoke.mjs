@@ -925,6 +925,8 @@ try {
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
     ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "CEO Brief")?.querySelector(".pending-design-mark")?.textContent,' +
+    ' phases: [...document.querySelectorAll(".release-ring-group")].map(group => group.getAttribute("aria-label")),' +
+    ' currentPhase: document.querySelector(".release-ring-group[aria-current]")?.getAttribute("aria-label"),' +
     ' rings: [...document.querySelectorAll("[data-live-readiness]")].map(node => node.dataset.liveReadiness),' +
     ' version: document.querySelector(".live-release-readiness h3")?.textContent,' +
     ' planName: window.runtime.S.releasePlans[0]?.name,' +
@@ -934,6 +936,8 @@ try {
   assert.deepEqual(readinessUi.tabs, ['CEO Brief','Release Planner','Features','Improvements','Bug Fixing',
     'End-game','Roster','Cosmetics','Events','Banners','Promotion','Marketing']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
+  assert.deepEqual(readinessUi.phases,['Pre-production','Production','Post-production']);
+  assert.equal(readinessUi.currentPhase,'Pre-production');
   assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing']);
   assert.equal(readinessUi.releaseWarning, '!',
     'newly drafted release requires a CEO review and shows a red subtab warning');

@@ -1,3 +1,4 @@
+import { scopeLocked, unpackagedReleaseContent } from './production-phase.js';
 import { projectCash } from './company-resources.js';
 import { runtime, wk } from './state.js';
 import { $, esc, $f } from './utils.js';
@@ -172,7 +173,7 @@ function livePlannerActions(state,plan,picks,context) {
       (plan.autoPublish || plan.delayCount ? 'Auto-release' : 'Manual release')+' · Week '+plan.targetWeek :
       'QA passed · Release setup') :
     context.ready.qa.status==='running' ? 'Release QA in progress' :
-      context.ready.contentReady ? 'Ready for QA' : 'Production';
+      context.ready.contentReady ? 'Starting QA locks the package' : 'Production';
   return plannerActions({mode:'live',approved:!approval,title:plan.name,detail,editable,action,brief,catalog})+
     scopeLinks(context.gaps)+forecastView(forecast)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
     (!proposal && picks?.error?'<p class="bad" role="alert">'+esc(picks.error)+'</p>':'');
@@ -188,7 +189,9 @@ function planCard(plan,dashboard) {
   const draft=awaitingPackageApproval(state,plan);
   const quote=dashboard ? dashboard.featureQuote : plan.featurePicks?.length ? featureSelectionQuote(state,plan) : null;
   const actions=dashboard?'':livePlannerActions(state,plan,quote,context);
-  const editPackage='<button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
+  const editPackage=scopeLocked(plan) ?
+    '<button class="bt" onclick="openReleasePlanEditor('+plan.id+')">Release details</button>' :
+    '<button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
     (!readiness.planningReady ? ' disabled' : '') + '>Edit package' +
     (!needsApproval && readiness.planningReady && (packageEmpty ||
       readiness.majorScope?.required && !readiness.scopeReady) ?
@@ -233,7 +236,7 @@ function planCard(plan,dashboard) {
     need: endgameJob?.need || 0, prog: endgameJob?.prog || 0,
     remaining: Math.max(0,(endgameJob?.need || 0)-(endgameJob?.prog || 0)) }] : [];
   const packageContent = [...content,...bugContent,...promotionContent,...endgameContent];
-  const canQA = readiness.contentReady &&
+  const canQA = readiness.contentReady && !unpackagedReleaseContent(state,plan).length &&
     isExecutiveAuthorized(state, plan) && !readiness.qaPassed && qa.status !== 'running';
   const scheduled = Number.isSafeInteger(plan.targetWeek) && plan.targetWeek > 0;
   const stream = livestreamQuote(state, plan.livestream === true);
@@ -327,7 +330,7 @@ function planCard(plan,dashboard) {
       '<b>Developer livestream</b><span>' +
       (stream.enabled ? premiered ? 'Premiered' : 'Included · ' + $f(stream.cost) + ' at premiere · +' + stream.hype + ' hype' :
         'Not included') +
-      ' · Configure in Edit package</span></div>') + '</div>' +
+      ' · Configure in Release details</span></div>') + '</div>' +
       (awaitingFunds ?
         '<p class="bad">Insufficient livestream funds.</p>' : '') +
       (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
@@ -410,8 +413,9 @@ function readPlanDraft(session) {
   // The package never owns the title. Read the current name at submission.
   const name = session.plan?.name || 'Next content update', notes = $('#rp-notes')?.value;
   if (typeof name !== 'string' || typeof notes !== 'string') return null;
-  return { name, notes, livestream: session.plan?.updateKind === 'hotfix' ? false :
-    $('#rp-livestream')?.checked === true,
+  const livestream = session.plan?.updateKind !== 'hotfix' && $('#rp-livestream')?.checked === true;
+  if (session.detailsOnly) return {name,notes,livestream,contentKeys:[...session.plan.contentKeys]};
+  return { name, notes, livestream,
     contentKeys: session.content.filter((_, index) => $('#rp-content-' + index)?.checked)
       .map(content => content.key),
     bugFixIds: session.bugs.filter((_, index) => $('#rp-bug-' + index)?.checked)
@@ -427,6 +431,16 @@ function openReleasePlanEditor(id, selectedKey) {
   if (checked.plan && !checkpointReady(checked.plan))
     return planFeedback({ok:false,error:'Confirm your major update plan before editing its contents.'},'');
   const state = runtime.S, plan = checked.plan, session = makeSession('plan', plan);
+  session.detailsOnly=scopeLocked(plan);
+  if (session.detailsOnly) {
+    const body=releasePackageEditor({plan,token:session.token,detailsOnly:true,refresh:'',
+      version:previewReleaseVersion(state,plan.contentKeys,plan.updateKind,plan.versionBump),
+      livestreamCost:$f(livestreamQuote(state,true).cost)});
+    modal('Release details',body,[['Save details',session.submit],['Cancel',()=>{
+      if(releaseModalSession===session)releaseModalSession=null;
+    }]],'design-dialog config-dialog');
+    return true;
+  }
   const candidates = availableReleaseContent(state).filter(content =>
     plan?.updateKind !== 'hotfix' || content.type === 'patch');
   const selected = plan?.contentKeys || (typeof selectedKey === 'string' &&
@@ -502,7 +516,7 @@ function openReleasePlanEditor(id, selectedKey) {
 
 function refreshReleasePlanEditor(token) {
   const session = currentSession('plan', token);
-  if (!session) return false;
+  if (!session || session.detailsOnly || scopeLocked(session.plan)) return false;
   const draft = readPlanDraft(session);
   if (!draft) return false;
   const selected = session.content.filter(content => draft.contentKeys.includes(content.key));
@@ -569,7 +583,6 @@ function refreshReleasePlanEditor(token) {
       '<p class="mu" data-major-package-preview="true">Package gaps: ' +
         majorPackage.missing.map(row => esc(row.label) + ' ' + row.count + '/' + row.minimum).join(' · ') +
         '</p>' : '') +
-    (qaReset ? '<p class="bad">Changes reset QA.</p>' : '') +
     (session.rotation && !chosenEndgame ?
       '<p class="bad">Saving will cancel this End-game rotation and its outstanding production. The commission cost is not refunded.</p>' : '') +
     ((session.promotions || []).length > chosenPromotions.length ?
@@ -581,6 +594,8 @@ function refreshReleasePlanEditor(token) {
 function saveReleasePlanEditor() {
   const session = currentSession('plan', undefined, true);
   if (!session) return false;
+  if (session.detailsOnly !== scopeLocked(session.plan))
+    return modalError('The production phase changed. Reopen Release Planner.');
   const input = readPlanDraft(session);
   if (!input) return modalError('The release form is incomplete. Reopen this draft and try again.');
   const removedPromotions = (session.promotions || []).filter(item => !input.promotionIds.includes(item.id));
@@ -605,7 +620,7 @@ function saveReleasePlanEditor() {
   }
   releaseModalSession = null;
   mclose();
-  return planFeedback(result, 'Saved. Finish your content, then start QA.');
+  return planFeedback(result, session.detailsOnly ? 'Release details saved.' : 'Saved. Finish your content, then start QA.');
 }
 
 function openReleaseSchedule(id) {
@@ -667,7 +682,7 @@ function toggleReleaseLivestream(id, enabled) {
 }
 
 function startReleasePlanQA(id) {
-  return planFeedback(beginQA(runtime.S, id), 'QA started. Your engineers are testing this update.');
+  return planFeedback(beginQA(runtime.S, id), 'Release QA started. Production is now locked.');
 }
 
 function publishReleasePlanNow(id) {

@@ -20,6 +20,7 @@ function packCards(state) {
     '</div>' +
     (state.ph === 3 ?
       '<button class="bt on" onclick="selectLiveTab(\'promotions\')">Open Live Shop</button>' :
+      state.ph === 2 ? '<span class="research-status">Packs locked</span>' :
       '<button class="bt on" onclick="openEconomyPacks()">Configure packs</button>') + '</div>' +
     '<div class="economy-pack-grid">' + packs.map(pack => {
       const equivalent = Number.isInteger(cost) && cost > 0
@@ -34,7 +35,8 @@ function packCards(state) {
     }).join('') + '</div>' +
     '<p class="mu">' + (state.ph === 3 ?
       'Original Development packs are locked after launch. Discount them, or create and edit new Live packs in Live Operations → Promotion.' :
-      'Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs) before launch. Existing receipts always keep their historical price.') +
+      state.ph === 2 ? 'Schedule launch banners and events in Release Planner.' :
+      'Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs) before QA.') +
       '</p></section>';
 }
 
@@ -43,7 +45,7 @@ function gachaPricingCard(state) {
     '<h3>Gacha pull cost and rates</h3></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Release Planner to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
-    (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock at launch; Live packs are managed separately under Promotion.</p>' : '') +
+    (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock when QA starts. Manage live offers under Promotion.</p>' : '') +
     '</section>';
 }
 
@@ -139,7 +141,7 @@ function renderEconomyPacksEditor() {
   return true;
 }
 function openEconomyPacks() {
-  if (!runtime.S?.g || runtime.S.ph === 3) return false;
+  if (!runtime.S?.g || runtime.S.ph >= 2) return false;
   const shop = economyPacksOf(runtime.S);
   packEditorSession = { nextId: shop.nextId, packs: shop.packs.map(pack => ({
     id: pack.id, name: pack.name, price: (pack.priceCents / 100).toFixed(2),

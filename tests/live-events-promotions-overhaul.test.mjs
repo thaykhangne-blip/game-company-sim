@@ -307,3 +307,22 @@ test('low-skill promotion advice meets commercial major scope or reports no elig
   assert.equal(addPromotion(state,proposal).ok,true);
   assert.equal(recommendPromotion(state,major.id,1).presetId,'community','extra goodwill remains available after the required commercial offer');
 });
+
+test('timed offers can be scheduled in post-production without removing a required major offer',t=>{
+  const {state}=gameFixture(t);
+  const plan=createUpdatePlan(state,'Festival','major','minor').plan;
+  plan.versionBump='major';
+  plan.status='ready';
+  plan.qa.status='passed';
+  const pack=state.economyPacks.packs[0],week=Math.floor(state.d/7)+1;
+  const offer=startWeek=>addPromotion(state,{planId:plan.id,presetId:'discount',packId:pack.id,level:1,startWeek});
+  const first=offer(week);
+  assert.ok(first.ok,first.error);
+  const before=structuredClone(state);
+  assert.equal(removePromotion(state,first.promotion.id).ok,false);
+  assert.deepEqual(state,before);
+  const second=offer(week+3);
+  assert.ok(second.ok,second.error);
+  assert.equal(removePromotion(state,first.promotion.id).ok,true);
+  assert.deepEqual(state.livePromotions.map(p=>p.id),[second.promotion.id]);
+});
