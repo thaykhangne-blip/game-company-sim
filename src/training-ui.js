@@ -20,7 +20,7 @@ const UNLOCK_LABELS = {
 const points = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 
 const RESEARCH_FOCUS = ['all', ...RESEARCH_BRANCHES.map(branch => branch.id)];
-const BRANCH_ICONS = { production:'⚙️', roster:'🎭', 'live-operations':'📡', 'game-systems':'🧩',
+const BRANCH_ICONS = { 'feature-design':'🎯', production:'⚙️', roster:'🎭', 'live-operations':'📡', 'game-systems':'🧩',
   graphics:'🖥️', sound:'🔊', languages:'🌐' };
 const topicBranch = topic => RESEARCH_BRANCHES.find(branch => branch.topics.includes(topic.id));
 function topicTier(topic, trail = []) {
@@ -72,12 +72,13 @@ function branchSelector(state, statuses, focus) {
           '<span class="research-lab-branch-heading"><span>' + icon + ' ' + label +
           '</span><strong>' + completed + '/' + topics.length + '</strong></span>' +
           '<span class="research-lab-branch-track"><i style="width:' + progress + '%"></i></span>' +
-          '<small>' + progress + '% researched</small></button>';
+          '<small>' + progress + '% researched · ' +
+          topics.filter(topic=>researchStatus(state,topic.id).available).length+' ready</small></button>';
       }).join('') + '</div>';
 }
 
 
-function researchCard(state, topic) {
+export function researchCard(state, topic, prerequisiteAction='') {
   const status = researchStatus(state, topic.id);
   const budget = researchUnlockBudget(state, topic.id, RESEARCH);
   const branch = RESEARCH_BRANCHES.find(entry => entry.topics.includes(topic.id));
@@ -109,10 +110,10 @@ function researchCard(state, topic) {
         const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
         return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
-    (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
+    (prerequisiteAction || (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
       '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
       '>' + (status.available ? (topic.maxLevel ? 'Research Level ' + status.nextLevel + ' · ' : 'Research · ') + status.cost + ' RP' : 'Locked') +
-      '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>') + '</article>';
+      '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>')) + '</article>';
 }
 
 function researchSection(id, title, note, entries, state) {
@@ -188,7 +189,7 @@ function researchTopic(id) {
     (result.topic.maxLevel ? result.topic.name + ': Level ' + result.level + '/' + result.maxLevel +
       ' complete. Future live releases gain up to +' + result.bonus + ' Polish.' :
       result.topic.name + ' unlocked. ' +
-      (result.topic.effectDescription || 'Its production options are now available in R&D Lab.')) : '';
+      (result.topic.effectDescription || 'Its production options are now available.')) : '';
   R();
   hud();
   return result.ok;

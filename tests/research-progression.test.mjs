@@ -17,10 +17,10 @@ function freezeDeep(value) {
   return value;
 }
 
-test('sixteen advanced technologies form prerequisite branches with four distinct feature pipelines', () => {
-  assert.equal(ADVANCED_RESEARCH.length, 16);
-  assert.equal(ADVANCED_FEATURES.length, 4);
-  assert.equal(RESEARCH_BRANCHES.length, 7);
+test('22 advanced technologies form prerequisite branches with ten distinct feature pipelines', () => {
+  assert.equal(ADVANCED_RESEARCH.length, 22);
+  assert.equal(ADVANCED_FEATURES.length, 10);
+  assert.equal(RESEARCH_BRANCHES.length, 8);
   for (const id of ['graphics','sound','languages']) {
     assert.deepEqual(RESEARCH_BRANCHES.find(branch => branch.id === id).topics,
       [1,2,3].map(tier => id+'-'+tier));

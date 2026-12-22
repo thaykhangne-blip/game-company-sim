@@ -354,3 +354,37 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
   #main .live-area small{font-size:11px}
   #main .live-feature-catalog .workspace-actions .bt{font-size:12px;padding:9px 11px;margin:0}
 }
+
+/* Feature catalog navigation and the lab share the active project's colors. */
+#main .feature-filters,#main .feature-study-controls{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}
+#main .feature-filters .bt{
+  display:inline-flex;gap:6px;align-items:center;margin:0;font-size:13px;min-height:36px;padding:7px 11px}
+#main .feature-filters .bt span{font-size:11px;opacity:.82;font-variant-numeric:tabular-nums}
+#main .feature-filters .bt[aria-pressed="true"]{
+  color:var(--feature-accent);border-color:var(--feature-accent);
+  background:color-mix(in srgb,var(--feature-accent) 10%,var(--pn))}
+#main .feature-research-drawer{
+  min-width:0;border:1px solid var(--ui-edge-strong);border-radius:14px;
+  padding:0 14px;margin:14px 0;scroll-margin-top:100px}
+#main .feature-research-drawer>summary{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;cursor:pointer;list-style:none;padding:14px 0}
+#main .feature-research-drawer>summary::-webkit-details-marker{display:none}
+#main .feature-research-drawer>summary span{color:var(--feature-accent);font-size:13px;font-weight:600}
+#main .feature-research-drawer>summary i{margin-left:auto}
+#main .feature-research-drawer[open]>summary{border-bottom:1px solid var(--ui-edge)}
+#main .feature-study-controls{gap:8px 16px}
+#main .feature-study-controls select{max-width:100%;min-width:0;font-size:14px}
+#main .feature-study-controls small{color:var(--mu)}
+#main .feature-research-drawer .research-compact-list{margin-bottom:14px}
+#main .feature-research-drawer .research-compact-card{min-width:0;overflow-wrap:anywhere}
+#main .feature-next-research{display:grid;gap:7px;max-width:220px;justify-items:end;text-align:right}
+#main .feature-next-research small{font-size:12px;line-height:1.45}
+#main .live-feature-catalog .feature-research-button{color:var(--feature-accent);margin:0}
+#main .live-feature-catalog .feature-table td .bt+.feature-research-button{margin-top:6px}
+@media(max-width:700px){
+  #main .feature-filters .bt{padding:7px 9px;font-size:12px}
+  #main .feature-next-research{max-width:none;text-align:left;justify-items:stretch;width:100%}
+  #main .feature-research-drawer{padding:0 10px;scroll-margin-top:140px}
+  #main .feature-study-controls select{width:100%}
+}

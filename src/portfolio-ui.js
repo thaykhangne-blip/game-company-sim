@@ -3,7 +3,7 @@ import { pendingReleasePlan } from './release-planning.js';
 import { $, $f, esc } from './utils.js';
 import { setSpeed } from './simulation.js';
 import { resetSchedulePage } from './schedule-calendar.js';
-import { selectTab, selectTrainingTab } from './navigation.js';
+import { selectTab, selectTrainingTab, selectSocialTab } from './navigation.js';
 import { R, hud, modal, mclose } from './ui.js';
 import { otherTitle, swapTitles } from './portfolio-state.js';
 import { moveEmployee, transferBlocker } from './game-portfolio.js';
@@ -39,6 +39,17 @@ export function openGameWorkspace(id,planId) {
   if (!focusGame(id)) return false;
   if (planId) state.ui.activeReleasePlanId=planId;
   selectTab(state.ph===3?'live':'dev');
+  return true;
+}
+
+export function switchSocialGame(id) {
+  const state=runtime.S;
+  if (!state?.otherGame || id!==state.otherGame.gameId) return false;
+  const tab=state.ui.socialTab;
+  if (!focusGame(id)) return false;
+  selectSocialTab(tab);
+  const main=$('#main');
+  if (main) main.scrollTop=0;
   return true;
 }
 

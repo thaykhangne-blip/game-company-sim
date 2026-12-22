@@ -1,4 +1,5 @@
-import { ASP, foundations } from './feature-areas.js';
+import { ASP, foundations, originalCatalog } from './feature-areas.js';
+const originalIds = new Set(Object.values(originalCatalog).flat().map(([id])=>id));
 
 const LIVE_FEATURE_GROUPS = ASP.map(([id,name,icon])=>({id,name,icon}));
 const BASE_LIVE_FEATURES = [
@@ -104,14 +105,34 @@ function buildLiveCatalog(advanced,baseTier) {
   for(const item of original)basics.delete(item.id);
   const researchGroups={'bond-stories':'story','branching-quests':'story',
     'cooperative-raids':'comm','endless-expeditions':'gameplay'};
-  const rows=[...original,...advanced.map(item=>({...item,group:researchGroups[item.id]})),
-    ...basics.values()];
+  // Append to the prior catalog only after all original upgrades.
+  const base=[...basics.values()];
+  const rows=[...original,
+    ...advanced.filter(item=>researchGroups[item.id]).map(item=>({...item,group:researchGroups[item.id]})),
+    ...base.filter(item=>originalIds.has(item.launchId))];
   const groups=new Map(rows.map(item=>[item.id,item.group]));
-  for (const [id,buildsOn,name,description,cost,need] of extensions) {
-    const group=groups.get(buildsOn);
-    groups.set(id,group);
-    rows.push({id,group,buildsOn,name,description,cost,need});
+  function addUpgrades(upgrades) {
+    for (const [id,buildsOn,name,description,cost,need] of upgrades) {
+      const group=groups.get(buildsOn);
+      groups.set(id,group);
+      rows.push({id,group,buildsOn,name,description,cost,need});
+    }
   }
+  addUpgrades(extensions);
+  for(const item of base){
+    if(originalIds.has(item.launchId))continue;
+    rows.push(item);
+    groups.set(item.id,item.group);
+  }
+  addUpgrades([
+    ['counter-chain','dodge-counter','Chain counters','Time successive counters to stagger an enemy and break its guard.',31000,40],
+    ['treasure-trails','field-notes','Treasure trails','Combine clues from field notes to find hidden relics.',25000,34],
+    ['pose-studio','outfit-preview','Pose studio','Preview outfits in a home scene with adjustable poses and lighting.',28000,36],
+    ['regional-ambience','ambient-sound','Day and night ambience','Blend evening sounds into each region as the sun sets.',20000,28],
+    ['hero-fanfares','victory-cues','Hero fanfares','Give the hero who lands the final hit a distinctive victory theme.',22000,30],
+    ['asset-streaming','resource-picker','Background downloads','Load the next region while players finish the current chapter.',30000,40]
+  ]);
+  rows.push(...advanced.filter(item=>!researchGroups[item.id]));
   const production={
     art:[['Visual direction','art',20],['Motion and assets','art',35],['In-game integration','eng',30],['Visual review','art',15]],
     audio:[['Sound direction','art',20],['Recording and mixing','art',35],['Audio integration','eng',30],['Playback tests','eng',15]],
