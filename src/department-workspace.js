@@ -8,7 +8,7 @@ import { departmentDashboard } from './department-dashboard.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
 import { financeScreen, FINANCE_TABS } from './finance-ui.js';
 import { marketScreen, MARKET_TABS } from './market-ui.js';
-import { socialScreen } from './social-ui.js';
+import { socialScreen, socialGameSwitch } from './social-ui.js';
 
 const LABELS={
   development:'R&D Lab',qa:'Quality Assurance',operations:'Live Operations',
@@ -42,7 +42,7 @@ function departmentWorkspace(state=runtime.S) {
     '<section class="c empty-state">Department section unavailable.</section>';
   return '<header class="workspace-header department-workspace-header"><div>' +
     '<span class="mu">DEPARTMENTS</span><h2>' + esc(LABELS[id]||id) + '</h2>' +
-    '</div></header>' +
+    '</div>' + (id==='social-community' ? socialGameSwitch(state) : '') + '</header>' +
     (tabs.length>1 ? '<nav class="subnav department-workspace-subnav" aria-label="' +
       esc(LABELS[id])+' sections">' +
       tabs.map(tab=>'<button type="button" class="bt subnav-button' +

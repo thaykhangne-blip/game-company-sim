@@ -4,7 +4,7 @@ import { ASP, ASPECT_STAGES, INV } from './config.js';
 import { developmentCost } from './development-costs.js';
 import { validTechnology, technologyGroups, technologyCost, technologySummary, forGroup, optionById } from './game-technology.js';
 import { lockedTechnology } from './technology-research.js';
-import { CATALOG } from './feature-areas.js';
+import { CATALOG, originalCatalog } from './feature-areas.js';
 
 const ids = new Set(Object.values(CATALOG).flat().map(([id])=>id));
 const launchTarget = key => key !== 'patches' && key !== 'improvements';
@@ -12,12 +12,13 @@ const maxLaunchFeatures=ids.size;
 
 // Older studios booked localization to Audio. Preserve that allocation for
 // paid jobs, including the original stage weights, quality and designer choices.
-const oldCatalog={...CATALOG, audio:[...CATALOG.audio,...CATALOG.comm.filter(([id])=>id==='voices')],
-  comm:CATALOG.comm.filter(([id])=>id!=='voices')};
+const oldCatalog={...originalCatalog, audio:[...originalCatalog.audio,...originalCatalog.comm.filter(([id])=>id==='voices')],
+  comm:originalCatalog.comm.filter(([id])=>id!=='voices')};
 function launchCatalog(state) {
   if(!Array.isArray(state.launchFeatures))return state.inv?.audio===3?oldCatalog:CATALOG;
   const list=state.launchFeatures;
-  return list.includes('voices') && oldCatalog.audio.filter(([id])=>list.includes(id)).length===state.inv?.audio ?
+  return list.includes('voices') && oldCatalog.comm.filter(([id])=>list.includes(id)).length===(state.inv?.comm??0) &&
+    oldCatalog.audio.filter(([id])=>list.includes(id)).length===state.inv?.audio ?
     oldCatalog : CATALOG;
 }
 function migrateLaunchCategories(state) {

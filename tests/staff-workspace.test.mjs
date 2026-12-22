@@ -257,10 +257,14 @@ test('Overview named dismissal confirms the selected employee and leaves other s
   assert.ok(team().includes('onclick="confirmDismissStaff(' + first.id + ')"'));
 });
 
-test('Research shortcuts explicitly select Research while generic Training keeps its remembered tab', t => {
+test('Features offers inline research, HR keeps its remembered tab and legacy Research opens the lab', t => {
   const { state, fields } = gameFixture(t);
   selectTrainingTab('staff');
-  assert.match(liveScreen(), /onclick="selectTab\('research'\)"/);
+  assert.equal(state.ui.liveTab,'features');
+  const features=liveScreen();
+  assert.match(features,/class="feature-research-drawer"/);
+  assert.match(features,/data-research-step="events" onclick="researchTopic\('events'\)"/);
+  assert.doesNotMatch(features,/onclick="selectTab\('research'\)"/);
   assert.match(rosterCtl(), /Open Overview/, 'a release plan is required before roster commissions');
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
   assert.match(fields.get('#nav').innerHTML, /onclick="selectDepartment\('hr'\)"/);

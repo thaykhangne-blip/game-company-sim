@@ -1,4 +1,5 @@
-import { selectTab } from './navigation.js';
+import { projectResearch } from './company-resources.js';
+import { researchStep, selectFeatureResearch } from './feature-research-ui.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud, toggleLaunchFeature } from './ui.js';
@@ -41,10 +42,10 @@ function quoteLabel(state,cost,work){
 function tierProgress(state,group){
   const technologyTiers=tiersFor(group.branch);
   const completed=technologyTiers.filter(topic=>hasTechnology(state,topic)).length;
-  const balance=(state.research?.points||0)+' RP';
+  const balance=projectResearch(state)+' RP';
   const lab=completed===technologyTiers.length?'All tiers unlocked':balance+' available';
   return '<div class="tech-research" data-tier-path="'+group.branch+'"><div><strong>'+group.label+' research</strong><span>'+lab+
-    '</span><button type="button" class="bt" onclick="openTechnologyResearch(\''+group.branch+'\')">Open lab</button></div>'+
+    '</span><button type="button" class="bt" onclick="openTechnologyResearch(\''+group.branch+'\')">View research</button></div>'+
     '<ol>'+technologyTiers.map(topic=>{
       const status=researchStatus(state,topic.id);
       const price=status.cost+' RP';
@@ -112,11 +113,12 @@ function techGroup(context,group){
   const ctx={...context,shipped,picked,locked};
   const owned=forGroup(previous,id);
   const status=inProgress?'In production':shipped?'In game':picked?'Selected':'';
+  const step=editing && !researched?researchStep(state,'feature-lab'):null;
   const note=inProgress?[inProgress.name,technologySummary(inProgress.technology||[])].filter(Boolean).join(' · '):
-    editing && !researched?'Unlock Feature laboratory in Research.':owned.length?technologySummary(owned):!editing?'':
+    step?'Next · '+step.label:owned.length?technologySummary(owned):!editing?'':
     !picked && !shipped?'First selection adds the base feature for '+packagePrice(context,group)+'.':'';
   const control=!editing || inProgress?'':!researched?
-    '<button type="button" class="bt" onclick="selectTab(\'research\')">Research</button>':
+    (step?.button||''):
     shipped && !picked?'':'<button type="button" class="bt" data-tech-option="'+id+
     '" onclick="changeTechnology('+(plan?.id||0)+',\''+id+'\')">'+
     (picked?shipped?'Clear upgrades':'Remove feature':'+ Add feature')+'</button>';
@@ -183,8 +185,7 @@ function technologyPanels(state,plan=null,{history=null,areas=null}={}){
 
 function openTechnologyResearch(branch){
   if(runtime.S.ph!==3 || !technologyGroups.some(group=>group.branch===branch))return;
-  runtime.S.ui.researchFocus=branch;
-  selectTab('research');
+  return selectFeatureResearch(branch);
 }
 
 export { technologyPanels, changeTechnology, openTechnologyResearch };

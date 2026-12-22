@@ -27,9 +27,9 @@ import { queueCompletedSalesReports } from '../src/sales-reports.js';
 import { weeklyPlatformFees } from '../src/platform-fees.js';
 import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
 import { recordRelease } from '../src/releases.js';
-import { openGameOffice, openGameWorkspace, switchGame } from '../src/portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame, switchSocialGame } from '../src/portfolio-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
-import { selectLiveTab, selectCEOTab, selectDepartment, selectDepartmentTab } from '../src/navigation.js';
+import { selectLiveTab, selectCEOTab, selectSocialTab, selectDepartment, selectDepartmentTab } from '../src/navigation.js';
 import { departmentNavigationBar } from '../src/department-navigation.js';
 import { openNewLiveUpdate, submitNewLiveUpdate } from '../src/live-update-creation.js';
 import { openStudioChat, renderAdvisorChat, respondCEOEvent, selectChatChannel } from '../src/advisor-chat-view.js';
@@ -822,4 +822,37 @@ test('a background Finance manager reallocates on the weekly simulation boundary
   assert.equal(s.studioResources[1].research,300);
   assert.equal(s.otherGame.departmentAutomation.audit.filter(row=>row.action===ALLOCATION).length,2);
   assert.deepEqual(reload(s).studioResources,s.studioResources);
+});
+
+test('Social switches title on every subtab while retaining each game’s own data and view settings',t=>{
+  const {state:s,fields}=studio(t);
+  const first=s.otherGame.g.n, second=s.g.n;
+  s.ui.watchFilter='featured';
+  const {research,cash}=s;
+  for(const tab of ['media','watch','reviews','critics']){
+    selectSocialTab(tab);
+    const html=()=>fields.get('#main').innerHTML;
+    assert.ok(html().includes('Switch to '+first));
+    assert.equal(switchSocialGame(1),true);
+    assert.equal(s.gameId,1);
+    assert.equal(s.ui.socialTab,tab);
+    assert.equal(s.ui.departmentTab,tab);
+    assert.equal(s.ui.departmentId,'social-community');
+    assert.ok(html().includes('Switch to '+second));
+    assert.equal(switchSocialGame(1),false,'ignore a stale switch');
+    assert.equal(switchSocialGame(2),true);
+    assert.equal(s.ui.socialTab,tab);
+    assert.equal(s.ui.departmentTabs['social-community'],tab);
+    assert.equal(s.ui.watchFilter,'featured');
+    assert.equal(s.research,research);
+    assert.equal(s.cash,cash);
+  }
+  assert.equal(reload(s).ui.socialTab,'critics');
+});
+
+test('Social hides the switch for a single title',t=>{
+  const {fields}=gameFixture(t);
+  selectSocialTab('media');
+  assert.doesNotMatch(fields.get('#main').innerHTML,/switchSocialGame/);
+  assert.equal(switchSocialGame(2),false);
 });

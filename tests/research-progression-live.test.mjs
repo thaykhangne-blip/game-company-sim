@@ -85,10 +85,10 @@ function rosterFields(fields, name) {
   fields.set('#rq', { innerHTML: '', textContent: '' }); fields.set('#roster-commission-error', { textContent: '' });
 }
 
-test('advanced feature prerequisites gate the real commission action, then unlock four concrete pipelines', t => {
-  const { state } = gameFixture(t); state.research.points = state.research.earned = 1000;
+test('advanced feature prerequisites gate the real commission action, then unlock ten concrete pipelines', t => {
+  const { state } = gameFixture(t); state.research.points = state.research.earned = 3000;
   research(state, 'events', 'feature-lab');
-  assert.equal(RESEARCH.length, 34); assert.ok(LIVE_FEATURES.length >= 24, 'the expanded feature library includes the advanced research unlocks');
+  assert.equal(RESEARCH.length, 40); assert.ok(LIVE_FEATURES.length >= 24, 'the expanded feature library includes the advanced research unlocks');
   for (const feature of ADVANCED_FEATURES) {
     const before = { cash: state.cash, jobs: structuredClone(state.jobs), updates: structuredClone(state.updates), updateId: state.updateId };
     assert.equal(canDevelopFeature(state, feature.id), false);

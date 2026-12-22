@@ -1,7 +1,7 @@
 // Launch and updates use the same categories and permanent feature identities.
 // A few historical live IDs differ from their equivalent launch choices.
 const ASP=[['gameplay','Gameplay','🎮','des'],['story','Story','📖','des'],['art','Art and animation','🎨','art'],['audio','Audio and music','🎵','art'],['tech','Game technology','🖥','eng'],['comm','Community and support','💬','cm']];
-const CATALOG = {
+const original = {
   gameplay: [
     ['tutorial', 'Combat tutorial', 'Teach basic attacks, dodges and team skills.'],
     ['loadouts', 'Team presets', 'Save team lineups and equipment for different encounters.', 'team-loadouts'],
@@ -34,6 +34,19 @@ const CATALOG = {
     ['voices', 'Voices and localization', 'Record English character lines and add text or voice languages.']
   ]
 };
-const foundations = Object.entries(CATALOG).flatMap(([group,rows])=>
+// Keep the original foundation order for saves and catalog consumers.
+const additions = {
+  gameplay:[['dodge-counter','Perfect dodge','Reward a last-second dodge with a brief opening to counter.']],
+  story:[['field-notes','Field notes','Collect local legends and clues scattered around each region.']],
+  art:[['outfit-preview','Outfit preview','Try a costume on a hero before buying it.']],
+  audio:[
+    ['ambient-sound','Ambient soundscapes','Mix footsteps, wildlife and wind for each region.'],
+    ['victory-cues','Victory fanfares','Celebrate a clear with a short musical flourish.']
+  ],
+  tech:[['resource-picker','Optional downloads','Install only the story packs and assets players need.']]
+};
+const CATALOG = Object.fromEntries(Object.entries(original).map(([area,rows])=>
+  [area,[...rows,...(additions[area]||[])]]));
+const foundations = [...Object.entries(original),...Object.entries(additions)].flatMap(([group,rows])=>
   rows.map(([launchId,name,description,id=launchId])=>({id,launchId,group,name,description})));
-export { ASP, CATALOG, foundations };
+export { ASP, CATALOG, original as originalCatalog, foundations };

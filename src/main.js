@@ -1,6 +1,6 @@
 import { openStudioResources, reviewFinanceDelegation, takeOverAllocation } from './finance-allocation-ui.js';
 import { bindMetricPanel } from './game-metrics.js';
-import { openGameOffice, openGameWorkspace, switchGame, manageGameStaff, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame, switchSocialGame, manageGameStaff, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
 import { startTutorial } from './tutorial.js';
 import { focusReleaseSection } from './release-workspace-ui.js';
 import { runtime, init } from './state.js';
@@ -29,7 +29,8 @@ import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump,
   openStudioChat, selectChatChannel, selectAdvisorGame, respondCEOEvent } from './advisor-chat-view.js';
 import { changeTechnology, openTechnologyResearch } from './game-technology-ui.js';
-import { chooseFeatureArea, toggleLiveFeature } from './live-feature-ui.js';
+import { selectFeatureResearch } from './feature-research-ui.js';
+import { chooseFeatureArea, chooseFeatureFilter, toggleLiveFeature } from './live-feature-ui.js';
 import { openLiveProject, moveLiveOverviewCalendar } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
@@ -73,14 +74,14 @@ Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,selectAdvisorGame,respondCEOEvent});
 bindMetricPanel(runtime);
-Object.assign(window,{openGameOffice,openGameWorkspace,switchGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
+Object.assign(window,{openGameOffice,openGameWorkspace,switchGame,switchSocialGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
 Object.assign(window,{focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
-Object.assign(window,{changeTechnology,openTechnologyResearch,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
+Object.assign(window,{changeTechnology,openTechnologyResearch,selectFeatureResearch,chooseFeatureArea,chooseFeatureFilter,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,moveLiveOverviewCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,

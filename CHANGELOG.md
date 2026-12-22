@@ -6,6 +6,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Switch games from Timeline, Watch, App Store and Metacritic without leaving the current social view.
+- Choose from 24 launch features across six categories. Each new launch choice has a follow-up upgrade.
+- Filter live features by type and research directly in Features. Six new studies unlock Tag-team combos, Evolving towns, Dynamic weather, Soundtrack jukebox, Battle replays and Guild halls.
+
 - Group Release Planner rings by phase for launches and updates. Starting QA closes production and locks the tested package. Scheduling, release notes and livestream settings stay available.
 
 - Development Managers suggest launch features and refine live update choices as they gain skill. Managers keep the CEO’s selections and respect budget and research limits.
