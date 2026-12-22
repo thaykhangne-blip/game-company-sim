@@ -1,3 +1,4 @@
+import { bannerDrafts, removeBannerDraft } from '../src/banner-drafts.js';
 import { developmentCost } from '../src/development-costs.js';
 import { planBeforeCommission, savePlannedRelease } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
@@ -254,7 +255,12 @@ test('an advanced feature goes through real stages, QA and complete modern publi
   assert.equal(state.research.points,before);
   const date=Math.max(week(state),plan.targetWeek);
   const weapon=state.items.find(i=>i.t==='5w');
-  const banner=saveBanner(state,{kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:2});
+  const draft=bannerDrafts(state).find(row=>row.kind==='weapon' && row.pool[0]===weapon.id);
+  assert.ok(draft?.managerId);
+  const manual={kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:2};
+  assert.match(saveBanner(state,manual).error,/already assigned/);
+  assert.equal(removeBannerDraft(state,draft.id).ok,true);
+  const banner=saveBanner(state,manual);
   assert.equal(banner.ok,true,banner.error);
   assert.equal(setReleaseBannerLinked(state,plan.id,banner.banner.id,true).ok,true);
   for(const event of state.updates.filter(u=>u.type==='event'))
