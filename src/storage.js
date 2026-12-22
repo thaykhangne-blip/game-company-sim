@@ -185,6 +185,7 @@ function validGameState(state) {
       Object.hasOwn(RO, item.t || '') && typeof item.n === 'string' && item.r === RO[item.t][1] &&
       optional(item.done, flag) && optional(item.releasePending, flag) && validProduction(item.production) &&
       optional(item.researchSnapshot, validResearchProductionSnapshot) && validOrigin(item) &&
+      optional(item.synergyPartnerId, id => integer(id) && id>0 && id!==item.id && ['4c','5c'].includes(item.t)) &&
       optional(item.bannerTier, value => item.t?.[1] === 'c' && validCharacterBannerTier(value)) &&
       optional(item.weaponTier, value => item.t?.[1] === 'w' &&
         ['standard','limited'].includes(value)))) return false;

@@ -869,3 +869,38 @@ test('one version with several improvements applies its polish loss once after t
   assert.equal(state.q.story,5-loss);
   assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
 });
+
+test('third eligible update proposes a four-star in the brief, permits veto and skips recent four-stars',t=>{
+  const {state:s,plan}=project(t);
+  // Model two published feature updates and create a fresh manager proposal.
+  const prior=i=>({...plan,id:i,status:'published',contentKeys:[]});
+  s.releasePlans=[prior(1),prior(2)];
+  s.releasePlanId=2;
+  const result=createUpdatePlan(s,'Third cycle','major','minor',22);
+  assert.ok(result.ok,result.error);
+  const p=result.plan;
+  assert.equal(p.executive.directives.rosterExtras.characters4,true);
+  assert.match(executiveWorkspace(s),/id="ceo-characters4" checked/);
+  const veto={...p.executive.directives,rosterExtras:{characters4:false,weapons4:false}};
+  assert.ok(saveExecutiveDirectives(s,veto,p.id).ok);
+  assert.ok(approveExecutivePlan(s,p.id).ok);
+  assert.equal(s.items.some(item=>item.t==='4c'),false);
+  s.releasePlans=[prior(1),{...prior(2),contentKeys:['r:110']}];
+  s.items.push({id:110,t:'4c',done:1});
+  assert.equal(createUpdatePlan(s,'Fourth cycle','major','minor',23).plan.executive.directives.rosterExtras.characters4,false);
+});
+test('an approved four-star links to this update’s five-star in the preview, commission and save',t=>{
+  const {state:s,plan:p}=project(t);
+  s.framework.roles=['Damage','Support'];
+  const directives={...p.executive.directives,rosterExtras:{characters4:true,weapons4:false}};
+  assert.ok(saveExecutiveDirectives(s,directives,p.id).ok);
+  const proposed=managerRosterBlueprint(s,p).entries.map(row=>row.item);
+  const partner=proposed.find(item=>item.t==='4c').synergyPartnerId;
+  assert.ok(proposed.some(item=>item.t==='5c' && item.id===partner));
+  assert.match(executiveWorkspace(s),/banner interest together/);
+  const approved=approveExecutivePlan(s,p.id);
+  assert.ok(approved.ok,approved.error);
+  assert.equal(s.items.find(item=>item.t==='4c').synergyPartnerId,partner);
+  assert.ok(load(JSON.stringify(s)),runtime.lastLoadError?.message);
+  assert.equal(runtime.S.items.find(item=>item.t==='4c').synergyPartnerId,partner);
+});

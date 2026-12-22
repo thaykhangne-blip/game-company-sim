@@ -1,3 +1,4 @@
+import { bannerSynergy } from './character-synergy.js';
 import { activeBanners, availableBannerPool } from './banners.js';
 import { releaseSalesMomentum } from './sales-variation.js';
 import { rerunForecast } from './banner-reruns.js';
@@ -224,7 +225,7 @@ function snapshotBanners(state) {
     return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
       rerunMultiplier: rerun?.salesMultiplier ?? 1,
       pool: pool.map(entry), offPool: offPool.map(entry),
-      attraction: kindWeight * novelty * (rerun?.salesMultiplier ?? 1) *
+      attraction: kindWeight * novelty * (kind==='limited'?1+(bannerSynergy(pool)?.bonus||0)/100:1) * (rerun?.salesMultiplier ?? 1) *
         (.5 + pool.reduce((sum, item) => sum + clamp(finite(item.pw) ? item.pw : 50, 0, 100), 0) / pool.length / 100) *
         pool.reduce((sum, item) => sum + rosterImpact(item).multiplier, 0) / pool.length }];
   });

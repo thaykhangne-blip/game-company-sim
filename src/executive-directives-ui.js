@@ -1,3 +1,4 @@
+import { synergyLabel } from './character-synergy.js';
 import { launchManagerPicks } from './launch-feature-ui.js';
 import { managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
@@ -146,8 +147,11 @@ function proposedRosterNames(state,plan,directives) {
   const heroes=entries.filter(row=>row.item.t==='5c');
   const weapons=entries.filter(row=>row.item.t==='5w');
   const names=[];
+  const members=[...entries.map(row=>row.item),...(state.items||[])];
+  const combo=row=>synergyLabel(members,row.item);
   const profileLine=row=>'<small class="ceo-character-profile">'+
     esc((row.item.t.endsWith('w') ? weaponProfileLabel : combatProfileLabel)(state.framework,row.item))+'</small>'+
+    (combo(row)?'<small class="ceo-character-fit">'+esc(combo(row))+'</small>':'')+
     (row.fit?'<small class="ceo-character-fit">'+esc(row.fit.message)+'</small>':'');
   for(const row of heroes) {
     const item=row.item;

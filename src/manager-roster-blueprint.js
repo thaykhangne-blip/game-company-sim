@@ -1,3 +1,5 @@
+import { proposeCharacterSynergy } from './character-synergy.js';
+import { managementCoverage } from './manager-coverage.js';
 // Pure, repeatable CEO-brief roster preview. Approval commissions these same
 // identities through the normal roster production engine; draft previews do
 // not charge cash or change RNG, IDs, assignments or save state.
@@ -99,6 +101,8 @@ function managerRosterBlueprint(state,plan,directives=plan?.executive?.directive
     return {entries,valid:false};
   if(extras.weapons4&&!entries.some(row=>row.item.t==='4w')&&!create('4w'))
     return {entries,valid:false};
+  if(managementCoverage(state,'development').available)
+    proposeCharacterSynergy(state,plan,entries);
   const pairing=limitedRosterStatus(sim,plan,entries.map(row=>'r:'+row.item.id));
   return {entries,valid:pairing.ready};
 }

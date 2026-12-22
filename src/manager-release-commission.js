@@ -234,6 +234,7 @@ function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
     cost:quote.cost,need:quote.need,appeal:0,features:[],complexity:0,
     researchSnapshot:clone(quote),productionCost:quote.cost,commissionPlanId:plan.id,
     managerProfileVersion:3,
+    ...(proposed?.synergyPartnerId?{synergyPartnerId:proposed.synergyPartnerId}:{}),
     ...(proposed?.signatureCharacterId?{signatureCharacterId:proposed.signatureCharacterId}:{}),
     ...(weapon?{weaponTier:type==='5w'?'limited':'standard'}:
       {characterOrigin:'original',bannerTier:type==='5c'?'limited':'standard'})};
@@ -660,6 +661,26 @@ function commissionApprovedScope(state,plan){
     optional:{...(applied.delegatedScope?.optional||{})}};
   plan.delegatedScope.lastAttempt=scopeSignature(state,plan);
   return result;
+}
+// Set a default only when a new brief is created. The CEO checkbox remains
+// authoritative on every subsequent edit, reload or manager retry.
+export function proposeFourStar(state,plan,approval) {
+  if(plan.updateKind!=='major' || !approval.managerPlan || !approval.directives.targets.characters ||
+    !managementCoverage(state,'development').available || !canDevelopLive(state,'character'))return;
+  const previous=(state.releasePlans||[]).filter(p=>p.status==='published' && p.updateKind==='major').slice(-2);
+  if(previous.length<2 || previous.some(p=>state.items.some(item=>
+    item.t==='4c' && p.contentKeys.includes('r:'+item.id))))return;
+  const lead=managementCoverage(state,'development').head.employee;
+  if((state.employeeWellbeing?.employees?.[lead.id]?.fatigue??0)>55)return;
+  // Use the actual production quote on a copy. Never default to an extra
+  // character that displaces other work or exceeds this project's funds.
+  const directives={...approval.directives,rosterExtras:{...approval.directives.rosterExtras,characters4:true}};
+  const proposed={...plan,executive:{...approval,directives}};
+  const trial=previewCommission({...state,releasePlans:state.releasePlans.map(p=>
+    p.id===plan.id?proposed:p)},proposed);
+  if(trial.ok && trial.result.counts.characters4===1 &&
+     !trial.result.gaps.some(gap=>/budget|funds|funding|afford/i.test(gap)))
+    approval.directives.rosterExtras.characters4=true;
 }
 export { OWNERS, RING_OWNERS, managerForRing, delegated, commissionApprovedScope, previewCommission,
   featureCommissionBlocker, reconcileApprovedManagerScope, migrateManagerRosterNames,
