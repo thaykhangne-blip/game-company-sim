@@ -2,6 +2,10 @@
    Fictional interfaces only; no scraped logos, accounts, or store images. */
 
 #social-panel{min-width:0}
+.social-game-switch{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-width:0;max-width:100%}
+.social-game-switch strong{font-size:14px;overflow-wrap:anywhere}
+#main .social-game-switch .bt{margin:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.social-game-switch .bt span{font-size:18px;line-height:1;margin-right:4px}
 .x-shell,.store-shell{font-family:var(--ui-font)}
 .x-shell{display:grid;grid-template-columns:minmax(155px,.55fr) minmax(0,1.65fr) minmax(200px,.85fr);
   align-items:stretch;max-width:1420px;margin:auto;min-height:600px;color:#edf0f4;background:#101317;

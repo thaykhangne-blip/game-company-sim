@@ -462,6 +462,23 @@ try {
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
     'the named project tab persists beside CEO Office');
+  const socialSwitch=await evaluate(`(async()=>{
+    const {startSecondGame}=await import('/src/game-portfolio.js');
+    const state=window.runtime.S;
+    const error=startSecondGame(state,{n:'Second Dawn',logo:'🌊',col:'#147af0'});
+    if(error) throw new Error(error);
+    return ['media','watch','reviews','critics'].map(tab=>{
+      window.selectSocialTab(tab);
+      const button=document.querySelector('.social-game-switch button');
+      const rect=button.getBoundingClientRect();
+      const id=state.gameId;
+      button.click();
+      return rect.width>0 && rect.right<=innerWidth && state.gameId!==id &&
+        state.ui.socialTab===tab && state.ui.departmentTab===tab &&
+        !!document.querySelector('[data-department-subtab="'+tab+'"] #social-panel');
+    });
+  })()`);
+  assert.deepEqual(socialSwitch,[true,true,true,true],'Switch game without leaving the current social view');
   const guide = method => evaluate(`import(location.origin+'/tests/helpers/tutorial-browser.js').then(m=>m.${method}())`);
   await guide('begin');
   let finished=false;
