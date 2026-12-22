@@ -27,6 +27,7 @@ test('Loading starts only after account choice or on an already selected session
   assert.match(main,/if\(resumingAccount\)showLoadingScreen\('Restoring your studio/);
   assert.match(account,/showLoadingScreen\('Opening your guest studio/);
   assert.match(account,/showLoadingScreen\('Opening your saved company/);
+  assert.match(account,/showLoadingScreen\('Preparing your studio/);
   assert.match(get('src/loading-screen.js'),/setTimeout\(hide, 650\)/);
   assert.match(get('src/loading-screen.css'),/prefers-reduced-motion:reduce/);
 });

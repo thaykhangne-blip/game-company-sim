@@ -1,8 +1,9 @@
-// A tutorial marker in a newly registered account's first save. An empty studio,
-// day zero, or the absence of a marker never opts a returning player in.
-export function beginFirstGame(state, session, snapshot, revision) {
-  if (session.registeredNow === true && !snapshot && revision === 0 && !state.g)
-    state.firstGameGuide = { version: 1, intro: 0 };
+// Only the disposable tutorial instance gets a guide and an accelerated clock.
+export function beginPractice(runtime) {
+  runtime.accountMode='practice';
+  runtime.storageMode='practice';
+  runtime.S.firstGameGuide={version:1,intro:0};
+  runtime.S.settings={...runtime.S.settings,autoSave:false};
 }
 
 export function guidedStudio(state) {
@@ -10,7 +11,7 @@ export function guidedStudio(state) {
 }
 
 // Compress the wait between days, keeping every payroll, stage and decision
-// on the normal calendar for players who keep this studio after the guide.
+// on the normal calendar inside the practice studio.
 export const TUTORIAL_PACE = 5;
 export function clockPace(state) {
   return guidedStudio(state) ? TUTORIAL_PACE : 1;
@@ -32,7 +33,7 @@ export function guideChapter(state) {
   return state.releasePlans?.[0]?.contentKeys?.length ? 5 : 4;
 }
 
-export const guideChapters = ['Studio', 'Team', 'Production', 'Launch', 'First update', 'Release'];
+export const guideChapters = ['Studio & concept', 'Hiring', 'Production', 'Launch', 'First update', 'Release'];
 
 // Include queued heroes. Waiting for finished ones here could commission
 // hundreds of duplicates before the first simulation day.

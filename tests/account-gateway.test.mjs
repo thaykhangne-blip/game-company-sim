@@ -6,7 +6,7 @@ import { runtime } from '../src/state.js';
 import { settingsScreen } from '../src/settings.js';
 import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
 import { bootAccountMode, renderAccountPanel, openAccountPanel, accountView, accountContinueGuest,
-  accountLogOut } from '../src/account-ui.js';
+  accountLogOut, accountSubmit, accountCancelLogin } from '../src/account-ui.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -176,4 +176,30 @@ test('logging out returns to account choices, without overwriting guest progress
   assert.equal(stored.get('gachaTycoon080'),original);
   assert.match(root.innerHTML,/Create account/);
   assert.match(root.innerHTML,/Play as guest/);
+});
+
+test('login and registration offer optional practice before the real game and guest import',async t=>{
+  const {state}=gameFixture(t);
+  const {root,values}=browser(t);
+  runtime.accountMode='guest';
+  runtime.storageMode='indexeddb';
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;});
+  for(const [view,save,label] of [
+    ['register',{revision:0,snapshot:null},'Create your studio'],
+    ['login',{revision:2,snapshot:JSON.stringify(state)},'Load cloud save']
+  ]) {
+    globalThis.fetch=async()=>Response.json({token:TOKEN,user:USER,save});
+    openAccountPanel();
+    accountView(view);
+    await accountSubmit({currentTarget:{elements:{namedItem:()=>null}}});
+    const html=root.innerHTML;
+    assert.match(html,/aria-label="Tutorial".*Play tutorial.*aria-label="Your game"/);
+    assert.ok(html.indexOf(label)>html.indexOf('Play tutorial'));
+    assert.match(html,/guest save/);
+    assert.equal(values.has('gcs-cloud-session-v1'),false);
+    assert.equal(runtime.S,state);
+    assert.equal(state.firstGameGuide,undefined);
+    await accountCancelLogin();
+  }
 });

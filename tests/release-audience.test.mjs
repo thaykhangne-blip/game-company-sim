@@ -12,6 +12,7 @@ import { openNewLiveUpdate, refreshNewLiveVersionChoices } from '../src/live-upd
 import { operatingPulse } from '../src/operating-pulse.js';
 import { livePulseVisuals } from '../src/live-overview-visuals.js';
 import { playerMovementCounts, recordLiveAnalyticsDay, validLiveAnalyticsState } from '../src/live-analytics.js';
+import { CATALOG } from '../src/feature-areas.js';
 import { guidedLaunchFeatures } from '../src/tutorial-model.js';
 import { launchQuote, setLaunchSelection, validLaunchFeatures } from '../src/launch-features.js';
 
@@ -164,7 +165,7 @@ test('a weak update can still lose active players on its opening day',t=>{
 
 test('each guided pick funds normal work and at least medium quality in every launch area',t=>{
   const {state}=gameFixture(t,0);
-  for(const id of ['tutorial','bosses','loadouts']){
+  for(const [id] of CATALOG.gameplay){
     assert.ok(setLaunchSelection(state,guidedLaunchFeatures(id)));
     const quote=launchQuote(state);
     assert.ok(validLaunchFeatures(state));

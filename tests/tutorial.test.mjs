@@ -2,31 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime, init } from '../src/state.js';
-import { parseGameSave } from '../src/storage.js';
-import { beginFirstGame, guidedStudio, guideChapter, nextRecruit, queuedHeroes } from '../src/tutorial-model.js';
+import { parseGameSave, startupLoad, save, savePersisted, saveResetGame, autosaveAfterSimulation, hasStoredSnapshot, storedSaveText } from '../src/storage.js';
+import { beginPractice, clockPace, guidedStudio, guideChapter, nextRecruit, queuedHeroes } from '../src/tutorial-model.js';
 import { initialLaunchRelease, RELEASE_REWARDS } from '../src/releases.js';
 import { unlockResearch } from '../src/research.js';
 import { RESEARCH_COST_STEP } from '../src/research-pricing.js';
 
-test('only registration followed by a brand new, empty company opens the tutorial', t => {
-  gameFixture(t);
-  for (const [session,snapshot,revision] of [
-    [{},null,0], [{registeredNow:false},null,0], [{registeredNow:true},'guest',1],
-    [{registeredNow:true},'existing',0], [{registeredNow:true},null,1]
-  ]) {
-    init();
-    beginFirstGame(runtime.S,session,snapshot,revision);
-    assert.equal(guidedStudio(runtime.S),false);
-  }
-  beginFirstGame(runtime.S,{registeredNow:true},null,0);
-  assert.equal(guidedStudio(runtime.S),true);
-  assert.equal(guideChapter(runtime.S),0);
-  const saved = parseGameSave(JSON.stringify(runtime.S));
-  assert.equal(guidedStudio(saved),true);
-  delete saved.firstGameGuide;
-  assert.equal(guidedStudio(parseGameSave(JSON.stringify(saved))),false);
+test('practice runs from day one and cannot read or overwrite guest slots', async t => {
+  const {state,stored}=gameFixture(t);
+  const snapshot=JSON.stringify(state);
+  stored.set('gachaTycoon080',snapshot);
   init();
-  assert.equal(guidedStudio(runtime.S),false,'a reset never starts onboarding');
+  assert.equal(guidedStudio(runtime.S),false);
+  beginPractice(runtime);
+  assert.equal(runtime.accountMode,'practice');
+  assert.equal(runtime.storageMode,'practice');
+  assert.equal(runtime.S.settings.autoSave,false);
+  assert.equal(guideChapter(runtime.S),0);
+  assert.equal(clockPace(runtime.S),5);
+  assert.equal(await startupLoad(),false);
+  assert.equal(runtime.S.d,0);
+  assert.equal(hasStoredSnapshot(),false);
+  assert.ok(!storedSaveText());
+  runtime.S.settings.autoSave=true;
+  assert.equal(autosaveAfterSimulation(),null);
+  assert.equal(save({force:true}),false);
+  assert.equal(await savePersisted({force:true,replace:true}),false);
+  assert.equal(await saveResetGame(),false);
+  assert.deepEqual([...stored],[['gachaTycoon080',snapshot]]);
+});
+
+test('a legacy guided save keeps its studio, purchases and normal clock', t => {
+  const {state}=gameFixture(t);
+  state.firstGameGuide={version:1,intro:3};
+  const saved=parseGameSave(JSON.stringify(state));
+  assert.equal(saved.firstGameGuide,undefined);
+  assert.equal(clockPace(saved),1);
+  assert.equal(saved.g.n,state.g.n);
+  assert.equal(saved.cash,state.cash);
+  assert.equal(saved.d,state.d);
+  assert.equal(saved.ph,state.ph);
 });
 
 test('the walkthrough resumes with the missing employee and includes commissioned heroes', () => {
@@ -39,7 +54,7 @@ test('the walkthrough resumes with the missing employee and includes commissione
   assert.deepEqual(queuedHeroes(state),{four:1,five:1});
 });
 
-test('the guided launch funds exactly the required unlocks once, even after reload', t => {
+test('the practice launch funds the required unlocks once, including older saved bonuses', t => {
   const {state}=gameFixture(t);
   state.firstGameGuide={version:1,intro:3};
   const launch=initialLaunchRelease(state);
@@ -53,7 +68,7 @@ test('the guided launch funds exactly the required unlocks once, even after relo
   assert.equal(saved.research.earned,launch.researchPoints);
 });
 
-test('ordinary and skipped saves keep their normal launch reward', t => {
+test('ordinary saves keep their normal launch reward', t => {
   const {state}=gameFixture(t);
   assert.equal(initialLaunchRelease(state).researchPoints, RELEASE_REWARDS.launch);
   assert.equal(state.releases[0].guideBonus,undefined);

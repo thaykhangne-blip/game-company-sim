@@ -1,11 +1,11 @@
-import { startTutorial } from './tutorial.js';
+import { practiceFrame, runPractice } from './practice.js';
 // Account UI and mode switching, kept outside the simulation state.
 // Guest uses the existing IndexedDB recovery pipeline. Signed-in accounts
 // use the MongoDB-backed API exclusively and never mutate guest save slots.
 import { runtime, init } from './state.js';
 import { startupLoad, load, savePersisted, parseGameSave } from './storage.js';
 import { CREATOR_CREDIT, downloadSave } from './settings.js';
-import { R, hud } from './ui.js';
+import { R, hud, setup } from './ui.js';
 import { normalizeNavigation } from './navigation.js';
 import { setSpeed, presentPendingSalesReports } from './simulation.js';
 import { showLoadingScreen, finishLoadingScreen, failLoadingScreen } from './loading-screen.js';
@@ -15,7 +15,7 @@ import { apiRequest, remoteSaveFor, cloudSessionToken,
 
 import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest, uploadCloudSnapshot, requestedSections } from './cloud-transport.js';
 import { accountSyncIcon, buttonActivity } from './request-feedback.js';
-import { beginFirstGame } from './tutorial-model.js';
+import { beginPractice } from './tutorial-model.js';
 
 let paneOpen=false, view='welcome', busy=false, message='', choice=null, warning='';
 // A returning account resumes immediately; new visitors see the account
@@ -50,6 +50,12 @@ async function useGuestSave() {
   return existing;
 }
 export async function bootAccountMode() {
+  if(practiceFrame) {
+    init();
+    beginPractice(runtime);
+    entryGate(false);
+    return 'practice';
+  }
   const token=cloudSessionToken();
   if(token) {
     try {
@@ -108,6 +114,11 @@ export function updateAccountIndicator() {
   }
   const button=document.getElementById?.('account-indicator');
   if(!button)return;
+  if(practiceFrame) {
+    button.textContent='Practice';
+    button.disabled=true;
+    return;
+  }
   if(!isCloudActive()) {
     button.textContent='Guest · Log in';
     button.setAttribute('aria-label','Guest session, sign in');
@@ -131,7 +142,7 @@ export function updateAccountIndicator() {
     offline?'Save issue. Open account for details.':'Account and saved progress');
 }
 export function openAccountPanel() {
-  if(busy)return false;
+  if(practiceFrame || busy)return false;
   pauseForAccount();
   paneOpen=true;view='welcome';message='';
   renderAccountPanel();
@@ -194,11 +205,15 @@ export function renderAccountPanel() {
       cardButton('Back','accountView(\'welcome\')')+'</div>';
   } else if(view==='choose-save' && choice) {
     const hasCloud=!!choice.remote.snapshot,hasGuest=!!choice.guestSnapshot;
-    body='<h2>Choose a save</h2><p class="mu">Signed in as '+escape(choice.user.name)+'.</p>'+
+    body='<h2>Welcome, '+escape(choice.user.name)+'</h2>'+
+      '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
+      '<p>Launch a game and ship your first update in a practice studio. Your saves stay untouched.</p>'+
+      cardButton('Play tutorial','accountStartTutorial(this)')+'</section>'+
+      '<section class="account-play" aria-label="Your game"><h3>Your game</h3>'+
       '<div class="account-buttons">'+
-      cardButton(hasCloud?'Load cloud save':'Start a new company','accountOpenCloud(this)',true)+
+      cardButton(hasCloud?'Load cloud save':'Create your studio','accountOpenCloud(this)',true)+
       (hasGuest ? cardButton(hasCloud?'Replace with guest save':'Import guest save','accountUploadGuest(false,this)'):'')+
-      cardButton('Cancel','accountCancelLogin(this)')+'</div>';
+      cardButton('Cancel','accountCancelLogin(this)')+'</div></section>';
   } else if(view==='confirm-overwrite') {
     body='<h2>Replace account progress?</h2><p>Your progress from this browser will replace your account\'s saved progress. The previous version will remain available for recovery.</p>'+
       '<div class="account-buttons">'+cardButton('Confirm replacement','accountUploadGuest(true,this)',true)+
@@ -293,7 +308,7 @@ export async function accountSubmit(event) {
     const remote=await (response.save===undefined ?
       remoteSaveFor(response.token) : decodeAccountSave(response.save));
     const guestSnapshot=await guestForImport();
-    choice={user:response.user,token:response.token,remote,guestSnapshot,registeredNow:action==='register'};
+    choice={user:response.user,token:response.token,remote,guestSnapshot};
     view='choose-save';
     renderAccountPanel();
     return false;
@@ -309,7 +324,8 @@ export function accountCancelLogin(button) {
   });
 }
 async function enterCloudSession(session, snapshot=null, revision=session.remote.revision) {
-  showLoadingScreen('Opening your saved company…');
+  if(snapshot)showLoadingScreen('Opening your saved company…');
+  else showLoadingScreen('Preparing your studio…');
   await allowLoadingPaint();
   try {
     // Validate before switching storage modes so a malformed remote snapshot
@@ -318,10 +334,7 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
       message='Your saved progress could not be opened. Neither version was replaced.';
       renderAccountPanel();return false;
     }
-    if(!snapshot) {
-      init();
-      beginFirstGame(runtime.S,session,snapshot,revision);
-    }
+    if(!snapshot){init();runtime.tab='dev';}
     if(!activateCloudSession(session.token,session.user,revision,
       snapshot?JSON.stringify(runtime.S):null,session.remote))return false;
     runtime.mem=null;runtime.saveProtection=null;
@@ -332,15 +345,37 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
     normalizeNavigation();
     R();hud();renderAccountPanel();
     if(!snapshot)void savePersisted({force:true});
-    startTutorial();
-    presentPendingSalesReports();
+    if(!runtime.S.g)setup();
+    else presentPendingSalesReports();
     return true;
   } finally { finishLoadingScreen(); }
+}
+async function openChosenStudio() {
+  // Practice may take a while. Another device could have advanced this save.
+  // Keep the login pending on connection failure and retry before activation.
+  if(choice.refreshRequired) {
+    const current=await remoteSaveFor(choice.token);
+    if(current.revision<choice.remote.revision)
+      throw Error('Your latest progress is unavailable. Please try again.');
+    choice.remote=current;
+    choice.refreshRequired=false;
+  }
+  return enterCloudSession(choice,choice.remote.snapshot);
+}
+export function accountStartTutorial(button) {
+  if(practiceFrame || busy || !choice || view!=='choose-save')return false;
+  pauseForAccount();
+  return accountTask(button,async()=>{
+    choice.refreshRequired=true;
+    const action=await runPractice(!!choice.remote.snapshot);
+    if(action==='ready')return openChosenStudio();
+    return false;
+  }).finally(()=>{if(button?.isConnected)button.focus();});
 }
 export function accountOpenCloud(button) {
   if(!choice || busy)return false;
   pauseForAccount();
-  return accountTask(button,()=>enterCloudSession(choice,choice.remote.snapshot));
+  return accountTask(button,openChosenStudio);
 }
 export async function accountUploadGuest(confirmed=false,button) {
   if(!choice?.guestSnapshot || busy)return false;

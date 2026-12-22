@@ -1,3 +1,4 @@
+import { practiceFrame, practiceAction } from './practice.js';
 import { beginTopLoading } from './top-loading.js';
 
 /* The loading presentation does not touch save state or the simulation.
@@ -67,6 +68,7 @@ async function exportStartupSnapshot(slot = 'current') {
   }
 }
 export function failLoadingScreen(error) {
+  if(practiceFrame){practiceAction('error');return;}
   const screen = typeof document === 'undefined' ? null : document.getElementById?.('game-loading');
   if (!screen) return;
   // Unexpected module errors must still be visible even on the initial

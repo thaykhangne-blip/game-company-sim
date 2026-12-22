@@ -87,6 +87,7 @@ function readStored(key) {
   } catch (error) { return { text: null, raw: null, failed: true, error }; }
 }
 function readSaved(key) {
+  if(runtime.storageMode==='practice')return null;
   if (runtime.storageMode === 'indexeddb') {
     const slot = key === SAVE_KEY ? 'current' : key === BACKUP_KEY ? 'previous' : 'unreadable';
     return runtime.indexedDBSnapshots?.[slot] ?? null;
@@ -97,7 +98,7 @@ function readSaved(key) {
 function hasStoredSnapshot(kind='current') {
   const slot=kind==='backup'?'previous':kind;
   if(runtime.storageMode==='indexeddb')return !!runtime.indexedDBSnapshots?.[slot];
-  if(runtime.storageMode==='cloud')return false;
+  if(runtime.storageMode==='cloud' || runtime.storageMode==='practice')return false;
   try { return !!localStorage.getItem(slot==='previous'?BACKUP_KEY:slot==='unreadable'?RECOVERY_KEY:SAVE_KEY); }
   catch { return false; }
 }
@@ -387,7 +388,7 @@ function autosaveAfterSimulation() {
 function savePersisted(options = {}) {
   if (runtime.storageMode === 'cloud')
     return cloudWrite(options) || Promise.resolve(false);
-  if (runtime.storageMode === 'account-choice') return Promise.resolve(false);
+  if (runtime.storageMode === 'account-choice' || runtime.storageMode === 'practice') return Promise.resolve(false);
   if (runtime.storageMode !== 'indexeddb') return save(options);
   const queued = queueIndexedDBSave(options);
   return queued || Promise.resolve(false);
@@ -395,7 +396,7 @@ function savePersisted(options = {}) {
 
 function save(options = {}) {
   if (runtime.storageMode === 'cloud') return !!cloudWrite(options);
-  if (runtime.storageMode === 'account-choice') return false;
+  if (runtime.storageMode === 'account-choice' || runtime.storageMode === 'practice') return false;
   if (runtime.storageMode === 'indexeddb') return !!queueIndexedDBSave(options);
   if (!runtime.S || (runtime.S.settings?.autoSave === false && options?.force !== true)) return false;
   // A failed startup import is not a new-game decision. R() and pagehide may
@@ -460,7 +461,7 @@ function save(options = {}) {
 function saveResetGame() {
   if (runtime.storageMode === 'cloud')
     return cloudWrite({force:true,replace:true}) || Promise.resolve(false);
-  if (runtime.storageMode === 'account-choice') return Promise.resolve(false);
+  if (runtime.storageMode === 'account-choice' || runtime.storageMode === 'practice') return Promise.resolve(false);
   if (runtime.storageMode === 'indexeddb')
     return queueIndexedDBSave({ force: true, replace: true }, true) || Promise.resolve(false);
   if (!runtime.S) return false;
@@ -504,6 +505,7 @@ function saveResetGame() {
 // missing save from an existing one that can no longer be read. A fallback
 // autosave is loaded read-only until the user explicitly accepts restoration.
 function startupLoad() {
+  if(runtime.storageMode==='practice')return false;
   if (hasIndexedDB()) return startupLoadIndexedDB();
   runtime.storageMode = 'localStorage';
   return startupLoadLegacy();
@@ -589,6 +591,9 @@ function parseGameSave(text, target = {tab:runtime.tab}) {
   return state;
 }
 function migrateGame(state,target) {
+  // Guides used to run in real saves. Retain the studio and all paid work,
+  // but never restore an accelerated practice clock in a real session.
+  delete state.firstGameGuide;
   normalizeLegacyFields(state);
   migrateLaunchCategories(state);
   migrateFrameworkIcons(state);

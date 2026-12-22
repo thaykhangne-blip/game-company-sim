@@ -16,6 +16,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Managers occasionally propose a new 4★ character. Featuring linked 5★ and 4★ partners together increases banner interest by up to 8%.
 - Managers queue eligible limited banners after QA. The CEO can edit, discard or schedule them, with fees charged on placement.
 
+- Offer a separate, replayable tutorial after login or registration. Practice covers studio setup through the first live update. Players can return to the account screen, create their own studio or resume their latest save. Studios started in the previous tutorial keep their progress.
+
 ## v0.20.0 — Multi-title Studio Management & Stabilization
 
 - Finance → Analytics shows the best recorded day for each version. Earlier saves recover peaks from available game sales. Incomplete records are marked, and unavailable peaks show a dash.

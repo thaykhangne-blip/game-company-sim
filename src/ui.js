@@ -43,6 +43,7 @@ import { featureCatalog, launchFeatureBreakdown } from './launch-feature-ui.js';
 import { launchPlannerSnapshot } from './readiness-dashboard.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { advisorModalContext, advisorToolbar } from './advisor-ui.js';
+import { CATALOG } from './feature-areas.js';
 import { clockPace, guidedStudio, guidedLaunchFeatures } from './tutorial-model.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
@@ -233,7 +234,7 @@ function useLaunchFeatureProposal() {
 function toggleLaunchFeature(id) {
   const state=runtime.S;
   const selected=new Set(selectedLaunchFeatures(state));
-  if (guidedStudio(state) && !selected.size && ['tutorial','loadouts','bosses'].includes(id)) {
+  if (guidedStudio(state) && !selected.size && CATALOG.gameplay.some(([key])=>key===id)) {
     for (const feature of guidedLaunchFeatures(id)) selected.add(feature);
   } else if(!selected.delete(id))selected.add(id);
   if(!setLaunchSelection(state,[...selected]))return false;
@@ -1110,9 +1111,10 @@ function splash(){
     '<h1>Gacha Tycoon</h1>'+
     '<p>Starting capital <b>'+$f(C.cash)+'</b></p>'+
     '<button class="big" onclick="setup()">CREATE YOUR STUDIO</button>'+
+    (runtime.accountMode==='practice'?'<p class="mu">Practice studio · Progress stays in this session.</p>':
     '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
     '<small>'+(runtime.accountMode==='cloud'?'Progress saved across devices':'Progress saved locally in this browser')+'</small></div>'+
-    '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p></div>';
+    '<p><button class="bt" onclick="selectTab(\'settings\')">Load a backup</button></p>')+'</div>';
 }
 function saveRecoveryNotice() {
   if (!runtime.saveProtection) {
@@ -1309,7 +1311,7 @@ function R({ persist = true } = {}) {
   document.documentElement.setAttribute?.('data-reduced-motion', String(reducedMotion));
   const appearance=runtime.entryPending ? document.documentElement.dataset?.appearance || 'dark' :
     runtime.S.settings?.appearance==='light'?'light':'dark';
-  if(!runtime.entryPending && appearance!==document.documentElement.dataset?.appearance) {
+  if(runtime.accountMode!=='practice' && !runtime.entryPending && appearance!==document.documentElement.dataset?.appearance) {
     try { sessionStorage.setItem('gcs-appearance',appearance); } catch {}
   }
   document.documentElement.setAttribute?.('data-appearance',appearance);
