@@ -19,7 +19,7 @@ import { setSpeed, commissionUpdate, presentPendingSalesReports } from './simula
 import { hireWorkforceIntern, endWorkforceIntern, changeWorkforceRotation, changeWorkforceOutsourcing } from './workforce-teams-ui.js';
 import { save, savePersisted, load, startupLoad, dataModal } from './storage.js';
 import { hasStoredAccountChoice, bootAccountMode, openAccountPanel, closeAccountPanel, accountView,
-  accountSubmit, accountOpenCloud, accountUploadGuest, accountCancelLogin,
+  accountSubmit, accountStartTutorial, accountOpenCloud, accountUploadGuest, accountCancelLogin,
   accountContinueGuest, accountRetryStartup, accountRetrySync, accountDownloadBackup,
   accountReloadCloud, accountLogOut, updateAccountIndicator,
   renderAccountPanel } from './account-ui.js';
@@ -206,7 +206,7 @@ function resetMarketPeriod() {
 Object.assign(window, { toggleFinanceBannerList, transferStudioSavings, setFinanceLedgerYear, setFinanceRevenueView, setMarketRankingYear,
   setMarketView, moveMarketPeriod, resetMarketPeriod });
 Object.assign(window, {openAccountPanel,closeAccountPanel,accountView,accountSubmit,
-  accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
+  accountStartTutorial,accountOpenCloud,accountUploadGuest,accountCancelLogin,accountContinueGuest,
   accountRetryStartup,accountRetrySync,accountDownloadBackup,accountReloadCloud,accountLogOut,
   updateAccountIndicator});
 const resumingAccount = hasStoredAccountChoice();
@@ -218,7 +218,7 @@ normalizeNavigation();
  // Browsers can cancel in-flight unload requests; manual Save now is still
  // recommended before closing after important decisions.
 function saveBeforeLeaving() {
-  if(runtime.entryPending)return;
+  if(runtime.entryPending || runtime.accountMode==='practice')return;
   if(isCloudActive()) {
     if(runtime.S?.settings?.autoSave!==false)void savePersisted({force:true});
   } else save();
@@ -234,7 +234,7 @@ if(resumingAccount)finishLoadingScreen();
 // A saved period-end report must still require acknowledgement, but an
 // unselected guest snapshot must never open game UI before login/guest consent.
 if(!runtime.entryPending)presentPendingSalesReports();
-if(!runtime.entryPending)startTutorial();
+if(runtime.accountMode==='practice')startTutorial();
 
 // Close navigation popovers on an outside click or Escape. Native details
 // keeps Enter, Space and disclosure state in sync with the browser.

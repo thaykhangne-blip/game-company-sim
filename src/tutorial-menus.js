@@ -6,14 +6,14 @@ export const menuGuide = {
     ['Departments','Find team dashboards, research, finances and player feedback.'],
     ['Chat','Answer requests or consult a hired advisor.'],
     ['Settings','Adjust appearance, motion, autosave and backups.'],
-    ['Account','Check cloud sync and manage your login.']
+    ['Account','Cloud sync and login controls are available in your real game.']
   ],
   Project: [
     ['CEO Brief','Set priorities and approve the budget and manager proposals.'],
-    ['Release Planner','Choose what ships, check progress, run QA and set dates.'],
+    ['Release Planner','Plan the package, track production and start QA to lock the content.'],
     ['Production','Add Features, make Improvements, fix bugs and set End-game challenges.'],
     ['Content','Create characters and weapons in Roster. Design skins in Cosmetics.'],
-    ['Engagement','Schedule Events and Banners. Set offers in Promotion and build hype in Marketing.']
+    ['Post-production','After QA, schedule completed events and banners. Check Promotion and Marketing before release.']
   ],
   Departments: [
     ['R&D Lab','Check development capacity and unlock research.'],

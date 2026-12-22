@@ -1,5 +1,5 @@
-// Steps point at the same controls a player uses outside the tutorial. After a
-// reload we reconstruct the next action from the save, never replay a purchase.
+// Follow the live controls and infer the next action from practice state.
+// Revisiting a hint must never repeat a purchase.
 import { nextRecruit, queuedHeroes, TUTORIAL_PACE } from './tutorial-model.js';
 import { pendingDecision } from './pending-decision.js';
 import { pendingDesignTabs } from './navigation.js';
@@ -49,23 +49,15 @@ function clock(title,activity,text) {
 function modalStep(s, view) {
   const dialog = get('#md > div');
   const inputStep = (selector,title,text) => prompt(selector,title,text,{next:'Next',input:true});
-  if (get('#md .studio-create-form')) {
-    const fields = [
-      ['#studio-name','Name your studio','Keep the default or enter a new name.'],
-      ['#ceo-name','Name your CEO'],
-      ['#gn','Name your game']
-    ];
-    if (view.page < fields.length) return inputStep(...fields[view.page]);
-    if (view.page === 3) return prompt('#md fieldset:first-of-type','Pick a logo','',{next:'Next'});
-    if (view.page === 4) return prompt('#md fieldset:last-of-type','Pick a color','',{next:'Next'});
-    return confirm('Create your game');
-  }
+  if (get('#md .studio-create-form')) return prompt('#md > div','Create a practice studio',
+    'Keep the sample names or customize your studio, CEO and game. These choices only apply to practice.',
+    {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
   if (get('#md #framework-package')) return prompt('#md > div','Build your combat framework',
     'Edit a preset or choose Original framework. Fill all four lists, then save.',
     {editor:true,allow:'.config-form, .modal-actions button:first-child'});
   if (get('#md #roster-draft')) {
     if (!get('#use-character-pick').disabled) return prompt('#use-character-pick','Use the roster pick',
-      s.ph===3?'Managers avoid repeating recent banners.':'Managers favor missing roles and elements.');
+      s.ph===3?'The suggested hero avoids repeating recent banners.':'The suggestion fills gaps in your team’s roles and elements.');
     return s.ph === 3 ? confirm('Create the pair','The price includes the 5★ hero and their signature weapon.') :
       confirm('Create a Standard 5★','This hero joins the permanent banner.');
   }
@@ -92,11 +84,11 @@ function modalStep(s, view) {
     if (row) return prompt('label[for="'+row.id+'"]','Include '+row.parentElement.querySelector('b').textContent);
     return confirm('Save the package','Changes need CEO approval.');
   }
-  if (dialog.matches('.sales-report-dialog')) return confirm('Review sales');
+  if (dialog.matches('.sales-report-dialog')) return confirm('Review sales','Compare sales with costs to see how much cash you gained or spent.');
   if (dialog.matches('.release-extension-dialog')) return confirm('Confirm the delay','Check the new date and satisfaction penalty.');
   if (dialog.matches('.release-result-dialog')) return s.releasePlans.length ?
     confirm('Review the update results') :
-    confirm('Your game is live','You earned '+s.research.points+' research points (RP).');
+    confirm('Your game is live','You have '+s.research.points+' research points (RP), including a practice bonus. Spend them on heroes and events for your first update.');
   if (s.ph === 0) return confirm('Start production','You pay for the selected features now.');
   return confirm('Review and confirm');
 }
@@ -104,9 +96,9 @@ function modalStep(s, view) {
 function planning(s) {
   const guide = s.firstGameGuide;
   const intro = [
-    ['#top','Studio stats','Track cash, players, satisfaction and hype.'],
-    ['#nav','Studio menus','Check results in CEO Office. Manage staff and research in Departments.'],
-    ['#advisor-chat-fab','Chat requests','Requests marked ! pause the clock until you reply.']
+    ['#top','Watch your cash','Hiring and production cost money before launch. Check your cash here before committing to a budget.'],
+    ['#nav','Find your next task','Plan releases in your game tab. Use Departments for staff and research, and CEO Office to start updates.'],
+    ['#advisor-chat-fab','When time pauses','Look for a ! on the task or chat that needs your decision. Choose a speed to resume.']
   ];
   if (intro[guide.intro]) return {...explain(...intro[guide.intro],'Next'),intro:true};
   if (!s.g.theme) return project(s,'brief') || prompt('[aria-label="World theme"].launch-concept-options',
@@ -116,7 +108,7 @@ function planning(s) {
   if (!s.launchFeatures?.length) {
     if (s.ui.tab !== 'dev') return project(s,'overview');
     if (s.ui.devTab === 'brief') return prompt('.launch-brief-features button','Open Release Planner',
-      'Each ring tracks a launch task.');
+      'Follow the rings from planning through production to launch.');
     if (s.ui.devTab === 'overview') return prompt(action("selectDevelopmentTab('features')",'#development-overview'),
       'Open Features');
     if (s.ui.devTab === 'features' && s.ui.featureArea && s.ui.featureArea !== 'gameplay')
@@ -169,9 +161,9 @@ function production(s) {
   const route = project(s,'overview');
   if (route) return route;
   if (launchRosterStatus(s).ready && !s.jobs.gacha && !Object.keys(s.jobs).some(k=>k.startsWith('a:')))
-    return prompt(action('toPost()'),'Start Release QA','This locks the launch roster and features.');
+    return prompt(action('toPost()'),'Start Release QA','Starting QA locks your roster and features. After testing, set a launch date and schedule the Standard banner.');
   return clock(s.d?'Resume production':'Run production','Building the game',s.d?'':
-    'Tutorial speeds are '+TUTORIAL_PACE+'× and '+(3*TUTORIAL_PACE)+'×. Decisions still pause time.');
+    'Practice runs at '+TUTORIAL_PACE+'× or '+(3*TUTORIAL_PACE)+'×. Your studio runs at 1× or 3×. Decisions still pause time.');
 }
 
 function scheduleBanner(s,kind,week) {
@@ -220,8 +212,7 @@ function firstUpdate(s,decision) {
     if (s.ui.ceoTab !== 'overview') return prompt(action("selectCEOTab('overview')"),'Open Overview');
     return prompt(action('openNewLiveUpdate()'),'Plan the first update');
   }
-  if (plan.status === 'published') return {finish:true,title:'Your first update is live',
-    text:'Keep running '+s.g.n+' or create your own game from scratch. Normal speed resumes either way.'};
+  if (plan.status === 'published') return {finish:true,title:'Ready to play?'};
   if (plan.executive?.status !== 'approved') return project(s,'brief') ||
     prompt(action('approveCEOReport('+plan.id+')'),plan.contentKeys.length?'Approve the revised budget':'Approve the CEO brief',
       plan.contentKeys.length?'Approval starts work on the package.':'Check the budget and release targets.');
@@ -237,7 +228,7 @@ function firstUpdate(s,decision) {
   }
   if (decision?.kind === 'release-qa') return project(s,'releases') ||
     prompt(action('startReleasePlanQA('+plan.id+')'),'Start Release QA',
-      'Banners and events open for scheduling after QA passes.');
+      'Starting QA locks this package. After QA passes, schedule your banner and event for release week.');
   if (plan.qa.status === 'passed') {
     if (!plan.bannerIds.length) return scheduleBanner(s,'limited',plan.targetWeek);
     const event = s.updates.find(item=>item.type==='event' && item.commissionPlanId===plan.id);
@@ -301,8 +292,8 @@ export function resolveTarget(step) {
 
 export function tutorialStep(s,view) {
   if (get('#md:not([hidden]) > div')) return resolveTarget(modalStep(s,view));
-  if (!s.g) return resolveTarget(prompt('#splash .big','Create your studio',
-    'Follow the highlights to launch a game and release its first update.'));
+  if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
+    'Follow the highlights to launch a game and ship its first update. Exit at any time to return to your account.'));
   const decision = pendingDecision(s);
   const step = interruption(s,decision) || [planning,production,launch,firstUpdate][s.ph](s,decision);
   return resolveTarget(step);

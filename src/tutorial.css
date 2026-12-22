@@ -48,7 +48,6 @@ html[data-appearance="light"] #first-game-guide {
 #first-game-guide .guide-actions .guide-primary {margin-left:auto}
 #first-game-guide .guide-choices {display:grid;gap:8px;margin-top:16px}
 #first-game-guide .guide-choices button {min-height:42px;font-size:14px;border:1px solid var(--guide-line)}
-#first-game-guide .guide-choices [data-guide="reset"] {background:#b02332;color:#fff}
 #first-game-guide .guide-choices button:hover {filter:brightness(1.12)}
 #first-game-guide [role="alert"] {color:var(--guide-text);font-weight:600}
 #first-game-guide [data-guide="menus"] {color:var(--guide-accent)}

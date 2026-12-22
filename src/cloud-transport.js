@@ -1,5 +1,6 @@
 // Browser-only cloud transport. Never store access tokens inside game saves.
 // GitHub Pages and Vercel both call the Vercel-hosted API over HTTPS.
+import { practiceFrame } from './practice.js';
 import { beginTopLoading } from './top-loading.js';
 import { cloudCodec } from './cloud-codec.js';
 import { HYBRID_VERSION } from './cloud-sections.js';
@@ -14,19 +15,23 @@ const TIMEOUT_MS = 12000;
 const SAVE_TIMEOUT_MS = 45000;
 const GUEST_SESSION_KEY='gcs-guest-entry-v1';
 export function guestRemembered() {
+  if(practiceFrame)return false;
   try {return sessionStorage.getItem(GUEST_SESSION_KEY)==='yes';}
   catch {return false;}
 }
 export function rememberGuest(enabled) {
+  if(practiceFrame)return;
   try {
     if(enabled)sessionStorage.setItem(GUEST_SESSION_KEY,'yes');
     else sessionStorage.removeItem(GUEST_SESSION_KEY);
   } catch {}
 }
 function rememberedToken() {
+  if(practiceFrame)return null;
   try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
 }
 export function rememberToken(token) {
+  if(practiceFrame)return;
   try {
     if (token) sessionStorage.setItem(SESSION_KEY,token);
     else sessionStorage.removeItem(SESSION_KEY);
@@ -37,6 +42,7 @@ export class CloudError extends Error {
   constructor(message,status=0) {super(message);this.status=status;}
 }
 export async function apiRequest(path, method='GET', data=null, token=null) {
+  if(practiceFrame)throw new CloudError('Account access is disabled during practice.');
   const doneLoading = beginTopLoading({ delay:180 });
   const controller = new AbortController();
   const saveTransfer = path.split('?')[0] === '/api/save' || data?.includeSave === true;

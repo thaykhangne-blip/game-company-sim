@@ -396,8 +396,7 @@ function performImportSave(candidate) {
   });
 }
 
-// Both Settings and the end of the tutorial ask for confirmation before
-// replacing a save. Keep the current studio available until storage confirms.
+// Keep the current studio available until storage confirms the Settings reset.
 function resetAfterConfirmation() {
   const previous = { state: runtime.S, tab: runtime.tab, protection: runtime.saveProtection,
     validationError: runtime.saveValidationError, mem: runtime.mem };
