@@ -10,7 +10,7 @@ import { weeklyBenefitsCost } from './hr-careers.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { gameConceptStatus } from './game-concept.js';
 import { managerPlanningAdvice, managerProposalDraft, managerPlanningDraft, validManagerProposal } from './manager-proposals.js';
-import { commissionApprovedScope } from './manager-release-commission.js';
+import { commissionApprovedScope, proposeFourStar } from './manager-release-commission.js';
 import { requiresFlagshipEvent } from './release-scope.js';
 import { pairedRelease, validPairTargets, pairTargetError } from './release-roster-policy.js';
 
@@ -124,6 +124,7 @@ function migrateExecutivePlanning(state) {
 }
 function initialLiveApproval(state, plan) {
   const approval=initApproval(state,'live',plan);
+  proposeFourStar(state,plan,approval);
   // New manager-led projects arrive with proposals already submitted. Zero-
   // manager studios keep the same founder-driven planning workflow.
   return approval;

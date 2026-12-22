@@ -1,3 +1,4 @@
+import { applyLaunchFeatureProposal } from './manager-launch-features.js';
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
@@ -224,6 +225,9 @@ function setGameTheme(id) {
 function setGameMechanics(id) {
   const state=runtime.S,previous=state.g?.mechanics;
   return chooseGameMechanics(state,id) && (previous===id || refreshLaunchBrief());
+}
+function useLaunchFeatureProposal() {
+  return applyLaunchFeatureProposal(runtime.S) && refreshLaunchBrief();
 }
 function toggleLaunchFeature(id) {
   const state=runtime.S;
@@ -1396,4 +1400,4 @@ setNavigationRenderer(() => {
   hud();
 });
 
-export { autoCommissionRoster, rosterCreationPanel, stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, toggleLaunchFeature, applyFeatureCount, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };
+export { autoCommissionRoster, rosterCreationPanel, stageView, modal, mc, mclose, openReadinessQA, setup, setGameTheme, setGameMechanics, toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount, feedModal, hint, hud, chk, bars, phaseProgress, stepper, liveCycle, overviewTasks, pendingMark, team, rosterCtl, liveWorkspace, aspects, developmentNav, developmentOverview, developmentQA, developmentArchive, liveRosterScreen, developmentScreen, V, TABS, splash, R };

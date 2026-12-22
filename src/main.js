@@ -23,7 +23,7 @@ import { hasStoredAccountChoice, bootAccountMode, openAccountPanel, closeAccount
   accountContinueGuest, accountRetryStartup, accountRetrySync, accountDownloadBackup,
   accountReloadCloud, accountLogOut, updateAccountIndicator,
   renderAccountPanel } from './account-ui.js';
-import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics, toggleLaunchFeature, applyFeatureCount } from './ui.js';
+import { autoCommissionRoster, mc, mclose, openReadinessQA, setup, feedModal, hud, R, setGameTheme, setGameMechanics, toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount } from './ui.js';
 import { askStudioAdvisor, applyStudioAdvisor } from './advisor-ui.js';
 import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   advisorChatQuick, advisorChatKeyDown, advisorChatRecruit, advisorChatJump,
@@ -41,7 +41,7 @@ import { changeSetting, changeAppearance, copySaveDiagnostics, manualSave, impor
 import { researchTopic, setResearchFocus } from './training-ui.js';
 import { openGroupTraining, refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
-import { openBannerEditor, openBannerDraftEditor, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner, linkReleaseBanner,
+import { requestManagerBanners, openBannerEditor, openBannerDraftEditor, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner, linkReleaseBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, removeBannerDraft,
   moveBannerCalendar, resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
@@ -74,7 +74,7 @@ Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   openStudioChat,selectChatChannel,selectAdvisorGame,respondCEOEvent});
 bindMetricPanel(runtime);
 Object.assign(window,{openGameOffice,openGameWorkspace,switchGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
-Object.assign(window,{focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
+Object.assign(window,{focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
@@ -86,7 +86,7 @@ Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEco
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft,reopenReleaseCEOBrief});
-Object.assign(window,{openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
+Object.assign(window,{requestManagerBanners,openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
 Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
   openWatchPlanner,updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
   saveWatchLivestream,publishWatchShowcase,selectWatchVideo,

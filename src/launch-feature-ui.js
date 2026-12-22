@@ -1,3 +1,4 @@
+import { launchFeatureProposal } from './manager-launch-features.js';
 import { projectCash } from './company-resources.js';
 import { areaButton, catalogArea } from './feature-area-ui.js';
 import { technologyPanels } from './game-technology-ui.js';
@@ -47,6 +48,14 @@ function launchGroups(state,areas) {
         (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+(panels[area.key]||'')+'</section>';
     }).join('');
 }
+export function launchManagerPicks(state) {
+  const proposal=launchFeatureProposal(state);
+  if(!proposal)return '';
+  return '<div class="ceo-feature-summary"><strong>'+esc(proposal.manager)+' · Manager picks</strong>'+
+    '<span>'+esc(proposal.additions.join(' · '))+'</span>'+
+    '<span>Launch total · '+$f(proposal.cost)+' · '+proposal.work+' WP</span>'+
+    '<button class="bt" type="button" onclick="useLaunchFeatureProposal()">Add manager picks</button></div>';
+}
 function featureCatalog(state) {
   const {areas,count,cost,work}=launchQuote(state);
   const groups=launchGroups(state,areas);
@@ -63,7 +72,7 @@ function featureCatalog(state) {
     '<span title="One starting specialist produces 4 work points per week">Person-weeks <b>'+work/C.pts+'</b></span></div>'+
     (cost>limit?'<p class="bad" role="alert">'+(limit===projectCash(state)?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
-    groups+'</section>';
+    launchManagerPicks(state)+groups+'</section>';
 }
 function launchFeatureBreakdown(state,quote=launchQuote(state)) {
   if(state.ph>0 && !state.launchFeatures)return '';

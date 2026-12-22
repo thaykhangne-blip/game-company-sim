@@ -1,3 +1,5 @@
+import { managerBannerOptions, prepareManagerBanners } from './manager-banners.js';
+import { bannerSynergy } from './character-synergy.js';
 import { projectCash } from './company-resources.js';
 import { guidedStudio } from './tutorial-model.js';
 import { uiIcon } from './ui-icons.js';
@@ -435,17 +437,31 @@ function removeBannerDraft(id) {
   if (result.ok && draftSelection === result.draft) draftSelection = null;
   R(); hud(); return result.ok;
 }
+function requestManagerBanners() {
+  const state=runtime.S;
+  const {created,error}=prepareManagerBanners(state);
+  state.ui.bannerError=error||'';
+  R();hud();
+  return created.length>0;
+}
+function lineupNote(state,draft) {
+  if(draft.kind!=='limited')return '';
+  const link=bannerSynergy(bannerPool(state,draft));
+  return link?'<small class="ok">'+esc(link.name+' with '+link.partner.n+' · +'+link.bonus+'% banner interest')+'</small>':'';
+}
 function bannerDraftShelf(state, planning) {
   const drafts = bannerDrafts(state);
   const chosen = drafts.includes(draftSelection) ? draftSelection.id : null;
   return '<section id="banner-queue" class="c banner-draft-shelf" aria-label="Unscheduled banners">' +
     '<div class="workspace-header"><div><h3>Unscheduled banners</h3>' +
     '<p class="mu">' + $f(C.bannerCost) + ' per placement. Remove to refund.</p></div><b>' + drafts.length + ' unscheduled</b></div>' +
+    (planning.editable && managerBannerOptions(state).length ?
+      '<button type="button" class="bt" onclick="requestManagerBanners()">Prepare manager drafts</button>':'')+
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft =>
       '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
       '" ondragstart="startBannerDraftDrag(event,' + draft.id + ')" role="listitem">' +
-      '<strong>' + esc(draft.name) + '</strong>' +
+      (draft.managerId?'<small>Manager draft</small>':'')+'<strong>' + esc(draft.name) + '</strong>' + lineupNote(state,draft) +
       (['limited','weapon'].includes(draft.kind) ?
         '<div class="banner-draft-featured">' + bannerItemMarkup(state, featuredItem(draft.kind,bannerPool(state,draft))) + '</div>' : '') +
       '<small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
@@ -666,6 +682,7 @@ function refreshBannerEditor(token) {
     (session.stageDraft ? 'No start week yet · Select one when scheduling this banner.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(projectCash(runtime.S) - cost) : 'Need ' + $f(cost - projectCash(runtime.S)) + ' more to save this banner.') +
     '</p>' +
+    lineupNote(session.state,draft)+
     (type.id==='limited' ? '<p class="mu">Featured lineup · '+(draft.pool[0] ? '1' : '0')+'/1 five-star · '+Math.max(0,draft.pool.length-(draft.pool[0]?1:0))+'/3 four-stars</p>' : '') +
     (draft.rerun && session.stageDraft ? '<p class="mu">Rerun impact is checked when scheduled.</p>' :
     draft.rerun ? (rerun ?
@@ -817,7 +834,7 @@ function deleteBanner(id) {
   return result.ok;
 }
 
-export { bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
+export { requestManagerBanners, bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
   autoChooseLimitedFourStars, toggleLimitedFourStar,
   jumpToNextBanner, focusBannerCalendar, releaseBannerChecklist, linkReleaseBanner,
   openBannerEditor, openBannerDraftEditor, refreshBannerEditor, saveBannerEditor, deleteBanner,

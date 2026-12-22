@@ -1,3 +1,4 @@
+import { synergyLabel } from './character-synergy.js';
 import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { runtime } from './state.js';
@@ -240,6 +241,7 @@ function rosterCard(item) {
     (item.t?.[1] === 'w' ? 'Weapon' : 'Character') + '</span></div></div>' +
     '<p class="roster-profile">' + [item.t?.[1] === 'w' ? '' : frameworkIconLabel(runtime.S.framework,'elements',item.element), frameworkIconLabel(runtime.S.framework,'types',item.type)].filter(Boolean).map(esc).join(' · ') + '</p>' +
     roleDescription(item) +
+    (synergyLabel(runtime.S.items,item)?'<p class="roster-signature-tag">'+esc(synergyLabel(runtime.S.items,item))+'</p>':'')+
     (item.t?.endsWith('c') && signatureWeaponForCharacter(runtime.S,item.id) ?
       '<p class="roster-signature-tag">✦ Signature: ' +
       esc(signatureWeaponForCharacter(runtime.S,item.id).n) + '</p>' : '') +

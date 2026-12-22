@@ -1,3 +1,5 @@
+import { synergyLabel } from './character-synergy.js';
+import { launchManagerPicks } from './launch-feature-ui.js';
 import { managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
@@ -145,8 +147,11 @@ function proposedRosterNames(state,plan,directives) {
   const heroes=entries.filter(row=>row.item.t==='5c');
   const weapons=entries.filter(row=>row.item.t==='5w');
   const names=[];
+  const members=[...entries.map(row=>row.item),...(state.items||[])];
+  const combo=row=>synergyLabel(members,row.item);
   const profileLine=row=>'<small class="ceo-character-profile">'+
     esc((row.item.t.endsWith('w') ? weaponProfileLabel : combatProfileLabel)(state.framework,row.item))+'</small>'+
+    (combo(row)?'<small class="ceo-character-fit">'+esc(combo(row))+'</small>':'')+
     (row.fit?'<small class="ceo-character-fit">'+esc(row.fit.message)+'</small>':'');
   for(const row of heroes) {
     const item=row.item;
@@ -242,7 +247,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
       '</tr></thead><tbody>'+rows+
-      '</tbody></table></div>'+launchRosterEstimate(state);
+      '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
   const approved=plan.executive?.status==='approved';
@@ -270,7 +275,9 @@ function departmentUpdateProposalTable(state,plan,directives) {
     promotions:()=>goal('promotions','1 shop offer','Optional shop offer'),
     bugfix:()=>goals.bugfix===0?'Not planned':'Up to '+(goals.bugfix??3)+' reported bugs · '+confirmed.length+' available',
     qa:()=> 'Required release test · '+QUALITY_POLICIES[directives.quality],
-    banners:()=>goals.banners!=null?goals.banners+' planned after QA':
+    banners:()=>owner('banners') && goals.banners!==0 ?
+      (goals.banners!=null?goals.banners+' planned · ':'')+'Manager drafts after QA · CEO schedules':
+      goals.banners!=null?goals.banners+' planned after QA':
       requiredGoal(plan,'banners')?'At least 1 banner after QA':'Banner selection after QA',
     marketing:()=>[
       goals.marketing===0?'':goal('marketing','1 campaign','Optional campaign'),

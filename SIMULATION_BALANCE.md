@@ -1,26 +1,28 @@
 # Simulation balance audit — v0.20.0
 
-## Two live games with recurring releases
+## Two live games with manager-prepared banners
 
-Run `node --test tests/portfolio-production-endurance.test.mjs` to reproduce these deterministic in-game scenarios. Each established title starts with 50,000 active players, eight launch characters and a standard banner. Both teams plan a feature, flagship event, character and signature weapon, with paired limited banners and marketing. Staff handle real production, QA and permissioned department actions. The studio starts with $2.5 million and has $2,441,000 after hiring.
+Run `node --test tests/portfolio-production-endurance.test.mjs` to reproduce the manager lineup scenarios. Each established title starts with 50,000 active players, eight launch characters and a standard banner. Both teams plan a feature, flagship event, 5★ character, signature weapon and marketing. Managers can add a 4★ character. After QA, the CEO schedules the paired limited banners from the manager queue. The studio starts with $2.5 million and has $2,441,000 after hiring.
 
-The only intentional difference is the requested lead time. Each cycle waits for both titles to publish. The first cycle took 14 weeks and the next three took 12 weeks each in **both** runs. These are comparisons of deadline pressure, not different numbers of releases. Each studio shipped eight updates in 350 days, processed 50 reports and reloaded 12 times.
+Only the requested lead time changes. Each cycle waits for both titles to publish. Both runs took 14, 12, 16 and 12 weeks across the four cycles. The third cycle included the additional 4★ workload. Each studio shipped eight updates in 378 days, processed 54 reports and reloaded 13 times.
 
 | Studio measure | 8-week target | 12-week target |
 | --- | ---: | ---: |
-| Gross game and gacha sales | $3,288,298.70 | $4,028,221.34 |
-| Payroll | $1,620,792 | $1,620,792 |
-| Live marketing | $523,000 | $635,500 |
-| Closing cash | $891,202.70 | $1,249,287.20 |
-| Change in cash since hiring | −$1,549,797.30 | −$1,191,712.80 |
-| Active players by title, rounded | 2,711 / 1,989 | 7,712 / 6,910 |
-| Satisfaction by title | 33.04 / 25.69 | 56.42 / 53.32 |
+| Gross game and gacha sales | $3,250,130.58 | $3,965,443.24 |
+| Payroll | $1,754,856 | $1,754,856 |
+| Live marketing | $518,000 | $635,000 |
+| Closing cash | $713,828.30 | $1,048,263.49 |
+| Change in cash since hiring | −$1,727,171.70 | −$1,392,736.51 |
+| Active players by title, rounded | 1,248 / 1,211 | 4,404 / 4,104 |
+| Satisfaction by title | 21.93 / 20.91 | 48.78 / 47.09 |
 
-The longer target retained $358,084.50 more cash. Gross sales covered payroll in both runs. Production, fees, marketing and other costs still drove the bank balance down. The simulation checks daily cash changes against the ledger. Payroll and marketing above are selected expenses. Neither run establishes sustainable revenue. In an extended eight-week probe only $33,396 remained after the fifth cycle, and the next flagship event could not be funded.
+The longer target retained $334,435.18 more cash, calculated before rounding. Gross sales covered payroll in both runs. Production, fees, marketing and other costs still drove the bank balance down. The simulation checks daily cash changes against the ledger. Payroll and marketing above are selected expenses. Neither run establishes sustainable revenue.
+
+The earlier v0.20 fixture with manually assembled banners shipped eight updates in 350 days and ended with $891,202.70 and $1,249,287.20 respectively. The manager runs change feature choices, roster composition and elapsed time together, so the difference cannot be attributed to a single mechanic.
 
 ## Management and recovery
 
-- In a separate 1,008-day stress run, two titles with a large reserve and sparse banners shipped 12 updates on 24-week cycles. The studio processed 144 reports and 36 monthly reloads. Guarding discretionary marketing renewals reduced spending from $3,660,000 to $202,500. Gross sales also fell from $546,658 to $371,270. Closing cash rose from $1,065,362 to $4,454,145 against $11,941,000 after hiring. This tests continuity under losses.
+- In a separate 1,008-day stress run, two titles with a large reserve and sparse banners shipped 12 updates on 24-week cycles. The studio processed 144 reports and 36 monthly reloads, spent $202,500 on live marketing and recorded $371,795 in gross sales. Cash declined from $11,941,000 after hiring to $4,408,516. This tests continuity under losses.
 - A second-title launch took 154, 147 and 147 days under founder, mixed and delegated production respectively. Two maintenance updates per mode took 112 days with 14, 12 and 4 manual decision steps respectively. Each run resolved two seeded burnout cases and passed QA.
 - The long runs reload serialized saves. Separate two-title tests exercise incremental cloud saves, previous-slot recovery, corruption and competing revisions using a disposable MongoDB service in CI.
 

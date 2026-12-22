@@ -115,14 +115,6 @@ function trainManager(state, departmentId, area) {
   head.profile.lastCoachingWeek=week;
   return {ok:true,employee:head.employee,area,fee,level:head.profile[area]};
 }
-function managementCoverage(state, id) {
-  const head = managerOf(state,id);
-  if (!head) return {mode:'manual',available:false,reason:'CEO-managed'};
-  if (isOnLeave(state,head.employee)) return {mode:'manual',available:false,reason:'Manager on leave'};
-  if (head.employee.training) return {mode:'manual',available:false,reason:'Manager in training'};
-  if (currentProfile(state,head.employee).noticeUntilWeek != null)
-    return {mode:'manual',available:false,reason:'Manager departure pending'};
-  return {mode:'assisted',available:true,reason:'Manager proposes; CEO approves',head};
-}
+export { managementCoverage } from './manager-coverage.js';
 export { leadershipRatings, managerCandidateQuote, appointManager, hireManagerCandidate,
-  removeManager, trainManager, managementCoverage };
+  removeManager, trainManager };

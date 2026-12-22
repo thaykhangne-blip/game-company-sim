@@ -12,6 +12,8 @@ New accounts get a guided first game at 5× or 15× speed. Build your own combat
 2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.
 3. Set a launch week, schedule the standard banner, and pass QA before release. If time pauses, follow the **!** to the decision that needs you.
 
+With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
+
 ## After launch
 
 Check **CEO Office → Overview** for the selected game’s launch readiness or live stats and calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
@@ -19,6 +21,10 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 Before you approve an update, check the **CEO Brief** for payroll pressure and scheduling risks. A new roster can take eight sequential stages plus QA and release preparation. The forecast flags tight dates and leaves the final decision to you.
 
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
+
+After two content updates without a new 4★ character, your Development Manager can propose one when the team and budget allow. Check the roster for linked 5★ and 4★ characters. Featuring both on a limited banner adds 4%, 6% or 8% interest depending on the pairing. Only the strongest link counts. Pull rates and pity stay the same.
+
+After QA, managers prepare eligible limited character and weapon banners in **Banners**. At launch, set a launch week first. Edit or remove drafts freely. Drag one onto the calendar to book it and pay the fee. You still need to schedule the standard launch banner.
 
 ## Run two games
 

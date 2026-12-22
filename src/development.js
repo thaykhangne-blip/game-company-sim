@@ -1,3 +1,4 @@
+import { prepareManagerBanners, clearManagerBanners } from './manager-banners.js';
 import { configureManagerLaunchStages } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { technologyImpact, technologyAudience } from './game-technology.js';
@@ -90,13 +91,15 @@ function setLaunch() {
  }
  if(week===state.lw)return true;
  rescheduleLaunchBanners(state,state.lw,week);
+ const firstDate=!state.lw;
  state.lw=week;
+ if(firstDate && state.qa)prepareManagerBanners(state);
  delete state.ui.lw;
  news('📅 Launch date set: week '+week+'.');
  R();hud();
  return true;
 }
-function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready||postProductionAttention(runtime.S).events)return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
+function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready||postProductionAttention(runtime.S).events)return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}clearManagerBanners(runtime.S,0);runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
  const technology=runtime.S.launchTechnology||[];
  runtime.S.mau=technologyAudience(runtime.S.mau,[],technology);
  runtime.S.sat=cl(runtime.S.sat+technologyImpact(technology).satisfaction);

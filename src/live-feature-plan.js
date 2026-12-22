@@ -1,3 +1,4 @@
+import { featurePlanner, strategyFit } from './manager-feature-fit.js';
 import { projectCash } from './company-resources.js';
 import { featureTopic, lockedTechnology } from './technology-research.js';
 import { forGroup, optionById, shippedTechnology, technologyChange, technologyCost,
@@ -75,13 +76,37 @@ function availableManagerFeatures(state,plan) {
 function managerFeatureChoices(state,plan,count,budget) {
   const chosen=[];
   if(count<=0)return chosen;
-  for(const feature of availableManagerFeatures(state,plan)){
-    if(plan.featurePicks?.includes(feature.id))continue;
-    const quote=liveFeatureQuote(state,feature);
-    if(quote.cost>budget)continue;
-    chosen.push(feature);
-    budget-=quote.cost;
-    if(chosen.length===count)break;
+  const skill=featurePlanner(state)?.skill??0;
+  const {strategy,quality}=plan.executive?.directives||{};
+  const history=featureHistory(state);
+  const groups=[...packagedFeatures(state,plan).map(row=>row.featureId),...(plan.featurePicks||[])]
+    .map(id=>features.get(id)?.group);
+  const options=availableManagerFeatures(state,plan)
+    .filter(item=>!plan.featurePicks?.includes(item.id))
+    .map(item=>({item,...liveFeatureQuote(state,item)}));
+  // Re-rank after each pick. Experienced leads spread work across areas,
+  // address weak categories and keep room for the rest of the feature brief.
+  while(chosen.length<count && options.length){
+    const ranked=options.filter(row=>row.cost<=budget).map(row=>{
+      const {item,need,cost}=row;
+      const weakness=5-(state.q?.[item.group]??5);
+      const overlap=groups.filter(group=>group===item.group).length;
+      const fit=(strategyFit(strategy,item.group)?52:0)+weakness*9-36*overlap+
+        (styleMatches[state.g?.mechanics]?.includes(item.id)?30:0)+
+        (item.bonus??3)*4-(quality==='speed'?need*.7:need*.12)-cost/10000;
+      return {row,score:featurePriority(state,item,history)+skill*fit};
+    }).sort((a,b)=>b.score-a.score);
+    if(!ranked.length)break;
+    const needed=count-chosen.length-1;
+    const best=skill>=.45 && needed>0 ? ranked.find(({row})=>{
+      const rest=options.filter(other=>other!==row).sort((a,b)=>a.cost-b.cost).slice(0,needed);
+      return rest.reduce((sum,other)=>sum+other.cost,row.cost)<=budget;
+    }) : null;
+    const {row}=best||ranked[0];
+    chosen.push(row.item);
+    groups.push(row.item.group);
+    budget-=row.cost;
+    options.splice(options.indexOf(row),1);
   }
   return chosen;
 }

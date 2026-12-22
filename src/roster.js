@@ -1,3 +1,4 @@
+import { synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
@@ -1174,6 +1175,7 @@ function rosterDetails(id) {
     (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
       esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
     '<p class="roster-concept">' + esc(item.lore || 'No story written yet.') + '</p>' +
+    (synergyLabel(runtime.S.items,item)?'<p class="roster-signature-tag">'+esc(synergyLabel(runtime.S.items,item))+'</p>':'')+
     (item.t?.endsWith('c') && signatureWeaponForCharacter(runtime.S,item.id) ?
       '<p class="roster-signature-tag">✦ Signature: ' +
       esc(signatureWeaponForCharacter(runtime.S,item.id).n) + '</p>' : '') +

@@ -1,3 +1,4 @@
+import { bannerDrafts, scheduleBannerDraft } from '../src/banner-drafts.js';
 import { makeNegotiation } from '../src/cross-department-coordination.js';
 import test from 'node:test';
 import { chooseGameTheme, chooseGameMechanics } from '../src/game-concept.js';
@@ -26,7 +27,6 @@ import { appointManager } from '../src/department-managers.js';
 import { unlockResearch } from '../src/research.js';
 import { saveBanner } from '../src/banners.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
-import { setReleaseBannerLinked } from '../src/release-planning.js';
 import { approveExecutivePlan,saveExecutiveDirectives } from '../src/executive-planning.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { pendingCEOEvent, ceoTemplate, resolveCEOEvent } from '../src/ceo-events.js';
@@ -87,17 +87,22 @@ function handle(s, pairedBanners=false) {
       const readiness=releaseReadiness(s,plan);
       if(!readiness.bannersReady) {
         const weapon=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='5w'&&i.weaponTier==='limited');
+        const drafts=bannerDrafts(s);
         if(pairedBanners){
-          const hero=s.items.find(i=>i.id===weapon.signatureCharacterId);
-          const supports=s.items.filter(i=>i.t==='4c' && i.done).slice(0,3);
-          const limited=saveBanner(s,{kind:'limited',name:hero.n,
-            pool:[hero.id,...supports.map(i=>i.id)],s:date,w:3});
-          ok(limited);
-          ok(setReleaseBannerLinked(s,plan.id,limited.banner.id,true));
+          const limited=drafts.find(row=>row.kind==='limited' && row.pool[0]===weapon.signatureCharacterId);
+          assert.ok(limited,'manager queued this version’s character after QA');
+          assert.equal(new Set(limited.pool).size,4);
+          const support=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='4c');
+          if(support){
+            assert.equal(support.synergyPartnerId,weapon.signatureCharacterId);
+            assert.ok(limited.pool.includes(support.id));
+          }
+          ok(scheduleBannerDraft(s,limited.id,date));
         }
-        const banner=saveBanner(s,{kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:3});
-        ok(banner);
-        ok(setReleaseBannerLinked(s,plan.id,banner.banner.id,true));
+        const signature=drafts.find(row=>row.kind==='weapon' && row.pool[0]===weapon.id);
+        assert.ok(signature,'manager queued the signature for CEO scheduling');
+        ok(scheduleBannerDraft(s,signature.id,date));
+        assert.equal(releaseReadiness(s,plan).bannersReady,true);
       }
       for(const event of s.updates.filter(u=>u.type==='event'&&plan.contentKeys.includes('u:'+u.id)&&!u.eventStartWeek))
         ok(setEventWeek(s,event.id,date));
@@ -465,6 +470,7 @@ function studioSeasons(t,lead){
     lastEntry=s.finance.id;
   }
   for(let cycle=1;cycle<=cycles;cycle++){
+    let newFourStars=0;
     both(s,g=>{
       const created=createUpdatePlan(g,'Season '+cycle,'major','minor',week(g)+lead);
       ok(created);
@@ -475,6 +481,7 @@ function studioSeasons(t,lead){
       ok(approveExecutivePlan(g,p.id));
       assert.ok(releaseReadiness(g,p).scopeReady,JSON.stringify(p.delegatedScope.gaps));
       assert.ok(g.marketingActivities.history.some(a=>a.planId===p.id));
+      newFourStars+=g.items.filter(item=>item.t==='4c' && p.contentKeys.includes('r:'+item.id)).length;
       campaigns++;
     });
     while([s,s.otherGame].some(g=>g.pendingResultId||g.releasePlans.some(p=>p.status!=='published'))||s.salesReports.pending.length||runtime.modalOpen){
@@ -499,7 +506,7 @@ function studioSeasons(t,lead){
     }
     both(s,g=>assert.equal(g.releases.filter(r=>r.planId).length,cycle));
     trackStudio();
-    t.diagnostic(JSON.stringify({lead,cycle,days:s.d-start,cash:s.cash,marketing,payroll,sales,
+    t.diagnostic(JSON.stringify({lead,cycle,newFourStars,days:s.d-start,cash:s.cash,marketing,payroll,sales,
       active:[s.mau,s.otherGame.mau],satisfaction:[s.sat,s.otherGame.sat]}));
   }
   if(regular){
