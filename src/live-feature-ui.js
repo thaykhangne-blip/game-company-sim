@@ -8,7 +8,8 @@ import { $, esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
-import { canDevelopFeature, requiredResearch, researchStatus } from './research.js';
+import { canDevelopFeature, requiredResearch } from './research.js';
+import { featureResearchDrawer, researchStep } from './feature-research-ui.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 import { canPickFeatures, featureBlocker, featureHistory, featurePriority, featureSelectionQuote,
   liveFeatureById, liveFeatureQuote, packagedFeatures, toggleFeaturePick } from './live-feature-plan.js';
@@ -36,6 +37,33 @@ function toggleLiveFeature(planId,id) {
   return result.ok;
 }
 
+const filters={all:'All',standard:'Standard',recurring:'Recurring',upgrades:'Upgrades',advanced:'Advanced'};
+function featureKind(item) {
+  return item.recurring?'recurring':item.research || featureTopic(item.id)?'advanced':
+    item.buildsOn?'upgrades':'standard';
+}
+
+export function chooseFeatureFilter(area,kind) {
+  const state=runtime.S;
+  if(state?.ph!==3 || !LIVE_FEATURE_GROUPS.some(group=>group.id===area) || !Object.hasOwn(filters,kind))return false;
+  state.ui.featureFilters={...state.ui.featureFilters,[area]:kind};
+  R();
+  $('[data-feature-group="'+area+'"] [data-feature-filter="'+kind+'"]')?.focus?.({preventScroll:true});
+  return true;
+}
+
+function featureFilters(area,items,state) {
+  const sections=Object.keys(filters).map(key=>({key,
+    rows:key==='all'?items:items.filter(item=>featureKind(item)===key)
+  })).filter(section=>section.rows.length);
+  const active=sections.find(section=>section.key===state.ui?.featureFilters?.[area])||sections[0];
+  const controls=sections.length<3?'':'<div class="feature-filters" role="group" aria-label="Feature type">'+
+    sections.map(section=>'<button type="button" class="bt" data-feature-filter="'+section.key+
+      '" aria-pressed="'+(active===section)+'" onclick="chooseFeatureFilter(\''+area+'\',\''+section.key+'\')">'+
+      filters[section.key]+' <span>'+section.rows.length+'</span></button>').join('')+'</div>';
+  return {controls,rows:active?.rows||[]};
+}
+
 function featureRow(context,feature) {
   const {state,plan,history,picks,editing,configured}=context;
   feature=configured.get(feature.id)||feature;
@@ -49,16 +77,18 @@ function featureRow(context,feature) {
   const locked=plan && plan.status!=='draft';
   const pick=editing && isFeature;
   const researchLocked=!canDevelopFeature(state,id) && (!parent || upgrade);
-  const topic=isFeature && state.research?.unlocked?.['feature-lab'] ? feature.research : requiredResearch(type);
-  const tech=featureTopic(id);
-  const researchId=topic || tech?.id;
-  const unlock=researchId ? researchStatus(state,researchId) : null;
-  const blocker=researchLocked && unlock?.topic ? unlock.topic.name+' · '+unlock.cost+' RP' :
+  const researchId=feature.research || (isFeature && state.research?.unlocked?.['feature-lab']
+    ? featureTopic(id)?.id : requiredResearch(type));
+  if(researchLocked && researchId && !context.steps.has(researchId))
+    context.steps.set(researchId,researchStep(state,researchId));
+  const step=researchLocked && context.steps.get(researchId);
+  const blocker=step ? step.label :
     isFeature ? featureBlocker(state,plan,feature,history) : '';
   const status=chosen?'Selected':included?'In package':existing?
     (existing.ready?'Ready for release':'In development'):
-    repeated?repeated+' commissioned':!plan?'Create an update first':locked?'Production closed':
-    plan.updateKind==='hotfix' && type!=='patch'?'Feature update only':blocker||
+    repeated?repeated+' commissioned':locked?'Production closed':
+    plan?.updateKind==='hotfix' && type!=='patch'?'Feature update only':
+    step?step.label:!plan?'Create an update first':blocker||
     (!pick && !canCommissionForRelease(state,type)?'Approve CEO Brief':
       !pick && projectCash(state)<quote.cost?'Insufficient funds':
       upgrade?'Upgrade':feature.launchId?'Basic feature':'Available');
@@ -68,15 +98,14 @@ function featureRow(context,feature) {
   const action=existing ?
     '<button type="button" class="bt" onclick="openLiveProject(\'update\','+existing.id+')">View</button>' :
     locked ? '<span class="mu">—</span>' :
-    pick && researchLocked && !chosen && plan && !locked ?
-      '<button type="button" class="bt" onclick="selectTab(\'research\')">Research</button>' :
+    pick && step && !chosen ? step.button :
     pick ? '<button type="button" class="bt feature-pick" data-pick-feature="'+id+
       '" aria-pressed="'+chosen+'" aria-label="'+esc(feature.name)+'" onclick="toggleLiveFeature('+plan.id+',\''+id+'\')"'+
       (!enabled&&!chosen?' disabled':'')+'>'+(chosen?'✓ Selected':'+ Select')+'</button>' :
     '<button type="button" class="bt on" onclick="commissionUpdate(\''+type+'\''+
       (isFeature?',\''+id+'\'':'')+')"'+(enabled?'':' disabled')+'>'+
       (repeated?(isFeature?'Commissioned':'Develop another'):'Develop')+'</button>'+
-      (researchLocked?'<button type="button" class="bt feature-research-button" onclick="selectTab(\'research\')">Research</button>':'');
+      (plan?.updateKind!=='hotfix' && step?step.button:'');
   return '<tr data-live-feature="'+id+'"'+(recurring?' data-recurring-feature="'+type+'"':'')+
     (chosen?' class="is-picked"':'')+'><td><strong>'+esc(feature.name)+'</strong><small>'+
     esc(feature.description)+'</small>'+
@@ -87,7 +116,9 @@ function featureRow(context,feature) {
     '<td class="feature-table-cost">'+(existing?'Commissioned':$f(quote.cost)+
       '<small>'+points(quote.need)+' WP · '+(feature.stages||UPDATE_TYPES[type].stages).length+
       ' stages</small>')+'</td><td><span class="research-status">'+esc(status)+
-    '</span></td><td>'+action+'</td></tr>';
+    '</span>'+(step && status===step.label && step.steps>1?'<small>'+step.steps+' research steps left</small>':'')+
+    (step && status===step.label && step.shortfall?'<small>Need '+step.shortfall+' more RP</small>':'')+
+    '</td><td>'+action+'</td></tr>';
 }
 
 function groupView(context,group,active) {
@@ -105,13 +136,14 @@ function groupView(context,group,active) {
   const button=areaButton(group.id,group.name,group.icon,active,shipped.length+' in game · '+label);
   const existing=shipped.map(item=>'<span>✓ '+esc(item.name)+
     (history.launch.has(item.id)?' <small>Launch</small>':'')+'</span>').join('');
+  const {controls,rows}=featureFilters(group.id,available,state);
   const panel='<section class="feature-group" data-feature-group="'+group.id+'" id="catalog-'+group.id+
     '" aria-label="'+esc(group.name)+'"'+(active?'':' hidden')+'>'+
     (context.panels[group.id]||'')+
     (existing?'<div class="live-shipped"><b>In game</b>'+existing+'</div>':'')+
-    (available.length?'<div class="feature-table-scroll"><table class="feature-table">'+
+    (available.length?controls+'<div class="feature-table-scroll"><table class="feature-table">'+
     '<thead><tr><th scope="col">Feature</th><th scope="col">Production</th><th scope="col">Status</th>'+
-    '<th scope="col">Action</th></tr></thead><tbody>'+available.map(item=>featureRow(context,item)).join('')+
+    '<th scope="col">Action</th></tr></thead><tbody>'+rows.map(item=>featureRow(context,item)).join('')+
     '</tbody></table></div>':'<p class="ok">All features in this category have shipped.</p>')+'</section>';
   return {button,panel};
 }
@@ -122,7 +154,7 @@ function featureCards(active=[]) {
   const picks=new Set(plan?.featurePicks||[]);
   const area=plan?.updateKind==='hotfix'?'tech':
     catalogArea(state);
-  const context={state,plan,history,picks,editing,panels:technologyPanels(state,plan,{history}),configured:new Map(quote.selected.map(item=>[item.id,item]))};
+  const context={state,plan,history,picks,editing,steps:new Map(),panels:technologyPanels(state,plan,{history}),configured:new Map(quote.selected.map(item=>[item.id,item]))};
   const groups=LIVE_FEATURE_GROUPS.map(group=>groupView(context,group,group.id===area));
   const firstJob=active.find(item=>item.pending)||active[0];
   const selected=quote.selected.map(item=>'<button class="bt" type="button" aria-label="Remove '+esc(item.name)+
@@ -142,6 +174,7 @@ function featureCards(active=[]) {
     (!plan?'<p class="workspace-notice">Create an update in the CEO Office to choose features. '+
       '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">CEO Office</button></p>':'')+
     (quote.error || state.ui?.updateError?'<p class="bad" role="alert">'+esc(state.ui?.updateError||quote.error)+'</p>':'')+
+    (plan?.updateKind==='hotfix'?'':featureResearchDrawer(state))+
     '<div class="live-feature-areas" role="group" aria-label="Feature category">'+groups.map(row=>row.button).join('')+
     '</div>'+groups.map(row=>row.panel).join('')+'</section>';
 }

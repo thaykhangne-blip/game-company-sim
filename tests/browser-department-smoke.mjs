@@ -462,6 +462,35 @@ try {
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
     'the named project tab persists beside CEO Office');
+  const study=await evaluate(`(() => {
+    const s=window.runtime.S, plan=s.releasePlans.find(p=>p.status==='draft');
+    s.research={earned:500,points:500,unlocked:{}};
+    window.selectLiveTab('features');
+    const get=selector=>document.querySelector(selector);
+    get('[data-live-area="art"]').click();
+    get('#catalog-art [data-feature-filter="advanced"]').click();
+    const before=JSON.stringify(plan), cash=s.cash;
+    const path=[];
+    for(let i=0;i<4;i++){
+      const action=get('[data-live-feature="dynamic-weather"] [data-research-step]');
+      if(!action || action.disabled || !action.offsetWidth)break;
+      path.push(action.dataset.researchStep);
+      action.click();
+    }
+    get('.feature-research-drawer summary').click();
+    const groups=get('.feature-study-controls select');
+    groups.value='sound';
+    groups.dispatchEvent(new Event('change'));
+    get('.feature-research-drawer [data-research-topic="sound-1"] button').click();
+    const drawer=get('.feature-research-drawer');
+    return {path,points:s.research.points,tab:s.ui.liveTab,category:s.ui.featureArea,
+      unlocked:!!get('[data-pick-feature="dynamic-weather"]:enabled'),
+      sound:!!s.research.unlocked['sound-1'],open:drawer.open,fit:drawer.scrollWidth<=drawer.clientWidth+2,
+      untouched:JSON.stringify(plan)===before && cash===s.cash};
+  })()`);
+  assert.deepEqual(study,{path:['events','feature-lab','graphics-1','weather-rendering'],
+    points:336,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
+    'Inline research and category filters work on mobile without changing the approved scope');
   const socialSwitch=await evaluate(`(async()=>{
     const {startSecondGame}=await import('/src/game-portfolio.js');
     const state=window.runtime.S;
