@@ -11,7 +11,8 @@ export const menuGuide = {
   Project: [
     ['CEO Brief','Set priorities and approve the budget and manager proposals.'],
     ['Release Planner','Plan the package, track production and start QA to lock the content.'],
-    ['Production','Add Features, make Improvements, fix bugs and set End-game challenges.'],
+    ['Features','Choose a category. During live updates, open Research here to spend RP before QA.'],
+    ['Production','Make Improvements, fix bugs and set End-game challenges.'],
     ['Content','Create characters and weapons in Roster. Design skins in Cosmetics.'],
     ['Post-production','After QA, schedule completed events and banners. Check Promotion and Marketing before release.']
   ],
@@ -23,7 +24,7 @@ export const menuGuide = {
     ['Human Resources','Hire, train and manage staff.'],
     ['Finance','Track cash in Overview, sales in Live report and banners in Analytics. Ledger and Annual show past results.'],
     ['Market Research','Compare rankings, competitor releases, banners and trends.'],
-    ['Social & Community','Post on Timeline, stream on Watch and read App Store and Metacritic reviews.']
+    ['Social & Community','Switch games in Timeline, Watch, App Store or Metacritic to check each audience.']
   ],
   HR: [
     ['Overview / Recruitment','Check headcount and compare candidates.'],

@@ -107,6 +107,10 @@ export async function advance() {
         check(target.isConnected,'Fast clock replaced Pause during a tap');
     }
     clearInterval(runtime.timer);
+  } else if (target?.matches('.launch-feature-options')) {
+    target.querySelector('[data-feature="dodge-counter"]').click();
+    check(runtime.S.launchFeatures.includes('dodge-counter') && runtime.S.launchFeatures.length>1,
+      'New gameplay pick did not build the tutorial package');
   } else if (button('next')) {
     button('next').click();
   } else if (target.matches('select')) {
