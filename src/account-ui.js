@@ -4,7 +4,7 @@ import { startTutorial } from './tutorial.js';
 // use the MongoDB-backed API exclusively and never mutate guest save slots.
 import { runtime, init } from './state.js';
 import { startupLoad, load, savePersisted, parseGameSave } from './storage.js';
-import { downloadSave } from './settings.js';
+import { CREATOR_CREDIT, downloadSave } from './settings.js';
 import { R, hud } from './ui.js';
 import { normalizeNavigation } from './navigation.js';
 import { setSpeed, presentPendingSalesReports } from './simulation.js';
@@ -224,6 +224,7 @@ export function renderAccountPanel() {
       cardButton('Log in','accountView(\'login\')')+
       cardButton('Play as guest','accountView(\'guest-warning\')')+'</div>';
   }
+  if(gateway || view==='login' || view==='register') body+=CREATOR_CREDIT;
   if(gateway) {
     const hero='<div class="account-hero">'+
       '<div class="account-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#studio-star"/></svg>'+

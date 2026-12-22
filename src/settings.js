@@ -11,6 +11,7 @@ import { setSpeed } from './simulation.js';
 import { buttonActivity } from './request-feedback.js';
 import { trackTopLoading } from './top-loading.js';
 
+export const CREATOR_CREDIT = '<footer class="creator-credit">(c) Khang</footer>';
 const APPEARANCES = Object.freeze(['dark','light']);
 const DEFAULT_SETTINGS = Object.freeze({
   autoSave: true, pauseOnHidden: true, reducedMotion: false, appearance: 'dark'
@@ -125,7 +126,8 @@ function settingsScreen() {
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
     '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Use Save now to download a copy first.</p>' +
-    '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + (state.otherGame ? 'Reset both games…' : 'Reset game…')+'</button></section>';
+    '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + (state.otherGame ? 'Reset both games…' : 'Reset game…')+'</button></section>' +
+    CREATOR_CREDIT;
 }
 
 function copySaveDiagnostics() {

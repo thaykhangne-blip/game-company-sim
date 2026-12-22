@@ -126,6 +126,18 @@ try {
   await evaluate('window.accountView("login")');
   assert.equal(await evaluate('!!document.querySelector("#account-root input[name=email]")'),true,
     'Log in opens the sign-in form');
+  for (const [width,height] of [[1280,720],[375,667]]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      {width,height,deviceScaleFactor:1,mobile:width<760},sessionId);
+    const credit = await evaluate(`(() => {
+      const footer = document.querySelector('#account-root .creator-credit');
+      const rect = footer.getBoundingClientRect();
+      return {text:footer.innerText, fits:rect.height>0 && rect.top>=0 && rect.bottom<=innerHeight
+        && rect.left>=0 && rect.right<=innerWidth};
+    })()`);
+    assert.deepEqual(credit,{text:'(c) Khang',fits:true},'Login credit fits at '+width+'px');
+  }
+  await send('Emulation.clearDeviceMetricsOverride',{},sessionId);
   await evaluate('window.accountView("guest-warning")');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
     /Guest saves stay in this browser/i);
@@ -180,6 +192,7 @@ try {
   // End-to-end browser save journey: Settings export, rejected import, explicit
   // valid import, archival access, backup recovery, and full page reload.
   await evaluate('window.selectTab("settings")');
+  assert.equal(await evaluate('document.querySelector("#main .creator-credit")?.innerText'),'(c) Khang');
   assert.equal(await evaluate('document.querySelector(".settings-data input[type=file]").accept'),'.txt');
   assert.equal(await evaluate('document.querySelector(".settings-data textarea")'),null);
   const saveAudit = await evaluate(`(async () => {

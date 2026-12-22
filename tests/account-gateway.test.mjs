@@ -46,6 +46,7 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/Play as guest/);
   assert.doesNotMatch(root.innerHTML,/Your studio\. Your progress\. Your choice/);
   assert.doesNotMatch(root.innerHTML,/account-entry-footer/);
+  assert.match(root.innerHTML,/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   assert.match(root.innerHTML,
     /An account lets you play across devices\./);
   assert.doesNotMatch(root.innerHTML,/Cloud accounts sync with MongoDB/);
@@ -65,6 +66,7 @@ test('first visit presents account choices before studio setup and removes blank
   assert.doesNotMatch(root.innerHTML,/minlength="8"/,
     'logging into an existing account does not apply the registration password minimum');
   assert.match(root.innerHTML,/Log in to continue your game/);
+  assert.match(root.innerHTML,/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.doesNotMatch(root.innerHTML,/name="name"/);
   assert.equal(accountView('guest-warning'),true);
@@ -106,8 +108,10 @@ test('Settings exposes a direct Log out control only for cloud accounts',t=>{
   gameFixture(t,3);
   browser(t);
   assert.doesNotMatch(settingsScreen(),/onclick="accountLogOut\(this\)"/);
+  assert.match(settingsScreen(),/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   activateCloudSession(TOKEN,USER,1);
   const html=settingsScreen();
+  assert.match(html,/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   assert.match(html,/onclick="accountLogOut\(this\)"/);
   assert.match(html,/player@example\.com/);
   assert.match(html,/Progress saved across devices/);

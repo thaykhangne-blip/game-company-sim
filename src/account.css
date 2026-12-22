@@ -16,6 +16,8 @@
 #account-root .account-close{width:29px;height:29px;border:0;border-radius:9px;
   background:var(--ui-surface-raised,var(--pn2));color:var(--tx);font-size:20px;cursor:pointer}
 #account-root .account-body{padding:20px 22px 24px}
+.creator-credit{padding-top:12px;text-align:center;font-size:12px;line-height:1.4;color:var(--mu)}
+#account-root .account-entry-panel .creator-credit{color:var(--muted)}
 #account-root h2{margin:0 0 8px;font-size:24px;line-height:1.2;letter-spacing:-.04em;color:var(--tx)}
 #account-root p{font-size:13px;line-height:1.55;margin:0 0 14px}
 #account-root .mu{color:var(--mu)}
