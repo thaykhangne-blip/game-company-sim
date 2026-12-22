@@ -433,7 +433,7 @@ function openReleasePlanEditor(id, selectedKey) {
   const state = runtime.S, plan = checked.plan, session = makeSession('plan', plan);
   session.detailsOnly=scopeLocked(plan);
   if (session.detailsOnly) {
-    const body=releasePackageEditor({plan,token:session.token,detailsOnly:true,refresh:'',
+    const body=releasePackageEditor({plan,token:session.token,refresh:'',
       version:previewReleaseVersion(state,plan.contentKeys,plan.updateKind,plan.versionBump),
       livestreamCost:$f(livestreamQuote(state,true).cost)});
     modal('Release details',body,[['Save details',session.submit],['Cancel',()=>{

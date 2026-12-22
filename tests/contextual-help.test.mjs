@@ -30,7 +30,9 @@ test('only decision-critical guidance remains visible', () => {
   });
   assert.doesNotMatch(content, /help-tooltip|aria-label="\?"/);
   assert.doesNotMatch(content,/Edits require another QA pass/);
-  const passed=releasePackageEditor({plan:{name:'Update',notes:'',qa:{status:'passed'}},
+  const passed=releasePackageEditor({plan:{name:'Update',notes:'',status:'ready',qa:{status:'passed'}},
     token:'2',refresh:'noop()',contentOptions:'<label>New hero</label>',version:'1.2.0'});
-  assert.match(passed,/Edits require another QA pass/);
+  assert.match(passed,/Production locked/);
+  assert.match(passed,/Release notes/);
+  assert.doesNotMatch(passed,/New hero|Choose bug fixes|Edits require another QA pass/);
 });

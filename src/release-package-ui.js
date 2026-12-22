@@ -1,9 +1,11 @@
+import { scopeLocked } from './production-phase.js';
 import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, detailsOnly=false, contentOptions, bugOptions, promotionOptions, endgameOption,
+  plan, token, refresh, contentOptions, bugOptions, promotionOptions, endgameOption,
   version, livestreamCost
 }) {
+  const detailsOnly=scopeLocked(plan);
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
     (detailsOnly ? '<p class="mu">Production locked · Your QA progress is preserved.</p>' :
