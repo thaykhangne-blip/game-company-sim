@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { prodDone, toPost } from '../src/development.js';
+import { prodDone, toPost, improve } from '../src/development.js';
 import { canCommissionForRelease } from '../src/release-planning.js';
 import { launchRosterStatus } from '../src/launch-roster.js';
 import { commissionUpdate } from '../src/simulation.js';
@@ -11,6 +11,12 @@ import { rosterCreationPanel } from '../src/ui.js';
 import { eventWorkspace } from '../src/live-ui.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { saveBanner } from '../src/banners.js';
+
+import { quoteLiveShopPack } from '../src/live-shop-packs.js';
+import { beginEndgameRotation } from '../src/live-endgame.js';
+import { toggleFeaturePick, planTechnology } from '../src/live-feature-plan.js';
+import { shortlistBugFix } from '../src/live-bugfixes.js';
+import { commissionApprovedScope } from '../src/manager-release-commission.js';
 
 const characters = () => [
   ...Array.from({length:3},(_,i)=>({id:i+1,t:'5c',r:5,done:1,n:'Five '+i,pw:70})),
@@ -73,4 +79,31 @@ test('live operations commissions remain possible with an active release plan', 
   assert.equal(canCommissionForRelease(state),false);
   state.releasePlans=[{id:1,status:'draft',contentKeys:[],name:'New version'}];
   assert.equal(canCommissionForRelease(state),true);
+});
+
+for(const status of ['qa','ready']) test('live '+status+' refuses all new production without spending or changing the package',t=>{
+  const {state}=gameFixture(t,3);
+  const plan={id:1,status,qa:{status:status==='qa'?'running':'passed'},updateKind:'major',
+    contentKeys:['u:1'],executive:{status:'approved',directives:{budget:1000000,targets:{features:1}}},name:'Closed'};
+  state.releasePlans=[plan];
+  state.research.unlocked={events:true,'feature-lab':true,'roster-expansion':true,'endgame-operations':true};
+  const {ui,...before}=structuredClone(state);
+  for(const type of ['patch','chapter','feature','event','cosmetic']){
+    assert.equal(canCommissionForRelease(state,type),false);
+    assert.equal(commissionUpdate(type,type==='event'?'login':'boss-rush'),false);
+    assert.match(state.ui.updateError,/post-production/);
+  }
+  assert.equal(addItem('4c'),false);
+  assert.equal(commission('5w'),false);
+  assert.equal(canCommissionForRelease(state,'improvement'),false);
+  improve('art');
+  assert.equal(commissionApprovedScope(state,plan).ok,false);
+  assert.equal(beginEndgameRotation(state).ok,false);
+  assert.equal(toggleFeaturePick(state,plan,'boss-rush').ok,false);
+  assert.equal(planTechnology(state,plan,'full-hd').ok,false);
+  assert.match(quoteLiveShopPack(state,{}).error,/post-production/);
+  assert.match(shortlistBugFix(state,1,true).error,/post-production/);
+  const {ui:messages,...after}=state;
+  assert.deepEqual(after,before);
+  assert.equal(canCommissionForRelease({...state,releasePlans:[{...plan,status:'draft',qa:{status:'idle'}}]},'event'),true);
 });

@@ -13,7 +13,8 @@ test('Live workspace has one actionable status layer, not repeated how-to banner
   assert.doesNotMatch(editor,/config-step/);
   assert.match(editor,/No rotation commissioned/);
   assert.match(editor,/without a refund/);
-  assert.match(editor,/Edits require another QA pass/);
+  assert.doesNotMatch(editor,/Edits require another QA pass/);
+  assert.match(editor,/Your QA progress is preserved/);
 });
 
 test('CEO review does not repeat the full manager proposal in its approval summary', () => {

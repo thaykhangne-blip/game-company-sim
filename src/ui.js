@@ -1,3 +1,4 @@
+import { postProduction } from './production-phase.js';
 import { applyLaunchFeatureProposal } from './manager-launch-features.js';
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
@@ -533,7 +534,7 @@ function autoCommissionRoster(request = 'auto') {
 }
 function rosterCtl(kind = null) {
   const state = runtime.S, live = state.ph === 3;
-  if (state.ph === 2) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
+  if (postProduction(state)) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   const researchCost = research ? researchStatus(state,research.id).cost : 20;
@@ -581,8 +582,8 @@ function rosterCtl(kind = null) {
 }
 function rosterCreationPanel() {
   const state = runtime.S;
-  if (state.ph === 2) return '<section class="c development-roster-create roster-scope-locked" data-post-production-scope="locked">' +
-    '<h3>Roster scope locked</h3><p class="mu">Your roster is set. Choose banners for launch.</p></section>';
+  if (postProduction(state)) return '<section class="c development-roster-create roster-scope-locked" data-post-production-scope="locked">' +
+    '<h3>Roster scope locked</h3><p class="mu">Your roster is set. Choose banners after QA.</p></section>';
   const live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
   const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
   return '<section class="c development-roster-create roster-creation-shared">' +
@@ -785,7 +786,7 @@ function readinessBoard(state,quote) {
     (summary.pendingCount ? ' · ' + approvalLabel(summary.pendingCount) : '') + '</small></div>') + '</div>' +
     actions + forecastView(launchForecast(state,quote)) +
     '<div class="readiness-circle-scroll" tabindex="0" role="region" aria-label="Production readiness categories; scroll horizontally to view all">' +
-    '<div class="readiness-circle-grid" style="--launch-ring-count:' + summary.tiles.length + '">' + ringGroups(summary.tiles,tile => {
+    '<div class="readiness-circle-grid" style="--launch-ring-count:' + summary.tiles.length + '">' + ringGroups(summary.tiles,state.ph,tile => {
       const locked=planning && ['events','economy'].includes(tile.id) ||
         state.ph<2 && ['qa','banners'].includes(tile.id);
       const mode=ringState(tile,action,locked,tile.percent===100,

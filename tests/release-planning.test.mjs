@@ -1,3 +1,4 @@
+import { unpackagedReleaseContent } from '../src/production-phase.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ASP, C } from '../src/config.js';
@@ -163,7 +164,7 @@ test('unfinished scopes can be reserved, but duplicate reservations and malforme
   assert.equal(JSON.stringify(state), before);
 });
 
-test('release QA is finite engineer work and cannot be passed early, restarted or reused after scope edits', () => {
+test('release QA is finite engineer work and freezes production while testing and after passing', () => {
   const state = fixture(); addUpdate(state); addUpdate(state, 2); hold(state, 'u:1'); hold(state, 'u:2');
   const plan = draft(state, ['u:1']);
   assert.equal(startReleaseQA(state, plan.id).ok, true);
@@ -171,6 +172,8 @@ test('release QA is finite engineer work and cannot be passed early, restarted o
   assert.equal(qa.need, 10); assert.deepEqual(qa.roles, ['eng']);
   qa.prog = 5;
   const before = JSON.stringify(state);
+  assert.match(saveReleasePlan(state,{...plan,contentKeys:['u:2']},plan.id).error,/locked/);
+  assert.match(saveReleasePlan(state,{name:'Bypass',contentKeys:['u:2']}).error,/locked/);
   assert.equal(completeReleaseQA(state, plan.id).ok, false);
   assert.equal(startReleaseQA(state, plan.id).ok, false);
   assert.equal(publishReleasePlan(state, plan.id).ok, false);
@@ -186,10 +189,26 @@ test('release QA is finite engineer work and cannot be passed early, restarted o
   const edited = saveReleasePlan(state, { ...plan, name: 'Renamed', targetWeek: 5 }, plan.id);
   assert.equal(edited.plan, plan, 'editor keeps object identity');
   assert.equal(releaseReadiness(state, plan).qaPassed, true, 'metadata and date edits preserve QA');
-  assert.equal(saveReleasePlan(state, { ...plan, contentKeys: ['u:1', 'u:2'] }, plan.id).ok, true);
-  assert.equal(plan.qa.status, 'idle'); assert.equal(state.jobs['releaseqa:' + plan.id], undefined);
-  assert.equal(releaseReadiness(state, plan).qaPassed, false);
-  passQA(state, plan); assert.equal(plan.qa.need, 12);
+  const scheduled = JSON.stringify(state);
+  assert.match(saveReleasePlan(state,{...plan,contentKeys:['u:1','u:2']},plan.id).error,/locked/);
+  assert.equal(JSON.stringify(state),scheduled);
+  assert.equal(releaseReadiness(state,plan).qaPassed,true);
+});
+
+test('unpackaged commissions must be resolved before QA and legacy post-QA saves stay schedulable',()=>{
+  const state=fixture();
+  addUpdate(state);addUpdate(state,2);
+  hold(state,'u:1');hold(state,'u:2');
+  const plan=draft(state,['u:1']);
+  state.updates[1].commissionPlanId=plan.id;
+  assert.match(startReleaseQA(state,plan.id).error,/Edit package/);
+  assert.equal(plan.status,'draft');
+  delete state.updates[1].commissionPlanId;
+  passQA(state,plan);
+  state.updates[1].commissionPlanId=plan.id;
+  assert.equal(unpackagedReleaseContent(state,plan).length,0);
+  assert.equal(publishReleasePlan(state,plan.id).ok,true);
+  assert.equal(state.updates[1].done,false);
 });
 
 test('a mixed publication applies content once, earns one summed reward and creates one game version', () => {

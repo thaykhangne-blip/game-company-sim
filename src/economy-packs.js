@@ -85,6 +85,7 @@ function migrateEconomyPacks(state) {
 }
 function configureEconomyPacks(state, packs) {
   if (!state?.g) return { ok: false, error: 'Create a game before configuring the shop.' };
+  if (state.ph === 2) return {ok:false,error:'Pack designs are locked during post-production.'};
   if (state.ph === 3) return { ok:false,
     error:'Development packs are locked after launch. Use Live Operations → Promotion to discount existing packs or create and edit live packs.' };
   if (!Array.isArray(packs) || packs.length < 1 || packs.length > MAX_PACKS)

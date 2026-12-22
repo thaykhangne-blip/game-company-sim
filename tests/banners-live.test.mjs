@@ -169,7 +169,7 @@ test('standard pools use averaged quality demand without stacking equivalent mem
   closeTo(revenue([1, 3]), strongest, 'two equivalent premium members do not double the modifier');
 });
 
-test('actual update work opens and closes live planning without reopening active finite banners', t => {
+test('post-QA banner planning keeps production locked until the next update', t => {
   const { state } = fixture(t);
   const standard = plan(state, 'standard', [1, 3]);
   const limited = plan(state, 'limited', [1]);
@@ -180,24 +180,29 @@ test('actual update work opens and closes live planning without reopening active
   assert.equal(saveBanner(state, { name: 'Locked', pool: [2] }, standard.id).ok, false);
   assert.equal(state.cash, balance);
   const release = enableLegacyPostQABanners(state);
-  assert.equal(commissionUpdate('patch'), true);
+  assert.equal(commissionUpdate('patch'), false);
+  assert.match(state.ui.updateError,/post-production/);
+  assert.equal(state.cash,balance);
   assert.equal(bannerPlanningStatus(state).editable, true);
   const started = { s: standard.s, w: standard.w, rate: standard.rate, startedDay: standard.startedDay, hype: standard.hype };
-  const afterCommission = state.cash;
+  const beforeEdit = state.cash;
   const edit = saveBanner(state, { name: 'Updated permanent pool', pool: [2, 4] }, standard.id);
   assert.equal(edit.ok, true, edit.error);
-  assert.equal(state.cash, afterCommission);
+  assert.equal(state.cash, beforeEdit);
   for (const [key, value] of Object.entries(started)) assert.equal(standard[key], value, key);
   assert.deepEqual(standard.pool, [2, 4]);
   assert.equal(saveBanner(state, { name: 'Cannot replace live hero', kind: 'limited', pool: [2], s: limited.s, w: limited.w }, limited.id).ok, false);
-  const update = state.updates.at(-1);
-  completeUpdate(state, 'u:' + update.id);
-  assert.equal(update.done, true);
   assert.equal(cancelReleasePlan(state, release.id).ok, true);
   assert.equal(bannerPlanningStatus(state).editable, false);
   assert.equal(saveBanner(state, { name: 'Too late', pool: [1] }, standard.id).ok, false);
-  enableLegacyPostQABanners(state);
+  planBeforeCommission(state,'patch');
   assert.equal(commissionUpdate('patch'), true);
+  assert.equal(bannerPlanningStatus(state).editable, false);
+  const update = state.updates.at(-1);
+  completeUpdate(state, 'u:' + update.id);
+  assert.equal(update.done, true);
+  enableLegacyPostQABanners(state);
+  assert.equal(commissionUpdate('patch'), false);
   assert.equal(bannerPlanningStatus(state).editable, true);
   assert.equal(saveBanner(state, { name: 'Next update pool', pool: [1, 4] }, standard.id).ok, true);
 });

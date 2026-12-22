@@ -1,3 +1,5 @@
+import { configureEconomyPacks } from '../src/economy-packs.js';
+import { openEconomyPacks } from '../src/economy-ui.js';
 import { baseSalesFactor } from './helpers/sales-expectations.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,12 +84,15 @@ test('malformed player wallets reject imports atomically while older games gain 
   assert.equal(runtime.S.playerEconomy.totals.revenue, 0);
 });
 
-test('Promotion preserves the prelaunch Economy destination and becomes read-only at launch', t => {
+test('Promotion preserves the prelaunch Economy destination and locks pack designs at QA', t => {
   const { state, fields } = gameFixture(t, 2);
   selectDevelopmentTab('economy');
   assert.equal(state.ui.devTab, 'economy');
   assert.match(fields.get('#main').innerHTML, />Promotion</);
-  assert.match(fields.get('#main').innerHTML, /openEconomyPacks/);
+  assert.doesNotMatch(fields.get('#main').innerHTML, /openEconomyPacks/);
+  assert.match(fields.get('#main').innerHTML, /Packs locked/);
+  assert.equal(openEconomyPacks(),false);
+  assert.equal(configureEconomyPacks(state,state.economyPacks.packs).ok,false);
   assert.match(fields.get('#main').innerHTML, /Gacha pull cost and rates/);
   assert.doesNotMatch(fields.get('#main').innerHTML, /setEconomyPolicy/);
   assert.equal(load(JSON.stringify(state)), true);

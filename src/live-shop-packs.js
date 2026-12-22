@@ -1,3 +1,4 @@
+import { scopeLocked, scopeLockMessage } from './production-phase.js';
 // Live Operations pack creation and editing. Original Development shop packs
 // are deliberately immutable after launch; only separate timed Promotions
 // can alter their offered prices. Purchase receipts stay historical.
@@ -55,6 +56,7 @@ function quoteLiveShopPack(state, input = {}, id = null) {
   if (state?.ph !== 3 || !state.g)
     return { ok:false,error:'Create and edit live packs after the game launches.' };
   const activePlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status));
+  if (scopeLocked(activePlan)) return {ok:false,error:scopeLockMessage};
   if(!id&&activePlan?.planningRequired===true&&!activePlan.majorCheckpointPlan?.confirmed)
     return {ok:false,error:'Approve major-version checkpoints in Release Planner before creating a release shop pack.'};
   const shop = economyPacksOf(state), existing = id ?
@@ -79,11 +81,11 @@ function quoteLiveShopPack(state, input = {}, id = null) {
   const nextId = !existing ? shop.nextId : null;
   if (!existing && (!Number.isSafeInteger(nextId) || nextId < 1 || nextId > 999999999))
     return { ok:false,error:'No more shop pack IDs are available.' };
-  const currentPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status));
+
   const pack = { id:existing?.id || 'custom-'+nextId, name, priceCents, units,
     enabled:input.enabled, source:'live', rewards:rewardQuote.rewards,
     ...(existing?.createdPlanId ? {createdPlanId:existing.createdPlanId} :
-      currentPlan?.updateKind==='major' ? {createdPlanId:currentPlan.id} : {}) };
+      activePlan?.updateKind==='major' ? {createdPlanId:activePlan.id} : {}) };
   const candidate = { version:2, nextId:existing ? shop.nextId : nextId+1,
     packs: existing ? shop.packs.map(other => other.id === id ? pack : other) :
       [...shop.packs,pack] };

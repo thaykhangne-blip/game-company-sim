@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Group Release Planner rings by phase for launches and updates. Starting QA closes production and locks the tested package. Scheduling, release notes and livestream settings stay available.
+
 - Development Managers suggest launch features and refine live update choices as they gain skill. Managers keep the CEO’s selections and respect budget and research limits.
 - Managers occasionally propose a new 4★ character. Featuring linked 5★ and 4★ partners together increases banner interest by up to 8%.
 - Managers queue eligible limited banners after QA. The CEO can edit, discard or schedule them, with fees charged on placement.

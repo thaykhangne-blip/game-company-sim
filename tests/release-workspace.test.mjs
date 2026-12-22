@@ -26,7 +26,8 @@ function update(t) {
 function verifyPlanner(html) {
   assert.equal((html.match(/data-release-next=/g)||[]).length,1);
   assert.equal((html.match(/aria-current="step"/g)||[]).length,1);
-  assert.equal((html.match(/class="release-ring-group"/g)||[]).length,3);
+  assert.deepEqual([...html.matchAll(/class="release-ring-group" role="group" aria-label="([^"]+)"/g)].map(m=>m[1]),
+    ['Pre-production','Production','Post-production']);
   assert.equal((html.match(/data-release-forecast=/g)||[]).length,1);
 }
 
@@ -53,6 +54,7 @@ test('launch keeps planning, approval and commissioning distinct and exposes one
   assert.match(html,/✓<\/span>CEO Brief/);
   assert.match(html,/data-readiness-tab="qa" data-ring-state="locked" disabled/);
   assert.match(html,/data-release-next="start"/);
+  assert.match(html,/aria-label="Pre-production" aria-current="true"/);
   state.ph=1;state.gacha=null;
   assert.equal(step().area,'economy');
   state.ph=2;
@@ -60,6 +62,11 @@ test('launch keeps planning, approval and commissioning distinct and exposes one
   state.qa=1;state.mk=null;
   state.items=Array.from({length:8},(_,i)=>({done:1,t:i<3?'5c':'4c'}));
   assert.equal(step().area,'marketing');
+  selectDevelopmentTab('releases');
+  const post=fields.get('#main').innerHTML;
+  assert.match(post,/aria-label="Post-production" aria-current="true"/);
+  assert.deepEqual([...post.split('aria-label="Post-production"')[1].matchAll(/data-readiness-tab="([^"]+)"/g)].map(m=>m[1]),
+    ['qa','banners','events','marketing']);
 });
 
 test('launch estimate uses the selected workload and updates for completed work and testing',t=>{
@@ -98,6 +105,7 @@ test('update approval opens the planner once and the design action targets the w
   assert.match(html,/✓<\/span>CEO Brief/);
   assert.match(html,/data-release-next="features"[^>]+openLiveProject\('pending'\)/);
   assert.match(html,/data-open-catalog="live"/);
+  assert.match(html,/aria-label="Production" aria-current="true"/);
   assert.equal(pendingDecision(state).area,'features');
   assert.doesNotMatch(pendingDecision(state).message,/Launch-a-Game/);
   const before=JSON.stringify(state);

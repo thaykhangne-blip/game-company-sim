@@ -67,6 +67,7 @@ function featureRow(context,feature) {
   const next=(successors.get(id)||[]).filter(item=>!history.shipped.has(item.id));
   const action=existing ?
     '<button type="button" class="bt" onclick="openLiveProject(\'update\','+existing.id+')">View</button>' :
+    locked ? '<span class="mu">—</span>' :
     pick && researchLocked && !chosen && plan && !locked ?
       '<button type="button" class="bt" onclick="selectTab(\'research\')">Research</button>' :
     pick ? '<button type="button" class="bt feature-pick" data-pick-feature="'+id+

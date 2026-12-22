@@ -1,3 +1,4 @@
+import { liveScreen } from '../src/live-ui.js';
 import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -205,23 +206,24 @@ test('release QA waits for completed content and its progress is visible in the 
   assert.equal(releaseReadiness(state,release).qaPassed,false);
 });
 
-test('metadata edits preserve passed QA while selecting more content visibly resets it', t => {
-  const { state, fields } = fixture(t);
-  const first = content(state, 1, true), second = content(state, 2, true);
-  const release = plan(state, [first]);
-  passQA(state, release);
-  openReleasePlanEditor(release.id);
-  assert.equal(fields.has('#rp-name'),false);
-  fields.get('#rp-notes').value = 'Updated notes';
+test('release details keep QA, notes and tested content intact with no scope controls', t => {
+  const {state,fields,modal}=fixture(t);
+  const first=content(state,1,true);
+  content(state,2,true);
+  const release=plan(state,[first]);
+  passQA(state,release);
+  const signature=release.qa.signature;
+  assert.doesNotMatch(releasePlannerScreen(),/>Edit package/);
+  assert.equal(openReleasePlanEditor(release.id),true);
+  assert.match(modal.innerHTML,/Release details/);
+  assert.doesNotMatch(modal.innerHTML,/rp-content-|rp-bug-|rp-endgame|rp-promotion-|reset QA/);
+  fields.get('#rp-notes').value='Updated notes';
+  fields.set('#rp-content-1',{checked:true});
   mc(0);
-  assert.equal(releaseReadiness(state, release).qaPassed, true);
-  openReleasePlanEditor(release.id);
-  fields.get('#rp-content-1').checked = true;
-  refreshReleasePlanEditor();
-  assert.match(fields.get('#release-plan-preview').innerHTML, /Changes reset QA/);
-  mc(0);
-  assert.deepEqual(release.contentKeys, [first, second]);
-  assert.equal(releaseReadiness(state, release).qaPassed, false);
+  assert.equal(release.notes,'Updated notes');
+  assert.deepEqual(release.contentKeys,[first]);
+  assert.equal(release.qa.signature,signature);
+  assert.equal(releaseReadiness(state,release).qaPassed,true);
 });
 
 test('schedule validation preserves the modal and publication waits for its week and pays once', t => {
@@ -655,7 +657,7 @@ test('Edit package includes reported bug fixing and commits selected repairs to 
   assert.equal(state.jobs[bugKey(1)],undefined,'removing a bug unassigns the repair');
 });
 
-test('changing bug selections in Edit package after QA invalidates the old QA result',t=>{
+test('new bug reports cannot add work to a tested package',t=>{
   const {state,fields}=fixture(t);
   const key=content(state,1,true),plan=legacyFeatureDraft(state,'Seasonal fixes');
   assert.equal(saveReleasePlan(state,{name:plan.name,notes:'',contentKeys:[key]},plan.id).ok,true);
@@ -663,17 +665,14 @@ test('changing bug selections in Edit package after QA invalidates the old QA re
   state.liveHealth={version:1,lastDay:state.d,nextId:2,issues:[
     {id:1,type:'crashes',severity:2,introducedDay:state.d,observedDay:state.d}
   ]};
-  assert.equal(shortlistBugFix(state,1,true).ok,true);
+  assert.equal(shortlistBugFix(state,1,true).ok,false);
   assert.equal(openReleasePlanEditor(plan.id),true);
-  fields.get('#rp-bug-0').checked=true;
-  assert.equal(refreshReleasePlanEditor(),true);
-  assert.match(fields.get('#release-plan-preview').innerHTML,/Changes reset QA/);
+  assert.equal(fields.has('#rp-bug-0'),false);
   mc(0);
-  assert.deepEqual(plan.bugFixIds,[1]);
-  assert.equal(plan.qa.status,'idle');
-  assert.equal(plan.status,'draft');
-  assert.equal(releaseReadiness(state,plan).qaPassed,false);
-  assert.ok(state.jobs[bugKey(1)]);
+  assert.match(saveReleasePlan(state,{...plan,bugFixIds:[1]},plan.id).error,/locked/);
+  assert.deepEqual(plan.bugFixIds,[]);
+  assert.equal(releaseReadiness(state,plan).qaPassed,true);
+  assert.equal(state.jobs[bugKey(1)],undefined);
 });
 
 test('production progress is grouped by type with one Open production action per unfinished group', t => {
@@ -792,4 +791,38 @@ test('invalid release association keeps the unscheduled banner free and intact',
   assert.equal(rejected.ok,false);
   assert.match(rejected.error,/Include every unreleased roster member/);
   assert.deepEqual(state,before,'failed automatic link must not charge or remove the draft');
+});
+
+test('QA moves Events to scheduling and closes commission controls while keeping the calendar',t=>{
+  const {state}=fixture(t);
+  const release=plan(state,[content(state,1,true)]);
+  const screen=tab=>{state.ui.liveTab=tab;return liveScreen();};
+  const phases=()=>screen('releases').split('class="release-ring-group"').slice(1)
+    .map(group=>[...group.matchAll(/data-live-readiness="([^"]+)"/g)].map(m=>m[1]));
+  assert.ok(phases()[1].includes('events'));
+  assert.equal(startReleasePlanQA(release.id),true);
+  assert.deepEqual(phases(),[['features'],['roster','improvements','cosmetics','endgame','bugfix'],
+    ['qa','banners','events','promotions','marketing']]);
+  assert.match(screen('releases'),/aria-label="Post-production" aria-current="true"/);
+  assert.doesNotMatch(screen('releases'),/>Edit package/);
+  assert.match(screen('events'),/Event calendar/);
+  assert.doesNotMatch(screen('events'),/Commission event|commissionUpdate\(|live:new-updates/);
+  assert.doesNotMatch(screen('cosmetics'),/Commission cosmetic|commissionUpdate\(/);
+  assert.doesNotMatch(screen('features'),/commissionUpdate\(|toggleLiveFeature\(/);
+  assert.doesNotMatch(screen('improvements'),/onclick="improve\(/);
+  assert.doesNotMatch(screen('roster'),/data-roster-choice=|onclick="addItem\(/);
+  assert.doesNotMatch(screen('bugfix'),/Open Edit package|toggleBugFixShortlist/);
+  assert.match(screen('banners'),/QA/);
+});
+
+test('an editor opened in production cannot remove content after QA starts',t=>{
+  const {state,fields}=fixture(t);
+  const release=plan(state,[content(state,1,true),content(state,2,true)]);
+  assert.equal(openReleasePlanEditor(release.id),true);
+  fields.get('#rp-content-1').checked=false;
+  assert.equal(startReleasePlanQA(release.id),true);
+  const qa=structuredClone(release.qa);
+  assert.equal(saveReleasePlanEditor(),false);
+  assert.deepEqual(release.qa,qa);
+  assert.deepEqual(release.contentKeys,['u:1','u:2']);
 });

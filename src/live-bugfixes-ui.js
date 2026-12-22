@@ -1,3 +1,4 @@
+import { scopeLocked } from './production-phase.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { pendingReleasePlan } from './release-planning.js';
@@ -10,8 +11,8 @@ import { R, hud } from './ui.js';
 // the Engineering job. Packaged work is displayed with a normal progress bar.
 function bugFixingScreen(state = runtime.S) {
   const plan = pendingReleasePlan(state);
-  const canPackage = !!plan && checkpointReady(plan);
-  const canShortlist = !!plan;
+  const canShortlist = plan?.status==='draft';
+  const canPackage = canShortlist && checkpointReady(plan);
   const rows = reportedBugList(state).filter(issue => issue.observed);
   const shortlist = new Set(shortlistedBugIds(state));
   const selected = new Set(plan?.bugFixIds || []);
@@ -27,7 +28,7 @@ function bugFixingScreen(state = runtime.S) {
       '</p><button type="button" class="bt on" onclick="' +
       (canPackage ? 'openReleasePlanEditor(' + plan.id + ')' :
         plan ? 'selectLiveTab(\'releases\')' : 'openNewLiveUpdate()') + '">' +
-      (canPackage ? 'Open Edit package' : plan ? 'Finish release checkpoints' :
+      (canPackage ? 'Open Edit package' : scopeLocked(plan) ? 'Release Planner' : plan ? 'Finish release checkpoints' :
         'Create new update') + '</button></div>' +
     (state.ui?.bugFixError ? '<p class="bad" role="alert">' + esc(state.ui.bugFixError) + '</p>' : '') +
     (state.ui?.bugFixMessage ? '<p class="ok" role="status">' + esc(state.ui.bugFixMessage) + '</p>' : '') +
@@ -55,7 +56,7 @@ function bugFixingScreen(state = runtime.S) {
               Math.round(job?.need||issue.work) + ' work points</small>' :
             shortlisted ? '<span class="mu">Shortlisted · not yet in production</span>' :
               '<span class="mu">Not started</span>') + '</td>' +
-          '<td>' + (inPackage ?
+          '<td>' + (scopeLocked(plan) ? (inPackage?'In release package':'—') : inPackage ?
             '<span class="ok">In release package</span><small>Remove through Edit package</small>' :
             '<button type="button" class="bt ' + (shortlisted ? '' : 'on') +
             '" onclick="toggleBugFixShortlist(' + issue.id + ',' + (!shortlisted) + ')"' +

@@ -1,3 +1,4 @@
+import { scopeLocked, scopeLockMessage } from './production-phase.js';
 // Automatically discovered live issues ranked by recorded player feedback.
 // The existing liveHealth issue ledger remains the single source of truth.
 const TYPES = Object.freeze({
@@ -57,6 +58,7 @@ function shortlistBugFix(state, id, selected) {
     return { ok: false, error: 'Choose a valid reported bug.' };
   const activePlan = (state.releasePlans || []).find(plan =>
     ['draft', 'qa', 'ready'].includes(plan?.status));
+  if (scopeLocked(activePlan)) return { ok:false, error:scopeLockMessage };
   if (!activePlan)
     return { ok: false, error: 'Plan the next update before shortlisting bugs.' };
   const reported = reportedBugList(state).find(issue => issue.id === id && issue.observed);

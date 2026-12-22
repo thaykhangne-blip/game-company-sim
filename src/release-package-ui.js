@@ -1,11 +1,14 @@
+import { scopeLocked } from './production-phase.js';
 import { esc } from './utils.js';
 
 function releasePackageEditor({
   plan, token, refresh, contentOptions, bugOptions, promotionOptions, endgameOption,
   version, livestreamCost
 }) {
+  const detailsOnly=scopeLocked(plan);
   return '<div id="release-plan-editor" class="config-form release-package-form" ' +
     'data-release-session="' + esc(token) + '">' +
+    (detailsOnly ? '<p class="mu">Production locked · Your QA progress is preserved.</p>' :
     '<fieldset class="config-frame"><legend>' +
       'Content</legend>' +
       '<div class="release-selection-options">' + (contentOptions ||
@@ -22,7 +25,7 @@ function releasePackageEditor({
       (promotionOptions || '<p class="mu">No promotions planned.</p>') +
       '</div><h4>End-game content</h4><div class="release-selection-options">' +
       (endgameOption || '<p class="mu">No rotation commissioned.</p>') +
-      '</div></fieldset>' +
+      '</div></fieldset>') +
     '<fieldset class="config-frame"><legend>' +
       'Update details</legend>' +
       '<div class="release-auto-version"><small>Version</small>' +
@@ -45,8 +48,7 @@ function releasePackageEditor({
         '<small>Optional · ' + esc(livestreamCost || '$8.0K') +
         ' at release</small></span></label>') +
       '</fieldset>' +
-    (plan?.qa?.status === 'passed' ? '<p class="mu release-after-qa">Edits require another QA pass.</p>' : '') +
-    '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>' +
+    (detailsOnly ? '' : '<div id="release-plan-preview" class="design-quote release-plan-preview" aria-live="polite"></div>') +
     '<p id="release-plan-error" class="bad" role="alert"></p></div>';
 }
 export { releasePackageEditor };

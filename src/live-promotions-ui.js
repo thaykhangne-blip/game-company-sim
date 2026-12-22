@@ -1,3 +1,4 @@
+import { scopeLocked } from './production-phase.js';
 import { runtime } from './state.js';
 import { checkpointReady } from './release-scope.js';
 import { $, esc, $f } from './utils.js';
@@ -5,7 +6,7 @@ import { R, hud, modal } from './ui.js';
 import { advisorStatus } from './advisor-engine.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { economyPacksOf, MAX_PACKS, MAX_BONUS_ITEMS, availablePacks } from './economy-packs.js';
-import { PROMOTION_PRESETS, currentWeek, addPromotion, removePromotion,
+import { requiredPromotion, PROMOTION_PRESETS, currentWeek, addPromotion, removePromotion,
   promotionStatus, recommendPromotion } from './live-promotions.js';
 import { SHOP_ITEM_NAMES, availablePackRoster, packRewardSummary,
   saveLiveShopPack as commitLiveShopPack } from './live-shop-packs.js';
@@ -25,7 +26,7 @@ function liveShopFront(state,plan) {
     '<div class="workspace-header promotion-shop-header"><div><h3>In-game shop ' + '' + '</h3>' +
       '</div>' +
     '<button class="bt on" type="button" onclick="openLiveShopPackEditor()"' +
-      (shop.packs.length >= MAX_PACKS||planningBlocked ? ' disabled' : '') + '>+ Create new pack</button></div>' +
+      (shop.packs.length >= MAX_PACKS||planningBlocked||scopeLocked(plan) ? ' disabled' : '') + '>+ Create new pack</button></div>' +
     '<div class="promotion-store-stats"><span>' + shop.packs.length +
       ' shop packs</span><span>' + (shop.packs.length-liveCount) + ' from Development</span>' +
       '<span>' + liveCount + ' Live-created</span></div>' +
@@ -59,7 +60,7 @@ function liveShopFront(state,plan) {
           '<button class="bt on" type="button" onclick="openShopDiscount(\'' + esc(pack.id) + '\')"' +
             (!plan || planningBlocked || !pack.enabled || state.gacha?.access === 'Earned only' ? ' disabled' : '') +
             '>🏷️ Discount</button>' +
-          (isLive ? '<button class="bt" type="button" onclick="openLiveShopPackEditor(\'' +
+          (isLive && !scopeLocked(plan) ? '<button class="bt" type="button" onclick="openLiveShopPackEditor(\'' +
             esc(pack.id) + '\')">Edit pack</button>' :
             '<span class="mu promotion-shop-lock">🔒 Contents locked</span>') +
         '</div></article>';
@@ -80,7 +81,7 @@ function shopSelect(items, current) {
 }
 function openLiveShopPackEditor(id = null) {
   const state=runtime.S;
-  if (state?.ph !== 3) return false;
+  if (state?.ph !== 3 || scopeLocked(pendingReleasePlan(state))) return false;
   const shop=economyPacksOf(state);
   const pack=id ? shop.packs.find(item => item.id===id) : null;
   if (id && (!pack || pack.source!=='live')) return false;
@@ -203,7 +204,7 @@ function livePromotionsScreen(state) {
         const effectiveStart = Math.max(promo.startWeek,owner?.targetWeek || 0,owner?.publishedWeek || 0);
         const status = promotionStatus(state,promo);
         const pack = packs.find(pack => pack.id === promo.packId);
-        const canRemove = owner && ['draft','qa','ready'].includes(owner.status);
+        const canRemove = owner && ['draft','qa','ready'].includes(owner.status) && !requiredPromotion(state,owner,promo);
         return '<tr data-promotion-id="' + promo.id + '"><td><strong>' + esc(preset.name) +
           '</strong><small>' + esc(pack?.name || 'All players') + ' · ' +
           preset.levels[promo.level] + (preset.pack ? '%' : ' points') + '</small></td>' +

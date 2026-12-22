@@ -1,6 +1,9 @@
+import { isExecutiveAuthorized } from './executive-planning.js';
+import { checkpointReady } from './release-scope.js';
+import { postProduction, scopeLocked } from './production-phase.js';
 import { aspectQualityLoss, releasePolish } from './update-timing.js';
 import { projectCash, projectResearch } from './company-resources.js';
-import { ringState, ringGroups } from './release-workspace-ui.js';
+import { ringState, ringGroups, phaseLabels } from './release-workspace-ui.js';
 import { configureDesignPlan } from './design-plan-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
 import { runtime } from './state.js';
@@ -266,13 +269,17 @@ function playerHealth(state) {
     '<button class="bt" onclick="openLiveProject(\'commission\',0,\'patch\')">Develop a quality patch</button></div></section>' +
     qualityOverview();
 }
+function updatePhase(state,plan) {
+  if (scopeLocked(plan)) return 2;
+  return plan && isExecutiveAuthorized(state,plan) && checkpointReady(plan) ? 1 : 0;
+}
 function liveProjectDashboard(state,board=liveProjectReadiness(state),context=null) {
   const plans = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
   const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
   const plan = focused || plans[0];
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
   if(!context && plans.length===1)context=livePlannerContext(state,plan,board);
-  const rings = ringGroups(board.tiles,tile => {
+  const rings = ringGroups(board.tiles,updatePhase(state,plan),tile => {
     const needsAction = !!(tile.pending || tile.scopeMissing?.length);
     const label=LIVE_TABS.find(([key])=>key===tile.id)?.[1] || tile.label;
     const locked=!!context && (tile.id==='qa' && !tile.count ||
@@ -382,7 +389,8 @@ function eventWorkspace(state) {
           active.contentKeys?.includes('u:' + update.id));
     });
   const canCommission = canCommissionForRelease(state,'event');
-  const drawer = prelaunch ? (canCommission ?
+  const scheduling = postProduction(state);
+  const drawer = scheduling ? '' : prelaunch ? (canCommission ?
     '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
     '<summary>Commission content · Events</summary>' +
     '' +
@@ -392,7 +400,7 @@ function eventWorkspace(state) {
   return '<section class="c live-content-workspace" data-live-category="events"' +
     (prelaunch ? ' data-development-events="launch"' : '') + '>' +
     '<div class="workspace-header"><div><h3>Events</h3>' +
-    '</div>' + (prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
+    '</div>' + (scheduling || prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
     (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
     eventCalendarScreen(state) +
     (entries.length ? '<div class="live-work-list">' +
@@ -410,12 +418,12 @@ function liveContentWorkspace(state, category) {
   const canCommission = canCommissionForRelease(state,action);
   return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
     (!isCosmetic ? featureCards(active) : '') +
-    (active.length || isCosmetic ? '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic ?
+    (active.length || isCosmetic ? '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic && !postProduction(state) ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') : '') +
-    (isCosmetic ? updatesScreen({ includePlans: false, compact: true, embedded: true,
+    (isCosmetic && !postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
     (isCosmetic ? (() => {
       const published = (state.updates || []).filter(update =>
@@ -459,10 +467,10 @@ function liveImprovementsScreen(state) {
       return '<section class="live-improvement-card" data-live-improvement="' + key + '">' +
         '<div class="workspace-header"><div><b>' + icon + ' ' + esc(name) + '</b>' +
         '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
-        (job ? '<span class="research-status">In production</span>' : quote && value < 5 ?
+        (job ? '<span class="research-status">In production</span>' : quote && value < 5 && !scopeLocked(plan) ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (!canCommissionForRelease(state,'improvement') || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
-          '<small class="ok">Maximum quality</small>') + '</div>' +
+          '<small class="mu">'+(value<5?'Production closed':'Maximum quality')+'</small>') + '</div>' +
         '</section>';
     }).join('') + '</div></section>';
 }
@@ -470,6 +478,7 @@ function liveImprovementsScreen(state) {
 // Compatibility helper for the old card and progress actions. They now route to
 // dedicated Live tabs, except QA which now lives inside Release Planner.
 function openLiveProject(action, id = 0, type = '') {
+  if ((action==='commission' || action==='commission-roster') && postProduction(runtime.S)) return false;
   if(action==='pending'){
     const task=pendingLiveDesign(runtime.S);
     if(!task)return false;
@@ -555,7 +564,7 @@ function liveScreen() {
     active.updateKind,active.versionBump) : currentGameVersion(state);
   const header = '<header class="workspace-header"><div><h2>Update ' + esc(version) + '</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + (state.ph === 3 ? 'Live' : 'Unlocks on launch') + '</span></header>';
+    '<span class="workspace-phase">' + (state.ph === 3 ? active ? phaseLabels[updatePhase(state,active)] : 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live Operations opens at launch</h3>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
@@ -573,6 +582,8 @@ function liveScreen() {
     selected === 'banners' ? bannerScreen() :
     executiveWorkspace(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
+    (scopeLocked(active) && ['features','improvements','cosmetics','bugfix','endgame'].includes(selected) ?
+      '<p class="workspace-notice" data-post-production-scope="locked">Production locked · View only</p>' : '')+
     body + '</div>';
 }
 
