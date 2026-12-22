@@ -565,12 +565,12 @@ try {
   await evaluate('document.querySelector(".launch-brief-features button").click()');
   assert.equal(await evaluate('window.runtime.S.ui.devTab'),'features',
     'a fresh brief should open feature selection in one click');
-  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
+  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),24);
   await evaluate('document.querySelector(".launch-catalog-header .workspace-actions button").click()');
   assert.equal(await evaluate('window.runtime.S.ui.devTab'),'overview');
   assert.equal(await evaluate('document.querySelectorAll("[data-open-catalog=launch]").length'),1);
   await evaluate('document.querySelector("[data-open-catalog=launch]").click()');
-  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),18);
+  assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option").length'),24);
   for (const [key] of ASP) {
     await evaluate(`document.querySelector('[data-live-area="${key}"]').click()`);
     const track=await evaluate(`(() => {

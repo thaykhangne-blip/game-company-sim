@@ -44,7 +44,7 @@ test('launch planner owns catalog access and checks CEO budget before production
   assert.match(developmentScreen(),/data-open-catalog="launch"[^>]*>View features/);
 });
 
-test('the six launch categories quote all 18 choices and charge only the approved selection',t=>{
+test('the six launch categories quote all 24 choices and charge only the approved selection',t=>{
   const state=fresh(t), before=state.cash;
   const {areas}=launchQuote(state);
   assert.equal(areas.length,6);
@@ -52,7 +52,7 @@ test('the six launch categories quote all 18 choices and charge only the approve
   assert.equal(approveExecutivePlan(state).ok,false);
   let count=0, total=0, work=0;
   for(const area of areas){
-    assert.equal(area.options.length,({audio:2,comm:4})[area.key]??3);
+    assert.equal(area.options.length,4);
     for(const option of area.options){
       assert.equal(toggleLaunchFeature(option.id),true);
       const quote=launchQuote(state);
@@ -66,12 +66,12 @@ test('the six launch categories quote all 18 choices and charge only the approve
       assert.equal(state.cash,before);
     }
   }
-  assert.equal(total,720000);
-  assert.equal(work,420);
+  assert.equal(total,1080000);
+  assert.equal(work,600);
   assert.equal(approveExecutivePlan(state).ok,true);
   assert.ok(validExecutivePlanningState(state));
   assert.equal(load(JSON.stringify(state)),true);
-  assert.equal(runtime.S.launchFeatures.length,18);
+  assert.equal(runtime.S.launchFeatures.length,24);
   assert.equal(beginProd(),true);
   assert.equal(runtime.S.cash,before-total);
   assert.equal(Object.values(runtime.S.jobs).reduce((sum,job)=>sum+job.need,0),work);
@@ -133,4 +133,31 @@ test('budget, advisor edits, old saves and invalid selections are handled withou
     assert.equal(runtime.S,original);
   }
   assert.equal(runtime.S.cash,cash);
+});
+
+test('the original 18 choices keep their price and workload across save and reload',t=>{
+  const state=fresh(t);
+  const original=launchQuote(state).areas.flatMap(area=>
+    area.options.slice(0,({audio:2,comm:4})[area.key]??3).map(option=>option.id));
+  assert.equal(setLaunchSelection(state,original),true);
+  assert.equal(approveExecutivePlan(state).ok,true);
+  assert.equal(load(JSON.stringify(state)),true);
+  const quote=launchQuote(runtime.S);
+  assert.deepEqual([quote.count,quote.cost,quote.work],[18,720000,420]);
+  assert.equal(runtime.S.executivePlanning.launch.status,'approved');
+  assert.equal(beginProd(),true);
+  assert.equal(load(JSON.stringify(runtime.S)),true);
+  assert.equal(runtime.S.jobs['a:audio'].need,40);
+  assert.equal(runtime.S.jobs['a:comm'].need,100);
+});
+
+test('a fourth investment still needs four named choices in the matching area',t=>{
+  const state=fresh(t);
+  assert.equal(setLaunchSelection(state,['ambient-sound','voices','battle-music']),true);
+  assert.equal(load(JSON.stringify(state)),true);
+  assert.deepEqual([runtime.S.inv.audio,runtime.S.inv.comm],[2,1]);
+  for(const key of ['gameplay','audio','unknown']){
+    const invalid={...state,inv:{...state.inv,[key]:4}};
+    assert.equal(load(JSON.stringify(invalid)),false);
+  }
 });

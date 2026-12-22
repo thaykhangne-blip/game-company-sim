@@ -20,7 +20,7 @@ const UNLOCK_LABELS = {
 const points = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 
 const RESEARCH_FOCUS = ['all', ...RESEARCH_BRANCHES.map(branch => branch.id)];
-const BRANCH_ICONS = { production:'⚙️', roster:'🎭', 'live-operations':'📡', 'game-systems':'🧩',
+const BRANCH_ICONS = { 'feature-design':'🎯', production:'⚙️', roster:'🎭', 'live-operations':'📡', 'game-systems':'🧩',
   graphics:'🖥️', sound:'🔊', languages:'🌐' };
 const topicBranch = topic => RESEARCH_BRANCHES.find(branch => branch.topics.includes(topic.id));
 function topicTier(topic, trail = []) {

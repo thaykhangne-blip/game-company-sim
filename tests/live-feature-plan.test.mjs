@@ -62,7 +62,7 @@ test('update draft shows picks in Release Planner and waits for approval before 
 test('every launch choice has a single live identity, a next step and a matching category',t=>{
   const {state,plan}=studio(t,[]);
   const basics=LIVE_FEATURES.filter(item=>item.launchId);
-  assert.equal(basics.length,18);
+  assert.equal(basics.length,24);
   assert.deepEqual(LIVE_FEATURE_GROUPS.map(group=>group.name),ASP.map(area=>area[1]));
   assert.equal(new Set(LIVE_FEATURES.map(item=>item.id)).size,LIVE_FEATURES.length);
   for(const area of launchQuote(state).areas){

@@ -3,7 +3,37 @@ import { projectResearch } from './company-resources.js';
 // additional branches and the bounded effects captured when new work starts.
 import { tiersFor, featureTopic } from './technology-research.js';
 import { completedResearchUpgrades, RESEARCH_COST_STEP, researchBaseCost } from './research-pricing.js';
+// Each study unlocks one production job. Research never ships the feature.
+const studies = [
+  { group:'gameplay', id:'tag-combos', name:'Tag-team combos', research:'combo-timing',
+    title:'Combo timing', prerequisite:'roster-expansion', rp:45, cost:36000, need:44,
+    description:'Switch heroes mid-attack to trigger a coordinated follow-up.',
+    steps:['Combo windows','Paired attacks','Swap controls','Timing tests'] },
+  { group:'story', id:'changing-towns', name:'Evolving towns', research:'world-memory',
+    title:'Persistent world state', prerequisite:'world-expansion', rp:55, cost:42000, need:52,
+    description:'Let completed quests change a town’s buildings, shops and residents.',
+    steps:['Town outcomes','Location variants','Quest state','Continuity checks'] },
+  { group:'art', id:'dynamic-weather', name:'Dynamic weather', research:'weather-rendering',
+    title:'Weather rendering', prerequisite:'graphics-1', rp:50, cost:38000, need:48,
+    description:'Bring moving storms, rain puddles and clearing skies to the open world.',
+    steps:['Weather direction','Sky and rain effects','Weather transitions','Scene review'] },
+  { group:'audio', id:'music-player', name:'Soundtrack jukebox', research:'music-library',
+    title:'Music collection systems', prerequisite:'sound-1', rp:35, cost:24000, need:30,
+    description:'Collect tracks from cleared stages and choose a new home screen theme.',
+    steps:['Track selection','Loop editing','Player controls','Playback tests'] },
+  { group:'tech', id:'battle-replays', name:'Battle replays', research:'input-recording',
+    title:'Input recording', prerequisite:'production-tooling', rp:60, cost:40000, need:50,
+    description:'Replay a battle in slow motion and inspect damage at each turn.',
+    steps:['Playback controls','Replay timeline','Input capture','Replay accuracy'] },
+  { group:'comm', id:'guild-halls', name:'Guild halls', research:'social-spaces',
+    title:'Shared social spaces', prerequisite:'event-operations', rp:50, cost:37000, need:46,
+    description:'Build a shared guild room and display trophies from community events.',
+    steps:['Guild permissions','Room decorations','Shared placement','Multiplayer checks'] }
+];
+
 const RESEARCH_BRANCHES = [
+  { id:'feature-design', name:'Feature design', description:'Specialized systems for the six feature categories.',
+    topics:studies.map(study=>study.research) },
   { id: 'production', name: 'Production methods',
     description: 'Improve the workload of future production and release testing.',
     topics: ['production-tooling', 'qa-automation', 'adaptive-toolchains', 'qa-observability', 'release-polish-methods'] },
@@ -101,7 +131,13 @@ const ADVANCED_RESEARCH = [
     requires: ['production-tooling', 'feature-lab'],
     description: 'Unlock Endless expeditions: a feature pipeline for repeatable encounter routes, modifiers and escalating challenges.',
     effectDescription: 'Unlocks the Endless expeditions feature pipeline.',
-    unlocks: ['endless-expeditions'], featureId: 'endless-expeditions' }
+    unlocks: ['endless-expeditions'], featureId: 'endless-expeditions' },
+  ...studies.map(study=>({
+    id:study.research, name:study.title, branch:'feature-design', cost:study.rp,
+    requires:['feature-lab',study.prerequisite], description:study.description,
+    effectDescription:'Unlocks '+study.name+'. '+study.description,
+    unlocks:[study.id], featureId:study.id
+  }))
 ];
 
 const ADVANCED_FEATURES = [
@@ -124,7 +160,12 @@ const ADVANCED_FEATURES = [
     requires: ['feature-lab', 'endless-content'],
     description: 'Build repeatable routes with encounter modifiers and escalating challenges.',
     stages: [['Encounter rule design', 'des', 20], ['Expedition prototype', 'eng', 25],
-      ['Repeatable route implementation', 'eng', 35], ['Repeatability verification', 'eng', 20]] }
+      ['Repeatable route implementation', 'eng', 35], ['Repeatability verification', 'eng', 20]] },
+  ...studies.map(({id,group,name,description,cost,need,research,steps})=>({
+    id,group,name,description,cost,need,research,requires:['feature-lab',research],
+    stages:[[steps[0],group==='comm'?'cm':'des',20],[steps[1],'art',25],
+      [steps[2],'eng',35],[steps[3],'eng',20]]
+  }))
 ];
 
 const productionKinds = ['character', 'weapon', 'roster', 'event', 'chapter', 'feature', 'patch', 'improvement', 'cosmetic'];
