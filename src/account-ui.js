@@ -53,6 +53,10 @@ export async function bootAccountMode() {
   if(practiceFrame) {
     init();
     beginPractice(runtime);
+    if(practiceFrame.dataset.studioPractice==='current' && practiceFrame.dataset.practiceChapter!==undefined) {
+      const {prepareChapter}=await import('./tutorial-chapters.js');
+      prepareChapter(Number(practiceFrame.dataset.practiceChapter));
+    }
     entryGate(false);
     return 'practice';
   }

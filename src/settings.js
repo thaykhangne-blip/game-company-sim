@@ -10,6 +10,7 @@ import { R, hud, modal } from './ui.js';
 import { setSpeed } from './simulation.js';
 import { tabBeforeSettings } from './navigation.js';
 import { practiceFrame, runPractice } from './practice.js';
+import { guideChapters, chapterTopics, validChapter } from './tutorial-model.js';
 import { buttonActivity } from './request-feedback.js';
 import { trackTopLoading } from './top-loading.js';
 
@@ -42,12 +43,13 @@ function settingsMessage(message, error = false) {
   }
 }
 
-export async function replayTutorial() {
+export async function replayTutorial(chapter=null) {
+  if (chapter!==null && !validChapter(chapter)) return false;
   if (practiceFrame || runtime.entryPending || runtime.tab!=='settings' || runtime.modalOpen ||
       document.querySelector('dialog.practice-window[open]')) return false;
   const state=runtime.S, ui=state.ui, tab=tabBeforeSettings(state);
   setSpeed(0);
-  await runPractice('current');
+  await runPractice('current',chapter);
   // Return directly to the existing workspace. Reopening a saved copy could
   // lose unsaved work, and a fresh navigation can trigger manager decisions.
   if (runtime.S!==state || state.ui!==ui || runtime.tab!=='settings') return false;
@@ -86,7 +88,13 @@ function settingsScreen() {
     '</div></section>' +
     '<section class="c workspace-panel settings-tutorial">'+
     '<div><h3>Tutorial</h3><p class="mu">Practice in a separate studio. Your game stays paused until you resume.</p></div>'+
-    '<button type="button" class="bt" onclick="replayTutorial()">Replay tutorial</button></section>'+
+    '<button type="button" class="bt" onclick="replayTutorial()">Replay tutorial</button>'+
+    '<details class="tutorial-chapters" data-detail-key="settings:tutorial"><summary>Choose a chapter</summary>'+
+    '<div class="tutorial-chapter-list">'+guideChapters.map((name,index)=>
+      '<button type="button" class="bt" data-practice-chapter="'+index+'" onclick="replayTutorial('+index+')">'+
+      '<span class="tutorial-number">'+(index+1)+'</span><span><strong>'+esc(name)+'</strong>'+
+      '<small class="mu">'+esc(chapterTopics[index])+'</small></span></button>').join('')+
+    '</div></details></section>'+
     '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
     '<div class="appearance-choice-group" role="group" aria-label="Interface appearance">' +
     [['light','Light mode'],['dark','Dark mode']].map(([value,label]) =>
