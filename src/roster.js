@@ -1,3 +1,4 @@
+import { postProduction } from './production-phase.js';
 import { synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
@@ -779,7 +780,7 @@ function addItem(type, editing = null) {
       !canConfigureRoster(runtime.S, editing.itemId, editing.index) ||
       currentRosterStage(editing.job)?.index !== editing.index)) return;
   rosterDraftSession = null;
-  if (!isEditing && runtime.S.ph === 2) return false;
+  if (!isEditing && postProduction(runtime.S)) return false;
   if (!isEditing && !canCommissionForRelease(runtime.S)) {
     modal('Plan an update first',
       '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
@@ -1027,7 +1028,7 @@ function commission(t) {
   const state = runtime.S, weapon = t[1] === 'w', kind = weapon ? 'weapon' : 'character';
   if (!canCommissionForRelease(state,'roster')) {
     const message = $('#roster-commission-error');
-    if (message) message.textContent = state.ph === 2 ? 'New roster commissions are locked in post-production.' :
+    if (message) message.textContent = postProduction(state) ? 'New roster commissions are locked in post-production.' :
       'Create a new update in Live Operations → Overview before commissioning roster members.';
     return false;
   }

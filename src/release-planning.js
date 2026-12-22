@@ -1,3 +1,4 @@
+import { postProduction, scopeLocked, scopeLockMessage, unpackagedReleaseContent } from './production-phase.js';
 import { projectCash } from './company-resources.js';
 import { incrementalImpact, shippedTechnology, technologyAudience, technologySummary } from './game-technology.js';
 import { validFeaturePicks } from './live-feature-plan.js';
@@ -46,12 +47,12 @@ const hasPackagedScope = plan => !!plan && (
   (Array.isArray(plan.contentKeys) && plan.contentKeys.length>0) ||
   (Array.isArray(plan.bugFixIds) && plan.bugFixIds.length>0) ||
   Number.isSafeInteger(plan.endgameRotationId) && plan.endgameRotationId>0);
-// Production is the final opportunity to expand launch scope. Post-production
-// is reserved for finishing planned work, QA, banners and event scheduling.
-const canCommissionForRelease = (state,type=null) => state?.ph !== 2 &&
-  (state?.ph !== 3 || !!pendingReleasePlan(state) && isExecutiveAuthorized(state,pendingReleasePlan(state)) && checkpointReady(pendingReleasePlan(state)) &&
-    (type==null || pendingReleasePlan(state).updateKind!=='hotfix' ||
-      type==='patch' || type==='bugfix'));
+function canCommissionForRelease(state,type=null) {
+  if (state?.ph !== 3) return state?.ph !== 2;
+  const plan = pendingReleasePlan(state);
+  return plan?.status === 'draft' && isExecutiveAuthorized(state,plan) && checkpointReady(plan) &&
+    (type == null || plan.updateKind !== 'hotfix' || type === 'patch' || type === 'bugfix');
+}
 const planOf = (state, id) => positive(id) ? plansOf(state).find(plan => plan.id === id) : undefined;
 // A missing choice comes only from legacy saves; modern drafts require an explicit decision.
 const bannerChoiceOf = plan => plan?.updateKind === 'hotfix' ? false :
@@ -394,6 +395,7 @@ function saveReleasePlan(state, input, editId) {
   if (state?.ph !== 3) return fail('Release planning opens after launch.');
   if (!record(input)) return fail('Enter a valid release plan.');
   const plan = editId === undefined ? null : planOf(state, editId);
+  if (editId === undefined && postProduction(state)) return fail(scopeLockMessage);
   if (editId !== undefined && !plan) return fail('This release plan is no longer available.');
   if (plan && !activePlan(plan)) return fail('Published and cancelled release plans are locked.');
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 80 ||
@@ -489,6 +491,7 @@ function saveReleasePlan(state, input, editId) {
   const previousBugs = [...plannedBugIds(plan)];
   const sameBugs=!!plan&&sameSet(requestedBugs,previousBugs);
   const changedScope=scopeChanged||!!plan&&!sameBugs;
+  if (changedScope && scopeLocked(plan)) return fail(scopeLockMessage);
   const qaPassed = !!plan && sameContent && sameBugs && releaseReadiness(state, plan).qaPassed;
   if (!qaPassed && (!sameSet(requestedIds, initialIds) ||
       (!plan?.minimumReleaseWeek && !initialSchedule && requestedWeek !== (plan?.targetWeek ?? null)) ||
@@ -759,6 +762,8 @@ function startReleaseQA(state, id) {
     return fail(readiness.reason || 'Finish the selected content before starting QA.');
   if (readiness.qaPassed) return fail('This release has already passed QA.');
   if (readiness.qa.status === 'running') return fail('Release QA is already in progress.');
+  if (unpackagedReleaseContent(state,plan).length)
+    return fail('Add commissioned work to Edit package before starting Release QA.');
   const snapshot = researchProductionQuote(state, 'release-qa', 0, qaNeed(plan));
   const { need, baseNeed, workMultiplier, sources } = snapshot;
   state.jobs ||= {};

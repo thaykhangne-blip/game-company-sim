@@ -1,3 +1,4 @@
+import { postProduction, scopeLockMessage } from './production-phase.js';
 import { prepareManagerBanners } from './manager-banners.js';
 import { projectCash, concurrentQA } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
@@ -641,6 +642,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   const launchEvent = type === 'event' && [1,2].includes(runtime.S.ph);
   if (!update || runtime.S.ph !== 3 && !launchEvent)
     error = 'Updates become available after the game goes live.';
+  else if (runtime.S.ph === 3 && postProduction(runtime.S)) error = scopeLockMessage;
   else if (!canCommissionForRelease(runtime.S,type)) error = runtime.S.ph === 2 ?
     'New event commissions are locked in post-production. Schedule existing events instead.' :
     'Create a new update in Live Operations → Overview before commissioning content.';

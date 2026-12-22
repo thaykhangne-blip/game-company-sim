@@ -1,3 +1,4 @@
+import { unpackagedReleaseContent } from './production-phase.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { isLaunchAspect } from './project-workspace-nav.js';
@@ -43,16 +44,6 @@ function emptyReleasePackageDecision(state) {
     plan.versionBump === 'major' ? 'Major update' : 'Feature update';
   return { kind: 'release-package', area: 'releases', count: 1, planId: plan.id,
     message: label + ' needs content in Edit package. Add a project or bug fix before resuming time.' };
-}
-
-// A commissioned project is not packaged just because development began.
-function unpackagedReleaseContent(state, plan) {
-  if (state?.ph !== 3 || !plan || !['draft', 'qa', 'ready'].includes(plan.status)) return [];
-  const selected = new Set(plan.contentKeys || []);
-  return (state.updates || []).filter(item =>
-    item.commissionPlanId === plan.id && item.done !== true &&
-    !selected.has('u:' + item.id) &&
-    (state.jobs?.['u:' + item.id] || state.releaseContent?.['u:' + item.id]));
 }
 
 function pendingDecision(state) {

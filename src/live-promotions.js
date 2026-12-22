@@ -1,3 +1,4 @@
+import { scopeLocked } from './production-phase.js';
 import { projectCash } from './company-resources.js';
 import { recordFinance } from './finance-model.js';
 import { checkpointReady,isMajorSeries,majorScopeStatus } from './release-scope.js';
@@ -79,11 +80,20 @@ function addPromotion(state, input) {
   state.livePromotionId = nextId;
   return { ok:true, promotion };
 }
+// Timed offers may still be scheduled, but removing a required offer
+// would invalidate a major release while its production scope is frozen.
+export function requiredPromotion(state,plan,promotion) {
+  if (!scopeLocked(plan) || !isMajorSeries(plan) || !presetOf(promotion.presetId)?.pack) return false;
+  const rule=majorScopeStatus(state,plan).requirements.find(row=>row.key==='promotions');
+  return rule.count<=rule.minimum;
+}
 function removePromotion(state,id) {
   const promotion = allPromotions(state).find(promo => promo.id === id);
   const plan = planOf(state,promotion?.planId);
   if (!promotion || !plan || !['draft','qa','ready'].includes(plan.status))
     return { ok:false, error:'Only unpublished promotions can be removed.' };
+  if (requiredPromotion(state,plan,promotion))
+    return {ok:false,error:'This promotion is required by the tested release.'};
   const index = state.livePromotions.indexOf(promotion);
   state.livePromotions.splice(index,1);
   // Before publication, cancellation refunds the full, once-only campaign
