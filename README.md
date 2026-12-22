@@ -18,6 +18,8 @@ With a Development Manager, use **Add manager picks** in the CEO Brief or Featur
 
 Check **CEO Office → Overview** for the selected game’s launch readiness or live stats and calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
 
+In **Features**, choose a category and filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
+
 Before you approve an update, check the **CEO Brief** for payroll pressure and scheduling risks. A new roster can take eight sequential stages plus QA and release preparation. The forecast flags tight dates and leaves the final decision to you.
 
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
@@ -34,6 +36,7 @@ After launch, open the **CEO Office** dropdown and choose **Create new game**. T
 
 Both games run on one clock and share cash, savings, research and facilities. Weekly, monthly and yearly studio sales reports use completed calendar periods and show each game’s contribution. The shared CEO inbox and advisor can be used without switching workspaces. Either game can pause time for a decision. One save includes the entire studio.
 
+- In **Social & Community**, use **Switch to** to see the other game’s Timeline, Watch, App Store, or Metacritic. The same view stays open and the active game changes throughout the workspace.
 - In **Human Resources → Staff & Careers**, view the entire payroll and choose **Assign staff**. Each employee works on one game at a time and keeps their skill, salary and career history when moved.
 - Open **Finance → Resources → Allocate resources** to reserve cash, research points, office seats, internships, training slots and QA lab time. Leave a value at zero to keep that resource shared. Existing occupants count toward the reservation. When both games run QA together, they split unreserved lab time.
 - Select **Delegate weekly** beside an available Finance manager to preview their plan. Confirm to rebalance now and each week. Only one manager handles allocation at a time. They leave some capacity free and pause while unavailable. **Stop delegation** keeps current reserves. Saving a manual allocation also ends delegation.
