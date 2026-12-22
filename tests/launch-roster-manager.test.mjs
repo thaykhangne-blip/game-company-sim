@@ -8,7 +8,10 @@ import { appointManager } from '../src/department-managers.js';
 import { setDepartmentAutomationPolicy, managerLaunchRosterStatus, resumeLaunchStages } from '../src/department-automation.js';
 import { initializeNewExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { launchQuote, setLaunchSelection } from '../src/launch-features.js';
-import { beginProd } from '../src/development.js';
+import { bannerDrafts } from '../src/banner-drafts.js';
+import { prepareManagerBanners } from '../src/manager-banners.js';
+import { launchStandardBannerStatus } from '../src/banners.js';
+import { beginProd, setLaunch } from '../src/development.js';
 import { autoCommissionRosterModel } from '../src/roster-auto.js';
 import { resetRosterForFramework } from '../src/roster-framework.js';
 import { frameworkCard, saveFramework, frameworkEditor } from '../src/roster.js';
@@ -147,4 +150,32 @@ test('existing paid orders are counted on load and old zero five-star weapon tar
   const cash=runtime.S.cash;
   assert.equal(load(JSON.stringify(runtime.S)),true,runtime.lastLoadError?.message);
   assert.equal(runtime.S.cash,cash);
+});
+
+test('launch managers wait for QA and a date, leave drafts unscheduled and keep the standard gate',t=>{
+  const {s,fields}=setup(t);
+  s.ph=2;
+  s.gacha={rate:.8};
+  s.items=[
+    {id:1,n:'Sun',t:'5c',r:5,done:1,bannerTier:'limited'},
+    {id:2,n:'Rain',t:'5c',r:5,done:1,bannerTier:'standard'},
+    {id:3,n:'Aurora',t:'5w',r:5,done:1,weaponTier:'limited'},
+    ...[4,5,6].map(id=>({id,n:'Star '+id,t:'4c',r:4,done:1,bannerTier:'standard'}))
+  ];
+  const cash=s.cash;
+  s.lw=15;
+  assert.deepEqual(prepareManagerBanners(s).created,[]);
+  s.lw=0;
+  s.qa=1;
+  assert.deepEqual(prepareManagerBanners(s).created,[]);
+  fields.set('#launch-week',{value:'15'});
+  assert.equal(setLaunch(),true);
+  assert.deepEqual(bannerDrafts(s).map(row=>row.pool),[[1,4,5,6],[3]]);
+  assert.deepEqual(prepareManagerBanners(s).created,[]);
+  fields.set('#launch-week',{value:'16'});
+  assert.equal(setLaunch(),true);
+  assert.equal(bannerDrafts(s).length,2);
+  assert.equal(s.cash,cash);
+  assert.equal(s.bans.length,0);
+  assert.equal(launchStandardBannerStatus(s).ready,false);
 });

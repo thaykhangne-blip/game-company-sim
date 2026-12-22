@@ -1,3 +1,4 @@
+import { bannerDrafts, scheduleBannerDraft } from '../src/banner-drafts.js';
 import { makeNegotiation } from '../src/cross-department-coordination.js';
 import test from 'node:test';
 import { chooseGameTheme, chooseGameMechanics } from '../src/game-concept.js';
@@ -26,7 +27,6 @@ import { appointManager } from '../src/department-managers.js';
 import { unlockResearch } from '../src/research.js';
 import { saveBanner } from '../src/banners.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
-import { setReleaseBannerLinked } from '../src/release-planning.js';
 import { approveExecutivePlan,saveExecutiveDirectives } from '../src/executive-planning.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { pendingCEOEvent, ceoTemplate, resolveCEOEvent } from '../src/ceo-events.js';
@@ -87,17 +87,19 @@ function handle(s, pairedBanners=false) {
       const readiness=releaseReadiness(s,plan);
       if(!readiness.bannersReady) {
         const weapon=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='5w'&&i.weaponTier==='limited');
+        const drafts=bannerDrafts(s);
         if(pairedBanners){
-          const hero=s.items.find(i=>i.id===weapon.signatureCharacterId);
-          const supports=s.items.filter(i=>i.t==='4c' && i.done).slice(0,3);
-          const limited=saveBanner(s,{kind:'limited',name:hero.n,
-            pool:[hero.id,...supports.map(i=>i.id)],s:date,w:3});
-          ok(limited);
-          ok(setReleaseBannerLinked(s,plan.id,limited.banner.id,true));
+          const limited=drafts.find(row=>row.kind==='limited' && row.pool[0]===weapon.signatureCharacterId);
+          assert.ok(limited,'manager queued this version’s character after QA');
+          assert.equal(new Set(limited.pool).size,4);
+          const support=s.items.find(i=>plan.contentKeys.includes('r:'+i.id)&&i.t==='4c');
+          if(support)assert.ok(limited.pool.includes(support.id));
+          ok(scheduleBannerDraft(s,limited.id,date));
         }
-        const banner=saveBanner(s,{kind:'weapon',name:weapon.n,pool:[weapon.id],s:date,w:3});
-        ok(banner);
-        ok(setReleaseBannerLinked(s,plan.id,banner.banner.id,true));
+        const signature=drafts.find(row=>row.kind==='weapon' && row.pool[0]===weapon.id);
+        assert.ok(signature,'manager queued the signature for CEO scheduling');
+        ok(scheduleBannerDraft(s,signature.id,date));
+        assert.equal(releaseReadiness(s,plan).bannersReady,true);
       }
       for(const event of s.updates.filter(u=>u.type==='event'&&plan.contentKeys.includes('u:'+u.id)&&!u.eventStartWeek))
         ok(setEventWeek(s,event.id,date));

@@ -1,6 +1,9 @@
 import { work } from '../src/simulation.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
-import { saveBanner } from '../src/banners.js';
+import { bannerDrafts, scheduleBannerDraft, removeBannerDraft, updateBannerDraft } from '../src/banner-drafts.js';
+import { prepareManagerBanners } from '../src/manager-banners.js';
+import { bannerScreen } from '../src/banner-ui.js';
+import { C } from '../src/config.js';
 import { aspectQualityLoss } from '../src/update-timing.js';
 
 import { toggleFeaturePick } from '../src/live-feature-plan.js';
@@ -15,7 +18,7 @@ import { appointManager } from '../src/department-managers.js';
 import { migrateExecutivePlanning,approveExecutivePlan,saveExecutiveDirectives,
   validExecutivePlanningState } from '../src/executive-planning.js';
 import { setDepartmentAutomationPolicy,migrateDepartmentAutomation } from '../src/department-automation.js';
-import { processScheduledReleases,setReleaseBannerLinked,createUpdatePlan,saveReleasePlan,releaseReadiness,startReleaseQA,validReleasePlanningState } from '../src/release-planning.js';
+import { processScheduledReleases,createUpdatePlan,saveReleasePlan,releaseReadiness,startReleaseQA,validReleasePlanningState } from '../src/release-planning.js';
 import { requiresFlagshipEvent,flagshipPackageStatus } from '../src/release-scope.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveProjectDashboard } from '../src/live-ui.js';
@@ -855,10 +858,12 @@ test('one version with several improvements applies its polish loss once after t
     assert.ok(result.ok,result.error);
   }
   const weapon=state.items.find(item=>item.t==='5w');
-  const banner=saveBanner(state,{kind:'weapon',name:'Signature',pool:[weapon.id],s:plan.targetWeek,w:2});
+  const draft=bannerDrafts(state).find(row=>row.kind==='weapon' && row.pool[0]===weapon.id);
+  assert.ok(draft);
+  assert.ok(updateBannerDraft(state,draft.id,{...draft,name:'Signature',w:2}).ok);
+  const banner=scheduleBannerDraft(state,draft.id,plan.targetWeek);
   assert.ok(banner.ok,banner.error);
-  const link=setReleaseBannerLinked(state,plan.id,banner.banner.id,true);
-  assert.ok(link.ok,link.error);
+  assert.equal(banner.banner.releasePlanId,plan.id);
   state.d=(plan.targetWeek-1)*7;
   const published=processScheduledReleases(state);
   assert.equal(published.length,1,releaseReadiness(state,plan).reason);
@@ -903,4 +908,51 @@ test('an approved four-star links to this update’s five-star in the preview, c
   assert.equal(s.items.find(item=>item.t==='4c').synergyPartnerId,partner);
   assert.ok(load(JSON.stringify(s)),runtime.lastLoadError?.message);
   assert.equal(runtime.S.items.find(item=>item.t==='4c').synergyPartnerId,partner);
+});
+
+test('post-QA managers queue linked limited pairs without charging, booking weeks or satisfying the publication gate',t=>{
+  const {state:s,plan:p}=project(t);
+  s.items=Array.from({length:5},(_,i)=>({id:i+1,n:'Support '+i,t:'4c',r:4,
+    done:1,role:'Support',type:'Sword',element:'Flame',pw:70,bannerTier:'standard'}));
+  s.iid=5;
+  const edit=saveExecutiveDirectives(s,{...p.executive.directives,
+    targets:{features:1,patches:0,characters:2,weapons:2,events:1,improvements:0},
+    rosterExtras:{characters4:true,weapons4:false}},p.id);
+  assert.ok(edit.ok,edit.error);
+  const approved=approveExecutivePlan(s,p.id);
+  assert.ok(approved.ok,approved.error);
+  assert.equal(prepareManagerBanners(s).created.length,0);
+  for(let i=0;i<180 && !releaseReadiness(s,p).contentReady;i++)work();
+  const start=startReleaseQA(s,p.id);
+  assert.ok(start.ok,start.error);
+  assert.equal(bannerDrafts(s).length,0);
+  for(let i=0;i<100 && !releaseReadiness(s,p).qaPassed;i++)work();
+  assert.equal(releaseReadiness(s,p).qaPassed,true);
+  const drafts=bannerDrafts(s);
+  assert.deepEqual(drafts.map(row=>row.kind),['limited','limited','weapon','weapon']);
+  assert.ok(drafts.every(row=>row.managerId && !row.s && !row.rerun && row.planId===p.id));
+  assert.ok(drafts.filter(row=>row.kind==='limited').every(row=>new Set(row.pool).size===4));
+  const partner=s.items.find(item=>item.t==='4c' && item.commissionPlanId===p.id);
+  assert.ok(drafts.some(row=>row.pool[0]===partner.synergyPartnerId && row.pool.includes(partner.id)));
+  assert.equal(s.bans.length,0);
+  assert.equal(p.bannerIds.length,0);
+  assert.equal(releaseReadiness(s,p).bannersReady,false);
+  assert.match(bannerScreen(),/Manager draft/);
+  assert.match(bannerScreen(),/banner interest/);
+  const cash=s.cash;
+  assert.equal(prepareManagerBanners(s).created.length,0);
+  assert.equal(s.cash,cash);
+  assert.ok(load(JSON.stringify(s)),runtime.lastLoadError?.message);
+  const loaded=runtime.S;
+  assert.deepEqual(bannerDrafts(loaded),drafts);
+  assert.ok(removeBannerDraft(loaded,drafts[1].id).ok);
+  reconcileApprovedManagerScope(loaded);
+  assert.equal(bannerDrafts(loaded).length,3,'CEO edits survive subsequent reconciliation');
+  const placed=scheduleBannerDraft(loaded,drafts[0].id,p.targetWeek);
+  assert.ok(placed.ok,placed.error);
+  assert.equal(placed.banner.releasePlanId,p.id);
+  assert.equal(placed.banner.s,p.targetWeek);
+  assert.equal(loaded.cash,cash-C.bannerCost);
+  assert.equal(scheduleBannerDraft(loaded,drafts[0].id,p.targetWeek).ok,false);
+  assert.equal(loaded.cash,cash-C.bannerCost);
 });

@@ -275,7 +275,9 @@ function departmentUpdateProposalTable(state,plan,directives) {
     promotions:()=>goal('promotions','1 shop offer','Optional shop offer'),
     bugfix:()=>goals.bugfix===0?'Not planned':'Up to '+(goals.bugfix??3)+' reported bugs · '+confirmed.length+' available',
     qa:()=> 'Required release test · '+QUALITY_POLICIES[directives.quality],
-    banners:()=>goals.banners!=null?goals.banners+' planned after QA':
+    banners:()=>owner('banners') && goals.banners!==0 ?
+      (goals.banners!=null?goals.banners+' planned · ':'')+'Manager drafts after QA · CEO schedules':
+      goals.banners!=null?goals.banners+' planned after QA':
       requiredGoal(plan,'banners')?'At least 1 banner after QA':'Banner selection after QA',
     marketing:()=>[
       goals.marketing===0?'':goal('marketing','1 campaign','Optional campaign'),

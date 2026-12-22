@@ -26,6 +26,8 @@ import { issueOf, bugKey, bugFixJob, plannedBugIds } from './live-bugfixes.js';
 import { researchProductionQuote, validResearchProductionSnapshot } from './research-progression.js';
 import { endgameForPlan, endgameProgress, endgameJobKey, cancelPlanEndgame, publishPlanEndgame } from './live-endgame.js';
 
+import { prepareManagerBanners, clearManagerBanners } from './manager-banners.js';
+
 const EPSILON = 1e-8;
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -699,6 +701,7 @@ function cancelReleasePlan(state, id) {
   cancelPlanPromotions(state,id);
   cancelPlanEndgame(state,plan);
   plan.status = 'cancelled';
+  clearManagerBanners(state,plan.id);
   plan.cancelledDay = dayOf(state);
   plan.qa = { status: 'idle', need: qaNeed(plan) };
   for(const issueId of plannedBugIds(plan))delete state.jobs?.[bugKey(issueId)];
@@ -774,6 +777,7 @@ function completeReleaseQA(state, id) {
   plan.qa.status = 'passed'; plan.qa.passedDay = dayOf(state); plan.status = 'ready';
   if (job.qualityTest) plan.qa.quality = clone(job.qualityTest);
   delete state.jobs[qaKey(id)];
+  prepareManagerBanners(state);
   return { ok: true, plan };
 }
 
@@ -870,6 +874,7 @@ function publishReleasePlan(state, id, options = {}) {
     release.livestreamViewers = plan.livestreamViewers || 0;
   }
   publishPlanEndgame(state,plan,release);
+  clearManagerBanners(state,plan.id);
   plan.status = 'published'; plan.publishedDay = dayOf(state); plan.publishedWeek = weekOf(state);
   delete plan.autoPublishError;
   plan.version = release.version; plan.releaseId = release.id; plan.researchPoints = rewards;

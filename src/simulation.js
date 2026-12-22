@@ -1,3 +1,4 @@
+import { prepareManagerBanners } from './manager-banners.js';
 import { projectCash, concurrentQA } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { otherDecision } from './game-portfolio.js';
@@ -207,6 +208,7 @@ function work(splitLab) {
       delete runtime.S.jobs[key];
     } else if (key === 'qa' && !runtime.S.qa) {
       runtime.S.qa = 1;
+      if(runtime.S.lw)prepareManagerBanners(runtime.S);
       news('✔ QA and polish finished.');
     }
   }
