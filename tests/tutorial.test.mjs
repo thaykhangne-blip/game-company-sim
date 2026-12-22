@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { settingsScreen, replayTutorial } from '../src/settings.js';
+import { selectTab, selectSocialTab, tabBeforeSettings } from '../src/navigation.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime, init } from '../src/state.js';
 import { parseGameSave, startupLoad, save, savePersisted, saveResetGame, autosaveAfterSimulation, hasStoredSnapshot, storedSaveText } from '../src/storage.js';
@@ -72,4 +74,46 @@ test('ordinary saves keep their normal launch reward', t => {
   const {state}=gameFixture(t);
   assert.equal(initialLaunchRelease(state).researchPoints, RELEASE_REWARDS.launch);
   assert.equal(state.releases[0].guideBonus,undefined);
+});
+
+test('Settings practice pauses time and returns unsaved work to the same game and tab',async t=>{
+  const {state,stored}=gameFixture(t);
+  state.settings.autoSave=false;
+  runtime.accountMode='guest';
+  selectSocialTab('watch');
+  selectTab('settings');
+  selectTab('settings');
+  assert.match(settingsScreen(),/onclick="replayTutorial\(\)">Replay tutorial/);
+  assert.equal(tabBeforeSettings(state),'department');
+  assert.equal(tabBeforeSettings(structuredClone(state)),'ceo','a new save must not reuse the old tab');
+  assert.equal(tabBeforeSettings({ui:{}}),'dev');
+  const snapshots=[...stored];
+  const day=state.d;
+  let frame;
+  const loading={querySelector:()=>({})};
+  document.body={append(){}};
+  document.createElement=tag=>tag==='dialog' ? {
+    firstElementChild:loading, showModal(){this.open=true;}, close(){this.open=false;},
+    setAttribute(){},remove(){},addEventListener(){},append(child){frame=child;}
+  } : Object.assign(new EventTarget(),{dataset:{},remove(){},focus(){}});
+  runtime.speed=2;
+  runtime.timer=setInterval(()=>assert.fail('Clock ran during practice'),1000);
+  const pending=replayTutorial();
+  assert.equal(runtime.speed,0);
+  assert.equal(runtime.timer,null);
+  assert.equal(frame.dataset.studioPractice,'current');
+  const first=frame;
+  const send=detail=>frame.dispatchEvent(new CustomEvent('practice-action',{detail}));
+  send('replay');
+  assert.notEqual(frame,first);
+  assert.equal(frame.dataset.studioPractice,'current');
+  send('ready');
+  assert.equal(await pending,true);
+  assert.equal(runtime.S,state);
+  assert.equal(runtime.tab,'department');
+  assert.equal(state.ui.socialTab,'watch');
+  assert.equal(state.ui.departmentTab,'watch');
+  assert.equal(runtime.speed,0);
+  assert.equal(state.d,day);
+  assert.deepEqual([...stored],snapshots);
 });

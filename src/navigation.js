@@ -54,6 +54,11 @@ function rememberDepartment(ui) {
   ui.departmentTabs[ui.departmentId] = ui.departmentTab;
 }
 const observedNavigation = new WeakMap();
+// Per-title, in-memory only. Imported saves can already be on Settings.
+const beforeSettings = new WeakMap();
+export function tabBeforeSettings(state) {
+  return beforeSettings.get(state.ui) || (state.g?'ceo':'dev');
+}
 let renderNavigation = () => {};
 
 // Only the current, unfinished stage can require design approval. Future
@@ -209,6 +214,7 @@ function selectTab(key) {
   resetSchedulePage(runtime.S);
   const ui = normalizeNavigation();
   const destination = route(key);
+  if (destination.tab==='settings' && ui.tab!=='settings') beforeSettings.set(ui,ui.tab);
   ui.tab = destination.tab;
   if (destination.departmentId) ui.departmentId=destination.departmentId;
   if (destination.departmentTab) ui.departmentTab=destination.departmentTab;

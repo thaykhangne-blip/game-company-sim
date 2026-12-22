@@ -293,7 +293,7 @@ export function resolveTarget(step) {
 export function tutorialStep(s,view) {
   if (get('#md:not([hidden]) > div')) return resolveTarget(modalStep(s,view));
   if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
-    'Follow the highlights to launch a game and ship its first update. Exit at any time to return to your account.'));
+    'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));
   const decision = pendingDecision(s);
   const step = interruption(s,decision) || [planning,production,launch,firstUpdate][s.ph](s,decision);
   return resolveTarget(step);

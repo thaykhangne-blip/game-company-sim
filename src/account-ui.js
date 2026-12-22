@@ -367,7 +367,7 @@ export function accountStartTutorial(button) {
   pauseForAccount();
   return accountTask(button,async()=>{
     choice.refreshRequired=true;
-    const action=await runPractice(!!choice.remote.snapshot);
+    const action=await runPractice(choice.remote.snapshot?'resume':'create');
     if(action==='ready')return openChosenStudio();
     return false;
   }).finally(()=>{if(button?.isConnected)button.focus();});

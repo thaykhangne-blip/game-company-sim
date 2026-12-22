@@ -1,5 +1,5 @@
 // Practice gets its own document, module graph, simulation clock and runtime.
-// The parent owns the pending login. No save or account data is sent to the game.
+// The parent keeps the pending login or current studio. Only the return destination crosses the frame boundary.
 export const practiceFrame = typeof window !== 'undefined' &&
   window.frameElement?.hasAttribute?.('data-studio-practice') ? window.frameElement : null;
 
@@ -7,12 +7,15 @@ export function practiceAction(action) {
   practiceFrame?.dispatchEvent(new CustomEvent('practice-action',{detail:action}));
 }
 
-export function runPractice(hasSave) {
+export const returningToGame = practiceFrame?.dataset.studioPractice==='current';
+
+export function runPractice(destination) {
+  const back=destination==='current'?'Return to game':'Back to account';
   const dialog=document.createElement('dialog');
   dialog.className='practice-window';
   dialog.setAttribute('aria-label','Tutorial');
   dialog.innerHTML='<div class="practice-loading"><p role="status">Opening practice studio…</p>'+
-    '<button type="button" class="bt">Back to account</button></div>';
+    '<button type="button" class="bt">'+back+'</button></div>';
   const loading=dialog.firstElementChild;
   document.body.append(dialog);
   return new Promise(resolve=>{
@@ -28,7 +31,7 @@ export function runPractice(hasSave) {
       loading.hidden=false;
       frame=document.createElement('iframe');
       frame.title='Practice studio';
-      frame.dataset.studioPractice=hasSave?'resume':'create';
+      frame.dataset.studioPractice=destination;
       frame.addEventListener('practice-action',event=>{
         if(event.target!==frame || !dialog.open)return;
         switch(event.detail){
