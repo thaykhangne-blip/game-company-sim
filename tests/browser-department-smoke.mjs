@@ -511,10 +511,10 @@ try {
   const guide = method => evaluate(`import(location.origin+'/tests/helpers/tutorial-browser.js').then(m=>m.${method}())`);
   await guide('begin');
   let finished=false;
-  for (let step=0;step<1240 && !finished;step++) finished=await guide('advance');
+  for (let step=0;step<1650 && !finished;step++) finished=await guide('advance');
   assert.ok(finished,'Practice, replay, account handoffs and return from Settings all complete');
   assert.deepEqual(exceptions, []);
-  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, practice, replay, both account handoffs and Settings return.');
+  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, practice, replay, both account handoffs, Settings return and all six chapters.');
 
 
 } finally {

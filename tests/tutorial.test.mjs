@@ -5,8 +5,12 @@ import { selectTab, selectSocialTab, tabBeforeSettings } from '../src/navigation
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime, init } from '../src/state.js';
 import { parseGameSave, startupLoad, save, savePersisted, saveResetGame, autosaveAfterSimulation, hasStoredSnapshot, storedSaveText } from '../src/storage.js';
-import { beginPractice, clockPace, guidedStudio, guideChapter, nextRecruit, queuedHeroes } from '../src/tutorial-model.js';
+import { beginPractice, clockPace, guidedStudio, guideChapter, guideChapters, nextRecruit, queuedHeroes } from '../src/tutorial-model.js';
 import { initialLaunchRelease, RELEASE_REWARDS } from '../src/releases.js';
+import { prepareChapter } from '../src/tutorial-chapters.js';
+import { pendingDecision } from '../src/pending-decision.js';
+import { launchRosterStatus } from '../src/launch-roster.js';
+import { limitedRosterStatus } from '../src/release-roster-policy.js';
 import { unlockResearch } from '../src/research.js';
 import { RESEARCH_COST_STEP } from '../src/research-pricing.js';
 
@@ -116,4 +120,42 @@ test('Settings practice pauses time and returns unsaved work to the same game an
   assert.equal(runtime.speed,0);
   assert.equal(state.d,day);
   assert.deepEqual([...stored],snapshots);
+});
+
+test('chapter choices prepare complete milestones in a fresh practice game only',async t=>{
+  const {state,stored}=gameFixture(t);
+  const original=JSON.stringify(state);
+  assert.throws(()=>prepareChapter(5),/fresh practice/);
+  assert.equal(JSON.stringify(state),original);
+  const html=settingsScreen();
+  assert.equal(guideChapters.length,6);
+  assert.equal(html.match(/data-practice-chapter=/g).length,guideChapters.length);
+  for(const invalid of [-1,6,0.5,'1',NaN]) {
+    assert.equal(await replayTutorial(invalid),false);
+    assert.throws(()=>prepareChapter(invalid),/fresh practice/);
+  }
+  for(const [chapter,name] of guideChapters.entries()) {
+    init();
+    beginPractice(runtime);
+    prepareChapter(chapter);
+    const s=runtime.S;
+    assert.equal(guideChapter(s),chapter,name);
+    assert.equal(s.firstGameGuide.chapter,chapter);
+    assert.equal(runtime.speed,0);
+    assert.equal(s.settings.autoSave,false);
+    assert.equal(s.staff?.employees.length||0,chapter>=2?5:0);
+    if(chapter===1)assert.equal(nextRecruit(s).role,'des');
+    if(chapter===2)assert.ok(s.jobs['a:gameplay'] && !s.gacha);
+    if(chapter>=3)assert.ok(launchRosterStatus(s).ready);
+    if(chapter===3)assert.ok(s.jobs.qa && !s.qa);
+    if(chapter===4)assert.equal(s.research.points,RELEASE_REWARDS.launch+RESEARCH_COST_STEP);
+    if(chapter===5) {
+      const plan=s.releasePlans[0];
+      assert.equal(pendingDecision(s).kind,'executive-approval');
+      assert.equal(limitedRosterStatus(s,plan).pairs.length,1);
+      assert.ok(s.updates.some(event=>event.eventCategory==='flagship' && plan.contentKeys.includes('u:'+event.id)));
+    }
+    assert.doesNotThrow(()=>parseGameSave(JSON.stringify(s)),name);
+    assert.equal(stored.size,0);
+  }
 });

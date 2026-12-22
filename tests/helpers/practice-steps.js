@@ -3,6 +3,7 @@
 import { launchQuote } from '../../src/launch-features.js';
 import { aspectQualityLoss } from '../../src/update-timing.js';
 import { runtime } from '../../src/state.js';
+import { guideChapter, guideChapters } from '../../src/tutorial-model.js';
 import { tick } from '../../src/simulation.js';
 const get = selector => document.querySelector(selector);
 const button = key => get('[data-guide="'+key+'"]');
@@ -11,8 +12,14 @@ function check(value, message) {
   if (!value) throw Error(message+' at '+get('#first-game-guide h2')?.textContent+' on day '+runtime.S.d);
 }
 
-export async function begin() {
+export async function begin(chapter=null) {
   check(runtime.storageMode==='practice' && runtime.accountMode==='practice','Incorrect mode');
+  check((runtime.S.firstGameGuide.chapter ?? null)===chapter,'Unexpected chapter selection');
+  if(chapter!==null) {
+    check(guideChapter(runtime.S)===chapter && get('[data-guide-target]') && !button('retry'),'Wrong chapter start');
+    runtime.S.settings.reducedMotion=true;
+    return;
+  }
   check(!runtime.S.g && !runtime.S.d && !runtime.S.releases.length,'Tutorial did not start fresh');
   check(!get('#splash #account-indicator') && !window.openAccountPanel(),'Account access during practice');
   button('menus').click();
@@ -88,7 +95,15 @@ export async function advance() {
     }
   }
   if (button('ready')) {
-    await completeTutorial();
+    const chapter=runtime.S.firstGameGuide.chapter;
+    if(chapter===undefined)await completeTutorial();
+    else {
+      check(!runtime.speed && button('replay').textContent==='Replay chapter','Missing chapter completion controls');
+      check(get('#guide-title').textContent===guideChapters[chapter]+' complete','Wrong chapter ended');
+      if(chapter===guideChapters.length-1) {
+        check(!button('follow') && runtime.S.releasePlans[0].status==='published','Skipped publication');
+      } else check(button('follow') && guideChapter(runtime.S)===chapter+1,'Missed chapter boundary');
+    }
     return true;
   }
   if (get('#md:not([hidden]) .studio-create-form')) {
