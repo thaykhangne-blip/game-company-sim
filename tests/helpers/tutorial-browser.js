@@ -57,6 +57,37 @@ async function enterPractice(replay=false,settings=false,chapter=null) {
   await frame.contentWindow.practiceTest.begin(chapter);
 }
 
+// From the untouched entry screen, try the full guide, leave, then finish
+// an individual chapter. Selecting practice must not select a save slot.
+export async function beginGuest() {
+  check(!get('#first-game-guide') && runtime.entryPending,'Unexpected game at guest entry');
+  await enterPractice();
+  check(frame.dataset.studioPractice==='guest','Opened account practice from guest entry');
+  action('skip').click();
+  check(action('leave').textContent==='Back to guest menu','Guest exit points to an account');
+  action('leave').click();
+  await until(()=>!child() && play() && !play().disabled,'Guest menu did not return');
+  check(runtime.S===original && runtime.storageMode==='account-choice' &&
+    !sessionStorage.getItem('gcs-guest-entry-v1'),'Practice selected a guest slot');
+  await enterPractice(false,false,1);
+}
+
+export async function advanceGuest() {
+  if(!await frame.contentWindow.practiceTest.advance())return false;
+  check(action('ready').textContent==='Continue as guest','Guest chapter requires a login');
+  check(runtime.entryPending && runtime.S===original && !runtime.S.g,'Practice leaked into guest progress');
+  action('ready').click();
+  await until(()=>runtime.accountMode==='guest' && get('#md:not([hidden]) .studio-create-form'),
+    'New guest did not reach studio creation');
+  check(!runtime.S.g && !runtime.S.firstGameGuide && !runtime.S.d && !runtime.S.staff?.employees.length &&
+    !runtime.S.releases.length && !sessionStorage.getItem('gcs-cloud-session-v1'),'Guest inherited practice work');
+  window.mclose();
+  get('#splash .guest-tutorials').click();
+  check(play() && get('#account-root [data-practice-chapter="5"]'),'Title shortcut did not reopen tutorials');
+  window.closeAccountPanel();
+  return true;
+}
+
 async function signIn(view) {
   accountView(view);
   await accountSubmit({currentTarget:get('.account-form')});
@@ -66,7 +97,7 @@ async function signIn(view) {
 }
 
 export async function begin() {
-  check(!get('#first-game-guide'),'Guest should not have a tutorial');
+  check(!get('#first-game-guide'),'Guest practice started without a request');
   window.fetch=async(url,init)=>{
     const path=new URL(url).pathname;
     if(path==='/api/register'||path==='/api/login')return Response.json({

@@ -112,10 +112,16 @@ try {
   await send('Page.navigate', { url: origin }, sessionId);
   await waitFor(() => evaluate('document.readyState === "complete" && !!document.querySelector("#account-root .account-gateway-screen")'),
     'account entry screen');
-  await evaluate('window.accountView("guest-warning")');
+  const guide = method => evaluate(`import(location.origin+'/tests/helpers/tutorial-browser.js').then(m=>m.${method}())`);
+  await send('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:1,mobile:true},sessionId);
+  await evaluate('document.querySelector("#account-root .account-entry-actions button:last-child").click()');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
     /Guest saves stay in this browser/i);
-  assert.equal(await evaluate('window.accountContinueGuest()'),true);
+  await guide('beginGuest');
+  let guestFinished=false;
+  for(let step=0;step<70 && !guestFinished;step++)guestFinished=await guide('advanceGuest');
+  assert.ok(guestFinished,'Guest tutorial reaches studio creation without an account');
+  await send('Emulation.clearDeviceMetricsOverride',{},sessionId);
   await waitFor(() => evaluate('!document.body.classList.contains("account-gateway") && !!document.querySelector("#splash .big")'),
     'confirmed guest access');
   await send('Page.bringToFront', {}, sessionId);
@@ -508,13 +514,12 @@ try {
     });
   })()`);
   assert.deepEqual(socialSwitch,[true,true,true,true],'Switch game without leaving the current social view');
-  const guide = method => evaluate(`import(location.origin+'/tests/helpers/tutorial-browser.js').then(m=>m.${method}())`);
   await guide('begin');
   let finished=false;
   for (let step=0;step<1650 && !finished;step++) finished=await guide('advance');
   assert.ok(finished,'Practice, replay, account handoffs and return from Settings all complete');
   assert.deepEqual(exceptions, []);
-  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, practice, replay, both account handoffs, Settings return and all six chapters.');
+  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, guest entry and chapter handoff, practice, replay, both account handoffs, Settings return and all six chapters.');
 
 
 } finally {

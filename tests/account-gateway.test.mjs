@@ -6,7 +6,7 @@ import { runtime } from '../src/state.js';
 import { settingsScreen } from '../src/settings.js';
 import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
 import { bootAccountMode, renderAccountPanel, openAccountPanel, accountView, accountContinueGuest,
-  accountLogOut, accountSubmit, accountCancelLogin } from '../src/account-ui.js';
+  accountLogOut, accountSubmit, accountCancelLogin, accountStartTutorial } from '../src/account-ui.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -202,4 +202,65 @@ test('login and registration offer optional practice before the real game and gu
     assert.equal(state.firstGameGuide,undefined);
     await accountCancelLogin();
   }
+});
+
+test('guest practice offers every chapter without opening a save or signing in',async t=>{
+  const {state,stored}=gameFixture(t);
+  state.settings.autoSave=false;
+  const snapshot=JSON.stringify(state);
+  stored.set('gachaTycoon080',snapshot);
+  const {root,values}=browser(t);
+  const requests=[];
+  const fetch=globalThis.fetch;
+  globalThis.fetch=async url=>{requests.push(url);throw Error('Unexpected account request');};
+  t.after(()=>{globalThis.fetch=fetch;});
+  assert.equal(await bootAccountMode(),'entry');
+  const before=runtime.S;
+  accountView('guest-warning');
+  assert.match(root.innerHTML,/Play tutorial.*Choose a chapter.*Continue as guest/);
+  assert.equal(root.innerHTML.match(/data-practice-chapter=/g).length,6);
+  assert.equal(await accountStartTutorial(null,6),false);
+  let frame;
+  document.body.append=()=>{};
+  document.createElement=tag=>tag==='dialog' ? {
+    firstElementChild:{querySelector:()=>({})},showModal(){this.open=true;},close(){this.open=false;},
+    setAttribute(){},remove(){},addEventListener(){},append(child){frame=child;}
+  } : Object.assign(new EventTarget(),{dataset:{},remove(){},focus(){}});
+  const send=detail=>frame.dispatchEvent(new CustomEvent('practice-action',{detail}));
+  for(const chapter of [null,0,1,2,3,4,5]) {
+    const opening=accountStartTutorial(null,chapter);
+    assert.equal(frame.dataset.studioPractice,'guest');
+    assert.equal(frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
+    assert.equal(await accountContinueGuest(),false);
+    send('replay');
+    assert.equal(frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
+    send('exit');
+    assert.equal(await opening,false);
+    assert.equal(runtime.S,before);
+    assert.equal(runtime.storageMode,'account-choice');
+    assert.equal(runtime.entryPending,true);
+    assert.equal(root.hidden,false);
+    assert.equal(values.has('gcs-guest-entry-v1'),false);
+    assert.deepEqual([...stored],[['gachaTycoon080',snapshot]]);
+  }
+  const ready=accountStartTutorial(null,5);
+  send('ready');
+  assert.equal(await ready,true);
+  assert.equal(runtime.accountMode,'guest');
+  assert.equal(runtime.S.g.n,state.g.n);
+  assert.equal(runtime.S.d,state.d);
+  assert.equal(runtime.S.cash,state.cash);
+  assert.equal(runtime.S.firstGameGuide,undefined);
+  assert.equal(stored.get('gachaTycoon080'),snapshot);
+  assert.equal(values.get('gcs-guest-entry-v1'),'yes');
+  assert.equal(values.has('gcs-cloud-session-v1'),false);
+  const current=runtime.S;
+  current.g.n='Unwritten changes';
+  openAccountPanel('guest-warning');
+  const resume=accountStartTutorial();
+  send('ready');
+  assert.equal(await resume,true);
+  assert.equal(runtime.S,current);
+  assert.equal(runtime.S.g.n,'Unwritten changes');
+  assert.deepEqual(requests,[]);
 });

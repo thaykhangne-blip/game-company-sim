@@ -6,7 +6,7 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
-- Pick any of six tutorial chapters in Settings. Each starts with the earlier work prepared. Replay it, continue to the next chapter or return to the paused game.
+- Start the full tutorial or pick any of six chapters from Play as guest, the guest title screen or Settings. Each starts with the earlier work prepared. Replay it, continue to the next chapter or return to the paused game.
 
 - Switch games from Timeline, Watch, App Store and Metacritic without leaving the current social view.
 - Choose from 24 launch features across six categories. Each new launch choice has a follow-up upgrade.
