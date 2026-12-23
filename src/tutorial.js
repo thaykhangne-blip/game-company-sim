@@ -1,7 +1,7 @@
 import { runtime } from './state.js';
 import { setSpeed } from './simulation.js';
 import { R } from './ui.js';
-import { practiceFrame, practiceAction, returningToGame } from './practice.js';
+import { practiceFrame, practiceAction, returningToGame, guestPractice, practiceBackLabel } from './practice.js';
 import { guideChapter, guideChapters, guidedStudio } from './tutorial-model.js';
 import { tutorialStep } from './tutorial-steps.js';
 import { menuGuide } from './tutorial-menus.js';
@@ -67,18 +67,20 @@ function guideContent(s,step) {
       '</div><dl>'+menuGuide[step.menu].map(([title,text])=>'<dt>'+esc(title)+'</dt><dd>'+esc(text)+'</dd>').join('')+'</dl>';
   }
   if (step.skip) return '<h2>Leave practice?</h2><p>This practice studio will be discarded. '+
-    (returningToGame?'Your game will stay paused.':'You can start the tutorial again from your account.')+'</p>'+
-    '<div class="guide-actions">'+button('leave',returningToGame?'Return to game':'Back to account')+button('back','Stay',true)+'</div>';
-  const index=guideChapter(s);
-  const label = step.finish?'Tutorial complete': (index+1)+' / '+guideChapters.length+' · '+guideChapters[index];
+    (returningToGame?'Your game will stay paused.':'You can start the tutorial again at any time.')+'</p>'+
+    '<div class="guide-actions">'+button('leave',practiceBackLabel())+button('back','Stay',true)+'</div>';
+  const index=s.firstGameGuide.chapter ?? guideChapter(s);
+  const following=step.chapterDone && guideChapters[index+1];
+  const label = step.finish && !step.chapterDone?'Tutorial complete': (index+1)+' / '+guideChapters.length+' · '+guideChapters[index];
   const status = step.running?'Running':step.finish?'✓':'Paused';
   return '<div class="guide-head"><b>'+esc(label)+'</b><span>'+status+'</span></div>'+
     '<div class="guide-trail" aria-hidden="true">'+guideChapters.map((_,i)=>
-      '<i class="'+(i<index||step.finish?'done':i===index?'current':'')+'"></i>').join('')+'</div>'+
+      '<i class="'+(i<index || (step.finish && i===index)?'done':i===index?'current':'')+'"></i>').join('')+'</div>'+
     '<h2 id="guide-title">'+esc(step.title)+'</h2>'+
     (step.text?'<p id="guide-hint">'+esc(step.text)+'</p>':'')+
-    (step.finish ? '<div class="guide-choices">'+button('ready',returningToGame?'Return to game':'Ready to play',true)+
-      button('replay','Play tutorial again')+'</div>' :
+    (step.finish ? '<div class="guide-choices">'+button('ready',guestPractice?'Continue as guest':returningToGame?'Return to game':'Ready to play',true)+
+      (following?button('follow','Next · '+following):'')+
+      button('replay',step.chapterDone?'Replay chapter':'Play tutorial again')+'</div>' :
     '<div class="guide-actions">'+button('menus','Menus')+button('skip','Exit tutorial')+
     (step.review?button('peek','Hide tips'):'')+
     (step.retry?button('retry','Try again',true):step.next?button('next',step.next,true):'')+'</div>');
@@ -156,10 +158,12 @@ export function startTutorial() {
     const dialog=document.querySelector('#md:not([hidden]) > div');
     if (dialog!==view.dialog) {view.dialog=dialog;view.page=0;}
     let next = view.menu ? {menu:view.menu} : view.skip ? {skip:true} : tutorialStep(s,view);
-    if (next.finish && returningToGame) {
+    if (next.finish && guestPractice) {
+      next.text='Continue to your guest game or keep practicing. Practice progress stays separate.';
+    } else if (next.finish && !next.chapterDone && returningToGame) {
       next.title='Your first update is live';
       next.text='Your game is still paused. Return to it or practice again from day one.';
-    } else if (next.finish) next.text=practiceFrame?.dataset.studioPractice==='resume'
+    } else if (next.finish && !next.chapterDone) next.text=practiceFrame?.dataset.studioPractice==='resume'
       ? 'You shipped your first update. Continue with your cloud save or practice again from day one.'
       : 'You shipped your first update. Create your own studio or practice again from day one.';
     if (runtime.speed && !next.clock) setSpeed(0);
@@ -184,7 +188,7 @@ export function startTutorial() {
     root.classList.toggle('guide-editor',!!step.editor);
     if (step.editor) step.target.prepend(root);
     else if (root.parentNode!==document.body) document.body.append(root);
-    root.dataset.chapter=String(guideChapter(s));
+    root.dataset.chapter=String(s.firstGameGuide.chapter ?? guideChapter(s));
     if (description!==html) {card.innerHTML=html;card.scrollTop=0;description=html;}
     if (step.target) {
       marked=step.target;
@@ -222,6 +226,12 @@ export function startTutorial() {
       setSpeed(0);
       stop();
       practiceAction(key==='leave'?'exit':key);
+      return;
+    }
+    if (key==='follow' && step.chapterDone && guideChapters[s.firstGameGuide.chapter+1]) {
+      // Keep this run's choices. Replay should restart only the new chapter.
+      practiceFrame.dataset.practiceChapter=String(++s.firstGameGuide.chapter);
+      refresh();
       return;
     }
     if (key==='retry' && step.retry) {

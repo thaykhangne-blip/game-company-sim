@@ -1,6 +1,6 @@
 // Follow the live controls and infer the next action from practice state.
 // Revisiting a hint must never repeat a purchase.
-import { nextRecruit, queuedHeroes, TUTORIAL_PACE } from './tutorial-model.js';
+import { nextRecruit, queuedHeroes, guideChapter, guideChapters, validChapter, TUTORIAL_PACE } from './tutorial-model.js';
 import { pendingDecision } from './pending-decision.js';
 import { pendingDesignTabs } from './navigation.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -292,6 +292,11 @@ export function resolveTarget(step) {
 
 export function tutorialStep(s,view) {
   if (get('#md:not([hidden]) > div')) return resolveTarget(modalStep(s,view));
+  const chapter=s.firstGameGuide.chapter;
+  // Let the player acknowledge the real launch and release reports first.
+  if (validChapter(chapter) && (guideChapter(s)>chapter || s.releasePlans?.[0]?.status==='published'))
+    return {finish:true,chapterDone:true,title:guideChapters[chapter]+' complete',
+      text:'Your game is still paused. You can return to it or keep practicing.'};
   if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
     'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));
   const decision = pendingDecision(s);

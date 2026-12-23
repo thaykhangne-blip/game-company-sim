@@ -207,3 +207,19 @@ html[data-reduced-motion="true"] #account-indicator .account-button-sync-icon{
   #account-root .account-entry-content .account-play .account-buttons{gap:7px}
   #account-root .account-entry-panel :is(.account-play,.account-practice) .bt{min-height:40px;padding:7px}
 }
+
+#main .settings-tutorial{row-gap:12px}
+#main .tutorial-chapters{flex:1 0 100%;min-width:0;border-top:1px solid var(--ui-edge,var(--line))}
+:is(#main,#account-root) .tutorial-chapters summary{padding:12px 0 2px;cursor:pointer;font-size:14px;font-weight:600}
+:is(#main,#account-root) .tutorial-chapter-list{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:12px}
+:is(#main .settings-tutorial,#account-root .account-practice) .tutorial-chapter-list .bt{
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;white-space:normal;
+  padding:13px;text-align:left;min-width:0;line-height:1.35}
+:is(#main,#account-root) .tutorial-chapter-list small{display:block;font-size:12px;font-weight:450;margin-top:3px}
+:is(#main,#account-root) .tutorial-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;
+  background:var(--ui-active-border,#0877e8);color:#fff;font-weight:700}
+#account-root .tutorial-chapters summary{color:inherit;text-align:center}
+#account-root .tutorial-chapter-list{gap:6px;grid-template-columns:minmax(0,1fr)}
+#account-root .account-practice .tutorial-chapter-list .bt{font-size:14px;padding:8px 10px;gap:10px}
+#account-root .tutorial-chapter-list small{color:var(--muted,var(--mu))}

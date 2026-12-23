@@ -26,11 +26,18 @@ function returningSave(revision) {
   return {revision,snapshot:JSON.stringify(state)};
 }
 
-async function enterPractice(replay=false,settings=false) {
+async function enterPractice(replay=false,settings=false,chapter=null) {
   original=runtime.S;
   const previous=frame;
   if(replay)action('replay').click();
-  else if(settings)get('.settings-tutorial button').click();
+  else if(chapter!==null) {
+    const picker=get('.tutorial-chapters');
+    if(!picker.open)picker.querySelector('summary').click();
+    const buttons=picker.querySelectorAll('[data-practice-chapter]');
+    check(buttons.length===6 && buttons[chapter].getClientRects().length,'Missing chapter picker');
+    check(picker.scrollWidth<=picker.clientWidth+2,'Chapters overflow on mobile');
+    buttons[chapter].click();
+  } else if(settings)get('.settings-tutorial button').click();
   else play().click();
   await until(()=>child() && child()!==previous && child().contentDocument?.querySelector('#first-game-guide') &&
     get('.practice-loading').hidden,'Practice did not open');
@@ -47,7 +54,38 @@ async function enterPractice(replay=false,settings=false) {
     check(get('.practice-loading button').textContent==='Return to game','Wrong loading exit');
     check(!await window.replayTutorial() && child()===frame,'Nested practice window');
   } else check(play().disabled,'Account controls still enabled during practice');
-  await frame.contentWindow.practiceTest.begin();
+  await frame.contentWindow.practiceTest.begin(chapter);
+}
+
+// From the untouched entry screen, try the full guide, leave, then finish
+// an individual chapter. Selecting practice must not select a save slot.
+export async function beginGuest() {
+  check(!get('#first-game-guide') && runtime.entryPending,'Unexpected game at guest entry');
+  await enterPractice();
+  check(frame.dataset.studioPractice==='guest','Opened account practice from guest entry');
+  action('skip').click();
+  check(action('leave').textContent==='Back to guest menu','Guest exit points to an account');
+  action('leave').click();
+  await until(()=>!child() && play() && !play().disabled,'Guest menu did not return');
+  check(runtime.S===original && runtime.storageMode==='account-choice' &&
+    !sessionStorage.getItem('gcs-guest-entry-v1'),'Practice selected a guest slot');
+  await enterPractice(false,false,1);
+}
+
+export async function advanceGuest() {
+  if(!await frame.contentWindow.practiceTest.advance())return false;
+  check(action('ready').textContent==='Continue as guest','Guest chapter requires a login');
+  check(runtime.entryPending && runtime.S===original && !runtime.S.g,'Practice leaked into guest progress');
+  action('ready').click();
+  await until(()=>runtime.accountMode==='guest' && get('#md:not([hidden]) .studio-create-form'),
+    'New guest did not reach studio creation');
+  check(!runtime.S.g && !runtime.S.firstGameGuide && !runtime.S.d && !runtime.S.staff?.employees.length &&
+    !runtime.S.releases.length && !sessionStorage.getItem('gcs-cloud-session-v1'),'Guest inherited practice work');
+  window.mclose();
+  get('#splash .guest-tutorials').click();
+  check(play() && get('#account-root [data-practice-chapter="5"]'),'Title shortcut did not reopen tutorials');
+  window.closeAccountPanel();
+  return true;
 }
 
 async function signIn(view) {
@@ -59,7 +97,7 @@ async function signIn(view) {
 }
 
 export async function begin() {
-  check(!get('#first-game-guide'),'Guest should not have a tutorial');
+  check(!get('#first-game-guide'),'Guest practice started without a request');
   window.fetch=async(url,init)=>{
     const path=new URL(url).pathname;
     if(path==='/api/register'||path==='/api/login')return Response.json({
@@ -96,15 +134,31 @@ export async function begin() {
 
 export async function advance() {
   if(!await frame.contentWindow.practiceTest.advance())return false;
-  if(run===3) {
+  if(run>=3) {
     check(action('ready').textContent==='Return to game' && action('replay'),'Wrong completion controls in Settings');
-    action('ready').click();
+    if(run===4) {
+      const studio=frame.contentWindow.runtime.S;
+      action('follow').click();
+      check(frame.contentWindow.runtime.S===studio && studio.firstGameGuide.chapter===1 &&
+        studio.studio.name==='Practice only','Next chapter discarded practice choices');
+      action('skip').click();
+      action('leave').click();
+    } else if(run===8) {
+      await enterPractice(true,true,4);
+      check(!frame.contentWindow.runtime.S.releasePlans.length,'Replay kept the old update');
+      action('skip').click();
+      action('leave').click();
+    } else action('ready').click();
     await until(()=>!child() && runtime.tab==='dev','Missing original workspace');
     check(runtime.S===original && runtime.S.ui.devTab==='brief' && runtime.S.g.n==='Unsaved title' &&
       !runtime.S.d && !runtime.speed && !runtime.S.firstGameGuide && !get('#first-game-guide') &&
       runtime.accountMode==='cloud' && get('#account-root').hidden && !writes && reads===2,
       'Settings tutorial reloaded the cloud save, changed the session or lost edits');
-    return true;
+    if(run===9)return true;
+    run++;
+    window.selectTab('settings');
+    await enterPractice(false,true,run-4);
+    return false;
   }
   check(runtime.S===original && runtime.accountMode!=='cloud' && !writes,'Practice affected the account');
   const hint=frame.contentDocument.querySelector('#guide-hint').textContent;

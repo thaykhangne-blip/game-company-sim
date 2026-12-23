@@ -6,9 +6,11 @@ Run a studio from its first pitch through years of live updates. Decide which ch
 
 ## Your first launch
 
+Select **Play as guest** to try the full tutorial or **Choose a chapter** without signing in. **Continue as guest** opens your local save or lets you create a studio. You can also open **Tutorials** from the guest title screen.
+
 After registration or login, choose **Play tutorial** above **Your game** to practice launching a title and shipping an update at 5× or 15× speed. Practice never changes guest or cloud saves. Exit to the account screen at any time. At the end, **Play tutorial again** starts a fresh run. **Ready to play** opens studio creation or resumes your latest cloud save at normal speeds.
 
-Guests and signed-in players can also use **Settings → Replay tutorial**. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
+Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
 1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in the **Pre-production** group, then return to the brief to approve the budget.
 2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.

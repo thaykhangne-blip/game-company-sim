@@ -15,7 +15,8 @@ import { apiRequest, remoteSaveFor, cloudSessionToken,
 
 import { decodeAccountSave, resumeAccount, guestRemembered, rememberGuest, uploadCloudSnapshot, requestedSections } from './cloud-transport.js';
 import { accountSyncIcon, buttonActivity } from './request-feedback.js';
-import { beginPractice } from './tutorial-model.js';
+import { beginPractice, validChapter } from './tutorial-model.js';
+import { tutorialChapterPicker } from './tutorial-picker.js';
 
 let paneOpen=false, view='welcome', busy=false, message='', choice=null, warning='';
 // A returning account resumes immediately; new visitors see the account
@@ -53,6 +54,10 @@ export async function bootAccountMode() {
   if(practiceFrame) {
     init();
     beginPractice(runtime);
+    if(['current','guest'].includes(practiceFrame.dataset.studioPractice) && practiceFrame.dataset.practiceChapter!==undefined) {
+      const {prepareChapter}=await import('./tutorial-chapters.js');
+      prepareChapter(Number(practiceFrame.dataset.practiceChapter));
+    }
     entryGate(false);
     return 'practice';
   }
@@ -141,10 +146,11 @@ export function updateAccountIndicator() {
     sync.status==='queued'?'Changes waiting to save for '+accountDisplayName():
     offline?'Save issue. Open account for details.':'Account and saved progress');
 }
-export function openAccountPanel() {
+export function openAccountPanel(start='welcome') {
   if(practiceFrame || busy)return false;
   pauseForAccount();
-  paneOpen=true;view='welcome';message='';
+  paneOpen=true;message='';
+  view=start==='guest-warning' && runtime.accountMode==='guest'?'guest-warning':'welcome';
   renderAccountPanel();
   return true;
 }
@@ -200,9 +206,12 @@ export function renderAccountPanel() {
   } else if(view==='guest-warning') {
     body='<h2 class="account-kicker">Play as guest</h2>'+
       '<div class="account-local-notice" role="alert"><strong>Guest saves stay in this browser.</strong></div>'+
+      '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
+      '<p>Practice in a separate studio. Your guest save stays untouched.</p>'+
+      cardButton('Play tutorial','accountStartTutorial(this)')+tutorialChapterPicker(true)+'</section>'+
       '<div class="account-buttons">'+
       cardButton('Continue as guest','accountContinueGuest()',true)+
-      cardButton('Back','accountView(\'welcome\')')+'</div>';
+      cardButton('Back',gateway?'accountView(\'welcome\')':'closeAccountPanel()')+'</div>';
   } else if(view==='choose-save' && choice) {
     const hasCloud=!!choice.remote.snapshot,hasGuest=!!choice.guestSnapshot;
     body='<h2>Welcome, '+escape(choice.user.name)+'</h2>'+
@@ -362,15 +371,26 @@ async function openChosenStudio() {
   }
   return enterCloudSession(choice,choice.remote.snapshot);
 }
-export function accountStartTutorial(button) {
-  if(practiceFrame || busy || !choice || view!=='choose-save')return false;
+export async function accountStartTutorial(button,chapter=null) {
+  if(practiceFrame || busy || !paneOpen || (chapter!==null && !validChapter(chapter)))return false;
+  const guest=view==='guest-warning' && !choice && ['entry','guest'].includes(runtime.accountMode);
+  if(!guest && (!choice || view!=='choose-save' || chapter!==null))return false;
   pauseForAccount();
-  return accountTask(button,async()=>{
+  const ready=await accountTask(button,async()=>{
+    if(guest)return (await runPractice('guest',chapter))==='ready';
     choice.refreshRequired=true;
     const action=await runPractice(choice.remote.snapshot?'resume':'create');
-    if(action==='ready')return openChosenStudio();
-    return false;
-  }).finally(()=>{if(button?.isConnected)button.focus();});
+    return action==='ready' && openChosenStudio();
+  });
+  // Practice must not open browser storage or select guest mode on exit.
+  // Release the account controls before using the normal guest entry path.
+  if(guest && ready) {
+    const opened=await accountContinueGuest();
+    if(opened && !runtime.S.g && !runtime.saveProtection && !runtime.saveValidationError)setup();
+    return opened;
+  }
+  if(button?.isConnected)button.focus();
+  return ready;
 }
 export function accountOpenCloud(button) {
   if(!choice || busy)return false;

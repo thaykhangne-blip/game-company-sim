@@ -34,6 +34,16 @@ export function guideChapter(state) {
 }
 
 export const guideChapters = ['Studio & concept', 'Hiring', 'Production', 'Launch', 'First update', 'Release'];
+export const chapterTopics = [
+  'Choose a theme, combat style and features',
+  'Hire your team and approve the budget',
+  'Set up gacha, design stages and build a roster',
+  'Run QA and schedule the Standard banner',
+  'Research, plan and commission new content',
+  'Approve the package, run QA and schedule the event and Limited banner'
+];
+export const validChapter = index => Number.isInteger(index) && index>=0 && index<guideChapters.length;
+
 
 // Include queued heroes. Waiting for finished ones here could commission
 // hundreds of duplicates before the first simulation day.
