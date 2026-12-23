@@ -8,9 +8,14 @@ export function practiceAction(action) {
 }
 
 export const returningToGame = practiceFrame?.dataset.studioPractice==='current';
+export const guestPractice = practiceFrame?.dataset.studioPractice==='guest';
+export function practiceBackLabel(destination=practiceFrame?.dataset.studioPractice) {
+  if(destination==='guest')return 'Back to guest menu';
+  return destination==='current'?'Return to game':'Back to account';
+}
 
 export function runPractice(destination,chapter=null) {
-  const back=destination==='current'?'Return to game':'Back to account';
+  const back=practiceBackLabel(destination);
   const dialog=document.createElement('dialog');
   dialog.className='practice-window';
   dialog.setAttribute('aria-label','Tutorial');

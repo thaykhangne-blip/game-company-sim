@@ -1,7 +1,7 @@
 import { runtime } from './state.js';
 import { setSpeed } from './simulation.js';
 import { R } from './ui.js';
-import { practiceFrame, practiceAction, returningToGame } from './practice.js';
+import { practiceFrame, practiceAction, returningToGame, guestPractice, practiceBackLabel } from './practice.js';
 import { guideChapter, guideChapters, guidedStudio } from './tutorial-model.js';
 import { tutorialStep } from './tutorial-steps.js';
 import { menuGuide } from './tutorial-menus.js';
@@ -67,8 +67,8 @@ function guideContent(s,step) {
       '</div><dl>'+menuGuide[step.menu].map(([title,text])=>'<dt>'+esc(title)+'</dt><dd>'+esc(text)+'</dd>').join('')+'</dl>';
   }
   if (step.skip) return '<h2>Leave practice?</h2><p>This practice studio will be discarded. '+
-    (returningToGame?'Your game will stay paused.':'You can start the tutorial again from your account.')+'</p>'+
-    '<div class="guide-actions">'+button('leave',returningToGame?'Return to game':'Back to account')+button('back','Stay',true)+'</div>';
+    (returningToGame?'Your game will stay paused.':'You can start the tutorial again at any time.')+'</p>'+
+    '<div class="guide-actions">'+button('leave',practiceBackLabel())+button('back','Stay',true)+'</div>';
   const index=s.firstGameGuide.chapter ?? guideChapter(s);
   const following=step.chapterDone && guideChapters[index+1];
   const label = step.finish && !step.chapterDone?'Tutorial complete': (index+1)+' / '+guideChapters.length+' · '+guideChapters[index];
@@ -78,7 +78,7 @@ function guideContent(s,step) {
       '<i class="'+(i<index || (step.finish && i===index)?'done':i===index?'current':'')+'"></i>').join('')+'</div>'+
     '<h2 id="guide-title">'+esc(step.title)+'</h2>'+
     (step.text?'<p id="guide-hint">'+esc(step.text)+'</p>':'')+
-    (step.finish ? '<div class="guide-choices">'+button('ready',returningToGame?'Return to game':'Ready to play',true)+
+    (step.finish ? '<div class="guide-choices">'+button('ready',guestPractice?'Continue as guest':returningToGame?'Return to game':'Ready to play',true)+
       (following?button('follow','Next · '+following):'')+
       button('replay',step.chapterDone?'Replay chapter':'Play tutorial again')+'</div>' :
     '<div class="guide-actions">'+button('menus','Menus')+button('skip','Exit tutorial')+
@@ -158,7 +158,9 @@ export function startTutorial() {
     const dialog=document.querySelector('#md:not([hidden]) > div');
     if (dialog!==view.dialog) {view.dialog=dialog;view.page=0;}
     let next = view.menu ? {menu:view.menu} : view.skip ? {skip:true} : tutorialStep(s,view);
-    if (next.finish && !next.chapterDone && returningToGame) {
+    if (next.finish && guestPractice) {
+      next.text='Continue to your guest game or keep practicing. Practice progress stays separate.';
+    } else if (next.finish && !next.chapterDone && returningToGame) {
       next.title='Your first update is live';
       next.text='Your game is still paused. Return to it or practice again from day one.';
     } else if (next.finish && !next.chapterDone) next.text=practiceFrame?.dataset.studioPractice==='resume'

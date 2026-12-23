@@ -1111,6 +1111,7 @@ function splash(){
     '<h1>Gacha Tycoon</h1>'+
     '<p>Starting capital <b>'+$f(C.cash)+'</b></p>'+
     '<button class="big" onclick="setup()">CREATE YOUR STUDIO</button>'+
+    (runtime.accountMode==='guest'?'<p><button type="button" class="bt guest-tutorials" onclick="openAccountPanel(\'guest-warning\')">Tutorials</button></p>':'')+
     (runtime.accountMode==='practice'?'<p class="mu">Practice studio · Progress stays in this session.</p>':
     '<div class="splash-account"><button type="button" class="bt account-entry" id="account-indicator" onclick="openAccountPanel()">Account</button>'+
     '<small>'+(runtime.accountMode==='cloud'?'Progress saved across devices':'Progress saved locally in this browser')+'</small></div>'+
