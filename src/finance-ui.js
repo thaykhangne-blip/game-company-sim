@@ -26,10 +26,10 @@ function financeSummary(state) {
     '</span></div><div class="finance-metric-grid">' +
     label('Available cash', state.cash) +
     label('Savings reserve', savings, 'Earns weekly interest') +
-    label('This year revenue', annual.revenue, 'Game income, excluding savings interest') +
+    label('This year revenue', annual.revenue, 'Game income only') +
     label('This year expenses', annual.expense, 'Payroll, servers and investment') +
     label('This year profit / loss', annual.profit) +
-    label('Interest earned', annual.interest, 'Paid into savings, not operating cash') +
+    label('Interest earned', annual.interest, 'Added to savings') +
     '</div><details class="finance-disclaimer"><summary>Accounting history</summary><p>' +
     'Transactions recorded since ' + esc(gameDate(since)) +
     '. Earlier imported activity is not reconstructed.</p></details></section>' +
@@ -67,7 +67,7 @@ function financeSources(annual) {
         '" data-motion-chart="finance:category:' + esc(name) +
         '" data-motion-axis="width" style="width:' +
         Math.round(Math.abs(amount) / maximum * 100) + '%"></i></div></div>').join('') +
-      '</div>' : '<p class="mu">No recorded income or expenses in this year yet.</p>') +
+      '</div>' : '<p class="mu">No transactions this year.</p>') +
     '</section>';
 }
 function financeSavings(state) {

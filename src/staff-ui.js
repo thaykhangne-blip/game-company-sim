@@ -217,7 +217,7 @@ function candidateProblem(state, summary, candidate) {
 function recruitment(state, summary) {
   return '<section class="c workspace-panel"><div class="workspace-header"><div><h3>Weekly recruitment</h3><p class="mu">' +
     (summary.candidateWeek ? 'Candidate list from week ' + summary.candidateWeek + '.' : 'No candidate list has been generated yet.') +
-    ' Recruitment lists are stable within each week. Each list contains one candidate at skills 1, 2 and 3 for every role.</p></div>' +
+    ' Weekly pool · one candidate per role at each skill level (1–3).</p></div>' +
     '<button type="button" class="bt" onclick="refreshRecruitment()"' + disabled(summary.canRefreshCandidates) + '>' +
     (summary.canRefreshCandidates ? (summary.candidateWeek ? 'Refresh for week ' + weekOf(state) : 'Find candidates') : 'Candidates refreshed this week') + '</button></div>' +
     '<p class="mu">Hiring adds a weekly salary.</p>' +

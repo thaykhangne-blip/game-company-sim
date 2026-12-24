@@ -103,10 +103,11 @@ export function researchCard(state, topic, prerequisiteAction='') {
   const benefit = topic.effectDescription || topic.unlocks.filter(id => UNLOCK_LABELS[id])
     .map(id => UNLOCK_LABELS[id]).join(' · ') || topic.description;
   const missing = status.missing.map(id => RESEARCH.find(item => item.id === id)?.name || id);
+  const nextStudy = missing.length && budget.ok && budget.path.length ?
+    RESEARCH.find(entry=>entry.id===budget.path[0]) : null;
   const mode = status.unlocked ? 'done' : status.available ? 'ready' : 'locked';
-  const reason = status.unlocked ? 'Research complete' :
-    missing.length ? 'Requires ' + missing.join(' + ') :
-      status.points < status.cost ? 'Need ' + n(status.cost - status.points) + ' more RP' : 'Ready to research';
+  const reason = status.unlocked ? '' : missing.length ? 'Requires ' + missing.join(' + ') :
+    status.points < status.cost ? 'Need ' + n(status.cost - status.points) + ' more RP' : '';
   const levelDisplay = topic.maxLevel ? '<strong class="research-compact-level" data-research-level="' +
     status.level + '">Level ' + status.level + '/' + status.maxLevel +
     ' · Currently +' + status.level*2 + ' Polish</strong>' : '';
@@ -116,9 +117,8 @@ export function researchCard(state, topic, prerequisiteAction='') {
     '</h4><span class="research-compact-price">' + (status.unlocked ? '✓ Unlocked' : status.cost + ' RP') +
     '</span></div><span class="research-compact-branch">' + esc(branch?.name || 'Research') + '</span>' +
     levelDisplay + '<p class="research-compact-benefit">' + esc(benefit) + '</p>' +
-    '<span class="research-lab-tier">Tier ' + topicTier(topic) + ' · ' +
-      esc(missing.length ? missing.length + ' prerequisite(s) pending' : 'Prerequisites satisfied') + '</span>' +
-    '<p class="research-compact-reason' + (status.unlocked ? ' ok' : '') + '">' + esc(reason) + '</p>' +
+    '<span class="research-lab-tier">Tier ' + topicTier(topic) + '</span>' +
+    (reason ? '<p class="research-compact-reason">' + esc(reason) + '</p>' : '') +
     (!status.unlocked && budget.ok && budget.missing.length ?
       '<details class="research-compact-details" data-detail-key="research-path:' + topic.id +
       '"><summary>View unlock path</summary><p>Remaining path: ' + n(budget.totalCost) +
@@ -128,7 +128,10 @@ export function researchCard(state, topic, prerequisiteAction='') {
         const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
         return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
-    (prerequisiteAction || (!status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
+    (prerequisiteAction || (nextStudy ?
+      '<button type="button" class="bt" onclick="openReleaseResearch(\''+nextStudy.id+'\')" '+
+      'aria-label="View prerequisite: '+esc(nextStudy.name)+'">View prerequisite</button>' :
+      !status.unlocked ? '<button type="button" class="bt' + (status.available ? ' on' : '') +
       '" onclick="researchTopic(\'' + topic.id + '\')"'  + (status.available ? '' : 'disabled') +
       '>' + (status.available ? (topic.maxLevel ? 'Research Level ' + status.nextLevel + ' · ' : 'Research · ') + status.cost + ' RP' : 'Locked') +
       '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>')) + '</article>';
@@ -174,7 +177,7 @@ function researchScreen(embedded=false) {
       '<span><b>' + n(invested) + '</b> RP invested</span>' +
       '<span><b>' + n(earned) + '</b> RP earned</span>' +
       '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
-    '<p class="mu research-cost-rule">Each completed research purchase raises the cost of all remaining research by 5 RP.</p>' +
+    '<p class="mu research-cost-rule">Each purchase adds 5 RP to remaining costs.</p>' +
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     '</section>' + branchSelector(state, statuses, focus) +

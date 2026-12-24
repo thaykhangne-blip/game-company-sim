@@ -367,7 +367,7 @@ html[data-appearance="dark"] .watch-filter-chip.is-active{color:#fff;background:
 html[data-appearance="dark"] :is(.watch-studio-section,.watch-studio-accordion,
   .watch-studio-stats>div,.watch-video-description,.watch-likes,
   .watch-highlight-option,.watch-studio-accordion>summary,
-  .watch-social-dropdown>div,.watch-live-chat){
+  .watch-live-chat){
   color:#f5f5f7;background:#29292c;border-color:#434347;
 }
 html[data-appearance="dark"] :is(.watch-header h3,.watch-highlight-heading strong,
