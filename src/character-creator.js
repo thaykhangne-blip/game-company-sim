@@ -24,7 +24,7 @@ function combatChoices(session,fieldInfo,reroll) {
   const weapon=session.type.endsWith('w');
   const [id,label,key] = controls[weapon ? group : field];
   const needsRole=!weapon && field==='role';
-  const selected = needsRole ? '' : session.suggestion.profile[field];
+  const selected = needsRole && !session.gapPick ? '' : session.suggestion.profile[field];
   const compact = rows.length > 8;
   const select = '<select id="' + id + '"' + (compact ? '' : ' hidden') + '>' +
     (needsRole ? '<option value="">Choose a combat role</option>' : '') +
@@ -88,7 +88,7 @@ function extraLabel(state,type,index) {
 function pickSummary(session) {
   const {manager,suggestion,framework,type}=session;
   const weapon=type.endsWith('w'), profile=suggestion.profile;
-  const source=manager ? 'Manager pick · '+manager : 'Roster pick';
+  const source=session.gapPick ? 'Coverage pick' : manager ? 'Manager pick · '+manager : 'Roster pick';
   const label=weapon ? weaponProfileLabel : combatProfileLabel;
   const fit=weapon ? weaponFit : characterFit;
   return '<small>'+esc(source)+'</small><b>'+esc(label(framework,profile))+'</b><span>'+
