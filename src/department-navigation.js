@@ -107,13 +107,14 @@ function officeMenu(state, games, selected) {
       esc(current ? decision.message : 'Action required')+'">!</span>' : current ? '<span class="office-check" aria-hidden="true">✓</span>' : '')+
       '</button>';
   }).join('');
-  return '<details class="rnd-nav-dropdown office-dropdown" data-ceo-nav>'+
-    '<summary class="bt rnd-nav-toggle'+(selected?' on':'')+'" aria-label="CEO Office"'+
-    (selected?' aria-current="page"':'')+'>'+
-    uiIcon('office')+'CEO Office<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>'+
+  return '<div class="office-switch"><button type="button" class="bt office-home'+(selected?' on':'')+
+    '" onclick="selectTab(\'ceo\')"'+(selected?' aria-current="page"':'')+'>'+uiIcon('office')+'CEO Office</button>'+
+    '<details class="rnd-nav-dropdown office-dropdown" data-ceo-nav>'+
+    '<summary class="bt rnd-nav-toggle'+(selected?' on':'')+'" aria-label="CEO Office and games" title="Games">'+
+    '<span class="office-mobile">'+uiIcon('office')+'CEO Office</span><span class="rnd-nav-chevron" aria-hidden="true"></span></summary>'+
     '<div class="rnd-nav-list office-game-list" role="group" aria-label="Games">'+rows+
     (canExpand(state) ? '<button type="button" class="rnd-nav-item office-create" onclick="setup(true)">+ Create new game</button>' : '')+
-    '</div></details>';
+    '</div></details></div>';
 }
 
 const salesLabel = game => n(game.mau)+' players · '+$f(game.drev)+' today';
@@ -142,8 +143,6 @@ function departmentNavigationBar(state, alerts = {}) {
       (isActive ? ' is-active' : '') + '" onclick="' + action + '"' +
       (isActive ? ' aria-current="page"' : '') +
       '><span>' + group.icon + ' ' + escapeAttribute(group.label) + '</span>' +
-      '<small class="mu">' + (virtual ? 'Views' : group.id==='hr' || group.id==='finance' ||
-        group.id==='development' ? 'Overview & tools' : 'Overview') + '</small>' +
       (group.id==='social-community' && watchAttention ?
         '<span class="pending-design-mark" aria-label="Social action required">!</span>' : '') +
       '</button>';
@@ -162,7 +161,9 @@ function departmentNavigationBar(state, alerts = {}) {
     '" aria-label="Departments and tools">' + uiIcon('departments') + 'Departments' +
     '<span class="rnd-nav-chevron" aria-hidden="true"></span></summary>' +
     '<div class="rnd-nav-list department-nav-list" role="group" aria-label="Department workspaces">' +
-    groups + '</div></details>' +
+    '<input type="search" class="department-search" placeholder="Find a department or tool" '+
+    'aria-label="Find a department or tool" autocomplete="off" maxlength="60" oninput="filterDepartments(this)">'+
+    groups + '<div class="department-results" aria-live="polite" hidden></div></div></details>' +
     tool +
     '<button type="button" class="bt' + (selected === 'settings' ? ' on' : '') +
     '" onclick="selectTab(\'settings\')"' +

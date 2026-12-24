@@ -77,18 +77,19 @@ function settingsScreen() {
   const previous=!cloud && hasStoredBackup();
   const archived=!cloud && hasStoredSnapshot('unreadable');
   const original=!cloud && recoveryStatus() && hasStoredSnapshot();
-  return '<header class="workspace-header"><div><h2>' + uiIcon('settings') + 'Settings</h2></div></header>' +
-    (!state.g ? '<div class="workspace-actions"><button class="bt" onclick="selectTab(\'dev\')">Back to title</button></div>' : '') +
+  return '<header class="workspace-header"><div><h2>' + uiIcon('settings') + 'Settings</h2></div>' +
+    '<button type="button" class="bt" onclick="selectTab(\''+tabBeforeSettings(state)+'\')">'+
+    (state.g?'Back to game':'Back to title')+'</button></header>' +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
     '<div><h3>Account</h3><p class="mu">'+(cloud
       ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+
         ' · <span id="settings-account-sync">'+esc(cloudStatusText())+'</span>'
-      :'Playing as guest · Progress saved locally in this browser.')+'</p></div>'+
+      :'Guest · Browser save')+'</p></div>'+
     (cloud?'<button type="button" class="bt settings-logout" onclick="accountLogOut(this)">Log out</button>'
       :'<button type="button" class="bt" onclick="openAccountPanel()">Log in or create account</button>')+
     '</div></section>' +
     '<section class="c workspace-panel settings-tutorial">'+
-    '<div><h3>Tutorial</h3><p class="mu">Practice in a separate studio. Your game stays paused until you resume.</p></div>'+
+    '<div><h3>Tutorial</h3><p class="mu">Your game stays paused during practice.</p></div>'+
     '<button type="button" class="bt" onclick="replayTutorial()">Replay tutorial</button>'+
     tutorialChapterPicker()+'</section>'+
     '<section class="c workspace-panel settings-appearance"><h3>Appearance</h3>' +
@@ -149,7 +150,7 @@ function settingsScreen() {
       '</div></details>' : '') +
     '<p id="settings-status" class="settings-status ' + (state.ui?.settingsError ? 'bad' : 'ok') + '" role="status" aria-live="polite">' +
     esc(state.ui?.settingsMessage || '') + '</p></section></div>' +
-    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Use Save now to download a copy first.</p>' +
+    '<section class="c workspace-panel"><h3>Start over</h3><p class="mu">Reset clears your progress and keeps your preferences. Download a backup first.</p>' +
     '<button class="bt reset-game-action" onclick="confirmResetGame()">' + uiIcon('reset') + (state.otherGame ? 'Reset both games…' : 'Reset game…')+'</button></section>' +
     CREATOR_CREDIT;
 }

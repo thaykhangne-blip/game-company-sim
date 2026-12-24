@@ -171,7 +171,7 @@ function cardButton(label,action,primary=false) {
 }
 function practiceSection() {
   return '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
-    '<p>Practice launching a game and shipping an update. Your saves stay untouched.</p>'+
+    '<p>Practice a launch or update without changing your saves.</p>'+
     cardButton('Play tutorial','accountStartTutorial(this)')+tutorialChapterPicker(true)+'</section>';
 }
 function form(action,submitLabel,isRegister) {
@@ -203,9 +203,6 @@ export function renderAccountPanel() {
       cardButton('Play as guest','accountContinueGuest()')+'</div>';
   } else if(view==='login'||view==='register') {
     body='<h2 class="account-kicker">'+(view==='register'?'Create account':'Welcome back')+'</h2>'+
-      '<p class="mu">'+(view==='register'
-        ?'Save your progress across devices.'
-        :'Log in to continue your game.')+'</p>'+
       form(view,view==='register'?'Create account':'Log in',view==='register')+
       cardButton('Back','accountView(\'welcome\')');
   } else if(view==='guest-warning') {
@@ -243,7 +240,7 @@ export function renderAccountPanel() {
       cardButton('Close','closeAccountPanel()')+'</div>';
   } else {
     body='<h2 class="account-kicker">'+(gateway?'Welcome':'Account')+'</h2>'+
-      '<p class="mu">An account lets you play across devices.</p>'+
+      '<p class="mu">Sign in to play across devices.</p>'+
       '<div class="account-buttons account-entry-actions">'+
       cardButton('Create account','accountView(\'register\')',true)+
       cardButton('Log in','accountView(\'login\')')+

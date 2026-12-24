@@ -13,7 +13,8 @@ const LIVE_TABS = [
 // Keep historical save keys, but derive every visible label and group from
 // updates. Feature areas remain addressable from readiness rings and old saves.
 const launchId = id => ({ releases:'overview', bugfix:'qa', promotions:'economy' })[id] || id;
-const LAUNCH_TABS = LIVE_TABS.map(([id,label]) => [launchId(id),label]);
+const LAUNCH_TABS = LIVE_TABS.map(([id,label]) => [launchId(id),
+  id==='bugfix'?'Release QA':id==='promotions'?'Gacha & shop':label]);
 const LIVE_ONLY = new Set(['improvements','endgame','cosmetics']);
 const isLaunchAspect = key => ASP.some(([id])=>id===key);
 function launchDestination(key,phase) {
@@ -64,7 +65,7 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
     '" aria-label="' + (launch ? 'Launch-a-Game areas' : 'Live operations sections') + '">' +
     PROJECT_GROUPS.map(([name, liveIds]) => {
       const ids = launch ? liveIds.map(launchId).filter(id=>!LIVE_ONLY.has(id)) : liveIds;
-      if (liveIds.length === 1) return links.get(ids[0]).button;
+      if (ids.length === 1) return links.get(ids[0]).button;
       const active = ids.includes(selected);
       const warnings = ids.filter(id => links.get(id).reason);
       const current = active ? links.get(selected).label : '';

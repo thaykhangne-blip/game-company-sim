@@ -1,3 +1,4 @@
+import { filterDepartments } from './department-workspace.js';
 import { openStudioResources, reviewFinanceDelegation, takeOverAllocation } from './finance-allocation-ui.js';
 import { bindMetricPanel } from './game-metrics.js';
 import { openGameOffice, openGameWorkspace, switchGame, switchToPendingGame, switchSocialGame, manageGameStaff, openGameTeams, transferGameStaff, recruitForGame } from './portfolio-ui.js';
@@ -74,7 +75,7 @@ Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,selectAdvisorGame,respondCEOEvent});
 bindMetricPanel(runtime);
-Object.assign(window,{openGameOffice,openGameWorkspace,switchGame,switchToPendingGame,switchSocialGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
+Object.assign(window,{filterDepartments,openGameOffice,openGameWorkspace,switchGame,switchToPendingGame,switchSocialGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
 Object.assign(window,{openReleaseResearch,showMandatoryReleaseDelay,focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar});
 function commissionCosmeticPreset(id) {
@@ -241,6 +242,10 @@ if(runtime.accountMode==='practice')startTutorial();
 // keeps Enter, Space and disclosure state in sync with the browser.
 const openNavMenus = '#nav .rnd-nav-dropdown[open], #main .subnav-dropdown[open]';
 document.addEventListener?.('toggle', event => {
+  if (event.target.matches?.('[data-department-nav]:not([open])')) {
+    const input=event.target.querySelector('.department-search');
+    if(input?.value) { input.value=''; filterDepartments(input); }
+  }
   if (!event.target.matches?.(openNavMenus)) return;
   const list = event.target.querySelector('.rnd-nav-list, .subnav-dropdown-menu');
   if (list && list.getBoundingClientRect().bottom > window.innerHeight)
@@ -248,12 +253,20 @@ document.addEventListener?.('toggle', event => {
 }, true);
 document.addEventListener?.('click', event => {
   for (const menu of document.querySelectorAll(openNavMenus)) {
-    if (!menu.contains(event.target) || (menu.hasAttribute('data-ceo-nav') && event.target.closest('button')))
+    if (!menu.contains(event.target) || event.target.closest('button'))
       menu.open = false;
   }
 }, true);
 document.addEventListener?.('keydown', event => {
-  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  if (event.defaultPrevented || event.isComposing) return;
+  if (event.target.matches?.('.department-search') && ['Enter','ArrowDown'].includes(event.key)) {
+    const match=event.target.closest('.department-nav-list').querySelector('button:not([hidden])');
+    if(match && event.key==='ArrowDown') match.focus();
+    else if(match && event.target.value.trim()) match.click();
+    event.preventDefault();
+    return;
+  }
+  if (event.key !== 'Escape') return;
   const menu = document.querySelector(openNavMenus);
   if (menu) {
     menu.open = false;

@@ -105,12 +105,12 @@ function pendingDecision(state) {
         message:'Review the next production stage in '+(task?.label||'Release Planner')+'.'};
     }
     const title = ({tech:'Technology',comm:'Community',qa:'Release QA',
-      economy:'Promotion',roster:'Roster'})[area] ||
+      economy:'Gacha & shop',roster:'Roster'})[area] ||
       area.slice(0,1).toUpperCase()+area.slice(1);
     return { kind: 'design', area, count: waiting.reduce((sum, [, n]) => sum + n, 0),
       message: area === 'economy' && !state.gacha ?
-        'Configure Gacha in Launch-a-Game → Promotion to continue.' :
-        area==='qa' ? 'Configure the final QA stage in Launch-a-Game → Bug Fixing.' :
+        'Set pull rates and cost in Gacha & shop.' :
+        area==='qa' ? 'Configure the final stage in Release QA.' :
         isLaunchAspect(area) ? 'Review '+title+' in Launch-a-Game → Features.' :
         'Review the pending ' + title + ' decision in Launch-a-Game → ' + title + '.' };
   }

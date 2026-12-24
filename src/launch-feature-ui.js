@@ -64,8 +64,7 @@ function featureCatalog(state) {
   const auth=state.executivePlanning?.launch;
   const limit=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,projectCash(state)):projectCash(state);
   return '<section class="c launch-catalog-header live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
-    '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button>'+
-    '<button class="bt on" onclick="selectDevelopmentTab(\'brief\')">Review CEO Brief</button></div></div>'+
+    '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div></div>'+
     '<div class="launch-quote" role="status" aria-live="polite"><span>Selected <b>'+count+'</b></span>'+
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
     '<span>Workload <b>'+work+' WP</b></span>'+

@@ -264,14 +264,15 @@ function selectDevelopmentTab(key) {
   selectTab('dev');
 }
 
-function selectDepartment(id) {
+function selectDepartment(id,section) {
   if (!DEPARTMENT_WORKSPACES.includes(id)) return false;
+  const available = departmentSubtabs(runtime.S,id);
+  if (section!==undefined && !available.includes(section)) return false;
   const ui = normalizeNavigation();
   rememberDepartment(ui);
-  const available = departmentSubtabs(runtime.S,id);
   const previous = ui.departmentTabs?.[id];
   ui.departmentId = id;
-  ui.departmentTab = available.includes(previous) ? previous : available[0];
+  ui.departmentTab = section ?? (available.includes(previous) ? previous : available[0]);
   syncDepartment(ui);
   selectTab('department');
   return true;
