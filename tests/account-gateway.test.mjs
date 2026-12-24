@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { practiceDialog } from './helpers/practice-dialog.mjs';
 import { runtime } from '../src/state.js';
 import { settingsScreen } from '../src/settings.js';
 import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
@@ -195,11 +196,23 @@ test('login and registration offer optional practice before the real game and gu
     await accountSubmit({currentTarget:{elements:{namedItem:()=>null}}});
     const html=root.innerHTML;
     assert.match(html,/aria-label="Tutorial".*Play tutorial.*aria-label="Your game"/);
+    assert.equal(html.match(/data-practice-chapter=/g).length,6);
     assert.ok(html.indexOf(label)>html.indexOf('Play tutorial'));
     assert.match(html,/guest save/);
     assert.equal(values.has('gcs-cloud-session-v1'),false);
     assert.equal(runtime.S,state);
     assert.equal(state.firstGameGuide,undefined);
+    const dialog=practiceDialog();
+    for(let index=0;index<6;index++) {
+      const opening=accountStartTutorial(null,index);
+      assert.equal(dialog.frame.dataset.studioPractice,view==='login'?'resume':'create');
+      assert.equal(dialog.frame.dataset.practiceChapter,String(index));
+      dialog.send('exit');
+      assert.equal(await opening,false);
+      assert.equal(root.innerHTML,html);
+      assert.equal(runtime.S,state);
+      assert.equal(values.has('gcs-cloud-session-v1'),false);
+    }
     await accountCancelLogin();
   }
 });
@@ -220,21 +233,15 @@ test('guest practice offers every chapter without opening a save or signing in',
   assert.match(root.innerHTML,/Play tutorial.*Choose a chapter.*Continue as guest/);
   assert.equal(root.innerHTML.match(/data-practice-chapter=/g).length,6);
   assert.equal(await accountStartTutorial(null,6),false);
-  let frame;
-  document.body.append=()=>{};
-  document.createElement=tag=>tag==='dialog' ? {
-    firstElementChild:{querySelector:()=>({})},showModal(){this.open=true;},close(){this.open=false;},
-    setAttribute(){},remove(){},addEventListener(){},append(child){frame=child;}
-  } : Object.assign(new EventTarget(),{dataset:{},remove(){},focus(){}});
-  const send=detail=>frame.dispatchEvent(new CustomEvent('practice-action',{detail}));
+  const dialog=practiceDialog();
   for(const chapter of [null,0,1,2,3,4,5]) {
     const opening=accountStartTutorial(null,chapter);
-    assert.equal(frame.dataset.studioPractice,'guest');
-    assert.equal(frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
+    assert.equal(dialog.frame.dataset.studioPractice,'guest');
+    assert.equal(dialog.frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
     assert.equal(await accountContinueGuest(),false);
-    send('replay');
-    assert.equal(frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
-    send('exit');
+    dialog.send('replay');
+    assert.equal(dialog.frame.dataset.practiceChapter,chapter===null?undefined:String(chapter));
+    dialog.send('exit');
     assert.equal(await opening,false);
     assert.equal(runtime.S,before);
     assert.equal(runtime.storageMode,'account-choice');
@@ -244,7 +251,7 @@ test('guest practice offers every chapter without opening a save or signing in',
     assert.deepEqual([...stored],[['gachaTycoon080',snapshot]]);
   }
   const ready=accountStartTutorial(null,5);
-  send('ready');
+  dialog.send('ready');
   assert.equal(await ready,true);
   assert.equal(runtime.accountMode,'guest');
   assert.equal(runtime.S.g.n,state.g.n);
@@ -258,9 +265,65 @@ test('guest practice offers every chapter without opening a save or signing in',
   current.g.n='Unwritten changes';
   openAccountPanel('guest-warning');
   const resume=accountStartTutorial();
-  send('ready');
+  dialog.send('ready');
   assert.equal(await resume,true);
   assert.equal(runtime.S,current);
   assert.equal(runtime.S.g.n,'Unwritten changes');
   assert.deepEqual(requests,[]);
+});
+
+test('finishing a chapter refreshes cloud progress, rejects an older revision and retries without uploading',async t=>{
+  const {state,stored}=gameFixture(t);
+  const {root,values}=browser(t);
+  const dialog=practiceDialog();
+  runtime.accountMode='guest';
+  state.settings.autoSave=false;
+  const snapshot=JSON.stringify(state);
+  const original=globalThis.fetch,requests=[];
+  t.after(()=>{globalThis.fetch=original;});
+  let revision=3;
+  globalThis.fetch=async(url,options)=>{
+    const path=new URL(url).pathname;
+    requests.push(options.method+' '+path);
+    if(path==='/api/login')return Response.json({token:TOKEN,user:USER,save:{revision:4,snapshot}});
+    const current=JSON.parse(snapshot);
+    current.g.n='Cloud game '+revision;
+    return Response.json({revision,snapshot:JSON.stringify(current)});
+  };
+  openAccountPanel();
+  accountView('login');
+  await accountSubmit({currentTarget:{elements:{namedItem:()=>null}}});
+  const starting=accountStartTutorial(null,4);
+  dialog.send('error');
+  dialog.retry.onclick();
+  assert.equal(dialog.frame.dataset.practiceChapter,'4');
+  assert.deepEqual(requests,['POST /api/login']);
+  dialog.send('ready');
+  assert.equal(await starting,false);
+  assert.match(root.innerHTML,/latest progress is unavailable/);
+  assert.equal(runtime.S,state);
+  assert.equal(values.has('gcs-cloud-session-v1'),false);
+  revision=5;
+  const next=accountStartTutorial(null,5);
+  dialog.send('ready');
+  assert.equal(await next,true);
+  assert.equal(runtime.S.g.n,'Cloud game 5');
+  assert.equal(runtime.accountMode,'cloud');
+  assert.deepEqual(requests,['POST /api/login','GET /api/save','GET /api/save']);
+  assert.equal(stored.size,0);
+});
+
+test('an unreadable guest save remains protected after chapter completion',async t=>{
+  const {stored}=gameFixture(t);
+  browser(t);
+  const dialog=practiceDialog();
+  stored.set('gachaTycoon080','truncated');
+  assert.equal(await bootAccountMode(),'entry');
+  accountView('guest-warning');
+  const opening=accountStartTutorial(null,2);
+  dialog.send('ready');
+  assert.equal(await opening,true);
+  assert.equal(runtime.saveProtection?.kind,'unreadable');
+  assert.equal(runtime.modalOpen,false,'Do not offer to create over a damaged save');
+  assert.equal(stored.get('gachaTycoon080'),'truncated');
 });

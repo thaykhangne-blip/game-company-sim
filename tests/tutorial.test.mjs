@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { settingsScreen, replayTutorial } from '../src/settings.js';
 import { selectTab, selectSocialTab, tabBeforeSettings } from '../src/navigation.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
+import { practiceDialog } from './helpers/practice-dialog.mjs';
 import { runtime, init } from '../src/state.js';
 import { parseGameSave, startupLoad, save, savePersisted, saveResetGame, autosaveAfterSimulation, hasStoredSnapshot, storedSaveText } from '../src/storage.js';
 import { beginPractice, clockPace, guidedStudio, guideChapter, guideChapters, nextRecruit, queuedHeroes } from '../src/tutorial-model.js';
@@ -93,25 +94,18 @@ test('Settings practice pauses time and returns unsaved work to the same game an
   assert.equal(tabBeforeSettings({ui:{}}),'dev');
   const snapshots=[...stored];
   const day=state.d;
-  let frame;
-  const loading={querySelector:()=>({})};
-  document.body={append(){}};
-  document.createElement=tag=>tag==='dialog' ? {
-    firstElementChild:loading, showModal(){this.open=true;}, close(){this.open=false;},
-    setAttribute(){},remove(){},addEventListener(){},append(child){frame=child;}
-  } : Object.assign(new EventTarget(),{dataset:{},remove(){},focus(){}});
+  const dialog=practiceDialog();
   runtime.speed=2;
   runtime.timer=setInterval(()=>assert.fail('Clock ran during practice'),1000);
   const pending=replayTutorial();
   assert.equal(runtime.speed,0);
   assert.equal(runtime.timer,null);
-  assert.equal(frame.dataset.studioPractice,'current');
-  const first=frame;
-  const send=detail=>frame.dispatchEvent(new CustomEvent('practice-action',{detail}));
-  send('replay');
-  assert.notEqual(frame,first);
-  assert.equal(frame.dataset.studioPractice,'current');
-  send('ready');
+  const first=dialog.frame;
+  assert.equal(first.dataset.studioPractice,'current');
+  dialog.send('replay');
+  assert.notEqual(dialog.frame,first);
+  assert.equal(dialog.frame.dataset.studioPractice,'current');
+  dialog.send('ready');
   assert.equal(await pending,true);
   assert.equal(runtime.S,state);
   assert.equal(runtime.tab,'department');
@@ -120,6 +114,43 @@ test('Settings practice pauses time and returns unsaved work to the same game an
   assert.equal(runtime.speed,0);
   assert.equal(state.d,day);
   assert.deepEqual([...stored],snapshots);
+});
+
+test('a stalled chapter can restart, ignores late signals and only inherits display options',async t=>{
+  const {state,stored}=gameFixture(t);
+  state.settings.autoSave=false;
+  runtime.accountMode='guest';
+  selectTab('settings');
+  document.documentElement.dataset={appearance:'light',reducedMotion:'true',unrelated:'private'};
+  const dialog=practiceDialog();
+  t.mock.timers.enable({apis:['setTimeout']});
+  const result=replayTutorial(1);
+  const first=dialog.frame;
+  assert.deepEqual(first.dataset,{studioPractice:'current',practiceChapter:'1',appearance:'light',reducedMotion:'true'});
+  const sample={S:{settings:{autoSave:true}}};
+  beginPractice(sample,first.dataset);
+  assert.deepEqual(sample.S.settings,{autoSave:false,appearance:'light',reducedMotion:true});
+  t.mock.timers.tick(30001);
+  assert.ok(first.removed && !dialog.retry.hidden && !dialog.loading.hidden);
+  dialog.retry.onclick();
+  assert.notEqual(first,dialog.frame);
+  assert.deepEqual(dialog.frame.dataset,first.dataset);
+  dialog.send('ready',first);
+  dialog.send('started');
+  t.mock.timers.tick(60000);
+  assert.ok(dialog.loading.hidden && !dialog.frame.removed);
+  // A failure after Next should restart the current chapter.
+  dialog.frame.dataset.practiceChapter='2';
+  dialog.send('error');
+  assert.equal(dialog.retry.textContent,'Restart chapter');
+  dialog.retry.onclick();
+  assert.equal(dialog.frame.dataset.practiceChapter,'2');
+  dialog.leave.onclick();
+  assert.equal(await result,true);
+  t.mock.timers.tick(60000);
+  assert.equal(runtime.S,state);
+  assert.equal(runtime.speed,0);
+  assert.equal(stored.size,0);
 });
 
 test('chapter choices prepare complete milestones in a fresh practice game only',async t=>{
