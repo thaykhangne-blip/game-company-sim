@@ -18,14 +18,14 @@ const characters = () => Array.from({length:8}, (_,i) => ({
   id:i+1, t:i<3?'5c':'4c', r:i<3?5:4, n:'Hero '+i, done:1, pw:70, bannerTier:'standard'
 }));
 
-test('launch and live projects share brief, planner, then three grouped production menus', t => {
+test('launch gives Roster a direct tab and live projects group it with Cosmetics', t => {
   const {state}=gameFixture(t,0);
   state.ui.devTab='overview';
   const launch=developmentNav();
   state.ph=3; state.ui.liveTab='releases';
   const live=liveScreen().match(/<nav class="subnav grouped-subnav[^>]*>[\s\S]*?<\/nav>/)[0];
   for (const nav of [launch,live]) {
-    const indices=['>CEO Brief','>Release Planner','aria-label="Production sections"','aria-label="Content sections"','aria-label="Engagement sections"'].map(label=>nav.indexOf(label));
+    const indices=['>CEO Brief','>Release Planner','aria-label="Production sections"',nav===launch?'>Roster<':'aria-label="Content sections"','aria-label="Engagement sections"'].map(label=>nav.indexOf(label));
     assert.ok(indices.every((v,i)=>v>=0 && (i===0||v>indices[i-1])));
     assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
     assert.doesNotMatch(nav,/aria-label="Release sections"/);

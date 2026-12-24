@@ -18,7 +18,8 @@ import { rosterRandom, rosterIdentity } from './manager-roster-blueprint.js';
 import { managerHeadFor } from './organization-model.js';
 import { pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { recordFinance } from './finance-model.js';
-import { selectTab, selectTrainingTab } from './navigation.js';
+import { selectCEOTab, selectLiveTab } from './navigation.js';
+import { openReleaseResearch } from './training-ui.js';
 import { CHARACTER_BANNER_TIERS, validCharacterBannerTier, characterBannerTierLabel,
   characterBannerTierBadge } from './character-banner-tier.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
@@ -782,17 +783,19 @@ function addItem(type, editing = null) {
   rosterDraftSession = null;
   if (!isEditing && postProduction(runtime.S)) return false;
   if (!isEditing && !canCommissionForRelease(runtime.S)) {
-    modal('Plan an update first',
-      '<p>Create a new update in Live Operations → Overview before commissioning new characters or weapons.</p>',
-      [['Open Overview', () => selectLiveTab('overview')], ['Close', () => {}]]);
+    const plan=pendingReleasePlan(runtime.S);
+    modal('Roster unavailable', plan ? '<p>Review your plan before commissioning roster members.</p>' :
+      '<p>Create an update before commissioning characters or weapons.</p>',
+      [plan ? ['Review plan', () => selectLiveTab('releases')] :
+        ['Open CEO Office', () => selectCEOTab('overview')], ['Close', () => {}]]);
     return;
   }
   const weapon = type[1] === 'w';
   if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
     const topic = RESEARCH.find(entry => entry.id === requiredResearch('roster'));
     const cost = topic ? researchStatus(runtime.S,topic.id).cost : 20;
-    modal('Unlock roster expansion first', '<p>Unlock <b>Roster expansion</b> in HR → Research ('+cost+' RP) to create more heroes or weapons after launch. Existing production can still finish.</p>',
-      [['Open HR Research', () => selectTrainingTab('research')], ['Close', () => {}]]);
+    modal('Roster expansion · '+cost+' RP', '<p>Research this to commission new characters and weapons.</p>',
+      [['View research', () => openReleaseResearch('roster-expansion')], ['Close', () => {}]]);
     return;
   }
   if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
@@ -1029,12 +1032,12 @@ function commission(t) {
   if (!canCommissionForRelease(state,'roster')) {
     const message = $('#roster-commission-error');
     if (message) message.textContent = postProduction(state) ? 'New roster commissions are locked in post-production.' :
-      'Create a new update in Live Operations → Overview before commissioning roster members.';
+      'Create an update in CEO Office before commissioning roster members.';
     return false;
   }
   if (!canDevelopLive(state, kind)) {
     const message = $('#roster-commission-error');
-    if (message) message.textContent = 'Unlock Roster expansion in HR → Research before creating more heroes or weapons.';
+    if (message) message.textContent = 'Unlock Roster expansion in R&D Lab → Research before creating more heroes or weapons.';
     return false;
   }
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();

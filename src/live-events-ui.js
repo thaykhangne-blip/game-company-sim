@@ -64,20 +64,16 @@ function eventCalendarScreen(state, mode = 'version') {
     (readOnly ? 'Published event calendar' : prelaunch ? 'Launch event calendar' : 'Update event calendar') + '">' +
     '<div class="workspace-header"><div><h3>' +
       (readOnly ? 'Live events' : 'Event calendar') + '</h3>' +
-    (readOnly ? '' : '<p class="mu">' + (prelaunch ?
-      'Choose event dates starting from launch week.' :
-      'Choose event dates starting from release week.') + '</p>') +
+    (!readOnly && prelaunch ? '<p class="mu">Choose event dates starting from launch week.</p>' : '') +
     '</div>' + (readOnly ? '' : '<div class="workspace-actions">' +
     '<button type="button" class="bt advisor-call" onclick="advisorArrangeLiveEvents()"' +
       (!advisor.hired || !activeRows.length || !canSchedule ? ' disabled' : '') +
     '>✦ Ask advisor to arrange</button></div>') + '</div>' +
-    (readOnly ? '' : active ? '<p class="mu">Planning for <b>' + esc(active.name) + '</b>' +
-      (active.targetWeek ? (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek :
-        prelaunch ? ' · Choose a launch week in Release Planner' :
-          ' · Set release week in Release Planner after QA') + '</p>' :
-      '<p class="mu">Create an update in CEO Office to add events.</p>') +
+    (!readOnly && active?.targetWeek ? '<p class="mu"><b>' + esc(active.name) + '</b>' +
+      (prelaunch ? ' · Launch week ' : ' · Release week ') + active.targetWeek + '</p>' : '') +
     (!readOnly && !canSchedule ? '<p class="workspace-notice event-scheduling-lock" role="status">' +
-       esc(gate.error) + '</p>' : '') +
+       esc(gate.error) + (!active && !prelaunch ?
+          ' <button class="bt" onclick="openNewLiveUpdate()">Create new update</button>' : '') + '</p>' : '') +
     (!readOnly && notice ? '<p class="' + (state.ui.eventCalendarError ? 'bad' : 'ok') +
       '" role="status">' + esc(notice) + '</p>' : '') +
     '<div class="event-calendar-toolbar"><strong>Weeks ' + start + '–' + (start + CALENDAR_WEEKS - 1) + '</strong>' +

@@ -188,7 +188,7 @@ function livePromotionsScreen(state) {
       (!advisor.hired || !plan ? ' disabled' : '') + '>✦ Ask advisor to add</button></div>' +
     (plan ? '<p class="mu">Planning offers for <strong>' + esc(plan.name) + '</strong>' +
       (plan.targetWeek ? ' · release week ' + plan.targetWeek : '') + '</p>' :
-      '<p class="workspace-notice">Create an update before planning promotions.</p>') +
+      '<p class="workspace-notice">Promotions need an update. <button class="bt" onclick="openNewLiveUpdate()">Create new update</button></p>') +
     '' +
     (notice ? '<p class="' + (state.ui.promotionError ? 'bad' : 'ok') + '" role="status">' +
       esc(notice) + '</p>' : '') +

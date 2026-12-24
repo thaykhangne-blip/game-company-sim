@@ -405,8 +405,7 @@ function eventWorkspace(state) {
     eventCalendarScreen(state) +
     (entries.length ? '<div class="live-work-list">' +
       entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +
-      '</div>' : '<p class="mu">' + (prelaunch ? 'No launch events commissioned yet.' :
-        'No events in this update yet.') + '</p>') +
+      '</div>' : '') +
     drawer + '</section>';
 }
 function liveContentWorkspace(state, category) {
@@ -519,7 +518,7 @@ function openLiveProject(action, id = 0, type = '') {
   }
   if (action === 'commission') {
     if (runtime.S.ph !== 3 && type === 'event') {
-      selectDevelopmentTab('events');
+      if(runtime.S.ui.tab!=='dev' || runtime.S.ui.devTab!=='events') selectDevelopmentTab('events');
       const drawer = document.querySelector?.('details[data-detail-key="dev:new-events"]');
       if (drawer) drawer.open = true;
       return jump('.dev-event-commission') || !!drawer;
@@ -534,7 +533,8 @@ function openLiveProject(action, id = 0, type = '') {
         type === 'chapter' ? '[data-live-feature="story-chapter"]' : '.live-feature-catalog';
       return jump(selector) || true;
     }
-    selectLiveTab(type === 'event' ? 'events' : 'cosmetics');
+    const destination=type === 'event' ? 'events' : 'cosmetics';
+    if(runtime.S.ui.tab!=='live' || runtime.S.ui.liveTab!==destination) selectLiveTab(destination);
     const drawer = document.querySelector?.('details[data-detail-key="live:new-updates"]');
     if (drawer) drawer.open = true;
     return jump('[data-live-project-type="' + type + '"]') || !!drawer;

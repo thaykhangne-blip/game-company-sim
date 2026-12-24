@@ -74,8 +74,8 @@ test('consumer preferences update monthly and guide specific update work', t => 
   state.ui.marketTab = 'trends';
   const page = marketScreen();
   assert.match(page, /What players want right now/);
-  assert.match(page, /Plan a/);
-  assert.match(page, /onclick="selectLiveTab\('overview'\)"/);
+  assert.match(page, /onclick="openNewLiveUpdate\(\)">Create new update/);
+  assert.doesNotMatch(page, /selectLiveTab\('overview'\)/);
   assert.match(page, /Looking ahead/);
   state.ui.marketTab = 'releases';
   state.ui.marketView = 'year';

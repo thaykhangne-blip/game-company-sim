@@ -540,7 +540,7 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-topbar{height:64px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 18px;background:#0f0f0f;position:sticky;top:0;z-index:5;border-bottom:1px solid #222}
 .watch-top-left,.watch-top-actions{display:flex;gap:13px;align-items:center;flex-shrink:0}
 .watch-top-icon{width:38px;height:38px;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;font-size:19px;color:#eee}
-.watch-top-icon:hover,.watch-social-dropdown>summary:hover{background:#303030}
+.watch-top-icon:hover{background:#303030}
 .watch-brand{display:flex;align-items:center;gap:5px;border:0;background:none;padding:4px 0;color:#fff}
 .watch-brand b{font-weight:800;font-size:21px;letter-spacing:-1.1px}.watch-brand sup{align-self:flex-start;color:#999;font-size:9px;padding-top:1px}
 .watch-brand-mark{display:grid;place-items:center;width:31px;height:22px;background:#ff0033;border-radius:7px;font-size:13px;color:#fff}
@@ -553,12 +553,6 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-create-action:hover,.watch-secondary:hover{background:#393939}
 .watch-top-avatar,.watch-video-avatar{display:grid;place-items:center;border:0;border-radius:50%;background:linear-gradient(135deg,#6151b8,#a65097);color:white}
 .watch-top-avatar{width:36px;height:36px;font-size:17px}
-.watch-social-dropdown{position:relative}.watch-social-dropdown>summary{display:grid;place-items:center;width:31px;height:35px;cursor:pointer;border-radius:50%;list-style:none;font-size:22px}
-.watch-social-dropdown>summary::-webkit-details-marker{display:none}
-.watch-social-dropdown>div{position:absolute;right:0;top:40px;display:grid;gap:3px;min-width:168px;padding:8px;background:#272727;border:1px solid #404040;border-radius:11px;box-shadow:0 10px 35px #0009;z-index:6}
-.watch-social-dropdown>div b{font-size:11px;color:#bbb;padding:8px}
-.watch-social-dropdown>div button{border:0;text-align:left;background:transparent;padding:10px;border-radius:7px;font-size:13px}
-.watch-social-dropdown>div button:hover{background:#414141}
 .watch-body{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:545px;align-items:stretch}
 .watch-left-nav{background:#0f0f0f;min-width:0;padding:12px 10px 18px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #222}
 .watch-nav-link,.watch-menu-group>summary{width:100%;display:flex;gap:20px;align-items:center;text-align:left;border:0;border-radius:10px;padding:11px 12px;min-height:40px;background:transparent;color:#e4e4e4;font-size:13px;font-weight:570;cursor:pointer}
@@ -741,8 +735,8 @@ html[data-reduced-motion="true"] .x-shell *,html[data-reduced-motion="true"] .st
 .watch-topbar .ui-icon{height:19px;width:19px}
 .watch-search-form button{display:grid;place-items:center;min-width:38px}
 html[data-appearance="light"] .watch-empty p{color:#565b65}
-html[data-appearance="light"] .watch-topbar :is(.watch-top-icon,.watch-brand,.watch-social-dropdown>summary){color:#22262f}
-html[data-appearance="light"] .watch-topbar :is(.watch-top-icon,.watch-social-dropdown>summary):hover{background:#e9edf5}
+html[data-appearance="light"] .watch-topbar :is(.watch-top-icon,.watch-brand){color:#22262f}
+html[data-appearance="light"] .watch-topbar .watch-top-icon:hover{background:#e9edf5}
 html[data-appearance="light"] .watch-topbar .watch-search-form input{
   background:#fff!important;color:#1d1d1f;border-color:#bfc4cc
 }
@@ -752,7 +746,7 @@ html[data-appearance="light"] .watch-topbar .watch-search-form button:hover{back
 @media(max-width:480px){
   .watch-topbar{height:auto;display:grid;grid-template-columns:1fr auto;gap:6px;padding:6px 8px 8px}
   .watch-topbar .watch-search-form{grid-column:1/-1;grid-row:2;width:100%;margin:0}
-  .watch-topbar :is(.watch-top-icon,.watch-top-avatar,.watch-create-action,.watch-social-dropdown>summary){
+  .watch-topbar :is(.watch-top-icon,.watch-top-avatar,.watch-create-action){
     display:grid;place-items:center;width:36px;height:36px;padding:0
   }
   .watch-topbar .watch-brand{min-height:36px}

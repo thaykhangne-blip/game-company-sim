@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { dayYear, gameDate } from './finance-model.js';
 import { MARKET_STUDIOS, marketTrend, studioRankings, gameRankings, competitorCalendar, marketPeriod } from './market-model.js';
+import { pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { currentGameVersion } from './releases.js';
 import { rivalBanners, marketCompetition } from './market-competition.js';
 
@@ -45,6 +46,22 @@ function marketSharePanel(state) {
       '<p class="mu">The daily market share trend appears after your game has been live for two days.</p>') +
     '</section>';
 }
+// Keep Market Research useful before launch, during planning and after QA.
+function marketAction(state,content) {
+  const plan=pendingReleasePlan(state);
+  let run="selectDevelopmentTab('overview')", label='Open Release Planner';
+  if(state.ph===3) {
+    if(!plan) {
+      run='openNewLiveUpdate()';
+      label='Create new update';
+    } else if(content && canCommissionForRelease(state,content)) {
+      run=content==='event'?"selectLiveTab('events')":"selectLiveTab('features')";
+      label=content==='event'?'Open Events':'Open Features';
+    } else run="selectLiveTab('releases')";
+  }
+  return '<button type="button" class="bt on" onclick="'+run+'">'+label+'</button>';
+}
+
 function marketBanners(state) {
   const view = VIEW_OPTIONS.some(([id]) => state.ui?.marketView === id) ? state.ui.marketView : 'month';
   const today = state.d;
@@ -57,7 +74,7 @@ function marketBanners(state) {
   const list = all.slice(0, limit);
   return '<section class="c workspace-panel market-calendar market-rival-banners"><div class="workspace-header">' +
     '<div><h3>Competing banner schedules</h3>' +
-    '<p class="mu">Rival banners and reruns.</p></div>' +
+    '</div>' +
     '<button type="button" class="bt" onclick="resetMarketPeriod()">Jump to today</button></div>' +
     '<div class="market-calendar-toolbar"><div class="market-view-switch" role="group" aria-label="Rival banner calendar view">' +
     VIEW_OPTIONS.map(([id,label]) => '<button type="button" class="bt ' + (id === view ? 'on' : '') +
@@ -86,9 +103,7 @@ function marketBanners(state) {
       ' campaigns. Switch to Month for the full schedule.</p>' : '') +
     '<div class="market-competition-response"><h4>Suggested response</h4><p>' +
       esc(position.recommendation) + '</p>' +
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
-      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
-      '\')">Open Live Operations</button></div>' +
+      marketAction(state) + '</div>' +
     '<p class="market-footnote">Rivals also run advertising, discount and exclusive-content offensives. ' +
       'See Consumer trends for current effects.</p></section>';
 }
@@ -120,9 +135,7 @@ function marketCompetitionDetails(state) {
       Math.round(info.strongest.momentum * 100) + '% of normal rival sales</p>' : '') +
     '<div class="market-competition-response"><h4>Suggested response</h4>' +
       '<p>' + esc(info.recommendation) + '</p>' +
-      '<button type="button" class="bt" onclick="selectLiveTab(\'' +
-      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
-      '\')">Go to Live Operations</button></div></section>';
+      '</div></section>';
 }
 function marketRanking(state) {
   const currentYear = dayYear(state.d);
@@ -222,12 +235,7 @@ function marketTrends(state) {
     '<div class="market-trend-feature"><div class="market-trend-icon">✦</div><div>' +
       '<small>Most requested content</small><h3>' + esc(trend.contentLabel) + '</h3><p>' +
         esc(trend.contentReason) + '</p>' +
-      '<button type="button" class="bt on" onclick="selectLiveTab(\'' +
-      ((state.releasePlans || []).some(plan => plan.status === 'planning') ? 'releases' : 'overview') +
-      '\')">Plan a ' +
-        esc(trend.content === 'patch' ? 'quality patch' : trend.content === 'event' ?
-          'seasonal event' : trend.content === 'chapter' ? 'story chapter' : 'new feature') +
-        '</button></div></div>' +
+      marketAction(state,trend.content) + '</div></div>' +
     '<div class="market-trend-grid"><article class="market-trend-card"><small>Popular setting</small>' +
       '<h4>' + esc(trend.themeLabel) + '</h4><p>' + esc(trend.themeReason) +
       '</p><span>' + (chosenTheme ? themeFit ? '✓ Matches your game theme' :
@@ -241,10 +249,9 @@ function marketTrends(state) {
       '<strong>' + audienceScore + ' / 100</strong>' +
       '<div class="market-revenue-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
         audienceScore + '" aria-label="Game fit with current consumer interests"><i data-motion-chart="market:audience-fit" data-motion-axis="width" style="width:' +
-        audienceScore + '%"></i></div><p class="mu">The game theme and combat style cannot change after production. Use new content to follow player trends.</p></div>' +
+        audienceScore + '%"></i></div><p class="mu">Theme and combat lock at production.</p></div>' +
       '<div><h4>Looking ahead</h4><p>Next month’s likely request: <b>' +
-      esc(trend.nextContentLabel) + '</b>.</p><button class="bt" onclick="selectLiveTab(\'releases\')">' +
-      'Open release planner</button></div></div>' +
+      esc(trend.nextContentLabel) + '</b>.</p></div></div>' +
     marketContextNote('About these forecasts',
       trend.confidence + '. Trends change monthly and do not guarantee sales.') +
     '</section>' +

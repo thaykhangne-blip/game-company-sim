@@ -28,7 +28,7 @@ function bugFixingScreen(state = runtime.S) {
       '</p><button type="button" class="bt on" onclick="' +
       (canPackage ? 'openReleasePlanEditor(' + plan.id + ')' :
         plan ? 'selectLiveTab(\'releases\')' : 'openNewLiveUpdate()') + '">' +
-      (canPackage ? 'Open Edit package' : scopeLocked(plan) ? 'Release Planner' : plan ? 'Finish release checkpoints' :
+      (canPackage ? 'Edit package' : scopeLocked(plan) ? 'Release Planner' : plan ? 'Finish release checkpoints' :
         'Create new update') + '</button></div>' +
     (state.ui?.bugFixError ? '<p class="bad" role="alert">' + esc(state.ui.bugFixError) + '</p>' : '') +
     (state.ui?.bugFixMessage ? '<p class="ok" role="status">' + esc(state.ui.bugFixMessage) + '</p>' : '') +

@@ -171,8 +171,8 @@ function featureCards(active=[]) {
       $f(quote.cost)+'</b></span><span>Workload<b>'+points(quote.work)+' WP</b></span>'+
       '<span>Already packaged<b>'+packagedFeatures(state,plan).length+'</b></span></div>':'')+
     (editing && selected?'<div class="live-feature-picks">'+selected+'</div>':'')+
-    (!plan?'<p class="workspace-notice">Create an update in the CEO Office to choose features. '+
-      '<button type="button" class="bt" onclick="selectLiveTab(\'overview\')">CEO Office</button></p>':'')+
+    (!plan?'<p class="workspace-notice">Choose features in an update. '+
+      '<button type="button" class="bt" onclick="openNewLiveUpdate()">Create new update</button></p>':'')+
     (quote.error || state.ui?.updateError?'<p class="bad" role="alert">'+esc(state.ui?.updateError||quote.error)+'</p>':'')+
     (plan?.updateKind==='hotfix'?'':featureResearchDrawer(state))+
     '<div class="live-feature-areas" role="group" aria-label="Feature category">'+groups.map(row=>row.button).join('')+

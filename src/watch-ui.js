@@ -214,10 +214,6 @@ function watchTopbar(state){
     '<button type="button" class="watch-create-action" aria-label="Create a video" onclick="watchNavigate(\'studio\')">'+uiIcon('plus')+'<span>Create</span></button>'+
     '<button type="button" class="watch-top-avatar" aria-label="View channel" onclick="watchNavigate(\'channel\')">'+
     esc(state.g?.logo||'✦')+'</button>'+
-    '<details class="watch-social-dropdown"><summary aria-label="Other social pages">⋮</summary>'+
-    '<div><b>Social pages</b><button type="button" onclick="selectSocialTab(\'media\')">Timeline</button>'+
-    '<button type="button" onclick="selectSocialTab(\'reviews\')">App Store</button>'+
-    '<button type="button" onclick="selectSocialTab(\'critics\')">Metacritic</button></div></details>'+
     '</div></header>';
 }
 function watchFiltered(state,view){

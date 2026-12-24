@@ -262,14 +262,14 @@ test('pack editor can add and remove named offers without saving intermediate ch
   assert.equal(removeEconomyPack('starter'), false, 'closed editor cannot change saved packs');
 });
 
-test('Gacha rates, cost and production stages can be approved and managed inside Promotion', t => {
+test('Gacha rates, cost and production stages can be approved and managed inside Gacha & shop', t => {
   const { state, fields } = gameFixture(t, 1);
   state.ui.devTab = 'economy';
   state.gacha = null;
   fields.set('#ga', { value: '' });
   R();
   let html = fields.get('#main').innerHTML;
-  assert.match(html, />Promotion</);
+  assert.match(html, />Gacha &amp; shop</);
   assert.ok(html.indexOf('Gacha pull cost and rates') < html.indexOf('Microtransaction packs'));
   assert.match(html, /Configure Gacha pull cost and rates/);
   assert.equal(pendingDesignTabs(state).economy, 1);

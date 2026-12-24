@@ -21,7 +21,7 @@ test('Live update remains a project workspace while Overview moves to CEO Office
   const archive = V.dev();
   assert.match(archive, /Launch-a-Game archive/);
   assert.match(archive, /read-only after launch/);
-  assert.match(archive, /Open Live Operations/);
+  assert.match(archive, /selectCEOTab\('overview'\)">Open CEO Office/);
   assert.doesNotMatch(archive, /onclick="addItem|onclick="configureStage|onclick="improve\(/);
   assert.match(financeScreen(), /Studio finances/);
   assert.match(marketScreen(), /Yearly studio ranking/);

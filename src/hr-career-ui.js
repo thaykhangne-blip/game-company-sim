@@ -75,8 +75,7 @@ function benefitsScreen() {
   return '<section class="c workspace-panel"><div class="workspace-header"><h3>Benefits policy</h3>' +
     '<span class="research-status">' + money(weeklyBenefitsCost(state)) +
     ' / week</span></div>' + message(state) +
-    '<p class="mu">Benefits are a separate recurring Finance expense. Improved plans support recovery, ' +
-    'loyalty and new annual leave accrual. Policies can change once every twelve weeks.</p>' +
+    '<p class="mu">Weekly benefits affect recovery, loyalty and paid leave. Change plans every 12 weeks.</p>' +
     '<div class="workspace-grid">' + Object.entries(BENEFIT_PLANS).map(([key, plan]) =>
       '<article class="config-frame"><h4>' + esc(plan.label) + '</h4><p class="mu">' +
       esc(plan.description) + '</p><p>' + Math.round(plan.rate * 100) +

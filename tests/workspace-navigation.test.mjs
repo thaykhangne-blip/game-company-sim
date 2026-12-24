@@ -148,15 +148,15 @@ test('loading another save restores its destination and direct old routes still 
   assert.equal(loaded.ui.socialTab, 'reviews');
 });
 
-test('Promotion includes Gacha and preserves saved Gacha destinations', t => {
+test('Gacha & shop includes pull rates and preserves saved Gacha destinations', t => {
   const view = workspace(t);
   const tabs = DEVELOPMENT_TABS.map(([id]) => id);
   assert.ok(tabs.includes('economy'));
   assert.ok(!tabs.includes('gacha'));
-  assert.ok(tabs.includes('qa'), 'Bug Fixing retains the QA route');
+  assert.ok(tabs.includes('qa'), 'Release QA retains the QA route');
   runtime.S.ph = 1;
   selectDevelopmentTab('economy');
-  assert.match(view.main(), />Promotion</);
+  assert.match(view.main(), />Gacha &amp; shop</);
   assert.match(view.main(), /Gacha pull cost and rates/);
   assert.match(view.main(), /Configure Gacha pull cost and rates/);
   assert.doesNotMatch(view.main(), /subnav-button [^>]*>Gacha</);
@@ -274,7 +274,7 @@ test('live roster commissioning explains and respects the research unlock', t =>
   assert.equal(runtime.S.ui.tab, 'live');
   assert.equal(runtime.S.ui.liveTab, 'roster');
   assert.match(view.main(), /Plan an update first/);
-  assert.match(view.main(), /Open Overview/);
+  assert.match(view.main(), /onclick="openNewLiveUpdate\(\)">Create new update/);
   assert.match(view.main(), /onclick="addItem\('5c'\)" disabled/);
   runtime.S.research.unlocked['roster-expansion'] = true;
   R();

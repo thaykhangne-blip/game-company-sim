@@ -424,7 +424,7 @@ html[data-appearance="light"] .watch-filter-chip.is-active{background:#1d1d1f;co
 html[data-appearance="light"] :is(.watch-studio-section,.watch-studio-accordion,
   .watch-studio-stats>div,.watch-video-description,.watch-likes,
   .watch-highlight-option,.watch-studio-accordion>summary,
-  .watch-social-dropdown>div,.watch-live-chat){
+  .watch-live-chat){
   color:#1d1d1f;background:#fafafb;border-color:#e4e6eb;
 }
 html[data-appearance="light"] :is(.watch-header h3,.watch-highlight-heading strong,

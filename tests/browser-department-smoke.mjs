@@ -213,10 +213,30 @@ try {
       const rect = document.querySelector('.department-nav-list').getBoundingClientRect();
       return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
     })()`), true, 'Departments fits the viewport at ' + width + 'px');
+    const findTool=await evaluate(`(() => {
+      const input=document.querySelector('.department-search'), old=runtime.speed;
+      input.focus();
+      input.value='managers';
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      try { runtime.speed=3; window.R({persist:false}); } finally { runtime.speed=old; }
+      const hits=document.querySelectorAll('.department-results button');
+      const rect=hits[0].getBoundingClientRect();
+      return [hits.length,hits[0].textContent.includes('Managers'),input===document.activeElement,
+        rect.width>0 && rect.left>=0 && rect.right<=innerWidth+1];
+    })()`);
+    assert.deepEqual(findTool,[1,true,true,true],'Search survives a simulation repaint at '+width+'px');
     await key('Escape');
     assert.equal(await evaluate('document.activeElement.matches("[data-department-nav]:not([open]) > summary")'), true);
   }
-  await evaluate('document.querySelector(".subnav-dropdown > summary").click()');
+  const projectMenu=await evaluate(`(() => {
+    const menu=document.querySelector('.subnav-dropdown');
+    menu.querySelector('summary').click();
+    menu.querySelector('button:enabled').focus();
+    const old=runtime.speed;
+    try { runtime.speed=3; window.R({persist:false}); } finally { runtime.speed=old; }
+    return document.activeElement.matches('.subnav-dropdown[open] button');
+  })()`);
+  assert.ok(projectMenu,'Open production menu keeps keyboard focus across a simulation repaint');
   await evaluate('document.querySelector("#advisor-chat-fab").click()');
   assert.equal(await evaluate('!!document.querySelector(".subnav-dropdown[open]")'), false);
   assert.equal(await evaluate('document.querySelector("#advisor-chat-panel").hidden'), false);
@@ -240,11 +260,22 @@ try {
   assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing]")'), true);
   assert.equal(await evaluate('!!document.querySelector("[data-department-metrics=marketing] button")'), false,
     'department dashboards remain metrics-only');
-  await evaluate('window.selectSocialTab("watch")');
+  await evaluate(`(() => {
+    const menu=document.querySelector('[data-department-nav]');
+    menu.open=true;
+    const input=menu.querySelector('.department-search');
+    input.focus();
+    input.value='watch';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await key('Enter');
   assert.equal(await evaluate('window.runtime.S.ui.tab'), 'department');
   assert.equal(await evaluate('window.runtime.S.ui.departmentId'), 'social-community');
   assert.equal(await evaluate('window.runtime.S.ui.departmentTab'), 'watch');
   assert.equal(await evaluate('window.runtime.S.ui.socialTab'), 'watch');
+  assert.equal(await evaluate('!!document.querySelector("#social-tab-watch[aria-current=page]") && !document.querySelector(".watch-social-dropdown")'),true);
+  await evaluate('window.selectTab("settings");document.querySelector("#main .workspace-header button").click()');
+  assert.equal(await evaluate('window.runtime.S.ui.departmentTab'), 'watch');
   await evaluate('window.selectTab("ceo")');
   assert.equal(await evaluate('document.querySelector("#main h2")?.textContent'), 'CEO Office - Browser Smoke RPG');
   await evaluate('window.selectTrainingTab("staff")');

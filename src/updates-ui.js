@@ -24,7 +24,7 @@ const UPDATE_DESCRIPTIONS = {
 function researchRequirement(type) {
   const topic = RESEARCH.find(item => item.id === requiredResearch(type));
   return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + researchStatus(runtime.S,topic.id).cost +
-    ' RP. <button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></p>' : '';
+    ' RP <button class="bt" onclick="openReleaseResearch(\'' + topic.id + '\')">View research</button></p>' : '';
 }
 
 function updateCard(type) {
@@ -138,7 +138,9 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
     (includeFeatures ? ', new features' : '') + '</summary>' +
     '' +
-    (!canCommissionForRelease(state) ? '<p class="workspace-notice">Create an update before starting new work. <button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></p>' : '') +
+    (!canCommissionForRelease(state) ? (pendingReleasePlan(state) ?
+      '<p class="workspace-notice">Review the current plan. <button class="bt" onclick="selectLiveTab(\'releases\')">Release Planner</button></p>' :
+      '<p class="workspace-notice"><button class="bt" onclick="openNewLiveUpdate()">Create new update</button></p>') : '') +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
     inlineAdvisor('updates') + '<div class="workspace-grid">' +
     types.filter(type => ['patch','event','chapter','cosmetic'].includes(type)).map(type =>

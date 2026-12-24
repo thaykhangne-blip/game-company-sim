@@ -8,6 +8,7 @@ import { departmentDashboard } from './department-dashboard.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
 import { financeScreen, FINANCE_TABS } from './finance-ui.js';
 import { marketScreen, MARKET_TABS } from './market-ui.js';
+import { watchPlanningNeeded } from './watch-model.js';
 import { socialScreen, socialGameSwitch } from './social-ui.js';
 
 const LABELS={
@@ -41,15 +42,55 @@ function departmentWorkspace(state=runtime.S) {
     id==='social-community' ? socialScreen(true) :
     '<section class="c empty-state">Department section unavailable.</section>';
   return '<header class="workspace-header department-workspace-header"><div>' +
-    '<span class="mu">DEPARTMENTS</span><h2>' + esc(LABELS[id]||id) + '</h2>' +
+    '<h2>' + esc(LABELS[id]||id) + '</h2>' +
     '</div>' + (id==='social-community' ? socialGameSwitch(state) : '') + '</header>' +
     (tabs.length>1 ? '<nav class="subnav department-workspace-subnav" aria-label="' +
       esc(LABELS[id])+' sections">' +
       tabs.map(tab=>'<button type="button" class="bt subnav-button' +
-        (tab===key?' on':'') + '"' + (tab===key?' aria-current="page"':'') +
+        (tab===key?' on':'') + '"' +
+        (id==='social-community'?' id="social-tab-'+tab+'"':'') + (tab===key?' aria-current="page"':'') +
         ' onclick="selectDepartmentTab(\'' + tab + '\')">' +
-        esc(sectionName(id,tab)) + uiIcon(sectionIcons[tab]) + '</button>').join('')+'</nav>' : '') +
+        esc(sectionName(id,tab)) + uiIcon(sectionIcons[tab]) +
+        (tab==='watch' && state.releasePlans?.some(plan=>watchPlanningNeeded(state,plan)) ?
+          '<span class="pending-design-mark" aria-label="Livestream planning required">!</span>' : '') + '</button>').join('')+'</nav>' : '') +
     '<div class="department-workspace-content" data-department-workspace="' +
       esc(id) + '" data-department-subtab="' + esc(key) + '">' + panel + '</div>';
 }
 export { departmentWorkspace, LABELS };
+
+// Reuse the visible tabs and their availability rules. Search never stores
+// a query in the save or opens an unavailable section for another title.
+export function departmentMatches(state,query) {
+  const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const rows=[];
+  for(const [id,department] of Object.entries(LABELS)) {
+    const alias={hr:'hr',qa:'qa',development:'r&d development',operations:'live ops'}[id] || '';
+    const match=label=>words.every(word=>label.toLowerCase().includes(word));
+    if(match(department+' '+alias)) {
+      rows.push({id,department});
+      continue;
+    }
+    for(const tab of departmentSubtabs(state,id)) {
+      const label=sectionName(id,tab);
+      const extra=tab==='recruitment'?'hiring hire':tab==='ledger'?'ledger expenses':tab==='media'?'social posts':'';
+      if(match(department+' '+label+' '+alias+' '+extra))
+        rows.push({id,department,tab,label});
+    }
+  }
+  return rows;
+}
+
+export function filterDepartments(input) {
+  const menu=input.closest('.department-nav-list');
+  const results=menu.querySelector('.department-results');
+  const searching=Boolean(input.value.trim());
+  for(const button of menu.querySelectorAll('.department-nav-group')) button.hidden=searching;
+  results.hidden=!searching;
+  results.innerHTML=searching ? departmentMatches(runtime.S,input.value).map(({id,tab,label,department})=>
+    '<button type="button" class="rnd-nav-item" onclick="selectDepartment(\''+id+'\''+
+    (tab?',\''+tab+'\'':'')+')"><span>'+esc(label || department)+'</span>'+
+    (tab?'<small class="mu">'+esc(department)+'</small>':'')+'</button>').join('') ||
+    '<p class="mu" role="status">No matching tools</p>' : '';
+  menu.scrollTop=0;
+}

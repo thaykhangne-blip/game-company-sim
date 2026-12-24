@@ -55,7 +55,8 @@ test('Development and Live Operations use the same labels, groups and order', t 
   const live = liveScreen().match(/<nav class="subnav grouped-subnav[^>]*>[\s\S]*?<\/nav>/)[0];
   const labels = nav=>[...nav.matchAll(/<button\b[^>]*>([^<]+)/g)].map(([,label])=>label);
   const liveOnly=['Improvements','End-game','Cosmetics'];
-  assert.deepEqual(labels(development),labels(live).filter(label=>!liveOnly.includes(label)));
+  assert.deepEqual(labels(development),labels(live).filter(label=>!liveOnly.includes(label)).map(label=>
+    ({'Bug Fixing':'Release QA',Promotion:'Gacha &amp; shop'})[label] || label));
   const expectedDevelopment = [
     ['brief'], ['overview'], ['features','qa'],
     ['roster'], ['events','banners','economy','marketing']
@@ -71,7 +72,8 @@ test('Development and Live Operations use the same labels, groups and order', t 
     const first = html.indexOf('>CEO Brief');
     const planner = html.indexOf('>Release Planner');
     const groupNames = ['Production','Content','Engagement'];
-    const positions = groupNames.map(name=>html.indexOf('aria-label="'+name+' sections"'));
+    const positions = groupNames.map(name=>html.indexOf(name==='Content' && html===development ?
+      "onclick=\"selectDevelopmentTab('roster')" : 'aria-label="'+name+' sections"'));
     assert.ok(first>=0 && planner>first && positions[0]>planner &&
       positions[1]>positions[0] && positions[2]>positions[1]);
     for (const [index, ids] of expected.entries()) {

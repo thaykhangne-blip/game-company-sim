@@ -49,7 +49,7 @@ test('first visit presents account choices before studio setup and removes blank
   assert.doesNotMatch(root.innerHTML,/account-entry-footer/);
   assert.match(root.innerHTML,/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   assert.match(root.innerHTML,
-    /An account lets you play across devices\./);
+    /Sign in to play across devices\./);
   assert.doesNotMatch(root.innerHTML,/Cloud accounts sync with MongoDB/);
   assert.doesNotMatch(root.innerHTML,/MAKE A GAME/);
   assert.match(root.innerHTML,/account-hero/);
@@ -60,13 +60,13 @@ test('first visit presents account choices before studio setup and removes blank
   assert.match(root.innerHTML,/minlength="8"/);
   assert.match(root.innerHTML,/Use at least 8 characters/);
   assert.match(root.innerHTML,/value="register"/);
-  assert.match(root.innerHTML,/Save your progress across devices/);
+  assert.doesNotMatch(root.innerHTML,/Save your progress across devices/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.equal(accountView('login'),true);
   assert.match(root.innerHTML,/value="login"/);
   assert.doesNotMatch(root.innerHTML,/minlength="8"/,
     'logging into an existing account does not apply the registration password minimum');
-  assert.match(root.innerHTML,/Log in to continue your game/);
+  assert.doesNotMatch(root.innerHTML,/Log in to continue your game/);
   assert.match(root.innerHTML,/<footer class="creator-credit">\(c\) Khang<\/footer>/);
   assert.doesNotMatch(root.innerHTML,/MongoDB|IndexedDB/);
   assert.doesNotMatch(root.innerHTML,/name="name"/);

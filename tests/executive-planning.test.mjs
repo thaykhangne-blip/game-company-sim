@@ -270,7 +270,7 @@ test('CEO Office shows the game overview; launch brief owns editable planning', 
   selectTab('ceo');
   const office = fields.get('#main').innerHTML;
   assert.match(office,/Roadmap studio at a glance/);
-  assert.match(office,/ACTIVE PROJECT/);
+  assert.match(office,/aria-label="Active project"/);
   assert.match(office,/Open Launch-a-Game/);
   assert.doesNotMatch(office,/ceo-target-features|Save directives/);
   selectDevelopmentTab('brief');

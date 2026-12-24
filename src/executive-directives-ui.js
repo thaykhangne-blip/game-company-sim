@@ -537,9 +537,9 @@ function remainingAssignmentView(state,plan) {
     rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
       note:manager ? key==='features' ? featureCommissionBlocker(state,plan) :
         'Review unfinished assignments and available budget.' :
-        'No available manager. CEO can commission this scope manually.',
+        'No available manager. Commission manually.',
       owner:manager?.name||'CEO-managed',
-      action:requiresFeatureResearch ? "selectTab('research')" :
+      action:requiresFeatureResearch ? "openReleaseResearch('feature-lab')" :
         "selectLiveTab('"+(viaPlanner?'releases':routes[key])+"')",
       actionLabel:requiresFeatureResearch?'Open Research' :
         'Open '+(viaPlanner?'Release Planner':label(key))});

@@ -281,26 +281,29 @@ function launchHint(state) {
   const tab=action.area==='start'?'overview':action.area;
   const here=state.ui.tab==='dev' && state.ui.devTab===tab ||
     action.area==='staff' && state.ui.tab==='department' && state.ui.departmentId==='hr' && state.ui.departmentTab==='recruitment';
-  if (here || guidedStudio(state)) return '💡 '+esc(text);
+  if (guidedStudio(state)) return '💡 '+esc(text);
+  if (here || state.ui.tab==='dev' && state.ui.devTab==='overview') return '';
   return action.area==='start' ? nextStep(text,"selectDevelopmentTab('overview')",'Open Release Planner') :
     nextStep(text,action.run,action.label);
 }
 function hint(){
   const state=runtime.S;
-  if(!state?.g || state.over || runtime.modalOpen)return '';
+  if(!state?.g || state.over || runtime.modalOpen || state.ui.tab==='settings')return '';
   if(state.ph===0)return launchHint(state);
   if(state.ph===3){
     const plan=pendingReleasePlan(state);
     if(plan) {
-      if(runtime.speed || guidedStudio(state) || state.ui.tab==='live' && state.ui.liveTab==='releases')return '';
+      if(runtime.speed || guidedStudio(state) || state.ui.tab==='live' && state.ui.liveTab==='releases' ||
+         state.ui.tab==='ceo' && state.ui.ceoTab==='overview')return '';
       const status=updateProgress(state,plan);
       return nextStep(status+(plan.targetWeek?' · Week '+plan.targetWeek:''),
         "selectLiveTab('releases')",'Review progress');
     }
+    if (state.ui.tab!=='ceo' || state.ui.ceoTab!=='overview') return '';
     const quality=ASP.map(a=>[a,state.q[a[0]]||0]).sort((x,y)=>x[1]-y[1])[0];
     const active=state.bans.some(b=>b.kind==='standard'||b.s<=wk() && b.s+b.w>wk());
     const text=quality[1]<3 ? 'Player feedback points to weak '+quality[0][1]+' quality. Plan an improvement.' :
-      active?'':'No active banner. Plan the next release in CEO Office.';
+      active?'':'No active banner.';
     return text?'💡 '+text:'';
   }
   const next=Object.entries(pendingDesignTabs(state)).find(([,n])=>n>0);
@@ -323,7 +326,7 @@ function hint(){
   }else if(state.ph===2){
     const attention=postProductionAttention(state);
     if(!state.qa)text=state.jobs?.qa ? 'Final launch QA is running.' :
-      'Complete launch testing in '+prefix+'Bug Fixing.';
+      'Complete launch testing in '+prefix+'Release QA.';
     else if(attention.roster)text=attention.roster+'. Review '+prefix+'Roster.';
     else if(state.mk==null)text='Choose the launch campaign in '+prefix+'Marketing.';
     else if(!state.lw)text='Set the launch date in '+prefix+'Release Planner.';
@@ -355,6 +358,8 @@ function pauseActionNotice() {
   const [run,label]=pauseTarget(state,decision);
   const ui=state.ui || {};
   const reviewing=!background && (
+    ui.tab==='dev' && run==="selectDevelopmentTab('"+ui.devTab+"')" ||
+    ui.tab==='live' && run==="selectLiveTab('"+ui.liveTab+"')" ||
     ui.tab==='dev' && ui.devTab==='overview' && ['design','milestone'].includes(decision.kind) ||
     ui.tab==='live' && ui.liveTab==='brief' && decision.kind==='executive-approval' ||
     ui.tab==='live' && ui.liveTab==='releases' &&
@@ -595,15 +600,17 @@ function rosterCtl(kind = null) {
   const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
   const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
   const researchCost = research ? researchStatus(state,research.id).cost : 20;
+  const plan=live && pendingReleasePlan(state);
   const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
     plan.planningRequired===true&&!plan.majorCheckpointPlan?.confirmed);
   const notice = activeMajorPlan ?
-    '<div class="workspace-notice"><b>Plan your major update first</b><p>Choose your major update content in Release Planner first.</p><button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' :
+    '<div class="workspace-notice"><b>Choose the major update scope.</b> <button class="bt on" onclick="selectLiveTab(\'releases\')">Open Release Planner</button></div>' :
     !canCommissionForRelease(state,'roster') ?
-    '<div class="workspace-notice"><b>Plan an update first</b><p>Create an update in Overview first.</p><button class="bt" onclick="selectLiveTab(\'overview\')">Open Overview</button></div>' :
+    !plan ? '<div class="workspace-notice">Plan an update first. <button class="bt" onclick="openNewLiveUpdate()">Create new update</button></div>' :
+    plan.updateKind==='hotfix' ? '<div class="workspace-notice">Minor updates only allow bug fixes.</div>' :
+    '<div class="workspace-notice">Approve this update first. <button class="bt" onclick="selectLiveTab(\'brief\')">Review CEO Brief</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
-    ' required</b><p>Unlock roster expansion in Research for ' + researchCost +
-    ' research points.</p><button class="bt" onclick="selectTab(\'research\')">Open R&D Research</button></div>' : '';
+    ' · ' + researchCost + ' RP</b> <button class="bt" onclick="openReleaseResearch(\'roster-expansion\')">View research</button></div>' : '';
   return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&
       (kind == null || kind === (type.endsWith('w') ? 'weapon' : 'character')));
@@ -644,10 +651,7 @@ function rosterCreationPanel() {
   const live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
   const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
   return '<section class="c development-roster-create roster-creation-shared">' +
-    '<div class="workspace-header"><div><h3>Create roster</h3><p class="mu">' +
-    (live ? 'Create characters and weapons for your next update.' :
-      'Make your own character or auto-fill a roster gap.') +
-    '</p></div>' + (!live ? '<button class="bt on roster-auto-next" onclick="autoCommissionRoster(\'auto\')"' +
+    '<div class="workspace-header"><div><h3>Create roster</h3></div>' + (!live ? '<button class="bt on roster-auto-next" onclick="autoCommissionRoster(\'auto\')"' +
     (!auto?.ok ? ' disabled' : '') + '>✦ Auto-fill next gap' +
     (next ? ' · ' + next[0] + '★ ' + (next.endsWith('w') ? 'weapon' : 'character') : '') +
     '</button>' : '') + '</div>' +
@@ -726,7 +730,7 @@ function overviewTasks({ embedded = false } = {}) {
     }
     if (phase === 1) {
       if (!state.gacha) rows.push(overviewTask('Design the Gacha system',
-        'Pull cost and rarity rates have not been approved. Configure them in Promotion.', false, 'economy'));
+        'Approve pull cost and rates in Gacha & shop.', false, 'economy'));
       else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'economy'));
       else rows.push(overviewTask('Gacha system', 'System commissioned and all stages finished.', true, 'economy'));
     } else if (state.jobs.gacha) rows.push(overviewPipeline('gacha', state.jobs.gacha, 'Gacha development', 'economy'));
@@ -1011,7 +1015,7 @@ function readinessLive() {
     '</div>' +
     '<span class="workspace-phase">Live</span></div>' +
     '<div class="workspace-actions">' +
-    '<button class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button>' +
+    '<button class="bt on" onclick="selectCEOTab(\'overview\')">Open CEO Office</button>' +
     '<button class="bt" onclick="selectTab(\'finance\')">Finance</button>' +
     '<button class="bt" onclick="selectMarketTab(\'trends\')">Consumer trends</button>' +
     '</div></section>';
@@ -1024,8 +1028,7 @@ function developmentQA() {
   return (phase === 2 ? readinessQA() : '<section class="c" data-qa-section="upcoming">' +
     '<div class="workspace-header"><h3>Final QA &amp; polish</h3>' +
     '<span class="research-status">Unlocks in post-production</span></div>' +
-    '<p class="mu">Finish the game aspects, Gacha system and launch roster before final QA starts. ' +
-    'Production test reports are available below.</p></section>') +
+    '<p class="mu">Finish features, gacha and the launch roster before final QA.</p></section>') +
     qaQualityReports();
 }
 function developmentOverview() {
@@ -1050,9 +1053,8 @@ function developmentArchive() {
       '</span><b>' + esc(quality) + '</b>' + (names?'<small>'+esc(names)+'</small>':'') + '</div>';
   }).join('');
   return '<section class="c development-archive-banner" role="note"><div>' +
-    '<h3>Launch-a-Game is read-only after launch</h3><p>The original game concept and production decisions are now archived. ' +
-    'Manage live projects, characters, weapons, improvements, QA, releases and banners from Live Operations.</p></div>' +
-    '<button type="button" class="bt on" onclick="selectLiveTab(\'overview\')">Open Live Operations</button></section>' +
+    '<h3>Launch-a-Game is read-only after launch</h3><p>Manage updates in CEO Office.</p></div>' +
+    '<button type="button" class="bt on" onclick="selectCEOTab(\'overview\')">Open CEO Office</button></section>' +
     '<section class="c"><h3>Original game design</h3><div class="workspace-stats">' +
     '<div><span>Game</span><strong>' + esc(game.n || 'Untitled') + '</strong></div>' +
     '<div><span>World theme</span><strong>' + esc(gameThemeLabel(game)) + '</strong></div>' +
@@ -1350,6 +1352,14 @@ function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
+  // A simulation repaint can land between opening a project menu and
+  // choosing a tab. Restore the same group, with fresh availability flags.
+  const openMenu=runtime.speed && previousScrollView===scrollView &&
+    document.querySelector('#main .subnav-dropdown[open]');
+  const menuName=openMenu && openMenu.querySelector('[role="group"]')?.getAttribute('aria-label');
+  const menuFocus=openMenu && openMenu.contains(document.activeElement) ?
+    document.activeElement.getAttribute('onclick') || 'summary' : null;
+  const menuScroll=openMenu && openMenu.querySelector('[role="group"]')?.scrollTop;
   const socialScroll = (runtime.tab === 'social' || (runtime.tab === 'department' &&
     runtime.S.ui?.departmentId === 'social-community')) ? {
     main: $('#main')?.scrollTop, panel: $('#social-panel')?.scrollTop,
@@ -1402,11 +1412,25 @@ function R({ persist = true } = {}) {
     return;
   }
   // Don't unmount the menu under a tap when the running simulation repaints.
-  if (!runtime.speed || !navigation.querySelector?.('[data-ceo-nav][open]')) {
+  if (!runtime.speed || previousScrollView!==scrollView || !navigation.querySelector?.('.rnd-nav-dropdown[open]')) {
     const alerts=projectAlerts(runtime.S);
     navigation.innerHTML=departmentNavigationBar(runtime.S,alerts);
   }
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();
+  if (menuName) {
+    const list=Array.from(document.querySelectorAll('#main .subnav-dropdown-menu'))
+      .find(item=>item.getAttribute('aria-label')===menuName);
+    if (list) {
+      const menu=list.closest('details');
+      menu.open=true;
+      list.scrollTop=menuScroll || 0;
+      if (menuFocus) {
+        const target=Array.from(list.querySelectorAll('button:enabled'))
+          .find(button=>button.getAttribute('onclick')===menuFocus);
+        (target || menu.querySelector('summary')).focus({preventScroll:true});
+      }
+    }
+  }
   if (socialScroll) {
     if (Number.isFinite(socialScroll.main)) $('#main').scrollTop = socialScroll.main;
     const panel = $('#social-panel'), body = document.querySelector?.('#social-panel .x-main');

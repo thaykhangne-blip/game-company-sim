@@ -3,7 +3,7 @@ export const menuGuide = {
   Studio: [
     ['CEO Office','Start updates in Overview. Check Live performance, Post-release reviews and Decisions.'],
     ['Launch-a-Game / Update','Manage the current game. After launch, look for the version number.'],
-    ['Departments','Find team dashboards, research, finances and player feedback.'],
+    ['Departments','Search for a tool or open a team dashboard.'],
     ['Chat','Answer requests or consult a hired advisor.'],
     ['Settings','Replay the tutorial, change appearance or manage saves.'],
     ['Account','Cloud sync and login controls are available in your real game.']
@@ -12,9 +12,9 @@ export const menuGuide = {
     ['CEO Brief','Set priorities and approve the budget and manager proposals.'],
     ['Release Planner','Plan the package, track production and start QA to lock the content.'],
     ['Features','Choose a category. During live updates, open Research here to spend RP before QA.'],
-    ['Production','Configure stages in Features and launch QA in Bug Fixing. After launch, plan Improvements and End-game challenges.'],
-    ['Content','Create characters and weapons in Roster. Design skins in Cosmetics.'],
-    ['Engagement','Set up gacha in Promotion. Once QA passes, schedule events and banners and check Marketing.']
+    ['Production','Configure stages in Features, then open Release QA. Live updates add Bug Fixing, Improvements and End-game.'],
+    ['Content','Open Roster directly before launch. After launch, find Roster and Cosmetics here.'],
+    ['Engagement','Set rates in Gacha & shop before launch. Schedule events and banners after QA.']
   ],
   Departments: [
     ['R&D Lab','Check development capacity and unlock research.'],
@@ -22,7 +22,7 @@ export const menuGuide = {
     ['Live Operations','Check staffing for live content and updates.'],
     ['Marketing & Community','Check campaign and community staffing.'],
     ['Human Resources','Hire, train and manage staff.'],
-    ['Finance','Track cash in Overview, sales in Live Report and banners in Analytics. Review expenses in Transactions and Annual reports.'],
+    ['Finance','Check Finance Reports for cash, Live Report for sales and Analytics for banners.'],
     ['Market Research','Compare rankings, competitor releases, banners and trends.'],
     ['Social & Community','Switch games in Timeline, Watch, App Store or Metacritic to check each audience.']
   ],

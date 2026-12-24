@@ -512,7 +512,8 @@ try {
     }
     return results;
   })()`);
-  assert.deepEqual(launchMenus,[true,true,true],'all launch menus fit the mobile viewport');
+  assert.deepEqual(launchMenus,[true,true],'both launch menus fit the mobile viewport');
+  assert.equal(await evaluate(`document.querySelector('.development-subnav > button:nth-child(4)')?.textContent.trim()`),'Roster');
   const start = await evaluate('({draft:window.runtime.S.executivePlanning?.launch?.status,' +
     'form:!!document.querySelector("[data-ceo-directives=launch]"),' +
     'review:!!document.querySelector("[data-ceo-approval=launch]"),' +

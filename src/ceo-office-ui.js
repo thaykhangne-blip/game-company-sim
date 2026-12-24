@@ -91,7 +91,7 @@ function ceoOfficeScreen() {
   const projectActionLabel = live ?
     active ? 'Open update workspace' : '+ Create new update' : 'Open Launch-a-Game';
   const status = !live ? ['Pre-production','Production','Post-production'][state.ph] || 'Preparing launch' :
-    active ? updateProgress(state,active) : 'No update in production';
+    active ? updateProgress(state,active) : '';
   const approval = live && active?.executive ?
     active.executive.status==='legacy'?'Manual planning':approved ? 'CEO brief approved' : '' :
     !live && state.executivePlanning?.launch ?
@@ -106,13 +106,11 @@ function ceoOfficeScreen() {
     '<div class="workspace-actions">' +
     (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '') +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
-  const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher>' +
-    '<div class="workspace-header"><div><small class="live-next-eyebrow">ACTIVE PROJECT</small>' +
-    '<h3>' + esc(projectTitle) + '</h3><p class="mu">' + esc(status) +
+  const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher aria-label="Active project">' +
+    '<div class="workspace-header"><div><h3>' + esc(projectTitle) + '</h3>' +
+    (live && !active ? '' : '<p class="mu">' + esc(status) +
     (active?.targetWeek ? ' · Target week ' + active.targetWeek : '') +
-    (approval ? ' · ' + esc(approval) : '') + '</p></div>' +
-    '<span class="research-status">' + (live ? active ? 'Live update' : 'Available to create' :
-      'Original launch') + '</span></div>' +
+    (approval ? ' · ' + esc(approval) : '') + '</p>') + '</div></div>' +
 
     '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
     (live && !active ? ' ceo-create-update' : '') + '" ' +

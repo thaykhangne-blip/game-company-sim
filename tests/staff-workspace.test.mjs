@@ -265,7 +265,7 @@ test('Features offers inline research, HR keeps its remembered tab and legacy Re
   assert.match(features,/class="feature-research-drawer"/);
   assert.match(features,/data-research-step="events" onclick="researchTopic\('events'\)"/);
   assert.doesNotMatch(features,/onclick="selectTab\('research'\)"/);
-  assert.match(rosterCtl(), /Open Overview/, 'a release plan is required before roster commissions');
+  assert.match(rosterCtl(), /onclick="openNewLiveUpdate\(\)">Create new update/, 'a release plan is required before roster commissions');
   assert.doesNotMatch(developmentOverview(), /onclick="selectTab\('training'\)"/);
   assert.match(fields.get('#nav').innerHTML, /onclick="selectDepartment\('hr'\)"/);
   assert.equal(state.ui.trainingTab, 'staff');

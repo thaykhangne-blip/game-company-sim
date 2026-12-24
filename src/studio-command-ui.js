@@ -20,7 +20,7 @@ function developmentCommand(state) {
   const areas = [
     ['✦','Features','Gameplay · Story · Art','features'],
     ['⚒','Production','Pipelines & roster','roster'],
-    ['◈','Promotion','Gacha & monetization','economy'],
+    ['◈','Gacha & shop','Rates and packs','economy'],
     ['✧','Audience','Marketing & events','marketing']
   ];
   return '<section class="command-deck" aria-label="Studio command dashboard" data-command-dashboard="true">'+

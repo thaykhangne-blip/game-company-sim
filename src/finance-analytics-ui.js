@@ -126,7 +126,7 @@ function performanceSignals(state) {
   const issues=(state.liveHealth?.issues||[]).filter(issue=>issue.observedDay!==null);
   if(issues.length)signals.push({
     heading:issues.length+' unresolved player-reported issue'+(issues.length===1?'':'s'),
-    description:'Bug reports contribute to negative player feedback; prioritize high-severity fixes in Live Operations → Bug Fixing.'});
+    description:'Prioritize high-severity reports in Bug Fixing.'});
   if(!signals.length)signals.push({
     heading:'Healthy tracking baseline',
     description:drivers.advice+' Compare more published versions as tracked days accumulate.'});
