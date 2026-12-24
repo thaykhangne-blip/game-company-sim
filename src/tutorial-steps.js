@@ -49,8 +49,11 @@ function clock(title,activity,text) {
 function modalStep(s, view) {
   const dialog = get('#md > div');
   const inputStep = (selector,title,text) => prompt(selector,title,text,{next:'Next',input:true});
-  if (get('#md .studio-create-form')) return prompt('#md > div','Create a practice studio',
-    'Keep the sample names or customize your studio, CEO and game. These choices only apply to practice.',
+  if (get('#md #pitch-results:not([hidden])')) return prompt('#md > div','Create the CEO Brief',
+    'Review the meeting results. Production still needs your approval.',
+    {editor:true,allow:'.modal-actions button:first-child'});
+  if (get('#md .studio-create-form')) return prompt('#md > div','Pitch meeting · Create a practice studio',
+    'Keep or change the sample names, then review the pitches. You’ll choose the concept next.',
     {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
   if (get('#md #framework-package')) return prompt('#md > div','Build your combat framework',
     'Edit a preset or choose Original framework. Fill all four lists, then save.',
@@ -77,7 +80,7 @@ function modalStep(s, view) {
   if (get('#md #new-live-update-name')) {
     if (!view.page) return inputStep('#new-live-update-name','Name the update');
     const week=get('#new-live-release-week')?.value;
-    return confirm('Create the update',week && 'Feature-series update · Week '+week);
+    return confirm('Review the department pitches',week && 'Feature-series update · Week '+week);
   }
   if (get('#md #rp-content-0')) {
     const row = get('#md input[id^="rp-content-"]:not(:checked):not(:disabled)');

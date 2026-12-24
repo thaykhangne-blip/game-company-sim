@@ -1,10 +1,11 @@
 import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { nextVersion } from './releases.js';
-import { createUpdatePlan, pendingReleasePlan } from './release-planning.js';
+import { pendingReleasePlan } from './release-planning.js';
 import { REQUIREMENTS } from './release-scope.js';
 import { setSpeed } from './simulation.js';
-import { modal, hud, R } from './ui.js';
+import { hud, R } from './ui.js';
+import { openPitchMeeting, changePitchSeries } from './pitch-meeting-ui.js';
 import { selectLiveTab } from './navigation.js';
 import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadline, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
 
@@ -80,16 +81,24 @@ function openNewLiveUpdate() {
       ' weeks. Shorter schedules can lower Polish. ' +
       'Aim for 3–8 items in regular updates.</small>' +
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
-  modal('Create new update' + (state.otherGame ? ' · ' + esc(state.g.n) : ''), body, [
-    ['Create update', () => submitNewLiveUpdate(session)],
-    ['Cancel', () => { if (creationSession === session) creationSession = null; }]
-  ], 'design-dialog config-dialog');
+  session.submit=openPitchMeeting({
+    title:'Create new update · '+state.g.n,form:body,mode:'update',week:suggestion.releaseWeek,
+    read:()=>readLiveUpdate(session),
+    finish:({plan})=>finishLiveUpdate(plan),
+    cancel:()=>{if(creationSession===session)creationSession=null;}
+  });
   return true;
 }
 
 function refreshNewLiveVersionChoices() {
   if (!creationSession || creationSession.state !== runtime.S) return false;
   const selected = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
+  if(!changePitchSeries(selected)) {
+    const previous=$('input[name="new-live-version-bump"][value="'+(creationSession.series||'minor')+'"]');
+    if(previous)previous.checked=true;
+    return false;
+  }
+  creationSession.series=selected;
   const versions = $('#new-live-version-choice');
   if (versions) versions.hidden = false;
   const preview = $('#new-live-major-version-preview');
@@ -137,6 +146,9 @@ function refreshNewLiveReleaseTiming() {
 }
 
 function submitNewLiveUpdate(session = creationSession) {
+  return session && session===creationSession && session.submit===runtime.MB?.[0] ? session.submit() : false;
+}
+function readLiveUpdate(session) {
   if (!session || session !== creationSession || session.state !== runtime.S || session.gameId !== runtime.S.gameId ||
       !runtime.MB?.some(callback => typeof callback === 'function')) return false;
   if (pendingReleasePlan(runtime.S)) {
@@ -145,7 +157,6 @@ function submitNewLiveUpdate(session = creationSession) {
     return false;
   }
   const name = $('#new-live-update-name')?.value;
-  const kind = 'major';
   const versionBump = $('input[name="new-live-version-bump"]:checked')?.value || 'minor';
   const dateField = $('#new-live-release-week');
   const targetWeek = typeof dateField?.value === 'string' && dateField.value.trim() ?
@@ -155,18 +166,17 @@ function submitNewLiveUpdate(session = creationSession) {
     if (error) error.textContent = 'Choose a release date at least six weeks away.';
     return false;
   }
-  const result = createUpdatePlan(runtime.S, name, kind, versionBump, targetWeek);
-  if (!result.ok) {
-    const error = $('#new-live-update-error');
-    if (error) error.textContent = result.error;
-    return false;
-  }
+  const error=$('#new-live-update-error');
+  if(error)error.textContent='';
+  return {name,series:versionBump,targetWeek};
+}
+function finishLiveUpdate(plan) {
   creationSession = null;
   runtime.S.ui ||= {};
   // New updates are born un-packaged. Stop a running 1x/3x clock immediately
   // so it cannot advance before the player explicitly selects release work.
   if(runtime.speed) setSpeed(0);
-  runtime.S.ui.activeReleasePlanId = result.plan.id;
+  runtime.S.ui.activeReleasePlanId = plan.id;
   runtime.S.ui.releasePlanError = '';
   // The persistent action-required banner already explains the package handoff.
   // Avoid another copy of that instruction inside Release Planner.

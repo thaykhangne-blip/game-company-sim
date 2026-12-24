@@ -2,7 +2,7 @@ import { postProduction, unpackagedReleaseContent } from './production-phase.js'
 import { applyLaunchFeatureProposal } from './manager-launch-features.js';
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
-import { canExpand, crewCost, startSecondGame } from './game-portfolio.js';
+import { canExpand, crewCost } from './game-portfolio.js';
 import { otherTitle } from './portfolio-state.js';
 import { releaseReadiness, pendingReleasePlan } from './release-planning.js';
 import { studioRequests } from './studio-inbox.js';
@@ -16,7 +16,7 @@ import { departmentNavigationBar, refreshOfficeSales } from './department-naviga
 import { ceoOfficeScreen, refreshGameOverview } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace, toggleCEOProposal } from './executive-directives-ui.js';
-import { authorizationFor, initializeNewExecutivePlanning, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
+import { authorizationFor, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
 import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
@@ -49,8 +49,7 @@ import { CATALOG } from './feature-areas.js';
 import { clockPace, guidedStudio, guidedLaunchFeatures } from './tutorial-model.js';
 import { renderAdvisorChat } from './advisor-chat-view.js';
 import { updateCashFeedback } from './cash-feedback.js';
-import { initialFinance } from './finance-model.js';
-import { initialMarket } from './market-model.js';
+import { openPitchMeeting } from './pitch-meeting-ui.js';
 import { refreshFinanceResources } from './finance-allocation-ui.js';
 import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
@@ -141,7 +140,7 @@ function setup(second=false) {
       '<label class="studio-create-field studio-create-field-full" for="gn"><span>Game title</span>' +
         '<input id="gn" type="text" maxlength="22" value="' + (second ? '' : 'Starfall Chronicles') + '" required></label>' +
     '</div>' +
-    '<fieldset class="studio-create-options"><legend>Game logo</legend>' +
+    '<details class="pitch-brand"><summary>Logo &amp; brand color</summary><fieldset class="studio-create-options"><legend>Game logo</legend>' +
       LOGOS.map((logo, i) => '<label class="opt"><input type="radio" name="lg" value="' +
         esc(logo) + '" ' + (i===(second ? 1 : 0) ? 'checked' : '') + '><span>' + esc(logo) + '</span></label>').join('') +
     '</fieldset>' +
@@ -149,7 +148,7 @@ function setup(second=false) {
       COLS.map((color, i) => '<label class="opt"><input type="radio" name="cl" value="' +
         esc(color) + '" ' + (i===(second ? 1 : 0) ? 'checked' : '') + '><span style="background:' +
         esc(color) + '">&nbsp;&nbsp;&nbsp;</span></label>').join('') +
-    '</fieldset>' +
+    '</fieldset></details>' +
     (second ? '<label class="portfolio-crew"><input type="checkbox" id="hire-launch-crew"'+
       (projectCash(runtime.S)<crewCost?' disabled':'')+'><span><b>Hire 5 more employees · '+$f(crewCost)+'</b>'+
       '<small>Designer, artist, engineer, community manager and tester · $4K base pay / week</small></span></label>'+
@@ -158,52 +157,34 @@ function setup(second=false) {
     '<p id="studio-create-error" class="bad studio-create-error" role="alert" aria-live="polite"></p>' +
     
   '</div>';
-  modal(second ? 'Start a second game' : 'Create your studio & game', form, [['Create game', () => {
-    const gameName = normalizeStudioField(($('#gn')?.value || '').replace(/[<>&"]/g, ''), 22);
-    if (second) {
-      const issue=startSecondGame(runtime.S,{n:gameName,logo:$('input[name=lg]:checked').value,
-        col:$('input[name=cl]:checked').value},$('#hire-launch-crew')?.checked);
-      if (issue) {
-        $('#studio-create-error').textContent=issue;
-        $('#gn').focus();
+  openPitchMeeting({
+    title:second?'Start a second game':'Create your studio & game',form,mode:second?'second':'first',
+    read() {
+      const studio=second?runtime.S.studio:{
+        name:normalizeStudioField($('#studio-name')?.value,COMPANY_NAME_LIMIT),
+        ceo:normalizeStudioField($('#ceo-name')?.value,CEO_NAME_LIMIT)
+      };
+      const gameName=normalizeStudioField(($('#gn')?.value||'').replace(/[<>&"]/g,''),22);
+      if(!gameName || (!second && !validStudioIdentity(studio))) {
+        const error=$('#studio-create-error');
+        if(error)error.textContent=second?'Enter a game title.':'Enter a company name, CEO name and game title before starting.';
+        const id=second?'#gn':!studio.name?'#studio-name':!studio.ceo?'#ceo-name':'#gn';
+        queueMicrotask(()=>$(id)?.focus?.());
         return false;
       }
-      resetSchedulePage(runtime.S);
+      const error=$('#studio-create-error');
+      if(error)error.textContent='';
+      return {studio,game:{n:gameName,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value},
+        hire:second && !!$('#hire-launch-crew')?.checked,assign:second && !!$('#assign-game-team')?.checked};
+    },
+    finish({details}) {
+      if(second)resetSchedulePage(runtime.S);
+      else news('🎮 '+details.studio.name+', led by '+details.studio.ceo+', begins work on '+details.game.n+'.');
       runtime.tab='dev';
-      const assign=$('#assign-game-team')?.checked;
       R();hud();
-      if (assign) window.openGameTeams();
-      return;
+      if(details.assign)window.openGameTeams();
     }
-    if (runtime.S.g || runtime.S.ph !== 0) return false;
-    const studio = {
-      name: normalizeStudioField($('#studio-name')?.value, COMPANY_NAME_LIMIT),
-      ceo: normalizeStudioField($('#ceo-name')?.value, CEO_NAME_LIMIT)
-    };
-    const missing = !studio.name ? $('#studio-name') : !studio.ceo ? $('#ceo-name') :
-      !gameName ? $('#gn') : null;
-    if (!validStudioIdentity(studio) || !gameName) {
-      const error = $('#studio-create-error');
-      if (error) error.textContent = 'Enter a company name, CEO name and game title before starting.';
-      missing?.focus?.();
-      return false;
-    }
-    runtime.S.cash = C.cash;
-    runtime.S.finance = initialFinance(runtime.S);
-    runtime.S.market = initialMarket();
-    runtime.S.studio = studio;
-    runtime.S.g = {
-      n: gameName, logo: $('input[name=lg]:checked').value,
-      col: $('input[name=cl]:checked').value, theme: null, mechanics: null, mon: 1
-    };
-    runtime.S.launchFeatures=[];
-    initializeNewExecutivePlanning(runtime.S);
-    runtime.tab = 'dev';
-    runtime.S.ui = { ...runtime.S.ui, tab: 'dev', devTab: 'brief' };
-    news('🎮 ' + studio.name + ', led by ' + studio.ceo + ', begins work on ' +
-      gameName + '. Choose a theme and RPG mechanics before production.');
-    R(); hud();
-  }], ['Cancel', () => {}]], 'studio-create-dialog');
+  });
 }
 // Concept and feature choices apply immediately. Keep any unsaved edits
 // in the separate department proposal intact when recalculating its forecast.
