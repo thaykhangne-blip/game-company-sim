@@ -55,7 +55,7 @@ import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
-import { motionViewKey, captureChartMotion, animateChartMotion, captureTabMotion,
+import { motionViewKey, siblingTabs, captureChartMotion, animateChartMotion, captureTabMotion,
   markViewTransition, captureProgressMotion, animateProgressMotion } from './motion.js';
 import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
@@ -1336,6 +1336,10 @@ function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
+  // Carry the rail across sibling tabs, even with movement disabled. Reset
+  // when the player switches titles, departments or workspaces.
+  const railOffset = siblingTabs(scrollView, previousScrollView)
+    ? document.querySelector?.('#main > .subnav:not(.grouped-subnav)')?.scrollLeft : 0;
   // A simulation repaint can land between opening a project menu and
   // choosing a tab. Restore the same group, with fresh availability flags.
   const openMenu=runtime.speed && previousScrollView===scrollView &&
@@ -1439,6 +1443,7 @@ function R({ persist = true } = {}) {
     // Reveal the selected tab on narrow screens without scrolling the page.
     const tabs = document.querySelector?.('#main > .subnav:not(.grouped-subnav)');
     if (tabs && tabs.scrollWidth > tabs.clientWidth) {
+      if (railOffset) tabs.scrollLeft = railOffset;
       const selected = tabs.querySelector('[aria-current="page"]');
       if (selected) {
         const item = selected.getBoundingClientRect(), bar = tabs.getBoundingClientRect();

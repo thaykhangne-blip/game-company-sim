@@ -191,6 +191,7 @@ function renderAdvisorChat(force = false) {
     state.ceoEvents?.nextId, state.otherGame?.ceoEvents?.nextId,
     ...requests.map(({game, entry}) => [game.gameId, entry.id, open && projectCash(game)])].join(':');
   if (!force && signature === next && root.innerHTML) return;
+  const prior = root.querySelector?.('#advisor-chat-panel:not([hidden])')?.dataset;
   const prev = $('#advisor-chat-input');
   if (prev && !changedStudio) drafts[prev.dataset?.advisorGame || advisorGame] = prev.value || '';
   const minimize = open && (!pending || requests.some(({entry}) => entry.channel === selectedChannel));
@@ -206,7 +207,17 @@ function renderAdvisorChat(force = false) {
       (open ? advisorChatPanel(requests) : '') + '</div>';
   signature = next;
   if (open) {
+    const panel = root.querySelector?.('#advisor-chat-panel');
     const thread = $('#advisor-chat-thread');
+    if (panel) {
+      const channel = selectedChannel === 'advisor' ? 'advisor-' + advisorGame : selectedChannel;
+      panel.dataset.channel = channel;
+      panel.dataset.latest = String(target.advisorChat?.nextId || 0);
+      if (!prior) panel.classList.add('motion-open');
+      else if (prior.channel !== channel) thread?.classList.add('motion-channel');
+      else if (selectedChannel === 'advisor' && prior.latest !== panel.dataset.latest)
+        thread?.lastElementChild?.classList.add('motion-reply');
+    }
     if (thread) {
       const request = thread.querySelector?.('.studio-chat-choices')?.closest('.is-event');
       // Open on the first unanswered message, including its game label on small screens.

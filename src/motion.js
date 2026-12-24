@@ -59,13 +59,17 @@ function activeTab(root) {
   if (!button) return null;
   const box = button.getBoundingClientRect(), bar = nav.getBoundingClientRect();
   if (!box.width || !bar.width) return null;
-  return { button, left:box.left - bar.left, top:box.top - bar.top, width:box.width,
+  return { button, left:box.left - bar.left, top:box.top - bar.top, width:box.width, scroll:nav.scrollLeft || 0,
     visible:box.left >= bar.left - 1 && box.right <= bar.right + 1 };
 }
 
+function siblingTabs(key, previous) {
+  return !!previous && key !== previous &&
+    previous.slice(0, previous.lastIndexOf(':')) === key.slice(0, key.lastIndexOf(':'));
+}
+
 function captureTabMotion(root, key, previous, reduced) {
-  if (reduced || !previous || key === previous ||
-      previous.slice(0, previous.lastIndexOf(':')) !== key.slice(0, key.lastIndexOf(':'))) return null;
+  if (reduced || !siblingTabs(key, previous)) return null;
   return activeTab(root);
 }
 
@@ -76,11 +80,12 @@ function markViewTransition(root, key, previous, reduced, from = null) {
   if (reduced || key === previous) return false;
 
   const to = from && activeTab(root);
-  if (to && Math.abs(from.top - to.top) < 3 && Math.abs(from.left - to.left) > 2) {
-    root.setAttribute?.('data-motion-direction', from.left < to.left ? 'forward' : 'back');
+  const distance = to && to.left + to.scroll - from.left - from.scroll;
+  if (to && Math.abs(from.top - to.top) < 3 && Math.abs(distance) > 2) {
+    root.setAttribute?.('data-motion-direction', distance > 0 ? 'forward' : 'back');
     // The rail may have scrolled to reveal a new selection. Never slide the
     // highlight from an offscreen tab, or between rows of a wrapped menu.
-    if (from.visible && to.visible) {
+    if (from.visible && to.visible && from.scroll === to.scroll) {
       to.button.style.setProperty('--tab-offset', (from.left - to.left) + 'px');
       to.button.style.setProperty('--tab-ratio', String(from.width / to.width));
       to.button.classList.add('motion-tab');
@@ -116,5 +121,5 @@ function animateProgressMotion(root, previous) {
   }
 }
 
-export { motionViewKey, chartPercent, captureChartMotion, animateChartMotion, captureTabMotion,
+export { motionViewKey, siblingTabs, chartPercent, captureChartMotion, animateChartMotion, captureTabMotion,
   markViewTransition, captureProgressMotion, animateProgressMotion };

@@ -83,3 +83,8 @@ body:has(#md .guide-editor) #advisor-chat-fab {visibility:hidden}
 }
 /* The first frame of an expanding drawer has no space for the spotlight. */
 #main details[open]:has([data-guide-target])::details-content {transition:none}
+
+/* The guide measures the target before the next paint. Keep that measurement
+   valid while the card appears, even when the target is in a dialog. */
+body:has(#first-game-guide) :is(#main.motion-view-enter > *,#md > div,#md .pitch-dialog [data-motion-direction],
+  #md .pitch-row,#md .pitch-editor,#advisor-chat-panel,#main .subnav-dropdown-menu,#nav .rnd-nav-list){animation:none!important}

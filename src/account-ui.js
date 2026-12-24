@@ -192,6 +192,7 @@ export function renderAccountPanel() {
   const visible=paneOpen || blocking || gateway;
   if(typeof document!=='undefined')
     document.body?.classList?.toggle?.('account-gateway',gateway);
+  const previous = !el.hidden && el.dataset?.accountView;
   el.hidden=!visible;
   if(!visible){el.innerHTML='';updateAccountIndicator();return;}
   let body='';
@@ -266,6 +267,16 @@ export function renderAccountPanel() {
       '</div><div class="account-body">'+body+
       (message?'<p class="account-error" role="alert">'+escape(message)+'</p>':'')+
       '</div></section>';
+  }
+  if (el.dataset) el.dataset.accountView=view;
+  if (!previous) {
+    el.querySelector?.('.account-entry-panel, .account-dialog')?.classList.add('motion-open');
+  } else if (previous!==view) {
+    // Only move the form. Errors and background cloud status changes keep
+    // the current screen in place, as do repeated submits.
+    const back=view==='welcome' || (view==='choose-save' && previous==='confirm-overwrite');
+    el.querySelector?.('.account-entry-content, .account-body')
+      ?.setAttribute('data-motion-direction',back?'back':'forward');
   }
   updateAccountIndicator();
 }

@@ -38,8 +38,15 @@ function pitchRow(area,agenda,results=false) {
 const rows=agenda=>agenda.areas.map(area=>pitchRow(area,agenda)).join('');
 function draw(agenda,focus) {
   const list=$('#pitch-list');
-  if(list)list.innerHTML=rows(agenda);
-  if(focus)$(focus)?.focus?.();
+  if(list) {
+    list.removeAttribute?.('data-motion-direction');
+    list.innerHTML=rows(agenda);
+  }
+  if(focus) {
+    const target=$(focus);
+    target?.focus?.();
+    if(target?.getAttribute?.('aria-pressed')==='true') target.classList.add('motion-approved');
+  }
 }
 function readEditor(agenda) {
   if(!agenda.editing)return true;
@@ -100,6 +107,7 @@ export function changePitchSeries(series) {
   if(!readEditor(room.agenda))return false;
   room.agenda=room.agendas[series]??=newAgenda(room,series);
   draw(room.agenda);
+  $('#pitch-list')?.setAttribute?.('data-motion-direction',series==='major'?'forward':'back');
   return true;
 }
 function resultsMarkup(session) {
@@ -124,6 +132,7 @@ function showStep(session) {
     summary.hidden=!review;
     summary.innerHTML=review?resultsMarkup(session):'';
   }
+  (review?summary:form)?.setAttribute?.('data-motion-direction',review?'forward':'back');
   const heading=$('#modal-title');
   if(heading)heading.textContent=review?'Meeting results':session.title;
   if(button)button.textContent=review?(session.result.details.hire?'Hire crew & create CEO Brief':'Create CEO Brief'):'OK all & review';
