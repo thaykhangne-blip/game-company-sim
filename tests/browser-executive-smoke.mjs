@@ -13,7 +13,7 @@ import { ASP } from '../src/config.js';
 const root = process.cwd();
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
+  '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const browserBinary = process.env.CHROME_BIN || ['/usr/bin/google-chrome', '/usr/bin/chromium',
   '/usr/bin/chromium-browser', '/opt/google/chrome/chrome'].find(existsSync);
 if (!browserBinary) throw new Error('Chrome/Chromium is required for the browser smoke test. Set CHROME_BIN.');
@@ -503,7 +503,7 @@ try {
 
   // A new studio starts under explicit CEO approval, without a hired manager.
   await evaluate('window.selectTab("ceo")');
-  assert.equal(await evaluate('!!document.querySelector("[data-ceo-project-launcher]")'), true);
+  assert.equal(await evaluate('!!document.querySelector("[data-ceo-project-launcher] .world-art")'), true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=launch]")'), false);
   await evaluate('window.selectDevelopmentTab("brief")');
   const launchMenus = await evaluate(`(async()=>{
@@ -566,6 +566,27 @@ try {
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.notes'),'Legacy note');
 
   await evaluate('window.selectDevelopmentTab("brief")');
+  // Verify the shipped styles and actual artwork, including both sprite sheets.
+  const artwork = await evaluate(`(async () => {
+    const worlds = [...document.querySelectorAll('.launch-choice .world-art')];
+    const { itemArt } = await import('./src/gacha-art.js');
+    const sample = document.createElement('div');
+    sample.innerHTML = itemArt({}, {id:1,t:'5c'}) + itemArt({}, {id:2,t:'4w',type:'bow'});
+    document.body.append(sample);
+    try {
+      return await Promise.all([...worlds, ...sample.children].map(async node => {
+        const pseudo = node.classList.contains('item-art') ? '::before' : null;
+        const url = getComputedStyle(node,pseudo).backgroundImage.slice(5,-2);
+        const picture = new Image();
+        picture.src = url;
+        await picture.decode();
+        return node.offsetWidth > 0 && node.offsetHeight > 0 && picture.naturalWidth > 0
+          ? new URL(url).pathname.split('/').pop() : null;
+      }));
+    } finally { sample.remove(); }
+  })()`);
+  assert.deepEqual(artwork.sort(), ['armory.webp','dark-fantasy.webp','fantasy.webp',
+    'heroes.webp','space.webp','urban.webp']);
   await evaluate('document.querySelectorAll(".launch-concept-group")[0].querySelector(".launch-choice").click()');
   await evaluate('document.querySelectorAll(".launch-concept-group")[1].querySelector(".launch-choice").click()');
   assert.equal(await evaluate('window.runtime.S.g.theme'), 'fantasy');

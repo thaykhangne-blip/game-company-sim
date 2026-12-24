@@ -227,6 +227,26 @@ test('featured Limited lineup excludes Standard five-stars and can auto-pick thr
   assert.deepEqual(state.ui.bannerDrafts[0].pool,[1,10,11,12]);
 });
 
+test('limited previews keep an empty five-star slot when four-stars are selected first', t => {
+  const { fields, modal } = fixture(t);
+  assert.equal(openBannerDraftEditor('limited'),true);
+  const token = modal.innerHTML.match(/data-banner-session="([^"]+)"/)?.[1];
+  const preview = fields.get('#banner-editor-art');
+  const quote = fields.get('#banner-editor-quote');
+  const four = fields.get('#banner-pool-10');
+  four.checked = true;
+  assert.equal(toggleLimitedFourStar(four,token),true);
+  assert.match(preview.innerHTML, /banner-art-slot">5★.*art-hero art-r4/);
+  assert.match(quote.innerHTML, /0\/1 five-star · 1\/3 four-stars/);
+  fields.get('#bi').value = '1';
+  assert.equal(refreshBannerEditor(token),true);
+  assert.match(preview.innerHTML, /art-hero art-r5.*art-hero art-r4/);
+  assert.match(quote.innerHTML, /1\/1 five-star · 1\/3 four-stars/);
+  assert.equal(autoChooseLimitedFourStars(),true);
+  assert.equal(preview.innerHTML.match(/art-hero art-r4/g).length,3);
+  assert.doesNotMatch(preview.innerHTML,/banner-art-slot/);
+});
+
 test('manual 4-star choices are capped at three during limited banner creation',t=>{
   const {state,fields,modal}=fixture(t);
   state.items.push({id:14,t:'4c',r:4,n:'Fourth candidate',done:1});

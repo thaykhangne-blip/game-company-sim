@@ -15,6 +15,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 - Pitch meetings for new games and live updates let you review six department proposals, edit targets and turn the agreed terms into an editable CEO Brief.
 - Compare version proposals, review costs and revise the meeting before creating a project. The tutorial introduces meetings during studio creation and the first update.
 
+- Preview the four worlds when choosing a game theme. The same scene appears on your project in CEO Office.
+- Recognize characters and weapons by their portraits and rarity frames from the roster through Banner Studio and pull history. Limited banner previews show open slots as you choose the lineup.
+
 - Search Departments for a tool, go straight to CEO Office on desktop and return from Settings to your previous workspace.
 - Open Roster directly during launch. Find launch testing in Release QA and pull rates in Gacha & shop.
 - Jump from Market Research to the relevant project, and from locked content to its required study. Follow missing prerequisites without spending RP.

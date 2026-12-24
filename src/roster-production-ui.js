@@ -1,3 +1,4 @@
+import { itemArt } from './gacha-art.js';
 import { synergyLabel } from './character-synergy.js';
 import { projectCash } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
@@ -235,9 +236,10 @@ function rosterCard(item) {
   const status = item.done ? (item.releasePending ? 'Developed · awaiting publication' : 'Ready for banners') : active ? (active.approved ?
     (runtime.S.st[active.role] ? 'In production' : 'Waiting for ' + ROLE[active.role]) : 'Awaiting configuration') : 'In production';
   const impact = rosterImpact(item);
-  return '<article class="ch roster-card r' + item.r + '" style="background:linear-gradient(160deg,hsl(' +
-    ((Number(item.id) || 0) * 47 % 360) + ' 55% 25%),var(--pn2))"><div class="roster-card-heading"><span class="roster-icon" aria-hidden="true">' +
-    esc(item.t?.[1] === 'w' ? frameworkIcon(runtime.S.framework,'types',item.type) : frameworkIcon(runtime.S.framework,'elements',item.element)) + '</span><div><h3>' + esc(item.n) + '</h3><span class="mu">' + '★'.repeat(item.r) + ' · ' +
+  const icon = item.t?.[1] === 'w' ? frameworkIcon(runtime.S.framework,'types',item.type) :
+    frameworkIcon(runtime.S.framework,'elements',item.element);
+  return '<article class="ch roster-card r' + item.r + '"><div class="roster-card-heading">' +
+    itemArt(runtime.S,item,{icon}) + '<div><h3>' + esc(item.n) + '</h3><span class="mu">' + '★'.repeat(item.r) + ' · ' +
     (item.t?.[1] === 'w' ? 'Weapon' : 'Character') + '</span></div></div>' +
     '<p class="roster-profile">' + [item.t?.[1] === 'w' ? '' : frameworkIconLabel(runtime.S.framework,'elements',item.element), frameworkIconLabel(runtime.S.framework,'types',item.type)].filter(Boolean).map(esc).join(' · ') + '</p>' +
     roleDescription(item) +

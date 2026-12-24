@@ -1,3 +1,4 @@
+import { worldArt } from './gacha-art.js';
 import { guidedStudio } from './tutorial-model.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
@@ -10,7 +11,8 @@ function conceptGroup(label, options, selected, action, context) {
   return '<div class="launch-concept-group"><div class="launch-choice-title"><h4>'+label+'</h4>'+
     inlineAdvisor(context)+'</div><div class="launch-concept-options" role="group" aria-label="'+label+'">'+
     options.map(option=>'<button type="button" class="bt launch-choice" aria-pressed="'+(selected===option.id)+
-      '" onclick="'+action+'(\''+option.id+'\')"><strong>'+esc(option.name)+'</strong>'+
+      '" onclick="'+action+'(\''+option.id+'\')">'+
+      (context==='theme'?worldArt(option.id):'')+'<strong>'+esc(option.name)+'</strong>'+
       '<small>'+esc(option.description)+'</small></button>').join('')+'</div></div>';
 }
 

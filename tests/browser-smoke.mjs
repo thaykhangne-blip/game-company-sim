@@ -508,6 +508,7 @@ try {
       .find(node => node.textContent.trim() === 'Create Standard banner');
     const opened = !!button && !button.disabled && (button.click(), !!document.querySelector('#banner-editor'));
     const pool = document.querySelector('#banner-pool-501');
+    const illustrated = !!pool?.closest('label')?.querySelector('.item-art.art-hero.art-r5');
     if (pool) pool.checked = true;
     const save = document.querySelector('#md .modal-actions button');
     save?.click();
@@ -524,12 +525,13 @@ try {
     const message = document.querySelector('#banner-editor-error')?.textContent;
     window.runtime.S = original;
     window.selectDevelopmentTab('overview');
-    return { before, opened, requiredPanel: !!requirementPanel, saved, after, message };
+    return { before, opened, illustrated, requiredPanel: !!requirementPanel, saved, after, message };
   })()`);
   assert.deepEqual(standardGate.before,
     { required:true, redCircle:'!', redSubtab:'!', count:true });
   assert.equal(standardGate.requiredPanel, true);
   assert.equal(standardGate.opened, true, JSON.stringify(standardGate));
+  assert.equal(standardGate.illustrated, true, JSON.stringify(standardGate));
   assert.equal(standardGate.saved, true, JSON.stringify(standardGate));
   assert.deepEqual(standardGate.after, { ready:'100', noCircleWarning:true, noSubtabWarning:true });
 
