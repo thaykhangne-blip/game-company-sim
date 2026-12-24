@@ -156,14 +156,13 @@ test('composition displays exact missing names in each row, including two missin
   assert.deepEqual(roles.missing,['Support','Healer']);
   const html=rosterCompositionCard();
   assert.match(html,/data-coverage-group="character-roles"/);
-  assert.match(html,/data-roster-missing-count="2"/);
-  assert.match(html,/Missing 2:/);
-  assert.match(html,/data-missing-category="Support"/);
-  assert.match(html,/Support · 1 in production/);
-  assert.match(html,/data-missing-category="Healer"/);
-  assert.match(html,/Healer · none ready/);
-  assert.match(html,/Missing: Support, Healer/);
-  assert.match(html,/Released characters and weapons count toward coverage/);
+  const row=html.split('data-coverage-group="character-roles"')[1].split('</section>')[0];
+  assert.match(row,/data-live-roster-value="Support" data-coverage-state="planned"/);
+  assert.match(row,/\+1 upcoming/);
+  assert.doesNotMatch(row,/data-missing-category="Support"/);
+  assert.match(row,/data-missing-category="Healer"/);
+  assert.ok(row.indexOf('Healer') < row.indexOf('Support') && row.indexOf('Support') < row.indexOf('Main DPS'));
+  assert.match(html,/Ready characters and weapons count toward coverage/);
 });
 
 test('UI auto action commissions from the shared panel and reports the result', t => {

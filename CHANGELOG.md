@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Roster composition groups characters and weapons by role, element, weapon type and effect. Filter for gaps, upcoming work or covered categories, and open members directly from a category or rarity.
+- Preview coverage after planned work finishes. A gap can prefill several choices in an editable draft, and a weapon without a compatible user links to the matching character gap.
+
 - Release Planner rings fill smoothly as work progresses and pulse once on completion. A brief highlight marks the move into production and post-production for launches and updates.
 
 - Switch workspace tabs with a moving selection line and short directional transitions. The toolbar stays put, and scrolling through a long tab bar keeps your place.
