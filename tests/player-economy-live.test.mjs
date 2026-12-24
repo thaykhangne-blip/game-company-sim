@@ -84,11 +84,11 @@ test('malformed player wallets reject imports atomically while older games gain 
   assert.equal(runtime.S.playerEconomy.totals.revenue, 0);
 });
 
-test('Promotion preserves the prelaunch Economy destination and locks pack designs at QA', t => {
+test('Gacha & shop preserves the prelaunch Economy destination and locks pack designs at QA', t => {
   const { state, fields } = gameFixture(t, 2);
   selectDevelopmentTab('economy');
   assert.equal(state.ui.devTab, 'economy');
-  assert.match(fields.get('#main').innerHTML, />Promotion</);
+  assert.match(fields.get('#main').innerHTML, />Gacha &amp; shop</);
   assert.doesNotMatch(fields.get('#main').innerHTML, /openEconomyPacks/);
   assert.match(fields.get('#main').innerHTML, /Packs locked/);
   assert.equal(openEconomyPacks(),false);

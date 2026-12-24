@@ -6,7 +6,7 @@ import { developmentScreen, developmentQA, openReadinessQA, R } from '../src/ui.
 import { pendingDesignTabs, selectDevelopmentTab } from '../src/navigation.js';
 import { readinessSnapshot } from '../src/readiness-dashboard.js';
 
-test('Bug Fixing houses launch QA and polish in pre-production and production', t => {
+test('Release QA houses launch QA and polish in pre-production and production', t => {
   const { state, fields } = gameFixture(t, 0);
   state.ui.devTab = 'overview';
   let overview = developmentScreen();
@@ -56,7 +56,7 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
     'rendering QA previews does not mutate QA work or studio funds');
 
   R();
-  assert.match(fields.get('#main').innerHTML, /Bug Fixing: 1 design approval required/);
+  assert.match(fields.get('#main').innerHTML, /Release QA: 1 design approval required/);
   selectDevelopmentTab('qa');
   assert.equal(runtime.S.ui.devTab, 'qa');
   const qa = fields.get('#main').innerHTML;
@@ -70,7 +70,7 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
 
   state.jobs.qa.stages[0].approved = true;
   R();
-  assert.doesNotMatch(fields.get('#main').innerHTML, /Bug Fixing: 1 design approval/);
+  assert.doesNotMatch(fields.get('#main').innerHTML, /Release QA: 1 design approval/);
   state.jobs.qa.prog = 30;
   state.qa = 1;
   R();

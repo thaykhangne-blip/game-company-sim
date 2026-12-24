@@ -50,7 +50,7 @@ test('economy requires a created game and rejects a policy action before creatio
   assert.equal(state.cash, cash);
 });
 
-test('prelaunch Promotion offers only packs and shared Gacha configuration; wallet reports are read-only', t => {
+test('prelaunch Gacha & shop offers only packs and shared Gacha configuration; wallet reports are read-only', t => {
   const state = fixture(t, { phase: 1 });
   const before = structuredClone(state);
   const html = economyScreen();
@@ -130,7 +130,7 @@ test('ticket-only and earned-only access describe actual pack purchasing rather 
   assert.equal(report.revenue, 0);
   html = economyScreen();
   assert.match(html, /Earned only/);
-  assert.match(html, /Development pack designs lock when QA starts/);
+  assert.match(html, /Pack designs lock at QA/);
 });
 
 test('history shows saved days newest first while totals and renderers remain read-only', t => {

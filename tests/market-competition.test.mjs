@@ -175,7 +175,7 @@ test('Market screens expose audience share, named rival banners and actionable r
   assert.match(html, /Previous month/);
   assert.match(html, /Day|Month|Year/);
   assert.match(html, /market-rival-banner/);
-  assert.match(html, /Open Live Operations/);
+  assert.match(html, /openNewLiveUpdate\(\)">Create new update/);
   state.ui.marketTab = 'trends';
   html = marketTrends(state);
   assert.match(html, /Competitive pressure/);

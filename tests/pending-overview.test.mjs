@@ -24,7 +24,7 @@ test('pending marks appear on affected circle tiles and Development navigation o
   const html = fields.get('#main').innerHTML;
   assert.match(fields.get('#nav').innerHTML, /Launch-a-Game: 2 design approvals required/);
   assert.match(html, /Features: 1 design approval required/);
-  assert.match(html, /Promotion: 1 design approval required/);
+  assert.match(html, /Gacha &amp; shop: 1 design approval required/);
   assert.match(html, /Roster: Launch roster incomplete: 5★ characters 0\/3 · 4★ characters 0\/5/);
   assert.match(html, /data-readiness-tab="features"[^>]*data-completion="83"/);
   assert.match(html, /data-readiness-tab="economy"[^>]*data-completion="0"/);
@@ -66,7 +66,7 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   assert.equal(html.split('class="readiness-circle-tile').length - 1, 7);
   assert.equal(html.split('data-readiness-tab=').length - 1, 7);
   assert.match(html, /data-readiness-tab="economy"[^>]*data-completion="40"/);
-  assert.match(html, /aria-label="Promotion, 40% complete/);
+  assert.match(html, /aria-label="Gacha &amp; shop, 40% complete/);
   assert.match(html, /onclick="selectDevelopmentTab\('economy'\)"/);
   assert.match(html, /data-readiness-tab="features"[^>]*onclick="selectDevelopmentTab\('features'\)"/);
   assert.match(html, /data-overview-section="production-controls"/);
@@ -77,7 +77,7 @@ test('Launch Release Planner shows clickable readiness rings with compact handof
   assert.doesNotMatch(html, /overview-task-pipeline|class="overview-tasks"|Detailed task list|Aspect summary|class="lifecycle"|<h3>Team<\/h3>/);
   assert.doesNotMatch(html, /Production testing and quality reports/);
   assert.match(html, /selectDevelopmentTab\('qa'\)/,
-    'the Bug Fixing subtab appears in Development navigation');
+    'the Release QA subtab appears in Development navigation');
 
   // When production is delivered, the existing gate still enables the transition.
   state.jobs = {};
@@ -178,7 +178,7 @@ test('Development drops Updates ring and Live Operations owns version packaging'
   assert.match(liveScreen(), /NEXT VERSION/);
   assert.match(liveScreen(), /Production readiness/);
   assert.match(html, /Launch-a-Game archive/);
-  assert.match(html, /Open Live Operations/);
+  assert.match(html, /selectCEOTab\('overview'\)">Open CEO Office/);
   state.ui.ceoTab = 'performance';
   assert.match(ceoOfficeScreen(), /Live performance/);
   assert.match(liveScreen(), /Release Planner/);

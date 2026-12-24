@@ -4,6 +4,12 @@
 
 Run a studio from its first pitch through years of live updates. Decide which characters to commission, when to rerun a banner, and whether another week of polish is worth the payroll.
 
+## Getting around
+
+Open **CEO Office** directly on desktop. Use the arrow beside it to switch games or start a second title. On mobile, tap **CEO Office** to open the game list.
+
+In **Departments**, search for a tool such as **Managers**, **Research** or **Analytics**. Press Enter to open the first result, or choose a department to return to its last tab. **Settings → Back to game** returns to your previous workspace.
+
 ## Your first launch
 
 Select **Play as guest** or sign in. Above the game options, choose **Play tutorial** for a full walkthrough or **Choose a chapter** to practice one part. You can also open **Tutorials** from the guest title screen.
@@ -13,8 +19,8 @@ Practice runs at 5× or 15× and leaves guest and cloud saves untouched. Press *
 Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
 1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in **Release Planner → Pre-production** and hire staff in **Human Resources → Recruitment**.
-2. Review the launch budget in **Release Planner** and start production. Set up gacha, approve the design stages and build your roster.
-3. Start **Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
+2. Review the launch budget in **Release Planner** and start production. Set rates in **Engagement → Gacha & shop**, approve the design stages and open **Roster** to build your team of characters.
+3. Start **Production → Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
 

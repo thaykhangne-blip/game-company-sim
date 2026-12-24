@@ -6,6 +6,11 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Search Departments for a tool, go straight to CEO Office on desktop and return from Settings to your previous workspace.
+- Open Roster directly during launch. Find launch testing in Release QA and pull rates in Gacha & shop.
+- Jump from Market Research to the relevant project, and from locked content to its required study. Follow missing prerequisites without spending RP.
+- Keep open navigation menus usable during simulation updates. Remove repeated instructions, extra Watch links and shortcuts back to the current screen.
+
 - Follow launch steps from the workspace and jump straight to the task that paused either game.
 - See outstanding setup work in CEO Office after QA. Open Banners, Events or the release schedule directly from the pause notice.
 - Open the required roster or event research from Release Planner, even with a different research filter selected.

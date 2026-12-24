@@ -27,7 +27,7 @@ test('CEO Office contains the selected game snapshot, project and decisions but 
     assert.match(html,/<h3>Roadmap studio at a glance<\/h3>/);
     assert.doesNotMatch(html,/Create new game|setup\(true\)|Company at a glance|Available cash/);
     assert.doesNotMatch(html,/ceo-company-tools|>Company tools</);
-    assert.match(html,/ACTIVE PROJECT/);
+    assert.match(html,/aria-label="Active project"/);
     assert.match(html,/aria-label="CEO Office sections"/);
     assert.doesNotMatch(html,/Recent CEO decisions/);
     assert.equal(selectCEOTab('decisions'),true);
