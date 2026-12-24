@@ -89,6 +89,7 @@ test('launch estimate uses the selected workload and updates for completed work 
 test('update approval opens the planner once and the design action targets the waiting live job',t=>{
   const {state,plan}=update(t);
   selectLiveTab('brief');
+  assert.ok(liveScreen().includes('data-production-project="update-'+plan.id+'" data-production-phase="0"'));
   assert.ok(toggleFeaturePick(state,plan,'boss-rematches').ok);
   selectLiveTab('releases');
   assert.match(liveScreen(),/aria-current="step"><span aria-hidden="true">1<\/span>CEO Brief/);
@@ -106,6 +107,7 @@ test('update approval opens the planner once and the design action targets the w
   assert.match(html,/data-release-next="features"[^>]+openLiveProject\('pending'\)/);
   assert.match(html,/data-open-catalog="live"/);
   assert.match(html,/aria-label="Production" aria-current="true"/);
+  assert.ok(html.includes('data-production-project="update-'+plan.id+'" data-production-phase="1"'));
   assert.equal(pendingDecision(state).area,'features');
   assert.doesNotMatch(pendingDecision(state).message,/Launch-a-Game/);
   const before=JSON.stringify(state);
