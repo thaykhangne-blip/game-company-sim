@@ -584,7 +584,13 @@ try {
     assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
   }
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option[aria-pressed=true]").length'),6);
-  await evaluate('window.selectDevelopmentTab("brief")');
+  const shortcut=await evaluate(`(() => {
+    const cash=runtime.S.cash, link=document.querySelector('#hint .project-next button');
+    const fits=link.getBoundingClientRect().right<=innerWidth+1;
+    link.click();
+    return [fits,runtime.S.ui.devTab,runtime.S.executivePlanning.launch.status,runtime.S.cash===cash];
+  })()`);
+  assert.deepEqual(shortcut,[true,'brief','draft',true],'Feature handoff opens review without spending or approving');
   await evaluate('document.querySelector(".launch-brief-features button").click()');
   assert.equal(await evaluate('window.runtime.S.ui.devTab'),'overview',
     'a brief with selected features should open the planner');

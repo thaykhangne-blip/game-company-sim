@@ -125,7 +125,7 @@ function live(t,bump='minor'){
 test('feature planner distinguishes research, production and already commissioned work',t=>{
   const {s,plan}=live(t);
   const before=JSON.stringify(s);
-  assert.match(liveScreen(),/data-requirement="signaturePairs" onclick="selectTab\('research'\)"/);
+  assert.match(liveScreen(),/data-requirement="signaturePairs" onclick="openReleaseResearch\('roster-expansion'\)"/);
   assert.equal(JSON.stringify(s),before);
   s.research.unlocked.events=true;
   assert.match(liveScreen(),/data-requirement="flagshipEvents" onclick="selectLiveTab\('events'\)"/);
@@ -169,4 +169,22 @@ test('legacy optional banners have a working post-QA decision and cannot strand 
   assert.equal(chooseReleaseBanners(plan.id,false),true);
   assert.equal(releaseReadiness(s,plan).bannersReady,true);
   assert.match(releasePlannerScreen(),/data-release-next="date"/);
+});
+
+test('a release research shortcut reveals the right study without buying it',async t=>{
+  const {openReleaseResearch}=await import('../src/training-ui.js');
+  const {state,fields}=gameFixture(t);
+  state.ui.researchFocus='graphics';
+  state.research.points=100;
+  const before=JSON.stringify(state.research);
+  for(const id of ['roster-expansion','events']) {
+    assert.ok(openReleaseResearch(id));
+    assert.equal(state.ui.departmentId,'development');
+    assert.equal(state.ui.departmentTab,'research');
+    assert.ok(fields.get('#main').innerHTML.includes('data-research-topic="'+id+'"'));
+  }
+  assert.equal(JSON.stringify(state.research),before);
+  assert.equal(openReleaseResearch('missing'),false);
+  state.ph=1;
+  assert.equal(openReleaseResearch('events'),false);
 });

@@ -16,11 +16,15 @@ Guests and signed-in players can use **Settings → Replay tutorial** for the fu
 2. Review the launch budget in **Release Planner** and start production. Set up gacha, approve the design stages and build your roster.
 3. Start **Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
 
+The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
+
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 
 ## After launch
 
 Check **CEO Office → Overview** for the selected game’s launch readiness or live stats and calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
+
+For a live update, check **CEO Office** for the current step. After QA, use the pause notice to finish the banner lineup, set the release week or schedule events. A missing research requirement in **Release Planner** opens the specific study so you can review its cost before spending RP.
 
 In **Features**, choose a category and filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
 

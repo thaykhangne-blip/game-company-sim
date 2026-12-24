@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { tick, setSpeed } from '../src/simulation.js';
-import { R, mc } from '../src/ui.js';
+import { updateProgress } from '../src/release-flow.js';
+import { R, mc, hud } from '../src/ui.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { liveAttentionTabs } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -209,6 +210,8 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
       'choosing no optional Live banners is allowed');
     assert.equal(pendingDecision(state)?.area, 'releases');
     assert.match(pendingDecision(state).message, /Choose its release week/);
+    hud();
+    assert.ok(fields.get('#hint').innerHTML.includes('openReleaseSchedule('+plan.id+')'));
     assert.equal(setSpeed(1), false, 'release week remains required');
 
     const week = Math.floor(state.d / 7) + 1;
@@ -234,9 +237,13 @@ test('passing Release QA on the game clock pauses for release scheduling and ban
 });
 
 test('post-QA pause clears after linking chosen banners; scheduling alone is insufficient', t => {
-  const { state } = gameFixture(t, 3);
+  const { state, fields } = gameFixture(t, 3);
   const plan = enableLegacyPostQABanners(state);
   assert.equal(releaseReadiness(state, plan).qaPassed, true);
+  assert.equal(updateProgress(state,plan),'Banner setup required');
+  state.ui.tab='live'; state.ui.liveTab='releases';
+  hud();
+  assert.ok(fields.get('#hint').innerHTML.includes("selectLiveTab('banners')"));
   assert.equal(pendingDecision(state)?.area, 'banners');
   const targetWeek = Math.floor(state.d / 7) + 3;
   assert.equal(saveReleasePlan(state, { name: plan.name, notes: plan.notes,
@@ -253,6 +260,7 @@ test('post-QA pause clears after linking chosen banners; scheduling alone is ins
   assert.equal(banner.ok, true, banner.error);
   const linked = setReleaseBannerLinked(state, plan.id, banner.banner.id, true);
   assert.equal(linked.ok, true, linked.error);
+  assert.equal(updateProgress(state,plan),'Auto-release scheduled');
   assert.equal(releaseReadiness(state, plan).bannersReady, true);
   assert.equal(pendingDecision(state), null,
     'completed linked banners and an automatic week release the QA hand-off');
@@ -295,7 +303,7 @@ function eventReleaseAwaitingSetup(state, { delayed = false } = {}) {
 }
 
 test('passed QA never auto-releases an unscheduled event; event calendar and banners are required',t=>{
-  const {state}=gameFixture(t,3);
+  const {state,fields}=gameFixture(t,3);
   const plan=eventReleaseAwaitingSetup(state);
   assert.equal(releaseReadiness(state,plan).qaPassed,true);
   assert.equal(releaseReadiness(state,plan).eventsReady,false);
@@ -305,7 +313,11 @@ test('passed QA never auto-releases an unscheduled event; event calendar and ban
   assert.deepEqual(processScheduledReleases(state),[],'scheduler must not bypass banner choice');
   assert.equal(setReleaseBannerChoice(state,plan.id,false).ok,true);
   assert.equal(pendingDecision(state)?.area,'events','unscheduled packaged event pauses time');
-  assert.match(pendingDecision(state).message,/a date. Set it in Live Operations → Events/);
+  assert.equal(updateProgress(state,plan),'Schedule events');
+  state.ui.tab='live'; state.ui.liveTab='releases';
+  hud();
+  assert.ok(fields.get('#hint').innerHTML.includes("selectLiveTab('events')"));
+  assert.ok(pendingDecision(state).message.includes('a date. Schedule from week '+plan.targetWeek+' in Events.'));
   assert.ok(liveAttentionTabs(state).events.some(message=>/schedule/.test(message)));
   assert.match(releasePlannerScreen(),/data-release-event-setup="1"/);
   assert.match(releasePlannerScreen(),/0 \/ 1 scheduled/);

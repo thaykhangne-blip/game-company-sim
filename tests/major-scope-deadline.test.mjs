@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { tick, setSpeed } from '../src/simulation.js';
+import { hud, mc } from '../src/ui.js';
+import { tick, setSpeed, showMandatoryReleaseDelay } from '../src/simulation.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { majorScopeDecision, majorScopeStatus, REQUIREMENTS } from '../src/release-scope.js';
 import { liveProjectReadiness, liveAttentionTabs } from '../src/live-project-readiness.js';
@@ -218,7 +219,7 @@ test('a fully scoped but overloaded 2.0 release extends by two weeks instead of 
 });
 
 test('a due major series with an unfinished scope cannot publish automatically',t=>{
-  const {state}=gameFixture(t,3);
+  const {state,fields}=gameFixture(t,3);
   const target=week(state)+6;
   const plan=majorPackage(state,{characters:1,targetWeek:target});
   state.d=(target-1)*7;
@@ -227,7 +228,14 @@ test('a due major series with an unfinished scope cannot publish automatically',
   assert.equal(pendingDecision(state)?.kind,'release-extension',
     'a missed deadline forces an extension before the major-scope gate');
   assert.equal(pendingDecision(state)?.area,'releases');
-  assert.equal(acknowledgeReleaseDelay(state,plan.id).ok,true);
+  const before=[state.d,plan.targetWeek,state.sat];
+  hud();
+  assert.match(fields.get('#hint').innerHTML,/showMandatoryReleaseDelay/);
+  assert.ok(showMandatoryReleaseDelay());
+  assert.match(fields.get('#md').innerHTML,/Acknowledge extension/);
+  assert.deepEqual([state.d,plan.targetWeek,state.sat],before);
+  mc(0);
+  assert.equal(plan.targetWeek,target+2);
   assert.equal(pendingDecision(state)?.kind,'major-package',
     'accepting the delay does not waive missing major-version content');
   assert.equal(pendingDecision(state)?.area,'releases');

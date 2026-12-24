@@ -27,7 +27,7 @@ import { queueCompletedSalesReports } from '../src/sales-reports.js';
 import { weeklyPlatformFees } from '../src/platform-fees.js';
 import { splitSave, assembleSave, diffSave, applySaveDelta } from '../src/cloud-sections.js';
 import { recordRelease } from '../src/releases.js';
-import { openGameOffice, openGameWorkspace, switchGame, switchSocialGame } from '../src/portfolio-ui.js';
+import { openGameOffice, openGameWorkspace, switchGame, switchSocialGame, switchToPendingGame } from '../src/portfolio-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { selectLiveTab, selectCEOTab, selectSocialTab, selectDepartment, selectDepartmentTab } from '../src/navigation.js';
 import { departmentNavigationBar } from '../src/department-navigation.js';
@@ -345,7 +345,7 @@ test('shared chat visits the oldest pending channel first and keeps unrelated pr
   assert.match(root.innerHTML,/Draft for Dawn Harbor/);
   assert.ok(visitOther(s,game=>createUpdatePlan(game,'Next release','major','minor',20)).ok);
   assert.equal(setSpeed(1),false);
-  assert.match(fields.get('#hint').innerHTML,/other-game.*switchGame\(\)/);
+  assert.match(fields.get('#hint').innerHTML,/other-game.*Feature update needs content.*switchToPendingGame\(1,'release-package','releases',1\).*selectLiveTab\('releases'\)/);
 });
 
 test('second title launches in the background and both games book their own sales and fees',t=>{
@@ -855,4 +855,25 @@ test('Social hides the switch for a single title',t=>{
   selectSocialTab('media');
   assert.doesNotMatch(fields.get('#main').innerHTML,/switchSocialGame/);
   assert.equal(switchSocialGame(2),false);
+});
+
+test('a stale shortcut cannot switch games after a change of plan, task or title',t=>{
+  const {state:s}=studio(t);
+  const day=s.d, cash=s.cash;
+  assert.ok(visitOther(s,other=>createUpdatePlan(other,'Prologue','major','minor',20)).ok);
+  const task=otherDecision(s);
+  const open=()=>switchToPendingGame(1,task.kind,task.area,task.planId);
+  assert.equal(switchToPendingGame(1,task.kind,task.area,99),false);
+  assert.equal(switchToPendingGame(1,'release-qa',task.area,task.planId),false);
+  assert.equal(switchToPendingGame(1,task.kind,'events',task.planId),false);
+  runtime.modalOpen=true;
+  assert.equal(open(),false);
+  runtime.modalOpen=false;
+  assert.equal(s.gameId,2);
+  assert.equal(open(),true);
+  assert.equal(open(),false);
+  assert.equal(s.gameId,1);
+  assert.equal(s.cash,cash);
+  assert.equal(s.d,day);
+  assert.equal(runtime.speed,0);
 });
