@@ -2,13 +2,11 @@ import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { ROLE } from './config.js';
 import { staffEffects } from './studio-staff.js';
-import { frameworkIconLabel } from './roster-framework-icons.js';
-import { qualityPolicyForPriority, qualityRiskForPriority, qualitySummary, rosterComposition } from './quality.js';
-import { liveRosterSnapshot } from './live-roster-snapshot.js';
+import { qualityPolicyForPriority, qualityRiskForPriority, qualitySummary } from './quality.js';
+export { rosterCompositionCard, liveRosterCompositionCard } from './roster-composition-ui.js';
 
 const count = (value, digits = 1) => (Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('en-US', { maximumFractionDigits: digits });
 const metric = (label, value) => '<div><span class="mu">' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
-const signed = value => (value >= 0 ? '+' : '') + value.toFixed(2);
 const week = day => Math.floor(day / 7) + 1;
 
 function qualityPriorityPreview(job, priorityId) {
@@ -64,130 +62,4 @@ function qualityOverview() {
         ' added repair points.</p></article>').join('') + '</div></details>' : '') + '</section>';
 }
 
-function rosterCompositionCard() {
-  const state = runtime.S;
-  if (!state?.g) return '';
-  const composition = rosterComposition(state);
-  const names = {
-    'character-roles': 'Combat roles',
-    'character-elements': 'Elements',
-    'character-types': 'Hero weapons',
-    'weapon-functions': 'Weapon effects',
-    'weapon-types': 'Weapon types'
-  };
-  const coverage = composition.coverage === null ? '—' : count(composition.coverage * 100, 0) + '%';
-  const rows = composition.categories.map(category => {
-    const percent = category.total ? Math.round(category.covered / category.total * 100) : 0;
-    const missingCount = category.missing.length;
-    const status = !category.total ? 'Not set' : missingCount ?
-      'Missing ' + missingCount + ' ' + (missingCount === 1 ? 'category' : 'categories') :
-      'All represented';
-    const planned = (state.items || []).filter(item => !item.done && !item.releasePending &&
-      item.t?.[1] === (category.kind === 'character' ? 'c' : 'w'));
-    const field = category.id === 'character-elements' ? 'element' :
-      category.id.endsWith('types') ? 'type' : 'role';
-    const missingTags = missingCount ?
-      '<div class="roster-missing-categories" data-roster-missing-count="' + missingCount + '">' +
-      '<strong>Missing ' + missingCount + ': </strong>' +
-      category.missing.map(name => {
-        const queued = planned.filter(item => item[field] === name).length;
-        return '<span class="roster-missing-tag" data-missing-category="' + esc(name) + '">' +
-          esc(frameworkIconLabel(state.framework, category.id === 'character-elements' ? 'elements' : category.id.endsWith('types') ? 'types' : 'roles', name)) + (queued ? ' · ' + queued + ' in production' : ' · none ready') +
-          '</span>';
-      }).join('') + '</div>' : '';
-    return '<div class="roster-coverage-row" data-coverage-group="' + esc(category.id) + '">' +
-      '<div class="roster-coverage-title"><span>' + esc(names[category.id] || category.name) +
-        '</span><b>' + category.covered + ' / ' + category.total + '</b></div>' +
-      '<div class="roster-coverage-bar" aria-hidden="true"><i style="width:' + percent + '%"></i></div>' +
-      '<small class="' + (category.total && !missingCount ? 'ok' : 'mu') +
-        '">' + esc(status) + '</small>' + missingTags + '</div>';
-  }).join('');
-  const breakdown = composition.categories.map(category =>
-    '<div class="roster-coverage-breakdown"><b>' + esc(names[category.id] || category.name) + '</b>' +
-    (category.total ? '<p class="mu">' + category.counts.map(entry =>
-      esc(frameworkIconLabel(state.framework, category.id === 'character-elements' ? 'elements' : category.id.endsWith('types') ? 'types' : 'roles', entry.name)) + ': ' + count(entry.count, 0)).join(' · ') + '</p>' +
-      (category.missing.length ? '<small class="mu">Missing: ' +
-        category.missing.map(esc).join(', ') + '</small>' : '') :
-      '<p class="mu">Not defined in the framework.</p>') + '</div>').join('');
-  return '<section class="c roster-composition-card">' +
-    '<div class="workspace-header"><h3>Roster composition</h3>' +
-      '<span class="research-status">' + coverage + ' coverage</span></div>' +
-    '<p class="mu roster-panel-note">Released characters and weapons count toward coverage. Missing categories appear below, with upcoming work marked separately.</p>' +
-    '<div class="roster-composition-stats">' +
-      metric('Characters', count(composition.characters, 0)) +
-      metric('Weapons', count(composition.weapons, 0)) +
-    '</div>' +
-    '<div class="roster-coverage-list">' + rows + '</div>' +
-    '<details class="roster-composition-details">' +
-      '<summary>Coverage details &amp; effects</summary>' +
-      '<div class="roster-composition-impact">' +
-        metric('Satisfaction', signed(composition.satisfactionDelta) + ' pts') +
-        metric('Purchase interest', composition.demandMultiplier.toFixed(3) + '×') +
-      '</div><div class="roster-coverage-breakdowns">' + breakdown + '</div>' +
-      '<p class="mu roster-composition-formula">' + esc(composition.formula) + '</p>' +
-    '</details></section>';
-}
-
-// A separate Live Operations view: the current collection is cumulative
-// across all published versions. Circles show released counts, with pending
-// commissions listed separately so players can spot real gaps before ordering.
-function liveRosterCompositionCard() {
-  const state = runtime.S;
-  if (!state?.g) return '';
-  const snapshot = liveRosterSnapshot(state);
-  const countCircle = (released, queued, label, extraClass = '', accessibleLabel = label) =>
-    '<div class="live-roster-count-item ' + extraClass + '" aria-label="' +
-      esc(accessibleLabel) + ': ' + released + ' released, ' + queued + ' in development or awaiting release">' +
-      '<div class="live-roster-count-circle' + (released ? '' : ' is-missing') +
-      '" data-live-roster-count="' + released + '"><strong>' + released + '</strong></div>' +
-      '<b class="live-roster-count-label">' + esc(label) + '</b>' +
-      '<small class="live-roster-count-queued">' +
-      (queued ? '+' + queued + ' upcoming' : released ? 'Released' : 'Not represented') +
-      '</small></div>';
-  const rarity = snapshot.rarities.map(item =>
-    '<div class="live-roster-rarity-cell" data-live-roster-rarity="' + item.id + '">' +
-      countCircle(item.released,item.queued,item.name,
-        'rarity-' + item.rarity) + '</div>').join('');
-  const dimensions = snapshot.dimensions.map(dimension =>
-    '<section class="live-roster-dimension" data-live-roster-dimension="' + esc(dimension.id) + '">' +
-      '<div class="live-roster-dimension-heading"><h4>' + esc(dimension.name) + '</h4>' +
-      '<small>' + dimension.covered + ' of ' + dimension.total + ' represented</small></div>' +
-      (dimension.counts.length ?
-        '<div class="live-roster-count-grid">' + dimension.counts.map(item =>
-          '<div data-live-roster-category="' + esc(dimension.id) +
-          '" data-live-roster-value="' + esc(item.name) + '">' +
-          countCircle(item.released,item.queued,frameworkIconLabel(state.framework,dimension.id === 'character-elements' ? 'elements' : dimension.id.endsWith('types') ? 'types' : 'roles',item.name),'',item.name) + '</div>').join('') +
-        '</div>' :
-        '<p class="mu">No categories defined in the combat framework.</p>') +
-      '</section>').join('');
-  const next = snapshot.gaps.filter(entry => entry.queued === 0).slice(0,6);
-  return '<section class="c live-roster-composition" data-live-roster-composition="current">' +
-    '<div class="workspace-header"><div><h3>Roster composition</h3>' +
-    '<p class="mu">Your released roster across every version, including the original launch. ' +
-    'Circles show how many members belong to each category.</p></div>' +
-    '<span class="research-status">' +
-    (snapshot.coverage === null ? 'Coverage not configured' :
-      count(snapshot.coverage*100,0) + '% category coverage') +
-    '</span></div>' +
-    '<div class="live-roster-overview">' +
-      metric('Released characters', count(snapshot.releasedCharacters,0)) +
-      metric('Released weapons', count(snapshot.releasedWeapons,0)) +
-      metric('Characters in pipeline', count(snapshot.queuedCharacters,0)) +
-      metric('Weapons in pipeline', count(snapshot.queuedWeapons,0)) +
-    '</div>' +
-    '<h4 class="live-roster-section-heading">By rarity</h4>' +
-    '<div class="live-roster-rarity-grid">' + rarity + '</div>' +
-    '<div class="live-roster-dimensions">' + dimensions + '</div>' +
-    '<div class="live-roster-gaps"><h4>What to develop next</h4>' +
-      (next.length ?
-        '<p class="mu">Consider creating something for these missing categories:</p>' +
-        '<div class="live-roster-gap-tags">' + next.map(entry =>
-          '<span class="live-roster-gap-tag">' + esc(entry.name) +
-          '<small>' + esc(entry.dimension) + '</small></span>').join('') + '</div>' :
-        '<p class="mu">All categories are covered or in progress.</p>') +
-    '</div><p class="mu live-roster-legend">Circles count released members. ' +
-    '<b>+ upcoming</b> shows members still in development or awaiting release.</p>' +
-    '</section>';
-}
-
-export { qualityPriorityPreview, stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard };
+export { qualityPriorityPreview, stageQualityFeedback, qualityOverview };

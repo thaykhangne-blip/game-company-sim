@@ -103,8 +103,9 @@ function gapTargets(snapshot,kind,selected = null) {
     }
     fields[row.field] = pick.name;
   }
-  if (needsUser && (selected?.id === 'weapon-types' || !Object.keys(fields).length ||
-      ![...partners.values()].some(Boolean))) return { needsUser };
+  if (kind === 'weapon' && (needsUser || fields.role) && ![...partners.values()].some(Boolean))
+    return {needsUser: needsUser || other.counts[0].name};
+  if (needsUser && (selected?.id === 'weapon-types' || !Object.keys(fields).length)) return { needsUser };
   return Object.keys(fields).length ? { fields } : null;
 }
 

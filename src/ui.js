@@ -1063,14 +1063,9 @@ function liveRosterScreen() {
   if (state.ph !== 3) return V.ros();
   const active = (state.items || []).filter(item => !item.done || item.releasePending);
   const published = (state.items || []).filter(item => item.done && !item.releasePending);
-  const characters = active.filter(item => item.t?.[1] === 'c');
-  const weapons = active.filter(item => item.t?.[1] === 'w');
+  const ready = active.filter(item => item.releasePending).length;
   const list = '<section class="c development-roster-list"><div class="workspace-header"><h3>Roster</h3>' +
-    '<span class="research-status">' + active.length + ' active · ' + published.length + ' released</span></div>' +
-    '<div class="workspace-stats"><div><span>Characters in pipeline</span><strong>' + characters.length +
-    '</strong></div><div><span>Weapons in pipeline</span><strong>' + weapons.length +
-    '</strong></div><div><span>Awaiting release</span><strong>' + active.filter(item => item.releasePending).length +
-    '</strong></div></div>' +
+    '<span class="research-status">' + (active.length - ready) + ' in production · ' + ready + ' awaiting release</span></div>' +
     (active.length ? '<div class="g roster-grid">' +
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
       '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
