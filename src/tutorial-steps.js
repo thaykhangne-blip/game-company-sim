@@ -84,7 +84,8 @@ function modalStep(s, view) {
     if (row) return prompt('label[for="'+row.id+'"]','Include '+row.parentElement.querySelector('b').textContent);
     return confirm('Save the package','Changes need CEO approval.');
   }
-  if (dialog.matches('.sales-report-dialog')) return confirm('Review sales','Compare sales with costs to see how much cash you gained or spent.');
+  if (dialog.matches('.sales-report-dialog')) return confirm('Review gross sales',
+    'Compare this period with the last one. Check Finance Reports for costs and net income.');
   if (dialog.matches('.release-extension-dialog')) return confirm('Confirm the delay','Check the new date and satisfaction penalty.');
   if (dialog.matches('.release-result-dialog')) return s.releasePlans.length ?
     confirm('Review the update results') :
@@ -295,10 +296,10 @@ export function tutorialStep(s,view) {
   const chapter=s.firstGameGuide.chapter;
   // Let the player acknowledge the real launch and release reports first.
   if (validChapter(chapter) && (guideChapter(s)>chapter || s.releasePlans?.[0]?.status==='published'))
-    return {finish:true,chapterDone:true,title:guideChapters[chapter]+' complete',
-      text:'Your game is still paused. You can return to it or keep practicing.'};
+    return {finish:true,chapterDone:true,title:guideChapters[chapter]+' complete'};
   if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
-    'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));
+    chapter===0?'Create a studio, choose a setting and combat style, then pick a gameplay feature.' :
+      'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));
   const decision = pendingDecision(s);
   const step = interruption(s,decision) || [planning,production,launch,firstUpdate][s.ph](s,decision);
   return resolveTarget(step);

@@ -80,7 +80,8 @@ function guideContent(s,step) {
     (step.text?'<p id="guide-hint">'+esc(step.text)+'</p>':'')+
     (step.finish ? '<div class="guide-choices">'+button('ready',guestPractice?'Continue as guest':returningToGame?'Return to game':'Ready to play',true)+
       (following?button('follow','Next · '+following):'')+
-      button('replay',step.chapterDone?'Replay chapter':'Play tutorial again')+'</div>' :
+      button('replay',step.chapterDone?'Replay chapter':'Play tutorial again')+
+      (returningToGame?'':button('leave',practiceBackLabel()))+'</div>' :
     '<div class="guide-actions">'+button('menus','Menus')+button('skip','Exit tutorial')+
     (step.review?button('peek','Hide tips'):'')+
     (step.retry?button('retry','Try again',true):step.next?button('next',step.next,true):'')+'</div>');
@@ -158,14 +159,13 @@ export function startTutorial() {
     const dialog=document.querySelector('#md:not([hidden]) > div');
     if (dialog!==view.dialog) {view.dialog=dialog;view.page=0;}
     let next = view.menu ? {menu:view.menu} : view.skip ? {skip:true} : tutorialStep(s,view);
-    if (next.finish && guestPractice) {
-      next.text='Continue to your guest game or keep practicing. Practice progress stays separate.';
-    } else if (next.finish && !next.chapterDone && returningToGame) {
-      next.title='Your first update is live';
-      next.text='Your game is still paused. Return to it or practice again from day one.';
-    } else if (next.finish && !next.chapterDone) next.text=practiceFrame?.dataset.studioPractice==='resume'
-      ? 'You shipped your first update. Continue with your cloud save or practice again from day one.'
-      : 'You shipped your first update. Create your own studio or practice again from day one.';
+    if (next.finish) {
+      if (!next.chapterDone && returningToGame) next.title='Your first update is live';
+      next.text=returningToGame?'Your game is still paused. Return to it or keep practicing.' :
+        guestPractice?'Continue with your guest save or create a studio. Practice stays separate.' :
+        practiceFrame?.dataset.studioPractice==='resume'?'Continue with your latest cloud save or go back to your account.' :
+        'Create your own studio or go back to your account. Practice stays separate.';
+    }
     if (runtime.speed && !next.clock) setSpeed(0);
     if (next.clock && runtime.speed) next={...next,running:true,allow:'button[aria-label="Pause"]',
       title:next.activity,text:''};
@@ -222,7 +222,7 @@ export function startTutorial() {
   on(card,'click',event=>{
     const key=event.target.closest('button')?.dataset.guide;
     if (!key) return;
-    if ((step.finish && (key==='ready' || key==='replay')) || (step.skip && key==='leave')) {
+    if ((step.finish && ['ready','replay','leave'].includes(key)) || (step.skip && key==='leave')) {
       setSpeed(0);
       stop();
       practiceAction(key==='leave'?'exit':key);
@@ -257,13 +257,17 @@ export function startTutorial() {
       if (e.key==='Tab') {
         const list=controls(),index=list.indexOf(document.activeElement);
         block(e);
-        list[(index+(e.shiftKey?-1:1)+list.length)%list.length]?.focus({preventScroll:true});
+        const next=index<0 ? list.at(e.shiftKey?-1:0) : list[(index+(e.shiftKey?-1:1)+list.length)%list.length];
+        next?.focus();
         return;
       }
       if (e.key==='Escape') {
         if (e.target.matches('select')) return e.stopPropagation();
         block(e);
-        if (view.menu || view.skip) {view.menu='';view.skip=false;refresh();}
+        if (view.menu || view.skip) {view.menu='';view.skip=false;}
+        else if (view.peek) view.peek=null;
+        else if (!step.finish) view.skip=true;
+        refresh();
         return;
       }
       if (e.key==='Enter' && step.input && e.target===step.target && !e.isComposing) {

@@ -199,6 +199,7 @@ html[data-reduced-motion="true"] #account-indicator .account-button-sync-icon{
   position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;
   max-width:none;max-height:none;overflow:hidden;background:var(--bg);color:var(--tx)}
 .practice-window iframe{display:block;width:100%;height:100%;border:0}
+.practice-loading [hidden]{display:none!important}
 .practice-loading:not([hidden]){
   position:absolute;inset:0;display:grid;place-content:center;gap:12px;
   padding:20px;text-align:center;background:var(--bg);z-index:1}
@@ -220,6 +221,8 @@ html[data-reduced-motion="true"] #account-indicator .account-button-sync-icon{
 :is(#main,#account-root) .tutorial-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;
   background:var(--ui-active-border,#0877e8);color:#fff;font-weight:700}
 #account-root .tutorial-chapters summary{color:inherit;text-align:center}
-#account-root .tutorial-chapter-list{gap:6px;grid-template-columns:minmax(0,1fr)}
+#account-root .tutorial-chapter-list{
+  gap:6px;grid-template-columns:minmax(0,1fr);max-height:clamp(152px,100dvh - 510px,420px);
+  overflow-y:auto;padding:4px;scroll-padding-block:4px}
 #account-root .account-practice .tutorial-chapter-list .bt{font-size:14px;padding:8px 10px;gap:10px}
 #account-root .tutorial-chapter-list small{color:var(--muted,var(--mu))}
