@@ -249,6 +249,14 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
 }
 #md > .pitch-dialog:has(#pitch-results:not([hidden])){max-width:min(800px,calc(100vw - 24px))!important}
 .pitch-dialog [hidden]{display:none!important}
+#md .pitch-dialog :is(#pitch-room,#pitch-results)[data-motion-direction],
+#md #pitch-list[data-motion-direction]>.pitch-row,
+#md .pitch-editor{
+  animation:motion-surface var(--motion-standard) var(--motion-ease)
+}
+#md .pitch-editor{--enter-x:0;--enter-y:5px}
+#md .pitch-controls .motion-approved{animation:pitch-approved 190ms var(--motion-ease)}
+@keyframes pitch-approved{from{scale:.94}65%{scale:1.025}}
 .pitch-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:22px}
 .pitch-layout h3{font-size:16px;margin:0 0 14px}
 .pitch-layout>section{min-width:0}

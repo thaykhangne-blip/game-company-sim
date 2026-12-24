@@ -30,12 +30,6 @@
   --ui-radius-sm:11px;
   --ui-shadow:0 8px 28px rgba(2,7,18,.17);
   --ui-shadow-float:0 20px 65px rgba(2,7,18,.55);
-  --motion-quick:130ms;
-  --motion-standard:210ms;
-  --motion-gentle:330ms;
-  --motion-chart:620ms;
-  --motion-ease:cubic-bezier(.2,.85,.25,1);
-  --motion-press:cubic-bezier(.3,0,.25,1);
   --scroll-track:#111a2b;
   --scroll-thumb:#465777;
   --scroll-thumb-hover:#6577a1;
@@ -159,9 +153,6 @@ body{
 #nav .rnd-nav-item.is-active{background:var(--ui-active);color:var(--tx)}
 #nav .department-nav-group{background:var(--ui-surface-muted);border-color:var(--ui-edge)}
 #nav .department-nav-heading{background:transparent}
-#nav .rnd-nav-dropdown[open]>.rnd-nav-list{
-  animation:studio-menu-in var(--motion-standard) var(--motion-ease) both;
-}
 #hint:not(:empty){
   margin:8px clamp(12px,1.7vw,28px) 4px;
   padding:11px 14px;
@@ -614,40 +605,6 @@ body{
   background:#2c2937;
 }
 
-/* 10 · Consistent motion: navigation only, never simulation ticks. */
-@keyframes studio-view-enter{
-  from{opacity:.42;transform:translate3d(0,7px,0)}
-  to{opacity:1;transform:translate3d(0,0,0)}
-}
-@keyframes studio-menu-in{
-  from{opacity:.2;transform:translate3d(0,-5px,0) scale(.985)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-@keyframes studio-dialog-in{
-  from{opacity:0;transform:translate3d(0,10px,0) scale(.986)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-@keyframes studio-overlay-in{from{opacity:0}to{opacity:1}}
-#main.motion-view-enter> :is(header,nav,section,article,div){
-  animation:studio-view-enter var(--motion-gentle) var(--motion-ease) both;
-}
-#main.motion-view-enter> :nth-child(2){animation-delay:25ms}
-#main.motion-view-enter> :nth-child(3){animation-delay:48ms}
-#main.motion-view-enter> :nth-child(n+4){animation-delay:65ms}
-#main.motion-view-enter :is(.live-viz-hero-tile,.readiness-circle-tile){
-  animation:studio-view-enter var(--motion-gentle) var(--motion-ease) both;
-}
-#main.motion-view-enter :is(.live-viz-hero-tile,.readiness-circle-tile):nth-child(2){animation-delay:35ms}
-#main.motion-view-enter :is(.live-viz-hero-tile,.readiness-circle-tile):nth-child(3){animation-delay:60ms}
-#main.motion-view-enter :is(.live-viz-hero-tile,.readiness-circle-tile):nth-child(4){animation-delay:85ms}
-#md:not([hidden]){animation:studio-overlay-in var(--motion-standard) ease-out both}
-#md:not([hidden])>div{animation:studio-dialog-in var(--motion-gentle) var(--motion-ease) both}
-#main details::details-content{
-  transition:opacity var(--motion-standard) ease,
-    block-size var(--motion-standard) var(--motion-ease),
-    content-visibility var(--motion-standard) allow-discrete;
-}
-
 /* 11 · Adaptive viewport. Never hide actionable UI behind the shell. */
 @media(max-width:1150px){
   #top{gap:6px}
@@ -685,25 +642,14 @@ body{
   #main :is(.market-ranking-row,.market-event,.research-lab-branch,
     .banner-draft-card):hover{transform:none}
 }
-/* Respect system settings AND the saved in-game reduced-motion preference.
- * Never remove functional transform styles from persistent chart geometry. */
+/* Reduced motion keeps hover color feedback and functional chart transforms. */
 @media(prefers-reduced-motion:reduce){
-  #main.motion-view-enter *,
-  #main.motion-view-enter>*,
-  #md:not([hidden]),#md:not([hidden])>div,
-  #nav .rnd-nav-dropdown[open]>.rnd-nav-list{
-    animation:none!important;transition:none!important;
-  }
-  :is(.bt,.big,.market-ranking-row,.banner-draft-card,.research-lab-branch):hover{
+  :is(.bt,.big,.market-ranking-row,.banner-draft-card,.research-lab-branch,.readiness-circle-tile,.live-work-row):is(:hover,:active){
     transform:none!important;
   }
   :root{scroll-behavior:auto}
 }
-html[data-reduced-motion="true"] :is(#main.motion-view-enter *,#main.motion-view-enter>*,
-  #md:not([hidden]),#md:not([hidden])>div,#nav .rnd-nav-dropdown[open]>.rnd-nav-list){
-  animation:none!important;transition:none!important;
-}
-html[data-reduced-motion="true"] :is(.bt,.big,.market-ranking-row,.banner-draft-card,.research-lab-branch):hover{
+html[data-reduced-motion="true"] :is(.bt,.big,.market-ranking-row,.banner-draft-card,.research-lab-branch,.readiness-circle-tile,.live-work-row):is(:hover,:active){
   transform:none!important;
 }
 

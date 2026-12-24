@@ -55,7 +55,8 @@ import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
-import { motionViewKey, captureChartMotion, animateChartMotion, markViewTransition } from './motion.js';
+import { motionViewKey, siblingTabs, captureChartMotion, animateChartMotion, captureTabMotion,
+  markViewTransition, captureProgressMotion, animateProgressMotion } from './motion.js';
 import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
@@ -103,11 +104,16 @@ function stageView(job, key) {
       '</div><span>' + Math.floor(done ? 100 : progress) + '%</span></div>';
   }).join('') + '</div>';
 }
+function setModalVisible(visible) {
+  const overlay = $('#md');
+  runtime.modalOpen = visible;
+  overlay.inert = !visible;
+  overlay.hidden = !visible;
+}
 function modal(title, body, buttons, className = '') {
   const advisorContext = advisorModalContext(body);
   runtime.MB = buttons.map(item => item[1]);
-  runtime.modalOpen = true;
-  $('#md').hidden = false;
+  setModalVisible(true);
   $('#md').innerHTML = '<div class="' + esc(className) + '" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
     '<h2 id="modal-title" style="margin-top:0">' + title + '</h2>' + (advisorContext ? advisorToolbar(advisorContext) : '') + '<div>' + body + '</div><p class="modal-actions">' +
     buttons.map((item, index) => '<button class="bt" onclick="mc(' + index + ')">' + item[0] + '</button>').join('') + '</p></div>';
@@ -116,14 +122,11 @@ function mc(index) {
   const callback = runtime.MB[index];
   if (typeof callback !== 'function') return;
   mclose();
-  if (callback() === false) {
-    runtime.modalOpen = true;
-    $('#md').hidden = false;
-  }
+  if (callback() === false) setModalVisible(true);
   // The release/launch result may precede a sales report for the same week.
   if (!runtime.modalOpen) presentPendingSalesReports();
 }
-function mclose(){runtime.modalOpen=false;$('#md').hidden=true}
+function mclose(){setModalVisible(false)}
 function setup(second=false) {
   if (second ? !canExpand(runtime.S) : runtime.S.g || runtime.S.ph !== 0) return;
   if (second) setSpeed(0);
@@ -1333,6 +1336,10 @@ function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
+  // Carry the rail across sibling tabs, even with movement disabled. Reset
+  // when the player switches titles, departments or workspaces.
+  const railOffset = siblingTabs(scrollView, previousScrollView)
+    ? document.querySelector?.('#main > .subnav:not(.grouped-subnav)')?.scrollLeft : 0;
   // A simulation repaint can land between opening a project menu and
   // choosing a tab. Restore the same group, with fresh availability flags.
   const openMenu=runtime.speed && previousScrollView===scrollView &&
@@ -1348,14 +1355,16 @@ function R({ persist = true } = {}) {
   } : null;
   const tableBefore = document.querySelector?.('#staff-table-scroll');
   const staffScroll = tableBefore ? { top: tableBefore.scrollTop, left: tableBefore.scrollLeft } : null;
-  const previousChartBars = captureChartMotion($('#main'));
   const details = new Map(Array.from(document.querySelectorAll?.('#main details[data-detail-key]') || [])
     .map(detail => [detail.dataset.detailKey, detail.open]));
   normalizeNavigation();
   const motionView = (runtime.S.gameId || 1)+'/'+motionViewKey(runtime.tab, runtime.S.ui);
-  const previous = new Map([...document.querySelectorAll('#main [data-progress]')].map(element =>
-    [element.dataset.progress, element.querySelector('i')?.getBoundingClientRect().width / (element.getBoundingClientRect().width || 1) * 100]));
   const reducedMotion = !!runtime.S.settings?.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const main = $('#main');
+  const updating = !reducedMotion && lastMotionView === motionView;
+  const previousChartBars = updating ? captureChartMotion(main) : null;
+  const previousProgress = updating ? captureProgressMotion(main) : null;
+  const fromTab = captureTabMotion(main, motionView, lastMotionView, reducedMotion);
   document.documentElement.setAttribute?.('data-reduced-motion', String(reducedMotion));
   const appearance=runtime.entryPending ? document.documentElement.dataset?.appearance || 'dark' :
     runtime.S.settings?.appearance==='light'?'light':'dark';
@@ -1403,6 +1412,7 @@ function R({ persist = true } = {}) {
       .find(item=>item.getAttribute('aria-label')===menuName);
     if (list) {
       const menu=list.closest('details');
+      menu.setAttribute?.('data-restored', '');
       menu.open=true;
       list.scrollTop=menuScroll || 0;
       if (menuFocus) {
@@ -1423,8 +1433,6 @@ function R({ persist = true } = {}) {
     tableAfter.scrollTop = staffScroll.top;
     tableAfter.scrollLeft = staffScroll.left;
   }
-  markViewTransition($('#main'), motionView, lastMotionView, reducedMotion);
-  lastMotionView = motionView;
   for (const detail of document.querySelectorAll?.('#main details[data-detail-key]') || []) {
     if (details.has(detail.dataset.detailKey)) detail.open = details.get(detail.dataset.detailKey);
   }
@@ -1435,6 +1443,7 @@ function R({ persist = true } = {}) {
     // Reveal the selected tab on narrow screens without scrolling the page.
     const tabs = document.querySelector?.('#main > .subnav:not(.grouped-subnav)');
     if (tabs && tabs.scrollWidth > tabs.clientWidth) {
+      if (railOffset) tabs.scrollLeft = railOffset;
       const selected = tabs.querySelector('[aria-current="page"]');
       if (selected) {
         const item = selected.getBoundingClientRect(), bar = tabs.getBoundingClientRect();
@@ -1445,17 +1454,10 @@ function R({ persist = true } = {}) {
   }
   lastScrollView = scrollView;
   bindStickyBackdrop();
-  animateChartMotion($('#main'), previousChartBars, reducedMotion);
-  if (!reducedMotion) document.querySelectorAll('#main [data-progress]').forEach(element => {
-    const fill = element.querySelector('i');
-    if (!fill) return;
-    const target = fill.style.width, old = previous.get(element.dataset.progress);
-    if (Number.isFinite(old) && Math.abs(old - parseFloat(target)) > .01) {
-      fill.style.width = old + '%';
-      fill.getBoundingClientRect();
-      fill.style.width = target;
-    }
-  });
+  markViewTransition(main, motionView, lastMotionView, reducedMotion, fromTab);
+  lastMotionView = motionView;
+  animateChartMotion(main, previousChartBars, reducedMotion);
+  animateProgressMotion(main, previousProgress);
 }
 
 setNavigationRenderer(() => {

@@ -43,12 +43,8 @@ html[data-appearance="light"] #account-root .account-error{color:#a72c2c}
   #account-root .account-dialog{border-radius:18px;max-height:calc(100dvh - 24px)}
   #top .account-hud-button{font-size:11px}
 }
-@media(prefers-reduced-motion:no-preference){
-  #account-root:not([hidden]) .account-dialog{animation:account-dialog-enter .28s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes account-dialog-enter{from{opacity:0;transform:translateY(8px) scale(.987)}to{opacity:1;transform:none}}
-}
-html[data-reduced-motion="true"] #account-root .account-dialog{animation:none!important}
-
+#account-root .motion-open{animation:motion-dialog var(--motion-standard) var(--motion-ease)}
+#account-root [data-motion-direction]{animation:motion-surface var(--motion-standard) var(--motion-ease)}
 
 /* Account gateway: replace the old title-screen splash with one focused entry
    surface. Hide all game chrome, including the empty top bar, until a storage
