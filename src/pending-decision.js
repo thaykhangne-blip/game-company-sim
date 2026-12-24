@@ -139,7 +139,7 @@ function pendingDecision(state) {
     const plans = Array.isArray(state.releasePlans) ? state.releasePlans : [];
     const needsPlan=plans.find(plan=>['draft','qa','ready'].includes(plan?.status)&&
       checkpointRequired(plan)&&!checkpointReady(plan));
-    if(needsPlan)return {kind:'major-planning',area:'releases',
+    if(needsPlan)return {kind:'major-planning',area:'releases',planId:needsPlan.id,
       message:'Choose the major update content for '+(needsPlan.name||'this update')+
         ' in Release Planner to start work.'};
     // A feature or major update may have no production left, but still need a
@@ -151,14 +151,9 @@ function pendingDecision(state) {
       if (!missing?.length) continue;
       const first=missing[0];
       const summary=missing.map(row => row.label + ' ' + row.count + '/' + row.minimum).join(' · ');
-      return { kind:'major-scope', area:first.tab, count:missing.length,
+      return { kind:'major-scope', area:first.tab, count:missing.length, planId:plan.id,
         message:'Work on ' + (plan.name || 'the update') +
-          ' is finished, but you still need: ' + summary +
-          '. Open Live Operations → ' + (first.tab === 'roster' ? 'Roster' :
-            first.tab === 'features' ? 'Features' :
-            first.tab === 'cosmetics' ? 'Cosmetics' :
-            first.tab === 'events' ? 'Events' : 'Promotion') +
-          ' to continue to QA.' };
+          ' is finished. Still needed for QA · ' + summary + '.' };
     }
     // A prepared package is an actionable hand-off: pause when its final
     // selected production item is done, so players can explicitly start QA.
@@ -170,7 +165,7 @@ function pendingDecision(state) {
       return readiness.contentReady &&
         !readiness.qaPassed && readiness.qa.status === 'idle';
     });
-    if (readyForQA) return { kind: 'release-qa', area: 'releases',
+    if (readyForQA) return { kind: 'release-qa', area: 'releases', planId:readyForQA.id,
       message: 'Everything for ' + (readyForQA.name || 'the update') +
         ' is ready. Open Release Planner to start QA.' };
     // Once Release QA passes, stop for the explicit banner decision and
@@ -182,23 +177,23 @@ function pendingDecision(state) {
       if (!readiness.qaPassed) continue;
       const releaseName = plan.name || 'the update';
       if (plan.bannerRequired !== true && readiness.bannerChoice === null)
-        return { kind: 'release-setup', area: 'releases',
+        return { kind: 'release-setup', area: 'releases', planId:plan.id,
           message: 'QA passed for ' + releaseName +
             '. Complete banner setup in Release Planner.' };
       if (!readiness.bannersReady)
-        return { kind: 'release-setup', area: 'banners',
+        return { kind: 'release-setup', area: 'banners', planId:plan.id,
           message: 'Release QA passed for ' + releaseName +
-            '. Choose its banners in Live Operations → Banners.' };
+            '. Set up the banner lineup' + (plan.targetWeek?' for week '+plan.targetWeek:'') + '.' };
       if (!Number.isSafeInteger(plan.targetWeek) || plan.targetWeek < 1)
-        return { kind: 'release-setup', area: 'releases',
+        return { kind: 'release-setup', area: 'releases', planId:plan.id,
           message: 'Release QA passed for ' + releaseName +
             '. Choose its release week in Release Planner.' };
       if (!readiness.eventsReady) {
         const missing = readiness.eventSchedule?.missing || [];
-        return { kind: 'release-setup', area: 'events', count: missing.length,
+        return { kind: 'release-setup', area: 'events', count: missing.length, planId:plan.id,
           message: 'Release QA passed for ' + releaseName + ', but ' + missing.length +
             ' packaged event' + (missing.length === 1 ? ' needs' : 's need') +
-            ' a date. Set it in Live Operations → Events.' };
+            ' a date. Schedule from week ' + plan.targetWeek + ' in Events.' };
       }
     }
     // Manual releases still pause when due. Opted-in automatic releases must
@@ -206,8 +201,8 @@ function pendingDecision(state) {
     const due = plans.find(plan => plan.status === 'ready' &&
       plan.autoPublish !== true && plan.targetWeek &&
       plan.targetWeek <= Math.floor(state.d / 7) + 1);
-    if (due) return { kind: 'release', area: 'releases', message: 'Version ' +
-      (due.name || '#' + due.id) + ' is ready. Publish it or choose another week.' };
+    if (due) return { kind: 'release', area: 'releases', planId:due.id, message:
+      (due.name || 'Update #' + due.id) + ' is ready. Review it in Release Planner before publishing.' };
   }
   return null;
 }

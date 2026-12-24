@@ -4,7 +4,7 @@ import { esc, n } from './utils.js';
 import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS } from './releases.js';
-import { HR_TABS } from './navigation.js';
+import { HR_TABS, selectTab } from './navigation.js';
 import { wellbeingScreen, leaveScreen, hrCasesScreen } from './hr-wellbeing-ui.js';
 import { benefitsScreen } from './hr-career-ui.js';
 import { staffScreen, recruitmentScreen, facilitiesScreen } from './staff-ui.js';
@@ -37,6 +37,24 @@ function setResearchFocus(value) {
   if (runtime.S?.ph!==3 || !RESEARCH_FOCUS.includes(value) || !runtime.S.ui) return false;
   runtime.S.ui.researchFocus = value;
   R();
+  return true;
+}
+
+// Reveal the blocking unlock even if the last visit filtered it out.
+// The player still reviews the cost and buys it on the ordinary research card.
+export function openReleaseResearch(id) {
+  const state=runtime.S;
+  const topic=RESEARCH.find(entry=>entry.id===id);
+  if (!topic || state?.ph!==3 || !state.ui || runtime.modalOpen) return false;
+  const branch=topicBranch(topic);
+  if (researchFocus(state)!=='all') state.ui.researchFocus=branch?.id || 'all';
+  selectTab('research');
+  const card=document.querySelector('[data-research-topic="'+topic.id+'"]');
+  if (card) {
+    card.tabIndex=-1;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:'center',behavior:state.settings?.reducedMotion?'instant':'smooth'});
+  }
   return true;
 }
 function projectedEfficiency(state) {

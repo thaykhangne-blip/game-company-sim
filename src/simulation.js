@@ -145,7 +145,7 @@ function work(splitLab) {
       if (quality.changed && quality.status === 'rework') news('🔎 ' + esc(job.lb) + ': ' + esc(quality.feedback));
       if (!qualityJobReady(job) || job.prog < job.need) continue;
       const result = completeReleaseQA(runtime.S, Number(key.slice(10)));
-      if (result.ok) news('✔ Release QA passed. Time paused: choose a banner lineup (or No banners) and schedule every packaged event in Live Operations → Events before publication.');
+      if (result.ok) news('✔ Release QA passed. Check Release Planner for banner and event scheduling.');
       continue;
     }
     if (!qualityJobReady(job)) continue;
@@ -645,7 +645,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   else if (runtime.S.ph === 3 && postProduction(runtime.S)) error = scopeLockMessage;
   else if (!canCommissionForRelease(runtime.S,type)) error = runtime.S.ph === 2 ?
     'New event commissions are locked in post-production. Schedule existing events instead.' :
-    'Create a new update in Live Operations → Overview before commissioning content.';
+    'Create a new update in CEO Office before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
     const topic = RESEARCH.find(item => item.id === requiredResearch(type));
     error = 'Complete ' + (topic?.name || 'the required research') + ' in Research first' +
@@ -694,4 +694,4 @@ function commissionUpdate(type, featureId, targetId = null) {
 }
 
 export { news, post, work, social, live, week, tick, setSpeed, commissionUpdate,
-  presentPendingSalesReports };
+  presentPendingSalesReports, showMandatoryReleaseDelay };

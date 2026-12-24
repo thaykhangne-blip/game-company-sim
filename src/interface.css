@@ -199,3 +199,15 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
   body:has(#top:not(:empty)) #wrap{flex:1 0 max(340px,80dvh)}
   #workspace-toolbar #nav .department-nav-list{max-height:50dvh}
 }
+
+/* Keep the next step in reach without moving the project navigation. */
+#hint .project-next{display:flex;align-items:center;gap:12px;line-height:1.4}
+#hint .project-next span{flex:1;min-width:0;overflow-wrap:anywhere}
+#hint .project-next .bt{margin:0;flex:none;white-space:normal;max-width:42%}
+#hint .time-pause-copy b{overflow-wrap:anywhere}
+#main .research-compact-card[tabindex="-1"]:focus{outline:2px solid var(--ui-active-border,#0a84ff);outline-offset:3px}
+@media(max-width:600px){
+  #hint .project-next{gap:7px}
+  #hint .project-next .bt,#hint .time-pause-notice .bt{
+    padding:7px 9px;min-height:36px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+}
