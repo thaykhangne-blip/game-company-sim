@@ -539,7 +539,7 @@ function bannerScreen() {
         standard.launchWeek + ',' + waiting[0].id + ')">Place in week ' + standard.launchWeek + ' · ' + $f(C.bannerCost) + '</button>' :
       waiting.length ? '<a class="bt" href="#banner-queue">Choose Standard banner</a>' :
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')">Create Standard banner</button>') + '</section>' : '';
-  return '<header id="banner-studio" class="banner-studio-header"><div><span class="banner-studio-eyebrow">POST-PRODUCTION · BANNERS</span><h2>Banner Studio</h2></div>' +
+  return '<header id="banner-studio" class="banner-studio-header"><div><h2>Banner Studio</h2></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step">' + uiIcon('plus') + '<span>Create</span></a>' +
     '<a href="#banner-schedule" class="banner-studio-step">' + uiIcon('planner') + '<span>Calendar</span></a>' +
@@ -679,7 +679,7 @@ function refreshBannerEditor(token) {
   if (quote) quote.innerHTML = '<h3>Banner summary</h3><div class="design-quote-metrics"><div><span>' + (session.stageDraft ? 'Pay when scheduled' : 'Pay on save') + '</span><strong>' + $f(cost) +
     '</strong></div><div><span>Pool members</span><strong>' + draft.pool.length + '</strong></div><div><span>5★ rate</span><strong>' +
     (session.banner?.rate ?? runtime.S.gacha?.rate ?? .8) + '%</strong></div></div><p>' +
-    (session.stageDraft ? 'No start week yet · Select one when scheduling this banner.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
+    (session.stageDraft ? 'Set the start week on the calendar.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(projectCash(runtime.S) - cost) : 'Need ' + $f(cost - projectCash(runtime.S)) + ' more to save this banner.') +
     '</p>' +
     lineupNote(session.state,draft)+
@@ -727,7 +727,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
   const refresh = 'refreshBannerEditor(\'' + session.token + '\')';
   const body = '<div id="banner-editor" class="config-form" data-banner-session="' + session.token + '"><p class="design-brief">' +
     (session.lockedSchedule ? 'Edit the name and pool of this active permanent banner. Its start week and approved rate remain fixed.' :
-      (stageDraft ? 'Set up this banner without a start date. Drag it onto the calendar to choose when it runs.' : 'Choose the banner type, select its finished roster members and set a schedule. A release may run two Limited character banners and two Weapon banners, using their separate calendar rows.')) + '</p>' +
+      (stageDraft ? 'Drag the saved banner onto the calendar.' : 'Choose the banner type, select its finished roster members and set a schedule. A release may run two Limited character banners and two Weapon banners, using their separate calendar rows.')) + '</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Banner identity</legend><div class="config-fields">' +
     '<label class="config-field" for="banner-kind"><span>Banner type</span><select id="banner-kind" onchange="' + refresh + '"' + (session.lockedSchedule ? ' disabled' : '') + '>' +
     BANNER_TYPES.map(option => '<option value="' + option.id + '"' + (option.id === type.id ? ' selected' : '') + '>' + esc(option.name) + '</option>').join('') +

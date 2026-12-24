@@ -34,7 +34,7 @@ function packCards(state) {
           '<p class="bad">Too small to grant one full ticket. Increase the quantity.</p>' : '') + '</article>';
     }).join('') + '</div>' +
     '<p class="mu">' + (state.ph === 3 ?
-      'Original Development packs are locked after launch. Discount them, or create and edit new Live packs in Live Operations → Promotion.' :
+      'Launch packs are locked. Use Promotion for discounts and new packs.' :
       state.ph === 2 ? 'Schedule launch banners and events in Release Planner.' :
       'Add, remove, rename or disable offers (up to ' + MAX_PACKS + ' packs) before QA.') +
       '</p></section>';
@@ -45,7 +45,7 @@ function gachaPricingCard(state) {
     '<h3>Gacha pull cost and rates</h3></div></div>' +
     (state.ph === 0 ? '<p class="mu">Begin production in Release Planner to approve the Gacha design.</p>' : '') +
     gachaCard(true) +
-    (state.gacha ? '<p class="mu">Approved core rules are locked. Development pack designs lock when QA starts. Manage live offers under Promotion.</p>' : '') +
+    (state.gacha ? '<p class="mu">Pull rules are locked. Pack designs lock at QA.</p>' : '') +
     '</section>';
 }
 
@@ -285,7 +285,7 @@ function economyScreen() {
   const state = runtime.S;
   if (!state?.g) return '<section class="c empty-state"><h3>Create a game to configure its economy</h3><button class="bt" onclick="setup()">Create game</button></section>';
   const summary = playerEconomySummary(state), currency = state.gacha?.currency || 'currency';
-  return '<header class="workspace-header"><div><h2>'+(state.ph===3?'Player economy':'Promotion')+'</h2></div></header>' +
+  return '<header class="workspace-header"><div><h2>'+(state.ph===3?'Player economy':'Gacha &amp; shop')+'</h2></div></header>' +
     (state.ui?.economyError ? '<p class="bad" role="alert">' + esc(state.ui.economyError) + '</p>' : '') +
     (state.ui?.economyMessage ? '<p class="ok" role="status">' + esc(state.ui.economyMessage) + '</p>' : '') +
     (state.ph===1 && (!state.gacha || state.jobs?.gacha) ? gachaPricingCard(state)+packCards(state) : packCards(state)+gachaPricingCard(state)) +

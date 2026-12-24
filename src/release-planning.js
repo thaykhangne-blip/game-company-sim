@@ -324,7 +324,7 @@ function releaseReadiness(state, idOrPlan) {
           !bannersReady ? bannerIssues.length ? 'A linked banner is invalid or unavailable. Fix its lineup before publishing.' :
             'Banner setup required. Plan and link at least one banner on the Banners page.' :
             !positive(plan.targetWeek) ? 'Choose a release week after QA.' :
-            !eventsReady ? 'Schedule every packaged event in Live Operations → Events before publishing.' :
+            !eventsReady ? 'Schedule every packaged event in Events before publishing.' :
               !due ? 'The release week has not arrived yet.' : '';
   const bugWork=bugJobs.reduce((total,job)=>total+job.need,0);
   const bugProg=bugJobs.reduce((total,job)=>total+Math.min(job.need,job.prog),0);

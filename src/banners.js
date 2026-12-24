@@ -70,7 +70,7 @@ function bannerPlanningStatus(state) {
   if (state?.ph === 3) {
     const plan = pendingReleasePlan(state);
     if (!plan) return { editable: false, minWeek: currentWeek(state),
-      reason: 'Create a new update in Live Operations → Overview before planning release banners.' };
+      reason: 'Create an update in CEO Office before planning release banners.' };
     if (!releaseReadiness(state, plan).qaPassed) return { editable: false, minWeek: currentWeek(state),
       reason: 'Pass Release QA before planning banners for this update.' };
     if (plan.bannerRequired !== true && plan.bannerChoice !== true)

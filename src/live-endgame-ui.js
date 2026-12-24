@@ -50,9 +50,9 @@ function endgameScreen(state=runtime.S) {
   if (state.ph!==3) return '<section class="c empty-state"><h3>End-game unlocks after launch</h3></section>';
   const research = researchStatus(state,'endgame-operations');
   if (!research.unlocked) return '<section class="c empty-state"><h3>🔒 End-game Operations</h3>' +
-    '<p>Research End-game Operations (' + research.cost + ' RP) to develop rotating challenges, tune enemies and follow player clear rates.</p>' +
+    '<p>Unlock rotating challenges and enemy tuning (' + research.cost + ' RP).</p>' +
     '<p class="mu">' + esc(research.reason || '') + '</p>' +
-    '<button class="bt on" onclick="selectTrainingTab(\'research\')">Open Research</button></section>';
+    '<button class="bt on" onclick="openReleaseResearch(\'endgame-operations\')">Open Research</button></section>';
   const plan = pendingReleasePlan(state);
   const rotation = plan ? endgameForPlan(state,plan) : null;
   const progress = rotation ? endgameProgress(state,plan) : null;
