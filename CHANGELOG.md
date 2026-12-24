@@ -6,6 +6,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Follow launch steps from the workspace and jump straight to the task that paused either game.
+- See outstanding setup work in CEO Office after QA. Open Banners, Events or the release schedule directly from the pause notice.
+- Open the required roster or event research from Release Planner, even with a different research filter selected.
+
 - Choose individual chapters after signing in or registering. After practice, return to guest or account options without opening a save.
 - Restart a failed practice session from the selected chapter. Practice respects light mode and reduced motion. Escape opens the exit confirmation.
 

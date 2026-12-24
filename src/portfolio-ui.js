@@ -5,8 +5,9 @@ import { setSpeed } from './simulation.js';
 import { resetSchedulePage } from './schedule-calendar.js';
 import { selectTab, selectTrainingTab, selectSocialTab } from './navigation.js';
 import { R, hud, modal, mclose } from './ui.js';
+import { pendingDecision } from './pending-decision.js';
 import { otherTitle, swapTitles } from './portfolio-state.js';
-import { moveEmployee, transferBlocker } from './game-portfolio.js';
+import { moveEmployee, otherDecision, transferBlocker } from './game-portfolio.js';
 import { staffSummary, STAFF_ROLES } from './studio-staff.js';
 
 const titles = state => [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId);
@@ -57,6 +58,17 @@ export function switchGame() {
   if (!runtime.S?.otherGame || !focusGame(runtime.S.otherGame.gameId)) return false;
   R();hud();
   return true;
+}
+
+// A notice can outlive its task. Never dispatch a stale shortcut into another
+// project, even when both games have a release with the same plan ID.
+export function switchToPendingGame(id,kind,area,planId) {
+  const state=runtime.S;
+  if (!state?.otherGame || runtime.speed || runtime.modalOpen || state.otherGame.gameId!==id ||
+      state.salesReports?.pending?.length || pendingDecision(state)) return false;
+  const task=otherDecision(state);
+  if (!task || task.kind!==kind || task.area!==area || (task.planId || 0)!==planId) return false;
+  return switchGame();
 }
 
 function teamColumn(game,destination,team,other) {

@@ -1,11 +1,13 @@
-import { postProduction } from './production-phase.js';
+import { postProduction, unpackagedReleaseContent } from './production-phase.js';
 import { applyLaunchFeatureProposal } from './manager-launch-features.js';
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
 import { resetSchedulePage } from './schedule-calendar.js';
-import { canExpand, crewCost, otherDecision, startSecondGame } from './game-portfolio.js';
+import { canExpand, crewCost, startSecondGame } from './game-portfolio.js';
+import { otherTitle } from './portfolio-state.js';
+import { releaseReadiness, pendingReleasePlan } from './release-planning.js';
 import { studioRequests } from './studio-inbox.js';
 import { uiIcon } from './ui-icons.js';
-import { launchAction, launchDesignAction } from './release-flow.js';
+import { launchAction, launchDesignAction, outstandingWork, updateProgress } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
 import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
@@ -256,38 +258,65 @@ function applyFeatureCount(key,count) {
   return setLaunchSelection(state,[...chosen]) && refreshLaunchBrief();
 }
 function feedModal(){selectTab('social')}
-// Legacy hint copy pointed to retired Development and production screens.
-// Only surface the next actionable step in the current Launch-a-Game flow.
+// Guidance is separate from the hard clock stops below. Never approve a
+// budget, start QA or publish work through an informational shortcut.
+function nextStep(text,run,label) {
+  return '<div class="project-next" role="status">'+uiIcon('right')+
+    '<span>'+esc(text)+'</span>'+(run?'<button type="button" class="bt" onclick="'+run+'">'+
+    esc(label)+'</button>':'')+'</div>';
+}
+function launchHint(state) {
+  const quote=launchQuote(state), team=missing();
+  const action=launchAction(state,quote,team.length);
+  const concept=gameConceptStatus(state);
+  const text={
+    brief:!concept.ready ? 'Choose your setting and combat style in Launch-a-Game → CEO Brief.' :
+      action.label==='Review budget' ? 'Feature costs exceed the CEO budget. Review the budget or reduce the scope.' :
+      'Review the feature budget in Launch-a-Game → CEO Brief.',
+    features:quote.count ? 'Reduce feature costs to fit the available cash.' :
+      'Choose launch features in Launch-a-Game → Features.',
+    staff:'Recruit '+team.map(role=>ROLE[role]).join(', ')+' in Departments → Human Resources → Recruitment.',
+    start:'Your team and budget are ready. Start production in Launch-a-Game → Release Planner.'
+  }[action.area];
+  const tab=action.area==='start'?'overview':action.area;
+  const here=state.ui.tab==='dev' && state.ui.devTab===tab ||
+    action.area==='staff' && state.ui.tab==='department' && state.ui.departmentId==='hr' && state.ui.departmentTab==='recruitment';
+  if (here || guidedStudio(state)) return '💡 '+esc(text);
+  return action.area==='start' ? nextStep(text,"selectDevelopmentTab('overview')",'Open Release Planner') :
+    nextStep(text,action.run,action.label);
+}
 function hint(){
   const state=runtime.S;
-  if(!state?.g)return '';
+  if(!state?.g || state.over || runtime.modalOpen)return '';
+  if(state.ph===0)return launchHint(state);
   if(state.ph===3){
+    const plan=pendingReleasePlan(state);
+    if(plan) {
+      if(runtime.speed || guidedStudio(state) || state.ui.tab==='live' && state.ui.liveTab==='releases')return '';
+      const status=updateProgress(state,plan);
+      return nextStep(status+(plan.targetWeek?' · Week '+plan.targetWeek:''),
+        "selectLiveTab('releases')",'Review progress');
+    }
     const quality=ASP.map(a=>[a,state.q[a[0]]||0]).sort((x,y)=>x[1]-y[1])[0];
-    const active=state.bans.some(b=>b.kind==='standard'||b.s+b.w>wk());
+    const active=state.bans.some(b=>b.kind==='standard'||b.s<=wk() && b.s+b.w>wk());
     const text=quality[1]<3 ? 'Player feedback points to weak '+quality[0][1]+' quality. Plan an improvement.' :
-      active?'':'No active banner. Review Live Operations → Banners.';
+      active?'':'No active banner. Plan the next release in CEO Office.';
     return text?'💡 '+text:'';
   }
   const next=Object.entries(pendingDesignTabs(state)).find(([,n])=>n>0);
   const label=id=>isLaunchAspect(id)?'Features':DEVELOPMENT_TABS.find(([key])=>key===id)?.[1] || id;
   const prefix='Launch-a-Game → ';
   let text='';
-  if(state.ph===0){
-    const concept=gameConceptStatus(state),needStaff=missing();
-    if(!(concept.theme||concept.legacy))text='Choose a world theme in '+prefix+'CEO Brief.';
-    else if(!(concept.mechanics||concept.legacy))text='Choose gameplay mechanics in '+prefix+'CEO Brief.';
-    else if(!invSet())text='Choose launch features in '+prefix+'Release Planner.';
-    else if(needStaff.length)text='Recruit '+needStaff.map(role=>ROLE[role]).join(', ')+
-      ' in Departments → Human Resources → Recruitment.';
-    else if(projectCash(state)<planCost())text='Over budget. Adjust features in '+prefix+'Release Planner.';
-    else if(!isExecutiveAuthorized(state))text='Review and approve the launch proposal in '+prefix+'CEO Brief.';
-    else text='Start production in '+prefix+'Release Planner.';
-  }else if(next){
+  if(next){
     const [area,count]=next;
     text='Review '+count+' decision'+(count===1?'':'s')+
       ' in '+prefix+label(area)+'.';
   }else if(state.ph===1){
-    if(!state.items.length)text='Build the launch roster in '+prefix+'Roster.';
+    if(!state.items.length) {
+      text='Build the launch roster in '+prefix+'Roster.';
+      if (!guidedStudio(state) && !(state.ui.tab==='dev' && state.ui.devTab==='roster'))
+        return nextStep(text,"selectDevelopmentTab('roster')",'Open Roster');
+    }
     else if(prodDone()&&!launchRosterReady())
       text='Complete the required launch characters in '+prefix+'Roster.';
     else if(prodDone())text='Production complete. Continue to post-production from '+prefix+'Release Planner.';
@@ -300,6 +329,7 @@ function hint(){
     else if(!state.lw)text='Set the launch date in '+prefix+'Release Planner.';
     else if(attention.banners)text='Set the standard banner in '+prefix+'Banners.';
     else if(attention.events)text='Schedule launch events in '+prefix+'Events.';
+    else if(!runtime.speed)text='Launch is scheduled for week '+state.lw+'. Resume time when ready.';
   }
   return text?'💡 '+text:'';
 }
@@ -318,18 +348,48 @@ function pauseActionNotice() {
         'Decisions needed for '+requests.map(request=>request.game.g.n).join(' and ')+'.'};
     }
   }
-  if(!decision) {
-    const other=otherDecision(runtime.S);
-    return other ? '<div class="time-pause-notice" role="status" data-time-pause-kind="other-game">'+
-      '<span class="time-pause-icon">'+uiIcon('pause')+'</span><span class="time-pause-copy"><b>Paused · '+
-      esc(runtime.S.otherGame.g.n)+'</b><small>Switch games to review the pending action.</small></span>'+
-      '<button type="button" class="bt on" onclick="switchGame()">Switch game</button></div>' : '';
+  const background=!decision;
+  const state=background?otherTitle(runtime.S):runtime.S;
+  if (background) decision=pendingDecision(state);
+  if (!decision) return '';
+  const [run,label]=pauseTarget(state,decision);
+  const ui=state.ui || {};
+  const reviewing=!background && (
+    ui.tab==='dev' && ui.devTab==='overview' && ['design','milestone'].includes(decision.kind) ||
+    ui.tab==='live' && ui.liveTab==='brief' && decision.kind==='executive-approval' ||
+    ui.tab==='live' && ui.liveTab==='releases' &&
+      (decision.kind==='design' || decision.area==='releases' && ['release-package','release-qa','release'].includes(decision.kind))
+  );
+  const handler=background ?
+    "if(switchToPendingGame("+state.gameId+",'"+decision.kind+"','"+decision.area+"',"+(decision.planId||0)+")){"+run+"}" : run;
+  const heading=background?'Paused · '+state.g.n:'Time paused · Action required';
+  return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
+    (background?'other-game':decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">'+uiIcon('pause')+'</span>'+
+    '<span class="time-pause-copy"><b>'+esc(heading)+'</b><small>'+esc(decision.message)+'</small></span>'+
+    (reviewing?'':'<button type="button" class="bt on" onclick="'+handler+'">'+
+      (background?'Switch · ':'')+esc(label)+'</button>')+'</div>';
+}
+
+function pauseTarget(state,decision) {
+  const isLaunch=state.ph!==3;
+  if(decision.kind==='release-extension')return ['showMandatoryReleaseDelay()','Review delay'];
+  if(decision.kind==='launch' && decision.area==='overview')
+    return ["selectDevelopmentTab('overview');focusReleaseSection('date')",'Set launch week'];
+  if(decision.kind==='release-setup' && decision.area==='releases') {
+    const plan=state.releasePlans.find(item=>item.id===decision.planId);
+    if (plan && !plan.targetWeek && releaseReadiness(state,plan).bannersReady)
+      return ['openReleaseSchedule('+plan.id+')','Set release week'];
+    return ["selectLiveTab('releases');focusReleaseSection('schedule')",'Review setup'];
   }
-  const isLaunch=runtime.S.ph!==3;
-  const reviewing=runtime.S.ui?.tab==='dev' && runtime.S.ui.devTab==='overview' &&
-    ['design','milestone'].includes(decision.kind) || runtime.S.ui?.tab==='live' && (
-    decision.kind==='executive-approval' && ['brief','releases'].includes(runtime.S.ui.liveTab) ||
-    runtime.S.ui.liveTab==='releases' && ['design','release-package','release-qa','release-setup','release'].includes(decision.kind));
+  if(['major-scope','major-package','release-package'].includes(decision.kind)) {
+    const plan=state.releasePlans.find(item=>item.id===decision.planId);
+    if(plan && unpackagedReleaseContent(state,plan).length)
+      return ['openReleasePlanEditor('+plan.id+')','Edit package'];
+    if(plan && decision.kind!=='release-package') {
+      const gap=outstandingWork(state,plan,releaseReadiness(state,plan))[0];
+      if(gap)return [gap.next.run,gap.next.label];
+    }
+  }
   const target=isLaunch && decision.kind!=='sales-report' ?
     ({
       'brief':["selectDevelopmentTab('brief')",'Open CEO Brief'],
@@ -368,16 +428,12 @@ function pauseActionNotice() {
         decision.kind==='manager-approval'?'Review managers':'Review HR cases']
     }[decision.area] || ["selectLiveTab('releases')",'Open Release Planner']);
   if (isLaunch && decision.kind==='design') {
-    const next=launchDesignAction(runtime.S,decision.area);
-    target.splice(0,2,next.run,next.label);
+    const next=launchDesignAction(state,decision.area);
+    return [next.run,next.label];
   }
   if(!isLaunch && decision.kind==='design' && decision.area!=='releases')
-    target.splice(0,2,"openLiveProject('pending')",'Review design');
-  return '<div class="time-pause-notice" role="status" data-time-pause-kind="'+
-    esc(decision.kind)+'"><span class="time-pause-icon" aria-hidden="true">'+uiIcon('pause')+'</span>'+
-    '<span class="time-pause-copy"><b>Time paused · Action required</b><small>'+
-    esc(decision.message)+'</small></span>'+
-    (reviewing?'':'<button type="button" class="bt on" onclick="'+target[0]+'">'+esc(target[1])+'</button>')+'</div>';
+    return ["openLiveProject('pending')",'Review design'];
+  return target;
 }
 let mountedGame, mountedPace;
 function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';if (typeof window !== 'undefined') window.updateAccountIndicator?.();return}
@@ -436,7 +492,7 @@ function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('
  if (typeof window !== 'undefined') window.updateAccountIndicator?.();
  const notice=pauseActionNotice() || hint(), hintEl=$('#hint');
  const noticeChanged=hintEl.innerHTML!==notice;
- hintEl.innerHTML=notice;
+ if(noticeChanged)hintEl.innerHTML=notice;
  // The notification can change its height without a workspace rerender.
  if(noticeChanged && $('#sticky-menu-frost')?.classList?.contains?.('is-active'))
    updateStickyBackdrop();

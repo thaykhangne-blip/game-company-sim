@@ -473,6 +473,17 @@ try {
     'creating an active version must replace the Create button with a workspace link');
   assert.equal(await evaluate('!!document.querySelector("#nav [data-project-tab=update]")'),true,
     'the named project tab persists beside CEO Office');
+  const researchLink=await evaluate(`(() => {
+    const get=selector=>document.querySelector(selector);
+    const s=runtime.S, points=s.research.points;
+    const destinations=new Set([...document.querySelectorAll('[data-ceo-project-launcher] button')].map(b=>b.getAttribute('onclick')));
+    s.ui.researchFocus='graphics';
+    window.selectLiveTab('releases');
+    get('[data-requirement="signaturePairs"]').click();
+    return [destinations.size,s.ui.departmentTab,document.activeElement.dataset.researchTopic,points===s.research.points];
+  })()`);
+  assert.deepEqual(researchLink,[2,'research','roster-expansion',true],
+    'Distinct CEO links and the exact missing research card without buying it');
   const study=await evaluate(`(() => {
     const s=window.runtime.S, plan=s.releasePlans.find(p=>p.status==='draft');
     s.research={earned:500,points:500,unlocked:{}};
@@ -519,6 +530,18 @@ try {
     });
   })()`);
   assert.deepEqual(socialSwitch,[true,true,true,true],'Switch game without leaving the current social view');
+  const handoff=await evaluate(`(() => {
+    const s=runtime.S, cash=s.cash, day=s.d;
+    const notice=document.querySelector('#hint [data-time-pause-kind="other-game"]');
+    const button=notice.querySelector('button');
+    const fits=button.getBoundingClientRect().right<=innerWidth+1 && button.scrollWidth<=button.clientWidth+1;
+    button.click();
+    const result=[fits,s.gameId,s.ui.tab,s.ui.liveTab,runtime.speed,cash===s.cash,day===s.d];
+    window.switchGame();
+    return result;
+  })()`);
+  assert.deepEqual(handoff,[true,1,'live','releases',0,true,true],
+    'Paused game shortcut opens the blocked release, preserving the clock and studio cash');
   await guide('begin');
   let finished=false;
   for (let step=0;step<1650 && !finished;step++) finished=await guide('advance');

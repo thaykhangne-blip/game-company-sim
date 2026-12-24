@@ -11,13 +11,28 @@ import { postProductionAttention } from './post-production-attention.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { pendingDesignTabs } from './navigation.js';
 import { majorPackageDecision, packageGaps, flagshipPackageStatus } from './release-scope.js';
-import { hasPackagedScope, availableReleaseContent } from './release-planning.js';
+import { hasPackagedScope, availableReleaseContent, releaseReadiness } from './release-planning.js';
 import { pendingLiveDesign, unpackagedReleaseContent } from './pending-decision.js';
-import { canDevelopLive } from './research.js';
+import { canDevelopLive, requiredResearch } from './research.js';
 import { watchPlanningNeeded } from './watch-model.js';
 import { livestreamQuote } from './release-livestream.js';
 
 export const stages=['CEO Brief','Scope','Production','Release QA','Setup','Release'];
+
+// A "ready" plan has passed testing. Scheduling may still be incomplete.
+export function updateProgress(state,plan) {
+  if (!isExecutiveAuthorized(state,plan)) return 'Awaiting CEO review';
+  if (plan.status==='qa') return 'Release QA in progress';
+  if (plan.status!=='ready') return hasPackagedScope(plan)?'In production':'In planning';
+  const ready=releaseReadiness(state,plan);
+  if (!ready.qaPassed) return 'Review Release QA';
+  if (!ready.bannersReady) return 'Banner setup required';
+  if (!plan.targetWeek) return 'Set release week';
+  if (!ready.eventsReady) return 'Schedule events';
+  if (!ready.livestreamReady) return 'Plan livestream';
+  if (plan.autoPublish || plan.delayCount) return 'Auto-release scheduled';
+  return ready.due?'Ready to publish':'Manual release scheduled';
+}
 const action=(step,label,run,area='',blocking=false)=>({step,label,run,area,blocking});
 const launch=(step,label,area,blocking=false)=>action(step,label,"selectDevelopmentTab('"+area+"')",area,blocking);
 const live=(step,label,area,blocking=false)=>action(step,label,"selectLiveTab('"+area+"')",area,blocking);
@@ -101,8 +116,10 @@ function canAttach(state,plan,row,content) {
 function requirementAction(state,row) {
   const research = row.tab==='events' && !canDevelopLive(state,'event') ? 'Research events' :
     row.tab==='roster' && !canDevelopLive(state,'roster') ? 'Research roster expansion' : '';
-  if (research)
-    return {...action(1,research,"selectTab('research')",row.tab,true),research:true};
+  if (research) {
+    const topic=requiredResearch(row.tab==='events'?'event':'roster');
+    return {...action(1,research,"openReleaseResearch('"+topic+"')",row.tab,true),research:true};
+  }
   return live(1,requirementLabels[row.key] || 'Complete package',row.tab,true);
 }
 
@@ -143,8 +160,8 @@ export function updateAction(state,plan,r,board,proposal,work=outstandingWork(st
   if(r.qaPassed){
     if(r.bannerChoice===null && !hotfix && plan.bannerRequired!==true)
       return focus(4,'Choose banner option','schedule',true);
-    if(!plan.targetWeek)return action(4,'Set release week','openReleaseSchedule('+id+')','date',true);
     if(!r.bannersReady)return live(4,'Set up banners','banners',true);
+    if(!plan.targetWeek)return action(4,'Set release week','openReleaseSchedule('+id+')','date',true);
     if(!r.eventsReady)return live(4,'Schedule events','events',true);
     if(!r.livestreamReady || plan.livestream && projectCash(state)<livestreamQuote(state,true).cost)
       return action(4,'Review livestream','openReleasePlanEditor('+id+')','package',true);

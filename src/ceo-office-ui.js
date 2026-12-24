@@ -6,6 +6,7 @@ import { gameMetrics, metricText } from './game-metrics.js';
 import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
+import { updateProgress } from './release-flow.js';
 import { esc, $f } from './utils.js';
 import { managementHistory } from './management-legacy.js';
 import { departmentRoster } from './organization-model.js';
@@ -83,16 +84,16 @@ function ceoOfficeScreen() {
   const live = state.ph === 3;
   const approved=isExecutiveAuthorized(state,live?active:null);
   const projectTitle = live ? active?.name || 'No active update' : state.g?.n || 'Original game';
-  const projectAction = live ?
-    active ? approved ? "selectLiveTab('releases')" : "selectLiveTab('brief')" : 'openNewLiveUpdate()' :
-    state.ph === 0 && !approved ? "selectDevelopmentTab('brief')" : "selectDevelopmentTab('releases')";
+  const needsBrief=!approved && (live || state.ph===0);
+  const brief=live?"selectLiveTab('brief')":"selectDevelopmentTab('brief')";
+  const planner=live?"selectLiveTab('releases')":"selectDevelopmentTab('releases')";
+  const projectAction = live && !active ? 'openNewLiveUpdate()' : needsBrief?brief:planner;
   const projectActionLabel = live ?
     active ? 'Open update workspace' : '+ Create new update' : 'Open Launch-a-Game';
   const status = !live ? ['Pre-production','Production','Post-production'][state.ph] || 'Preparing launch' :
-    active ? active.status === 'draft' ? approved && active.contentKeys?.length ? 'In production' : 'In planning' :
-      active.status === 'qa' ? 'Release QA' : 'Ready for publication' : 'No update in production';
+    active ? updateProgress(state,active) : 'No update in production';
   const approval = live && active?.executive ?
-    active.executive.status==='legacy'?'Manual planning':approved ? 'CEO brief approved' : 'CEO review required' :
+    active.executive.status==='legacy'?'Manual planning':approved ? 'CEO brief approved' : '' :
     !live && state.executivePlanning?.launch ?
       state.executivePlanning.launch.status === 'approved' ? 'Launch plan approved' :
         state.executivePlanning.launch.status === 'legacy' ? 'Original production workflow' :
@@ -116,11 +117,8 @@ function ceoOfficeScreen() {
     '<div class="workspace-actions"><button type="button" class="bt on ceo-project-primary' +
     (live && !active ? ' ceo-create-update' : '') + '" ' +
     'onclick="' + projectAction + '">' + esc(projectActionLabel) + (live && !active ? '' : uiIcon('right')) + '</button>' +
-    (active ? '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">' +
-      'Release Planner</button>' : !live ?
-      '<button type="button" class="bt" onclick="selectDevelopmentTab(\'' +
-      (state.ph === 0 ? 'releases' : 'brief') + '\')">' +
-      (state.ph === 0 ? 'Release Planner' : 'CEO Brief') + '</button>' : '') + '</div></section>';
+    (active || !live ? '<button type="button" class="bt" onclick="' + (needsBrief?planner:brief) + '">' +
+      (needsBrief?'Release Planner':'CEO Brief') + '</button>' : '') + '</div></section>';
   const icons={overview:'catalog', performance:'chart', reviews:'star', decisions:'action'};
   const nav = '<nav class="subnav ceo-office-subnav" aria-label="CEO Office sections">' +
     tabs.map(([id,label]) => '<button type="button" class="bt subnav-button ' +
