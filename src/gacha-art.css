@@ -79,3 +79,28 @@
   .roster-card-heading .item-art{--art-size:55px}
   #md .creator-identity .item-art{--art-size:44px}
 }
+
+/* Keep the timeline footprint and hit targets unchanged. Portraits do
+   not participate in drag/drop or take clicks from the original controls. */
+.banner-timeline-portraits .item-art{
+  --art-size:27px;margin-left:-5px;border-radius:50%;padding:1.5px;
+  outline:1px solid var(--pn);box-shadow:none;
+}
+.banner-pool-chips .item-art,.economy-ledger .item-art{--art-size:30px;margin-right:7px;padding:1.5px}
+.banner-pool-option .item-art{--art-size:38px;pointer-events:none}
+.banner-art-lineup{display:flex;gap:7px;align-items:center;flex-wrap:wrap;--slot-size:44px}
+.banner-art-lineup .item-art,.banner-art-lineup .banner-art-slot{--art-size:var(--slot-size)}
+.banner-art-lineup>:first-child{--art-size:calc(var(--slot-size) + 6px)}
+.banner-art-slot{
+  display:grid;place-items:center;box-sizing:border-box;width:var(--art-size);height:var(--art-size);
+  border:1.5px dashed #a271d1;border-radius:23%;color:var(--tx);font-size:12px;font-weight:700;
+  background:color-mix(in srgb,#a271d1 9%,transparent);
+}
+.banner-art-slot:first-child{border-color:#d99c28;background:color-mix(in srgb,#e5ae4c 10%,transparent)}
+#banner-editor-art:empty{display:none}
+#banner-editor-art .banner-art-lineup{margin:4px 0 12px}
+.banner-draft-card .banner-art-lineup{--slot-size:30px;gap:5px;pointer-events:none}
+@media(max-width:480px){
+  .banner-art-lineup{--slot-size:34px;gap:5px}
+  .banner-pool-option .item-art{--art-size:32px}
+}

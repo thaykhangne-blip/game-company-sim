@@ -1,3 +1,4 @@
+import { itemArt } from './gacha-art.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { gachaPullSummary, gachaPlayerResponse } from './gacha-pulls.js';
@@ -30,7 +31,8 @@ function receiptFlags(receipt) {
   return flags ? '<div class="design-effects">' + flags + '</div>' : '';
 }
 
-function recentReceipts(summary) {
+function recentReceipts(state, summary) {
+  const items = new Map((state.items || []).map(item => [item.id, item]));
   const recent = Array.isArray(summary.today?.recent) ? [...summary.today.recent].reverse() : [];
   const profiles = new Map((summary.today?.profiles || []).map(profile => [profile.id, profile.name]));
   return '<section class="c"><h3>Representative pull receipts</h3><p class="mu">Each receipt is one simulated sample roll. Its population weight shows how much it contributes to the estimates. '
@@ -39,7 +41,7 @@ function recentReceipts(summary) {
       '</caption><thead><tr><th scope="col">Sample wallet</th><th scope="col">Banner</th><th scope="col">Resolved reward</th><th scope="col">Pity before → after</th><th scope="col">Population weight</th></tr></thead><tbody>' +
       recent.map(receipt => '<tr><th scope="row">' + esc(receipt.walletId) + '<br><small class="mu">' + esc(profiles.get(receipt.profileId) || receipt.profileId) +
         '</small></th><td>' + esc(receipt.bannerName) + '<br><small class="mu">' + esc(KIND_NAMES[receipt.kind] || receipt.kind) + '</small></td><td style="text-align:left">' +
-        count(receipt.rarity) + '★ · ' + esc(receipt.itemName) + receiptFlags(receipt) + '</td><td>' + count(receipt.pityBefore) + ' → ' + count(receipt.pityAfter) +
+        itemArt(state,items.get(receipt.itemId)) + count(receipt.rarity) + '★ · ' + esc(receipt.itemName) + receiptFlags(receipt) + '</td><td>' + count(receipt.pityBefore) + ' → ' + count(receipt.pityAfter) +
         '</td><td>' + count(receipt.weight, 4) + '</td></tr>').join('') + '</tbody></table></div>' :
       '<p class="mu">No sample receipts are available yet. Funded player pulls will appear as live simulation days run.</p>') + '</section>';
 }
@@ -102,7 +104,7 @@ function gachaResultsScreen() {
       metric('Actual sample pulls', count(report.sample?.pulls)) + metric('Weighted population pulls', count(report.estimated?.pulls, 1)) +
       metric('Associated purchase revenue', money(report.revenue)) + '</div>' + outcomeTable(report, 'Outcome counts for ' + gameDay(report.day)) + '</details>' :
       '<section class="c empty-state"><h3>No resolved pulls yet</h3><p>Player wallets must fund pulls on an eligible active banner before outcome reports are recorded.</p></section>') +
-    bannerTotals(summary) + pityProgress(state, summary) + recentReceipts(summary);
+    bannerTotals(summary) + pityProgress(state, summary) + recentReceipts(state, summary);
 }
 
 export { gachaResultsScreen };
