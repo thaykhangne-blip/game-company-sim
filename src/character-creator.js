@@ -1,3 +1,4 @@
+import { itemArt } from './gacha-art.js';
 import { FEATURES, STYLES } from './config.js';
 import { $, $f, esc } from './utils.js';
 import { frameworkIcon, combatProfileLabel, weaponProfileLabel } from './roster-framework-icons.js';
@@ -238,8 +239,12 @@ function refreshCreatorPreview(session) {
   }
   const fit = weapon?weaponFit(suggestion,profile):characterFit(suggestion,profile);
   const previous = suggestion.recent[0];
-  panel.innerHTML = '<div class="creator-identity"><span aria-hidden="true">'+
-    esc(frameworkIcon(state.framework,weapon?'types':'elements',weapon?profile.type:profile.element))+'</span><div><strong>'+
+  const preview = {
+    id:state.iid + 1, t:session.type, type:profile.type,
+    baseCharacterId:!weapon && $('#r-character-origin-variant')?.checked ? Number($('#r-variant-base')?.value) : null
+  };
+  const icon = frameworkIcon(state.framework,weapon?'types':'elements',weapon?profile.type:profile.element);
+  panel.innerHTML = '<div class="creator-identity">'+itemArt(state,preview,{icon})+'<div><strong>'+
     esc($('#rn').value.trim() || (weapon?'Unnamed weapon':'Unnamed character'))+'</strong><small>'+
     esc([profile.role,profile.element,profile.type].filter(Boolean).join(' · '))+'</small></div></div>'+
     coverageChart(suggestion,profile)+(weapon?equipPreview(suggestion,profile):'')+(applied&&!fit.overlap?'':'<div class="creator-fit'+(fit.overlap?' overlap':'')+

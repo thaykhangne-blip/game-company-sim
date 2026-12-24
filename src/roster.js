@@ -1,3 +1,4 @@
+import { itemArt } from './gacha-art.js';
 import { postProduction } from './production-phase.js';
 import { synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
@@ -1170,12 +1171,13 @@ function rosterDetails(id) {
     need: progress.need, prog: progress.need, stages: item.production.stages
   } : null);
   const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
+    '<div class="roster-detail-identity">' + itemArt(runtime.S,item) +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
     (item.t?.[1] === 'c' ? '<p><span>Banner classification</span>' + characterBannerTierBadge(item) + '</p>' : '') +
     (item.t?.[1] === 'w' ? '' : '<p><span>Element</span><b>' + esc(frameworkIconLabel(runtime.S.framework,'elements',item.element || 'Unspecified')) + '</b></p>') +
     '<p><span>' + (item.t?.[1] === 'w' ? 'Weapon function' : 'Character combat role') + '</span><b>' + esc((item.t?.[1] === 'w' ? item.role || 'Unspecified' : frameworkIconLabel(runtime.S.framework,'roles',item.role || 'Unspecified'))) + '</b></p>' +
     '<p><span>Weapon type</span><b>' + esc(frameworkIconLabel(runtime.S.framework,'types',item.type || 'Unspecified')) + '</b></p>' +
-    '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div>' +
+    '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div></div>' +
     (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
       esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
     '<p class="roster-concept">' + esc(item.lore || 'No story written yet.') + '</p>' +

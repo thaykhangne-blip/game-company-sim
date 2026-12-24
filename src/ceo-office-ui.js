@@ -1,3 +1,4 @@
+import { worldArt } from './gacha-art.js';
 import { projectCash, projectResearch, reservedElsewhere } from './company-resources.js';
 import { PHASES } from './config.js';
 import { currentGameVersion } from './releases.js';
@@ -107,6 +108,7 @@ function ceoOfficeScreen() {
     (state.otherGame ? '<button type="button" class="bt" onclick="openGameTeams()">Manage teams</button>' : '') +
     '<span class="workspace-phase">' + (departments.some(dept => dept.managerId) ? 'Mixed management' : 'Founder-managed') + '</span></div></header>';
   const project = '<section class="c workspace-panel ceo-project-launcher" data-ceo-project-launcher aria-label="Active project">' +
+    worldArt(state.g?.theme) +
     '<div class="workspace-header"><div><h3>' + esc(projectTitle) + '</h3>' +
     (live && !active ? '' : '<p class="mu">' + esc(status) +
     (active?.targetWeek ? ' · Target week ' + active.targetWeek : '') +
