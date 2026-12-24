@@ -96,7 +96,7 @@ test('new game creator separately collects studio leadership and game identity, 
   state.g = null;
   setup();
   const dialog = fields.get('#md').innerHTML;
-  assert.match(dialog, /Create your studio & game/);
+  assert.match(dialog, /Pitch meeting · Create your studio &amp; game/);
   assert.match(dialog, /Company name/);
   assert.match(dialog, /CEO name/);
   assert.match(dialog, /Game title/);

@@ -67,7 +67,9 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   runtime.tab = 'market'; runtime.S.ui.tab = 'market';
   R();
   setup();
-  assert.match(elements.get('#md').innerHTML, /Create your studio & game/);
+  assert.match(elements.get('#md').innerHTML, /Pitch meeting · Create your studio &amp; game/);
+  mc(0);
+  assert.equal(runtime.S.g,null);
   mc(0);
   assert.equal(runtime.S.g.n, 'Fresh Studio RPG');
   assert.deepEqual(runtime.S.studio, { name: 'Fresh Studio Ltd', ceo: 'Morgan Lee' });
@@ -87,7 +89,7 @@ test('creating a game reveals workspace tabs and selects Development', t => {
 
 test('resetting a game returns to splash and hides every workspace tab', t => {
   const { elements } = app(t);
-  R();setup();mc(0);
+  R();setup();mc(0);mc(0);
   confirmResetGame();
   assert.match(elements.get('#md').innerHTML, /Reset this game/);
   mc(1);

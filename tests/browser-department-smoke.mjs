@@ -161,8 +161,25 @@ try {
     'blank CEO cannot silently create the game');
   assert.match(await evaluate('document.querySelector("#studio-create-error")?.textContent'),
     /company name, CEO name and game title/);
+  assert.equal(await evaluate(`(() => {
+    const dialog=document.querySelector('.pitch-dialog');
+    if(dialog.scrollWidth>dialog.clientWidth+2 || dialog.querySelectorAll('[data-pitch]').length!==6)return false;
+    dialog.querySelector('[data-pitch="qa"] [data-pitch-action="ok"]').click();
+    dialog.querySelector('[data-pitch="finance"] [data-pitch-action="edit"]').click();
+    document.querySelector('#pitch-budget').value='925000';
+    dialog.querySelector('[data-pitch-action="save"]').click();
+    return dialog.querySelectorAll('[data-agreed=true]').length===2;
+  })()`),true,'Department decisions are independent');
   await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
     'document.querySelector("#md .modal-actions button").focus()');
+  await key('Enter');
+  await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
+  assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');
+  assert.ok(await evaluate(`document.querySelector('#pitch-results').textContent.includes('$925,000')`));
+  await evaluate(`document.querySelector('[data-pitch-action="revise"]').click()`);
+  assert.equal(await evaluate('document.querySelector("#gn").value'),'Browser Smoke RPG');
+  await evaluate('document.querySelector("#md .modal-actions button").click()');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
     'document.querySelectorAll("#nav button").length >= 7'), 'created game navigation');
@@ -444,6 +461,8 @@ try {
   await evaluate('document.querySelector("#new-live-update-name").value="Frostlight Update";' +
     'document.querySelector("#new-live-release-week").value=String(Math.floor(window.runtime.S.d/7)+8);' +
     'document.querySelector("#md .modal-actions button").click()');
+  assert.ok(await evaluate('document.querySelector("#pitch-results:not([hidden])")?.textContent.includes("Frostlight Update")'));
+  await evaluate('document.querySelector("#md .modal-actions button").click()');
   await waitFor(() => evaluate('window.runtime.S.ui.tab==="live" && window.runtime.S.ui.liveTab==="brief"'),
     'new live project and executive brief');
   const updateTab = '#nav [data-project-tab=update]';

@@ -211,6 +211,8 @@ test('major-version jump is selectable in Create Update and survives a save', t 
   assert.equal(fields.get('#new-live-version-choice').hidden, false);
   assert.equal(fields.get('#new-live-major-version-preview').textContent, 'v2.0.0');
   mc(0);
+  assert.equal(state.releasePlans.length, 0, 'meeting results do not create a draft yet');
+  mc(0);
   assert.equal(state.releasePlans.length, 1);
   assert.equal(state.releasePlans[0].updateKind, 'major');
   assert.equal(state.releasePlans[0].versionBump, 'major');
@@ -237,6 +239,8 @@ test('the Overview creation modal only offers feature and major version series',
   fields.set('#new-live-update-name', { value: 'The grand return' });
   fields.set('#new-live-release-week', { value: String(Math.floor(state.d / 7) + 7) });
   fields.set('input[name="new-live-update-kind"]:checked', { value: 'major' });
+  mc(0);
+  assert.equal(state.releasePlans.length, 0, 'meeting results do not create a draft yet');
   mc(0);
   assert.equal(state.releasePlans.length, 1);
   assert.equal(state.releasePlans[0].name, 'The grand return');

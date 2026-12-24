@@ -106,7 +106,10 @@ export async function advance() {
     }
     return true;
   }
-  if (get('#md:not([hidden]) .studio-create-form')) {
+  if (get('#md:not([hidden]) #pitch-results:not([hidden])')) {
+    check(get('#pitch-results').querySelectorAll('[data-pitch]').length===6,'Missing department pitches');
+    get('#md .modal-actions button:first-child').click();
+  } else if (get('#md:not([hidden]) .studio-create-form')) {
     get('#studio-name').value='Practice only';
     get('#md .modal-actions button:first-child').click();
   } else if (get('#md:not([hidden]) #framework-package')) {

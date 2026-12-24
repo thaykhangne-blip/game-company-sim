@@ -107,6 +107,8 @@ test('CEO Office creates an update that immediately opens its own project tab an
   fields.set('#new-live-update-name',{value:'The Frostbound Cycle'});
   fields.set('input[name="new-live-version-bump"]:checked',{value:'minor'});
   fields.set('#new-live-release-week',{value:String(weekOf(state)+8)});
+  assert.equal(submitNewLiveUpdate(),false);
+  assert.equal(state.releasePlans.length,0);
   const result = submitNewLiveUpdate();
   assert.equal(result,true);
   const plan = pendingReleasePlan(state);

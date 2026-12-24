@@ -179,6 +179,10 @@ try {
   await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
+  await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
+  assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
+  await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
     'document.querySelectorAll("#nav button").length >= 7'), 'created game navigation');
   assert.deepEqual(await evaluate('window.runtime.S.studio'),
@@ -923,6 +927,8 @@ try {
   await evaluate('document.querySelector("[value=major][name=new-live-version-bump]").click()');
   assert.equal(await evaluate('document.querySelector("[name=new-live-version-bump]:checked").parentElement.querySelector("strong").textContent'), 'v2.0.0');
   await evaluate('document.querySelector("#new-live-update-name").value = "Starfall event"; window.mc(0)');
+  assert.equal(await evaluate('document.querySelector("#pitch-results").textContent.includes("v2.0.0")'),true);
+  await evaluate('window.mc(0)');
   await waitFor(() => evaluate('!!document.querySelector("#live-brief")'), 'CEO brief for new version');
   await evaluate('window.selectLiveTab("releases")');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +

@@ -18,7 +18,15 @@ Practice runs at 5× or 15× and leaves guest and cloud saves untouched. Press *
 
 Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
-1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in **Release Planner → Pre-production** and hire staff in **Human Resources → Recruitment**.
+### Pitch meetings
+
+**Create new game** and **Create new update** open a meeting with six departments. Available managers present their recommendations. You cover any vacant seats. Choose **OK** or **Edit** on a pitch, then **OK all & review** to accept the remaining proposals. You can compare feature and major update plans without losing edits to either one.
+
+**Meeting results** shows the terms before you commit. Choose **Edit meeting** to revise them or **Create CEO Brief** to open the editable draft. Cancelling leaves the game and studio funds untouched. Hiring an optional second-game crew costs money when you confirm. Production still needs your approval.
+
+### Your first game
+
+1. Review the setting, combat and features in **Launch-a-Game → CEO Brief**. To handpick the whole feature list, choose **Edit → Choose in Features** in the Development pitch. Hire staff in **Human Resources → Recruitment**.
 2. Review the launch budget in **Release Planner** and start production. Set rates in **Engagement → Gacha & shop**, approve the design stages and open **Roster** to build your team of characters.
 3. Start **Production → Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
 
