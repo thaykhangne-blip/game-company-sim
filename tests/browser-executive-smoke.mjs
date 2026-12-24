@@ -646,6 +646,46 @@ try {
     'production launch costs cannot be charged twice');
   assert.equal(await evaluate('window.runtime.S.managementLegacy.entries.some(e=>e.kind==="launch-approval")'),
     true);
+  // Check the rendered arc, not just the CSS class. Scrub the browser's
+  // actual animation so this test doesn't depend on frame rates in CI.
+  const rings = await evaluate(`(() => {
+    const select = selector => document.querySelector(selector);
+    const phaseLine = () => getComputedStyle(select('.release-ring-group[aria-current] .ring-heading'),'::after').animationName;
+    const arc = () => select('[data-readiness-tab=features] .readiness-circle-ring');
+    const result = { production:phaseLine() };
+    const original=runtime.S;
+    try {
+      const state = runtime.S = structuredClone(original);
+      const draw = () => R({persist:false});
+      draw();
+      const jobs = Object.entries(state.jobs).filter(([id])=>id.startsWith('a:'));
+      for (const [,job] of jobs) job.prog = job.need / 2;
+      draw();
+      const target = Number(arc().closest('button').dataset.completion);
+      const motion = arc().getAnimations().find(animation=>animation.animationName==='ring-fill');
+      if (!motion) throw Error('No progress animation at '+target+'%');
+      motion.pause();
+      motion.currentTime = motion.effect.getTiming().duration / 2;
+      const visible = parseFloat(getComputedStyle(arc()).getPropertyValue('--readiness-progress'));
+      result.partial = visible > 0 && visible < target;
+      result.gradient = getComputedStyle(arc()).backgroundImage.includes('conic-gradient');
+      motion.finish();
+      result.settled = parseFloat(getComputedStyle(arc()).getPropertyValue('--readiness-progress'))===target;
+      for (const [id] of jobs) { state.q[id.slice(2)] = 80; delete state.jobs[id]; }
+      state.ph=2;
+      draw();
+      result.complete = getComputedStyle(arc(),'::after').animationName;
+      result.post = phaseLine();
+      result.badge = getComputedStyle(select('[data-production-phase]')).animationName;
+      result.final = arc().closest('button').dataset.completion;
+      state.settings.reducedMotion=true;
+      draw();
+      result.quiet = [getComputedStyle(arc()).animationName,getComputedStyle(arc(),'::after').animationName,phaseLine()];
+      return result;
+    } finally { runtime.S=original; R({persist:false}); }
+  })()`);
+  assert.deepEqual(rings, {production:'phase-line',partial:true,gradient:true,settled:true,
+    complete:'ring-finish',post:'phase-line',badge:'phase-focus',final:'100',quiet:['none','none','none']});
   assert.deepEqual(exceptions, []);
   console.log('CEO project browser smoke passed: separate brief, persisted directives, report, approval and once-only launch.');
 

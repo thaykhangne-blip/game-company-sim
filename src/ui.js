@@ -55,6 +55,7 @@ import { financeScreen } from './finance-ui.js';
 import { marketScreen } from './market-ui.js';
 import { liveScreen, eventWorkspace } from './live-ui.js';
 import { liveAttentionTabs } from './live-project-readiness.js';
+import { syncProductionMotion } from './production-motion.js';
 import { motionViewKey, siblingTabs, captureChartMotion, animateChartMotion, captureTabMotion,
   markViewTransition, captureProgressMotion, animateProgressMotion } from './motion.js';
 import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
@@ -1108,7 +1109,8 @@ function developmentScreen() {
   const studio=runtime.S.studio?.name;
   return '<header class="workspace-header"><div><h2>Launch-a-Game</h2>' +
     (studio ? '<small class="mu">' + esc(studio) + '</small>' : '') +
-    '</div><span class="workspace-phase">' + PHASES[runtime.S.ph] + '</span></header>' +
+    '</div><span class="workspace-phase" data-production-project="launch" data-production-phase="' +
+    runtime.S.ph + '">' + PHASES[runtime.S.ph] + '</span></header>' +
     developmentNav() + '<div class="development-content" id="development-' + devTab + '">' + content + '</div>';
 }
 const V={
@@ -1458,6 +1460,7 @@ function R({ persist = true } = {}) {
   lastMotionView = motionView;
   animateChartMotion(main, previousChartBars, reducedMotion);
   animateProgressMotion(main, previousProgress);
+  syncProductionMotion(main, runtime.S, reducedMotion);
 }
 
 setNavigationRenderer(() => {

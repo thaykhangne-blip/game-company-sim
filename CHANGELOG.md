@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Release Planner rings fill smoothly as work progresses and pulse once on completion. A brief highlight marks the move into production and post-production for launches and updates.
+
 - Switch workspace tabs with a moving selection line and short directional transitions. The toolbar stays put, and scrolling through a long tab bar keeps your place.
 - Follow account steps and pitch reviews with forward and back transitions. Chat opens as a drawer and stays steady when messages arrive.
 - Progress and financial figures settle faster. Reduce motion in Settings or on your device to skip the transitions.

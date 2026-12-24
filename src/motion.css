@@ -47,6 +47,46 @@
   animation:motion-menu 160ms var(--motion-ease);
 }
 
+/* The button always owns the real progress and accessible label. Interpolate
+   only the arc, without changing the control or moving its text. */
+@property --readiness-progress{
+  syntax:"<percentage>";
+  inherits:true;
+  initial-value:0%;
+}
+@keyframes ring-fill{
+  from{--readiness-progress:var(--ring-from)}
+}
+.readiness-circle-ring.ring-filling{
+  animation:ring-fill var(--ring-fill-time) cubic-bezier(.33333,1,.66667,1) var(--ring-fill-delay);
+}
+@keyframes ring-finish{
+  0%{opacity:0;scale:.99}
+  19%{opacity:.68}
+  100%{opacity:0;scale:1.17}
+}
+.readiness-circle-ring.ring-completed{position:relative}
+.readiness-circle-ring.ring-completed::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border-radius:50%;border:2px solid var(--readiness-ring);opacity:0;
+  animation:ring-finish var(--ring-cue-time) ease-out var(--ring-cue-delay);
+}
+/* The phase chip is visible even when a narrow screen puts the next
+   heading beyond the edge of the horizontally scrolling planner. */
+@keyframes phase-focus{
+  0%,100%{box-shadow:0 0 0 0 transparent}
+  35%{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 19%,transparent)}
+}
+@keyframes phase-line{from{transform:scaleX(0)}}
+.workspace-phase.phase-advanced,
+.phase-advanced .release-ring-group[aria-current] .ring-heading::before{
+  animation:phase-focus var(--phase-time) ease-out var(--phase-delay);
+}
+.phase-advanced .release-ring-group[aria-current] .ring-heading::after{
+  transform-origin:left center;
+  animation:phase-line var(--phase-time) var(--motion-ease) var(--phase-delay);
+}
+
 /* Graphs retain the previous bar level during re-renders, then tween to their new levels. */
 #main [data-motion-chart].motion-chart-fill{
   transition:width var(--motion-chart) var(--motion-ease),height var(--motion-chart) var(--motion-ease) !important;
