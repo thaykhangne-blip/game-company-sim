@@ -67,14 +67,15 @@ function projectWorkspaceNav(mode, selected, attention = {}, { rerunRequests = 0
       const ids = launch ? liveIds.map(launchId).filter(id=>!LIVE_ONLY.has(id)) : liveIds;
       if (ids.length === 1) return links.get(ids[0]).button;
       const active = ids.includes(selected);
-      const warnings = ids.filter(id => links.get(id).reason);
+      const warningCount = ids.filter(id => links.get(id).reason).length;
+      const warningLabel = warningCount === 1 ? ', 1 area needs attention' :
+        warningCount ? ', ' + warningCount + ' areas need attention' : '';
       const current = active ? links.get(selected).label : '';
       return '<details class="subnav-dropdown" name="workspace-nav-menu">' +
         '<summary class="bt subnav-button' + (active ? ' on' : '') + '" ' +
-        'aria-label="' + esc(name + (current ? ', ' + current : '') +
-          (warnings.length ? ', ' + warnings.length + ' areas need attention' : '')) + '">' +
+        'aria-label="' + esc(name + (current ? ', ' + current : '') + warningLabel) + '">' +
         esc(name) + uiIcon(projectIcons[name]) + (current ? '<small>' + esc(current) + '</small>' : '') +
-        (warnings.length ? mark : '') +
+        (warningCount ? mark : '') +
         '<svg class="subnav-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" ' +
         'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ' +
         'aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>' +
