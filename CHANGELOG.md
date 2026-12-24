@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Browse the released roster as a portrait collection. Find characters and weapons by name, signature partner, element, role or version, then filter and group the results.
+- Open a profile to inspect stats, lore and linked signatures. Select a weapon to see its owner, or expand the quality and production reports.
+
 - Roster composition groups characters and weapons by role, element, weapon type and effect. Filter for gaps, upcoming work or covered categories, and open members directly from a category or rarity.
 - Preview coverage after planned work finishes. A gap can prefill several choices in an editable draft, and a weapon without a compatible user links to the matching character gap.
 

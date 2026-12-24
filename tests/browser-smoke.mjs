@@ -1256,6 +1256,88 @@ try {
   assert.equal(liveRosterCircles.restored,'kind:weapon');
   assert.equal(liveRosterCircles.stillHeld,liveRosterCircles.held);
 
+  // Use the actual collection controls and modal at both common viewport widths.
+  for (const width of [1440,390]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      {width,height:width===390?844:900,deviceScaleFactor:1,mobile:width===390},sessionId);
+    const gallery=await evaluate(`(() => {
+      const old=window.runtime.S,state=window.runtime.S=structuredClone(old);
+      try {
+        state.ph=3;
+        state.settings.appearance=innerWidth<600?'light':'dark';
+        const hero={id:1,t:'5c',r:5,n:'Étoile',done:1,role:'Damage',element:'Fire',type:'Sword',bannerTier:'limited',pw:95};
+        state.items=[hero,
+          {id:2,t:'5w',r:5,n:'Emberfall',done:1,type:'Sword',role:'Power',signatureCharacterId:1},
+          {id:3,t:'4w',r:4,n:'Held',done:1,type:'Bow',releasePending:true},
+          ...Array.from({length:42},(_,i)=>({id:4+i,t:'4c',r:4,n:'Warden '+i,done:1,role:'Support',element:'Water',type:'Bow'}))];
+        state.iid=45;
+        window.selectLiveTab('roster');
+        const root=()=>document.querySelector('#released-roster');
+        const key=k=>document.querySelector('[data-gallery-key="'+k+'"]');
+        const choose=(k,value)=>{
+          const input=key(k);
+          input.value=value;
+          input.dispatchEvent(new Event(k==='query'?'input':'change',{bubbles:true}));
+        };
+        key('jump').click();
+        const result={firstPage:root().querySelectorAll('.collection-card').length,
+          fits:root().scrollWidth<=root().clientWidth+1};
+        key('more').click();
+        result.fullPage=root().querySelectorAll('.collection-card').length;
+        key('filters').click();
+        choose('element','Fire');
+        choose('signature','paired');
+        choose('group','role');
+        key('rarity:5').click();
+        key('query').focus();
+        choose('query','etoile ember');
+        key('query').setSelectionRange(3,3);
+        window.R({persist:false});
+        result.search=key('query').value;
+        result.caret=document.activeElement===key('query') && key('query').selectionStart===3;
+        result.found=root().querySelectorAll('.collection-card').length;
+        result.group=root().querySelector('.collection-group h4')?.textContent;
+        const art=key('member:1').querySelector('.collection-art > .art-hero');
+        result.art=art.offsetWidth>80 && getComputedStyle(art,'::before').backgroundImage.includes('heroes.webp');
+        result.filtersFit=root().scrollWidth<=root().clientWidth+1;
+        key('member:1').click();
+        const dialog=()=>document.querySelector('#md .collection-dialog');
+        result.hero=dialog().querySelector('[data-profile-id="1"] .profile-art .art-hero')!==null;
+        result.profileFits=dialog().scrollWidth<=dialog().clientWidth+1;
+        dialog().querySelector('[data-profile-link="2"]').click();
+        result.weapon=dialog().querySelector('[data-profile-id="2"] .profile-art .art-weapon')!==null;
+        dialog().querySelector('[data-profile-link="1"]').click();
+        dialog().querySelector('.profile-close').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+        result.returned=document.querySelector('#md').hidden && document.activeElement===key('member:1');
+        key('kind:weapons').click();
+        result.weapons=[...root().querySelectorAll('.collection-card')].map(card=>card.dataset.galleryKey);
+        choose('query','No matches here');
+        result.empty=!!key('clear');
+        key('clear').click();
+        key('kind:characters').click();
+        result.retained=key('query').value;
+        const game=state.g;
+        state.g={...game,n:'Other title'};
+        window.R({persist:false});
+        result.otherTitle=key('query').value;
+        state.g=game;
+        window.R({persist:false});
+        result.originalTitle=key('query').value;
+        key('reset').click();
+        result.reset=key('query').value==='' && key('rarity:').getAttribute('aria-pressed')==='true';
+        return result;
+      } finally {
+        if (window.runtime.modalOpen) window.mclose();
+        window.runtime.S=old;
+        window.selectLiveTab('events');
+      }
+    })()`);
+    assert.deepEqual(gallery,{firstPage:36,fullPage:43,fits:true,search:'etoile ember',caret:true,found:1,
+      group:'Damage 1',art:true,filtersFit:true,hero:true,profileFits:true,weapon:true,returned:true,
+      weapons:['member:2'],empty:true,retained:'etoile ember',otherTitle:'',originalTitle:'etoile ember',reset:true},
+      'released collection at '+width+'px · '+JSON.stringify(gallery));
+  }
+
   await evaluate('window.selectLiveTab("banners")');
   assert.equal(await evaluate('!!document.querySelector("#live-banners")'), true);
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), true,
