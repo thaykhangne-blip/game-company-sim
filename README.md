@@ -6,15 +6,15 @@ Run a studio from its first pitch through years of live updates. Decide which ch
 
 ## Your first launch
 
-Select **Play as guest** to try the full tutorial or **Choose a chapter** without signing in. **Continue as guest** opens your local save or lets you create a studio. You can also open **Tutorials** from the guest title screen.
+Select **Play as guest** or sign in. Above the game options, choose **Play tutorial** for a full walkthrough or **Choose a chapter** to practice one part. You can also open **Tutorials** from the guest title screen.
 
-After registration or login, choose **Play tutorial** above **Your game** to practice launching a title and shipping an update at 5× or 15× speed. Practice never changes guest or cloud saves. Exit to the account screen at any time. At the end, **Play tutorial again** starts a fresh run. **Ready to play** opens studio creation or resumes your latest cloud save at normal speeds.
+Practice runs at 5× or 15× and leaves guest and cloud saves untouched. Press **Esc** or **Exit tutorial** to leave early. On completion, you can replay, go back to the guest menu or account screen, or enter the game. **Continue as guest** opens local progress. **Ready to play** checks for the latest cloud save. New players can create a studio. If practice fails to load, restart it from the same chapter.
 
 Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
-1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in the **Pre-production** group, then return to the brief to approve the budget.
-2. Start production in **Release Planner**. Hire staff, build a roster, and pair characters with signature weapons. You can name them yourself or let your managers propose a lineup.
-3. Set a launch week, schedule the standard banner, and pass QA before release. If time pauses, follow the **!** to the decision that needs you.
+1. In **Launch-a-Game → CEO Brief**, choose a setting and combat system. Pick features in **Release Planner → Pre-production** and hire staff in **Human Resources → Recruitment**.
+2. Review the launch budget in **Release Planner** and start production. Set up gacha, approve the design stages and build your roster.
+3. Start **Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
 
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 
