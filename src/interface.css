@@ -239,3 +239,75 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
 @media(max-width:600px){
   #main .development-subnav>button:nth-child(4){grid-column:span 2}
 }
+
+/* The meeting and its recap share the same dialog, including on phones. */
+#md > .pitch-dialog{
+  --pitch-edge:color-mix(in srgb,currentColor 14%,transparent);
+  --pitch-tint:color-mix(in srgb,var(--brand) 11%,transparent);
+  max-width:min(1130px,calc(100vw - 24px))!important;
+  overflow:auto;overflow-wrap:anywhere
+}
+#md > .pitch-dialog:has(#pitch-results:not([hidden])){max-width:min(800px,calc(100vw - 24px))!important}
+.pitch-dialog [hidden]{display:none!important}
+.pitch-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:22px}
+.pitch-layout h3{font-size:16px;margin:0 0 14px}
+.pitch-layout>section{min-width:0}
+.pitch-project{border:1px solid var(--pitch-edge);border-radius:15px;padding:16px;min-width:0}
+.pitch-project .config-form,.pitch-project .config-frame{min-width:0;margin:0;max-width:100%}
+.pitch-project .config-form{display:grid;gap:12px}
+.pitch-project .new-update-version-grid{grid-template-columns:minmax(0,1fr)}
+.pitch-project .new-update-choice strong{font-size:16px;color:var(--icon-accent)}
+.pitch-project .new-update-choice span{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.pitch-project .new-update-choice small{grid-column:1/-1}
+.pitch-project summary,.pitch-credits summary{color:var(--icon-accent);font-weight:650;cursor:pointer;padding:6px 0}
+.pitch-brand .studio-create-options{margin:6px 0}
+.pitch-project .studio-create-fields{grid-template-columns:1fr}
+.pitch-project label,.pitch-project input:not([type="radio"]):not([type="checkbox"]),.pitch-project .portfolio-crew{
+  min-width:0;max-width:100%;margin-inline:0
+}
+#pitch-list,.pitch-row,.pitch-body,.pitch-field{min-width:0}
+.pitch-row{
+  display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;
+  gap:10px;padding:13px 0;border-bottom:1px solid var(--pitch-edge)
+}
+.pitch-row:first-child{padding-top:0}
+.pitch-avatar{
+  align-self:start;display:grid;place-items:center;font-size:14px;font-weight:750;
+  width:36px;height:36px;border-radius:50%;background:var(--pitch-tint);color:var(--icon-accent)
+}
+.pitch-row h4,.pitch-row .pitch-by{display:inline;font-size:14px;line-height:1.45;margin:0}
+.pitch-row .pitch-by{color:var(--mu);margin-left:8px;font-size:12px}
+.pitch-row p,.pitch-report p{margin:4px 0 0;font-size:13px;line-height:1.5}
+.pitch-controls{display:flex;gap:6px}
+#md .pitch-controls .bt{min-height:36px;padding:6px 11px;font-size:13px;margin:0}
+#md .pitch-controls .bt[aria-pressed=true],#md .pitch-dialog .modal-actions button:first-child{
+  background:var(--brand);border-color:var(--brand);color:white
+}
+#md .pitch-dialog .bt:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pitch-editor{grid-column:2/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(188px,100%),1fr))}
+.pitch-field{display:grid;gap:5px;font-weight:600;font-size:13px}
+#md .pitch-field :is(select,input){max-width:100%;min-width:0;width:100%;min-height:40px;margin:0}
+#pitch-error:empty,#pitch-field-error:empty,.pitch-dialog #new-live-update-error:empty{display:none}
+#pitch-field-error{grid-column:1/-1}
+.pitch-report{padding:14px;border-left:3px solid var(--brand);background:var(--pitch-tint);border-radius:10px}
+.pitch-report span{color:var(--icon-accent);font-size:12px;font-weight:650}
+#md .pitch-report h3{font-size:21px;margin:4px 0}
+#pitch-results>.bt{margin:12px 0 0}
+.pitch-credits{font-size:13px;margin:0 0 8px}
+.pitch-credits li{line-height:1.6}
+@media(max-width:890px){
+  .pitch-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .pitch-project{padding:12px}
+  .pitch-project .studio-create-fields{grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr))}
+}
+@media(max-width:570px){
+  #md > .pitch-dialog{padding:14px}
+  .pitch-row{grid-template-columns:32px minmax(0,1fr);gap:8px}
+  .pitch-avatar{height:32px;width:32px}
+  .pitch-row .pitch-by{display:block;margin:0}
+  .pitch-row>small,.pitch-controls{grid-column:2}
+  .pitch-editor{grid-column:1/-1}
+  #md .pitch-controls .bt{flex:1;min-height:42px}
+  .pitch-project .new-update-choice span{grid-template-columns:minmax(0,1fr)}
+  #md .pitch-dialog .modal-actions .bt{min-height:44px;white-space:normal}
+}

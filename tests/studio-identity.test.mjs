@@ -50,6 +50,8 @@ test('Create Game keeps separate company, CEO, and game fields and refuses blank
   assert.match(fields.get('#studio-create-error').textContent, /company name, CEO name and game title/);
   ceoInput.value = ' Morgan   Vale ';
   mc(0);
+  assert.equal(runtime.S.studio,null);
+  mc(0);
   assert.deepEqual(runtime.S.studio, { name: 'Moonlight Interactive', ceo: 'Morgan Vale' });
   assert.equal(runtime.S.g.n, 'Celestial Chronicles');
   assert.equal(runtime.S.g.logo, '⭐');

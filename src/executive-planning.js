@@ -1,3 +1,4 @@
+import { DEPARTMENTS } from './organization-model.js';
 import { projectCash } from './company-resources.js';
 import { featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
 import { launchQuote, selectedLaunchFeatures, maxLaunchFeatures, launchTarget, validLaunchFeatures } from './launch-features.js';
@@ -75,6 +76,12 @@ function validApproval(value, state, { allowLegacy = false } = {}) {
       !['draft', 'revision', 'approved', ...(allowLegacy ? ['legacy'] : [])].includes(value.status) ||
       !integer(value.revision) || value.revision > 10000 ||
       !validDirectives(value.directives,allowLegacy) || !validManagerProposal(value.managerPlan)) return false;
+  // Old approvals have no meeting. The directives remain the only copy of scope.
+  if (value.pitch !== undefined && (!Array.isArray(value.pitch) ||
+      value.pitch.length !== DEPARTMENTS.length ||
+      !DEPARTMENTS.every(dept=>value.pitch.some(entry=>entry?.id===dept.id &&
+        typeof entry.edited==='boolean' && (entry.speaker===null ||
+          (typeof entry.speaker==='string' && entry.speaker.length<=120))))))return false;
   if (value.retiredRosterCost !== undefined && !integer(value.retiredRosterCost)) return false;
   if (value.awaitingFramework !== undefined && typeof value.awaitingFramework!=='boolean') return false;
   if (value.approvedDay !== null && value.approvedDay !== undefined &&
@@ -223,7 +230,7 @@ function collectManagerProposals(state, planId = null) {
   // This explicit action is for older in-progress drafts without an initial
   // manager snapshot; it is not a repeatable additive recommendation.
   approval.managerPlan=draft.proposal;
-  approval.directives=clone(draft.directives);
+  if(!approval.pitch)approval.directives=clone(draft.directives);
   approval.revision+=1;
   return {ok:true,proposal:draft.proposal,plan};
 }
@@ -242,7 +249,7 @@ function primeManagerPlanningAfterAppointment(state) {
     const draft=managerPlanningDraft(state,auth.directives,plan);
     if (!draft) continue;
     auth.managerPlan=draft.proposal;
-    auth.directives=clone(draft.directives);
+    if(!auth.pitch)auth.directives=clone(draft.directives);
     auth.revision+=1;
   }
 }

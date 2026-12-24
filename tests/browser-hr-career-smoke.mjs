@@ -153,6 +153,10 @@ try {
   await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
     'document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
+  await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
+  assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
+  await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
     'document.querySelectorAll("#nav button").length >= 7'), 'created game navigation');
   assert.deepEqual(await evaluate('window.runtime.S.studio'),

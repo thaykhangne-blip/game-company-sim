@@ -273,8 +273,15 @@ try {
     'blank CEO cannot silently create the game');
   assert.match(await evaluate('document.querySelector("#studio-create-error")?.textContent'),
     /company name, CEO name and game title/);
+  await evaluate(`document.querySelector('[data-pitch="development"] [data-pitch-action="edit"]').click();
+    document.querySelector('#pitch-pack').value='manual';
+    document.querySelector('[data-pitch-action="save"]').click()`);
   await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
     'document.querySelector("#md .modal-actions button").focus()');
+  await key('Enter');
+  await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
+  assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('document.querySelector("#nav").hidden === false && ' +
     'document.querySelectorAll("#nav button").length >= 7'), 'created game navigation');

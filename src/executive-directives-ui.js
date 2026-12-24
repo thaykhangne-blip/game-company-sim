@@ -13,6 +13,7 @@ import { setSpeed } from './simulation.js';
 import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
 import { launchBriefSections } from './launch-brief-ui.js';
 import { releaseTiming } from './project-workspace-nav.js';
+import { DEPARTMENTS } from './organization-model.js';
 import { runtime } from './state.js';
 import { esc, $f, $ } from './utils.js';
 import { modal, R, hud } from './ui.js';
@@ -338,6 +339,14 @@ function proposalButton(plan) {
     'onclick="toggleCEOProposal(this,'+planId(plan)+')">'+
     (plan && plan.status!=='draft'?'Edit name':'Edit')+'</button>';
 }
+function meetingCredits(auth) {
+  if(!auth.pitch)return '';
+  const edits=auth.pitch.filter(row=>row.edited).length;
+  return '<details class="pitch-credits" data-detail-key="brief:pitches"><summary>Pitch meeting · '+
+    auth.pitch.length+' departments'+(edits?' · '+edits+' edited':'')+'</summary><ul>'+
+    auth.pitch.map(row=>'<li>'+esc(DEPARTMENTS.find(d=>d.id===row.id)?.name)+' · '+
+      esc(row.speaker||'CEO-led')+(row.edited?' · Edited by CEO':'')+'</li>').join('')+'</ul></details>';
+}
 function proposalPanel(state,plan,report,managed) {
   const authorization=authorizationFor(state,plan);
   const locked=plan?plan.status!=='draft':state.ph!==0;
@@ -364,7 +373,7 @@ function proposalPanel(state,plan,report,managed) {
       authorization.status==='revision'?'Needs reapproval':'Awaiting CEO approval')+'</span>'+
     (!locked || plan ? proposalButton(plan) : '')+'</div>'+
     '<p class="bad" role="alert" data-proposal-error hidden></p>'+
-    (names.length?'<p class="ceo-manager-proposers mu">Prepared by '+esc(names.join(', '))+'</p>':'')+
+    (authorization.pitch?meetingCredits(authorization):names.length?'<p class="ceo-manager-proposers mu">Prepared by '+esc(names.join(', '))+'</p>':'')+
     '<div class="ceo-brief-parameters">'+versionField(plan)+inlineValue(overview,direction)+'</div>'+
     '<h4 class="ceo-brief-scope-heading">'+(plan?'Proposed update scope':'Proposed launch scope')+'</h4>'+
     departmentUpdateProposalTable(state,plan,directives)+
