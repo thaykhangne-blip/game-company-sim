@@ -6,6 +6,7 @@ import { DEPARTMENTS } from '../src/organization-model.js';
 import { selectTab, selectCEOTab, selectDepartment, selectDepartmentTab, selectDevelopmentTab, selectLiveTab,
   selectTrainingTab, selectFinanceTab, selectMarketTab, selectSocialTab, normalizeNavigation } from '../src/navigation.js';
 import { currentDestination, projectTab, departmentNavigationBar } from '../src/department-navigation.js';
+import { projectWorkspaceNav } from '../src/project-workspace-nav.js';
 import { departmentMetrics, departmentDashboard } from '../src/department-dashboard.js';
 import { migrateExecutivePlanning } from '../src/executive-planning.js';
 import { createUpdatePlan, pendingReleasePlan } from '../src/release-planning.js';
@@ -14,6 +15,15 @@ import { load } from '../src/storage.js';
 import { mclose } from '../src/ui.js';
 
 const weekOf = state => Math.floor(state.d / 7) + 1;
+
+test('project menu labels announce the number of areas needing attention', () => {
+  for (const mode of ['launch', 'live']) {
+    const menu = attention => projectWorkspaceNav(mode, 'features', attention);
+    assert.match(menu({}), /aria-label="Production, Features"/);
+    assert.match(menu({ features: ['Design', 'Scope'] }), /aria-label="Production, Features, 1 area needs attention"/);
+    assert.match(menu({ events: 'Schedule', marketing: 'Campaign' }), /aria-label="Engagement, 2 areas need attention"/);
+  }
+});
 
 test('CEO Office contains the selected game snapshot, project and decisions but no Company Tools', t => {
   const { state, fields } = gameFixture(t, 0);
